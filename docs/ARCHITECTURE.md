@@ -103,7 +103,7 @@ Postgres in production, SQLite for tests. The current runtime creates 12 applica
 - Logos come from feed-provided assets, supported ATS pages, branded website icons, or the default thumbnail, with a publisher memory cache; no company-branding database is needed.
 - Normal startup leaves retired tables absent. Only the inactive bot opts into `github_repo_state` and `board_seeds` on separate databases; historical migrations retain frozen schemas for rollback.
 - SQLite import initializes the runtime schema and copies only the 12 retained application tables, including feed state and cached links.
-- Deployment CI uses disposable Postgres and runs the schema-cleanup migration tests, including rollback, retained delivery state, and refusal to remove populated legacy tables. Existing VPS databases require a backup before these migrations run.
+- Deployment CI uses disposable Postgres and runs the schema-cleanup migration tests, including rollback, retained delivery state, and refusal to remove populated legacy tables. Tests run through `python -m pytest` so repository utility scripts are importable. Existing VPS databases require a backup before these migrations run.
 
 ## Configuration
 
