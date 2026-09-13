@@ -19,14 +19,14 @@ Parsed from markdown tables or JSON files in public GitHub repos. Polled every 5
 
 ## Jobright
 
-Live job aggregator API. Polled every 60 seconds. Uses the visitor taxonomy window endpoint for computer-science intern/new-grad roles (30-card window per sort condition). Falls back to listing page scrape on API failure.
+Live job aggregator API. Polled every 3600 seconds (one hour). Uses the visitor taxonomy window endpoint for computer-science intern/new-grad roles (30-card window per sort condition). Falls back to listing page scrape on API failure.
 
 | Source ID | Track | Taxonomy |
 |-----------|-------|----------|
 | `jobright_internships` | internship | CS intern seniority band |
 | `jobright_new_grad` | new_grad | CS new-grad seniority band |
 
-Features: ISP proxy rotation, exponential backoff, employer link resolution (replaces Jobright wrapper URLs with direct employer links when a session cookie is configured).
+Features: ISP proxy rotation, one-hour failure cooldown, employer link resolution (replaces Jobright wrapper URLs with direct employer links when a session cookie is configured).
 
 When link resolution fails for eight attempts in a row it suspends itself and posts one alert to `JOBRIGHT_STATUS_WEBHOOK_URL` naming the cause -- `session_rejected`, `interstitial` (a security check instead of Jobright's page), `blocked`, `throttled`, `proxy_error`, `timeout`, `upstream_error`, `unreadable_payload` -- with the HTTP status, the egress it used, and the error itself. Only `session_rejected` asks for a new `JOBRIGHT_SESSION_ID`.
 

@@ -10,7 +10,7 @@ Two independent poll loops run on separate timers:
 
 ### Core Feed Loop (`FeedPipeline`)
 
-Polls every `poll_interval_seconds` (default 300s, Jobright every 60s). Collects from:
+Checks for due feeds every `poll_interval_seconds` (default 60s). Repository feeds poll every 300s; Jobright polls every 3600s and waits an hour after failed polls. Collects from:
 
 - **GitHub markdown feeds** -- parses README tables from repos like SimplifyJobs, SpeedyApply, sndsh404, ApplyGuy
 - **Jobright** -- queries the visitor API taxonomy window for intern/new-grad CS roles, falls back to listing page scrape on failure. Supports ISP proxy rotation for rate limiting.

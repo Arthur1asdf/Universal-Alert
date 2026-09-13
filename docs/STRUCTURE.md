@@ -32,7 +32,7 @@ Core application code.
 - `feed_pipeline.py` -- FeedPipeline orchestrates concurrent feed collection and ingestion
 - `feed_publisher.py` -- TrackChannelPublisher: Discord embeds, delivery outbox, digests
 - `filters.py` -- feed filtering
-- `github_feeds.py` -- feed definitions (FEEDS), JobObservation, GitHubFeedFetcher, parsers
+- `github_feeds.py` -- feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, parsers
 - `health_commands.py` -- /health admin command (overview, feeds, deliveries views)
 - `job_channel_commands.py` -- admin slash commands for channel/role/subscription config
 - `jobright_links.py` -- resolves Jobright wrapper URLs to employer direct links

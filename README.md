@@ -10,9 +10,8 @@ digest-alert roles, plus personal company and location targets.
 
 ## Runtime behavior
 
-- Ticks every minute by default. Each feed states its own cadence, so the fast tick
-  serves Jobright without dragging the rest along: Jobright is polled every minute,
-  the GitHub repository feeds every five.
+- Checks feed schedules every minute by default. Jobright is polled once per hour;
+  GitHub repository feeds are polled every five minutes.
 - Polls registered first-party company APIs independently every hour by default; IBM is
   the first registered company source.
 - Runs the GitHub and Jobright core feeds in their own loop, so a slow
@@ -36,7 +35,7 @@ digest-alert roles, plus personal company and location targets.
 - Uses conditional GitHub requests (`ETag` and `Last-Modified`) to avoid reprocessing
   unchanged repository feeds. Jobright's dynamic public window is requested
   unconditionally, because the listing page's cache validators can be unchanged while
-  the window behind it has moved on; it keeps its own one-minute interval.
+  the window behind it has moved on; it keeps its own one-hour interval.
 - Requires row-level U.S. evidence. Mixed-location rows retain only their U.S.
   locations; foreign, ambiguous, archived, and inactive rows are not published.
 - Groups mirrored jobs by role at the final posting step without adding category
@@ -100,12 +99,11 @@ its computer-science job functions directly in the anonymous visitor query
 (`JOBRIGHT_TAXONOMY_IDS`) rather than deriving them from the server-rendered listing,
 whose `00-00-00` fallback taxonomy limited the source to one broad software-engineering
 slice. Both tracks share a single most-recent window, so the whole integration costs one
-request per attempt, bounded to one attempt a minute. It avoids account-specific
+request per attempt, with scheduled polls once per hour. It avoids account-specific
 recommendations and unbounded scraping. If the visitor API refuses the window, the
 listing snapshot is used as a stopgap, the poll is recorded as degraded rather than
-healthy, and the feed backs off progressively (a minute, then five, then ten, rising
-in five-minute steps to an hour)
-until a window succeeds. Jobright throttles by source address, so a refused deployment
+healthy, and the feed waits one hour before the next poll.
+Jobright throttles by source address, so a refused deployment
 stops adding traffic instead of retrying into the block.
 
 Because that throttle is per address, Jobright requests can optionally leave through an
