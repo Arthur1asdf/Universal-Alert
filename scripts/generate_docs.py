@@ -52,7 +52,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/mvp_runtime.py": "Discord client, poll loops, command registration, startup",
     "job_bot/config.py": "loads environment variables into AppConfig",
     "job_bot/models.py": "shared data models (AppConfig, JobPosting)",
-    "job_bot/github_feeds.py": "feed definitions (FEEDS), JobObservation, GitHubFeedFetcher, parsers",
+    "job_bot/github_feeds.py": "feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, parsers",
     "job_bot/ats_feeds.py": "builds direct ATS board feeds from company seed CSV",
     "job_bot/feed_pipeline.py": "FeedPipeline orchestrates concurrent feed collection and ingestion",
     "job_bot/feed_health.py": "SourceHealthReporter announces feed health transitions through a notifier",

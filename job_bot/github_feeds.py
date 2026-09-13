@@ -97,11 +97,8 @@ Parser = Callable[[str, "FeedDefinition"], tuple[list[JobObservation], int]]
 # previous listing fetch plus two derived windows.
 #
 # The window is deliberately small. ``sortCondition=1`` orders by Jobright's index
-# time -- literally "what was just added" -- and Jobright publishes on the order of
-# 180 roles a day, so a one-minute poll expects a fraction of one new card. Thirty
-# covers roughly four hours of backlog after an outage and caps the blast radius of
-# any single run: whatever goes wrong upstream, one poll can never post more than a
-# window's worth.
+# time -- literally "what was just added". Each hourly poll reads the latest thirty
+# cards, keeping the number of observations from a single window bounded.
 JOBRIGHT_PUBLIC_WINDOW_SIZE = 30
 JOBRIGHT_PUBLIC_SORT_CONDITIONS = (1,)
 
@@ -149,12 +146,10 @@ JOBRIGHT_TAXONOMY_IDS = (
 # the interval gate would be served stale cards and never see a new job.
 JOBRIGHT_WINDOW_CACHE_SECONDS = 30
 
-# Jobright throttles by source address. Escalate the feed's own interval when it does,
-# so a blocked deployment stops adding traffic instead of retrying into the block.
-# One minute of rest first, then five, then ten, then five more each time. The
-# last entry is the ceiling: a source that keeps refusing is retried hourly, not
-# abandoned.
-JOBRIGHT_BLOCK_BACKOFF_STEPS = (60, *(minutes * 60 for minutes in range(5, 61, 5)))
+# Both Jobright tracks share an hourly poll. Failed polls wait the same interval
+# so a refused request does not increase traffic above the normal cadence.
+JOBRIGHT_POLL_INTERVAL_SECONDS = 3600
+JOBRIGHT_BLOCK_BACKOFF_STEPS = (JOBRIGHT_POLL_INTERVAL_SECONDS,)
 
 # Optional egress pool for Jobright only. A deployment whose own address Jobright has
 # stopped serving (a datacenter range, or one that tripped the throttle) can name one
@@ -205,10 +200,6 @@ WORKDAY_PUBLIC_USER_AGENT = (
     "Mozilla/5.0 (compatible; LennyFindsJobs/1.0; "
     "+https://github.com/LennyFindsJobs)"
 )
-# Jobright is the one source that publishes continuously rather than in batches, so it
-# is polled far more often than the repository feeds. It is the reason the collection
-# loop ticks every minute; every other feed states a slower cadence of its own.
-JOBRIGHT_POLL_INTERVAL_SECONDS = 60
 
 
 @dataclass(frozen=True)
@@ -837,7 +828,7 @@ def build_jobright_public_query() -> dict[str, object]:
 
 
 def jobright_backoff_seconds(consecutive_failures: int) -> int:
-    """Escalate the feed interval while Jobright keeps refusing this source address."""
+    """Keep failed Jobright polls on the same hourly cadence as successful polls."""
     if consecutive_failures <= 0:
         return JOBRIGHT_POLL_INTERVAL_SECONDS
     index = min(consecutive_failures, len(JOBRIGHT_BLOCK_BACKOFF_STEPS)) - 1

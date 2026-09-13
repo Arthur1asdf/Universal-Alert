@@ -202,14 +202,12 @@ def test_runtime_feeds_cover_only_us_job_surfaces() -> None:
     assert all("INTL" not in feed.path for feed in FEEDS)
     assert all(not feed.trusted_us for feed in FEEDS)
     assert {feed.provider for feed in FEEDS if feed.repository == "jobright.ai"} == {"jobright"}
-    # Jobright publishes continuously and is polled every minute; it is the reason
-    # the collection loop ticks that fast. Every other feed states a slower cadence of
-    # its own so the faster loop does not drag the repository feeds along with it.
+    # Jobright runs hourly while repository feeds retain their five-minute cadence.
     assert {
         feed.poll_interval_seconds
         for feed in FEEDS
         if feed.repository == "jobright.ai"
-    } == {60}
+    } == {3600}
     assert all(
         feed.poll_interval_seconds == 300
         for feed in FEEDS
@@ -489,7 +487,7 @@ async def test_jobright_fetcher_stops_contacting_a_refusing_source() -> None:
 
     assert first.degraded_reason == "timeout"
     assert client.post_attempts == 1
-    assert fetcher.jobright_seconds_until_retry() > 0
+    assert 3590 < fetcher.jobright_seconds_until_retry() <= 3600
 
     # The next poll must not add traffic to a door Jobright has already closed.
     second = await fetcher.fetch(definition, _UnusedHttpClient())  # type: ignore[arg-type]
@@ -807,12 +805,10 @@ def test_classify_jobright_failure_names_the_cause(error: BaseException, expecte
     assert classify_jobright_failure(error) == expected
 
 
-def test_jobright_backoff_escalates_then_caps() -> None:
+def test_jobright_backoff_keeps_the_hourly_poll_interval() -> None:
     steps = [jobright_backoff_seconds(n) for n in range(1, len(JOBRIGHT_BLOCK_BACKOFF_STEPS) + 2)]
 
-    assert steps[0] == JOBRIGHT_BLOCK_BACKOFF_STEPS[0]
-    assert steps == sorted(steps)
-    assert steps[-1] == JOBRIGHT_BLOCK_BACKOFF_STEPS[-1]
+    assert set(steps) == {3600}
     assert jobright_backoff_seconds(0) == JOBRIGHT_POLL_INTERVAL_SECONDS
 
 
