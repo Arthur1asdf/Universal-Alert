@@ -45,9 +45,6 @@ SOURCE_LABELS = {
     "github_simplify_internships": "GitHub",
     "github_simplify_new_grad": "GitHub",
     "github": "GitHub",
-    "company_watchlist_internship": "Company Page",
-    "company_watchlist_new_grad": "Company Page",
-    "company_pages": "Company Page",
     "greenhouse": "Greenhouse",
     "lever": "Lever",
     "ashby": "Ashby",
@@ -71,7 +68,7 @@ class DiscordPublisher:
     def __init__(self, config: AppConfig, database: Database) -> None:
         self.config = config
         self.database = database
-        self.branding = BrandingResolver(config, database)
+        self.branding = BrandingResolver(config)
         self.bot: Optional[commands.Bot] = None
         self.logger = logging.getLogger(self.__class__.__name__)
 
@@ -188,12 +185,6 @@ class DiscordPublisher:
         embed.add_field(name="Location", value=job.location or "Unknown", inline=True)
         embed.add_field(name="Track", value=job.track.replace("_", " ").title(), inline=True)
         embed.add_field(name="Source(s)", value=self._format_source_names(job.source_names), inline=False)
-        if job.provenance_tags:
-            embed.add_field(
-                name="Watchlist",
-                value=", ".join(job.provenance_tags),
-                inline=False,
-            )
         embed.add_field(
             name="Season",
             value=job.season_term or "Unknown",

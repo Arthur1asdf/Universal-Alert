@@ -16,9 +16,17 @@ WEBHOOK_CONTENT_LIMIT = 1900
 MENTION_PATTERN = re.compile(r"<@!?(\d{5,25})>")
 
 
-def _mentioned_user_ids(content: str) -> list[str]:
-    """Ids this message actually addresses, so only those can be pinged."""
-    return sorted(set(MENTION_PATTERN.findall(content)))
+def configured_alert_user_id(environ: Mapping[str, str] | None = None) -> str:
+    """One operator for failure alerts; accept the former Jobright-only setting."""
+    env = os.environ if environ is None else environ
+    user_id = env.get("DISCORD_ALERT_USER_ID", env.get("JOBRIGHT_ALERT_USER_ID", "")).strip()
+    return user_id if re.fullmatch(r"[0-9]{5,25}", user_id) else ""
+
+
+def _mentioned_user_ids(content: str, allowed_user_id: str | None = None) -> list[str]:
+    """Only the configured operator may be pinged, even with quoted upstream text."""
+    user_id = configured_alert_user_id() if allowed_user_id is None else allowed_user_id
+    return [user_id] if user_id and user_id in MENTION_PATTERN.findall(content) else []
 
 
 class Notifier(Protocol):
@@ -58,8 +66,7 @@ class WebhookNotifier:
             "content": content,
             # Status lines quote upstream error text. An empty parse list forbids
             # every mention type, so no quoted string can ping @everyone or @here.
-            # Only ids this message deliberately addresses are allowed back in, and
-            # a quoted "<@...>" from upstream text can at worst ping that one user.
+            # Only the configured operator is allowed back in.
             "allowed_mentions": {"parse": [], "users": _mentioned_user_ids(content)},
         }
         timeout = aiohttp.ClientTimeout(total=self._timeout_seconds)

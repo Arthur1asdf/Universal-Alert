@@ -1,75 +1,31 @@
 from __future__ import annotations
 
-import json
 from typing import List, Set
 
 from job_bot.models import JobPosting, SourceResult
 from job_bot.sources.base import BaseSource, SourceContext
 from job_bot.utils.html import strip_html
-from job_bot.watchlist import TrackClassifier, WatchlistService, next_scan_at_for_cadence
+from job_bot.track_classification import TrackClassifier
 
 
 class GreenhouseSource(BaseSource):
     async def fetch(self, context: SourceContext) -> SourceResult:
         tokens = await self._board_tokens(context)
-        watchlist_targets = await context.database.get_due_company_scan_targets(
-            target_type="greenhouse",
-            track=self.track,
-            limit=int(self.settings.settings.get("limit", 400)),
-        )
         classifier = TrackClassifier()
-        watchlist_service = WatchlistService(context.config, context.database)
         jobs: List[JobPosting] = []
         errors: List[str] = []
-        seen: Set[str] = set()
 
         for token in tokens:
-            seen.add(token)
             try:
                 jobs.extend(await self._fetch_board(context, token, classifier))
             except Exception as exc:  # pragma: no cover - network variance
                 errors.append(f"{token}: {exc}")
 
-        for target in watchlist_targets:
-            locator = json.loads(target["locator"])
-            token = locator["token"]
-            if token in seen:
-                continue
-            metadata = watchlist_service.build_watchlist_metadata(target)
-            try:
-                target_jobs = await self._fetch_board(
-                    context,
-                    token,
-                    classifier,
-                    company_name=target["company"],
-                    metadata=metadata,
-                )
-                jobs.extend(target_jobs)
-                await context.database.mark_watchlist_company_scanned(
-                    company_id=int(target["company_id"]),
-                    track=self.track,
-                    target_type="greenhouse",
-                    jobs_found=len(target_jobs),
-                    success=True,
-                    next_scan_at=next_scan_at_for_cadence(target["scan_cadence"]),
-                )
-            except Exception as exc:  # pragma: no cover - network variance
-                errors.append(f"{target['company']}: {exc}")
-                await context.database.mark_watchlist_company_scanned(
-                    company_id=int(target["company_id"]),
-                    track=self.track,
-                    target_type="greenhouse",
-                    jobs_found=0,
-                    success=False,
-                    next_scan_at=next_scan_at_for_cadence(target["scan_cadence"]),
-                    error=str(exc),
-                )
-
         return SourceResult(
             self.name,
             self.track,
             jobs,
-            metadata={"boards": len(tokens) + len(watchlist_targets)},
+            metadata={"boards": len(tokens)},
             errors=errors,
         )
 
@@ -98,7 +54,6 @@ class GreenhouseSource(BaseSource):
                 summary=strip_html(item.get("content", "")),
                 posted_date=item.get("updated_at"),
                 raw_data={"board_token": token, "raw": item, **(metadata or {})},
-                provenance_tags=list((metadata or {}).get("watchlist_tags", [])),
             )
             if classifier.matches(job, self.track):
                 jobs.append(job)

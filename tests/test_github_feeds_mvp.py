@@ -24,7 +24,7 @@ from job_bot.github_feeds import (
     parse_markdown_table,
     parse_simplify_json,
 )
-from job_bot.utils.http import ProxyEndpoint
+from job_bot.utils.http import ProxyEndpoint, RateLimitError
 
 
 FIXTURES = Path("tests/fixtures")
@@ -202,12 +202,12 @@ def test_runtime_feeds_cover_only_us_job_surfaces() -> None:
     assert all("INTL" not in feed.path for feed in FEEDS)
     assert all(not feed.trusted_us for feed in FEEDS)
     assert {feed.provider for feed in FEEDS if feed.repository == "jobright.ai"} == {"jobright"}
-    # Jobright runs hourly while repository feeds retain their five-minute cadence.
+    # Jobright runs every minute while repository feeds retain their five-minute cadence.
     assert {
         feed.poll_interval_seconds
         for feed in FEEDS
         if feed.repository == "jobright.ai"
-    } == {3600}
+    } == {60}
     assert all(
         feed.poll_interval_seconds == 300
         for feed in FEEDS
@@ -462,6 +462,138 @@ async def test_jobright_fetcher_marks_the_listing_fallback_as_degraded() -> None
     assert result.rejected == 0
     # A truncated listing snapshot stays usable, but never reports itself as healthy.
     assert result.degraded_reason == "blocked"
+    assert "returned 403" in result.degraded_error
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [
+    json.JSONDecodeError("bad JSON", "<html>", 0), ValueError("unexpected response"),
+    TypeError("wrong payload type"), KeyError("jobList"),
+])
+async def test_every_jobright_decode_error_alerts_and_starts_cooldown(monkeypatch, error):
+    from unittest.mock import AsyncMock
+    from types import SimpleNamespace
+    from test_feed_health import RecordingNotifier
+
+    monkeypatch.setenv("DISCORD_ALERT_USER_ID", "261567689770795009")
+    notifier = RecordingNotifier()
+    http = SimpleNamespace(
+        post_json=AsyncMock(side_effect=error),
+        get_text=AsyncMock(return_value=(_jobright_html({}, [_jobright_card("fallback")]), {}, 200)),
+    )
+    fetcher = GitHubFeedFetcher(jobright_http_client=http, jobright_notifier=notifier, jobright_proxies=())
+    result = await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert result.degraded_reason and type(error).__name__ in result.degraded_error
+    assert 3590 < fetcher.jobright_seconds_until_retry() <= 3600
+    assert len(notifier.messages) == 1
+    assert type(error).__name__ in notifier.messages[0]
+    assert "<@261567689770795009>" in notifier.messages[0]
+    skipped = await fetcher.fetch(_jobright_definition("new_grad"), _UnusedHttpClient())
+    assert skipped.skipped
+    http.post_json.assert_awaited_once()
+    # A later failed attempt with the identical cause must ping again.
+    fetcher._jobright_retry_after = 0
+    await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert len(notifier.messages) == 2
+
+
+@pytest.mark.asyncio
+async def test_jobright_parser_bug_after_http_success_never_announces_health(monkeypatch):
+    from test_feed_health import RecordingNotifier
+
+    notifier = RecordingNotifier()
+    fetcher = GitHubFeedFetcher(jobright_http_client=_RecordingJobrightClient(), jobright_notifier=notifier)
+
+    def broken_parser(*args):
+        raise IndexError("unexpected job field")
+
+    monkeypatch.setattr("job_bot.github_feeds.parse_jobright_public_cards", broken_parser)
+    with pytest.raises(IndexError, match="unexpected job field"):
+        await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert fetcher.jobright_seconds_until_retry() > 0
+    assert len(notifier.messages) == 2
+    assert all("IndexError" in message and "online" not in message for message in notifier.messages)
+
+
+@pytest.mark.asyncio
+async def test_jobright_fallback_parser_failure_is_also_announced(monkeypatch):
+    from unittest.mock import AsyncMock
+    from types import SimpleNamespace
+    from test_feed_health import RecordingNotifier
+
+    notifier = RecordingNotifier()
+    http = SimpleNamespace(post_json=AsyncMock(side_effect=ValueError("primary JSON")),
+                           get_text=AsyncMock(return_value=("not a listing", {}, 200)))
+    fetcher = GitHubFeedFetcher(jobright_http_client=http, jobright_notifier=notifier, jobright_proxies=())
+    with pytest.raises(ValueError):
+        await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert fetcher.jobright_seconds_until_retry() > 0
+    assert len(notifier.messages) == 2
+    assert "primary feed" in notifier.messages[0]
+    assert "fallback listing" in notifier.messages[1]
+
+
+@pytest.mark.asyncio
+async def test_jobright_cancellation_is_not_an_error_or_a_fallback(monkeypatch):
+    from unittest.mock import AsyncMock
+    from types import SimpleNamespace
+    from test_feed_health import RecordingNotifier
+
+    notifier = RecordingNotifier()
+    http = SimpleNamespace(post_json=AsyncMock(side_effect=asyncio.CancelledError()), get_text=AsyncMock())
+    fetcher = GitHubFeedFetcher(jobright_http_client=http, jobright_notifier=notifier, jobright_proxies=())
+    with pytest.raises(asyncio.CancelledError):
+        await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert fetcher.jobright_seconds_until_retry() == 0
+    assert notifier.messages == []
+    http.get_text.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_jobright_429_stops_both_tracks_without_fallback_or_proxy_rotation(monkeypatch):
+    from test_http import FakeCurlResponse, _impersonating
+    from test_feed_health import RecordingNotifier
+
+    monkeypatch.setenv("DISCORD_ALERT_USER_ID", "261567689770795009")
+    limited = FakeCurlResponse(429)
+    limited.headers["Retry-After"] = "7200"
+    client, session = _impersonating([
+        limited,
+        FakeCurlResponse(200, payload={"success": True, "result": {"jobList": [_jobright_card("intern-1")]}}),
+    ], retries=2)
+    request = session.request
+
+    async def yielding_request(*args, **kwargs):
+        await asyncio.sleep(0)  # Both tracks enter before the shared request finishes.
+        return await request(*args, **kwargs)
+
+    session.request = yielding_request
+    notifier = RecordingNotifier()
+    fetcher = GitHubFeedFetcher(
+        jobright_http_client=client, jobright_notifier=notifier,
+        jobright_proxies=[_proxy("isp-a.example.com"), _proxy("isp-b.example.com")],
+    )
+    outcomes = await asyncio.gather(
+        fetcher.fetch(_jobright_definition(), _UnusedHttpClient()),
+        fetcher.fetch(_jobright_definition("new_grad"), _UnusedHttpClient()),
+        return_exceptions=True,
+    )
+    assert isinstance(outcomes[0], RateLimitError)
+    assert outcomes[1].skipped and outcomes[1].degraded_reason == "backoff"
+    assert len(session.calls) == 1  # No retry, listing fallback, or second proxy.
+    assert session.calls[0]["proxy"] == "http://isp-a.example.com:8080"
+    assert 7190 < fetcher.jobright_seconds_until_retry() <= 7200
+    assert fetcher._jobright_consecutive_failures == 1
+    assert sum("<@261567689770795009>" in message for message in notifier.messages) == 1
+
+    # Once both deadlines expire, the next scheduled attempt can recover normally.
+    fetcher._jobright_retry_after = 0
+    client._rate_limit_until.clear()
+    recovered = await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert recovered.degraded_reason is None
+    assert len(session.calls) == 2
+    assert fetcher.jobright_seconds_until_retry() == 0
+    assert "<@" not in notifier.messages[-1]
 
 
 @pytest.mark.asyncio
@@ -805,11 +937,11 @@ def test_classify_jobright_failure_names_the_cause(error: BaseException, expecte
     assert classify_jobright_failure(error) == expected
 
 
-def test_jobright_backoff_keeps_the_hourly_poll_interval() -> None:
+def test_jobright_backoff_keeps_hourly_cooldown_with_one_minute_polling() -> None:
     steps = [jobright_backoff_seconds(n) for n in range(1, len(JOBRIGHT_BLOCK_BACKOFF_STEPS) + 2)]
 
     assert set(steps) == {3600}
-    assert jobright_backoff_seconds(0) == JOBRIGHT_POLL_INTERVAL_SECONDS
+    assert jobright_backoff_seconds(0) == 60
 
 
 def test_jobright_taxonomy_ids_are_unique_and_computer_science_scoped() -> None:

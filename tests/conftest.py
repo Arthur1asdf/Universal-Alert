@@ -7,6 +7,20 @@ import pytest
 from job_bot.models import AppConfig, SourceSettings
 
 
+@pytest.fixture(autouse=True)
+def isolate_jobright_credentials(monkeypatch):
+    # Alembic loads .env during Postgres tests. Keep local credentials and webhook
+    # destinations out of mocked HTTP tests, regardless of collection/test order.
+    # Empty values also prevent load_dotenv(override=False) from restoring them.
+    for key in (
+        "JOBRIGHT_EMAIL", "JOBRIGHT_PASSWORD", "JOBRIGHT_SESSION_ID",
+        "JOBRIGHT_PROXY_FILE", "JOBRIGHT_PROXY_URLS",
+        "JOBRIGHT_PROXY_USERNAME", "JOBRIGHT_PROXY_PASSWORD",
+        "JOBRIGHT_STATUS_WEBHOOK_URL",
+    ):
+        monkeypatch.setenv(key, "")
+
+
 @pytest.fixture
 def config_factory(tmp_path):
     def _factory(source_settings: Optional[Dict[str, SourceSettings]] = None) -> AppConfig:

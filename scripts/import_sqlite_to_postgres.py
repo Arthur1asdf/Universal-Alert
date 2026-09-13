@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 import sqlite3
 from pathlib import Path
@@ -9,39 +10,30 @@ from dotenv import load_dotenv
 
 import psycopg
 
+from job_bot.database import Database
+from job_bot.environment import database_url_for_environment
 
-DEFAULT_DSN = "postgresql://jobbot:jobbot@localhost:5432/jobbot"
+
 TABLE_IMPORT_ORDER = [
-    "github_repo_state",
-    "board_seeds",
     "source_runs",
-    "source_errors",
-    "company_watchlist",
-    "company_requests",
-    "company_scan_targets",
-    "company_scan_history",
-    "job_user_profiles",
-    "job_application_statuses",
-    "process_notes",
+    "feed_state",
+    "app_state",
+    "direct_ats_cache_state",
+    "direct_link_cache",
     "canonical_jobs",
     "job_variants",
     "fingerprints",
+    "feed_observations",
+    "feed_canonical_keys",
     "discord_posts",
-    "dedupe_matches",
+    "discord_deliveries",
 ]
 TABLES_WITH_ID_SEQUENCES = [
     "canonical_jobs",
     "job_variants",
     "discord_posts",
     "source_runs",
-    "source_errors",
-    "dedupe_matches",
-    "company_watchlist",
-    "company_requests",
-    "company_scan_targets",
-    "company_scan_history",
-    "job_application_statuses",
-    "process_notes",
+    "discord_deliveries",
 ]
 
 
@@ -113,14 +105,24 @@ def import_table(
     return len(rows)
 
 
+async def initialize_target(dsn: str) -> None:
+    database = Database(dsn)
+    try:
+        await database.initialize()
+    finally:
+        await database.close()
+
+
 def main() -> None:
     load_dotenv()
     sqlite_path = Path(os.getenv("SQLITE_DB_PATH", "job_bot.db"))
-    postgres_dsn = os.getenv("DATABASE_URL", DEFAULT_DSN)
+    postgres_dsn = database_url_for_environment(required=True)
 
     if not sqlite_path.exists():
         raise SystemExit(f"SQLite source does not exist: {sqlite_path}")
 
+    # Includes runtime cache tables added after the historical Alembic schema.
+    asyncio.run(initialize_target(postgres_dsn))
     with sqlite3.connect(sqlite_path) as sqlite_connection, psycopg.connect(postgres_dsn) as postgres_connection:
         sqlite_connection.row_factory = sqlite3.Row
 

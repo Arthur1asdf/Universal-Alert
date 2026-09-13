@@ -122,6 +122,39 @@ async def test_ibm_url_repair_updates_existing_job_without_replaying_delivery(co
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("expected", [
+    "https://boards.greenhouse.io/embed/job_app?token=5213417008",
+    "https://recruiting.ultipro.com/COM1019/JobBoard/board-id/OpportunityDetail?opportunityId=db8a06fc-b2ad-47dd-b6e0-de8466c9b473",
+    "https://newyorklife.eightfold.ai/careers?pid=43624727",
+    "https://www.bdsbearing.com/cs/c?cta_guid=cta-id&portal_id=123&redirect_url=opaque-signed-destination&signature=abc",
+    "https://www.bdsbearing.com/cs/c/?cta_guid=cta-id&portal_id=123&redirect_url=opaque-signed-destination&signature=abc",
+])
+async def test_ats_url_repair_keeps_existing_delivery_sent(config_factory, expected):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    job = _observation("jobright_internships", "jobright-id", expected)
+    try:
+        first = await _ingest(database, job)
+        delivery = (await database.list_deliveries_for_send(111))[0]
+        await database.mark_delivery_sent(
+            delivery_id=delivery["id"], canonical_id=first.canonical_id,
+            track="internship", channel_id=111, message_id=999,
+        )
+        database._connection.execute(
+            "UPDATE canonical_jobs SET canonical_url = ? WHERE id = ?",
+            (expected.split("?", 1)[0], first.canonical_id),
+        )
+        database._connection.commit()
+        refreshed = await _ingest(database, job)
+        assert refreshed.canonical_id == first.canonical_id and not refreshed.created
+        assert (await database.get_canonical_jobs([first.canonical_id]))[0].canonical_url == expected
+        assert await database.get_delivery_counts() == {"sent": 1}
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
 async def test_cross_source_same_location_is_one_delivery(config_factory) -> None:
     config = config_factory()
     database = Database(config.sqlite_db_path)
@@ -143,9 +176,40 @@ async def test_cross_source_same_location_is_one_delivery(config_factory) -> Non
             "total_canonical_jobs": 1,
             "total_jobs_found": 2,
             "total_posted": 0,
-            "total_deduplicated": 0,
         }
         assert await database.get_delivery_counts() == {"pending": 1}
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_corrected_source_merges_existing_jobs_without_retired_tables(config_factory):
+    database = Database(config_factory().sqlite_db_path)
+    await database.initialize()
+    try:
+        first = await _ingest(database, _observation("a", "1", "https://example.com/jobs/1"))
+        second_observation = replace(
+            _observation("b", "2", "https://example.com/jobs/2"),
+            title="Data Scientist Intern",
+        )
+        second = await _ingest(database, second_observation)
+        assert first.canonical_id != second.canonical_id
+        delivery = next(
+            row for row in await database.list_deliveries_for_send(111)
+            if row["canonical_id"] == second.canonical_id
+        )
+        await database.mark_delivery_sent(
+            delivery_id=delivery["id"], canonical_id=second.canonical_id,
+            track="internship", channel_id=111, message_id=777,
+        )
+        corrected = await _ingest(database, replace(
+            second_observation, title=_observation("a", "1", "https://example.com/jobs/1").title,
+        ))
+        assert corrected.canonical_id == first.canonical_id
+        assert corrected.merged_canonical_ids == [second.canonical_id]
+        assert (await database.get_stats())["total_canonical_jobs"] == 1
+        assert await database.get_delivery_counts() == {"sent": 1}
+        assert (await database.get_post_records_for_canonical(first.canonical_id))[0]["message_id"] == "777"
     finally:
         await database.close()
 

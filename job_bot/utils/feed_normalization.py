@@ -88,6 +88,8 @@ _IDENTITY_QUERY_KEYS = frozenset(
         "job_posting_id",
         "jobid",
         "jobpostingid",
+        "opportunityid",
+        "pid",
         "position",
         "position_id",
         "positionid",
@@ -241,11 +243,50 @@ def sanitize_application_url(value: str) -> SafeUrl:
         parsed_query = parse_qsl(parsed.query, max_num_fields=64)
     except ValueError:
         return SafeUrl("", host, "oversized-query")
+    # HubSpot employer buttons use signed, opaque redirect URLs. Removing their
+    # query destroys the destination; preserve the signed query as supplied.
+    if path in {"/cs/c", "/ctas/v2/public/cs/c"}:
+        hubspot_query = dict(parsed_query)
+        if not (
+            re.fullmatch(r"[a-zA-Z0-9_-]+", hubspot_query.get("cta_guid", ""))
+            and re.fullmatch(r"[0-9]+", hubspot_query.get("portal_id", ""))
+            and hubspot_query.get("redirect_url")
+        ):
+            return SafeUrl("", host, "missing-application-redirect")
+        signed_path = path + "/" if parsed.path.endswith("/") else path
+        signed_url = urlunsplit(("https", host, signed_path, parsed.query, ""))
+        if len(signed_url) > 2_048:
+            return SafeUrl("", host, "oversized-sanitized-url")
+        return SafeUrl(signed_url, host)
     identity: dict[str, str] = {}
+    greenhouse_embed = (
+        host in {"boards.greenhouse.io", "job-boards.greenhouse.io"}
+        and path == "/embed/job_app"
+    )
+    ultipro_detail = (
+        (host == "ultipro.com" or host.endswith(".ultipro.com"))
+        and path.casefold().endswith("/opportunitydetail")
+    )
     for key, item in parsed_query:
         normalized_key = key.casefold()
-        if normalized_key in _IDENTITY_QUERY_KEYS and _QUERY_VALUE.fullmatch(item):
+        identity_key = normalized_key in _IDENTITY_QUERY_KEYS or (
+            greenhouse_embed and normalized_key in {"for", "token"}
+        )
+        if identity_key and _QUERY_VALUE.fullmatch(item):
             identity.setdefault(normalized_key, item)
+    if greenhouse_embed and not (
+        ("for" not in identity or re.fullmatch(r"[a-zA-Z0-9_-]+", identity["for"]))
+        and re.fullmatch(r"[0-9]+", identity.get("token", ""))
+    ):
+        return SafeUrl("", host, "missing-greenhouse-job-identity")
+    if ultipro_detail:
+        opportunity_id = identity.pop("opportunityid", "")
+        if not opportunity_id:
+            return SafeUrl("", host, "missing-ultipro-job-identity")
+        identity["opportunityId"] = opportunity_id
+    if (host.endswith(".eightfold.ai") and path == "/careers"
+            and not identity.get("pid")):
+        return SafeUrl("", host, "missing-eightfold-job-identity")
     query = urlencode(sorted(identity.items()))
     sanitized = urlunsplit(("https", host, path or "/", query, ""))
     if len(sanitized) > 2_048:
@@ -324,6 +365,10 @@ def external_identity_keys(url: str, *, company: str = "") -> set[str]:
 
     if query.get("gh_jid"):
         keys.add(f"ats:greenhouse:{query['gh_jid']}")
+    if (host in {"boards.greenhouse.io", "job-boards.greenhouse.io"}
+            and parsed.path.rstrip("/") == "/embed/job_app"
+            and re.fullmatch(r"[0-9]+", query.get("token", ""))):
+        keys.add(f"ats:greenhouse:{query['token']}")
     if "greenhouse.io" in host and "jobs" in parts:
         index = parts.index("jobs")
         if index + 1 < len(parts):
@@ -362,6 +407,19 @@ def preferred_application_url(existing_url: str, candidate_url: str) -> str:
         return candidate_url
     if not candidate_url:
         return existing_url
+    # A previous sanitizer could strip a required ATS job ID, leaving a generic
+    # page URL. A fresh valid observation must be able to repair that row.
+    if not sanitize_application_url(existing_url).url and sanitize_application_url(candidate_url).url:
+        return candidate_url
+    existing = urlsplit(existing_url)
+    candidate = urlsplit(candidate_url)
+    if (existing.hostname == candidate.hostname
+            and existing.path in {"/cs/c", "/ctas/v2/public/cs/c"}
+            and candidate.path == existing.path + "/"
+            and sanitize_application_url(candidate_url).url):
+        # These redirect routes require their trailing slash. Older canonical
+        # URLs lost it even when their signed query had survived sanitization.
+        return candidate_url
     existing_host = (urlsplit(existing_url).hostname or "").casefold()
     candidate_host = (urlsplit(candidate_url).hostname or "").casefold()
     existing_is_aggregator = existing_host in _AGGREGATOR_APPLICATION_HOSTS

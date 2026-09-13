@@ -183,6 +183,7 @@ class FeedPipeline:
                         status=(
                             "failed" if isinstance(result, BaseException)
                             else "skipped" if result.skipped
+                            else "degraded" if result.degraded_reason
                             else "unchanged" if result.not_modified else "fetched"
                         ),
                         observations=0 if isinstance(result, BaseException) else len(result.observations),
@@ -203,6 +204,18 @@ class FeedPipeline:
                         )
                         stats.failure_details.append(failure)
                         self.logger.error("feed_failed %s", failure.describe(), exc_info=result)
+                    elif result.degraded_reason and not result.skipped:
+                        error = (
+                            f"Using fallback listing ({result.degraded_reason}); primary feed failed: "
+                            f"{result.degraded_error or result.degraded_reason}"
+                        )
+                        stats.failure_details.append(ScrapeFailure(
+                            source=feed.source_id, stage="fetch feed fallback",
+                            error_type="DegradedFeed", message=error,
+                        ))
+                        stats.source_errors.append(f"{feed.source_id}: {error}")
+                        if feed.required_for_baseline:
+                            stats.errors.append(f"{feed.source_id}: {error}")
                 context.stage = "resolve direct links"
                 (
                     stats.direct_link_boards_fetched,
@@ -281,6 +294,7 @@ class FeedPipeline:
                 )
                 context.stage = "record feed result"
                 if source_ingest_errors:
+                    stats.source_results[index] = replace(stats.source_results[index], status="failed")
                     error = (
                         f"{len(source_ingest_errors)} observation ingestion error(s); "
                         f"first: {source_ingest_errors[0]}"
@@ -293,6 +307,14 @@ class FeedPipeline:
                         repository=feed.repository,
                         path=feed.path,
                         error=error,
+                    )
+                elif result.degraded_reason:
+                    # Keep usable observations, but don't mark an incomplete
+                    # fallback as a successful poll or complete a fresh baseline.
+                    await self.database.record_feed_error(
+                        source_id=feed.source_id, repository=feed.repository, path=feed.path,
+                        error=(f"Using fallback listing ({result.degraded_reason}); primary feed failed: "
+                               f"{result.degraded_error or result.degraded_reason}"),
                     )
                 else:
                     await self.database.record_feed_success(
@@ -550,6 +572,8 @@ class FeedPipeline:
             ):
                 continue
             for observation in result.observations:
+                if observation.raw_data.get("jobright_link_resolved"):
+                    continue
                 for feed in self._direct_link_feeds_by_company.get(
                     direct_link_company_key(observation.company), []
                 ):

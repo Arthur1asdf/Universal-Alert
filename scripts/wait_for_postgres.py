@@ -1,19 +1,22 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
+import sys
 import time
 
 from dotenv import load_dotenv
 
 import psycopg
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from job_bot.environment import database_url_for_environment
 
-DEFAULT_DSN = "postgresql://jobbot:jobbot@localhost:5432/jobbot"
 
 
 def main() -> None:
     load_dotenv()
-    dsn = os.getenv("DATABASE_URL", DEFAULT_DSN)
+    dsn = database_url_for_environment(required=True)
     timeout_seconds = float(os.getenv("POSTGRES_WAIT_TIMEOUT_SECONDS", "30"))
     deadline = time.monotonic() + timeout_seconds
     last_error: Exception | None = None

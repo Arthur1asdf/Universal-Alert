@@ -5,12 +5,12 @@ A focused Discord publisher for curated U.S. internships and new-grad roles.
 The bot polls U.S. aggregator surfaces, direct public employer ATS boards, and
 first-party company careers APIs. It combines every successful snapshot, removes
 duplicates across sources, and publishes newly added roles to separate internship and
-new-grad Discord channels. Its MVP commands configure posting channels and optional
-digest-alert roles, plus personal company and location targets.
+new-grad Discord channels. Posting channels and optional digest-alert roles are
+configured in `.env`; `/job-alert` lets members toggle their digest role.
 
 ## Runtime behavior
 
-- Checks feed schedules every minute by default. Jobright is polled once per hour;
+- Checks feed schedules every minute by default. Jobright is polled every minute;
   GitHub repository feeds are polled every five minutes.
 - Polls registered first-party company APIs independently every hour by default; IBM is
   the first registered company source.
@@ -22,7 +22,7 @@ digest-alert roles, plus personal company and location targets.
 - Direct boards are filtered to internship and new-grad signals before ingestion; a
   board with no matching roles is a healthy empty result, not a failed source.
 - Posts each newly discovered role immediately to its configured track channel,
-  with direct mentions only for members targeting that company and track.
+  with all mentions disabled.
 - Sends one Daily Brief per track at 4 PM New York time by default when there are
   new deliveries to summarize. Each brief links to the original Discord job posts
   and can optionally ping a track-specific role. Briefs stay in the primary channels.
@@ -35,7 +35,7 @@ digest-alert roles, plus personal company and location targets.
 - Uses conditional GitHub requests (`ETag` and `Last-Modified`) to avoid reprocessing
   unchanged repository feeds. Jobright's dynamic public window is requested
   unconditionally, because the listing page's cache validators can be unchanged while
-  the window behind it has moved on; it keeps its own one-hour interval.
+  the window behind it has moved on; it keeps its own one-minute interval.
 - Requires row-level U.S. evidence. Mixed-location rows retain only their U.S.
   locations; foreign, ambiguous, archived, and inactive rows are not published.
 - Groups mirrored jobs by role at the final posting step without adding category
@@ -47,7 +47,7 @@ digest-alert roles, plus personal company and location targets.
 - Never treats an upstream edit to an existing source row as a new job.
 
 The executable entrypoint is `bot.py`. It starts a minimal `discord.Client` without
-Message Content Intent and exposes focused setup and subscription slash commands. The legacy text
+Message Content Intent and exposes the `/job-alert` member opt-in command. The legacy text
 command modules are retained only for data compatibility and are not connected to
 the runtime.
 
@@ -76,14 +76,20 @@ the runtime requests that public API only if its local result is more than four 
 then uses an unambiguous direct match while retaining Jobright as fallback. This avoids
 polling every employer board on every cycle and does not use HTML rendering.
 
-Jobright's own listings can additionally be resolved to the employer's application URL.
-Its public window carries only `jobright.ai` wrapper links, but a role's detail route
-returns the employer's posting to a signed-in session. Setting `JOBRIGHT_SESSION_ID`
-turns this on: each newly seen role costs one ~12 KB JSON request, the result is
-remembered for the life of the process, and the Jobright link is kept as the fallback
-shown beneath "Apply directly". Leaving it unset changes nothing — every link stays a
-Jobright link. The cookie expires; when it does, the bot reports it once, stops trying,
-and every link falls back, so a stale session degrades the links and never the feed.
+Jobright listings can resolve to the original application URLs supplied by its API.
+Set `JOBRIGHT_EMAIL` and `JOBRIGHT_PASSWORD` in `.env` for a dedicated account with
+password login; `JOBRIGHT_SESSION_ID` can remain blank. The cookie stays in memory.
+The resolver requests `/swan/share/job/{id}` directly, at most one request per second,
+and remembers successful links so repeated windows do not request them again.
+It checks `/swan/auth/newinfo` before replacing a rejected session: a valid session
+gets one detail retry, while a confirmed expired session triggers password login.
+Missing links are retried after five minutes, without pausing unrelated jobs.
+Every failed attempt pings the operator. Temporary transport failures get one retry
+after five seconds; repeated transport failures and login failures pause for an hour
+and then recover automatically. Rate limits honor longer `Retry-After` values.
+Resolved rows bypass extra employer-board lookups. Greenhouse embedded links,
+UltiPro detail links, and Eightfold links retain their job IDs. Discord keeps the
+Jobright page as a secondary fallback link.
 
 First-party company sources live under `job_bot/company_sources/companies/`. They fetch
 company-owned careers APIs independently of Jobright, adapt results to the shared
@@ -99,12 +105,15 @@ its computer-science job functions directly in the anonymous visitor query
 (`JOBRIGHT_TAXONOMY_IDS`) rather than deriving them from the server-rendered listing,
 whose `00-00-00` fallback taxonomy limited the source to one broad software-engineering
 slice. Both tracks share a single most-recent window, so the whole integration costs one
-request per attempt, with scheduled polls once per hour. It avoids account-specific
+request per attempt, with scheduled polls every minute. It avoids account-specific
 recommendations and unbounded scraping. If the visitor API refuses the window, the
 listing snapshot is used as a stopgap, the poll is recorded as degraded rather than
-healthy, and the feed waits one hour before the next poll.
-Jobright throttles by source address, so a refused deployment
-stops adding traffic instead of retrying into the block.
+healthy. Fallback observations are ingested, but `feed_state.last_error` remains set
+and the fallback cannot complete that feed's initial baseline. The feed waits at least
+one hour before the next poll. A `429` stops requests immediately: `Retry-After`
+(seconds or HTTP date) extends the cooldown when longer than an hour. The same
+cooldown covers both tracks, listing pages, detail requests, and every configured proxy;
+there is no fallback request after a rate limit. Cooldowns last for the current process.
 
 Because that throttle is per address, Jobright requests can optionally leave through an
 ISP proxy pool. `JOBRIGHT_PROXY_FILE` names a list file with one proxy per line, which
@@ -121,31 +130,38 @@ Jobright's own transitions are announced rather than polled for: the first succe
 window after startup, entry into failure (with the reason, the address it failed
 through, the upstream error, and when the next attempt is due), each egress rotation
 naming the address that was refused and the one being tried next, and the recovery with
-how many attempts failed and how long the source was degraded. A steady feed, and a
-feed failing repeatedly for the same reason, both stay quiet — a channel that repeats
-itself every minute stops being read; a changed failure reason is announced again,
-because a block turning into a dead proxy is a different problem with a different fix.
+how many attempts failed and how long the source was degraded. Every failed attempt
+pings the operator, including repeat failures and failures followed by proxy rotation.
+Successful runs, recoveries, and skipped polls do not ping.
 The posting runtime sends these messages, including expired-session alerts, through
 the bot into the permanent **Core feeds** thread under `DISCORD_LOG_CHANNEL_ID`.
 They include the environment label and remain in the application log. Standalone
 scraper tools can still use `JOBRIGHT_STATUS_WEBHOOK_URL`; the posting runtime uses
-its log thread instead. The standalone webhook is best-effort — an unreachable or
+its log thread instead. `DISCORD_ALERT_USER_ID` selects the operator pinged for errors
+from every feed, publisher, command, and runtime background task.
+The former `JOBRIGHT_ALERT_USER_ID` is accepted when the new key is absent.
+The standalone webhook is best-effort — an unreachable or
 rejecting webhook is logged by host (never by URL, which is itself a credential) and
 never interrupts a poll.
 
 The pool applies to Jobright only; every other feed keeps using the host's address. One
-address is used until it is refused: a `403`, `429`, timeout, or proxy failure moves the
+address is used until it is refused: a `403`, timeout, or proxy failure moves the
 attempt to the next address within the same poll, while a malformed or empty window —
-which would repeat from every address — is not retried elsewhere. Backoff begins only
-after every address has been refused, and the listing snapshot fallback uses the
-address of the last attempt. Logs and errors carry the proxy host only, never its
+which would repeat from every address — is not retried elsewhere. A `429` starts
+backoff immediately without rotating addresses. Other address failures enter backoff
+after the bounded proxy attempts are exhausted; the listing snapshot fallback uses
+the address of the last attempt. Logs and errors carry the proxy host only, never its
 credentials. With the variables unset the integration behaves exactly as before.
 Continuation rows inherit the preceding company, location cells are split and reduced to
 explicit U.S. locations, and every safe application link in a multi-apply row is observed
 before global deduplication. A second U.S.-only check runs immediately before Discord
 delivery. When a source supplies a usable posting date, observations older than seven
-days are rejected before normalization, database persistence, or Discord delivery;
-exactly seven days old remains eligible.
+days are rejected before normalization or database persistence. Discord delivery is
+stricter: every source must have a posting date matching today's calendar date in
+`SCHEDULE_TIMEZONE` (default `America/New_York`). Older, future, missing, or invalid
+dates are suppressed, including pending deliveries and retries saved before a restart.
+Discovery time never substitutes for a posting date. Daily Briefs apply the same date
+rule and exclude prior-day messages even after downtime.
 
 ## Duplicate guarantees
 
@@ -194,30 +210,21 @@ For the optional category channels, also grant **Create Public Threads** and
 card and thread during startup setup. Category-channel failures are logged
 without interrupting primary-channel delivery.
 
-Server administrators can configure either posting channel without restarting:
+Create the posting channels in Discord and put their IDs in `.env`:
 
-```text
-/set-job-channel track:<Internships|New grad> channel:<channel>
+```dotenv
+DISCORD_CHANNEL_ID=123456789012345678
+DISCORD_NEW_GRAD_CHANNEL_ID=234567890123456789
+DISCORD_LOG_CHANNEL_ID=345678901234567890
+DISCORD_INTERNSHIP_ALERT_ROLE_ID=
+DISCORD_NEW_GRAD_ALERT_ROLE_ID=
 ```
 
-The command verifies all four posting permissions, refuses to assign both tracks to
-the same channel, persists the setting in Postgres, and safely moves only suppressed
-or pending deliveries. Sent or uncertain deliveries are never replayed.
-
-Alternatively, an administrator can create (or reuse) `#internship-jobs` and
-`#new-grad-jobs`, then configure both tracks in one command. The bot needs **Manage
-Channels** for this setup command:
-
-```text
-/create-job-channels category:<optional category>
-```
-
-Configure an optional role that is mentioned only once per digest, or omit `role` to
-turn the ping off:
-
-```text
-/set-job-alert-role track:<Internships|New grad> role:<role>
-```
+Use different channels for the two tracks. Leave an alert-role value blank to disable
+its digest ping, or set it to a role ID. Restart the bot after changing `.env`.
+Startup moves pending and suppressed deliveries to the configured track channels;
+sent or uncertain deliveries are never replayed into a different channel. Posting
+uses only the configured channels. There are no Discord commands that change settings.
 
 Members can then opt themselves in or out without administrator access:
 
@@ -228,35 +235,6 @@ Members can then opt themselves in or out without administrator access:
 The bot must have **Manage Roles**, and its highest role must sit above both opt-in
 roles. Role mentions still happen only in the track digest, never on individual job
 posts.
-
-Members can also target a company for immediate, track-specific alerts:
-
-```text
-/target company:<company> track:<Internships|New grad>
-```
-
-Running the same company and track again removes the target. Internship and new-grad
-targets are independent. When a matching job is posted, the member is mentioned on
-that one duplicate-safe job message; retries and timeout reconciliation cannot create
-another ping. Company aliases such as `Palantir Technologies`/`Palantir` and
-`NVIDIA AI`/`NVIDIA` share a target. Each member can keep up to 50 company/track
-targets, and each company/track alert supports up to 50 members so the Discord message
-stays below its content limit.
-
-Members can target a U.S. city/state, a whole state, or U.S.-remote roles separately
-for each track:
-
-```text
-/target-location track:<Internships|New grad> location:<Boulder, CO>
-```
-
-Running the same normalized location and track again removes the target. Equivalent
-forms such as `Boulder, CO` and `Boulder, Colorado, United States` share one target;
-`Colorado` matches jobs anywhere in the state, and `Remote` matches U.S.-remote jobs.
-Ambiguous bare city names are rejected. If a member matches both a company target and
-a location target for the same job, the bot mentions them only once on the original
-duplicate-safe post. Location targets use the same 50-target-per-member and
-50-members-per-target limits as company alerts.
 
 ## Configuration
 
@@ -290,8 +268,7 @@ setup or rollover is scheduled.
 Each card has **Roles that belong here:** followed by its role description.
 Permanent cards are recovered from bot-authored Discord history without a date
 cutoff. Archived, unlocked threads are reused; locked threads are respected.
-Older dated cards remain separate from permanent cards. Primary-channel digests
-and subscription pings remain in the primary channels.
+Older dated cards remain separate from permanent cards. Digests remain in the primary channels.
 
 | Card | Roles that belong here |
 |---|---|
@@ -313,9 +290,8 @@ SECURITY and physical systems to HARDWARE. Company names do not determine catego
 
 The bot needs View Channel, Send Messages, Embed Links, Read Message History,
 Create Public Threads, and Send Messages in Threads in the destination channels.
-Original company/location subscription pings and digest role pings stay in the primary
-channels. User mention text is retained in copied job embeds' messages, with Discord
-mentions disabled so subscribers are not pinged twice. Leave either destination blank
+Individual job posts and mirrored copies have mentions disabled. Digest role pings
+stay in the primary channels. Leave either destination blank
 to disable that track's mirror. This remains a best-effort secondary view: a failed
 copy is logged and does not retry or change the successful production delivery.
 Locked threads are respected; jobs are never dumped into the parent channel as a
@@ -329,6 +305,7 @@ DIRECT_ATS_POLL_INTERVAL_SECONDS=900
 COMPANY_SOURCE_POLL_INTERVAL_SECONDS=3600
 DIGEST_HOUR_LOCAL=16
 DIGEST_TIMEZONE=America/New_York
+SCHEDULE_TIMEZONE=America/New_York
 DISCORD_INTERNSHIP_ALERT_ROLE_ID=
 DISCORD_NEW_GRAD_ALERT_ROLE_ID=
 RECENT_CATCHUP_HOURS=48
@@ -343,27 +320,50 @@ USER_AGENT=cs-job-poster/2.0
 `POLL_INTERVAL_SECONDS` has a minimum of 30 seconds; `DIRECT_ATS_POLL_INTERVAL_SECONDS`
 and `COMPANY_SOURCE_POLL_INTERVAL_SECONDS` have a minimum of five minutes.
 `DIGEST_HOUR_LOCAL` sets the Daily Brief hour (0–23); `DIGEST_TIMEZONE` controls
-the brief and the same-day company-listing filter. `America/New_York` follows
+its schedule, and `SCHEDULE_TIMEZONE` defines today's date for all job delivery
+and digest eligibility. `America/New_York` follows
 EST/EDT automatically. Category cards and threads are permanent and have no daily
 rollover. `DIGEST_INTERVAL_SECONDS` is a legacy configuration value and
 does not control the active daily schedule. First-party company API
 sources run independently of Jobright and default to an hourly collection cycle.
-The alert-role environment values are optional and can be overridden live with
-`/set-job-alert-role`. `RECENT_CATCHUP_HOURS` is a one-time upgrade bridge: an
+The alert-role environment values are optional and take effect after a restart. `RECENT_CATCHUP_HOURS` is a one-time upgrade bridge: an
 already-baselined deployment queues suppressed roles whose source date falls in that
 window, while a fresh installation keeps its first core-feed inventory silent. This
-upgrade bridge does not make historical company-source roles deliverable. SQLite
+upgrade bridge cannot bypass the publisher's current-day rule for any source. SQLite
 remains supported for isolated tests and migration tooling, but the production
 publisher requires Postgres so a database advisory lock can prevent competing workers.
 
 ## Development and production environments
 
 Set `BOT_ENV=arthur_dev` (or your own `[name]_dev`) locally and `BOT_ENV=prod` in
-the VPS env file, then restart the bot. Any environment name is accepted. This
-label appears on every Discord scrape status and application log line;
-unset values show `UNKNOWN` rather than guessing from the database or channels.
-Labels are trimmed and lowercased; `development`/`production` remain aliases for
-`dev`/`prod`. Discord displays labels in uppercase.
+the VPS env file, then restart the bot. Only `prod` (ignoring whitespace and case)
+selects the unsuffixed production variables. Every other value, including an unset
+value or `production`, selects the `_DEV` destinations below.
+
+| Setting | Production | Development |
+| --- | --- | --- |
+| Database | `DATABASE_URL` | `DATABASE_URL_DEV` |
+| Internship channel | `DISCORD_CHANNEL_ID` | `DISCORD_CHANNEL_ID_DEV` |
+| New-grad channel | `DISCORD_NEW_GRAD_CHANNEL_ID` | `DISCORD_NEW_GRAD_CHANNEL_ID_DEV` |
+| Log channel | `DISCORD_LOG_CHANNEL_ID` | `DISCORD_LOG_CHANNEL_ID_DEV` |
+| Category mirrors | `OUTSOURCE_*_CHANNEL_ID` | `OUTSOURCE_*_CHANNEL_ID_DEV` |
+| Digest roles | `DISCORD_*_ALERT_ROLE_ID` | `DISCORD_*_ALERT_ROLE_ID_DEV` |
+
+Missing or blank development destinations never fall back to production. Optional
+channels and roles are disabled when blank; the posting runtime requires its primary
+channel and database. Development is rejected if its database URL targets the same
+host, port, and database as the configured production URL. `DISCORD_TOKEN` remains
+shared unless `DISCORD_TOKEN_DEV` is supplied; other collection settings stay shared.
+
+Alembic, the database readiness check, and SQLite import use the same database selector.
+`make postgres-up` uses `POSTGRES_*_DEV` outside production, defaulting to
+`localhost:5433/jobbot` with user/password `jobbot`, and a separate `job-bot-dev`
+Compose project. Customize those settings together with `DATABASE_URL_DEV`.
+Direct `docker compose` commands do not perform this selection; use the Make targets
+for local development. Production deployment uses the unsuffixed settings.
+
+The environment label appears on every Discord scrape status and application log
+line. Unset labels show `UNKNOWN`; Discord displays labels in uppercase.
 Status footers identify the host and process so overlapping instances are visible.
 Failure titles name the scraper, followed by a plain-language reason. Technical
 details below retain the source ID, stage, exception type/message, and code location;
@@ -372,12 +372,13 @@ individual scraper, and preserve counters and errors collected earlier in the ru
 Each status gives every configured source its own full-width field, named by feed
 and track. Each field name ends with a colon, followed by an indented em dash and its status: fetched (jobs read), checked
 but unchanged, skipped because it is not due,
-failed, or not run. The configured-source count includes feeds waiting for their
+degraded (fallback only), failed, or not run. The configured-source count includes feeds waiting for their
 next poll; it is not a count of HTTP requests. IBM appears in the separate company
 sources status. Application logs also name every configured core feed and any
 feeds skipped until their next poll.
 The separate `Run summary` field stays at the bottom and contains totals plus
 new and duplicate counts grouped by provider (for example, `Jobright: 12 new · 8 dupes`).
+Sources that fetched or failed appear even with zero new jobs and duplicates.
 New counts represent newly created jobs after filtering and deduplication; duplicate
 counts come from ingestion and exclude rejected jobs. `Jobs read` includes previously
 known listings, while queued and posted totals describe delivery. A job appearing
@@ -385,8 +386,9 @@ in multiple feeds is credited to the feed that first creates it in the database.
 Source rows include `next run in: 3m 20s`, estimated at the log timestamp from the
 last recorded check, feed interval, polling cadence, and any Jobright retry
 backoff. When scheduling state is unavailable, the countdown says `unknown`.
-Core-feed errors remain quiet; company-source failures retain the `@here` alert.
-Discord shows up to five bounded error details; application logs retain tracebacks.
+Every failed core or company-source summary pings `DISCORD_ALERT_USER_ID` when configured.
+Discord shows up to five bounded error details and attaches the complete failure list;
+application logs retain tracebacks. Handled ERROR/CRITICAL logs also become alerts.
 
 Use distinct Discord channels, databases, and preferably separate Discord bot tokens.
 The committed templates contain no credentials:
@@ -427,6 +429,22 @@ alone. Stop the bot with Ctrl+C and run that command again after changing code.
 Keep Docker and the bot running to receive new jobs. The bot posts to
 the channels in your actual `.env`; use development channels when testing.
 
+The current PostgreSQL database uses 13 tables, including Alembic's version table.
+Migration `20260913_0008` removes 13 unused legacy feature tables after checking that
+they are empty; it stops if any contains data. Migration `20260913_0009` removes
+command receipts and both company/location subscription tables and their saved
+subscriptions. Migration `20260913_0010` removes redundant error and duplicate-statistics
+tables alongside the `/health` command. Scrape results and error history remain in
+`source_runs`. Migration `20260913_0011` removes `runtime_config`; channels and
+digest roles now come exclusively from the environment. Migration `20260913_0012`
+removes the company watchlist and stored branding overrides. Logos are discovered
+automatically from feeds and career pages, with website-icon/default fallbacks.
+The career-board CSV remains a source for application-link discovery. Normal startup
+leaves all removed tables absent.
+The old bot's compatibility mode is explicitly enabled only for separate legacy
+databases and tests. `make db-import-sqlite` imports the current runtime tables and
+skips retired features. See `docs/ARCHITECTURE.md` for the retained table inventory.
+
 On the first successful run, all current core inventories are saved with suppressed
 job deliveries. Category cards and empty threads initialize independently at startup.
 A partial core run cannot complete that shared baseline.
@@ -455,30 +473,35 @@ create closure events. Logging is mandatory for production source scrapers:
 threads in that parent channel, in this order:
 
 - **Core feeds** receives core-feed status embeds and Jobright health/session alerts.
-- **Direct scrapers** receives company-source status embeds, including IBM and Microsoft.
+- **Direct scrapers** receives company-source status embeds and errors, including IBM and Microsoft.
 
 Threads are reused across days, restarts, and environments sharing a log channel.
 Recovery uses bot-authored starter markers without a date cutoff, including archived
 threads and interrupted setup. Unlocked archived threads reopen on the next message.
-If a thread is locked or unavailable, errors stay in the application log; the bot
-does not send the status into the parent channel or create a replacement pair.
+If a thread is locked or unavailable, errors stay in the application log and unsent
+error alerts are queued for retry while the bot runs. The bot does not send the status
+into the parent channel or create a replacement pair.
 Existing parent-channel history stays in place.
 
-Every scrape cycle sends its status embed into the corresponding thread. Successful runs do not mention
-anyone. Errors from the first-party `company_sources` scraper group include their
-details and send `@here`. Core-feed errors—including Jobright and Simplify—are logged
-as warnings without a ping. Explicit Jobright operator alerts retain their configured
-user mention. The bot needs View Channel, Send Messages, Embed Links, Read Message
+Every scrape cycle sends its status embed into the corresponding thread. All failed
+polls mention only `DISCORD_ALERT_USER_ID` when configured, including core-feed,
+parsing, database, and publishing errors. Repeated failures still ping. Errors caught
+outside a poll retain their source's thread, including queued retries; shared errors
+without source context use **Core feeds**. Successful runs do not mention anyone.
+The bot needs View Channel, Send Messages, Embed Links, Attach Files, Read Message
 History, Create Public Threads, and Send Messages in Threads in the log channel.
-Mention Everyone is also needed for company-source failure pings to notify members.
+Operational alerts disable group mentions and allow only the configured user ID.
+
+Failed alerts retry every 60 seconds from memory. Discord outages or missing
+permissions prevent immediate notification, and queued alerts are lost if the process
+stops. Startup failures before Discord login remain in the application log.
 
 Existing production tables are preserved. Alembic migration
 `20260813_0004_feed_outbox` adds the authoritative observation, key, feed-state, and
 delivery tables and seeds existing `discord_posts` rows as sent.
 
 See `deploy/single-vps.md` for the supported single-worker deployment and `TODO.md`
-for intentionally deferred commands, process tracking, direct scraping, closures,
-post editing, branding, and enrichment.
+for remaining project work. Company management and process tracking have been removed.
 
 ## Important modules
 
@@ -496,7 +519,7 @@ deployment workflow for adding another company careers API.
 - `job_bot/feed_publisher.py` — Discord embeds and marker reconciliation.
 - `outsource/categories.py` — role classification and card descriptions.
 - `outsource/mirror.py` — permanent category cards, startup setup, and job threads.
-- `job_bot/job_channel_commands.py` — persisted admin-only channel configuration.
+- `job_bot/job_alert_commands.py` — member opt-in to the configured digest roles.
 - `job_bot/mvp_runtime.py` — one-client scheduler, slash commands, and process lock.
 
 Run a read-only live IBM smoke test without a database or Discord connection:

@@ -69,8 +69,9 @@ async def test_successful_scrape_sends_a_quiet_status_embed(config_factory) -> N
 
 
 @pytest.mark.asyncio
-async def test_reported_source_error_includes_details_and_pings_here(config_factory) -> None:
+async def test_reported_source_error_includes_details_and_pings_configured_user(config_factory) -> None:
     config = config_factory()
+    config.discord_alert_user_id = 261567689770795009
     config.discord_log_channel_id = 1492951491106046002
     channel = FakeLogChannel()
     reporter = ScrapeStatusReporter(config)
@@ -92,19 +93,37 @@ async def test_reported_source_error_includes_details_and_pings_here(config_fact
     )
 
     content, embed, allowed_mentions = channel.messages[0]
-    assert content == "@here"
+    assert content == "<@261567689770795009>"
     assert embed.title == "🚨 [UNKNOWN] IBM — Error"
     assert embed.color == discord.Color.red()
     assert embed.description == "**Why:** Server error (HTTP 500)."
     assert "careers endpoint returned HTTP 500" in embed.fields[0].value
-    assert allowed_mentions.everyone is True
-    assert allowed_mentions.users is False
+    assert allowed_mentions.everyone is False
+    assert [user.id for user in allowed_mentions.users] == [261567689770795009]
     assert allowed_mentions.roles is False
 
 
 @pytest.mark.asyncio
-async def test_unexpected_core_exception_is_logged_without_pinging(config_factory) -> None:
+async def test_company_failure_without_alert_recipient_disables_all_mentions(config_factory):
     config = config_factory()
+    config.discord_log_channel_id = 333
+    channel = FakeLogChannel()
+    reporter = ScrapeStatusReporter(config)
+    reporter.bind_client(FakeClient(333, channel))
+    await reporter.report(
+        feed_group="company_sources", elapsed_seconds=1,
+        stats=SimpleNamespace(errors=["ibm: @here @everyone <@999999999999999999> HTTP 500"]),
+    )
+    content, embed, mentions = channel.messages[0]
+    assert content is None
+    assert embed.color == discord.Color.red()
+    assert mentions.to_dict() == {"parse": []}
+
+
+@pytest.mark.asyncio
+async def test_unexpected_core_exception_pings_operator(config_factory) -> None:
+    config = config_factory()
+    config.discord_alert_user_id = 261567689770795009
     config.discord_log_channel_id = 1492951491106046002
     channel = FakeLogChannel()
     reporter = ScrapeStatusReporter(config)
@@ -118,7 +137,8 @@ async def test_unexpected_core_exception_is_logged_without_pinging(config_factor
     )
 
     content, embed, allowed_mentions = channel.messages[0]
-    assert content is None
+    assert content == "<@261567689770795009>"
+    assert [user.id for user in allowed_mentions.users] == [261567689770795009]
     assert "RuntimeError: database connection lost" in embed.fields[0].value
     assert embed.title == "🚨 [UNKNOWN] Core feeds pipeline — Error"
     assert embed.description == "**Why:** database connection lost"
@@ -126,8 +146,9 @@ async def test_unexpected_core_exception_is_logged_without_pinging(config_factor
 
 
 @pytest.mark.asyncio
-async def test_jobright_only_failure_is_logged_without_pinging_here(config_factory) -> None:
+async def test_jobright_only_failure_pings_operator(config_factory) -> None:
     config = config_factory()
+    config.discord_alert_user_id = 261567689770795009
     config.discord_log_channel_id = 1492951491106046002
     channel = FakeLogChannel()
     reporter = ScrapeStatusReporter(config)
@@ -149,17 +170,19 @@ async def test_jobright_only_failure_is_logged_without_pinging_here(config_facto
     )
 
     content, embed, allowed_mentions = channel.messages[0]
-    assert content is None
-    assert embed.title == "⚠️ [UNKNOWN] Jobright Internships — Warning"
-    assert embed.color == discord.Color.orange()
+    assert content == "<@261567689770795009>"
+    assert [user.id for user in allowed_mentions.users] == [261567689770795009]
+    assert embed.title == "🚨 [UNKNOWN] Jobright Internships — Error"
+    assert embed.color == discord.Color.red()
     assert embed.description == "**Why:** Service unavailable (HTTP 503)."
     assert "jobright_internships" in embed.fields[0].value
     assert allowed_mentions.everyone is False
 
 
 @pytest.mark.asyncio
-async def test_mixed_core_feed_failures_do_not_ping_here(config_factory) -> None:
+async def test_mixed_core_feed_failures_ping_operator(config_factory) -> None:
     config = config_factory()
+    config.discord_alert_user_id = 261567689770795009
     config.discord_log_channel_id = 1492951491106046002
     channel = FakeLogChannel()
     reporter = ScrapeStatusReporter(config)
@@ -181,8 +204,9 @@ async def test_mixed_core_feed_failures_do_not_ping_here(config_factory) -> None
     )
 
     content, embed, allowed_mentions = channel.messages[0]
-    assert content is None
-    assert embed.title == "⚠️ [UNKNOWN] 2 failures — Warning"
+    assert content == "<@261567689770795009>"
+    assert [user.id for user in allowed_mentions.users] == [261567689770795009]
+    assert embed.title == "🚨 [UNKNOWN] 2 failures — Error"
     assert "**Jobright New Grad**\n**Why:** Service unavailable (HTTP 503)." in embed.description
     assert "**Simplify Internships**\n**Why:** Server error (HTTP 500)." in embed.description
     assert allowed_mentions.everyone is False
@@ -213,7 +237,7 @@ async def test_status_identifies_environment_source_stage_and_process(
 
     content, embed, _ = channel.messages[0]
     assert f"[{environment.upper()}]" in embed.title
-    assert embed.title == f"⚠️ [{environment.upper()}] Jobright Internships — Warning"
+    assert embed.title == f"🚨 [{environment.upper()}] Jobright Internships — Error"
     assert embed.description == "**Why:** The request timed out."
     assert "jobright_internships" in embed.fields[0].value
     assert "fetch feed" in embed.fields[0].value
@@ -223,7 +247,7 @@ async def test_status_identifies_environment_source_stage_and_process(
     assert "1 error\n" in embed.fields[-1].value
     assert content is None
     assert f"environment={environment}" in caplog.text
-    assert "failed=True alert=False errors=1" in caplog.text
+    assert "failed=True alert=True errors=1" in caplog.text
 
 
 @pytest.mark.asyncio
@@ -243,6 +267,11 @@ async def test_large_errors_fit_discord_limits_and_report_omissions(config_facto
     assert "Source 0" in embed.description and "Source 4" in embed.description
     assert "+ 7 more errors" in embed.description
     assert "12 errors" in embed.fields[-1].value
+    thread = channel.parent.messages[1].thread
+    detail = thread.files[-1].decode("utf-8")
+    for i in range(12):
+        assert f"source_{i}" in detail
+    assert "x" * 5000 in detail
 
 
 @pytest.mark.asyncio
@@ -440,6 +469,21 @@ def test_new_jobs_and_dupes_remain_visible_when_a_company_source_partially_fails
     assert "failed: see error details · next run in:" in embed.fields[1].value
     assert embed.fields[-1].name == "Run summary"
     assert "**IBM:** **2 new** · **40 dupes**" in embed.fields[-1].value
+
+
+@pytest.mark.parametrize("ibm_duplicates", [0, 49])
+@pytest.mark.parametrize("microsoft_status", ["fetched", "degraded", "failed"])
+def test_company_summary_includes_zero_count_sources(config_factory, ibm_duplicates, microsoft_status):
+    stats = SimpleNamespace(observations=54, duplicates=ibm_duplicates, source_results=[
+        ScrapeSourceResult("company_api_ibm", "IBM", "fetched", observations=49, duplicates=ibm_duplicates),
+        ScrapeSourceResult("company_api_microsoft", "Microsoft", microsoft_status, observations=5),
+    ])
+    embed = ScrapeStatusReporter(config_factory())._build_embed(
+        feed_group="company_sources", elapsed_seconds=2, stats=stats, failures=[], failed=False,
+    )
+    summary = embed.fields[-1].value
+    assert f"**IBM:** **0 new** · **{ibm_duplicates} dupes**" in summary
+    assert "**Microsoft:** **0 new** · **0 dupes**" in summary
 
 
 @pytest.mark.parametrize(("duplicates", "label"), [(1, "dupe"), (12, "dupes")])

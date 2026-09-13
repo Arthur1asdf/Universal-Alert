@@ -11,9 +11,8 @@ from job_bot.utils.notify import Notifier
 ERROR_DETAIL_LIMIT = 300
 
 
-# Kinds worth waking somebody for. A rotation is a partial failure that resolves
-# itself on the next address, and a recovery is good news; neither earns a ping.
-ALERTING_KINDS = frozenset({"degraded"})
+# Every failed attempt earns a ping, including failures recovered by a proxy retry.
+ALERTING_KINDS = frozenset({"degraded", "rotated"})
 
 # Green for a working source, red for a refused one, orange for a move between
 # addresses that has not yet resolved either way.
@@ -139,26 +138,15 @@ class SourceHealthReporter:
         reason: str,
         error: BaseException | str,
         consecutive_failures: int,
-        next_attempt_seconds: Optional[int] = None,
+        next_attempt_seconds: Optional[float] = None,
         status: Optional[int] = None,
     ) -> Optional[HealthEvent]:
-        """Record a refused window, announcing entry into failure or a changed cause."""
-        first_failure = self._healthy is not False
-        reason_changed = reason != self._last_reason
+        """Announce every failed attempt, including repeats of the same cause."""
         if self._failing_since is None:
             self._failing_since = self._clock()
         self._healthy = False
         self._last_reason = reason
         self._consecutive_failures = consecutive_failures
-
-        if not (first_failure or reason_changed):
-            self._logger.info(
-                "source_still_failing source=%s reason=%s consecutive_failures=%s",
-                self.source,
-                reason,
-                consecutive_failures,
-            )
-            return None
 
         retry_line = (
             f", next attempt in {_format_duration(next_attempt_seconds)}"

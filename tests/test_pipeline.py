@@ -30,7 +30,7 @@ class StubActivityLogger:
 @pytest.mark.asyncio
 async def test_pipeline_posts_one_canonical_job_for_duplicates(config_factory, monkeypatch) -> None:
     config = config_factory()
-    database = Database(config.sqlite_db_path)
+    database = Database(config.sqlite_db_path, include_legacy_tables=True)
     await database.initialize()
     publisher = StubPublisher()
     activity_logger = StubActivityLogger()

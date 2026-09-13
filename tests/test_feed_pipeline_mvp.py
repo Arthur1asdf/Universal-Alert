@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -109,6 +110,59 @@ class StubFetcher:
         )
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("previously_healthy", [False, True])
+async def test_fallback_keeps_jobs_but_preserves_failed_state_until_primary_recovers(config_factory, previously_healthy):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    feed = _feed("jobright_internships")
+    fetcher = StubFetcher({feed.source_id: []})
+    pipeline = FeedPipeline(
+        config=config, database=database, publisher=StubPublisher(),
+        feeds=(feed,), direct_link_feeds=(), fetcher=fetcher,
+    )
+    try:
+        last_success = None
+        if previously_healthy:
+            await pipeline.run()
+            last_success = (await database.get_feed_state(feed.source_id))["last_success_at"]
+        fetcher.snapshots[feed.source_id] = FeedFetchResult(
+            definition=feed, observations=[_job(feed.source_id, "fallback-job")],
+            rejected=0, etag=None, last_modified=None, content_sha=None,
+            degraded_reason="blocked", degraded_error="POST visitor API returned 403",
+        )
+        stats = await pipeline.run()
+        state = await database.get_feed_state(feed.source_id)
+        assert stats.canonical_created == 1
+        assert stats.source_results[0].status == "degraded"
+        assert "returned 403" in state["last_error"]
+        assert state["last_success_at"] == last_success
+        assert bool(state["baseline_complete"]) == previously_healthy
+        assert await database.is_initial_feed_baseline_complete() == previously_healthy
+        assert stats.source_errors and len(stats.failure_details) == 1
+
+        reporter = ScrapeStatusReporter(config)
+        embed = reporter._build_embed(
+            feed_group="core", elapsed_seconds=1, stats=stats,
+            failures=reporter._failures(stats, None), failed=False,
+        )
+        assert "Warning" in embed.title
+        assert any("fallback only" in field.value for field in embed.fields)
+        assert "successful" not in embed.title
+
+        fetcher.snapshots[feed.source_id] = [_job(feed.source_id, "fallback-job")]
+        recovered = await pipeline.run()
+        state = await database.get_feed_state(feed.source_id)
+        assert not state["last_error"]
+        assert state["last_success_at"]
+        assert state["baseline_complete"]
+        assert recovered.source_results[0].status == "fetched"
+        assert not recovered.source_errors
+    finally:
+        await database.close()
+
+
 def _feed(
     source_id: str,
     *,
@@ -199,7 +253,8 @@ async def test_cached_direct_link_enriches_jobright_before_delivery(config_facto
 
 
 @pytest.mark.asyncio
-async def test_targeted_ats_board_primes_jobright_direct_link_cache(config_factory) -> None:
+@pytest.mark.parametrize("resolved", [False, True])
+async def test_targeted_ats_board_primes_only_unresolved_jobright_links(config_factory, resolved) -> None:
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
@@ -232,6 +287,11 @@ async def test_targeted_ats_board_primes_jobright_direct_link_cache(config_facto
         posted_date=posted_date,
         application_url="https://jobs.ashbyhq.com/startup/direct-1",
     )
+    if resolved:
+        jobright = replace(jobright, application_url=direct.application_url, raw_data={
+            "jobright_link_resolved": True,
+            "jobright_fallback_url": jobright.application_url,
+        })
     pipeline = FeedPipeline(
         config=config,
         database=database,
@@ -244,13 +304,13 @@ async def test_targeted_ats_board_primes_jobright_direct_link_cache(config_facto
     )
     try:
         stats = await pipeline.run()
-        assert stats.direct_link_boards_fetched == 1
+        assert stats.direct_link_boards_fetched == (0 if resolved else 1)
         jobs = await database.search_text("Startup Corp")
         assert jobs[0].canonical_url == "https://jobs.ashbyhq.com/startup/direct-1"
         assert await database.get_due_direct_ats_sources(
             [direct_board.source_id],
             stale_before=(datetime.now(UTC) - timedelta(hours=4)).isoformat(),
-        ) == set()
+        ) == ({direct_board.source_id} if resolved else set())
     finally:
         await database.close()
 

@@ -54,7 +54,7 @@ class LogThreads:
             self.logger.exception("log_thread_setup_failed channel=%s", self.config.discord_log_channel_id)
 
     async def thread_for(self, feed_group: str) -> discord.Thread:
-        key = "direct" if feed_group in {"company_sources", "direct_ats"} else "core"
+        key = "direct" if feed_group in {"company_sources", "direct_ats", "direct"} else "core"
         async with self._lock:
             channel = await self._prepare()
             thread = await self._card_thread(self._cards[(channel.id, key)], key)
@@ -120,30 +120,44 @@ class LogThreads:
             return await card.create_thread(name=LOG_THREADS[key][0], auto_archive_duration=1440)
 
 
-class CoreLogNotifier:
-    """Send Jobright transitions and session alerts through the core log thread."""
+class LogNotifier:
+    """Send an operational alert to the thread for its originating feed group."""
 
     def __init__(self, log_threads: LogThreads) -> None:
         self.log_threads = log_threads
         self.logger = logging.getLogger(self.__class__.__name__)
 
-    async def send(self, message: str) -> bool:
+    async def send(self, message: str, *, feed_group: str = "core") -> bool:
         environment = self.log_threads.config.bot_environment.upper()
-        self.logger.info("notification environment=%s %s", environment, message)
+        self.logger.info("notification environment=%s feed_group=%s %s", environment, feed_group, message)
         if self.log_threads.config.discord_log_channel_id is None:
             return True
         content = f"[{environment}] {message}"[:WEBHOOK_CONTENT_LIMIT]
+        alert_user_id = self.log_threads.config.discord_alert_user_id
+        mentioned_ids = _mentioned_user_ids(
+            content, str(alert_user_id) if alert_user_id is not None else None
+        )
         try:
-            thread = await self.log_threads.thread_for("core")
+            thread = await self.log_threads.thread_for(feed_group)
             await thread.send(
                 content=content,
                 allowed_mentions=discord.AllowedMentions(
                     everyone=False, roles=False, replied_user=False,
-                    users=[discord.Object(id=int(user_id)) for user_id in _mentioned_user_ids(content)],
+                    users=[discord.Object(id=int(user_id)) for user_id in mentioned_ids],
                 ),
             )
         except (RuntimeError, discord.HTTPException, asyncio.TimeoutError):
             await self.log_threads.invalidate()
-            self.logger.exception("core_notification_send_failed environment=%s", environment)
+            self.logger.exception(
+                "notification_send_failed environment=%s feed_group=%s", environment, feed_group,
+                extra={"feed_group": feed_group},
+            )
             return False
         return True
+
+
+class CoreLogNotifier(LogNotifier):
+    """Keep Jobright transitions and session alerts in the core log thread."""
+
+    async def send(self, message: str) -> bool:
+        return await super().send(message, feed_group="core")

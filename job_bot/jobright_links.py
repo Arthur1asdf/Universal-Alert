@@ -2,35 +2,33 @@
 
 Jobright's public window links every role back to ``jobright.ai/jobs/info/<id>``.
 The employer's real posting is served on the job's own detail route, but only to a
-signed-in session: the same request returns 49 fields anonymously and 53 with a
-cookie, and the four that appear are the ones that matter (``originalUrl``,
-``applyLink``). Configuring ``JOBRIGHT_SESSION_ID`` turns that on; without it every
-link stays exactly as it is today.
+signed-in session. Configure ``JOBRIGHT_EMAIL`` and ``JOBRIGHT_PASSWORD`` to obtain
+and renew that session automatically, or supply a fixed ``JOBRIGHT_SESSION_ID``.
 
 Two properties keep this cheap and safe to run continuously:
 
-* The route is Next.js' own data endpoint, so a job costs ~12 KB of JSON rather than
-  ~253 KB of HTML to parse.
+* The authenticated job-detail API returns original employer links directly,
+  without Next.js build IDs or its intermittent signed-out page responses.
 * Every resolution is remembered for the life of the process. The public window holds
   the same thirty roles for hours, so a poll resolves only what it has never seen --
   a handful a day, not thirty a minute.
 
-A dead or expired session is not an error: after a run of failed attempts the resolver
-reports it once, stops trying, and every link falls back to Jobright -- which is where
-they pointed before this existed.
+Every failed resolution alerts the operator. Login failures cool down for an hour;
+other repeated failures pause resolution for an hour and then retry automatically.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
-import re
 import time
 from collections import Counter
 from dataclasses import dataclass, replace
+from http.cookies import SimpleCookie
 from typing import TYPE_CHECKING, Any, Callable, Mapping, Sequence
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
+from job_bot.feed_health import format_status
 from job_bot.utils.feed_normalization import sanitize_application_url
 from job_bot.utils.http import classify_jobright_failure, extract_http_status
 from job_bot.utils.notify import Notifier
@@ -40,7 +38,13 @@ if TYPE_CHECKING:  # pragma: no cover - import cycle only matters for type check
     from job_bot.utils.http import ImpersonatingHttpClient
 
 JOBRIGHT_SESSION_ENV = "JOBRIGHT_SESSION_ID"
+JOBRIGHT_EMAIL_ENV = "JOBRIGHT_EMAIL"
+JOBRIGHT_PASSWORD_ENV = "JOBRIGHT_PASSWORD"
 JOBRIGHT_ALERT_USER_ENV = "JOBRIGHT_ALERT_USER_ID"
+LOGIN_URL = "https://swan-api.jobright.ai/swan/auth/login/pwd"
+SESSION_CHECK_URL = "https://swan-api.jobright.ai/swan/auth/newinfo"
+AUTH_RETRY_COOLDOWN_SECONDS = 3600
+AUTH_MIN_INTERVAL_SECONDS = 60
 
 
 def alert_mention(user_id: str) -> str:
@@ -48,78 +52,32 @@ def alert_mention(user_id: str) -> str:
     user_id = (user_id or "").strip()
     return f"<@{user_id}>" if user_id.isdigit() else ""
 
-BUILD_ID_PATTERN = re.compile(r'"buildId":"([^"]+)"')
-BUILD_ID_SOURCE_URL = "https://jobright.ai/jobs/software-engineer-intern-jobs-in-united-states"
+DETAIL_API_BASE = "https://swan-api.jobright.ai/swan/share/job/"
+JOB_RETRY_SECONDS = 300
+SESSION_CHECK_CACHE_SECONDS = 10
 
-# Jobright answers a signed-in detail request in about 270ms. Four at a time keeps a
-# first poll near two seconds without opening a burst of connections at one host.
-RESOLVE_CONCURRENCY = 4
+# Space authenticated requests instead of bursting through a whole new window.
+RESOLVE_CONCURRENCY = 1
+DETAIL_REQUEST_INTERVAL_SECONDS = 1.0
 
 # Remembering every resolution forever would grow without bound in a process that runs
 # for weeks. Roles leave the window long before this, so the cap only ever trims ids
 # that will not be asked for again.
 LINK_CACHE_LIMIT = 20_000
 
-# Jobright occasionally serves a signed-out render to a perfectly good session, so one
-# anonymous answer proves nothing. A cookie that has actually expired fails every
-# request, so a run of them is the signal worth acting on. Any signed-in answer clears
-# the count.
+# Persistent transport failures pause work rather than hammering an unavailable
+# endpoint. The pause expires automatically; individual missing links stay local.
 FAILURE_STREAK_LIMIT = 8
 
-# A host Jobright refuses cannot load the deploy id either, and every job in the pass
-# would otherwise re-request the same 640 KB page. One failure parks it briefly so a
-# blocked deployment asks once, not thirty times a minute.
-BUILD_ID_RETRY_COOLDOWN_SECONDS = 120
-
-# Truncated so one upstream error cannot crowd out the rest of an alert.
-FAILURE_DETAIL_LIMIT = 200
-
-# What each cause means and what it asks of whoever reads the alert. Only a rejected
-# cookie is fixed by replacing the cookie: naming that as the remedy for a blocked
-# address or a challenged fingerprint sends someone after the wrong thing, which is
-# what this used to do for every failure alike.
-FAILURE_GUIDANCE: dict[str, tuple[str, str]] = {
-    "session_rejected": (
-        "Jobright answered a signed-out page to the configured cookie",
-        "Paste a fresh JOBRIGHT_SESSION_ID and restart.",
-    ),
-    "interstitial": (
-        "Jobright served a security check instead of its own page",
-        "The address or the client fingerprint is being challenged, not the cookie. "
-        "Check the Jobright egress and CHROME_IMPERSONATION.",
-    ),
-    "blocked": (
-        "Jobright refused the job detail route",
-        "Address-scoped: give the Jobright proxy pool an address it still serves.",
-    ),
-    "throttled": (
-        "Jobright is rate-limiting the job detail route",
-        "Address-scoped, and usually temporary. The links come back on their own once "
-        "it lifts; a restart is what re-enables resolution.",
-    ),
-    "proxy_error": (
-        "the Jobright proxy refused or dropped the request",
-        "The egress is broken, not the session. Check the proxy list and its credentials.",
-    ),
-    "timeout": (
-        "Jobright did not answer the job detail route in time",
-        "The session is fine. Check whether this host can reach jobright.ai at all.",
-    ),
-    "upstream_error": (
-        "Jobright answered the job detail route with a server error",
-        "Nothing to fix here; it recovers when Jobright does.",
-    ),
-    "unreadable_payload": (
-        "Jobright answered the job detail route with a payload that carried no session state",
-        "The route's shape may have changed. Check jobright_link_unresolved in the log.",
-    ),
+FAILURE_HEADLINES = {
+    "session_rejected": "Jobright refused the session",
+    "blocked": "Jobright refused the job-detail request",
+    "throttled": "Jobright is rate-limiting requests",
+    "proxy_error": "the configured proxy failed",
+    "timeout": "Jobright timed out",
+    "upstream_error": "Jobright returned a server error",
+    "unreadable_payload": "Jobright returned malformed job data",
 }
-
-# Said after any cause that is not the cookie, so nobody replaces a working session.
-DEFAULT_REMEDY = (
-    "The session itself is not the problem — check the log before replacing "
-    "JOBRIGHT_SESSION_ID."
-)
 
 
 @dataclass(frozen=True)
@@ -138,34 +96,35 @@ class _Attempt:
     status: int | None = None
 
 
-def _detail_url(build_id: str, job_id: str) -> str:
-    return f"https://jobright.ai/_next/data/{build_id}/jobs/info/{job_id}.json"
+def _detail_url(job_id: str) -> str:
+    return DETAIL_API_BASE + quote(job_id, safe="")
 
 
 def _extract_original_url(payload: object) -> tuple[str, str]:
-    """Return the employer URL and what the response says about the session.
-
-    The session verdict is deliberately three-valued. A response we could not parse
-    proves nothing about whether the cookie still works, and treating it as proof
-    would raise a false "session expired" alert on any transient oddity. Only a
-    well-formed page that reports ``logined: false`` is evidence of a dead session.
-    """
-    if not isinstance(payload, Mapping):
+    """Read the authenticated API envelope; malformed data is not an expired session."""
+    if not isinstance(payload, Mapping) or payload.get("success") is not True:
         return "", "unknown"
-    page_props = payload.get("pageProps")
-    if not isinstance(page_props, Mapping) or "logined" not in page_props:
+    result = payload.get("result")
+    if not isinstance(result, Mapping):
         return "", "unknown"
-    session = "authenticated" if page_props.get("logined") else "anonymous"
-    data_source = page_props.get("dataSource")
-    job = data_source.get("jobResult") if isinstance(data_source, Mapping) else None
+    if result.get("logined") is False:
+        return "", "anonymous"
+    if result.get("logined") is not True:
+        return "", "unknown"
+    detail = result.get("jobDetail")
+    job = detail.get("jobResult") if isinstance(detail, Mapping) else None
     if not isinstance(job, Mapping):
-        return "", session
+        return "", "unknown"
     for key in ("originalUrl", "applyLink"):
-        candidate = sanitize_application_url(str(job.get(key) or "")).url
-        # Jobright sometimes echoes its own wrapper here; that is not a resolution.
-        if candidate and "jobright.ai" not in candidate:
-            return candidate, session
-    return "", session
+        raw_url = job.get(key)
+        if not isinstance(raw_url, str):
+            continue
+        candidate = sanitize_application_url(raw_url)
+        if candidate.url and not (
+            candidate.host == "jobright.ai" or candidate.host.endswith(".jobright.ai")
+        ):
+            return candidate.url, "authenticated"
+    return "", "authenticated"
 
 
 class JobrightLinkResolver:
@@ -175,41 +134,51 @@ class JobrightLinkResolver:
         self,
         session_id: str,
         *,
+        email: str = "",
+        password: str = "",
         notifier: Notifier | None = None,
         request_kwargs: Callable[[], dict[str, Any]] | None = None,
         concurrency: int = RESOLVE_CONCURRENCY,
+        request_interval_seconds: float = DETAIL_REQUEST_INTERVAL_SECONDS,
         alert_mention: str = "",
     ) -> None:
         self._session_id = (session_id or "").strip()
+        self._email = email.strip()
+        self._password = password
+        self._auth_lock = asyncio.Lock()
+        self._session_version = 0
+        self._auth_retry_after = 0.0
+        self._last_auth_attempt = float("-inf")
         self._notifier = notifier
         self._alert_mention = alert_mention.strip()
         # Resolution leaves through the same egress as the window it belongs to.
         self._request_kwargs = request_kwargs or (lambda: {})
         self._semaphore = asyncio.Semaphore(max(1, concurrency))
+        self._request_lock = asyncio.Lock()
+        self._request_interval = max(0.0, request_interval_seconds)
+        self._last_detail_at = float("-inf")
         self._logger = logging.getLogger(self.__class__.__name__)
-        self._build_id: str | None = None
-        self._build_id_lock = asyncio.Lock()
-        # job id -> employer URL, or "" for a job whose link could not be resolved.
-        # Caching the empty answer matters as much as caching the hit: it stops a
-        # role Jobright has no employer URL for from being retried every poll.
+        self._batch_lock = asyncio.Lock()
+        self._verification_lock = asyncio.Lock()
+        self._checked_version = -1
+        self._checked_at = float("-inf")
+        self._job_retry_after: dict[str, float] = {}
+        # Cache successful employer URLs; missing links get a timed per-job retry.
         self._links: dict[str, str] = {}
         self._failure_streak = 0
         # Why the failures happened, so the alert can name the real cause instead of
         # blaming the cookie for a host that cannot reach Jobright at all.
         self._failure_reasons: Counter[str] = Counter()
         self._last_failure: _Attempt | None = None
-        # The deploy id is loaded once for the whole pass, so when it is what failed,
-        # every job in that pass failed for the reason recorded here.
-        self._build_id_failure: _Attempt | None = None
-        self._build_id_retry_after = 0.0
-        # Set once a session is judged dead. Resolution stops entirely rather than
-        # retrying every uncached job on every poll, which would turn a dead cookie
-        # into thousands of pointless authenticated requests a day.
-        self._suspended = False
+        self._retry_after = 0.0
 
     @property
     def enabled(self) -> bool:
-        return bool(self._session_id)
+        return bool(self._session_id or self._email or self._password)
+
+    @property
+    def _can_login(self) -> bool:
+        return bool(self._email and self._password)
 
     @property
     def cached_links(self) -> int:
@@ -217,10 +186,112 @@ class JobrightLinkResolver:
 
     @property
     def suspended(self) -> bool:
-        return self._suspended
+        return time.monotonic() < self._retry_after
 
     def _headers(self) -> dict[str, str]:
-        return {"Cookie": f"SESSION_ID={self._session_id}"}
+        return {
+            "Cookie": f"SESSION_ID={self._session_id}",
+            "Accept": "application/json",
+            "Origin": "https://jobright.ai",
+            "Referer": "https://jobright.ai/",
+        }
+
+    async def _renew_session(
+        self, http_client: "ImpersonatingHttpClient", rejected_version: int
+    ) -> bool:
+        """Log in once for concurrent rejected requests; never log credentials.
+
+        Authentication uses one request per stage, without redirects, automatic
+        retries, or saving cookies into the shared anonymous feed client's jar.
+        The replacement cookie remains in memory; .env is never rewritten.
+        """
+        async with self._auth_lock:
+            if self._session_version != rejected_version:
+                return True
+            now = time.monotonic()
+            if now < self._auth_retry_after:
+                return False
+            if now - self._last_auth_attempt < AUTH_MIN_INTERVAL_SECONDS:
+                # Even a freshly verified login can be refused by the detail route.
+                # Pause that failure instead of submitting the password every poll.
+                self._auth_retry_after = now + AUTH_RETRY_COOLDOWN_SECONDS
+                return False
+            self._last_auth_attempt = now
+            stage = "configuration"
+            status = None
+            try:
+                if not self._can_login:
+                    raise ValueError("Set both JOBRIGHT_EMAIL and JOBRIGHT_PASSWORD")
+                request_options = {
+                    **self._request_kwargs(),
+                    "retry": False,
+                    "include_error_body": False,
+                    "allow_redirects": False,
+                    "discard_cookies": True,
+                }
+                headers = {
+                    "Accept": "application/json",
+                    "Origin": "https://jobright.ai",
+                    "Referer": "https://jobright.ai/",
+                    "Cookie": "",
+                }
+                stage = "login"
+                response = await http_client.request(
+                    "POST", LOGIN_URL, headers=headers,
+                    json={"email": self._email, "password": self._password},
+                    **request_options,
+                )
+                status = response.status_code
+                payload = response.json()
+                if not isinstance(payload, Mapping) or payload.get("success") is not True:
+                    raise ValueError("Login rejected or response malformed")
+                cookie_value = ""
+                for header in response.headers.get_list("set-cookie"):
+                    cookies = SimpleCookie()
+                    cookies.load(header)
+                    if "SESSION_ID" in cookies:
+                        cookie_value = cookies["SESSION_ID"].value
+                if not cookie_value or any(char in cookie_value for char in "\r\n;"):
+                    raise ValueError("Login returned no usable SESSION_ID")
+                stage = "session verification"
+                status = None
+                response = await http_client.request(
+                    "GET", SESSION_CHECK_URL,
+                    headers={**headers, "Cookie": f"SESSION_ID={cookie_value}"},
+                    **request_options,
+                )
+                status = response.status_code
+                payload = response.json()
+                result = payload.get("result") if isinstance(payload, Mapping) else None
+                if (not isinstance(result, Mapping) or payload.get("success") is not True
+                        or result.get("logined") is not True):
+                    raise ValueError("New session was not authenticated")
+            except Exception as exc:
+                delay = max(AUTH_RETRY_COOLDOWN_SECONDS, getattr(exc, "retry_after_seconds", 0))
+                self._auth_retry_after = time.monotonic() + delay
+                # Upstream bodies and exception messages can echo login secrets.
+                # Keep the stage, exception type, and status, never their contents.
+                failure_status = extract_http_status(exc) or status
+                detail = f"{stage} failed ({type(exc).__name__}); retry in {delay:g}s."
+                if stage == "configuration" or failure_status in (200, 401):
+                    detail += (
+                        " Check JOBRIGHT_EMAIL and JOBRIGHT_PASSWORD and whether the account "
+                        "can sign in with a password."
+                    )
+                self._logger.warning("jobright_auth_failed stage=%s type=%s status=%s retry_in=%s",
+                                     stage, type(exc).__name__, failure_status, delay)
+                await self._record_attempt(_Attempt(
+                    reason="authentication_failed", detail=detail,
+                    status=failure_status,
+                ))
+                return False
+            self._session_id = cookie_value
+            self._session_version += 1
+            self._auth_retry_after = 0.0
+            self._failure_streak = 0
+            self._failure_reasons.clear()
+            self._logger.info("jobright_session_renewed")
+            return True
 
     def _egress_label(self) -> str:
         """Name the address these requests leave through, for the alert.
@@ -231,126 +302,94 @@ class JobrightLinkResolver:
         proxy = str(self._request_kwargs().get("proxy") or "")
         return urlsplit(proxy).netloc or "direct"
 
-    async def _ensure_build_id(self, http_client: "ImpersonatingHttpClient") -> str | None:
-        """Read Next.js' deploy id, which the data route is keyed by.
-
-        It is shared by every page and changes only when Jobright deploys, so it is
-        fetched once and refreshed when the route starts answering 404.
-        """
-        async with self._build_id_lock:
-            if self._build_id:
-                return self._build_id
-            if time.monotonic() < self._build_id_retry_after:
-                return None
+    async def _check_and_recover_session(
+        self, http_client: "ImpersonatingHttpClient", rejected_version: int
+    ) -> bool:
+        """Verify a rejected detail response before deciding to replace the session."""
+        async with self._verification_lock:
+            if rejected_version != self._session_version:
+                return True
+            now = time.monotonic()
+            if now < self._auth_retry_after:
+                return False
+            if (self._checked_version == rejected_version
+                    and now - self._checked_at < SESSION_CHECK_CACHE_SECONDS):
+                return True
             try:
-                text, _, status = await http_client.get_text(
-                    BUILD_ID_SOURCE_URL,
-                    headers={},
+                response = await http_client.request(
+                    "GET", SESSION_CHECK_URL, headers=self._headers(),
+                    retry=False, include_error_body=False,
+                    allow_redirects=False, discard_cookies=True,
                     **self._request_kwargs(),
                 )
-            except (RuntimeError, TimeoutError) as exc:
-                self._build_id_retry_after = (
-                    time.monotonic() + BUILD_ID_RETRY_COOLDOWN_SECONDS
-                )
-                reason = classify_jobright_failure(exc)
-                self._build_id_failure = _Attempt(
-                    reason=reason,
-                    detail=str(exc)[:FAILURE_DETAIL_LIMIT],
-                    status=extract_http_status(exc),
-                )
-                self._logger.warning(
-                    "jobright_build_id_unavailable reason=%s error=%s", reason, exc
-                )
-                return None
-            match = BUILD_ID_PATTERN.search(text)
-            if not match:
-                self._build_id_retry_after = (
-                    time.monotonic() + BUILD_ID_RETRY_COOLDOWN_SECONDS
-                )
-                # A page with no deploy id is not Jobright's page: an interstitial or
-                # a block page renders fine and parses to nothing.
-                self._build_id_failure = _Attempt(
-                    reason="interstitial",
-                    detail=(
-                        f"the deploy id page answered {len(text)} bytes carrying no "
-                        "buildId, so it was not Jobright's own page"
-                    ),
-                    # A challenge page is served with a perfectly ordinary status; the
-                    # size and the missing buildId are what give it away.
-                    status=status,
-                )
-                self._logger.warning(
-                    "jobright_build_id_missing bytes=%s -- not a Jobright page", len(text)
-                )
-                return None
-            self._build_id = match.group(1)
-            self._build_id_failure = None
-            self._logger.info("jobright_build_id_loaded build_id=%s", self._build_id)
-            return self._build_id
+                payload = response.json()
+                result = payload.get("result") if isinstance(payload, Mapping) else None
+                if (not isinstance(result, Mapping) or payload.get("success") is not True
+                        or type(result.get("logined")) is not bool):
+                    raise ValueError("Session check response is malformed")
+                authenticated = result["logined"]
+            except Exception as error:
+                if extract_http_status(error) == 401:
+                    authenticated = False
+                else:
+                    delay = max(AUTH_RETRY_COOLDOWN_SECONDS,
+                                getattr(error, "retry_after_seconds", 0))
+                    self._auth_retry_after = time.monotonic() + delay
+                    await self._record_attempt(_Attempt(
+                        reason="session_check_failed", status=extract_http_status(error),
+                        detail=f"Session verification failed ({type(error).__name__}); retry in {delay:g}s",
+                    ))
+                    return False
+            if authenticated:
+                self._checked_version = rejected_version
+                self._checked_at = time.monotonic()
+                self._logger.info("jobright_session_still_valid retrying_detail")
+                return True
+            if self._can_login:
+                return await self._renew_session(http_client, rejected_version)
+            return False
 
     async def _resolve_one(
         self, http_client: "ImpersonatingHttpClient", job_id: str
     ) -> _Attempt:
-        """Resolve one job, reporting why it failed when it does."""
-        build_id = await self._ensure_build_id(http_client)
-        if not build_id:
-            # The deploy id is what failed, and it recorded its own cause.
-            return self._build_id_failure or _Attempt(
-                reason="interstitial",
-                detail="the deploy id could not be read from Jobright's listing page",
-            )
         try:
-            payload, _, _ = await http_client.get_json(
-                _detail_url(build_id, job_id),
-                headers=self._headers(),
+            async with self._request_lock:
+                wait = self._request_interval - (time.monotonic() - self._last_detail_at)
+                if wait > 0:
+                    await asyncio.sleep(wait)
+                self._last_detail_at = time.monotonic()
+            payload, _, status = await http_client.get_json(
+                _detail_url(job_id), headers=self._headers(),
+                retry=False, include_error_body=False, allow_redirects=False, discard_cookies=True,
                 **self._request_kwargs(),
             )
-        except (RuntimeError, TimeoutError) as exc:
-            # A stale deploy id answers 404 with an HTML error page. Drop it so the
-            # next resolution reloads it, and let this job keep its Jobright link.
-            if "returned 404" in str(exc):
-                self._build_id = None
-                self._logger.info("jobright_build_id_stale reloading_on_next_resolve")
-                return _Attempt(
-                    reason="stale_build_id",
-                    detail="the deploy id 404s; it reloads on the next resolution",
-                    status=404,
+        except Exception as error:
+            status = extract_http_status(error)
+            reason = (
+                "session_rejected" if status == 401 else
+                "unreadable_payload" if isinstance(error, (ValueError, TypeError, KeyError)) else
+                classify_jobright_failure(error)
+            )
+            if reason == "throttled":
+                self._retry_after = time.monotonic() + max(
+                    AUTH_RETRY_COOLDOWN_SECONDS, getattr(error, "retry_after_seconds", 0)
                 )
-            reason = classify_jobright_failure(exc)
-            self._logger.warning(
-                "jobright_link_unresolved job_id=%s reason=%s error=%s", job_id, reason, exc
-            )
-            return _Attempt(
-                reason=reason,
-                detail=str(exc)[:FAILURE_DETAIL_LIMIT],
-                status=extract_http_status(exc),
-            )
-
+            return _Attempt(reason=reason, status=status,
+                            detail=f"Job {job_id}: {type(error).__name__} ({format_status(status)})")
         url, verdict = _extract_original_url(payload)
-        if verdict == "authenticated":
-            return _Attempt(url=url, verdict="authenticated")
         if verdict == "anonymous":
-            return _Attempt(
-                verdict="anonymous",
-                reason="session_rejected",
-                detail=f"the detail route reported logined=false for job {job_id}",
-                status=200,
-            )
-        return _Attempt(
-            reason="unreadable_payload",
-            detail=f"the detail route answered job {job_id} with no session state",
-            status=200,
-        )
+            return _Attempt(verdict=verdict, reason="session_rejected", status=status,
+                            detail=f"Job-detail API reported logined=false for job {job_id}; verifying session")
+        if verdict == "unknown":
+            return _Attempt(reason="unreadable_payload", status=status,
+                            detail=f"Job {job_id}: malformed job-detail API response")
+        if not url:
+            return _Attempt(reason="missing_employer_url", status=status,
+                            detail=f"Job {job_id}: authenticated response has no usable originalUrl or applyLink")
+        return _Attempt(url=url, verdict="authenticated")
 
     async def _record_attempt(self, attempt: _Attempt) -> None:
-        """Track consecutive failures, and suspend once resolution stops working.
-
-        Every way this fails needs a different answer, so the alert names the one that
-        actually happened and quotes the error behind it. A rejected cookie is fixed
-        by pasting a new one; a challenged fingerprint, a refused address, or a proxy
-        that will not connect are not cookie problems at all, and telling someone to
-        replace a working session sends them after the wrong thing.
-        """
+        """Ping every failure and pause repeated transport errors until a timed retry."""
         if attempt.verdict == "authenticated":
             self._failure_streak = 0
             self._failure_reasons.clear()
@@ -359,21 +398,33 @@ class JobrightLinkResolver:
         self._failure_streak += 1
         self._failure_reasons[attempt.reason or "unavailable"] += 1
         self._last_failure = attempt
-        if self._failure_streak < FAILURE_STREAK_LIMIT or self._suspended:
+        if self._notifier is not None:
+            await self._notifier.send(
+                f"🔴 {self._alert_mention} Jobright employer-link error — "
+                f"{attempt.reason or 'unavailable'} via {self._egress_label()} "
+                f"(attempt {self._failure_streak}, {format_status(attempt.status)})\n"
+                f"{attempt.detail}"
+            )
+        # Login failures recover on a timed retry instead of requiring a restart.
+        if attempt.reason == "authentication_failed" or (
+            attempt.reason == "session_rejected" and self._can_login
+        ):
             return
-        self._suspended = True
+        if attempt.reason in {"detail_session_mismatch", "missing_employer_url"}:
+            return
+        if self._failure_streak < FAILURE_STREAK_LIMIT or self.suspended:
+            return
+        self._retry_after = time.monotonic() + AUTH_RETRY_COOLDOWN_SECONDS
 
         reason, _ = self._failure_reasons.most_common(1)[0]
         breakdown = ", ".join(
             f"{name}={count}" for name, count in sorted(self._failure_reasons.items())
         )
-        headline, remedy = FAILURE_GUIDANCE.get(
-            reason, (f"employer links are failing ({reason})", DEFAULT_REMEDY)
-        )
+        headline = FAILURE_HEADLINES.get(reason, f"employer links are failing ({reason})")
         egress = self._egress_label()
         status = f"HTTP {attempt.status}" if attempt.status is not None else "no response"
         self._logger.error(
-            "jobright_links_suspended reason=%s status=%s egress=%s "
+            "jobright_links_paused reason=%s status=%s egress=%s "
             "consecutive_failures=%s breakdown=%s detail=%s",
             reason,
             attempt.status if attempt.status is not None else "none",
@@ -386,10 +437,10 @@ class JobrightLinkResolver:
             return
         mention = f" {self._alert_mention}" if self._alert_mention else ""
         await self._notifier.send(
-            f"🔴 Jobright employer links disabled — {headline} "
+            f"🔴 Jobright employer links paused for an hour — {headline} "
             f"({status}, egress {egress}) after {self._failure_streak} attempts. "
             f"Links have fallen back to Jobright links.\n"
-            f"Reasons: {breakdown}\nLast failure: {attempt.detail}\n{remedy}{mention}"
+            f"Reasons: {breakdown}\nLast failure: {attempt.detail}\nAutomatic retry follows the cooldown.{mention}"
         )
 
     def _remember(self, job_id: str, url: str) -> None:
@@ -399,6 +450,7 @@ class JobrightLinkResolver:
             for stale in list(self._links)[: LINK_CACHE_LIMIT // 4]:
                 self._links.pop(stale, None)
         self._links[job_id] = url
+        self._job_retry_after.pop(job_id, None)
 
     async def resolve(
         self,
@@ -411,28 +463,66 @@ class JobrightLinkResolver:
         Jobright outage, or a role with no employer URL costs the link and nothing
         else.
         """
-        if not self.enabled or self._suspended or not observations:
+        if not self.enabled or not observations:
             return list(observations)
+        # Both tracks share the same session and cache. Serialize batches while
+        # allowing bounded concurrency within each batch and avoiding duplicate work.
+        async with self._batch_lock:
+            return await self._resolve_batch(http_client, observations)
+
+    async def _resolve_batch(
+        self, http_client: "ImpersonatingHttpClient", observations: Sequence["JobObservation"]
+    ) -> list["JobObservation"]:
+        now = time.monotonic()
+        self._job_retry_after = {key: until for key, until in self._job_retry_after.items() if until > now}
+        if len(self._job_retry_after) > LINK_CACHE_LIMIT:
+            self._job_retry_after.clear()
 
         pending = sorted(
             {
                 observation.external_id
                 for observation in observations
                 if observation.external_id and observation.external_id not in self._links
+                and observation.external_id not in self._job_retry_after
             }
         )
 
         if pending:
+            if self.suspended or time.monotonic() < self._auth_retry_after:
+                pending = []
+            elif not self._session_id:
+                if not await self._renew_session(http_client, self._session_version):
+                    pending = []
+
+        if pending:
             async def worker(job_id: str) -> None:
                 async with self._semaphore:
+                    if self.suspended or time.monotonic() < self._auth_retry_after:
+                        return
+                    version = self._session_version
                     attempt = await self._resolve_one(http_client, job_id)
+                    if attempt.reason in {"upstream_error", "timeout", "unavailable"}:
+                        await self._record_attempt(attempt)
+                        if self.suspended:
+                            return
+                        await asyncio.sleep(5)
+                        attempt = await self._resolve_one(http_client, job_id)
+                    if attempt.reason == "session_rejected":
+                        await self._record_attempt(attempt)
+                        if not await self._check_and_recover_session(http_client, version):
+                            self._job_retry_after[job_id] = time.monotonic() + JOB_RETRY_SECONDS
+                            return
+                        attempt = await self._resolve_one(http_client, job_id)
+                        if attempt.reason == "session_rejected":
+                            attempt = replace(attempt, reason="detail_session_mismatch",
+                                              detail=f"Job {job_id}: detail stayed signed out after session verification; retrying this job later")
                 await self._record_attempt(attempt)
                 if attempt.verdict == "authenticated":
-                    # Only a signed-in answer is worth remembering, including an empty
-                    # one: it means Jobright genuinely has no employer URL for this
-                    # role. A transient failure stays uncached so the next poll can
-                    # try again instead of freezing the Jobright link in place.
+                    # Only successful original URLs enter the cache. A missing link
+                    # stays retryable, so a later API response can repair it.
                     self._remember(job_id, attempt.url)
+                elif attempt.reason in {"detail_session_mismatch", "missing_employer_url"}:
+                    self._job_retry_after[job_id] = time.monotonic() + JOB_RETRY_SECONDS
 
             await asyncio.gather(*(worker(job_id) for job_id in pending))
 

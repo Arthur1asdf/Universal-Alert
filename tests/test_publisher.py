@@ -161,19 +161,18 @@ def test_build_embed_uses_human_readable_source_labels(config_factory) -> None:
         normalized_title="software engineer intern",
         canonical_url="https://example.com/jobs/6",
     )
-    job.source_names = ["greenhouse", "github_simplify_internships", "company_watchlist_internship"]
+    job.source_names = ["greenhouse", "github_simplify_internships"]
 
     embed = publisher._build_embed(job, logo_url=None)
 
     source_field = next(field for field in embed.fields if field.name == "Source(s)")
-    assert source_field.value == "GitHub, Company Page, Greenhouse"
+    assert source_field.value == "GitHub, Greenhouse"
 
 
 @pytest.mark.asyncio
-async def test_resolve_logo_url_falls_back_to_troll_thumbnail(config_factory) -> None:
+async def test_resolve_logo_url_falls_back_to_troll_thumbnail(config_factory, monkeypatch) -> None:
     class DummyDatabase:
-        async def get_watchlist_company_by_normalized_company(self, normalized_company):
-            return None
+        pass
 
     publisher = DiscordPublisher(config_factory(), database=DummyDatabase())  # type: ignore[arg-type]
     job = _canonical_job(
@@ -183,44 +182,18 @@ async def test_resolve_logo_url_falls_back_to_troll_thumbnail(config_factory) ->
         canonical_url="https://jobs.lever.co/example/5",
     )
 
+    async def no_logo(url, *, http_client=None):
+        return "<html></html>"
+    monkeypatch.setattr(publisher.branding, "_fetch_html", no_logo)
     logo_url = await publisher._resolve_logo_url(job)
 
     assert logo_url == "https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f9cc.png"
 
 
-@pytest.mark.asyncio
-async def test_resolve_logo_url_prefers_cached_verified_logo(config_factory) -> None:
-    class DummyDatabase:
-        async def get_watchlist_company_by_normalized_company(self, normalized_company):
-            return {
-                "id": 1,
-                "homepage_url": "https://openai.com",
-                "careers_url": "https://jobs.ashbyhq.com/openai",
-                "logo_url": "https://cdn.example.com/openai-logo.png",
-                "logo_source": "ashby",
-                "logo_verified_at": "2026-04-08T12:00:00+00:00",
-            }
-
-        async def update_watchlist_branding(self, **kwargs):
-            return False
-
-    publisher = DiscordPublisher(config_factory(), database=DummyDatabase())  # type: ignore[arg-type]
-    job = _canonical_job(
-        job_id=7,
-        title="Software Engineer Intern",
-        normalized_title="software engineer intern",
-        canonical_url="https://jobs.ashbyhq.com/openai/7",
-    )
-    job.company = "OpenAI"
-    job.normalized_company = "openai"
-
-    logo_url = await publisher._resolve_logo_url(job)
-
-    assert logo_url == "https://cdn.example.com/openai-logo.png"
 
 
 @pytest.mark.asyncio
-async def test_refresh_jobs_uses_resolved_logo_on_existing_post(config_factory) -> None:
+async def test_refresh_jobs_uses_resolved_logo_on_existing_post(config_factory, monkeypatch) -> None:
     class DummyMessage:
         def __init__(self):
             self.embed = None
@@ -252,18 +225,7 @@ async def test_refresh_jobs_uses_resolved_logo_on_existing_post(config_factory) 
         async def get_post_records_for_canonical(self, canonical_id):
             return [{"channel_id": "111", "message_id": "222"}]
 
-        async def get_watchlist_company_by_normalized_company(self, normalized_company):
-            return {
-                "id": 1,
-                "homepage_url": "https://openai.com",
-                "careers_url": "https://jobs.ashbyhq.com/openai",
-                "logo_url": "https://cdn.example.com/openai-logo.png",
-                "logo_source": "ashby",
-                "logo_verified_at": "2026-04-08T12:00:00+00:00",
-            }
 
-        async def update_watchlist_branding(self, **kwargs):
-            return False
 
     message = DummyMessage()
     publisher = DiscordPublisher(config_factory(), database=DummyDatabase())  # type: ignore[arg-type]
@@ -278,6 +240,9 @@ async def test_refresh_jobs_uses_resolved_logo_on_existing_post(config_factory) 
     job.company = "OpenAI"
     job.normalized_company = "openai"
 
+    async def automatic_logo(job, *, http_client=None):
+        return "https://cdn.example.com/openai-logo.png"
+    monkeypatch.setattr(publisher.branding, "resolve_logo_url_for_job", automatic_logo)
     refreshed = await publisher.refresh_jobs([job])
 
     assert refreshed == [8]

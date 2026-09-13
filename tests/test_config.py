@@ -5,10 +5,58 @@ import logging
 import pytest
 
 from job_bot.config import configure_logging, load_config
+from job_bot.environment import database_url_for_environment
+
+
+@pytest.fixture(autouse=True)
+def isolated_environment(monkeypatch):
+    # These tests must never inherit the developer's destinations or credentials.
+    import os
+    for key in list(os.environ):
+        if key.startswith(("DISCORD_", "OUTSOURCE_", "DATABASE_URL")) or key == "JOBRIGHT_ALERT_USER_ID":
+            monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("BOT_ENV", "prod")
+
+
+def test_dotenv_supplies_all_channel_and_digest_role_settings(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("PYTHON_DOTENV_DISABLED", raising=False)
+    expected = {
+        "DISCORD_CHANNEL_ID": "111",
+        "DISCORD_NEW_GRAD_CHANNEL_ID": "222",
+        "DISCORD_LOG_CHANNEL_ID": "333",
+        "DISCORD_ALERT_USER_ID": "261567689770795009",
+        "DISCORD_INTERNSHIP_ALERT_ROLE_ID": "555",
+        "DISCORD_NEW_GRAD_ALERT_ROLE_ID": "666",
+    }
+    for key in expected:
+        monkeypatch.delenv(key, raising=False)
+    Path(".env").write_text("\n".join(f"{key}={value}" for key, value in expected.items()))
+    config = load_config()
+    assert config.channel_id_for_track("internship") == 111
+    assert config.channel_id_for_track("new_grad") == 222
+    assert config.discord_log_channel_id == 333
+    assert config.discord_alert_user_id == 261567689770795009
+    assert config.alert_role_id_for_track("internship") == 555
+    assert config.alert_role_id_for_track("new_grad") == 666
+
+
+@pytest.mark.parametrize("current, expected", [
+    (None, 424242424242424242), ("", None), ("@here", None),
+    ("261567689770795009", 261567689770795009),
+])
+def test_alert_recipient_uses_new_setting_with_legacy_fallback(monkeypatch, tmp_path, current, expected):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("JOBRIGHT_ALERT_USER_ID", "424242424242424242")
+    if current is None:
+        monkeypatch.delenv("DISCORD_ALERT_USER_ID", raising=False)
+    else:
+        monkeypatch.setenv("DISCORD_ALERT_USER_ID", current)
+    assert load_config().discord_alert_user_id == expected
 
 
 @pytest.mark.parametrize("raw, expected", [
-    (None, "unknown"), ("", "unknown"), ("dev", "dev"), (" Production ", "prod"),
+    (None, "unknown"), ("", "unknown"), ("dev", "dev"), (" Production ", "production"),
     ("development", "dev"), ("prod", "prod"), ("staging", "staging"), ("test", "test"),
     ("arthur_dev", "arthur_dev"), (" Carlos_Dev ", "carlos_dev"),
     ("preview-123", "preview-123"), ("   ", "unknown"),

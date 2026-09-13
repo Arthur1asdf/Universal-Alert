@@ -5,7 +5,6 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any, Dict, List, Optional, Set
 
-from job_bot.branding import BrandingResolver
 from job_bot.database import Database
 from job_bot.dedupe import DedupeEngine
 from job_bot.filters import JobFilter
@@ -32,7 +31,6 @@ class JobPipeline:
         self.publisher = publisher
         self.job_filter = JobFilter(config)
         self.dedupe = DedupeEngine(database)
-        self.branding = BrandingResolver(config, database)
         self.logger = logging.getLogger(self.__class__.__name__)
         self._lock = asyncio.Lock()
         self.activity_logger = activity_logger
@@ -162,17 +160,8 @@ class JobPipeline:
 
                 if resolved.is_duplicate:
                     duplicate_count += 1
-                    await self.database.record_dedupe_match(
-                        canonical_id=canonical_id,
-                        variant_key=job.row_hash or job.canonical_url or job.url,
-                        reason=resolved.reason,
-                        score=resolved.score,
-                    )
                 if created:
                     new_count += 1
-                    # Resolve branding before the first Discord post so brand-new jobs can
-                    # use a verified logo immediately instead of waiting for a later refresh.
-                    await self.branding.ensure_branding_for_posting(job, http_client=http_client)
                 elif refresh_required:
                     refresh_post_ids.add(canonical_id)
                 if job.status == "active":

@@ -1,25 +1,24 @@
 from __future__ import annotations
 
-import os
 from dataclasses import asdict
 
 import psycopg
 import pytest
 
 from job_bot.database import Database
+from job_bot.environment import database_url_for_environment
 from job_bot.github_feeds import JobObservation
 from job_bot.models import JobPosting
 from job_bot.utils.feed_normalization import role_signature
 from job_bot.utils.normalization import normalize_job_posting
 
 
-TEST_DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql://jobbot:jobbot@localhost:5432/jobbot",
-)
+TEST_DATABASE_URL = database_url_for_environment()
 
 
 def _postgres_available() -> bool:
+    if not TEST_DATABASE_URL:
+        return False
     try:
         with psycopg.connect(TEST_DATABASE_URL, connect_timeout=2):
             return True
@@ -47,23 +46,6 @@ async def test_postgres_backend_can_initialize_and_persist() -> None:
     try:
         assert database.backend == "postgres"
         assert await database.acquire_primary_runtime_lock() is True
-
-        company_id = await database.upsert_watchlist_company(
-            company="Stripe",
-            normalized_company="stripe",
-            careers_url="https://stripe.com/jobs",
-            homepage_url="https://stripe.com",
-            country="US",
-            categories=["big_tech"],
-            tier="t1",
-            scan_cadence="every_run",
-            tracks=["both"],
-            seed_source="test",
-            notes="",
-            active=True,
-            next_scan_at=None,
-        )
-        assert company_id > 0
 
         canonical_id, created, refresh_required = await database.save_job(
             JobPosting(
@@ -131,43 +113,6 @@ async def test_postgres_backend_can_initialize_and_persist() -> None:
         # The legacy row and the feed observation are separate provenance variants,
         # even though deduplication keeps them under one canonical job.
         assert stats["total_jobs_found"] == 2
-
-        runtime_row = await database.set_runtime_config_value(
-            "discord_channel_id",
-            "333",
-            "42",
-        )
-        assert runtime_row["value"] == "333"
-
-        disabled_new_grad = await database.set_runtime_config_value(
-            "discord_new_grad_channel_id",
-            None,
-            "42",
-        )
-        assert disabled_new_grad["value"] is None
-
-        runtime_rows = await database.list_runtime_config()
-        assert {row["key"]: row["value"] for row in runtime_rows} == {
-            "discord_channel_id": "333",
-            "discord_new_grad_channel_id": None,
-        }
-
-        assert await database.claim_command_receipt(
-            message_id="9001",
-            command_name="help",
-            author_user_id="42",
-            channel_id="99",
-            guild_id="77",
-            instance_id="instance-a",
-        )
-        assert not await database.claim_command_receipt(
-            message_id="9001",
-            command_name="help",
-            author_user_id="42",
-            channel_id="99",
-            guild_id="77",
-            instance_id="instance-b",
-        )
 
         second_database = Database(TEST_DATABASE_URL)
         await second_database.initialize()

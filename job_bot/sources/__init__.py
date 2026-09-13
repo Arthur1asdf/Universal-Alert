@@ -3,10 +3,8 @@ from __future__ import annotations
 from typing import Dict, List, Type
 
 from job_bot.config import AppConfig
-from job_bot.models import SourceSettings
 from job_bot.sources.ashby import AshbySource
 from job_bot.sources.base import BaseSource
-from job_bot.sources.company_pages import CompanyPagesSource
 from job_bot.sources.github_simplify import GitHubSimplifySource
 from job_bot.sources.greenhouse import GreenhouseSource
 from job_bot.sources.lever import LeverSource
@@ -23,7 +21,6 @@ SOURCE_REGISTRY: Dict[str, Type[BaseSource]] = {
     "workday": WorkdaySource,
     "yc": YCombinatorSource,
     "wellfound": WellfoundSource,
-    "company_pages": CompanyPagesSource,
 }
 
 

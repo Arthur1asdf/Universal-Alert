@@ -8,6 +8,7 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from job_bot.models import JobPosting
 from job_bot.utils.ats import extract_external_ids
+from job_bot.utils.feed_normalization import sanitize_application_url
 from job_bot.utils.html import collapse_whitespace, strip_html
 
 
@@ -128,6 +129,10 @@ YEAR_TERM_RE = re.compile(r"\b(20\d{2})\b")
 
 def canonicalize_url(url: str) -> str:
     parsed = urlparse(url)
+    if parsed.path.rstrip("/") in {"/cs/c", "/ctas/v2/public/cs/c"}:
+        signed = sanitize_application_url(url)
+        if signed.url:
+            return signed.url
     filtered = []
     for key, value in parse_qsl(parsed.query, keep_blank_values=True):
         lowered = key.lower()
@@ -206,22 +211,6 @@ def normalize_location(location: str) -> str:
                 value = f"{value[: -len(suffix)].strip()} {state_code}"
                 break
     return LOCATION_ALIASES.get(value, value)
-
-
-def location_target_matches(target_key: str, observed_location_key: str) -> bool:
-    """Match a normalized city, state, or remote target to one job location."""
-    if not target_key or not observed_location_key:
-        return False
-    if target_key == observed_location_key:
-        return True
-    if target_key == "remote":
-        return observed_location_key.startswith("remote")
-    if target_key in US_STATE_CODES:
-        return (
-            observed_location_key.startswith(f"{target_key} ")
-            or observed_location_key.endswith(f" {target_key}")
-        )
-    return False
 
 
 def collapse_location_cluster(locations: Iterable[str]) -> str:

@@ -4,8 +4,6 @@ import asyncio
 import logging
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from job_bot.company_sources.registry import (
     COMPANY_SOURCE_REGISTRY,
@@ -16,30 +14,9 @@ from job_bot.feed_pipeline import FeedPipeline, ObservationIngestStats
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult, scrape_context
 from job_bot.utils.http import AsyncHttpClient
+from job_bot.utils.posting_dates import is_posted_today
 
 HttpClientFactory = Callable[..., AsyncHttpClient]
-
-
-def _posted_today(posted_date: str | None, timezone_name: str) -> bool:
-    """Return whether a source-provided posting date is today locally.
-
-    Company inventories can contain several days of still-active roles. Only a
-    trustworthy same-day date is eligible for delivery; missing or malformed
-    dates remain persisted but are suppressed.
-    """
-    raw = str(posted_date or "").strip()
-    if not raw:
-        return False
-    try:
-        posted_at = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-    except ValueError:
-        return False
-
-    local_timezone = ZoneInfo(timezone_name)
-    today = datetime.now(local_timezone).date()
-    if posted_at.tzinfo is None:
-        return posted_at.date() == today
-    return posted_at.astimezone(local_timezone).date() == today
 
 
 @dataclass
@@ -159,7 +136,7 @@ class CompanySourceRunner:
                 for observation in result.observations:
                     target = (
                         same_day_observations
-                        if _posted_today(
+                        if is_posted_today(
                             observation.posted_date,
                             self.config.schedule_timezone,
                         )

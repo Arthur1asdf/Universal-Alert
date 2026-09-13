@@ -70,60 +70,6 @@ class CanonicalJob:
 
 
 @dataclass
-class WatchlistCompany:
-    id: int
-    company: str
-    normalized_company: str
-    careers_url: str
-    homepage_url: str
-    logo_url: str
-    logo_source: str
-    logo_verified_at: Optional[datetime]
-    country: str
-    categories: List[str]
-    tier: str
-    scan_cadence: str
-    tracks: List[str]
-    seed_source: str
-    notes: str
-    active: bool
-    last_scan_at: Optional[datetime]
-    next_scan_at: Optional[datetime]
-    created_at: datetime
-    updated_at: datetime
-
-
-@dataclass
-class CompanyRequest:
-    id: int
-    company: str
-    normalized_company: str
-    careers_url: str
-    homepage_url: str
-    requester_user_id: str
-    requester_channel_id: str
-    status: str
-    admin_notes: str
-    approver_user_id: Optional[str]
-    watchlist_company_id: Optional[int]
-    created_at: datetime
-    updated_at: datetime
-
-
-@dataclass
-class CompanyScanTarget:
-    id: int
-    company_id: int
-    target_type: str
-    locator: Dict[str, Any]
-    confidence: float
-    active: bool
-    verified_at: Optional[datetime]
-    created_at: datetime
-    updated_at: datetime
-
-
-@dataclass
 class DedupeDecision:
     is_duplicate: bool
     canonical_id: Optional[int]
@@ -218,6 +164,7 @@ class AppConfig:
     outsource_internship_channel_id: Optional[int] = None
     outsource_new_grad_channel_id: Optional[int] = None
     bot_environment: str = "unknown"
+    discord_alert_user_id: Optional[int] = None
 
     def channel_id_for_track(self, track: str) -> Optional[int]:
         if track == "new_grad":

@@ -9,20 +9,14 @@ from discord import app_commands
 
 from job_bot.ats_feeds import build_direct_ats_feeds
 from job_bot.company_sources.runner import CompanySourcePipeline
-from job_bot.config import (
-    apply_runtime_channel_overrides,
-    configure_logging,
-    load_config,
-)
+from job_bot.config import configure_logging, load_config
 from job_bot.database import Database
+from job_bot.environment import environment_key
+from job_bot.error_alerts import DiscordErrorAlerts, capture_error_logs, include_logged_errors
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
 from job_bot.github_feeds import FEEDS, GitHubFeedFetcher
-from job_bot.health_commands import register_health_commands
-from job_bot.job_channel_commands import (
-    JobChannelConfigurator,
-    register_job_channel_commands,
-)
+from job_bot.job_alert_commands import register_job_alert_command
 from job_bot.log_threads import CoreLogNotifier, LogThreads
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure
@@ -36,16 +30,14 @@ from job_bot.scrape_status import ScrapeStatusReporter
 # appears after it. Sent deliveries are never replayed.
 FEED_BASELINE_EPOCH = "2026-09-02-jobright-employer-links"
 
-CHANNEL_RECOVERY_KEY = "restore_established_job_channels_20260819_v1"
-MISROUTED_CHANNELS = {
-    "internship": 1539496312636969020,
-    "new_grad": 1539496313102540800,
-}
-ESTABLISHED_CHANNELS = {
-    "internship": 1537949209867583499,
-    "new_grad": 1537949230742900827,
-}
-CHANNEL_REDIRECTED_AT = "2026-08-19T04:48:46+00:00"
+
+def _log_background_failure(task: asyncio.Task, *, feed_group: str | None = None) -> None:
+    if not task.cancelled() and (error := task.exception()) is not None:
+        logging.getLogger("FeedDiscordClient").error(
+            "background_task_failed task=%s", task.get_name(),
+            exc_info=(type(error), error, error.__traceback__),
+            extra={"feed_group": feed_group},
+        )
 
 
 class FeedDiscordClient(discord.Client):
@@ -53,7 +45,6 @@ class FeedDiscordClient(discord.Client):
         self,
         *,
         config: AppConfig,
-        database: Database,
         pipeline: FeedPipeline,
         company_source_pipeline: CompanySourcePipeline,
         publisher: TrackChannelPublisher,
@@ -63,9 +54,8 @@ class FeedDiscordClient(discord.Client):
         intents.message_content = False
         intents.members = False
         # Nothing pings by default. Every mention this bot sends is an explicit
-        # allowlist at the send site (one digest role, or the members targeting a
-        # job), so @everyone and @here can never be reached -- not by a job title, a
-        # company name, or an upstream error string that happens to contain them.
+        # allowlist at the send site (one configured digest role). Individual
+        # jobs cannot ping users or roles through upstream content.
         super().__init__(
             intents=intents,
             allowed_mentions=discord.AllowedMentions.none(),
@@ -77,23 +67,16 @@ class FeedDiscordClient(discord.Client):
         self.log_threads = log_threads or LogThreads(config)
         self.scrape_status_reporter = ScrapeStatusReporter(config, log_threads=self.log_threads)
         self.scrape_status_reporter.bind_client(self)
+        self.error_alerts = DiscordErrorAlerts(self.log_threads)
         self.logger = logging.getLogger(self.__class__.__name__)
         self.tree = app_commands.CommandTree(self)
-        self.channel_configurator = JobChannelConfigurator(config, database)
-        register_job_channel_commands(
-            self.tree,
-            configurator=self.channel_configurator,
-            publisher=publisher,
-        )
-        register_health_commands(
-            self.tree,
-            database=database,
-            config=config,
-            publisher=publisher,
-        )
+        register_job_alert_command(self.tree, config=config)
         self._poll_tasks: dict[str, asyncio.Task[None]] = {}
         self._shutdown = asyncio.Event()
         self._guild_commands_synced = False
+
+    async def setup_hook(self) -> None:
+        self.error_alerts.start()
 
     async def on_ready(self) -> None:
         posting_guild_id = await self.publisher.configured_guild_id()
@@ -157,6 +140,10 @@ class FeedDiscordClient(discord.Client):
                 await poll_task
             except asyncio.CancelledError:
                 pass
+            except Exception:
+                # The done callback already reported the task's exception.
+                pass
+        await self.error_alerts.stop()
         await super().close()
 
     def _ensure_log_thread_task(self) -> None:
@@ -165,6 +152,7 @@ class FeedDiscordClient(discord.Client):
             self._poll_tasks["log_threads"] = asyncio.create_task(
                 self.log_threads.ensure_threads(), name="log-thread-setup",
             )
+            self._poll_tasks["log_threads"].add_done_callback(_log_background_failure)
 
     def _ensure_category_task(self) -> None:
         task = self._poll_tasks.get("categories")
@@ -173,6 +161,7 @@ class FeedDiscordClient(discord.Client):
                 self.publisher.outsource_mirror.ensure_categories(),
                 name="consolidated-category-setup",
             )
+            self._poll_tasks["categories"].add_done_callback(_log_background_failure)
 
     def _ensure_poll_task(
         self,
@@ -191,6 +180,9 @@ class FeedDiscordClient(discord.Client):
                 ),
                 name=f"{name}-feed-poller",
             )
+            self._poll_tasks[name].add_done_callback(
+                lambda task: _log_background_failure(task, feed_group=name)
+            )
 
     async def _poll_loop(
         self,
@@ -202,25 +194,28 @@ class FeedDiscordClient(discord.Client):
         while not self.is_closed() and not self._shutdown.is_set():
             started = time.monotonic()
             unexpected_error: Exception | None = None
-            try:
-                stats = await pipeline.run()
-            except asyncio.CancelledError:
-                raise
-            except Exception as exc:
-                failure = ScrapeFailure.from_exception(exc)
-                self.logger.exception(
-                    "feed_poll_failed feed_group=%s source=%s stage=%s error_type=%s error=%s",
-                    feed_group,
-                    failure.source or "shared_pipeline",
-                    failure.stage,
-                    failure.error_type,
-                    failure.message,
-                )
-                stats = getattr(exc, "scrape_stats", None)
-                unexpected_error = exc
+            with capture_error_logs(feed_group) as logged_errors:
+                try:
+                    stats = await pipeline.run()
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    failure = ScrapeFailure.from_exception(exc)
+                    self.logger.exception(
+                        "feed_poll_failed feed_group=%s source=%s stage=%s error_type=%s error=%s",
+                        feed_group,
+                        failure.source or "shared_pipeline",
+                        failure.stage,
+                        failure.error_type,
+                        failure.message,
+                    )
+                    stats = getattr(exc, "scrape_stats", None)
+                    unexpected_error = exc
+            stats = include_logged_errors(stats, logged_errors, unexpected_error)
             elapsed = time.monotonic() - started
+            reported = None
             try:
-                await self.scrape_status_reporter.report(
+                reported = await self.scrape_status_reporter.report(
                     feed_group=feed_group,
                     elapsed_seconds=elapsed,
                     stats=stats,
@@ -231,7 +226,10 @@ class FeedDiscordClient(discord.Client):
                 self.logger.exception(
                     "scrape_status_report_failed feed_group=%s",
                     feed_group,
+                    extra={"feed_group": feed_group},
                 )
+            if reported is None and (alerts := getattr(self, "error_alerts", None)) is not None:
+                alerts.enqueue(ScrapeStatusReporter._failures(stats, unexpected_error), feed_group=feed_group)
             delay = max(1.0, interval_seconds - elapsed)
             self.logger.info(
                 "feed_poll_scheduled feed_group=%s interval_seconds=%s elapsed_seconds=%.2f "
@@ -240,13 +238,26 @@ class FeedDiscordClient(discord.Client):
                 interval_seconds,
                 elapsed,
                 delay,
-                stats.deliveries_sent if stats is not None else 0,
+                getattr(stats, "deliveries_sent", 0),
                 len(ScrapeStatusReporter._errors(stats, unexpected_error)),
             )
             try:
                 await asyncio.wait_for(self._shutdown.wait(), timeout=delay)
             except asyncio.TimeoutError:
                 continue
+
+
+async def align_delivery_channels(config: AppConfig, database: Database) -> None:
+    """Apply environment routing to queued jobs without replaying prior sends."""
+    for track in ("internship", "new_grad"):
+        channel_id = config.channel_id_for_track(track)
+        if channel_id is None or (
+            track == "new_grad" and channel_id == config.discord_channel_id
+        ):
+            continue
+        await database.reassign_unsent_deliveries_for_track(
+            track=track, channel_id=channel_id,
+        )
 
 
 async def run_bot() -> None:
@@ -256,11 +267,11 @@ async def run_bot() -> None:
     if not config.discord_token:
         raise RuntimeError("DISCORD_TOKEN is required")
     if not config.discord_channel_id:
-        raise RuntimeError("DISCORD_CHANNEL_ID is required")
+        raise RuntimeError(f"{environment_key('DISCORD_CHANNEL_ID')} is required")
     if not config.database_url:
-        raise RuntimeError("DATABASE_URL is required for the production posting runtime")
+        raise RuntimeError(f"{environment_key('DATABASE_URL')} is required for the posting runtime")
     if not config.database_url.casefold().startswith(("postgres://", "postgresql://")):
-        raise RuntimeError("DATABASE_URL must use Postgres for duplicate-safe production delivery")
+        raise RuntimeError(f"{environment_key('DATABASE_URL')} must use Postgres for duplicate-safe delivery")
 
     database = Database(config.database_url)
     await database.initialize()
@@ -280,34 +291,17 @@ async def run_bot() -> None:
             baseline_epoch["deliveries_suppressed"],
         )
 
-    recovery = await database.recover_misrouted_delivery_channels(
-        recovery_key=CHANNEL_RECOVERY_KEY,
-        source_channels=MISROUTED_CHANNELS,
-        target_channels=ESTABLISHED_CHANNELS,
-        replay_sent_after=CHANNEL_REDIRECTED_AT,
-    )
-    if any(recovery.values()):
-        logger.warning(
-            "discord_channel_redirect_recovered channels_restored=%s deliveries_moved=%s "
-            "deliveries_requeued=%s",
-            recovery["channels_restored"],
-            recovery["deliveries_moved"],
-            recovery["deliveries_requeued"],
-        )
-
-    runtime_config_rows = await database.list_runtime_config()
-    apply_runtime_channel_overrides(
-        config,
-        {str(row["key"]): row for row in runtime_config_rows},
-    )
     if (
         config.discord_new_grad_channel_id is None
         or config.discord_new_grad_channel_id == config.discord_channel_id
     ):
         logger.warning(
             "new_grad_channel_unconfigured new-grad deliveries will be suppressed until "
-            "/set-job-channel configures a separate channel"
+            "%s names a separate channel in .env",
+            environment_key("DISCORD_NEW_GRAD_CHANNEL_ID"),
         )
+
+    await align_delivery_channels(config, database)
 
     publisher = TrackChannelPublisher(config, database)
     log_threads = LogThreads(config)
@@ -336,7 +330,6 @@ async def run_bot() -> None:
     )
     client = FeedDiscordClient(
         config=config,
-        database=database,
         pipeline=pipeline,
         company_source_pipeline=company_source_pipeline,
         publisher=publisher,

@@ -17,7 +17,8 @@ from bs4 import BeautifulSoup, Tag
 
 from job_bot.feed_health import SourceHealthReporter
 from job_bot.jobright_links import (
-    JOBRIGHT_ALERT_USER_ENV,
+    JOBRIGHT_EMAIL_ENV,
+    JOBRIGHT_PASSWORD_ENV,
     JOBRIGHT_SESSION_ENV,
     JobrightLinkResolver,
     alert_mention,
@@ -32,14 +33,15 @@ from job_bot.utils.http import (
     AsyncHttpClient,
     ImpersonatingHttpClient,
     ProxyEndpoint,
+    RateLimitError,
     classify_jobright_failure,
     describe_proxy_pool,
     extract_http_status,
     load_proxy_pool,
 )
-from job_bot.utils.notify import Notifier, load_notifier
+from job_bot.utils.notify import Notifier, configured_alert_user_id, load_notifier
 from job_bot.utils.normalization import build_row_hash, detect_season_term
-from job_bot.watchlist import TrackClassifier
+from job_bot.track_classification import TrackClassifier
 
 
 @dataclass(frozen=True)
@@ -97,7 +99,7 @@ Parser = Callable[[str, "FeedDefinition"], tuple[list[JobObservation], int]]
 # previous listing fetch plus two derived windows.
 #
 # The window is deliberately small. ``sortCondition=1`` orders by Jobright's index
-# time -- literally "what was just added". Each hourly poll reads the latest thirty
+# time -- literally "what was just added". Each one-minute poll reads the latest thirty
 # cards, keeping the number of observations from a single window bounded.
 JOBRIGHT_PUBLIC_WINDOW_SIZE = 30
 JOBRIGHT_PUBLIC_SORT_CONDITIONS = (1,)
@@ -146,10 +148,10 @@ JOBRIGHT_TAXONOMY_IDS = (
 # the interval gate would be served stale cards and never see a new job.
 JOBRIGHT_WINDOW_CACHE_SECONDS = 30
 
-# Both Jobright tracks share an hourly poll. Failed polls wait the same interval
-# so a refused request does not increase traffic above the normal cadence.
-JOBRIGHT_POLL_INTERVAL_SECONDS = 3600
-JOBRIGHT_BLOCK_BACKOFF_STEPS = (JOBRIGHT_POLL_INTERVAL_SECONDS,)
+# Both Jobright tracks share a one-minute poll. Keep the failure cooldown at an
+# hour so faster healthy polling does not also increase retries after a refusal.
+JOBRIGHT_POLL_INTERVAL_SECONDS = 60
+JOBRIGHT_BLOCK_BACKOFF_STEPS = (3600,)
 
 # Optional egress pool for Jobright only. A deployment whose own address Jobright has
 # stopped serving (a datacenter range, or one that tripped the throttle) can name one
@@ -181,7 +183,7 @@ JOBRIGHT_MAX_EGRESS_ATTEMPTS = 3
 # Jobright or of the query. Only these justify moving to the next endpoint; a malformed
 # payload or an empty window would repeat identically from every address.
 JOBRIGHT_EGRESS_SCOPED_FAILURES = frozenset(
-    {"blocked", "throttled", "timeout", "proxy_error"}
+    {"blocked", "timeout", "proxy_error"}
 )
 JOBRIGHT_NEW_GRAD_SIGNALS = (
     "new grad",
@@ -259,6 +261,7 @@ class FeedFetchResult:
     # tell a healthy poll from one that only reached a fallback surface.
     degraded_reason: str | None = None
     next_due_at: datetime | None = None
+    degraded_error: str | None = None
 
 
 def _sequence(value: object) -> Sequence[object]:
@@ -828,7 +831,7 @@ def build_jobright_public_query() -> dict[str, object]:
 
 
 def jobright_backoff_seconds(consecutive_failures: int) -> int:
-    """Keep failed Jobright polls on the same hourly cadence as successful polls."""
+    """Poll healthy feeds every minute; wait an hour after a failed window."""
     if consecutive_failures <= 0:
         return JOBRIGHT_POLL_INTERVAL_SECONDS
     index = min(consecutive_failures, len(JOBRIGHT_BLOCK_BACKOFF_STEPS)) - 1
@@ -994,6 +997,7 @@ class GitHubFeedFetcher:
         self._jobright_window_lock = asyncio.Lock()
         self._jobright_window_cards: list[object] | None = None
         self._jobright_window_fetched_at = 0.0
+        self._jobright_window_status: int | None = None
         self._jobright_consecutive_failures = 0
         self._jobright_retry_after = 0.0
         # Jobright is the only source that throttles this deployment by address, so
@@ -1033,15 +1037,16 @@ class GitHubFeedFetcher:
         notifier = jobright_notifier or load_notifier(
             JOBRIGHT_STATUS_WEBHOOK_ENV, logger_name="jobright_status"
         )
-        mention = alert_mention(os.getenv(JOBRIGHT_ALERT_USER_ENV, ""))
+        mention = alert_mention(configured_alert_user_id())
         self._jobright_health = SourceHealthReporter(
             "Jobright", notifier, alert_mention=mention
         )
-        # Optional: with a session configured, Jobright listings are pointed at the
-        # employer's own posting instead of Jobright's wrapper. Without one, nothing
-        # changes -- the resolver reports itself disabled and returns rows untouched.
+        # Optional account credentials renew the employer-link session on demand;
+        # a manually supplied cookie remains supported as a starting session.
         self._jobright_links = jobright_link_resolver or JobrightLinkResolver(
             os.getenv(JOBRIGHT_SESSION_ENV, ""),
+            email=os.getenv(JOBRIGHT_EMAIL_ENV, ""),
+            password=os.getenv(JOBRIGHT_PASSWORD_ENV, ""),
             notifier=notifier,
             request_kwargs=self._jobright_request_kwargs,
             alert_mention=mention,
@@ -1055,7 +1060,11 @@ class GitHubFeedFetcher:
         Jobright throttles by source address, so retrying a refused deployment on the
         normal cadence only adds traffic to a door that is already closed.
         """
-        return max(0.0, self._jobright_retry_after - time.monotonic())
+        http_retry = (
+            self._jobright_http.seconds_until_retry("https://jobright.ai")
+            if isinstance(self._jobright_http, ImpersonatingHttpClient) else 0.0
+        )
+        return max(0.0, self._jobright_retry_after - time.monotonic(), http_retry)
 
     def jobright_egress(self) -> ProxyEndpoint | None:
         """The proxy Jobright requests currently leave through, if any."""
@@ -1159,8 +1168,24 @@ class GitHubFeedFetcher:
         The validated listing snapshot remains a fallback, but reaching it is recorded
         as a degraded poll rather than a healthy one.
         """
-        remaining = self.jobright_seconds_until_retry()
-        if remaining > 0:
+        try:
+            cards = await self._jobright_taxonomy_window()
+            if cards is not None:
+                observations, rejected = parse_jobright_public_cards(cards, definition)
+                observations = await self._jobright_links.resolve(self._jobright_http, observations)
+                payload = json.dumps({"jobList": cards}, sort_keys=True, default=str)
+        except Exception as exc:
+            # Decode errors, parser bugs, and link-resolution failures need the
+            # same cooldown and operator alert as an HTTP failure. Cancellation
+            # inherits BaseException and must still stop the task immediately.
+            return await self._fetch_jobright_listing_snapshot(
+                definition,
+                degraded_reason=classify_jobright_failure(exc),
+                error=exc,
+            )
+
+        if cards is None:
+            remaining = self.jobright_seconds_until_retry()
             self._logger.warning(
                 "jobright_backoff_active source=%s seconds_until_retry=%s consecutive_failures=%s",
                 definition.source_id,
@@ -1178,18 +1203,12 @@ class GitHubFeedFetcher:
                 degraded_reason="backoff",
             )
 
-        try:
-            cards = await self._jobright_taxonomy_window()
-        except (RuntimeError, TimeoutError) as exc:
-            return await self._fetch_jobright_listing_snapshot(
-                definition,
-                degraded_reason=classify_jobright_failure(exc),
-                error=exc,
+        if self.jobright_seconds_until_retry() == 0:
+            self._jobright_consecutive_failures = 0
+            await self._jobright_health.record_success(
+                egress=self.jobright_egress_label(), observations=len(cards),
+                status=self._jobright_window_status,
             )
-
-        observations, rejected = parse_jobright_public_cards(cards, definition)
-        observations = await self._jobright_links.resolve(self._jobright_http, observations)
-        payload = json.dumps({"jobList": cards}, sort_keys=True, default=str)
         return FeedFetchResult(
             definition=definition,
             observations=observations,
@@ -1199,7 +1218,7 @@ class GitHubFeedFetcher:
             content_sha=hashlib.sha256(payload.encode("utf-8")).hexdigest(),
         )
 
-    async def _jobright_taxonomy_window(self) -> list[object]:
+    async def _jobright_taxonomy_window(self) -> list[object] | None:
         """Request the shared taxonomy window, reusing it across both tracks.
 
         When an ISP-proxy pool is configured, a refusal that belongs to the address
@@ -1208,6 +1227,11 @@ class GitHubFeedFetcher:
         costs a retry instead of the whole poll.
         """
         async with self._jobright_window_lock:
+            # The other track may have received a 429 while we waited for its
+            # shared request. Recheck before making any new network request.
+            remaining = self.jobright_seconds_until_retry()
+            if remaining > 0:
+                return None
             now = time.monotonic()
             if (
                 self._jobright_window_cards is not None
@@ -1230,7 +1254,7 @@ class GitHubFeedFetcher:
                     status = extract_http_status(exc)
                     if reason not in JOBRIGHT_EGRESS_SCOPED_FAILURES:
                         raise
-                    self._logger.warning(
+                    self._logger.error(
                         "jobright_window_refused egress=%s reason=%s error=%s",
                         egress,
                         reason,
@@ -1255,13 +1279,7 @@ class GitHubFeedFetcher:
                 unique_cards = _dedupe_jobright_cards(collected)
                 self._jobright_window_cards = unique_cards
                 self._jobright_window_fetched_at = now
-                self._jobright_consecutive_failures = 0
-                self._jobright_retry_after = 0.0
-                await self._jobright_health.record_success(
-                    egress=egress,
-                    observations=len(unique_cards),
-                    status=status,
-                )
+                self._jobright_window_status = status
                 return unique_cards
 
             # Unreachable in practice: the loop either returns or raises above.
@@ -1298,23 +1316,60 @@ class GitHubFeedFetcher:
         definition: FeedDefinition,
         *,
         degraded_reason: str,
-        error: BaseException,
+        error: Exception,
     ) -> FeedFetchResult:
         """Fall back to the server-rendered listing and record the poll as degraded.
 
-        The listing renders roughly 16--20 cards where the taxonomy window returns
-        hundreds. That is a usable stopgap but never a healthy inventory, so it is
-        logged at error level with the reason Jobright refused the window.
+        The listing is a smaller snapshot, so it stays degraded even if it loads.
+        Rate-limited requests never try the fallback route during the cooldown.
         """
+        await self._record_jobright_failure(definition, error=error, stage="primary feed")
+
+        if degraded_reason == "throttled":
+            raise error
+
+        # The snapshot leaves through the same address as the window it replaces.
+        try:
+            text, response_headers, _ = await self._jobright_http.get_text(
+                definition.raw_url,
+                headers={},
+                **self._jobright_request_kwargs(),
+            )
+            observations, rejected = parse_jobright_next_data(text, definition)
+        except Exception as fallback_error:
+            await self._record_jobright_failure(
+                definition, error=fallback_error, stage="fallback listing"
+            )
+            raise
+        self._logger.warning(
+            "jobright_listing_snapshot_used source=%s reason=%s observations=%s",
+            definition.source_id, degraded_reason, len(observations),
+        )
+        return FeedFetchResult(
+            definition=definition, observations=observations, rejected=rejected,
+            etag=response_headers.get("ETag"),
+            last_modified=response_headers.get("Last-Modified"),
+            content_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            degraded_reason=degraded_reason,
+            degraded_error=f"{type(error).__name__}: {error}",
+        )
+
+    async def _record_jobright_failure(
+        self, definition: FeedDefinition, *, error: Exception, stage: str,
+    ) -> None:
         self._jobright_consecutive_failures += 1
         self._jobright_window_cards = None
-        backoff_seconds = jobright_backoff_seconds(self._jobright_consecutive_failures)
+        backoff_seconds = max(
+            jobright_backoff_seconds(self._jobright_consecutive_failures),
+            error.retry_after_seconds if isinstance(error, RateLimitError) else 0,
+            self.jobright_seconds_until_retry(),
+        )
         self._jobright_retry_after = time.monotonic() + backoff_seconds
         self._logger.error(
             "jobright_visitor_window_unavailable source=%s reason=%s egress=%s "
             "consecutive_failures=%s next_attempt_seconds=%s error=%s",
             definition.source_id,
-            degraded_reason,
+            classify_jobright_failure(error),
             self.jobright_egress_label(),
             self._jobright_consecutive_failures,
             backoff_seconds,
@@ -1322,35 +1377,11 @@ class GitHubFeedFetcher:
         )
         await self._jobright_health.record_failure(
             egress=self.jobright_egress_label(),
-            reason=degraded_reason,
-            error=error,
+            reason=classify_jobright_failure(error),
+            error=f"{definition.source_id} • {stage} • {type(error).__name__}: {error}",
             consecutive_failures=self._jobright_consecutive_failures,
             next_attempt_seconds=backoff_seconds,
             status=extract_http_status(error),
-        )
-
-        # The snapshot leaves through the same address as the window it replaces: a
-        # deployment Jobright refuses outright cannot reach the listing page either.
-        text, response_headers, _ = await self._jobright_http.get_text(
-            definition.raw_url,
-            headers={},
-            **self._jobright_request_kwargs(),
-        )
-        observations, rejected = parse_jobright_next_data(text, definition)
-        self._logger.warning(
-            "jobright_listing_snapshot_used source=%s reason=%s observations=%s",
-            definition.source_id,
-            degraded_reason,
-            len(observations),
-        )
-        return FeedFetchResult(
-            definition=definition,
-            observations=observations,
-            rejected=rejected,
-            etag=response_headers.get("ETag"),
-            last_modified=response_headers.get("Last-Modified"),
-            content_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-            degraded_reason=degraded_reason,
         )
 
     async def _fetch_smartrecruiters_board(

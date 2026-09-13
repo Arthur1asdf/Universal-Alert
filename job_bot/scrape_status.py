@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import io
 import math
 import os
 import re
@@ -100,7 +101,7 @@ def _next_run_in(
 def _add_source_counts_to_summary(embed: discord.Embed, sources: list[ScrapeSourceResult]) -> None:
     counts: dict[str, tuple[int, int]] = {}
     for source in sources:
-        if source.new_jobs > 0 or source.duplicates > 0:
+        if source.status in {"fetched", "degraded", "failed"} or source.new_jobs > 0 or source.duplicates > 0:
             provider = source.provider_label or source.label
             new, dupes = counts.get(provider, (0, 0))
             counts[provider] = (new + source.new_jobs, dupes + source.duplicates)
@@ -151,12 +152,13 @@ def _add_source_fields(
     # Match the emoji plus its following space in Discord's proportional font.
     # Non-breaking spaces keep that hanging indent visible when rendered.
     detail_indent = "\u00a0" * 7
-    order = {"failed": 0, "fetched": 1, "unchanged": 2, "skipped": 3, "not_run": 4}
+    order = {"failed": 0, "degraded": 1, "fetched": 2, "unchanged": 3, "skipped": 4, "not_run": 5}
     for source in sources:
         # A successful fetch can still fail later during ingestion or recording.
-        status = "failed" if source.source_id in failed_ids else source.status
+        status = "failed" if source.source_id in failed_ids and source.status != "degraded" else source.status
         icon, detail = {
             "failed": ("❌", "failed: see error details"),
+            "degraded": ("⚠️", f"fallback only · {source.observations} jobs read · see error details"),
             "fetched": ("✅", f"fetched · {source.observations} jobs read"),
             "unchanged": ("↔️", "checked, unchanged"),
             "skipped": ("⏭️", f"skipped: {_truncate(source.skip_reason, 40)}"),
@@ -219,7 +221,7 @@ class ScrapeStatusReporter:
 
         failures = self._failures(stats, unexpected_error)
         failed = bool(failures)
-        alert = failed and feed_group == "company_sources"
+        alert = failed
         embed = self._build_embed(
             feed_group=feed_group,
             elapsed_seconds=elapsed_seconds,
@@ -228,24 +230,33 @@ class ScrapeStatusReporter:
             failed=alert or unexpected_error is not None,
             poll_interval_seconds=poll_interval_seconds,
         )
-        content = "@here" if alert else None
+        alert_user_id = self.config.discord_alert_user_id if alert else None
+        content = f"<@{alert_user_id}>" if alert_user_id else None
         allowed_mentions = (
             discord.AllowedMentions(
-                everyone=True,
-                users=False,
+                everyone=False,
+                users=[discord.Object(id=alert_user_id)],
                 roles=False,
                 replied_user=False,
             )
-            if alert
+            if alert_user_id
             else discord.AllowedMentions.none()
         )
 
+        error_file = (
+            discord.File(
+                io.BytesIO("\n\n".join(failure.describe() for failure in failures).encode("utf-8")),
+                filename="scrape-errors.txt",
+            )
+            if failures else None
+        )
         try:
             channel = await self.log_threads.thread_for(feed_group)
             message = await channel.send(
                 content=content,
                 embed=embed,
                 allowed_mentions=allowed_mentions,
+                **({"file": error_file} if error_file else {}),
             )
         except (RuntimeError, discord.HTTPException, asyncio.TimeoutError) as exc:
             await self.log_threads.invalidate()
@@ -255,8 +266,12 @@ class ScrapeStatusReporter:
                 feed_group,
                 channel_id,
                 exc,
+                extra={"feed_group": feed_group},
             )
             return None
+        finally:
+            if error_file:
+                error_file.close()
 
         self.logger.info(
             "scrape_status_sent environment=%s feed_group=%s failed=%s alert=%s errors=%s channel=%s thread=%s message=%s",
@@ -332,7 +347,7 @@ class ScrapeStatusReporter:
                 summaries.append(summary)
             description = "\n\n".join(summaries)
             if len(failures) > len(shown):
-                description += f"\n\n+ {len(failures) - len(shown)} more errors; see application logs."
+                description += f"\n\n+ {len(failures) - len(shown)} more errors; see attached scrape-errors.txt."
         else:
             title = f"✅ [{environment}] {group_label} scrape successful"
             description = "The scrape cycle completed without errors."

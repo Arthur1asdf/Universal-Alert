@@ -9,70 +9,27 @@ from bs4 import BeautifulSoup
 from job_bot.models import JobPosting, SourceResult
 from job_bot.sources.base import BaseSource, SourceContext
 from job_bot.utils.html import collapse_whitespace
-from job_bot.watchlist import TrackClassifier, WatchlistService, next_scan_at_for_cadence
+from job_bot.track_classification import TrackClassifier
 
 
 class AshbySource(BaseSource):
     async def fetch(self, context: SourceContext) -> SourceResult:
         tokens = await self._board_tokens(context)
-        watchlist_targets = await context.database.get_due_company_scan_targets(
-            target_type="ashby",
-            track=self.track,
-            limit=int(self.settings.settings.get("limit", 250)),
-        )
         classifier = TrackClassifier()
-        watchlist_service = WatchlistService(context.config, context.database)
         jobs: List[JobPosting] = []
         errors: List[str] = []
-        seen: Set[str] = set()
 
         for token in tokens:
-            seen.add(token)
             try:
                 jobs.extend(await self._fetch_board(context, token, classifier))
             except Exception as exc:  # pragma: no cover
                 errors.append(f"{token}: {exc}")
 
-        for target in watchlist_targets:
-            locator = json.loads(target["locator"])
-            token = locator["token"]
-            if token in seen:
-                continue
-            metadata = watchlist_service.build_watchlist_metadata(target)
-            try:
-                target_jobs = await self._fetch_board(
-                    context,
-                    token,
-                    classifier,
-                    company_name=target["company"],
-                    metadata=metadata,
-                )
-                jobs.extend(target_jobs)
-                await context.database.mark_watchlist_company_scanned(
-                    company_id=int(target["company_id"]),
-                    track=self.track,
-                    target_type="ashby",
-                    jobs_found=len(target_jobs),
-                    success=True,
-                    next_scan_at=next_scan_at_for_cadence(target["scan_cadence"]),
-                )
-            except Exception as exc:  # pragma: no cover
-                errors.append(f"{target['company']}: {exc}")
-                await context.database.mark_watchlist_company_scanned(
-                    company_id=int(target["company_id"]),
-                    track=self.track,
-                    target_type="ashby",
-                    jobs_found=0,
-                    success=False,
-                    next_scan_at=next_scan_at_for_cadence(target["scan_cadence"]),
-                    error=str(exc),
-                )
-
         return SourceResult(
             self.name,
             self.track,
             jobs,
-            metadata={"boards": len(tokens) + len(watchlist_targets)},
+            metadata={"boards": len(tokens)},
             errors=errors,
         )
 
@@ -147,7 +104,6 @@ class AshbySource(BaseSource):
                     canonical_url=absolute.replace("/application", ""),
                     summary="",
                     raw_data={"board_token": token, **(metadata or {})},
-                    provenance_tags=list((metadata or {}).get("watchlist_tags", [])),
                 )
             )
         return found
@@ -209,7 +165,6 @@ class AshbySource(BaseSource):
                     summary="",
                     employment_type=item.get("employmentType"),
                     raw_data={"board_token": token, "raw": item, **(metadata or {})},
-                    provenance_tags=list((metadata or {}).get("watchlist_tags", [])),
                 )
             )
         return jobs

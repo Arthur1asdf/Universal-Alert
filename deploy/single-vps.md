@@ -19,8 +19,10 @@ To do the first deploy directly from your machine, I need:
   - `DISCORD_TOKEN`
   - `DISCORD_CHANNEL_ID`
   - `DISCORD_NEW_GRAD_CHANNEL_ID`
+  - `DISCORD_LOG_CHANNEL_ID` and `DISCORD_ALERT_USER_ID`
   - `DATABASE_URL`
   - `POSTGRES_PASSWORD`
+  - `JOBRIGHT_EMAIL` and `JOBRIGHT_PASSWORD` for automatic employer-link sessions
 - whether admin SSH stays on `22` or already moved to another port
 
 The important operational constraint is that the SSH auth must already work non-interactively from this Mac. If your key needs a passphrase prompt, load it into `ssh-agent` first.
@@ -50,7 +52,7 @@ First-time setup:
 ```bash
 sudo mkdir -p /opt/job-bot
 sudo chown "$USER":"$USER" /opt/job-bot
-git clone https://github.com/cataladev/CS-Job-Poster.git /opt/job-bot/app
+git clone https://github.com/Arthur1asdf/swe-scraper.git /opt/job-bot/app
 cd /opt/job-bot/app
 ```
 
@@ -102,15 +104,24 @@ sudoedit /etc/job-bot/job-bot.env
 
 The required values are:
 
+- `BOT_ENV=prod` (only this value selects production channels and database)
 - `DISCORD_TOKEN`
 - `DISCORD_CHANNEL_ID`
 - `DISCORD_NEW_GRAD_CHANNEL_ID`
+- `DISCORD_LOG_CHANNEL_ID`
+- `DISCORD_ALERT_USER_ID` (the operator's Discord user ID)
 - `DATABASE_URL`
 - `POSTGRES_PASSWORD`
+
+For Jobright employer application links, set `JOBRIGHT_EMAIL` and
+`JOBRIGHT_PASSWORD`. Leave `JOBRIGHT_SESSION_ID` blank: login and renewal keep the
+cookie in memory. Leave `JOBRIGHT_PROXY_FILE` blank unless that file exists and
+contains configured proxies.
 
 Recommended baseline:
 
 ```dotenv
+BOT_ENV=prod
 POSTGRES_BIND_HOST=127.0.0.1
 POSTGRES_HOST_PORT=5432
 POSTGRES_DB=jobbot
@@ -119,8 +130,10 @@ POSTGRES_PASSWORD=<long-random-password>
 DATABASE_URL=postgresql://jobbot:<long-random-password>@localhost:5432/jobbot
 DISCORD_CHANNEL_ID=<internship-channel-id>
 DISCORD_NEW_GRAD_CHANNEL_ID=<new-grad-channel-id>
+DISCORD_LOG_CHANNEL_ID=<log-channel-id>
+DISCORD_ALERT_USER_ID=261567689770795009
 POLL_INTERVAL_SECONDS=60
-DIRECT_ATS_POLL_INTERVAL_SECONDS=900
+COMPANY_SOURCE_POLL_INTERVAL_SECONDS=3600
 DIGEST_HOUR_LOCAL=16
 DIGEST_TIMEZONE=America/New_York
 # Optional quieter views; use destinations separate from the primary channels.
@@ -129,7 +142,7 @@ OUTSOURCE_NEW_GRAD_CHANNEL_ID=
 # Optional: mentioned only once per track digest; requires Mention Everyone.
 DISCORD_INTERNSHIP_ALERT_ROLE_ID=
 DISCORD_NEW_GRAD_ALERT_ROLE_ID=
-RECENT_CATCHUP_HOURS=48
+RECENT_CATCHUP_HOURS=0
 REQUEST_TIMEOUT_SECONDS=20
 REQUEST_RETRIES=2
 SOURCE_CONCURRENCY=6
@@ -141,13 +154,11 @@ Do not open port `5432` in the firewall. The compose file now binds Postgres to 
 The Discord bot role must have **View Channel**, **Send Messages**, **Embed Links**,
 and **Read Message History** in both configured channels. History access is mandatory:
 the service refuses to publish to a channel without it because delivery reconciliation
-would not be safe. Administrators can later change either destination with
-`/set-job-channel`; the database override survives restarts and deployments. For
-optional role pings in the periodic digest, grant **Mention Everyone** and configure
-the role with `/set-job-alert-role`. To let members opt in themselves, also grant the
-bot **Manage Roles**, place its role above the two alert roles, and direct members to
-`/job-alert`. An administrator can create and configure both standard job channels in
-one step with `/create-job-channels` when the bot has **Manage Channels**.
+would not be safe. Configure channel IDs and optional digest role IDs in the
+production env file and restart the service to apply changes. Database overrides
+and channel-configuration commands have been removed. For optional digest role
+pings, grant **Mention Everyone**. To let members opt in themselves, also grant
+**Manage Roles**, place the bot role above both alert roles, and use `/job-alert`.
 
 If using the optional `OUTSOURCE_*` destinations, grant the same four posting
 permissions there plus **Create Public Threads** and **Send Messages in Threads**.
@@ -159,21 +170,30 @@ bot-authored history without a date cutoff. Older dated cards are kept separate
 and are not moved or deleted.
 
 Individual jobs are copied into the matching category thread after their primary
-send succeeds. Unknown roles go to OTHER. Company/location pings and the 4 PM Daily
-Brief with its role ping stay in the primary channels; briefs are not copied into
+send succeeds. Unknown roles go to OTHER. The 4 PM Daily Brief and its optional
+role ping stay in the primary channels; briefs are not copied into
 the quieter channels or their threads. The mirror disables mentions on copied job
 messages. No migration is needed for this presentation feature.
 
 The log channel (`DISCORD_LOG_CHANNEL_ID`) also needs **Read Message History**,
-**Create Public Threads**, and **Send Messages in Threads**, plus **Mention Everyone**
-for company-source error pings. Startup creates two permanent threads: **Core feeds**
+**Create Public Threads**, **Send Messages in Threads**, and **Attach Files**.
+Errors mention only `DISCORD_ALERT_USER_ID`; user mentions do not require
+**Mention Everyone**. Startup creates two permanent threads: **Core feeds**
 for core summaries and Jobright health/session alerts, and **Direct scrapers** for
-company-source summaries. Existing threads, including archived ones, are reused on
+company-source summaries and errors. Existing threads, including archived ones, are reused on
 restart. Locked threads leave errors in application logs without parent-channel posts.
 `JOBRIGHT_STATUS_WEBHOOK_URL` is used only by standalone scraper tools; the posting
 runtime routes those notifications through its bot into **Core feeds**.
 
 ## 4. Verify the service
+
+For an existing deployment, back up Postgres and copy any channel/role values from
+`runtime_config` into the production env file before upgrading. Startup runs
+`alembic upgrade head`, including the five September 13 table-removal migrations.
+Migration `0008` refuses to remove populated legacy tables; check those tables
+before updating. Later migrations remove subscriptions, receipts, error/dedupe
+audit tables, runtime config, and watchlist data. Downgrades recreate definitions,
+not deleted data.
 
 Once the env file is filled in:
 
@@ -182,6 +202,12 @@ sudo systemctl restart job-bot.service
 sudo systemctl status job-bot.service
 sudo journalctl -u job-bot.service -n 100 --no-pager
 ```
+
+Verify both log threads, production channel IDs, Jobright login and employer URLs,
+and a completed company-source poll. Local authentication checks do not establish
+whether Jobright or Microsoft will accept the VPS's outbound IP. Source errors
+are reported with operator mentions and retried according to their cooldowns;
+the production service does not stop on every scraper error.
 
 With category destinations enabled, startup should create or recover the nine cards
 and threads in each destination. Later startups reuse them. If setup or a copy
@@ -240,7 +266,8 @@ Optional repository secrets:
 Workflow behavior:
 
 1. set up Python 3.11
-2. run `pytest tests -q` with Postgres in CI
+2. verify migrations and run `pytest tests -q` with disposable Postgres in CI,
+   including all schema-cleanup tests
 3. SSH into the VPS
 4. trigger `job-bot-auto-update.service`
 

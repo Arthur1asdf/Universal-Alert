@@ -19,7 +19,7 @@ from job_bot.github_feeds import (
     _iso_date,
     _safe_url,
 )
-from job_bot.watchlist import TrackClassifier
+from job_bot.track_classification import TrackClassifier
 
 
 DIRECT_ATS_PROVIDERS = (

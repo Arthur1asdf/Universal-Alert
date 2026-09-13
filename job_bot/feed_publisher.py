@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import discord
 
 from job_bot.branding import BrandingResolver
-from job_bot.database import Database
+from job_bot.database import Database, DbRow
 from job_bot.models import AppConfig, CanonicalJob
 from job_bot.source_codes import source_codes
 from job_bot.utils.feed_normalization import (
@@ -22,7 +22,8 @@ from job_bot.utils.feed_normalization import (
     sanitize_application_url,
 )
 from job_bot.utils.http import AsyncHttpClient
-from job_bot.utils.normalization import direct_link_company_key, normalize_company_name
+from job_bot.utils.normalization import normalize_company_name
+from job_bot.utils.posting_dates import is_posted_today
 from outsource import OutsourceMirror
 
 
@@ -96,7 +97,7 @@ class TrackChannelPublisher:
     ) -> None:
         self.config = config
         self.database = database
-        self.branding = BrandingResolver(config, database)
+        self.branding = BrandingResolver(config)
         self.client: discord.Client | None = None
         self.logger = logging.getLogger(self.__class__.__name__)
         self._logo_cache: dict[str, str] = {}
@@ -121,8 +122,7 @@ class TrackChannelPublisher:
         sent = 0
         reconciled = 0
         blocked_channels: list[tuple[int, str]] = []
-        channel_ids = set(await self.database.list_delivery_channel_ids_for_send())
-        channel_ids.add(self.config.discord_channel_id)
+        channel_ids = {self.config.discord_channel_id}
         if (
             self.config.discord_new_grad_channel_id is not None
             and self.config.discord_new_grad_channel_id != self.config.discord_channel_id
@@ -159,7 +159,7 @@ class TrackChannelPublisher:
         return sent, reconciled
 
     async def configured_guild_id(self) -> int:
-        """Resolve the one Discord server allowed to mutate feed routing."""
+        """Resolve the Discord server that owns the configured job channels."""
         if self.client is None:
             raise RuntimeError("Discord client is not ready")
         channel_ids = {self.config.discord_channel_id}
@@ -202,10 +202,24 @@ class TrackChannelPublisher:
         if now < scheduled_at or started_at >= scheduled_at:
             return
 
+        local_midnight = now.astimezone(ZoneInfo(self.config.schedule_timezone)).replace(
+            hour=0, minute=0, second=0, microsecond=0,
+        ).astimezone(UTC)
+        started_at = max(started_at, local_midnight)
         deliveries = await self.database.list_sent_deliveries_since(
             channel_id=channel_id,
             sent_after=started_at.isoformat(),
         )
+        eligible_deliveries = []
+        for delivery in deliveries:
+            metadata = await self.database.get_feed_observation_metadata(
+                int(delivery["canonical_id"])
+            )
+            if is_posted_today(
+                metadata.get("posted_date"), self.config.schedule_timezone, now=now
+            ):
+                eligible_deliveries.append(delivery)
+        deliveries = eligible_deliveries
         if not deliveries:
             await self.database.set_digest_cursor(channel_id, now.isoformat())
             return
@@ -311,6 +325,10 @@ class TrackChannelPublisher:
             if not jobs:
                 continue
             job = jobs[0]
+            if self.config.channel_id_for_track(job.track) != channel_id or (
+                job.track == "new_grad" and channel_id == self.config.discord_channel_id
+            ):
+                continue
             existing_message_id = existing_markers.get(marker)
             if existing_message_id is not None:
                 await self.database.mark_delivery_sent(
@@ -358,51 +376,32 @@ class TrackChannelPublisher:
                 continue
 
             metadata = await self.database.get_feed_observation_metadata(canonical_id)
+            if await self._suppress_if_not_today(delivery, metadata):
+                continue
             logo_url = await self._resolve_logo_url(
                 job,
                 metadata=metadata,
                 http_client=http_client,
             )
-            guild = getattr(channel, "guild", None)
-            guild_id = getattr(guild, "id", None)
-            if guild_id is None:
-                raise RuntimeError(
-                    f"Configured channel {channel_id} is not attached to a server"
-                )
-            company_subscriber_ids = (
-                await self.database.list_company_target_subscriber_ids(
-                    guild_id=int(guild_id),
-                    track=job.track,
-                    company_key=direct_link_company_key(job.company),
-                )
-            )
-            location_subscriber_ids = (
-                await self.database.list_location_target_subscriber_ids(
-                    guild_id=int(guild_id),
-                    track=job.track,
-                    normalized_locations=job.normalized_locations,
-                )
-            )
-            subscriber_ids = list(
-                dict.fromkeys([*company_subscriber_ids, *location_subscriber_ids])
-            )
-            target_content, allowed_mentions = self._target_mentions(subscriber_ids)
             embed = self.build_embed(
                 job,
                 marker=marker,
                 metadata=metadata,
                 logo_url=logo_url,
             )
+            # Logo lookups and earlier deliveries can cross local midnight.
+            if await self._suppress_if_not_today(delivery, metadata):
+                continue
             await self.database.mark_delivery_sending(int(delivery["id"]))
             try:
                 message = await channel.send(
-                    content=target_content,
+                    content=None,
                     embed=embed,
-                    allowed_mentions=allowed_mentions,
+                    allowed_mentions=discord.AllowedMentions.none(),
                 )
             except (discord.HTTPException, asyncio.TimeoutError) as exc:
                 await self.database.mark_delivery_uncertain(int(delivery["id"]), str(exc))
-                self.logger.warning(
+                self.logger.error(
                     "delivery_uncertain delivery=%s canonical=%s channel=%s company=%r "
                     "title=%r error=%s",
                     delivery["id"],
@@ -426,42 +425,43 @@ class TrackChannelPublisher:
                 track=job.track,
                 source_channel_id=channel_id,
                 source_message_id=int(message.id),
-                content=target_content,
+                content=None,
                 embed=embed,
                 job=job,
             )
             sent += 1
             self.logger.info(
                 "delivery_sent delivery=%s canonical=%s channel=%s company=%r title=%r "
-                "message=%s target_subscribers=%s company_target_subscribers=%s "
-                "location_target_subscribers=%s",
+                "message=%s",
                 delivery["id"],
                 canonical_id,
                 channel_id,
                 job.company,
                 job.title,
                 message.id,
-                len(subscriber_ids),
-                len(company_subscriber_ids),
-                len(location_subscriber_ids),
             )
             if self.config.publish_delay_seconds > 0:
                 await asyncio.sleep(self.config.publish_delay_seconds)
         return sent, reconciled
 
-    @staticmethod
-    def _target_mentions(user_ids: list[int]) -> tuple[str | None, discord.AllowedMentions]:
-        unique_user_ids = list(dict.fromkeys(user_ids))
-        if not unique_user_ids:
-            return None, discord.AllowedMentions.none()
-        users = [discord.Object(id=user_id) for user_id in unique_user_ids]
-        content = "🎯 " + " ".join(f"<@{user.id}>" for user in users)
-        return content, discord.AllowedMentions(
-            everyone=False,
-            users=users,
-            roles=False,
-            replied_user=False,
+    async def _suppress_if_not_today(
+        self, delivery: DbRow, metadata: dict[str, Any]
+    ) -> bool:
+        posted_date = metadata.get("posted_date")
+        if is_posted_today(
+            posted_date, self.config.schedule_timezone, now=self._now()
+        ):
+            return False
+        await self.database.mark_delivery_suppressed(
+            int(delivery["id"]),
+            f"posting date is not today in {self.config.schedule_timezone}",
         )
+        self.logger.info(
+            "delivery_suppressed_not_today delivery=%s canonical=%s posted_date=%s timezone=%s",
+            delivery["id"], delivery["canonical_id"], posted_date,
+            self.config.schedule_timezone,
+        )
+        return True
 
     def build_embed(
         self,
@@ -524,7 +524,7 @@ class TrackChannelPublisher:
         metadata: dict[str, Any],
         http_client: AsyncHttpClient,
     ) -> str:
-        """Prefer the logo supplied by a source, then cached verified branding."""
+        """Prefer the logo supplied by a source, then automatic career-page branding."""
         source_logo = self._safe_thumbnail_url(metadata.get("company_logo_url"))
         if source_logo:
             return source_logo
@@ -539,7 +539,7 @@ class TrackChannelPublisher:
                 http_client=http_client,
             )
         except Exception as exc:
-            self.logger.debug("company_logo_resolution_failed company=%s error=%s", job.company, exc)
+            self.logger.exception("company_logo_resolution_failed company=%s", job.company)
             resolved = None
         logo_url = self._safe_thumbnail_url(resolved) or FALLBACK_COMPANY_THUMBNAIL_URL
         self._logo_cache[cache_key] = logo_url

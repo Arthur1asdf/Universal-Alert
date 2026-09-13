@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from datetime import datetime, timezone
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -10,6 +12,8 @@ from job_bot.utils.http import (
     AsyncHttpClient,
     CHROME_IMPERSONATION,
     ImpersonatingHttpClient,
+    RateLimitError,
+    retry_after_seconds,
     describe_proxy_pool,
     load_proxy_pool,
     parse_proxy_endpoint,
@@ -264,6 +268,77 @@ async def test_impersonating_client_reports_a_refused_status_the_way_callers_rea
     # Jobright's failure classifier reads these strings, so their shape is load-bearing.
     with pytest.raises(RuntimeError, match="returned 403: Access denied"):
         await client.get_text("https://jobright.ai/feed")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("response", [FakeCurlResponse(503), CurlError("connection failed", code=7)])
+async def test_login_request_can_disable_automatic_retries(response):
+    client, session = _impersonating([response, FakeCurlResponse(200)], retries=2)
+    with pytest.raises(RuntimeError):
+        await client.request("POST", "https://swan-api.jobright.ai/swan/auth/login/pwd", retry=False)
+    assert len(session.calls) == 1
+    assert "retry" not in session.calls[0]
+
+
+@pytest.mark.asyncio
+async def test_login_error_body_is_not_exposed():
+    client, session = _impersonating([FakeCurlResponse(401, text="echoed-password-and-cookie")])
+    with pytest.raises(RuntimeError) as caught:
+        await client.request("POST", "https://swan-api.jobright.ai/swan/auth/login/pwd",
+                             retry=False, include_error_body=False)
+    assert "401" in str(caught.value)
+    assert "echoed-password-and-cookie" not in str(caught.value)
+    assert "include_error_body" not in session.calls[0]
+
+
+@pytest.mark.asyncio
+async def test_login_rate_limit_also_defers_public_jobright_requests():
+    client, session = _impersonating([FakeCurlResponse(429)])
+    with pytest.raises(RateLimitError):
+        await client.request("POST", "https://swan-api.jobright.ai/swan/auth/login/pwd", retry=False)
+    with pytest.raises(RateLimitError):
+        await client.get_text("https://jobright.ai/jobs", proxy="http://another.example:8080")
+    assert len(session.calls) == 1
+
+
+@pytest.mark.parametrize("header, expected", [
+    ("7200", 7200), ("0", 0), (None, 3600), ("invalid", 3600), ("-1", 3600),
+    ("9" * 5000, 3600),
+    ("Sun, 13 Sep 2026 17:00:00 GMT", 7200),
+    ("Sun, 13 Sep 2026 14:00:00 GMT", 0),
+])
+def test_retry_after_accepts_seconds_and_http_dates(header, expected):
+    now = datetime(2026, 9, 13, 15, tzinfo=timezone.utc)
+    assert retry_after_seconds(header, now=now) == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("header, cooldown", [("7200", 7200), ("60", 3600), (None, 3600)])
+async def test_rate_limit_defers_all_routes_and_proxies_without_sleeping(monkeypatch, header, cooldown):
+    limited = FakeCurlResponse(429)
+    if header is not None:
+        limited.headers["rEtRy-AfTeR"] = header
+    client, session = _impersonating([limited, FakeCurlResponse(200), FakeCurlResponse(200)], retries=2)
+    clock = [100.0]
+    monkeypatch.setattr("job_bot.utils.http.time.monotonic", lambda: clock[0])
+    sleep = AsyncMock()
+    monkeypatch.setattr("job_bot.utils.http.asyncio.sleep", sleep)
+
+    with pytest.raises(RateLimitError) as caught:
+        await client.post_json("https://jobright.ai/feed", json={})
+    assert caught.value.retry_after_seconds == cooldown
+    assert len(session.calls) == 1
+    sleep.assert_not_awaited()
+
+    clock[0] += 60
+    with pytest.raises(RateLimitError):
+        await client.get_text("https://jobright.ai/details", proxy="http://another.example:8080")
+    assert len(session.calls) == 1
+    # Unrelated hosts can proceed while Jobright cools down.
+    await client.get_text("https://example.com/feed")
+    clock[0] = 100 + cooldown
+    await client.get_text("https://jobright.ai/feed")
+    assert len(session.calls) == 3
 
 
 @pytest.mark.asyncio

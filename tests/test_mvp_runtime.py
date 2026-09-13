@@ -15,6 +15,22 @@ from job_bot.scrape_diagnostics import scrape_context
 
 
 @pytest.mark.asyncio
+async def test_runtime_registers_only_member_digest_opt_in(config_factory):
+    client = FeedDiscordClient(
+        config=config_factory(),
+        pipeline=SimpleNamespace(),
+        company_source_pipeline=SimpleNamespace(),
+        publisher=SimpleNamespace(),
+    )
+    try:
+        assert {command.name for command in client.tree.get_commands()} == {
+            "job-alert",
+        }
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
 async def test_ready_starts_category_setup_and_both_feed_pollers(config_factory):
     started = []
     harness = SimpleNamespace(
@@ -265,7 +281,6 @@ def test_client_defaults_to_no_mentions_so_nothing_can_ping_everyone() -> None:
     try:
         FeedDiscordClient(
             config=SimpleNamespace(discord_channel_id=1, discord_new_grad_channel_id=2),
-            database=SimpleNamespace(),
             pipeline=SimpleNamespace(),
             company_source_pipeline=SimpleNamespace(),
             publisher=SimpleNamespace(),

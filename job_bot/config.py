@@ -3,25 +3,22 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Dict, List, Optional
 
 import yaml
 from dotenv import load_dotenv
 
+from job_bot.environment import database_url_for_environment, environment_value
 from job_bot.models import AppConfig, SourceSettings
 from job_bot.utils.normalization import normalize_company_name
+from job_bot.utils.notify import configured_alert_user_id
 
-RUNTIME_CONFIG_INTERNSHIP_CHANNEL_KEY = "discord_channel_id"
-RUNTIME_CONFIG_NEW_GRAD_CHANNEL_KEY = "discord_new_grad_channel_id"
-RUNTIME_CONFIG_LOG_CHANNEL_KEY = "discord_log_channel_id"
-RUNTIME_CONFIG_INTERNSHIP_ALERT_ROLE_KEY = "discord_internship_alert_role_id"
-RUNTIME_CONFIG_NEW_GRAD_ALERT_ROLE_KEY = "discord_new_grad_alert_role_id"
 DEFAULT_COMPANY_BLACKLIST = ("dice",)
 
 
 def _parse_environment(value: str | None) -> str:
     environment = (value or "unknown").strip().lower() or "unknown"
-    return {"development": "dev", "production": "prod"}.get(environment, environment)
+    return {"development": "dev"}.get(environment, environment)
 
 
 def _parse_bool(value: Optional[str], default: bool = False) -> bool:
@@ -80,11 +77,12 @@ def load_config() -> AppConfig:
     }
 
     enabled_sources = _parse_csv(os.getenv("ENABLED_SOURCES"))
-    new_grad_channel_id = os.getenv("DISCORD_NEW_GRAD_CHANNEL_ID")
-    internship_alert_role_id = os.getenv("DISCORD_INTERNSHIP_ALERT_ROLE_ID")
-    new_grad_alert_role_id = os.getenv("DISCORD_NEW_GRAD_ALERT_ROLE_ID")
-    outsource_internship_channel_id = os.getenv("OUTSOURCE_INTERNSHIP_CHANNEL_ID")
-    outsource_new_grad_channel_id = os.getenv("OUTSOURCE_NEW_GRAD_CHANNEL_ID")
+    new_grad_channel_id = environment_value("DISCORD_NEW_GRAD_CHANNEL_ID")
+    log_channel_id = environment_value("DISCORD_LOG_CHANNEL_ID")
+    internship_alert_role_id = environment_value("DISCORD_INTERNSHIP_ALERT_ROLE_ID")
+    new_grad_alert_role_id = environment_value("DISCORD_NEW_GRAD_ALERT_ROLE_ID")
+    outsource_internship_channel_id = environment_value("OUTSOURCE_INTERNSHIP_CHANNEL_ID")
+    outsource_new_grad_channel_id = environment_value("OUTSOURCE_NEW_GRAD_CHANNEL_ID")
     enable_new_grad_source = _parse_bool(
         os.getenv("ENABLE_NEW_GRAD_SOURCE"),
         default=bool(new_grad_channel_id),
@@ -92,17 +90,14 @@ def load_config() -> AppConfig:
 
     config = AppConfig(
         bot_environment=_parse_environment(os.getenv("BOT_ENV")),
-        discord_token=os.getenv("DISCORD_TOKEN", ""),
-        discord_channel_id=int(os.getenv("DISCORD_CHANNEL_ID", "0")),
+        discord_alert_user_id=int(configured_alert_user_id() or "0") or None,
+        discord_token=environment_value("DISCORD_TOKEN", os.getenv("DISCORD_TOKEN", "")),
+        discord_channel_id=int(environment_value("DISCORD_CHANNEL_ID") or "0"),
         discord_new_grad_channel_id=int(new_grad_channel_id) if new_grad_channel_id else None,
-        discord_log_channel_id=(
-            int(os.getenv("DISCORD_LOG_CHANNEL_ID", "0")) or None
-            if os.getenv("DISCORD_LOG_CHANNEL_ID")
-            else None
-        ),
+        discord_log_channel_id=int(log_channel_id) or None if log_channel_id else None,
         scheduled_run_hours=_parse_int_csv(os.getenv("SCHEDULED_RUN_HOURS"), [12, 20]),
         schedule_timezone=os.getenv("SCHEDULE_TIMEZONE", "America/New_York"),
-        database_url=os.getenv("DATABASE_URL", ""),
+        database_url=database_url_for_environment(),
         sqlite_db_path=os.getenv("SQLITE_DB_PATH", "job_bot.db"),
         remote_only=_parse_bool(os.getenv("REMOTE_ONLY")),
         us_only=_parse_bool(os.getenv("US_ONLY")),
@@ -136,7 +131,7 @@ def load_config() -> AppConfig:
         source_settings=source_settings,
         # The collection tick, not any one feed's cadence. Feeds state their own
         # interval and are skipped on ticks they are not due for. The minute tick
-        # checks schedules; Jobright itself is only due once per hour.
+        # matches Jobright's interval; repository feeds run every five minutes.
         poll_interval_seconds=max(30, int(os.getenv("POLL_INTERVAL_SECONDS", "60"))),
         recent_catchup_hours=max(0, int(os.getenv("RECENT_CATCHUP_HOURS", "48"))),
         digest_interval_seconds=max(900, int(os.getenv("DIGEST_INTERVAL_SECONDS", "14400"))),
@@ -179,38 +174,6 @@ def _apply_source_overrides(config: AppConfig) -> None:
             not config.enable_new_grad_source or config.discord_new_grad_channel_id is None
         ):
             settings.enabled = False
-
-
-def apply_runtime_channel_overrides(
-    config: AppConfig,
-    runtime_config: Mapping[str, Mapping[str, Any]],
-) -> None:
-    internship_row = runtime_config.get(RUNTIME_CONFIG_INTERNSHIP_CHANNEL_KEY)
-    if internship_row and internship_row.get("value"):
-        config.discord_channel_id = int(internship_row["value"])
-
-    if RUNTIME_CONFIG_NEW_GRAD_CHANNEL_KEY in runtime_config:
-        raw_value = runtime_config[RUNTIME_CONFIG_NEW_GRAD_CHANNEL_KEY].get("value")
-        config.discord_new_grad_channel_id = int(raw_value) if raw_value else None
-
-    if RUNTIME_CONFIG_LOG_CHANNEL_KEY in runtime_config:
-        raw_value = runtime_config[RUNTIME_CONFIG_LOG_CHANNEL_KEY].get("value")
-        config.discord_log_channel_id = int(raw_value) if raw_value else None
-
-    if RUNTIME_CONFIG_INTERNSHIP_ALERT_ROLE_KEY in runtime_config:
-        raw_value = runtime_config[RUNTIME_CONFIG_INTERNSHIP_ALERT_ROLE_KEY].get("value")
-        config.discord_internship_alert_role_id = int(raw_value) if raw_value else None
-
-    if RUNTIME_CONFIG_NEW_GRAD_ALERT_ROLE_KEY in runtime_config:
-        raw_value = runtime_config[RUNTIME_CONFIG_NEW_GRAD_ALERT_ROLE_KEY].get("value")
-        config.discord_new_grad_alert_role_id = int(raw_value) if raw_value else None
-
-
-def is_new_grad_collection_enabled(config: AppConfig) -> bool:
-    return any(
-        settings.track == "new_grad" and settings.enabled
-        for settings in config.source_settings.values()
-    )
 
 
 def configure_logging(level: str, environment: str = "unknown") -> None:
