@@ -24,30 +24,31 @@ Core application code.
 
 - `ats_feeds.py` -- builds direct ATS board feeds from company seed CSV
 - `bot.py`
-- `branding.py` -- company logo/color lookup for embed styling
+- `branding.py` -- automatic ATS logo discovery and website-icon fallback; no database
 - `config.py` -- loads environment variables into AppConfig
-- `database.py` -- SQLite/Postgres database layer: jobs, deliveries, feed state
+- `database.py` -- SQLite/Postgres runtime schema and persistence; legacy tables require explicit opt-in
 - `dedupe.py` -- multi-layer deduplication (URL normalization, title/company matching)
-- `feed_health.py` -- SourceHealthReporter announces feed health transitions through a notifier
-- `feed_pipeline.py` -- FeedPipeline orchestrates concurrent feed collection and ingestion
-- `feed_publisher.py` -- TrackChannelPublisher: Discord embeds, delivery outbox, digests
+- `environment.py` -- selects production/development destinations and prevents database fallback
+- `error_alerts.py` -- captures runtime errors, adds poll diagnostics, and retries queued Discord operator alerts
+- `feed_health.py` -- feed recovery announcements and operator pings for every failed attempt
+- `feed_pipeline.py` -- FeedPipeline collects and ingests feeds, retaining degraded fallback errors
+- `feed_publisher.py` -- TrackChannelPublisher: current-day delivery, Discord embeds, outbox, digests
 - `filters.py` -- feed filtering
 - `github_feeds.py` -- feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, parsers
-- `health_commands.py` -- /health admin command (overview, feeds, deliveries views)
-- `job_channel_commands.py` -- admin slash commands for channel/role/subscription config
-- `jobright_links.py` -- resolves Jobright wrapper URLs to employer direct links
-- `log_threads.py` -- permanent Core feeds and Direct scrapers log threads, plus Jobright notifications
+- `job_alert_commands.py` -- member opt-in to environment-configured digest roles
+- `jobright_links.py` -- resolves paced Jobright API links and verifies/renews account sessions
+- `legacy_schema.py` -- opt-in GitHub state and board-seed tables for the inactive bot
+- `log_threads.py` -- permanent Core feeds and Direct scrapers threads, source-routed alerts, and Jobright notifications
 - `models.py` -- shared data models (AppConfig, JobPosting)
 - `mvp_runtime.py` -- Discord client, poll loops, command registration, startup
 - `pipeline.py` -- older architecture (legacy)
-- `process_tracking.py` -- deferred feature (legacy)
 - `publisher.py` -- older publisher (legacy)
 - `scheduler.py` -- older scheduler (legacy)
-- `scrape_diagnostics.py` -- ScrapeFailure error classification and context manager
-- `scrape_status.py` -- ScrapeStatusReporter posts poll results to the appropriate permanent log thread
+- `scrape_diagnostics.py` -- per-source outcomes, failure details, and scrape context manager
+- `scrape_status.py` -- poll summaries, complete error attachments, and operator pings on every failed run
 - `source_codes.py`
 - `source_manager.py` -- older source manager (legacy)
-- `watchlist.py` -- track classification
+- `track_classification.py` -- internship/new-grad classification from title and employment type
 
 ### job_bot/company_sources/
 
@@ -61,7 +62,6 @@ Core application code.
 
 - `ashby.py`
 - `base.py`
-- `company_pages.py`
 - `github_simplify.py`
 - `greenhouse.py`
 - `lever.py`
@@ -72,11 +72,12 @@ Core application code.
 ### job_bot/utils/
 
 - `ats.py` -- ATS platform detection from URLs
-- `feed_normalization.py` -- URL sanitization, location validation, text cleaning
+- `feed_normalization.py` -- URL sanitization with ATS job identities, location validation, text cleaning
 - `html.py` -- HTML tag stripping
-- `http.py` -- AsyncHttpClient with retries and proxy support
+- `http.py` -- HTTP clients, proxy support, and shared Jobright Retry-After cooldowns
 - `normalization.py` -- row hashing, season/term detection
-- `notify.py` -- Discord webhook notifications
+- `notify.py` -- Discord webhook notifications and configured operator mention allowlist
+- `posting_dates.py` -- shared local-calendar posting-date eligibility
 - `scrape.py` -- scraping helpers
 
 ## outsource/
@@ -90,18 +91,19 @@ Optional category mirror system for routing jobs into themed threads.
 
 Test suite. Fixtures in `tests/fixtures/`.
 
-- `conftest.py`
+- `conftest.py` -- shared fixtures; isolates Jobright credentials, proxies, and webhook settings from the local environment
 - `test_alembic_feed_migration.py`
 - `test_ats_feeds.py`
 - `test_bot_permissions.py`
 - `test_branding.py`
 - `test_categories.py`
 - `test_category_mirror.py`
-- `test_channel_config.py`
-- `test_command_receipts.py`
+- `test_command_events.py`
 - `test_company_source_runner.py`
 - `test_config.py`
 - `test_dedupe.py`
+- `test_environment.py`
+- `test_error_alerts.py`
 - `test_feed_dedupe.py`
 - `test_feed_health.py`
 - `test_feed_normalization.py`
@@ -110,22 +112,23 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_filters.py`
 - `test_github_feeds_mvp.py`
 - `test_github_parser.py`
-- `test_health_commands.py`
 - `test_help.py`
 - `test_http.py`
 - `test_ibm_company_source.py`
-- `test_job_channel_commands.py`
+- `test_job_alert_commands.py`
 - `test_jobright_links.py`
 - `test_log_threads.py`
 - `test_microsoft_company_source.py`
 - `test_mvp_runtime.py`
 - `test_pipeline.py`
 - `test_postgres_backend.py`
-- `test_process_tracking.py`
+- `test_posting_dates.py`
 - `test_publisher.py`
+- `test_recent_jobs.py`
+- `test_schema_cleanup.py`
 - `test_scrape_status.py`
 - `test_source_manager.py`
-- `test_watchlist.py`
+- `test_track_classification.py`
 
 ### tests/fixtures/
 
@@ -187,6 +190,11 @@ Postgres schema migrations.
 - `20260813_0005_global_delivery_identity.py`
 - `20260819_0006_company_target_subscriptions.py`
 - `20260820_0007_location_target_subscriptions.py`
+- `20260913_0008_retire_unused_tables.py`
+- `20260913_0009_remove_target_subscriptions_and_receipts.py`
+- `20260913_0010_remove_health_audit_tables.py`
+- `20260913_0011_remove_runtime_config.py`
+- `20260913_0012_remove_company_watchlist.py`
 
 ## data/
 
