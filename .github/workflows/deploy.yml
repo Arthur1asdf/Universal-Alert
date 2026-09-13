@@ -50,7 +50,7 @@ jobs:
         run: alembic upgrade head
 
       - name: Run test suite
-        run: pytest tests -q
+        run: python -m pytest tests -q
 
   deploy:
     runs-on: ubuntu-latest

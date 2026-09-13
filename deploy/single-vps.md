@@ -266,7 +266,7 @@ Optional repository secrets:
 Workflow behavior:
 
 1. set up Python 3.11
-2. verify migrations and run `pytest tests -q` with disposable Postgres in CI,
+2. verify migrations and run `python -m pytest tests -q` with disposable Postgres in CI,
    including all schema-cleanup tests
 3. SSH into the VPS
 4. trigger `job-bot-auto-update.service`
