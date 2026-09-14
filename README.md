@@ -30,7 +30,7 @@ configured in `.env`; `/job-alert` lets members toggle their digest role.
   role categories. Startup creates the full ordered set of permanent cards and
   attached threads, with SWE first and OTHER last, and reuses it on later starts.
 - Records the first complete core-feed inventory silently; company sources may post
-  only same-day listings and never backfill prior-day inventory.
+  same-day, future, or undated listings, with a No time error for missing dates.
 - Fails closed when a feed is malformed, suspiciously empty, or unavailable.
 - Uses conditional GitHub requests (`ETag` and `Last-Modified`) to avoid reprocessing
   unchanged repository feeds. Jobright's dynamic public window is requested
@@ -94,10 +94,10 @@ Jobright page as a secondary fallback link.
 First-party company sources live under `job_bot/company_sources/companies/`. They fetch
 company-owned careers APIs independently of Jobright, adapt results to the shared
 `JobObservation` contract, and enter the same normalization, deduplication, PostgreSQL
-outbox, and Discord delivery path. They never backfill Discord: only listings dated
-today in `SCHEDULE_TIMEZONE` may be delivered, including on the first run or after an
-adapter's query expands. Older and undated rows may be retained for deduplication but
-remain suppressed.
+outbox, and Discord delivery path. Listings dated today or later in `SCHEDULE_TIMEZONE`
+and undated listings may be delivered, including on the first run or after an adapter's
+query expands. Only known dates before today remain suppressed. Missing or unreadable
+dates produce a No time warning in the post and an operational error after delivery.
 
 The fixed feed definitions live in `job_bot/github_feeds.py`. `config/sources.yaml`
 is deliberately not a runtime switchboard for the MVP. The Jobright integration names
@@ -155,13 +155,16 @@ credentials. With the variables unset the integration behaves exactly as before.
 Continuation rows inherit the preceding company, location cells are split and reduced to
 explicit U.S. locations, and every safe application link in a multi-apply row is observed
 before global deduplication. A second U.S.-only check runs immediately before Discord
-delivery. When a source supplies a usable posting date, observations older than seven
-days are rejected before normalization or database persistence. Discord delivery is
-stricter: every source must have a posting date matching today's calendar date in
-`SCHEDULE_TIMEZONE` (default `America/New_York`). Older, future, missing, or invalid
-dates are suppressed, including pending deliveries and retries saved before a restart.
-Discovery time never substitutes for a posting date. Daily Briefs apply the same date
-rule and exclude prior-day messages even after downtime.
+delivery. Observations are retained for duplicate matching regardless of age.
+Known posting dates must be today or later in `SCHEDULE_TIMEZONE` (default
+`America/New_York`). Older dates are suppressed, including pending deliveries and retries
+saved before a restart; future dates publish immediately. Missing or invalid dates publish with a **No time**
+warning and an ERROR log through the existing operator-alert system. A valid date from
+another observation takes precedence. Discovery time never substitutes for a posting
+date. Daily Briefs apply the same eligibility rule and exclude prior-day messages even
+after downtime. Jobright uses the date from
+its `publishTime` field. Publication dates never participate in duplicate matching
+or employer-link cache matching; the former maximum-age settings have been removed.
 
 ## Duplicate guarantees
 
@@ -172,8 +175,8 @@ Duplicate prevention is persistent and happens before Discord delivery:
    normalized company/title/cycle/location signature. URL and requisition identities
    remain location-scoped.
 3. Without stable identity evidence, roles merge only when track, normalized company,
-   normalized title, cycle, and the complete normalized location set match exactly,
-   and their posting dates fall within three days. Near titles such as an internship
+   normalized title, cycle, and the complete normalized location set match exactly.
+   Publication dates do not change job identity. Near titles such as an internship
    and a co-op remain distinct.
 4. Exact fingerprint inserts are conflict-safe, so a duplicate discovered by another
    database connection attaches to the existing canonical job instead of stopping the
@@ -329,7 +332,7 @@ sources run independently of Jobright and default to an hourly collection cycle.
 The alert-role environment values are optional and take effect after a restart. `RECENT_CATCHUP_HOURS` is a one-time upgrade bridge: an
 already-baselined deployment queues suppressed roles whose source date falls in that
 window, while a fresh installation keeps its first core-feed inventory silent. This
-upgrade bridge cannot bypass the publisher's current-day rule for any source. SQLite
+upgrade bridge cannot bypass the publisher's date eligibility rule for any source. SQLite
 remains supported for isolated tests and migration tooling, but the production
 publisher requires Postgres so a database advisory lock can prevent competing workers.
 

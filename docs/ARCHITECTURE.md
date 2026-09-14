@@ -28,7 +28,7 @@ Polls every `company_source_poll_interval_seconds`. Runs registered first-party 
 
 Each adapter implements the `CompanySource` protocol: `__init__(http_client)` and `async fetch() -> CompanySourceResult`. The runner handles feed state, baseline tracking, and error recording.
 
-Company sources only deliver jobs with a same-day `posted_date` to prevent flooding Discord with historical listings.
+Company sources queue current-day, future, and undated observations before suppressing known historical listings. The publisher applies the shared date policy below.
 
 ## Processing Pipeline
 
@@ -46,7 +46,8 @@ Multi-layer:
 - ATS key extraction (Greenhouse board+ID, Lever posting ID, etc.)
 - Application URL cleanup preserves Greenhouse embedded job tokens, UltiPro opportunity IDs, and Eightfold posting IDs; refreshed observations repair previously incomplete URLs without resending delivered jobs.
 - Signed HubSpot employer application redirects retain their query and trailing slash through ingestion and storage; both are required to open the job page.
-- Title + company fuzzy matching for cross-source duplicates
+- Active feed matching uses stable URLs/ATS IDs or exact track, company, title, cycle, and location signatures; the inactive pipeline retains title/company fuzzy matching.
+- Publication dates never enter identity fingerprints, cross-source matching, or cached employer-link matching. Existing fingerprints containing date suffixes remain discoverable by URL and role metadata without a baseline reset.
 - Feed baseline epoch system prevents re-delivery after parser upgrades
 
 ## Publishing
@@ -58,9 +59,10 @@ Multi-layer:
 - **Category mirrors** -- optional `outsource/mirror.py` creates 9 permanent threads (SWE, DATA/AI, PM, etc.) and cross-posts jobs to matching categories
 - **Daily digest** -- periodic summary embed with job counts and role alert mentions
 - **Delivery reconciliation** -- recovers from bot crashes by checking channel history for message IDs
-- **Current-day delivery** -- all sources require a known posting date matching today in `SCHEDULE_TIMEZONE` (default `America/New_York`); offset timestamps use the local date, while date-only values retain the source date.
-- **Restart protection** -- historical, future, missing, and invalid dates suppress queued jobs and retries before sending or mirroring. The date is rechecked after logo lookup in case midnight passes; existing messages are still reconciled without another send.
-- **Digest eligibility** -- summaries include only current-day postings sent since local midnight and the last cursor; a stale cursor or legacy catch-up queue cannot replay older jobs into an alert.
+- **Date eligibility** -- known posting dates must be today or later in `SCHEDULE_TIMEZONE` (default `America/New_York`); offset timestamps use the local date, while date-only values retain the source date. Future dates publish immediately. Missing or unreadable dates are eligible with a **No time** warning in the job embed and an ERROR log after successful delivery, routed through existing operator alerts. Valid dates from other observations take precedence over missing or malformed dates.
+- **Restart protection** -- only known dates before today suppress queued jobs and retries before sending or mirroring. The date is rechecked after logo lookup in case midnight passes; existing messages are reconciled without another send or No time error. Baseline suppression and deduplication also apply to future and undated jobs.
+- **Digest eligibility** -- summaries include current-day, future, and undated postings sent since local midnight and the last cursor; a stale cursor cannot replay prior-day messages into an alert.
+- Ingestion retains older observations for duplicate matching; the seven-day ingestion cap and legacy 72-hour age setting are removed.
 
 ## Operational Logs
 

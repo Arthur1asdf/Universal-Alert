@@ -26,14 +26,14 @@ Core application code.
 - `bot.py`
 - `branding.py` -- automatic ATS logo discovery and website-icon fallback; no database
 - `config.py` -- loads environment variables into AppConfig
-- `database.py` -- SQLite/Postgres runtime schema and persistence; legacy tables require explicit opt-in
+- `database.py` -- SQLite/Postgres persistence and date-independent feed identity matching; legacy tables require explicit opt-in
 - `dedupe.py` -- multi-layer deduplication (URL normalization, title/company matching)
 - `environment.py` -- selects production/development destinations and prevents database fallback
 - `error_alerts.py` -- captures runtime errors, adds poll diagnostics, and retries queued Discord operator alerts
 - `feed_health.py` -- feed recovery announcements and operator pings for every failed attempt
-- `feed_pipeline.py` -- FeedPipeline collects and ingests feeds, retaining degraded fallback errors
-- `feed_publisher.py` -- TrackChannelPublisher: current-day delivery, Discord embeds, outbox, digests
-- `filters.py` -- feed filtering
+- `feed_pipeline.py` -- FeedPipeline ingests observations regardless of age and retains degraded fallback errors
+- `feed_publisher.py` -- TrackChannelPublisher: publication date eligibility, No time errors, embeds, outbox, digests
+- `filters.py` -- legacy role and location filtering; posting dates are checked by the active publisher
 - `github_feeds.py` -- feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, parsers
 - `job_alert_commands.py` -- member opt-in to environment-configured digest roles
 - `jobright_links.py` -- resolves paced Jobright API links and verifies/renews account sessions
@@ -77,7 +77,7 @@ Core application code.
 - `http.py` -- HTTP clients, proxy support, and shared Jobright Retry-After cooldowns
 - `normalization.py` -- row hashing, season/term detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
-- `posting_dates.py` -- shared local-calendar posting-date eligibility
+- `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
 - `scrape.py` -- scraping helpers
 
 ## outsource/

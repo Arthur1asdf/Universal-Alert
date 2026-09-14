@@ -28,6 +28,7 @@ Live job aggregator API. Polled every 60 seconds (one minute). Both tracks share
 
 Features: ISP proxies and employer link resolution (replaces Jobright wrapper URLs with direct employer links when a session cookie or account credentials are configured).
 
+- Both the visitor API and listing fallback map the calendar date from `jobResult.publishTime` into `posted_date`, retaining the full value in `raw_data.jobright_publish_time`. Missing or unparseable values remain undated; delivery eligibility is described in `ARCHITECTURE.md`.
 - Failures start a one-hour cooldown; `429` honors a longer `Retry-After` expressed as seconds or an HTTP date. Missing/invalid headers use one hour.
 - The Jobright failure boundary includes JSON decoding, public-card parsing, unexpected resolution errors, and fallback parsing. Each failed attempt is announced with its exception type and stage; recovery is announced only after parsing succeeds. Task cancellation is propagated without an error alert.
 - Rate limits stop retries, fallback requests, and proxy rotation immediately. The HTTP client shares the cooldown across both tracks, listing pages, and employer-link requests; already-running requests may finish. Cooldowns are held in memory until process exit.
