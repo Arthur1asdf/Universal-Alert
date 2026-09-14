@@ -246,9 +246,7 @@ def test_jobright_parser_uses_public_us_listings_and_keeps_tracks_separate() -> 
     assert internships[0].external_id == "intern-us-1"
     assert internships[0].locations == ["Austin, TX"]
     assert internships[0].cycle == "fall 2026"
-    # Jobright publishes its own index timestamp, not the employer's posting date,
-    # so no date is carried rather than a wrong one.
-    assert internships[0].posted_date is None
+    assert internships[0].posted_date == "2026-08-14"
     assert internships[0].raw_data["jobright_publish_time"] == "2026-08-14 13:39:51"
     assert internships[0].application_url == "https://jobright.ai/jobs/info/intern-us-1"
 

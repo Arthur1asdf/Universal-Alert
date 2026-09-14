@@ -14,7 +14,7 @@ from job_bot.feed_pipeline import FeedPipeline, ObservationIngestStats
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult, scrape_context
 from job_bot.utils.http import AsyncHttpClient
-from job_bot.utils.posting_dates import is_posted_today
+from job_bot.utils.posting_dates import is_publishable_date
 
 HttpClientFactory = Callable[..., AsyncHttpClient]
 
@@ -128,15 +128,15 @@ class CompanySourceRunner:
                 stats.pages_checked = result.pages_checked
                 stats.rejected += result.rejected
 
-                # Process today's rows first so a historical variant of the same
+                # Process eligible rows first so a historical variant of the same
                 # canonical cannot create a suppressed delivery before the
-                # same-day observation gets a chance to queue it.
-                same_day_observations = []
+                # current, future, or undated observation gets a chance to queue it.
+                eligible_observations = []
                 historical_observations = []
                 for observation in result.observations:
                     target = (
-                        same_day_observations
-                        if is_posted_today(
+                        eligible_observations
+                        if is_publishable_date(
                             observation.posted_date,
                             self.config.schedule_timezone,
                         )
@@ -147,7 +147,7 @@ class CompanySourceRunner:
                 context.stage = "ingest observations"
                 ingest_errors: list[str] = []
                 for observations, suppress_delivery in (
-                    (same_day_observations, False),
+                    (eligible_observations, False),
                     (historical_observations, True),
                 ):
                     if not observations:

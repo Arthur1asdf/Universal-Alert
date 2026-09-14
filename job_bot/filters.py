@@ -2,9 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from typing import Optional
-from zoneinfo import ZoneInfo
 
 from job_bot.models import AppConfig, JobPosting
 
@@ -173,7 +171,6 @@ US_LOCATION_TOKENS = {
     "wv",
     "wy",
 }
-AGE_TOKEN_RE = re.compile(r"(?P<value>\d+)\s*(?P<unit>[dhm])\b", re.IGNORECASE)
 
 
 @dataclass
@@ -199,7 +196,7 @@ class JobFilter:
             return FilterDecision(False, "seniority_filtered")
 
         # The curated Simplify main README is treated as an explicit allowlist
-        # for role type, track, and category wording. We still apply age,
+        # for role type, track, and category wording. We still apply
         # location, blacklist, and keyword filters below, but we do not require
         # the title to independently prove that it is software/new-grad/
         # internship flavored.
@@ -238,15 +235,6 @@ class JobFilter:
             season = (job.season_term or "").lower()
             if not season or season not in self.config.season_filter:
                 return FilterDecision(False, "season_filter")
-
-        age_hours = self._job_age_hours(job)
-        if age_hours is None:
-            return FilterDecision(False, "unknown_age")
-        if self.config.max_job_age_hours == 0:
-            if not self._is_zero_day_role(job):
-                return FilterDecision(False, "age_filter")
-        elif age_hours > self.config.max_job_age_hours:
-            return FilterDecision(False, "age_filter")
 
         return FilterDecision(True, None)
 
@@ -319,78 +307,3 @@ class JobFilter:
             if tokens.intersection(US_LOCATION_TOKENS):
                 return True
         return False
-
-    def _job_age_hours(self, job: JobPosting) -> Optional[float]:
-        raw_age = str(job.raw_data.get("age", "")).strip().lower()
-        if raw_age:
-            parsed_age = self._parse_relative_age(raw_age)
-            if parsed_age is not None:
-                return parsed_age
-        if job.posted_date:
-            return self._posted_date_age_hours(job.posted_date)
-        return None
-
-    def _is_zero_day_role(self, job: JobPosting) -> bool:
-        raw_age = str(job.raw_data.get("age", "")).strip().lower()
-        if raw_age:
-            parsed_age = self._parse_relative_age(raw_age)
-            return parsed_age is not None and parsed_age < 24
-        if not job.posted_date:
-            return False
-        posted_at = self._parse_posted_datetime(job.posted_date)
-        if posted_at is None:
-            return False
-        schedule_tz = ZoneInfo(self.config.schedule_timezone)
-        return posted_at.astimezone(schedule_tz).date() == datetime.now(schedule_tz).date()
-
-    def _parse_relative_age(self, value: str) -> Optional[float]:
-        if value in {"today", "new", "just now"}:
-            return 0.0
-        if value == "yesterday":
-            return 24.0
-
-        match = AGE_TOKEN_RE.search(value)
-        if not match:
-            return None
-
-        amount = int(match.group("value"))
-        unit = match.group("unit").lower()
-        if unit == "d":
-            return float(amount * 24)
-        if unit == "h":
-            return float(amount)
-        if unit == "m":
-            return amount / 60.0
-        return None
-
-    def _parse_posted_datetime(self, value: str) -> Optional[datetime]:
-        raw = str(value).strip()
-        if not raw:
-            return None
-
-        if raw.isdigit():
-            timestamp = int(raw)
-            if timestamp > 10_000_000_000:
-                timestamp /= 1000
-            parsed = datetime.fromtimestamp(timestamp, tz=timezone.utc)
-        else:
-            normalized = raw.replace("Z", "+00:00")
-            try:
-                parsed = datetime.fromisoformat(normalized)
-            except ValueError:
-                try:
-                    parsed = datetime.strptime(raw, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-                except ValueError:
-                    return None
-
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed
-
-    def _posted_date_age_hours(self, value: str) -> Optional[float]:
-        parsed = self._parse_posted_datetime(value)
-        if parsed is None:
-            return None
-
-        age = datetime.now(timezone.utc) - parsed.astimezone(timezone.utc)
-        return max(age.total_seconds() / 3600, 0.0)

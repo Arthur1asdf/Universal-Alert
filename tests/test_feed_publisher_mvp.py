@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -11,8 +11,9 @@ import discord
 import pytest
 
 from job_bot.database import Database
+from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher, _job_highlights
-from job_bot.github_feeds import JobObservation
+from job_bot.github_feeds import FEED_BY_ID, JobObservation, parse_jobright_public_cards
 from job_bot.utils.feed_normalization import role_signature, sanitize_application_url
 from job_bot.utils.normalization import normalize_job_posting
 
@@ -178,7 +179,7 @@ async def _create_pending_delivery(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("source_suffix", ["", " • GH-1, JB-13"])
-@pytest.mark.parametrize("posted_date", ["today", "2000-01-01"])
+@pytest.mark.parametrize("posted_date", ["today", "2000-01-01", None])
 async def test_crash_window_reconciles_marker_without_second_send(
     config_factory, source_suffix, posted_date
 ) -> None:
@@ -398,8 +399,8 @@ async def test_outsource_failure_does_not_fail_a_successful_production_post(
 @pytest.mark.parametrize("posted_date", ["2026-09-12", "2026-09-11", "2026-09-14", None, "", "invalid"])
 @pytest.mark.parametrize("state", ["pending", "sending", "uncertain"])
 @pytest.mark.parametrize(("track", "channel_id"), [("internship", 111), ("new_grad", 222)])
-async def test_restart_suppresses_deliveries_without_a_current_day_date(
-    config_factory, posted_date, state, track, channel_id
+async def test_restart_only_suppresses_older_dates_and_reports_unknown_dates(
+    config_factory, posted_date, state, track, channel_id, caplog
 ) -> None:
     config = config_factory()
     database = Database(config.sqlite_db_path)
@@ -420,17 +421,33 @@ async def test_restart_suppresses_deliveries_without_a_current_day_date(
         channel = FakeChannel([], channel_id=channel_id)
         publisher = TrackChannelPublisher(config, database)
         publisher._now = lambda: datetime(2026, 9, 13, 16, tzinfo=UTC)
-        publisher._resolve_logo_url = AsyncMock()
+        publisher._resolve_logo_url = AsyncMock(return_value=None)
         publisher.outsource_mirror.copy_message = AsyncMock()
         publisher.bind_client(FakeClient({channel_id: channel}))
 
+        undated = posted_date in (None, "", "invalid")
+        eligible = undated or posted_date == "2026-09-14"
+        assert await publisher.publish_pending() == (int(eligible), 0)
         assert await publisher.publish_pending() == (0, 0)
-        assert await publisher.publish_pending() == (0, 0)
-        assert channel.sent == []
-        assert channel.contents == []
-        assert await database.get_delivery_counts() == {"suppressed": 1}
-        publisher._resolve_logo_url.assert_not_awaited()
-        publisher.outsource_mirror.copy_message.assert_not_awaited()
+        errors = [record for record in caplog.records if record.message.startswith("delivery_no_time ")]
+        assert len(errors) == int(undated)
+        if eligible:
+            posted_field = {f.name: f.value for f in channel.sent[0].fields}["Posted"]
+            if undated:
+                assert errors[0].levelname == "ERROR"
+                assert "No time" in errors[0].message
+                assert "No time" in posted_field
+            else:
+                assert posted_field == posted_date
+            assert channel.contents == [None]
+            assert await database.get_delivery_counts() == {"sent": 1}
+            publisher.outsource_mirror.copy_message.assert_awaited_once()
+            assert publisher.outsource_mirror.copy_message.call_args.kwargs["embed"] == channel.sent[0]
+        else:
+            assert channel.sent == []
+            assert await database.get_delivery_counts() == {"suppressed": 1}
+            publisher._resolve_logo_url.assert_not_awaited()
+            publisher.outsource_mirror.copy_message.assert_not_awaited()
     finally:
         await database.close()
 
@@ -741,8 +758,11 @@ async def test_delivery_uses_source_company_logo_thumbnail(config_factory) -> No
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("include_today", [False, True])
-async def test_digest_after_downtime_only_alerts_for_current_day_jobs(
-    config_factory, include_today
+@pytest.mark.parametrize("include_undated", [False, True])
+@pytest.mark.parametrize("include_future", [False, True])
+@pytest.mark.parametrize("source_id", ["source", "jobright_internships"])
+async def test_digest_after_downtime_includes_eligible_jobs_sent_today(
+    config_factory, include_today, include_undated, include_future, source_id
 ) -> None:
     config = config_factory()
     config.discord_internship_alert_role_id = 555
@@ -754,14 +774,19 @@ async def test_digest_after_downtime_only_alerts_for_current_day_jobs(
             ("yesterday", "2026-09-12", "2026-09-12T20:00:00+00:00"),
             # An older version of the bot posted this historical job today.
             ("old-posted-today", "2026-09-11", "2026-09-13T15:00:00+00:00"),
-            ("undated", None, "2026-09-13T16:00:00+00:00"),
+            ("undated-yesterday", None, "2026-09-12T16:00:00+00:00"),
+            ("future-yesterday", "2026-09-15", "2026-09-12T16:00:00+00:00"),
         ]
+        if include_future:
+            fixtures.append(("future", "2026-09-15", "2026-09-13T16:00:00+00:00"))
+        if include_undated:
+            fixtures.append(("undated", None, "2026-09-13T16:00:00+00:00"))
         if include_today:
             fixtures.append(("today", "2026-09-13", "2026-09-13T17:00:00+00:00"))
         for index, (external_id, posted_date, sent_at) in enumerate(fixtures):
             await _create_pending_delivery(
                 database, external_id=external_id, company=external_id,
-                posted_date=posted_date,
+                posted_date=posted_date, source_id=source_id,
             )
             delivery = (await database.list_deliveries_for_send(111))[0]
             await database.mark_delivery_sent(
@@ -781,26 +806,107 @@ async def test_digest_after_downtime_only_alerts_for_current_day_jobs(
 
         await publisher._publish_digest_if_due(111)
 
-        assert len(channel.sent) == int(include_today)
-        if include_today:
+        assert len(channel.sent) == int(include_today or include_undated or include_future)
+        if channel.sent:
             assert channel.contents == ["<@&555>"]
-            assert "https://discord.com/channels/123/111/803" in channel.sent[0].description
-            assert "old-posted-today" not in channel.sent[0].description
-            assert "yesterday" not in channel.sent[0].description
-            assert "undated" not in channel.sent[0].description
+            for index, (external_id, _, _) in enumerate(fixtures):
+                expected = external_id in {"today", "undated", "future"}
+                assert (f"https://discord.com/channels/123/111/{800 + index}" in channel.sent[0].description) == expected
         assert await database.get_digest_cursor(111) == now.isoformat()
     finally:
         await database.close()
 
 
 @pytest.mark.asyncio
-async def test_today_observation_does_not_make_an_older_canonical_deliverable(config_factory):
+@pytest.mark.parametrize(("track", "channel_id"), [("internship", 111), ("new_grad", 222)])
+@pytest.mark.parametrize(("publish_time", "expected_sent"), [
+    ("2026-09-13 13:39:51", 1), ("2026-09-12 13:39:51", 0),
+    ("2026-09-14 13:39:51", 1), (None, 1), ("invalid", 1),
+])
+async def test_jobright_publishes_eligible_dates_once_without_replaying_baseline(
+    config_factory, track, channel_id, publish_time, expected_sent
+):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    channel = FakeChannel([], channel_id=channel_id)
+    publisher = TrackChannelPublisher(config, database)
+    publisher.bind_client(FakeClient({channel_id: channel}))
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher._now = lambda: datetime(2026, 9, 13, 16, tzinfo=UTC)
+    pipeline = FeedPipeline(
+        config=config, database=database, publisher=publisher, feeds=(), direct_link_feeds=(),
+    )
+    definition = FEED_BY_ID[f"jobright_{'internships' if track == 'internship' else 'new_grad'}"]
+    observations, rejected = parse_jobright_public_cards([{
+        "companyResult": {"companyName": "Example Corp"},
+        "jobResult": {
+            "jobId": "new-role",
+            "jobTitle": "Software Engineer Intern" if track == "internship" else "Software Engineer I",
+            "jobSeniority": "Intern" if track == "internship" else "New Grad",
+            "employmentType": "Internship" if track == "internship" else "Full-time",
+            "jobLocation": "Austin, TX",
+            "applyLink": "https://jobright.ai/jobs/info/new-role",
+            "publishTime": publish_time,
+        },
+    }], definition)
+    assert rejected == 0
+    # The resolver supplies the employer URL before shared ingestion.
+    job = replace(observations[0], application_url="https://careers.example.com/jobs/123", raw_data={
+        **observations[0].raw_data,
+        "jobright_link_resolved": True,
+        "jobright_fallback_url": observations[0].application_url,
+    })
+    try:
+        await pipeline.ingest_observations([replace(
+            job, external_id="baseline", company="Baseline Corp",
+            application_url="https://careers.example.com/jobs/baseline",
+        )], suppress_delivery=True)
+        assert await publisher.publish_pending() == (0, 0)
+
+        stats = await pipeline.ingest_observations([job], suppress_delivery=False)
+        assert stats.canonical_created == stats.deliveries_queued == 1
+        assert await publisher.publish_pending() == (expected_sent, 0)
+        if not expected_sent:
+            assert channel.sent == []
+            assert await database.get_delivery_counts() == {"suppressed": 2}
+            return
+        posted_field = {f.name: f.value for f in channel.sent[0].fields}["Posted"]
+        if publish_time in (None, "invalid"):
+            assert "No time" in posted_field
+        else:
+            assert posted_field == publish_time[:10]
+        assert channel.sent[0].url == "https://careers.example.com/jobs/123"
+
+        repeated = await pipeline.ingest_observations([
+            replace(job, posted_date="2026-09-14"),
+            replace(job, external_id="new-wrapper", posted_date="2026-12-01",
+                    application_url="https://careers.example.com/jobs/123?utm_source=jobright"),
+        ], suppress_delivery=False)
+        assert repeated.duplicates == 2
+        assert await publisher.publish_pending() == (0, 0)
+        await database.close()
+        database = Database(config.sqlite_db_path)
+        await database.initialize()
+        restarted = TrackChannelPublisher(config, database)
+        restarted._now = publisher._now
+        restarted.bind_client(FakeClient({channel_id: channel}))
+        assert await restarted.publish_pending() == (0, 0)
+        assert len(channel.sent) == 1
+        assert await database.get_delivery_counts() == {"sent": 1, "suppressed": 1}
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("incoming_date", ["2026-09-13", None, "0000-invalid"])
+async def test_new_observation_does_not_make_an_older_canonical_deliverable(config_factory, incoming_date):
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
     try:
         await _create_pending_delivery(database, source_id="original", posted_date="2026-09-12")
-        await _create_pending_delivery(database, source_id="rediscovered", posted_date="2026-09-13")
+        await _create_pending_delivery(database, source_id="rediscovered", posted_date=incoming_date)
         channel = FakeChannel([])
         publisher = TrackChannelPublisher(config, database)
         publisher.bind_client(FakeClient(channel))

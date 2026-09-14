@@ -17,6 +17,7 @@ from job_bot.utils.feed_normalization import (
     sanitize_application_url,
 )
 from job_bot.utils.normalization import direct_link_company_key
+from job_bot.utils.posting_dates import parse_posting_date
 
 try:
     import psycopg
@@ -30,7 +31,6 @@ DbRow = Mapping[str, Any]
 POSTGRES_PRIMARY_RUNTIME_LOCK_ID = 5_942_248_014_240_001_17
 RECENT_FEED_CATCHUP_STATE_KEY = "readme_recent_catchup_v1"
 FEED_BASELINE_EPOCH_STATE_KEY = "feed_baseline_epoch"
-SEMANTIC_DEDUPE_WINDOW_DAYS = 3
 
 
 def _utc_now() -> str:
@@ -49,28 +49,6 @@ def _feed_date(value: str | None) -> datetime.date | None:
         return datetime.fromisoformat(raw.replace("Z", "+00:00")).date()
     except ValueError:
         return None
-
-
-def _semantic_dedupe_window_matches(
-    *,
-    incoming_posted_date: str | None,
-    candidate_posted_date: str | None,
-    candidate_first_seen: str,
-) -> bool:
-    """Limit metadata-only cross-source matching to the same posting window."""
-    candidate = _feed_date(candidate_posted_date) or _feed_date(candidate_first_seen)
-    if candidate is None:
-        return False
-    incoming = _feed_date(incoming_posted_date)
-    if incoming is None:
-        # A source that publishes no trustworthy posting date cannot be asked which
-        # posting window a role belongs to, and treating "unknown" as "today" made it
-        # answer wrongly: an aggregator listing a months-old role fell outside the
-        # window against the same role from a dated source, so both were delivered.
-        # Unknown abstains instead. Track, company, title, cycle and the complete
-        # location set all still have to match exactly for a merge.
-        return True
-    return abs((incoming - candidate).days) <= SEMANTIC_DEDUPE_WINDOW_DAYS
 
 
 def _feed_locations_overlap(
@@ -680,12 +658,7 @@ class Database:
             cycle=job.season_term,
             normalized_locations=job.normalized_locations,
         )
-        # The unique canonical fingerprint represents an individual posting
-        # window. Stable URL/requisition matches still merge without this limit.
-        feed_dedupe_fingerprint = (
-            f"{feed_dedupe_fingerprint}:posted:"
-            f"{(_feed_date(posted_date) or datetime.now(timezone.utc).date()).isoformat()}"
-        )
+        # Publication dates determine delivery eligibility, never job identity.
         async with self._lock:
             try:
                 candidate_ids: set[int] = set()
@@ -737,13 +710,9 @@ class Database:
                 job_locations = set(job.normalized_locations)
                 rows = self._connection.execute(
                     """
-                    SELECT c.id, c.normalized_title, c.normalized_locations,
-                           c.season_term, c.first_seen,
-                           MIN(NULLIF(o.posted_date, '')) AS first_posted_date
-                    FROM canonical_jobs c
-                    LEFT JOIN feed_observations o ON o.canonical_id = c.id
-                    WHERE c.track = ? AND c.normalized_company = ?
-                    GROUP BY c.id
+                    SELECT id, normalized_title, normalized_locations, season_term
+                    FROM canonical_jobs
+                    WHERE track = ? AND normalized_company = ?
                     """,
                     (job.track, job.normalized_company),
                 ).fetchall()
@@ -756,11 +725,6 @@ class Database:
                     if (
                         same_cycle
                         and same_title
-                        and _semantic_dedupe_window_matches(
-                            incoming_posted_date=posted_date,
-                            candidate_posted_date=row["first_posted_date"],
-                            candidate_first_seen=row["first_seen"],
-                        )
                         and _feed_locations_match_exactly(
                             job_locations, candidate_locations
                         )
@@ -1045,15 +1009,14 @@ class Database:
         self,
         *,
         job: JobPosting,
-        posted_date: str | None,
         limit: int = 25,
     ) -> str | None:
-        """Return one safe, recent direct URL or ``None`` when a match is ambiguous."""
+        """Return one matching direct URL or ``None`` when the match is ambiguous."""
         season_term = (job.season_term or "").casefold()
         async with self._lock:
             rows = self._connection.execute(
                 """
-                SELECT direct_url, normalized_locations, season_term, posted_date, first_seen
+                SELECT direct_url, normalized_locations, season_term
                 FROM direct_link_cache
                 WHERE track = ?
                   AND normalized_company = ?
@@ -1077,12 +1040,6 @@ class Database:
                 continue
             candidate_locations = set(json.loads(row["normalized_locations"] or "[]"))
             if not _season_terms_compatible(season_term, str(row["season_term"] or "")):
-                continue
-            if not _semantic_dedupe_window_matches(
-                incoming_posted_date=posted_date,
-                candidate_posted_date=row["posted_date"],
-                candidate_first_seen=row["first_seen"],
-            ):
                 continue
             if _feed_locations_overlap(job_locations, candidate_locations):
                 matched_urls.add(direct_url)
@@ -1622,7 +1579,7 @@ class Database:
             if row["source_label"] not in seen:
                 seen.add(row["source_label"])
                 labels.append(row["source_label"])
-            if row["posted_date"]:
+            if parse_posting_date(row["posted_date"]) is not None:
                 dates.append(row["posted_date"])
             try:
                 payload = json.loads(str(row["payload"] or "{}"))

@@ -122,7 +122,6 @@ def load_config() -> AppConfig:
         request_retries=int(os.getenv("REQUEST_RETRIES", "2")),
         source_concurrency=max(1, int(os.getenv("SOURCE_CONCURRENCY", "6"))),
         publish_delay_seconds=float(os.getenv("PUBLISH_DELAY_SECONDS", "1.0")),
-        max_job_age_hours=int(os.getenv("MAX_JOB_AGE_HOURS", "72")),
         user_agent=os.getenv(
             "USER_AGENT",
             "cs-job-poster/2.0",

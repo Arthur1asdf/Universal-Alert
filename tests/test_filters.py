@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+import pytest
+
 from job_bot.filters import JobFilter
 from job_bot.models import JobPosting
 from job_bot.utils.normalization import normalize_job_posting
@@ -63,102 +65,14 @@ def test_filter_accepts_new_grad_track(config_factory) -> None:
     assert decision.accepted is True
 
 
-def test_filter_accepts_jobs_within_three_day_window(config_factory) -> None:
-    config = config_factory()
-    job_filter = JobFilter(config)
-    job = normalize_job_posting(
-        JobPosting(
-            title="Software Engineer Intern",
-            company="Stripe",
-            locations=["Remote in USA"],
-            source_name="github",
-            track="internship",
-            url="https://example.com/job/4",
-            summary="Backend intern role",
-            raw_data={"age": "2d"},
-        )
-    )
-    decision = job_filter.evaluate(job)
-    assert decision.accepted is True
-
-
-def test_filter_accepts_jobs_at_three_day_limit(config_factory) -> None:
-    config = config_factory()
-    job_filter = JobFilter(config)
-    job = normalize_job_posting(
-        JobPosting(
-            title="Software Engineer Intern",
-            company="Stripe",
-            locations=["Remote in USA"],
-            source_name="github",
-            track="internship",
-            url="https://example.com/job/4b",
-            summary="Backend intern role",
-            raw_data={"age": "3d"},
-        )
-    )
-    decision = job_filter.evaluate(job)
-    assert decision.accepted is True
-
-
-def test_filter_rejects_jobs_older_than_three_day_window(config_factory) -> None:
-    config = config_factory()
-    job_filter = JobFilter(config)
-    job = normalize_job_posting(
-        JobPosting(
-            title="Software Engineer Intern",
-            company="Stripe",
-            locations=["Remote in USA"],
-            source_name="github",
-            track="internship",
-            url="https://example.com/job/4c",
-            summary="Backend intern role",
-            raw_data={"age": "4d"},
-        )
-    )
-    decision = job_filter.evaluate(job)
-    assert decision.accepted is False
-    assert decision.reason == "age_filter"
-
-
-def test_filter_rejects_one_day_old_jobs_when_zero_day_only(config_factory) -> None:
-    config = config_factory()
-    config.max_job_age_hours = 0
-    job_filter = JobFilter(config)
-    job = normalize_job_posting(
-        JobPosting(
-            title="Software Engineer Intern",
-            company="Stripe",
-            locations=["Remote in USA"],
-            source_name="github",
-            track="internship",
-            url="https://example.com/job/4b",
-            summary="Backend intern role",
-            raw_data={"age": "1d"},
-        )
-    )
-    decision = job_filter.evaluate(job)
-    assert decision.accepted is False
-    assert decision.reason == "age_filter"
-
-
-def test_filter_rejects_unknown_age(config_factory) -> None:
-    config = config_factory()
-    job_filter = JobFilter(config)
-    job = normalize_job_posting(
-        JobPosting(
-            title="Software Engineer Intern",
-            company="Stripe",
-            locations=["Remote in USA"],
-            source_name="github",
-            track="internship",
-            url="https://example.com/job/5",
-            summary="Backend intern role",
-        )
-    )
-    decision = job_filter.evaluate(job)
-    assert decision.accepted is False
-    assert decision.reason == "unknown_age"
+@pytest.mark.parametrize("age", ["0d", "1d", "2d", "3d", "4d", None])
+def test_role_filter_leaves_date_eligibility_to_publisher(config_factory, age) -> None:
+    job = normalize_job_posting(JobPosting(
+        title="Software Engineer Intern", company="Stripe", locations=["Remote in USA"],
+        source_name="github", track="internship", url="https://example.com/job/4",
+        raw_data={"age": age} if age else {},
+    ))
+    assert JobFilter(config_factory()).evaluate(job).accepted
 
 
 def test_filter_rejects_non_software_engineering_titles(config_factory) -> None:

@@ -23,7 +23,7 @@ from job_bot.utils.feed_normalization import (
 )
 from job_bot.utils.http import AsyncHttpClient
 from job_bot.utils.normalization import normalize_company_name
-from job_bot.utils.posting_dates import is_posted_today
+from job_bot.utils.posting_dates import is_publishable_date, parse_posting_date
 from outsource import OutsourceMirror
 
 
@@ -215,7 +215,7 @@ class TrackChannelPublisher:
             metadata = await self.database.get_feed_observation_metadata(
                 int(delivery["canonical_id"])
             )
-            if is_posted_today(
+            if is_publishable_date(
                 metadata.get("posted_date"), self.config.schedule_timezone, now=now
             ):
                 eligible_deliveries.append(delivery)
@@ -376,7 +376,7 @@ class TrackChannelPublisher:
                 continue
 
             metadata = await self.database.get_feed_observation_metadata(canonical_id)
-            if await self._suppress_if_not_today(delivery, metadata):
+            if await self._suppress_if_ineligible(delivery, metadata):
                 continue
             logo_url = await self._resolve_logo_url(
                 job,
@@ -390,7 +390,7 @@ class TrackChannelPublisher:
                 logo_url=logo_url,
             )
             # Logo lookups and earlier deliveries can cross local midnight.
-            if await self._suppress_if_not_today(delivery, metadata):
+            if await self._suppress_if_ineligible(delivery, metadata):
                 continue
             await self.database.mark_delivery_sending(int(delivery["id"]))
             try:
@@ -421,6 +421,14 @@ class TrackChannelPublisher:
                 message_id=int(message.id),
             )
             existing_markers[marker] = int(message.id)
+            if parse_posting_date(metadata.get("posted_date")) is None:
+                self.logger.error(
+                    "delivery_no_time delivery=%s canonical=%s channel=%s message=%s "
+                    "company=%r title=%r sources=%s: No time — source did not provide "
+                    "a valid posting date; job published",
+                    delivery["id"], canonical_id, channel_id, message.id,
+                    job.company, job.title, ",".join(job.source_names),
+                )
             await self.outsource_mirror.copy_message(
                 track=job.track,
                 source_channel_id=channel_id,
@@ -444,20 +452,20 @@ class TrackChannelPublisher:
                 await asyncio.sleep(self.config.publish_delay_seconds)
         return sent, reconciled
 
-    async def _suppress_if_not_today(
+    async def _suppress_if_ineligible(
         self, delivery: DbRow, metadata: dict[str, Any]
     ) -> bool:
         posted_date = metadata.get("posted_date")
-        if is_posted_today(
+        if is_publishable_date(
             posted_date, self.config.schedule_timezone, now=self._now()
         ):
             return False
         await self.database.mark_delivery_suppressed(
             int(delivery["id"]),
-            f"posting date is not today in {self.config.schedule_timezone}",
+            f"posting date is before today in {self.config.schedule_timezone}",
         )
         self.logger.info(
-            "delivery_suppressed_not_today delivery=%s canonical=%s posted_date=%s timezone=%s",
+            "delivery_suppressed_older_date delivery=%s canonical=%s posted_date=%s timezone=%s",
             delivery["id"], delivery["canonical_id"], posted_date,
             self.config.schedule_timezone,
         )
@@ -508,8 +516,15 @@ class TrackChannelPublisher:
         )
         if highlights:
             embed.add_field(name="Highlights", value="  •  ".join(highlights), inline=False)
-        if metadata.get("posted_date"):
-            embed.add_field(name="Posted", value=metadata["posted_date"], inline=True)
+        embed.add_field(
+            name="Posted",
+            value=(
+                metadata["posted_date"]
+                if parse_posting_date(metadata.get("posted_date")) is not None
+                else "⚠️ No time — source did not provide a valid posting date."
+            ),
+            inline=True,
+        )
         if logo_url:
             embed.set_thumbnail(url=logo_url)
         codes = source_codes(job.source_names)

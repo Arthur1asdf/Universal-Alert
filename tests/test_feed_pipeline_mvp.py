@@ -213,7 +213,8 @@ def _job(
 
 
 @pytest.mark.asyncio
-async def test_cached_direct_link_enriches_jobright_before_delivery(config_factory) -> None:
+@pytest.mark.parametrize("jobright_date", [None, "2000-01-01"])
+async def test_cached_direct_link_enriches_jobright_before_delivery(config_factory, jobright_date) -> None:
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
@@ -231,7 +232,7 @@ async def test_cached_direct_link_enriches_jobright_before_delivery(config_facto
         jobright_feed.source_id,
         "jobright-1",
         company="Startup Corp",
-        posted_date=posted_date,
+        posted_date=jobright_date,
         application_url="https://jobright.ai/jobs/info/jobright-1",
     )
     pipeline = FeedPipeline(
@@ -316,7 +317,7 @@ async def test_targeted_ats_board_primes_only_unresolved_jobright_links(config_f
 
 
 @pytest.mark.asyncio
-async def test_direct_link_cache_rejects_stale_location_and_ambiguous_matches(config_factory) -> None:
+async def test_direct_link_cache_ignores_dates_but_requires_location_and_unambiguous_matches(config_factory) -> None:
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
@@ -344,7 +345,7 @@ async def test_direct_link_cache_rejects_stale_location_and_ambiguous_matches(co
             source_ref="main/README.md",
             posted_date=(datetime.now(UTC) - timedelta(days=4)).date().isoformat(),
         )
-        assert await database.find_cached_direct_link(job=jobright, posted_date=posted_date) is None
+        assert await database.find_cached_direct_link(job=jobright) == direct.canonical_url
 
         await database.cache_direct_link(
             job=direct,
@@ -353,7 +354,7 @@ async def test_direct_link_cache_rejects_stale_location_and_ambiguous_matches(co
             posted_date=posted_date,
         )
         jobright.normalized_locations = ["seattle wa"]
-        assert await database.find_cached_direct_link(job=jobright, posted_date=posted_date) is None
+        assert await database.find_cached_direct_link(job=jobright) is None
 
         jobright.normalized_locations = ["austin tx"]
         duplicate_direct = normalize_job_posting(
@@ -370,7 +371,7 @@ async def test_direct_link_cache_rejects_stale_location_and_ambiguous_matches(co
             source_ref="main/README.md",
             posted_date=posted_date,
         )
-        assert await database.find_cached_direct_link(job=jobright, posted_date=posted_date) is None
+        assert await database.find_cached_direct_link(job=jobright) is None
     finally:
         await database.close()
 
@@ -408,7 +409,7 @@ async def test_direct_link_cache_allows_same_year_when_only_one_source_names_sea
             source_ref="main/README.md",
             posted_date=posted_date,
         )
-        assert await database.find_cached_direct_link(job=jobright, posted_date=posted_date) == (
+        assert await database.find_cached_direct_link(job=jobright) == (
             "https://careers.startup.com/jobs/1"
         )
         direct.season_term = "winter 2027"
@@ -420,7 +421,7 @@ async def test_direct_link_cache_allows_same_year_when_only_one_source_names_sea
         )
         # The explicit winter copy is ignored for a summer Jobright role; the
         # only remaining eligible direct URL is the year-only observation.
-        assert await database.find_cached_direct_link(job=jobright, posted_date=posted_date) == (
+        assert await database.find_cached_direct_link(job=jobright) == (
             "https://careers.startup.com/jobs/1"
         )
     finally:
@@ -909,9 +910,9 @@ async def test_upgrade_promotes_only_recent_suppressed_jobs_once(config_factory)
     try:
         baseline = await pipeline.run()
         assert baseline.baseline_completed
-        assert baseline.rejected == 1
-        assert await database.search_text("old") == []
-        assert await database.get_delivery_counts() == {"suppressed": 2}
+        assert baseline.rejected == 0
+        assert await database.search_text("old") != []
+        assert await database.get_delivery_counts() == {"suppressed": 3}
 
         # Simulate a database created by the pre-catch-up deployment: its feed
         # baseline exists, but the new one-time migration marker does not.
@@ -923,11 +924,11 @@ async def test_upgrade_promotes_only_recent_suppressed_jobs_once(config_factory)
 
         upgraded = await pipeline.run()
         assert upgraded.deliveries_promoted == 1
-        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 1}
+        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 2}
 
         repeated = await pipeline.run()
         assert repeated.deliveries_promoted == 0
-        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 1}
+        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 2}
     finally:
         await database.close()
 
@@ -992,7 +993,7 @@ async def test_pipeline_rejects_non_us_observation_before_ingestion(config_facto
 
 
 @pytest.mark.asyncio
-async def test_pipeline_rejects_only_postings_older_than_seven_days(
+async def test_pipeline_retains_older_postings_for_identity_matching(
     config_factory,
 ) -> None:
     config = config_factory()
@@ -1028,11 +1029,11 @@ async def test_pipeline_rejects_only_postings_older_than_seven_days(
 
         assert result.baseline_completed
         assert result.observations == 2
-        assert result.rejected == 1
-        assert result.canonical_created == 1
+        assert result.rejected == 0
+        assert result.canonical_created == 2
         assert await database.search_text("seven-days-old") != []
-        assert await database.search_text("eight-days-old") == []
-        assert await database.get_delivery_counts() == {"suppressed": 1}
+        assert await database.search_text("eight-days-old") != []
+        assert await database.get_delivery_counts() == {"suppressed": 2}
     finally:
         await database.close()
 

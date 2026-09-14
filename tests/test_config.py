@@ -112,7 +112,6 @@ def test_load_config_defaults_to_a_one_minute_collection_tick(monkeypatch, tmp_p
     assert config.schedule_timezone == "America/New_York"
     assert config.database_url == ""
     assert config.database_dsn == "job_bot.db"
-    assert config.max_job_age_hours == 72
     # The tick, not any feed's cadence: feeds are skipped on ticks they are not due
     # for, so this matches the fastest feed (Jobright) rather than the slowest.
     assert config.poll_interval_seconds == 60

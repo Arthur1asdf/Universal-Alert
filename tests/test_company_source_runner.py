@@ -145,7 +145,7 @@ def _observation(
 
 
 @pytest.mark.asyncio
-async def test_company_source_first_snapshot_queues_only_same_day_roles(
+async def test_company_source_first_snapshot_queues_today_future_and_undated_roles(
     config_factory,
     monkeypatch,
 ) -> None:
@@ -168,6 +168,7 @@ async def test_company_source_first_snapshot_queues_only_same_day_roles(
     ).isoformat()
     MutableCompanySource.observations = [
         _observation("one"),
+        _observation("future", title="Systems Engineering Intern", posted_date="2099-01-01"),
         _observation(
             "old",
             title="Data Engineering Intern",
@@ -183,24 +184,24 @@ async def test_company_source_first_snapshot_queues_only_same_day_roles(
     try:
         first = await runner.run("test_corp", DummyHttpClient())  # type: ignore[arg-type]
         assert first.baseline_completed
-        assert first.canonical_created == 3
-        assert first.deliveries_queued == 1
-        assert first.deliveries_suppressed == 2
-        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 2}
+        assert first.canonical_created == 4
+        assert first.deliveries_queued == 3
+        assert first.deliveries_suppressed == 1
+        assert await database.get_delivery_counts() == {"pending": 3, "suppressed": 1}
 
         second = await runner.run("test_corp", DummyHttpClient())  # type: ignore[arg-type]
         assert not second.baseline_completed
-        assert second.duplicates == 3
-        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 2}
+        assert second.duplicates == 4
+        assert await database.get_delivery_counts() == {"pending": 3, "suppressed": 1}
 
         MutableCompanySource.observations.append(
             _observation("two", title="Platform Engineering Intern")
         )
         third = await runner.run("test_corp", DummyHttpClient())  # type: ignore[arg-type]
-        assert third.duplicates == 3
+        assert third.duplicates == 4
         assert third.canonical_created == 1
         assert third.deliveries_queued == 1
-        assert await database.get_delivery_counts() == {"pending": 2, "suppressed": 2}
+        assert await database.get_delivery_counts() == {"pending": 4, "suppressed": 1}
     finally:
         await database.close()
 

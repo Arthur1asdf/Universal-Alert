@@ -258,7 +258,7 @@ async def test_country_first_multi_city_copy_is_one_delivery(config_factory) -> 
 
 
 @pytest.mark.asyncio
-async def test_cross_source_semantic_match_requires_a_three_day_posting_window(
+async def test_cross_source_semantic_match_ignores_publication_dates(
     config_factory,
 ) -> None:
     config = config_factory()
@@ -295,15 +295,15 @@ async def test_cross_source_semantic_match_requires_a_three_day_posting_window(
 
         assert within_window.canonical_id == first.canonical_id
         assert not within_window.created
-        assert outside_window.created
-        assert outside_window.canonical_id != first.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 2}
+        assert not outside_window.created
+        assert outside_window.canonical_id == first.canonical_id
+        assert await database.get_delivery_counts() == {"pending": 1}
     finally:
         await database.close()
 
 
 @pytest.mark.asyncio
-async def test_exact_fingerprint_survives_shifted_semantic_date_window(
+async def test_exact_fingerprint_survives_changed_posting_dates(
     config_factory,
 ) -> None:
     """An immutable fingerprint must win over mutable observation metadata."""
@@ -320,9 +320,7 @@ async def test_exact_fingerprint_survives_shifted_semantic_date_window(
                 posted_date="2026-08-20",
             ),
         )
-        # Reproduce the production state: a later merge has attached older
-        # posting metadata, putting the canonical outside the semantic window
-        # even though its unique fingerprint still carries the original date.
+        # A later merge attaches older dates without changing job identity.
         database._connection.execute(  # noqa: SLF001 - regression fixture
             "UPDATE feed_observations SET posted_date = ? WHERE canonical_id = ?",
             ("2026-08-01", first.canonical_id),
@@ -348,7 +346,7 @@ async def test_exact_fingerprint_survives_shifted_semantic_date_window(
 
 
 @pytest.mark.asyncio
-async def test_stable_ats_requisition_merges_outside_semantic_posting_window(
+async def test_stable_ats_requisition_merges_across_publication_dates(
     config_factory,
 ) -> None:
     config = config_factory()
@@ -674,8 +672,7 @@ async def test_exact_fingerprint_match_never_attempts_duplicate_insert(
                 posted_date="2026-08-20",
             ),
         )
-        # Simulate stale metadata that would make the broader three-day query
-        # miss. The exact persisted fingerprint must still select this row.
+        # Changing date metadata must not change the persisted job identity.
         database._connection.execute(
             "UPDATE canonical_jobs SET first_seen = ? WHERE id = ?",
             ("2026-08-01T00:00:00+00:00", first.canonical_id),
@@ -939,13 +936,55 @@ async def test_initialize_seeds_legacy_discord_posts_as_sent(config_factory) -> 
 
 
 @pytest.mark.asyncio
-async def test_dateless_source_merges_with_an_older_dated_posting(config_factory) -> None:
-    """A source that cannot report a posting date must not be split off by the window.
+@pytest.mark.parametrize("jobright_first", [False, True])
+@pytest.mark.parametrize("resolved_url", [False, True])
+@pytest.mark.parametrize("legacy_fingerprint", [False, True])
+async def test_jobright_publication_date_does_not_split_a_sent_role(
+    config_factory, jobright_first, resolved_url, legacy_fingerprint
+) -> None:
+    database = Database(config_factory().sqlite_db_path)
+    await database.initialize()
+    employer_url = "https://careers.example.com/jobs/123"
+    observations = [
+        _observation("source-a", "a-1", employer_url, posted_date="2026-01-01"),
+        _observation(
+            "jobright_internships", "jr-1",
+            employer_url if resolved_url else "https://jobright.ai/jobs/info/abc123",
+            posted_date="2026-09-13",
+        ),
+    ]
+    if jobright_first:
+        observations.reverse()
+    try:
+        first = await _ingest(database, observations[0])
+        if legacy_fingerprint:
+            # Existing databases retain their original fingerprints on upgrade.
+            database._connection.execute(
+                "UPDATE canonical_jobs SET dedupe_fingerprint = dedupe_fingerprint || ? WHERE id = ?",
+                (":posted:2026-01-01", first.canonical_id),
+            )
+            database._connection.commit()
+        delivery = (await database.list_deliveries_for_send(111))[0]
+        await database.mark_delivery_sent(
+            delivery_id=delivery["id"], canonical_id=first.canonical_id,
+            track="internship", channel_id=111, message_id=999,
+        )
+        duplicate = await _ingest(database, observations[1])
+        refreshed = await _ingest(database, replace(
+            observations[1], external_id="refreshed", posted_date="2026-12-01",
+        ))
 
-    Jobright stamps every role with its own index time, so a months-old listing looks
-    like it was posted today. Carrying no date instead lets the same role seen through
-    a dated repository feed still merge, rather than reaching Discord twice.
-    """
+        assert duplicate.canonical_id == refreshed.canonical_id == first.canonical_id
+        assert not duplicate.created and not refreshed.created
+        assert await database.get_delivery_counts() == {"sent": 1}
+        assert await database.list_deliveries_for_send(111) == []
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_dateless_source_merges_with_an_older_dated_posting(config_factory) -> None:
+    """An absent source date must not split an otherwise matching role."""
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
@@ -1042,31 +1081,3 @@ async def test_dateless_source_still_needs_matching_titles(config_factory) -> No
         assert analyst.canonical_id != intern.canonical_id
     finally:
         await database.close()
-
-
-def test_semantic_window_abstains_only_when_the_incoming_date_is_unknown() -> None:
-    from job_bot.database import _semantic_dedupe_window_matches
-
-    # Unknown incoming date abstains rather than asserting "today".
-    assert _semantic_dedupe_window_matches(
-        incoming_posted_date=None,
-        candidate_posted_date="2026-01-01",
-        candidate_first_seen="2026-01-01T00:00:00+00:00",
-    )
-    # A source that does report a date is still held to the three-day window.
-    assert not _semantic_dedupe_window_matches(
-        incoming_posted_date="2026-08-20",
-        candidate_posted_date="2026-08-01",
-        candidate_first_seen="2026-08-01T00:00:00+00:00",
-    )
-    assert _semantic_dedupe_window_matches(
-        incoming_posted_date="2026-08-03",
-        candidate_posted_date="2026-08-01",
-        candidate_first_seen="2026-08-01T00:00:00+00:00",
-    )
-    # No candidate date at all remains a non-match, dated or not.
-    assert not _semantic_dedupe_window_matches(
-        incoming_posted_date=None,
-        candidate_posted_date=None,
-        candidate_first_seen="not-a-date",
-    )

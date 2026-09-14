@@ -755,15 +755,9 @@ def parse_jobright_public_cards(
                 application_url=application_url,
                 track=definition.track,
                 cycle=cycle,
-                # Deliberately absent. ``publishTime`` is Jobright's own index
-                # timestamp, not the employer's posting date: a single window of 258
-                # roles carried just two distinct values, so a role first listed
-                # months ago still reports as posted today. Publishing that date
-                # misleads readers, and feeding it to the dedupe window makes a
-                # months-old role look like a different posting from the same role
-                # seen through a repository feed, which is how the same job reaches
-                # Discord twice. No date at all is the honest signal.
-                posted_date=None,
+                # Use Jobright's publication date for display and delivery
+                # eligibility. Duplicate matching does not depend on this date.
+                posted_date=_iso_date(job.get("publishTime")),
                 raw_data={
                     "jobright_publish_time": clean_feed_text(job.get("publishTime")),
                     "jobright_seniority": seniority,
