@@ -1,19 +1,16 @@
 from __future__ import annotations
 
-from dataclasses import asdict
 
 import psycopg
 import pytest
 
 from job_bot.database import Database
-from job_bot.environment import database_url_for_environment
+import os
 from job_bot.github_feeds import JobObservation
-from job_bot.models import JobPosting
-from job_bot.utils.feed_normalization import role_signature
 from job_bot.utils.normalization import normalize_job_posting
 
 
-TEST_DATABASE_URL = database_url_for_environment()
+TEST_DATABASE_URL = os.getenv("POSTGRES_TEST_DATABASE_URL", "")
 
 
 def _postgres_available() -> bool:
@@ -28,6 +25,7 @@ def _postgres_available() -> bool:
 
 def _reset_public_schema() -> None:
     with psycopg.connect(TEST_DATABASE_URL, autocommit=True) as connection:
+        assert connection.info.dbname.startswith(("codex_test_", "codex_table_cleanup_")), "Use a disposable codex_test_ database"
         with connection.cursor() as cursor:
             cursor.execute("DROP SCHEMA IF EXISTS public CASCADE")
             cursor.execute("CREATE SCHEMA public")
@@ -47,28 +45,20 @@ async def test_postgres_backend_can_initialize_and_persist() -> None:
         assert database.backend == "postgres"
         assert await database.acquire_primary_runtime_lock() is True
 
-        canonical_id, created, refresh_required = await database.save_job(
-            JobPosting(
-                title="Software Engineer Intern",
-                company="Stripe",
-                locations=["New York, NY"],
-                source_name="github_simplify_internships",
-                track="internship",
-                url="https://stripe.com/jobs/123",
-                canonical_url="https://stripe.com/jobs/123",
-                summary="Summer internship",
-                normalized_company="stripe",
-                normalized_title="software engineer intern",
-                normalized_locations=["new york ny"],
-                canonical_location="new york ny",
-                dedupe_fingerprint="stripe|software engineer intern|summer 2026|new york ny",
-                raw_data={"age": "0d"},
-            )
+        first = JobObservation(
+            source_id="github_simplify_internships", source_label="GitHub",
+            source_url="https://github.com/example/jobs", external_id="123",
+            company="Stripe", title="Software Engineer Intern", locations=["New York, NY"],
+            application_url="https://stripe.com/jobs/123", track="internship",
         )
-
-        assert canonical_id > 0
-        assert created is True
-        assert refresh_required is False
+        result = await database.ingest_feed_job(
+            job=normalize_job_posting(first.to_job_posting()), source_id=first.source_id,
+            external_id=first.external_id, source_label=first.source_label,
+            source_url=first.source_url, source_ref="", posted_date=None,
+            channel_id=111, suppress_delivery=True,
+        )
+        canonical_id = result.canonical_id
+        assert canonical_id > 0 and result.created
 
         observation = JobObservation(
             source_id="simplify_internships",
@@ -90,27 +80,16 @@ async def test_postgres_backend_can_initialize_and_persist() -> None:
             source_url=observation.source_url,
             source_ref=observation.source_ref,
             posted_date=None,
-            payload=asdict(observation),
-            canonical_keys={
-                f"url:{normalized.canonical_url}",
-                role_signature(
-                    track=normalized.track,
-                    company=normalized.normalized_company,
-                    title=normalized.normalized_title,
-                    cycle=normalized.season_term,
-                    normalized_locations=normalized.normalized_locations,
-                ),
-            },
             channel_id=111,
             suppress_delivery=True,
         )
         assert ingest.canonical_id == canonical_id
-        assert ingest.delivery_state == "suppressed"
+        assert ingest.delivery_state is None
         assert await database.get_delivery_counts() == {"suppressed": 1}
 
         stats = await database.get_stats()
         assert stats["total_canonical_jobs"] == 1
-        # The legacy row and the feed observation are separate provenance variants,
+        # The two source observations retain separate provenance,
         # even though deduplication keeps them under one canonical job.
         assert stats["total_jobs_found"] == 2
 

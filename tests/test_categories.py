@@ -1,6 +1,6 @@
 import pytest
 
-from outsource.categories import classify_role
+from consolidated.categories import classify_role
 
 
 @pytest.mark.parametrize(("title", "category"), [

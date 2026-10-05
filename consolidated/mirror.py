@@ -6,10 +6,10 @@ import logging
 import discord
 
 from job_bot.models import AppConfig, CanonicalJob
-from outsource.categories import CATEGORIES, CATEGORY_ORDER, Category, classify_role
+from consolidated.categories import CATEGORIES, CATEGORY_ORDER, Category, classify_role
 
 
-class OutsourceMirror:
+class ConsolidatedMirror:
     """Group successful primary deliveries into permanent per-category threads.
 
     Mirroring is deliberately best-effort. A destination outage must never turn a
@@ -38,20 +38,20 @@ class OutsourceMirror:
         embed: discord.Embed,
         job: CanonicalJob | None = None,
     ) -> int | None:
-        destination_channel_id = self.config.outsource_channel_id_for_track(track)
+        destination_channel_id = self.config.consolidated_channel_id_for_track(track)
         if destination_channel_id is None:
             return None
         if source_channel_id != self.config.channel_id_for_track(track):
             return None
         if destination_channel_id in {self.config.discord_channel_id, self.config.discord_new_grad_channel_id}:
             self.logger.error(
-                "outsource_destination_matches_primary track=%s channel=%s",
+                "consolidated_destination_matches_primary track=%s channel=%s",
                 track,
                 source_channel_id,
             )
             return None
         if self.client is None:
-            self.logger.error("outsource_client_not_bound track=%s", track)
+            self.logger.error("consolidated_client_not_bound track=%s", track)
             return None
 
         # Digests belong only in the primary channels. Consolidated channels
@@ -65,7 +65,7 @@ class OutsourceMirror:
                 channel = await self.client.fetch_channel(destination_channel_id)
             if channel is None or not hasattr(channel, "history"):
                 raise RuntimeError(
-                    f"Outsource destination {destination_channel_id} is not a message channel"
+                    f"Consolidated destination {destination_channel_id} is not a message channel"
                 )
 
             self._validate_permissions(channel)
@@ -82,7 +82,7 @@ class OutsourceMirror:
                 self._cards.clear()
                 self._prepared.clear()
             self.logger.error(
-                "outsource_copy_failed track=%s source_channel=%s source_message=%s "
+                "consolidated_copy_failed track=%s source_channel=%s source_message=%s "
                 "destination_channel=%s error=%s",
                 track,
                 source_channel_id,
@@ -93,7 +93,7 @@ class OutsourceMirror:
             return None
 
         self.logger.info(
-            "outsource_copy_sent track=%s source_channel=%s source_message=%s "
+            "consolidated_copy_sent track=%s source_channel=%s source_message=%s "
             "destination_channel=%s destination_message=%s",
             track,
             source_channel_id,
@@ -108,7 +108,7 @@ class OutsourceMirror:
         if self.client is None or self.client.user is None:
             return
         for track in ("internship", "new_grad"):
-            channel_id = self.config.outsource_channel_id_for_track(track)
+            channel_id = self.config.consolidated_channel_id_for_track(track)
             if channel_id is None:
                 continue
             if channel_id in {self.config.discord_channel_id, self.config.discord_new_grad_channel_id}:

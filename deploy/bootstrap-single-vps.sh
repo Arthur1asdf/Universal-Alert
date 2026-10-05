@@ -7,19 +7,38 @@ if [[ "$(id -u)" -ne 0 ]]; then
 fi
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+checkout_status="$(git -c safe.directory="${ROOT_DIR}" -C "${ROOT_DIR}" status --porcelain --untracked-files=normal)"
+if [[ -n "${checkout_status}" ]]; then
+  echo "Bootstrap requires a clean Git checkout of the version to deploy." >&2
+  exit 1
+fi
 
-APP_NAME="${APP_NAME:-job-bot}"
-APP_USER="${APP_USER:-jobbot}"
+export APP_NAME="${APP_NAME:-job-bot}"
+export APP_USER="${APP_USER:-jobbot}"
 DEPLOY_USER="${DEPLOY_USER:-${APP_USER}}"
-APP_DIR="${APP_DIR:-/opt/job-bot/app}"
+export APP_DIR="${APP_DIR:-/opt/job-bot/app}"
 APP_PARENT="$(dirname "${APP_DIR}")"
 ENV_DIR="${ENV_DIR:-/etc/job-bot}"
-ENV_FILE="${ENV_FILE:-${ENV_DIR}/job-bot.env}"
-BRANCH="${BRANCH:-main}"
-SERVICE_NAME="${APP_NAME}.service"
+export ENV_FILE="${ENV_FILE:-${ENV_DIR}/job-bot.env}"
+export BRANCH="${BRANCH:-main}"
+export SERVICE_NAME="${APP_NAME}.service"
 AUTO_UPDATE_SERVICE_NAME="${APP_NAME}-auto-update.service"
 AUTO_UPDATE_TIMER_NAME="${APP_NAME}-auto-update.timer"
-LOCK_FILE="/run/${APP_NAME}-auto-update.lock"
+export LOCK_FILE="/run/${APP_NAME}-auto-update.lock"
+
+checkout_branch="$(git -c safe.directory="${ROOT_DIR}" -C "${ROOT_DIR}" symbolic-ref --short HEAD)"
+if [[ "${checkout_branch}" != "${BRANCH}" ]]; then
+  echo "Checkout must be on ${BRANCH}." >&2
+  exit 1
+fi
+if [[ "${ROOT_DIR}" != "${APP_DIR}" && -d "${APP_DIR}" && -n "$(ls -A "${APP_DIR}")" ]]; then
+  echo "APP_DIR is not empty; run bootstrap from the installed checkout instead." >&2
+  exit 1
+fi
+# Rerunning bootstrap must not replace dependencies under a running process.
+if systemctl is-active --quiet "${SERVICE_NAME}"; then
+  systemctl stop "${SERVICE_NAME}"
+fi
 
 apt-get update
 apt-get install -y \
@@ -31,7 +50,8 @@ apt-get install -y \
   python3-venv \
   rsync \
   sudo \
-  ufw
+  ufw \
+  util-linux
 
 python3 - <<'PY'
 import sys
@@ -43,6 +63,9 @@ PY
 if ! command -v docker >/dev/null 2>&1; then
   curl -fsSL https://get.docker.com | sh
 fi
+
+docker compose version >/dev/null
+systemctl enable --now docker
 
 if ! getent group docker >/dev/null 2>&1; then
   groupadd docker
@@ -58,6 +81,10 @@ mkdir -p "${APP_PARENT}" "${APP_DIR}" "${ENV_DIR}"
 
 if [[ "${ROOT_DIR}" != "${APP_DIR}" ]]; then
   rsync -az \
+    --exclude ".env" \
+    --exclude "*proxies*.txt" \
+    --exclude "*.proxies" \
+    --exclude ".claude" \
     --exclude ".venv" \
     --exclude ".pytest_cache" \
     --exclude "__pycache__" \
@@ -76,36 +103,20 @@ chmod 640 "${ENV_FILE}"
 
 ln -sfn "${ENV_FILE}" "${APP_DIR}/.env"
 
-render_template() {
-  local source_path="$1"
-  local target_path="$2"
+python3 "${APP_DIR}/deploy/render_units.py"
 
-  sed \
-    -e "s#__APP_DIR__#${APP_DIR//\//\\/}#g" \
-    -e "s#__APP_USER__#${APP_USER//\//\\/}#g" \
-    -e "s#__ENV_FILE__#${ENV_FILE//\//\\/}#g" \
-    -e "s#__BRANCH__#${BRANCH//\//\\/}#g" \
-    -e "s#__SERVICE_NAME__#${SERVICE_NAME//\//\\/}#g" \
-    -e "s#__AUTO_UPDATE_SERVICE_NAME__#${AUTO_UPDATE_SERVICE_NAME//\//\\/}#g" \
-    -e "s#__LOCK_FILE__#${LOCK_FILE//\//\\/}#g" \
-    "${source_path}" >"${target_path}"
-}
+runuser -u "${APP_USER}" -- python3 -m venv "${APP_DIR}/.venv"
+runuser -u "${APP_USER}" -- "${APP_DIR}/.venv/bin/python" -m pip install -r "${APP_DIR}/requirements.txt"
+runuser -u "${APP_USER}" -- "${APP_DIR}/.venv/bin/python" -m pip install --no-deps -e "${APP_DIR}"
 
-render_template "${APP_DIR}/deploy/job-bot.service" "/etc/systemd/system/${SERVICE_NAME}"
-render_template "${APP_DIR}/deploy/job-bot-auto-update.service" "/etc/systemd/system/${AUTO_UPDATE_SERVICE_NAME}"
-render_template "${APP_DIR}/deploy/job-bot-auto-update.timer" "/etc/systemd/system/${AUTO_UPDATE_TIMER_NAME}"
-
-chmod +x "${APP_DIR}/deploy/job-bot-auto-update.sh" "${APP_DIR}/deploy/bootstrap-single-vps.sh"
-
-runuser -u "${APP_USER}" -- bash -lc "cd '${APP_DIR}' && python3 -m venv .venv && .venv/bin/pip install --upgrade pip && .venv/bin/pip install -r requirements.txt"
-
-cat >/etc/sudoers.d/${DEPLOY_USER}-${APP_NAME} <<EOF
-${DEPLOY_USER} ALL=(root) NOPASSWD: /usr/bin/systemctl daemon-reload, /usr/bin/systemctl enable ${SERVICE_NAME} ${AUTO_UPDATE_TIMER_NAME}, /usr/bin/systemctl restart ${SERVICE_NAME}, /usr/bin/systemctl start ${AUTO_UPDATE_SERVICE_NAME}, /usr/bin/systemctl restart ${AUTO_UPDATE_TIMER_NAME}, /usr/bin/systemctl start ${AUTO_UPDATE_TIMER_NAME}, /usr/bin/journalctl -u ${SERVICE_NAME}, /usr/bin/journalctl -u ${AUTO_UPDATE_SERVICE_NAME}, /usr/bin/journalctl -u ${AUTO_UPDATE_TIMER_NAME}
+cat >"/etc/sudoers.d/${DEPLOY_USER}-${APP_NAME}" <<EOF
+${DEPLOY_USER} ALL=(root) NOPASSWD: /usr/bin/systemctl daemon-reload, /usr/bin/systemctl enable --now ${SERVICE_NAME}, /usr/bin/systemctl enable --now ${AUTO_UPDATE_TIMER_NAME}, /usr/bin/systemctl restart ${SERVICE_NAME}, /usr/bin/systemctl start ${AUTO_UPDATE_SERVICE_NAME}, /usr/bin/systemctl restart ${AUTO_UPDATE_TIMER_NAME}, /usr/bin/systemctl start ${AUTO_UPDATE_TIMER_NAME}, /usr/bin/journalctl -u ${SERVICE_NAME}, /usr/bin/journalctl -u ${SERVICE_NAME} -n 100 --no-pager, /usr/bin/journalctl -u ${AUTO_UPDATE_SERVICE_NAME}, /usr/bin/journalctl -u ${AUTO_UPDATE_SERVICE_NAME} -n 50 --no-pager, /usr/bin/journalctl -u ${AUTO_UPDATE_TIMER_NAME}
 EOF
-chmod 440 /etc/sudoers.d/${DEPLOY_USER}-${APP_NAME}
+chmod 440 "/etc/sudoers.d/${DEPLOY_USER}-${APP_NAME}"
 
 systemctl daemon-reload
-systemctl enable "${SERVICE_NAME}" "${AUTO_UPDATE_TIMER_NAME}"
+# Install only. Do not enable a production bot/timer before credentials are configured.
+visudo -cf "/etc/sudoers.d/${DEPLOY_USER}-${APP_NAME}"
 
 cat <<EOF
 
@@ -122,10 +133,10 @@ next steps:
 1. edit the production env file at ${ENV_FILE}
 2. if the repo is private, add a read-only deploy key or clone with a credential the server can reuse for git fetch
 3. start the bot and confirm it is healthy with:
-   sudo systemctl restart ${SERVICE_NAME}
+   sudo systemctl enable --now ${SERVICE_NAME}
    sudo systemctl status ${SERVICE_NAME}
    sudo journalctl -u ${SERVICE_NAME} -n 100 --no-pager
 4. start the auto-update timer when you are ready:
-   sudo systemctl start ${AUTO_UPDATE_TIMER_NAME}
+   sudo systemctl enable --now ${AUTO_UPDATE_TIMER_NAME}
 5. if you want GitHub Actions deploys, add the secrets documented in deploy/single-vps.md
 EOF

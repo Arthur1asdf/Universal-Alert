@@ -12,7 +12,7 @@ from typing import Any, AsyncIterator, Literal
 class ScrapeSourceResult:
     source_id: str
     label: str
-    status: Literal["fetched", "degraded", "unchanged", "skipped", "failed", "not_run"] = "not_run"
+    status: Literal["fetched", "degraded", "unchanged", "skipped", "failed", "retry_pending", "not_run"] = "not_run"
     observations: int = 0
     skip_reason: str = "not due"
     # Earliest eligible check; the reporter aligns it to the polling loop.

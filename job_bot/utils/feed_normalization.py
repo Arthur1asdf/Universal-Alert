@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import hashlib
 import html
 import ipaddress
-import json
 import re
 from dataclasses import dataclass
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
@@ -356,128 +354,7 @@ def has_explicit_foreign_role_location(title: str) -> bool:
     return bool(_FOREIGN_ROLE_LOCATION.search(clean_feed_text(title)))
 
 
-def external_identity_keys(url: str, *, company: str = "") -> set[str]:
-    parsed = urlsplit(url)
-    host = (parsed.hostname or "").casefold()
-    parts = [part for part in parsed.path.split("/") if part and part.casefold() != "apply"]
-    query = {key.casefold(): value for key, value in parse_qsl(parsed.query)}
-    keys: set[str] = set()
-
-    if query.get("gh_jid"):
-        keys.add(f"ats:greenhouse:{query['gh_jid']}")
-    if (host in {"boards.greenhouse.io", "job-boards.greenhouse.io"}
-            and parsed.path.rstrip("/") == "/embed/job_app"
-            and re.fullmatch(r"[0-9]+", query.get("token", ""))):
-        keys.add(f"ats:greenhouse:{query['token']}")
-    if "greenhouse.io" in host and "jobs" in parts:
-        index = parts.index("jobs")
-        if index + 1 < len(parts):
-            keys.add(f"ats:greenhouse:{parts[index + 1]}")
-    if host in {"jobs.lever.co", "jobs.eu.lever.co"} and len(parts) >= 2:
-        keys.add(f"ats:lever:{parts[1]}")
-    if host == "jobs.ashbyhq.com" and len(parts) >= 2:
-        keys.add(f"ats:ashby:{parts[1]}")
-    if "myworkdayjobs.com" in host or "myworkdaysite.com" in host:
-        tenant = host.split(".")[0]
-        requisition = parts[-1].rsplit("_", 1)[-1] if parts else ""
-        if requisition:
-            keys.add(f"ats:workday:{tenant}:{requisition.casefold()}")
-    if company:
-        stable_ids = {
-            key.rsplit(":", 1)[-1].casefold()
-            for key in keys
-            if key.startswith("ats:")
-        }
-        stable_ids.update(
-            {
-                value.casefold()
-                for name, value in query.items()
-                if name != "gh_jid" and name in _IDENTITY_QUERY_KEYS and value
-            }
-        )
-        keys.update(f"req:{company}:{value}" for value in stable_ids)
-    return keys
-
-
-def preferred_application_url(existing_url: str, candidate_url: str) -> str:
-    """Keep a direct application destination when an aggregator copy arrives."""
-    existing_url = normalize_ibm_application_url(existing_url)
-    candidate_url = normalize_ibm_application_url(candidate_url)
-    if not existing_url:
-        return candidate_url
-    if not candidate_url:
-        return existing_url
-    # A previous sanitizer could strip a required ATS job ID, leaving a generic
-    # page URL. A fresh valid observation must be able to repair that row.
-    if not sanitize_application_url(existing_url).url and sanitize_application_url(candidate_url).url:
-        return candidate_url
-    existing = urlsplit(existing_url)
-    candidate = urlsplit(candidate_url)
-    if (existing.hostname == candidate.hostname
-            and existing.path in {"/cs/c", "/ctas/v2/public/cs/c"}
-            and candidate.path == existing.path + "/"
-            and sanitize_application_url(candidate_url).url):
-        # These redirect routes require their trailing slash. Older canonical
-        # URLs lost it even when their signed query had survived sanitization.
-        return candidate_url
-    existing_host = (urlsplit(existing_url).hostname or "").casefold()
-    candidate_host = (urlsplit(candidate_url).hostname or "").casefold()
-    existing_is_aggregator = existing_host in _AGGREGATOR_APPLICATION_HOSTS
-    candidate_is_aggregator = candidate_host in _AGGREGATOR_APPLICATION_HOSTS
-    if existing_is_aggregator and not candidate_is_aggregator:
-        return candidate_url
-    return existing_url
-
-
 def is_aggregator_application_url(url: str) -> bool:
     """Return whether a safe application URL belongs to an aggregator wrapper."""
     decision = sanitize_application_url(url)
     return bool(decision.url and decision.host.casefold() in _AGGREGATOR_APPLICATION_HOSTS)
-
-
-def location_scoped_identity_keys(
-    identity_keys: set[str],
-    *,
-    normalized_locations: list[str],
-) -> set[str]:
-    """Bind URL and requisition identities to the locations they describe.
-
-    The same upstream requisition can legitimately be published once per disjoint
-    location. Overlapping location sets are still merged by the role matcher.
-    """
-    location_payload = json.dumps(
-        sorted(set(normalized_locations)) or ["unknown"],
-        separators=(",", ":"),
-    )
-    location_digest = hashlib.sha256(location_payload.encode("utf-8")).hexdigest()[:20]
-    return {
-        f"{identity_key}:location:{location_digest}"
-        for identity_key in identity_keys
-    }
-
-
-def role_signature(
-    *,
-    track: str,
-    company: str,
-    title: str,
-    cycle: str | None,
-    normalized_locations: list[str],
-) -> str:
-    """Build an exact normalized role identity for canonical persistence.
-
-    This deliberately keeps every normalized title token. Near matches such as
-    ``Software Engineer Intern`` and ``Software Engineer Intern Co-op`` are
-    separate roles unless stronger source/ATS identity evidence links them.
-    """
-    payload = {
-        "track": track,
-        "company": company,
-        "title": title.casefold(),
-        "cycle": (cycle or "").casefold(),
-        "locations": sorted(set(normalized_locations)),
-    }
-    digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
-    # Version the exact signature so it cannot collide with canonical rows
-    # created by the older cycle-token-stripping signature.
-    return f"role-exact-v2:{digest}"

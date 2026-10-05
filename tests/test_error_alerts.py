@@ -3,12 +3,16 @@ import logging
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+import aiohttp
+import discord
 import pytest
+from curl_cffi import CurlError
 
 from job_bot.error_alerts import DiscordErrorAlerts, capture_error_logs, include_logged_errors
 from job_bot.mvp_runtime import FeedDiscordClient, _log_background_failure
 from job_bot.scrape_diagnostics import ScrapeFailure
 from job_bot.scrape_status import ScrapeStatusReporter
+from job_bot.utils.http import AsyncHttpClient, ImpersonatingHttpClient
 from test_log_threads import setup_logs
 
 
@@ -25,6 +29,108 @@ def alerts(config_factory):
 def test_logging_shutdown_flush_remains_synchronous(alerts):
     assert alerts.flush() is None
     assert DiscordErrorAlerts.flush is logging.Handler.flush
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("recovers", [True, False], ids=["recovered", "exhausted"])
+@pytest.mark.parametrize("client_type, failure", [
+    (AsyncHttpClient, 429),
+    (AsyncHttpClient, 503),
+    (AsyncHttpClient, aiohttp.ClientConnectionError("connection lost")),
+    (AsyncHttpClient, TimeoutError("request timed out")),
+    (ImpersonatingHttpClient, 503),
+    (ImpersonatingHttpClient, CurlError("connection lost", code=7)),
+    (ImpersonatingHttpClient, TimeoutError("request timed out")),
+])
+async def test_http_retries_only_alert_when_exhausted(
+    alerts, monkeypatch, caplog, client_type, failure, recovers,
+):
+    kwargs = {"user_agent": "test"} if client_type is AsyncHttpClient else {}
+    http = client_type(timeout_seconds=5, retries=1, **kwargs)
+    failed_response = (
+        SimpleNamespace(status=failure, status_code=failure, release=lambda: None)
+        if isinstance(failure, int) else failure
+    )
+    success = SimpleNamespace(status=200, status_code=200)
+    request = AsyncMock(side_effect=[failed_response, success if recovers else failed_response])
+    http._session = SimpleNamespace(request=request)
+    monkeypatch.setattr("job_bot.utils.http.asyncio.sleep", AsyncMock())
+
+    reporter = ScrapeStatusReporter(alerts.log_threads.config, log_threads=alerts.log_threads)
+    reporter.bind_client(alerts.log_threads.client)
+    shutdown = asyncio.Event()
+
+    async def run():
+        await http.request("GET", "https://example.com/feed")
+        return SimpleNamespace(sources_checked=1, observations=5)
+
+    async def report(**kwargs):
+        shutdown.set()
+        return await reporter.report(**kwargs)
+
+    harness = SimpleNamespace(
+        is_closed=lambda: False, _shutdown=shutdown, error_alerts=alerts,
+        logger=logging.getLogger("test_runtime"),
+        scrape_status_reporter=SimpleNamespace(report=report),
+    )
+    feed_group = "company_sources" if client_type is AsyncHttpClient else "core"
+    with caplog.at_level(logging.WARNING):
+        await FeedDiscordClient._poll_loop(
+            harness, pipeline=SimpleNamespace(run=run),
+            interval_seconds=60, feed_group=feed_group,
+        )
+
+    assert request.await_count == 2
+    thread = await alerts.log_threads.thread_for(feed_group)
+    embed = thread.sent[-1]
+    summary = next(field.value for field in embed.fields if field.name == "Run summary")
+    if recovers:
+        assert "Warning" in embed.title
+        assert embed.color == discord.Color.orange()
+        assert "0 errors · 1 warning" in summary
+        assert "succeeded after 1 retry attempt(s)" in embed.fields[0].value
+        assert thread.contents[-1] is None
+        assert thread.allowed_mentions[-1].to_dict() == {"parse": []}
+        assert not any(thread.files)
+    else:
+        assert "Error" in embed.title
+        assert "1 error\n" in summary
+        assert not any(field.name == "Recovered HTTP retries" for field in embed.fields)
+        assert thread.contents[-1] == "<@261567689770795009>"
+        assert b"HTTP request failed" in thread.files[-1]
+    retry_logs = [record for record in caplog.records if "http_retry" in record.getMessage()]
+    assert len(retry_logs) == 1
+    assert retry_logs[0].levelno == logging.WARNING
+    assert not alerts.pending
+
+
+@pytest.mark.asyncio
+async def test_recovery_warnings_stay_in_their_poll_and_never_queue_a_ping(alerts):
+    alerts._loop = asyncio.get_running_loop()
+    logger = logging.getLogger("AsyncHttpClient")
+
+    async def poll(source, recovered):
+        with capture_error_logs(source) as errors:
+            await asyncio.sleep(0)
+            if recovered:
+                logger.warning("recovered request", extra={"http_retry_recovered": True})
+            else:
+                logger.error("retries exhausted")
+        return include_logged_errors(SimpleNamespace(), errors)
+
+    core, direct = await asyncio.gather(poll("core", True), poll("company_sources", False))
+    assert core.failure_details == []
+    assert [warning.message for warning in core.warning_details] == ["recovered request"]
+    assert [failure.message for failure in direct.failure_details] == ["retries exhausted"]
+    assert not getattr(direct, "warning_details", [])
+
+    # Background recoveries and ordinary warnings must not enter the ping queue.
+    logger.warning("background recovered request", extra={"http_retry_recovered": True})
+    with capture_error_logs() as errors:
+        logger.warning("http_retry attempt=1")
+    assert not errors and not errors.warnings
+    await asyncio.sleep(0)
+    assert not alerts.pending
 
 
 @pytest.mark.asyncio
@@ -83,7 +189,7 @@ async def test_background_exception_and_repeated_errors_reach_discord(alerts):
     await alerts.log_threads.ensure_threads()
     thread = await alerts.log_threads.thread_for("core")
     for _ in range(2):
-        logging.getLogger("outsource").error("mirror unavailable @everyone <@999999999999999999>")
+        logging.getLogger("consolidated").error("mirror unavailable @everyone <@999999999999999999>")
 
     async def broken():
         raise KeyError("unexpected startup data")

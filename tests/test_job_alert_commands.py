@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import asdict
 from types import SimpleNamespace
 
 import discord
@@ -11,7 +10,6 @@ from job_bot.database import Database
 from job_bot.github_feeds import JobObservation
 from job_bot.job_alert_commands import register_job_alert_command
 from job_bot.mvp_runtime import align_delivery_channels
-from job_bot.utils.feed_normalization import role_signature
 from job_bot.utils.normalization import normalize_job_posting
 
 
@@ -23,6 +21,7 @@ async def _ingest_job(
     channel_id: int | None,
     suppress: bool,
     track: str = "new_grad",
+    application_url: str | None = None,
 ):
     title = "Software Engineer Intern" if track == "internship" else "Software Engineer"
     observation = JobObservation(
@@ -33,7 +32,7 @@ async def _ingest_job(
         company="Example Corp",
         title=title,
         locations=["Austin, TX"],
-        application_url=f"https://jobs.example.com/{external_id}",
+        application_url=application_url or f"https://jobs.example.com/{external_id}",
         track=track,
         cycle="2027",
     )
@@ -46,16 +45,6 @@ async def _ingest_job(
         source_url=observation.source_url,
         source_ref="",
         posted_date=None,
-        payload=asdict(observation),
-        canonical_keys={
-            role_signature(
-                track=job.track,
-                company=job.normalized_company,
-                title=job.normalized_title,
-                cycle=job.season_term,
-                normalized_locations=job.normalized_locations,
-            )
-        },
         channel_id=channel_id,
         suppress_delivery=suppress,
     )
@@ -192,6 +181,7 @@ async def test_sent_job_is_not_reposted_after_channel_change(config_factory) -> 
             database,
             source_id="source-b",
             external_id="grad-b",
+            application_url="https://jobs.example.com/grad-a",
             channel_id=333,
             suppress=False,
         )

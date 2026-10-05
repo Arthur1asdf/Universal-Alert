@@ -21,8 +21,8 @@ endif
 export SQLITE_DB_PATH ?= job_bot.db
 
 PYTHON := .venv/bin/python
-PYTEST := .venv/bin/pytest
-ALEMBIC := .venv/bin/alembic
+PYTEST := $(PYTHON) -m pytest
+ALEMBIC := $(PYTHON) -m alembic
 
 .PHONY: setup postgres-up postgres-down db-migrate db-import-sqlite dev-postgres test-postgres run-postgres
 
@@ -58,3 +58,11 @@ dev-postgres: postgres-up db-migrate
 
 test-postgres: postgres-up db-migrate
 	$(PYTEST) tests/test_postgres_backend.py -q
+
+.PHONY: docs docs-check
+
+docs:
+	$(PYTHON) scripts/generate_docs.py
+
+docs-check:
+	$(PYTHON) scripts/generate_docs.py --check

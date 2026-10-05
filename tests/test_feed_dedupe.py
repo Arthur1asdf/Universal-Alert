@@ -6,1078 +6,225 @@ import pytest
 
 from job_bot.database import Database
 from job_bot.github_feeds import JobObservation
-from job_bot.utils.feed_normalization import (
-    external_identity_keys,
-    location_scoped_identity_keys,
-    sanitize_application_url,
-)
+from job_bot.utils.feed_normalization import sanitize_application_url
 from job_bot.utils.normalization import normalize_job_posting
 
 
-async def _ingest(
-    database: Database,
-    observation: JobObservation,
-    *,
-    suppress: bool = False,
-    channel_id: int = 111,
-):
-    safe_url = sanitize_application_url(observation.application_url).url
-    normalized_observation = JobObservation(
-        source_id=observation.source_id,
-        source_label=observation.source_label,
-        source_url=observation.source_url,
-        external_id=observation.external_id,
-        company=observation.company,
-        title=observation.title,
-        locations=observation.locations,
-        application_url=safe_url,
-        track=observation.track,
-        cycle=observation.cycle,
-        posted_date=observation.posted_date,
-        source_ref=observation.source_ref,
+async def _ingest(database, observation, *, suppress=False, channel_id=111):
+    observation = replace(
+        observation, application_url=sanitize_application_url(observation.application_url).url,
     )
-    job = normalize_job_posting(normalized_observation.to_job_posting())
-    exact_identity_keys = {f"url:{job.canonical_url}"}
-    exact_identity_keys.update(
-        external_identity_keys(
-            job.canonical_url or job.url,
-            company=job.normalized_company,
-        )
-    )
-    keys = location_scoped_identity_keys(
-        exact_identity_keys,
-        normalized_locations=job.normalized_locations,
-    )
+    job = normalize_job_posting(observation.to_job_posting())
     return await database.ingest_feed_job(
-        job=job,
-        source_id=normalized_observation.source_id,
-        external_id=normalized_observation.external_id,
-        source_label=normalized_observation.source_label,
-        source_url=normalized_observation.source_url,
-        source_ref=normalized_observation.source_ref,
-        posted_date=normalized_observation.posted_date,
-        payload=asdict(normalized_observation),
-        canonical_keys=keys,
-        channel_id=channel_id,
-        suppress_delivery=suppress,
+        job=job, source_id=observation.source_id, external_id=observation.external_id,
+        source_label=observation.source_label, source_url=observation.source_url,
+        source_ref=observation.source_ref, posted_date=observation.posted_date,
+         channel_id=channel_id, suppress_delivery=suppress,
     )
 
 
-def _observation(
-    source: str,
-    external_id: str,
-    url: str,
-    *,
-    location: str = "Austin, TX",
-    title: str = "Software Engineer Intern",
-    posted_date: str | None = None,
-) -> JobObservation:
-    return JobObservation(
-        source_id=source,
-        source_label=source,
-        source_url=f"https://github.com/{source}/jobs",
-        external_id=external_id,
-        company="Example Corp",
-        title=title,
-        locations=[location],
-        application_url=url,
-        track="internship",
-        cycle="Summer 2027",
-        posted_date=posted_date,
-    )
+def _observation(source, external_id, url, **changes):
+    return replace(JobObservation(
+        source_id=source, source_label=source, source_url=f"https://example.com/{source}",
+        external_id=external_id, company="Example Corp", title="Software Engineer Intern",
+        locations=["Austin, TX"], application_url=url, track="internship", cycle="Summer 2027",
+    ), **changes)
 
 
 @pytest.mark.asyncio
-async def test_ibm_url_repair_updates_existing_job_without_replaying_delivery(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    broken_url = "https://careers.ibm.com/careers/JobDetail?jobid=131799"
-    expected = "https://careers.ibm.com/en_US/careers/JobDetail?jobId=131799"
-    try:
-        first = await _ingest(database, replace(
-            _observation("jobright_internships", "jobright-copy", broken_url), company="IBM"
-        ))
-        delivery = (await database.list_deliveries_for_send(111))[0]
-        await database.mark_delivery_sent(
-            delivery_id=delivery["id"], canonical_id=first.canonical_id,
-            track="internship", channel_id=111, message_id=999,
-        )
-        database._connection.execute(
-            "UPDATE canonical_jobs SET canonical_url = ? WHERE id = ?",
-            (broken_url, first.canonical_id),
-        )
-        database._connection.commit()
-
-        second = await _ingest(database, replace(
-            _observation("company_api_ibm", "131799", expected), company="IBM"
-        ))
-
-        assert not second.created
-        assert second.canonical_id == first.canonical_id
-        assert (await database.get_canonical_jobs([first.canonical_id]))[0].canonical_url == expected
-        assert await database.get_delivery_counts() == {"sent": 1}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("expected", [
-    "https://boards.greenhouse.io/embed/job_app?token=5213417008",
-    "https://recruiting.ultipro.com/COM1019/JobBoard/board-id/OpportunityDetail?opportunityId=db8a06fc-b2ad-47dd-b6e0-de8466c9b473",
-    "https://newyorklife.eightfold.ai/careers?pid=43624727",
-    "https://www.bdsbearing.com/cs/c?cta_guid=cta-id&portal_id=123&redirect_url=opaque-signed-destination&signature=abc",
-    "https://www.bdsbearing.com/cs/c/?cta_guid=cta-id&portal_id=123&redirect_url=opaque-signed-destination&signature=abc",
+@pytest.mark.parametrize("changes", [
+    {}, {"title": "Data Scientist"}, {"company": "Different Company"},
+    {"locations": ["Boston, MA"]}, {"locations": ["Austin, TX", "Boston, MA"]},
+    {"track": "new_grad"}, {"cycle": "Winter 2028"}, {"posted_date": "2030-01-01"},
+    {"title": "Completely Different", "company": "Other", "locations": ["Seattle, WA"],
+     "track": "new_grad", "cycle": "2029", "posted_date": "2029-08-01"},
 ])
-async def test_ats_url_repair_keeps_existing_delivery_sent(config_factory, expected):
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    job = _observation("jobright_internships", "jobright-id", expected)
-    try:
-        first = await _ingest(database, job)
-        delivery = (await database.list_deliveries_for_send(111))[0]
-        await database.mark_delivery_sent(
-            delivery_id=delivery["id"], canonical_id=first.canonical_id,
-            track="internship", channel_id=111, message_id=999,
-        )
-        database._connection.execute(
-            "UPDATE canonical_jobs SET canonical_url = ? WHERE id = ?",
-            (expected.split("?", 1)[0], first.canonical_id),
-        )
-        database._connection.commit()
-        refreshed = await _ingest(database, job)
-        assert refreshed.canonical_id == first.canonical_id and not refreshed.created
-        assert (await database.get_canonical_jobs([first.canonical_id]))[0].canonical_url == expected
-        assert await database.get_delivery_counts() == {"sent": 1}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_cross_source_same_location_is_one_delivery(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
+async def test_same_url_is_one_job_regardless_of_metadata(config_factory, changes):
+    database = Database(config_factory().sqlite_db_path)
     await database.initialize()
     try:
-        first = await _ingest(
-            database,
-            _observation("source-a", "a-1", "https://careers.example.com/jobs/123?utm_source=a"),
-        )
-        second = await _ingest(
-            database,
-            _observation("source-b", "b-1", "https://apply.example.com/openings/987"),
-        )
-
-        assert first.created
-        assert not second.created
+        first = await _ingest(database, _observation("a", "1", "https://example.com/jobs/123"))
+        second = await _ingest(database, _observation("b", "2", "https://example.com/jobs/123", **changes))
+        assert first.created and not second.created
         assert first.canonical_id == second.canonical_id
-        assert await database.get_stats() == {
-            "total_canonical_jobs": 1,
-            "total_jobs_found": 2,
-            "total_posted": 0,
-        }
         assert await database.get_delivery_counts() == {"pending": 1}
+        assert (await database.get_stats())["total_jobs_found"] == 2
     finally:
         await database.close()
 
 
 @pytest.mark.asyncio
-async def test_corrected_source_merges_existing_jobs_without_retired_tables(config_factory):
+@pytest.mark.parametrize("urls", [
+    ("https://example.com/jobs/1", "https://example.com/jobs/2"),
+    ("https://boards.greenhouse.io/example/jobs/123", "https://careers.example.com/job?gh_jid=123"),
+    ("https://boards.greenhouse.io/example/jobs/123", "https://job-boards.greenhouse.io/example/jobs/123"),
+    ("https://example.com/jobs/123", "https://jobright.ai/jobs/info/abc123"),
+    ("https://example.com/jobs?id=1", "https://example.com/jobs?id=2"),
+])
+@pytest.mark.parametrize("same_source_id", [False, True])
+async def test_different_urls_are_distinct_even_with_same_role_and_source_id(config_factory, urls, same_source_id):
+    database = Database(config_factory().sqlite_db_path)
+    await database.initialize()
+    try:
+        first = await _ingest(database, _observation("a", "1", urls[0]))
+        second = await _ingest(database, _observation(
+            "a" if same_source_id else "b", "1" if same_source_id else "2", urls[1],
+        ))
+        assert first.created and second.created
+        assert first.canonical_id != second.canonical_id
+        assert await database.get_delivery_counts() == {"pending": 2}
+        # Returning to the first URL still finds its original job, despite reused IDs.
+        again = await _ingest(database, _observation("a", "1", urls[0]))
+        assert not again.created and again.canonical_id == first.canonical_id
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_tracking_changes_and_restart_never_resend_a_sent_url(config_factory):
+    path = config_factory().sqlite_db_path
+    database = Database(path)
+    await database.initialize()
+    observation = _observation("a", "1", "https://example.com/jobs/123?utm_source=github")
+    first = await _ingest(database, observation)
+    delivery = (await database.list_deliveries_for_send(111))[0]
+    await database.mark_delivery_sent(
+        delivery_id=delivery["id"], canonical_id=first.canonical_id,
+        track="internship", channel_id=111, message_id=999,
+    )
+    # The old column may contain a metadata fingerprint. It is never consulted for matching.
+    database._connection.execute(
+        "UPDATE canonical_jobs SET dedupe_fingerprint = ? WHERE id = ?",
+        ("old-role-fingerprint:posted:2026-01-01", first.canonical_id),
+    )
+    database._connection.commit()
+    await database.close()
+    database = Database(path)
+    await database.initialize()
+    try:
+        again = await _ingest(database, _observation(
+            "jobright_internships", "other", "https://example.com/jobs/123?utm_source=jobright",
+            posted_date="2030-01-01", locations=["Boston, MA"],
+        ), channel_id=222)
+        assert not again.created and again.canonical_id == first.canonical_id
+        assert await database.get_delivery_counts() == {"sent": 1}
+        assert await database.list_deliveries_for_send(111) == []
+        assert await database.list_deliveries_for_send(222) == []
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_previously_observed_url_survives_historical_metadata_merge(config_factory):
     database = Database(config_factory().sqlite_db_path)
     await database.initialize()
     try:
         first = await _ingest(database, _observation("a", "1", "https://example.com/jobs/1"))
-        second_observation = replace(
-            _observation("b", "2", "https://example.com/jobs/2"),
-            title="Data Scientist Intern",
-        )
-        second = await _ingest(database, second_observation)
-        assert first.canonical_id != second.canonical_id
-        delivery = next(
-            row for row in await database.list_deliveries_for_send(111)
-            if row["canonical_id"] == second.canonical_id
-        )
+        second = await _ingest(database, _observation("b", "2", "https://example.com/jobs/2"))
+        delivery = next(d for d in await database.list_deliveries_for_send(111)
+                        if d["canonical_id"] == second.canonical_id)
         await database.mark_delivery_sent(
             delivery_id=delivery["id"], canonical_id=second.canonical_id,
             track="internship", channel_id=111, message_id=777,
         )
-        corrected = await _ingest(database, replace(
-            second_observation, title=_observation("a", "1", "https://example.com/jobs/1").title,
-        ))
-        assert corrected.canonical_id == first.canonical_id
-        assert corrected.merged_canonical_ids == [second.canonical_id]
-        assert (await database.get_stats())["total_canonical_jobs"] == 1
-        assert await database.get_delivery_counts() == {"sent": 1}
-        assert (await database.get_post_records_for_canonical(first.canonical_id))[0]["message_id"] == "777"
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_country_first_multi_city_copy_is_one_delivery(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        repository_copy = _observation(
-            "repository",
-            "repository-copy",
-            "https://apply.careers.microsoft.com/careers/job/123",
-        )
-        repository_copy = JobObservation(
-            **{
-                **asdict(repository_copy),
-                "locations": ["Redmond, WA", "Mountain View, CA"],
-            }
-        )
-        api_copy = _observation(
-            "api",
-            "api-copy",
-            "https://apply.careers.microsoft.com/careers/job/123",
-        )
-        api_copy = JobObservation(
-            **{
-                **asdict(api_copy),
-                "locations": [
-                    "United States, Washington, Redmond",
-                    "United States, California, Mountain View",
-                ],
-            }
-        )
-
-        first = await _ingest(database, repository_copy)
-        second = await _ingest(database, api_copy)
-
-        assert first.created
-        assert not second.created
-        assert second.canonical_id == first.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 1}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_cross_source_semantic_match_ignores_publication_dates(
-    config_factory,
-) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        first = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "a-1",
-                "https://careers.example.com/jobs/123",
-                posted_date="2026-08-10",
-            ),
-        )
-        within_window = await _ingest(
-            database,
-            _observation(
-                "source-b",
-                "b-1",
-                "https://apply.example.com/openings/987",
-                posted_date="2026-08-13",
-            ),
-        )
-        outside_window = await _ingest(
-            database,
-            _observation(
-                "source-c",
-                "c-1",
-                "https://jobs.example.net/roles/456",
-                posted_date="2026-08-14",
-            ),
-        )
-
-        assert within_window.canonical_id == first.canonical_id
-        assert not within_window.created
-        assert not outside_window.created
-        assert outside_window.canonical_id == first.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 1}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_exact_fingerprint_survives_changed_posting_dates(
-    config_factory,
-) -> None:
-    """An immutable fingerprint must win over mutable observation metadata."""
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        first = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "a-1",
-                "https://careers.example.com/jobs/123",
-                posted_date="2026-08-20",
-            ),
-        )
-        # A later merge attaches older dates without changing job identity.
-        database._connection.execute(  # noqa: SLF001 - regression fixture
-            "UPDATE feed_observations SET posted_date = ? WHERE canonical_id = ?",
-            ("2026-08-01", first.canonical_id),
-        )
-        database._connection.commit()  # noqa: SLF001 - regression fixture
-
-        duplicate = await _ingest(
-            database,
-            _observation(
-                "source-b",
-                "b-1",
-                "https://apply.example.com/openings/987",
-                posted_date="2026-08-20",
-            ),
-        )
-
-        assert not duplicate.created
-        assert duplicate.canonical_id == first.canonical_id
-        assert (await database.get_stats())["total_canonical_jobs"] == 1
-        assert await database.get_delivery_counts() == {"pending": 1}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_stable_ats_requisition_merges_across_publication_dates(
-    config_factory,
-) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        direct = await _ingest(
-            database,
-            _observation(
-                "direct-ats",
-                "greenhouse-12345",
-                "https://job-boards.greenhouse.io/example/jobs/12345",
-                posted_date="2026-08-10",
-            ),
-        )
-        repository_copy = await _ingest(
-            database,
-            _observation(
-                "repo-copy",
-                "greenhouse-repo-12345",
-                "https://careers.example.com/openings/software?gh_jid=12345",
-                posted_date="2026-08-14",
-            ),
-        )
-
-        assert not repository_copy.created
-        assert repository_copy.canonical_id == direct.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 1}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_channel_change_cannot_queue_a_second_delivery(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        first = await _ingest(
-            database,
-            _observation("source-a", "a-1", "https://careers.example.com/jobs/123"),
-            channel_id=111,
-        )
-        duplicate = await _ingest(
-            database,
-            _observation("source-b", "b-1", "https://apply.example.com/openings/987"),
-            channel_id=222,
-        )
-
-        assert first.canonical_id == duplicate.canonical_id
-        assert len(await database.list_deliveries_for_send(111)) == 1
-        assert await database.list_deliveries_for_send(222) == []
-        assert await database.get_delivery_counts() == {"pending": 1}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_distinct_location_requisitions_remain_distinct(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        first = await _ingest(
-            database,
-            _observation("source-a", "a-1", "https://careers.example.com/jobs/austin"),
-        )
-        second = await _ingest(
-            database,
-            _observation(
-                "source-b",
-                "b-1",
-                "https://careers.example.com/jobs/boston",
-                location="Boston, MA",
-            ),
-        )
-
-        assert first.created and second.created
-        assert first.canonical_id != second.canonical_id
-        assert (await database.get_stats())["total_canonical_jobs"] == 2
-        assert await database.get_delivery_counts() == {"pending": 2}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_disjoint_multi_location_requisitions_remain_distinct(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        first_observation = _observation(
-            "source-a",
-            "multi-one",
-            "https://careers.example.com/jobs/multi-one",
-        )
-        first_observation = JobObservation(
-            **{
-                **asdict(first_observation),
-                "locations": ["Austin, TX", "Boston, MA"],
-            }
-        )
-        second_observation = _observation(
-            "source-b",
-            "multi-two",
-            "https://careers.example.com/jobs/multi-two",
-        )
-        second_observation = JobObservation(
-            **{
-                **asdict(second_observation),
-                "locations": ["Seattle, WA", "New York, NY"],
-            }
-        )
-
-        first = await _ingest(database, first_observation)
-        second = await _ingest(database, second_observation)
-
-        assert first.created and second.created
-        assert first.canonical_id != second.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 2}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_distinct_titles_in_same_location_remain_distinct(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        first = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "level-one",
-                "https://careers.example.com/jobs/level-one",
-                title="Software Engineer Intern I",
-            ),
-        )
-        second = await _ingest(
-            database,
-            _observation(
-                "source-b",
-                "level-two",
-                "https://careers.example.com/jobs/level-two",
-                title="Software Engineer Intern II",
-            ),
-        )
-
-        assert first.created and second.created
-        assert first.canonical_id != second.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 2}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_cycle_suffix_in_title_remains_distinct_without_identity_match(
-    config_factory,
-) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        first = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "plain-title",
-                "https://careers.example.com/jobs/plain-title",
-                title="Software Engineer Intern",
-            ),
-        )
-        second = await _ingest(
-            database,
-            _observation(
-                "source-b",
-                "cycle-title",
-                "https://apply.example.com/jobs/cycle-title",
-                title="Software Engineer Intern - Summer 2027",
-            ),
-        )
-
-        assert first.created and second.created
-        assert first.canonical_id != second.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 2}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_near_title_and_different_location_do_not_merge_without_identity(
-    config_factory,
-) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        direct_ats = JobObservation(
-            source_id="direct_ats_ashby_notion",
-            source_label="Notion direct careers",
-            source_url="https://jobs.ashbyhq.com/notion",
-            external_id="notion-ats-1",
-            company="Notion",
-            title="Software Engineer, New Grad (Dec 2026)",
-            locations=["San Francisco, CA"],
-            application_url="https://jobs.ashbyhq.com/notion/notion-ats-1",
-            track="new_grad",
-            cycle="2026",
-        )
-        repository_copy = JobObservation(
-            source_id="github_new_grad_list",
-            source_label="GitHub new-grad list",
-            source_url="https://github.com/example/new-grad",
-            external_id="notion-repo-1",
-            company="Notion",
-            title="Software Engineer, New Grad",
-            locations=["United States"],
-            application_url="https://jobright.ai/jobs/info/notion-new-grad",
-            track="new_grad",
-            cycle="2026",
-        )
-
-        first = await _ingest(database, direct_ats)
-        second = await _ingest(database, repository_copy)
-
-        assert first.created
-        assert second.created
-        assert first.canonical_id != second.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 2}
-        canonical = (await database.get_canonical_jobs([first.canonical_id]))[0]
-        assert canonical.canonical_url == "https://jobs.ashbyhq.com/notion/notion-ats-1"
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_coop_title_remains_distinct_from_intern_title(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        internship = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "internship",
-                "https://careers.example.com/jobs/internship",
-                title="Software Engineer Intern",
-                posted_date="2026-08-20",
-            ),
-        )
-        coop = await _ingest(
-            database,
-            _observation(
-                "source-b",
-                "coop",
-                "https://careers.example.com/jobs/coop",
-                title="Software Engineer Intern Co-op",
-                posted_date="2026-08-20",
-            ),
-        )
-
-        assert internship.created and coop.created
-        assert internship.canonical_id != coop.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 2}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_overlapping_but_nonidentical_location_sets_remain_distinct(
-    config_factory,
-) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        multi_city = _observation(
-            "source-a",
-            "multi-city",
-            "https://careers.example.com/jobs/multi-city",
-            posted_date="2026-08-20",
-        )
-        multi_city = JobObservation(
-            **{
-                **asdict(multi_city),
-                "locations": ["Austin, TX", "Boston, MA"],
-            }
-        )
-        austin_only = _observation(
-            "source-b",
-            "austin-only",
-            "https://careers.example.com/jobs/austin-only",
-            location="Austin, TX",
-            posted_date="2026-08-20",
-        )
-
-        first = await _ingest(database, multi_city)
-        second = await _ingest(database, austin_only)
-
-        assert first.created and second.created
-        assert first.canonical_id != second.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 2}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_exact_fingerprint_match_never_attempts_duplicate_insert(
-    config_factory,
-) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        first = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "first",
-                "https://careers.example.com/jobs/first",
-                posted_date="2026-08-20",
-            ),
-        )
-        # Changing date metadata must not change the persisted job identity.
-        database._connection.execute(
-            "UPDATE canonical_jobs SET first_seen = ? WHERE id = ?",
-            ("2026-08-01T00:00:00+00:00", first.canonical_id),
-        )
-        database._connection.execute(
-            "UPDATE feed_observations SET posted_date = ? WHERE canonical_id = ?",
-            ("2026-08-01", first.canonical_id),
-        )
+        # Reproduce pre-upgrade metadata deduplication while retaining observed URLs.
+        database._merge_feed_canonicals_locked([first.canonical_id, second.canonical_id])
         database._connection.commit()
-
-        duplicate = await _ingest(
-            database,
-            _observation(
-                "source-b",
-                "duplicate",
-                "https://careers.example.com/jobs/duplicate",
-                posted_date="2026-08-20",
-            ),
-        )
-
-        assert not duplicate.created
-        assert duplicate.canonical_id == first.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 1}
+        again = await _ingest(database, _observation("c", "3", "https://example.com/jobs/2"))
+        assert again.canonical_id == first.canonical_id and not again.created
+        assert await database.get_delivery_counts() == {"sent": 1}
+        # A new URL with those very same details must not join the historical group.
+        new = await _ingest(database, _observation("a", "1", "https://example.com/jobs/3"))
+        assert new.created and new.canonical_id != first.canonical_id
+        assert await database.get_delivery_counts() == {"sent": 1, "pending": 1}
     finally:
         await database.close()
 
 
 @pytest.mark.asyncio
-async def test_equivalent_state_names_and_specific_seasons_merge_across_sources(
-    config_factory,
-) -> None:
-    """A broad GitHub row and Jobright's detailed copy must not double-post Notion."""
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        first = await _ingest(
-            database,
-            JobObservation(
-                source_id="github_list",
-                source_label="GitHub list",
-                source_url="https://github.com/example/list",
-                external_id="notion-github",
-                company="🔥 Notion",
-                title="Software Engineer Intern (Winter 2027)",
-                locations=["San Francisco, California", "New York, New York"],
-                application_url="https://www.notion.so/careers/engineering-intern",
-                track="internship",
-                cycle="2027",
-            ),
-        )
-        second = await _ingest(
-            database,
-            JobObservation(
-                source_id="jobright",
-                source_label="Jobright",
-                source_url="https://jobright.ai/jobs/software-engineer-intern-jobs-in-united-states",
-                external_id="notion-jobright",
-                company="Notion",
-                title="Software Engineer Intern (Winter 2027)",
-                locations=["San Francisco, CA", "New York, NY"],
-                application_url="https://jobright.ai/jobs/info/notion-winter-2027",
-                track="internship",
-                cycle="winter 2027",
-            ),
-        )
-
-        assert first.created
-        assert not second.created
-        assert first.canonical_id == second.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 1}
-        canonical = (await database.get_canonical_jobs([first.canonical_id]))[0]
-        assert canonical.canonical_url == "https://www.notion.so/careers/engineering-intern"
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_source_edit_and_tracking_variants_do_not_requeue(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        first = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "stable-id",
-                "http://careers.example.com/jobs/123?utm_source=a#apply",
-            ),
-        )
-        edited = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "stable-id",
-                "https://careers.example.com/jobs/123?ref=updated",
-                title="Software Engineering Intern - Platform",
-            ),
-        )
-
-        assert first.canonical_id == edited.canonical_id
-        assert not edited.created
-        assert await database.get_delivery_counts() == {"pending": 1}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_identity_evidence_does_not_merge_disjoint_locations(
-    config_factory,
-) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        austin = await _ingest(
-            database,
-            _observation("source-a", "a-1", "https://careers.example.com/jobs/austin"),
-        )
-        boston = await _ingest(
-            database,
-            _observation(
-                "source-b",
-                "b-1",
-                "https://careers.example.com/jobs/boston",
-                location="Boston, MA",
-            ),
-        )
-        assert austin.canonical_id != boston.canonical_id
-
-        bridge = await _ingest(
-            database,
-            _observation(
-                "source-c",
-                "bridge",
-                "https://careers.example.com/jobs/boston",
-            ),
-        )
-
-        assert not bridge.created
-        assert bridge.canonical_id == austin.canonical_id
-        assert bridge.merged_canonical_ids == []
-        assert (await database.get_stats())["total_canonical_jobs"] == 2
-        assert await database.get_delivery_counts() == {"pending": 2}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_initial_baseline_suppresses_matching_legacy_canonical(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        observation = _observation(
-            "source-a",
-            "legacy-copy",
-            "https://careers.example.com/jobs/legacy",
-        )
-        legacy_job = normalize_job_posting(observation.to_job_posting())
-        legacy_id, created, _ = await database.save_job(legacy_job)
-        assert created
-
-        ingested = await _ingest(database, observation, suppress=True)
-
-        assert not ingested.created
-        assert ingested.canonical_id == legacy_id
-        assert ingested.delivery_state == "suppressed"
-        assert await database.get_delivery_counts() == {"suppressed": 1}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_alternate_greenhouse_urls_share_one_requisition(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        board_copy = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "board-copy",
-                "https://job-boards.greenhouse.io/example/jobs/12345",
-            ),
-        )
-        careers_copy = await _ingest(
-            database,
-            _observation(
-                "source-b",
-                "careers-copy",
-                "https://careers.example.com/openings/software?gh_jid=12345",
-            ),
-        )
-
-        assert board_copy.canonical_id == careers_copy.canonical_id
-        assert not careers_copy.created
-        assert (await database.get_stats())["total_canonical_jobs"] == 1
-        assert await database.get_delivery_counts() == {"pending": 1}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_same_requisition_in_disjoint_locations_remains_distinct(
-    config_factory,
-) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        austin = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "austin-copy",
-                "https://job-boards.greenhouse.io/example/jobs/12345",
-            ),
-        )
-        boston = await _ingest(
-            database,
-            _observation(
-                "source-b",
-                "boston-copy",
-                "https://careers.example.com/openings/software?gh_jid=12345",
-                location="Boston, MA",
-            ),
-        )
-
-        assert austin.created and boston.created
-        assert austin.canonical_id != boston.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 2}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_initialize_seeds_legacy_discord_posts_as_sent(config_factory) -> None:
-    config = config_factory()
-    first_database = Database(config.sqlite_db_path)
-    await first_database.initialize()
-    observation = _observation(
-        "legacy-source",
-        "posted",
-        "https://careers.example.com/jobs/already-posted",
-    )
-    job = normalize_job_posting(observation.to_job_posting())
-    canonical_id, _, _ = await first_database.save_job(job)
-    await first_database.mark_posted(canonical_id, job.track, 111, 456)
-    await first_database.close()
-
-    reopened = Database(config.sqlite_db_path)
-    await reopened.initialize()
-    try:
-        assert await reopened.get_delivery_counts() == {"sent": 1}
-        assert await reopened.list_deliveries_for_send(111) == []
-    finally:
-        await reopened.close()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("jobright_first", [False, True])
-@pytest.mark.parametrize("resolved_url", [False, True])
-@pytest.mark.parametrize("legacy_fingerprint", [False, True])
-async def test_jobright_publication_date_does_not_split_a_sent_role(
-    config_factory, jobright_first, resolved_url, legacy_fingerprint
-) -> None:
+async def test_old_location_split_for_same_url_preserves_sent_delivery_when_consolidated(config_factory):
     database = Database(config_factory().sqlite_db_path)
     await database.initialize()
-    employer_url = "https://careers.example.com/jobs/123"
-    observations = [
-        _observation("source-a", "a-1", employer_url, posted_date="2026-01-01"),
-        _observation(
-            "jobright_internships", "jr-1",
-            employer_url if resolved_url else "https://jobright.ai/jobs/info/abc123",
-            posted_date="2026-09-13",
-        ),
-    ]
-    if jobright_first:
-        observations.reverse()
     try:
-        first = await _ingest(database, observations[0])
-        if legacy_fingerprint:
-            # Existing databases retain their original fingerprints on upgrade.
-            database._connection.execute(
-                "UPDATE canonical_jobs SET dedupe_fingerprint = dedupe_fingerprint || ? WHERE id = ?",
-                (":posted:2026-01-01", first.canonical_id),
-            )
-            database._connection.commit()
-        delivery = (await database.list_deliveries_for_send(111))[0]
+        first = await _ingest(database, _observation("a", "1", "https://example.com/jobs/1"))
+        second = await _ingest(database, _observation("b", "2", "https://example.com/jobs/2"))
+        delivery = next(d for d in await database.list_deliveries_for_send(111)
+                        if d["canonical_id"] == second.canonical_id)
         await database.mark_delivery_sent(
-            delivery_id=delivery["id"], canonical_id=first.canonical_id,
-            track="internship", channel_id=111, message_id=999,
+            delivery_id=delivery["id"], canonical_id=second.canonical_id,
+            track="internship", channel_id=111, message_id=888,
         )
-        duplicate = await _ingest(database, observations[1])
-        refreshed = await _ingest(database, replace(
-            observations[1], external_id="refreshed", posted_date="2026-12-01",
-        ))
-
-        assert duplicate.canonical_id == refreshed.canonical_id == first.canonical_id
-        assert not duplicate.created and not refreshed.created
+        database._connection.execute(
+            "UPDATE canonical_jobs SET canonical_url = ? WHERE id = ?",
+            ("https://example.com/jobs/1", second.canonical_id),
+        )
+        database._connection.commit()
+        again = await _ingest(database, _observation("c", "3", "https://example.com/jobs/1"))
+        assert not again.created and again.merged_canonical_ids == [second.canonical_id]
         assert await database.get_delivery_counts() == {"sent": 1}
-        assert await database.list_deliveries_for_send(111) == []
+        assert (await database.get_post_records_for_canonical(first.canonical_id))[0]["message_id"] == "888"
     finally:
         await database.close()
 
 
 @pytest.mark.asyncio
-async def test_dateless_source_merges_with_an_older_dated_posting(config_factory) -> None:
-    """An absent source date must not split an otherwise matching role."""
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
+async def test_baseline_and_legacy_post_history_remain_effective(config_factory):
+    path = config_factory().sqlite_db_path
+    database = Database(path)
     await database.initialize()
-    try:
-        dated = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "a-1",
-                "https://careers.example.com/jobs/123",
-                posted_date="2026-08-01",
-            ),
-        )
-        dateless = await _ingest(
-            database,
-            _observation(
-                "jobright_internships",
-                "jr-1",
-                "https://jobright.ai/jobs/info/abc123",
-                posted_date=None,
-            ),
-        )
+    observation = _observation("a", "1", "https://example.com/jobs/123")
+    first = await _ingest(database, observation, suppress=True)
+    canonical_id = first.canonical_id
+    assert first.created
+    ingested = await _ingest(database, observation, suppress=True)
+    assert ingested.canonical_id == canonical_id and not ingested.created
+    assert await database.get_delivery_counts() == {"suppressed": 1}
+    await database.close()
 
-        assert dateless.canonical_id == dated.canonical_id
-        assert not dateless.created
+
+@pytest.mark.asyncio
+async def test_sqlite_upgrade_retires_non_url_keys_without_erasing_jobs(config_factory):
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    path = config_factory().sqlite_db_path
+    database = Database(path)
+    await database.initialize()
+    original = await _ingest(database, _observation("a", "1", "https://example.com/jobs/123"))
+    migration = ScriptDirectory.from_config(Config("alembic.ini")).get_revision("20261003_0013").module
+    database._connection.executescript(migration.REMOVED_POSTGRES_SCHEMA.replace("BIGINT", "INTEGER"))
+    database._connection.executescript("CREATE TABLE github_repo_state (repository TEXT); CREATE TABLE board_seeds (token TEXT);")
+    database._connection.execute(
+        "INSERT INTO fingerprints VALUES (?, ?, ?, ?)", ("ats:123", original.canonical_id, "ats", "2026-01-01"),
+    )
+    database._connection.commit()
+    await database.close()
+    database = Database(path)
+    try:
+        await database.initialize()
+        await database.initialize()
+        tables = {row[0] for row in database._connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        assert tables - {"sqlite_sequence"} == {"canonical_jobs", "feed_state", "app_state"}
+        again = await _ingest(database, _observation("b", "2", "https://example.com/jobs/123"))
+        assert not again.created and again.canonical_id == original.canonical_id
         assert await database.get_delivery_counts() == {"pending": 1}
     finally:
         await database.close()
 
 
 @pytest.mark.asyncio
-async def test_dateless_source_still_needs_matching_locations(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
+async def test_reused_source_id_keeps_dates_and_attribution_on_each_url(config_factory):
+    database = Database(config_factory().sqlite_db_path)
     await database.initialize()
     try:
-        austin = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "a-1",
-                "https://careers.example.com/jobs/123",
-                location="Austin, TX",
-                posted_date="2026-08-01",
-            ),
-        )
-        seattle = await _ingest(
-            database,
-            _observation(
-                "jobright_internships",
-                "jr-1",
-                "https://jobright.ai/jobs/info/abc123",
-                location="Seattle, WA",
-                posted_date=None,
-            ),
-        )
-
-        # Abstaining on the date must not weaken any other identity requirement.
-        assert seattle.created
-        assert seattle.canonical_id != austin.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 2}
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_dateless_source_still_needs_matching_titles(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    try:
-        intern = await _ingest(
-            database,
-            _observation(
-                "source-a",
-                "a-1",
-                "https://careers.example.com/jobs/123",
-                title="Software Engineer Intern",
-                posted_date="2026-08-01",
-            ),
-        )
-        analyst = await _ingest(
-            database,
-            _observation(
-                "jobright_internships",
-                "jr-1",
-                "https://jobright.ai/jobs/info/abc123",
-                title="Data Analyst Intern",
-                posted_date=None,
-            ),
-        )
-
-        assert analyst.created
-        assert analyst.canonical_id != intern.canonical_id
+        first = await _ingest(database, _observation(
+            "a", "reused", "https://example.com/jobs/1", posted_date="2020-01-01",
+        ))
+        second = await _ingest(database, _observation("a", "reused", "https://example.com/jobs/2"))
+        assert first.canonical_id != second.canonical_id
+        old = await database.get_feed_observation_metadata(first.canonical_id)
+        new = await database.get_feed_observation_metadata(second.canonical_id)
+        assert old["posted_date"] == "2020-01-01" and old["source_labels"] == ["a"]
+        assert new["posted_date"] is None and new["source_labels"] == ["a"]
     finally:
         await database.close()

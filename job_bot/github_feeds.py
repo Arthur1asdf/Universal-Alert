@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import calendar
 import hashlib
 import json
 import logging
@@ -40,7 +41,7 @@ from job_bot.utils.http import (
     load_proxy_pool,
 )
 from job_bot.utils.notify import Notifier, configured_alert_user_id, load_notifier
-from job_bot.utils.normalization import build_row_hash, detect_season_term
+from job_bot.utils.normalization import detect_season_term
 from job_bot.track_classification import TrackClassifier
 
 
@@ -84,7 +85,6 @@ class JobObservation:
                 "source_url": self.source_url,
                 "source_ref": self.source_ref,
             },
-            row_hash=build_row_hash([self.source_id, self.external_id]),
         )
 
 
@@ -197,10 +197,6 @@ JOBRIGHT_NEW_GRAD_SIGNALS = (
     "software developer i",
     "software developer 1",
     "associate software engineer",
-)
-WORKDAY_PUBLIC_USER_AGENT = (
-    "Mozilla/5.0 (compatible; LennyFindsJobs/1.0; "
-    "+https://github.com/LennyFindsJobs)"
 )
 
 
@@ -432,10 +428,37 @@ def _age_date(value: str) -> str | None:
     iso = _iso_date(value)
     if iso:
         return iso
-    match = re.search(r"\b(\d+)\s*d\b", value, flags=re.IGNORECASE)
-    if match:
-        return (datetime.now(UTC).date() - timedelta(days=int(match.group(1)))).isoformat()
-    return None
+    # Internship Engine's README uses month names with an explicit year.
+    # Never infer a year from the internship cycle or the collection date.
+    for date_format in ("%b %d, %Y", "%B %d, %Y"):
+        try:
+            return datetime.strptime(value.strip(), date_format).date().isoformat()
+        except ValueError:
+            continue
+    match = re.fullmatch(
+        r"(\d+)\s*(h|hrs?|hours?|d|days?|w|wks?|weeks?|mo|mos|months?|y|yrs?|years?)(?:\s+ago)?",
+        value.strip(), flags=re.IGNORECASE,
+    )
+    if not match:
+        return None
+    count = int(match.group(1))
+    unit = match.group(2).lower()
+    now = datetime.now(UTC)
+    if unit.startswith("h"):
+        # Keep the offset so the publisher compares hours against its local day.
+        return (now - timedelta(hours=count)).isoformat()
+    if unit.startswith(("d", "w")):
+        days = count * (7 if unit.startswith("w") else 1)
+        return (now.date() - timedelta(days=days)).isoformat()
+    # Month/year ages are approximate source dates, but they are known to be old.
+    # Calendar subtraction handles short months and leap years without overflow.
+    months = count * (12 if unit.startswith("y") else 1)
+    year, month = divmod(now.year * 12 + now.month - 1 - months, 12)
+    if year < 1:
+        return None
+    month += 1
+    day = min(now.day, calendar.monthrange(year, month)[1])
+    return now.date().replace(year=year, month=month, day=day).isoformat()
 
 
 def parse_markdown_table(text: str, definition: FeedDefinition) -> tuple[list[JobObservation], int]:
@@ -446,7 +469,7 @@ def parse_markdown_table(text: str, definition: FeedDefinition) -> tuple[list[Jo
     rejected = 0
 
     for table in soup.find_all("table"):
-        _headers, indexes = _header_map(table)
+        headers, indexes = _header_map(table)
         company_index = _column_index(indexes, "company")
         title_index = _column_index(indexes, "position", "role", "title")
         location_index = _column_index(indexes, "location", "locations")
@@ -469,7 +492,11 @@ def parse_markdown_table(text: str, definition: FeedDefinition) -> tuple[list[Jo
             company, previous_company = _company_name(raw_company, previous_company)
             title = clean_feed_text(cells[title_index].get_text(" ", strip=True))
             raw_locations = _location_cell_values(cells[location_index])
-            link_cells = cells[location_index + 1 :]
+            link_cells = [cells[apply_index]]
+            if len(cells) > len(headers) and not cells[apply_index].find("a"):
+                # Some Simplify HTML rows insert a term cell without a header,
+                # shifting application links past their declared column.
+                link_cells = cells[location_index + 1 :]
             links = [
                 str(link.get("href") or "")
                 for cell in link_cells
@@ -701,9 +728,6 @@ def parse_jobright_public_cards(
         if not isinstance(job, Mapping) or not isinstance(company_data, Mapping):
             rejected += 1
             continue
-        if _jobright_is_repost(job):
-            rejected += 1
-            continue
 
         title = clean_feed_text(job.get("jobTitle"))
         company = clean_feed_text(company_data.get("companyName"))
@@ -770,16 +794,6 @@ def parse_jobright_public_cards(
         )
 
     return observations, rejected
-
-
-def _jobright_is_repost(job: Mapping[str, object]) -> bool:
-    """Honor Jobright's native repost marker before a role reaches Discord."""
-    value = job.get("repost")
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, str):
-        return value.strip().casefold() in {"1", "true", "yes"}
-    return False
 
 
 def _dedupe_jobright_cards(cards: Sequence[object]) -> list[object]:
@@ -1104,18 +1118,6 @@ class GitHubFeedFetcher:
         etag: str | None = None,
         last_modified: str | None = None,
     ) -> FeedFetchResult:
-        if definition.provider == "smartrecruiters":
-            return await self._fetch_smartrecruiters_board(definition, http_client)
-        if definition.provider == "workday":
-            return await self._fetch_workday_board(definition, http_client)
-        if definition.provider == "oracle":
-            return await self._fetch_oracle_board(definition, http_client)
-        if definition.provider == "bytedance":
-            return await self._fetch_bytedance_board(definition, http_client)
-        if definition.provider == "rippling":
-            return await self._fetch_rippling_board(definition, http_client)
-        if definition.provider == "amazon":
-            return await self._fetch_amazon_board(definition, http_client)
         if definition.provider == "jobright":
             # Deliberately unconditional: the listing page's cache validators can be
             # unchanged while the dynamic window behind it has moved on entirely.
@@ -1376,382 +1378,4 @@ class GitHubFeedFetcher:
             consecutive_failures=self._jobright_consecutive_failures,
             next_attempt_seconds=backoff_seconds,
             status=extract_http_status(error),
-        )
-
-    async def _fetch_smartrecruiters_board(
-        self,
-        definition: FeedDefinition,
-        http_client: AsyncHttpClient,
-    ) -> FeedFetchResult:
-        """Fetch every page because early-career roles need not fall in page one."""
-        if not definition.fetch_url:
-            raise ValueError(f"{definition.source_id} has no SmartRecruiters URL")
-        offset = 0
-        limit = 100
-        all_items: list[object] = []
-        headers: dict[str, str] = {}
-        while True:
-            separator = "&" if "?" in definition.fetch_url else "?"
-            url = re.sub(r"([?&])offset=\d+", r"\g<1>offset=" + str(offset), definition.fetch_url)
-            if "offset=" not in url:
-                url = f"{url}{separator}offset={offset}"
-            data, response_headers, status = await http_client.get_json(url, headers=headers)
-            if status == 304:
-                return FeedFetchResult(
-                    definition=definition,
-                    observations=[],
-                    rejected=0,
-                    etag=None,
-                    last_modified=None,
-                    content_sha=None,
-                    not_modified=True,
-                )
-            if not isinstance(data, Mapping) or not isinstance(data.get("content"), list):
-                raise ValueError(f"{definition.source_id} returned invalid SmartRecruiters data")
-            all_items.extend(data["content"])
-            total = data.get("totalFound")
-            offset += limit
-            if not isinstance(total, int) or offset >= total or not data["content"]:
-                break
-
-        text = json.dumps({"content": all_items}, sort_keys=True)
-        observations, rejected = definition.parser(text, definition)
-        return FeedFetchResult(
-            definition=definition,
-            observations=observations,
-            rejected=rejected,
-            etag=response_headers.get("ETag"),
-            last_modified=response_headers.get("Last-Modified"),
-            content_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        )
-
-    async def _fetch_workday_board(
-        self,
-        definition: FeedDefinition,
-        http_client: AsyncHttpClient,
-    ) -> FeedFetchResult:
-        """Fetch a bounded recent Workday window from its public CXS endpoint.
-
-        This is intentionally capped at 100 records. It is a cache-enrichment
-        path for companies already present in the current Jobright batch, not a
-        replacement for a full company crawler.
-        """
-        if not definition.fetch_url:
-            raise ValueError(f"{definition.source_id} has no Workday URL")
-        offset = 0
-        # Workday CXS tenants commonly cap anonymous page size at 20; larger
-        # values return HTTP 400 instead of a useful page-size error.
-        limit = 20
-        max_pages = 5
-        all_items: list[object] = []
-        response_headers: Mapping[str, str] = {}
-        for _ in range(max_pages):
-            data, response_headers, _ = await http_client.post_json(
-                definition.fetch_url,
-                json={"limit": limit, "offset": offset, "searchText": ""},
-                headers={
-                    "Accept": "application/json",
-                    # Several Workday tenants reject generic automation UAs even
-                    # for their public CXS endpoint. This remains an identified
-                    # client, but advertises browser-compatible semantics.
-                    "User-Agent": WORKDAY_PUBLIC_USER_AGENT,
-                },
-            )
-            if not isinstance(data, Mapping) or not isinstance(data.get("jobPostings"), list):
-                raise ValueError(f"{definition.source_id} returned invalid Workday data")
-            items = data["jobPostings"]
-            all_items.extend(items)
-            offset += limit
-            total = data.get("total")
-            if not items or not isinstance(total, int) or offset >= total:
-                break
-        text = json.dumps({"jobPostings": all_items}, sort_keys=True)
-        observations, rejected = definition.parser(text, definition)
-        return FeedFetchResult(
-            definition=definition,
-            observations=observations,
-            rejected=rejected,
-            etag=response_headers.get("ETag"),
-            last_modified=response_headers.get("Last-Modified"),
-            content_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        )
-
-    async def _fetch_oracle_board(
-        self,
-        definition: FeedDefinition,
-        http_client: AsyncHttpClient,
-    ) -> FeedFetchResult:
-        if not definition.fetch_url:
-            raise ValueError(f"{definition.source_id} has no Oracle URL")
-        data, response_headers, _ = await http_client.get_json(
-            definition.fetch_url,
-            headers={"Accept": "application/json"},
-        )
-        text = json.dumps(data, sort_keys=True)
-        observations, rejected = definition.parser(text, definition)
-        return FeedFetchResult(
-            definition=definition,
-            observations=observations,
-            rejected=rejected,
-            etag=response_headers.get("ETag"),
-            last_modified=response_headers.get("Last-Modified"),
-            content_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        )
-
-    async def _fetch_bytedance_board(
-        self,
-        definition: FeedDefinition,
-        http_client: AsyncHttpClient,
-    ) -> FeedFetchResult:
-        if not definition.fetch_url:
-            raise ValueError(f"{definition.source_id} has no ByteDance URL")
-        data, response_headers, _ = await http_client.post_json(
-            definition.fetch_url,
-            json={
-                "recruitment_id_list": [],
-                "job_category_id_list": [],
-                "subject_id_list": [],
-                "location_code_list": [],
-                "keyword": "Software Engineer",
-                "limit": 100,
-                "offset": 0,
-            },
-            headers={
-                "Content-Type": "application/json",
-                "Accept-Language": "en-US",
-                "Website-Path": "en",
-                "X-Tt-Env": "boe_epam_api",
-                "Referer": "https://joinbytedance.com/",
-            },
-        )
-        text = json.dumps(data, sort_keys=True)
-        observations, rejected = definition.parser(text, definition)
-        return FeedFetchResult(
-            definition=definition,
-            observations=observations,
-            rejected=rejected,
-            etag=response_headers.get("ETag"),
-            last_modified=response_headers.get("Last-Modified"),
-            content_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        )
-
-    async def fetch_bytedance_queries(
-        self,
-        definition: FeedDefinition,
-        http_client: AsyncHttpClient,
-        *,
-        search_texts: Sequence[str],
-    ) -> FeedFetchResult:
-        """Resolve current Jobright titles against ByteDance's public board.
-
-        One generic search misses roles whose public titles use a different
-        engineering speciality. These few exact-title requests are still bounded
-        to the current Jobright batch and are made at most once per board per
-        four-hour cache window.
-        """
-        if definition.provider != "bytedance" or not definition.fetch_url:
-            raise ValueError(f"{definition.source_id} is not a ByteDance board")
-        items_by_id: dict[str, object] = {}
-        response_headers: Mapping[str, str] = {}
-        for search_text in dict.fromkeys(text.strip() for text in search_texts if text.strip()):
-            data, response_headers, _ = await http_client.post_json(
-                definition.fetch_url,
-                json={
-                    "recruitment_id_list": [],
-                    "job_category_id_list": [],
-                    "subject_id_list": [],
-                    "location_code_list": [],
-                    "keyword": search_text,
-                    "limit": 20,
-                    "offset": 0,
-                },
-                headers={
-                    "Content-Type": "application/json",
-                    "Accept-Language": "en-US",
-                    "Website-Path": "en",
-                    "X-Tt-Env": "boe_epam_api",
-                    "Referer": "https://joinbytedance.com/",
-                },
-            )
-            result = data.get("data") if isinstance(data, Mapping) else None
-            items = result.get("job_post_list") if isinstance(result, Mapping) else None
-            if not isinstance(items, list):
-                raise ValueError(f"{definition.source_id} returned invalid ByteDance data")
-            for item in items:
-                if not isinstance(item, Mapping):
-                    continue
-                key = clean_feed_text(item.get("id")) or hashlib.sha256(
-                    json.dumps(item, sort_keys=True, default=str).encode()
-                ).hexdigest()
-                items_by_id[key] = item
-        text = json.dumps({"data": {"job_post_list": list(items_by_id.values())}}, sort_keys=True)
-        observations, rejected = definition.parser(text, definition)
-        return FeedFetchResult(
-            definition=definition,
-            observations=observations,
-            rejected=rejected,
-            etag=response_headers.get("ETag"),
-            last_modified=response_headers.get("Last-Modified"),
-            content_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        )
-
-    async def _fetch_rippling_board(
-        self,
-        definition: FeedDefinition,
-        http_client: AsyncHttpClient,
-    ) -> FeedFetchResult:
-        """Query the same anonymous, search-only index as Rippling's careers page.
-
-        This is a single bounded request for the current employer, made only
-        after Jobright has produced a Rippling observation and subject to the
-        direct-board four-hour cache cooldown.
-        """
-        if not definition.fetch_url:
-            raise ValueError(f"{definition.source_id} has no Rippling URL")
-        data, response_headers, _ = await http_client.post_json(
-            definition.fetch_url,
-            json={
-                "requests": [
-                    {
-                        "indexName": "careers_en-US_production",
-                        "hitsPerPage": 100,
-                        "query": "",
-                    }
-                ]
-            },
-            headers={
-                # This is Rippling's public, browser-delivered Algolia
-                # search-only credential; it cannot mutate the index.
-                "X-Algolia-Application-Id": "6FNAX3TBEF",
-                "X-Algolia-API-Key": "416caa4690f002ff6fe4a2097623640b",
-                "Content-Type": "application/json",
-                "Referer": "https://www.rippling.com/",
-            },
-        )
-        text = json.dumps(data, sort_keys=True)
-        observations, rejected = definition.parser(text, definition)
-        return FeedFetchResult(
-            definition=definition,
-            observations=observations,
-            rejected=rejected,
-            etag=response_headers.get("ETag"),
-            last_modified=response_headers.get("Last-Modified"),
-            content_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        )
-
-    async def _fetch_amazon_board(
-        self,
-        definition: FeedDefinition,
-        http_client: AsyncHttpClient,
-    ) -> FeedFetchResult:
-        if not definition.fetch_url:
-            raise ValueError(f"{definition.source_id} has no Amazon URL")
-        data, response_headers, _ = await http_client.get_json(
-            definition.fetch_url,
-            params={
-                "base_query": "Software Engineer",
-                "result_limit": "100",
-                "offset": "0",
-                "sort": "recent",
-            },
-            # amazon.jobs currently advertises zstd even when the aiohttp build
-            # cannot decode its response frame reliably; gzip is universally
-            # supported and keeps this one-request path deterministic.
-            headers={"Accept": "application/json", "Accept-Encoding": "gzip"},
-        )
-        text = json.dumps(data, sort_keys=True)
-        observations, rejected = definition.parser(text, definition)
-        return FeedFetchResult(
-            definition=definition,
-            observations=observations,
-            rejected=rejected,
-            etag=response_headers.get("ETag"),
-            last_modified=response_headers.get("Last-Modified"),
-            content_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        )
-
-    async def fetch_amazon_queries(
-        self,
-        definition: FeedDefinition,
-        http_client: AsyncHttpClient,
-        *,
-        search_texts: Sequence[str],
-    ) -> FeedFetchResult:
-        """Resolve the current Jobright titles without walking Amazon's catalog."""
-        if definition.provider != "amazon" or not definition.fetch_url:
-            raise ValueError(f"{definition.source_id} is not an Amazon board")
-        jobs_by_id: dict[str, object] = {}
-        response_headers: Mapping[str, str] = {}
-        for search_text in dict.fromkeys(text.strip() for text in search_texts if text.strip()):
-            data, response_headers, _ = await http_client.get_json(
-                definition.fetch_url,
-                params={
-                    "base_query": search_text,
-                    "result_limit": "20",
-                    "offset": "0",
-                    "sort": "recent",
-                },
-                headers={"Accept": "application/json", "Accept-Encoding": "gzip"},
-            )
-            jobs = data.get("jobs") if isinstance(data, Mapping) else None
-            if not isinstance(jobs, list):
-                raise ValueError(f"{definition.source_id} returned invalid Amazon data")
-            for job in jobs:
-                if not isinstance(job, Mapping):
-                    continue
-                key = clean_feed_text(job.get("id")) or clean_feed_text(job.get("job_path"))
-                if key:
-                    jobs_by_id[key] = job
-        text = json.dumps({"jobs": list(jobs_by_id.values())}, sort_keys=True)
-        observations, rejected = definition.parser(text, definition)
-        return FeedFetchResult(
-            definition=definition,
-            observations=observations,
-            rejected=rejected,
-            etag=response_headers.get("ETag"),
-            last_modified=response_headers.get("Last-Modified"),
-            content_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        )
-
-    async def fetch_workday_queries(
-        self,
-        definition: FeedDefinition,
-        http_client: AsyncHttpClient,
-        *,
-        search_texts: Sequence[str],
-    ) -> FeedFetchResult:
-        """Resolve current Jobright titles against one public Workday board.
-
-        Workday caps anonymous pages at 20. Searching the known title avoids a
-        wide board walk and gives the cache only candidates relevant to the
-        current Jobright batch.
-        """
-        if definition.provider != "workday" or not definition.fetch_url:
-            raise ValueError(f"{definition.source_id} is not a Workday board")
-        items_by_path: dict[str, object] = {}
-        response_headers: Mapping[str, str] = {}
-        for search_text in dict.fromkeys(text.strip() for text in search_texts if text.strip()):
-            data, response_headers, _ = await http_client.post_json(
-                definition.fetch_url,
-                json={"limit": 20, "offset": 0, "searchText": search_text},
-                headers={"Accept": "application/json", "User-Agent": WORKDAY_PUBLIC_USER_AGENT},
-            )
-            if not isinstance(data, Mapping) or not isinstance(data.get("jobPostings"), list):
-                raise ValueError(f"{definition.source_id} returned invalid Workday data")
-            for item in data["jobPostings"]:
-                if not isinstance(item, Mapping):
-                    continue
-                key = clean_feed_text(item.get("externalPath")) or hashlib.sha256(
-                    json.dumps(item, sort_keys=True, default=str).encode()
-                ).hexdigest()
-                items_by_path[key] = item
-        text = json.dumps({"jobPostings": list(items_by_path.values())}, sort_keys=True)
-        observations, rejected = definition.parser(text, definition)
-        return FeedFetchResult(
-            definition=definition,
-            observations=observations,
-            rejected=rejected,
-            etag=response_headers.get("ETag"),
-            last_modified=response_headers.get("Last-Modified"),
-            content_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
         )

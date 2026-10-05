@@ -5,10 +5,10 @@ import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
-from job_bot.environment import database_url_for_environment
+import os
 
 
-TEST_DATABASE_URL = database_url_for_environment()
+TEST_DATABASE_URL = os.getenv("POSTGRES_TEST_DATABASE_URL", "")
 
 
 def _postgres_available() -> bool:
@@ -28,6 +28,7 @@ def test_feed_outbox_migration_preserves_and_seeds_existing_posts(monkeypatch) -
     monkeypatch.setenv("DATABASE_URL", TEST_DATABASE_URL)
     monkeypatch.setenv("BOT_ENV", "prod")
     with psycopg.connect(TEST_DATABASE_URL, autocommit=True) as connection:
+        assert connection.info.dbname.startswith(("codex_test_", "codex_table_cleanup_")), "Use a disposable codex_test_ database"
         with connection.cursor() as cursor:
             cursor.execute("DROP SCHEMA IF EXISTS public CASCADE")
             cursor.execute("CREATE SCHEMA public")
@@ -80,8 +81,8 @@ def test_feed_outbox_migration_preserves_and_seeds_existing_posts(monkeypatch) -
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT canonical_id, channel_id, state, marker, message_id
-                FROM discord_deliveries
+                SELECT id AS canonical_id, channel_id, state, marker, message_id
+                FROM canonical_jobs WHERE state IS NOT NULL
                 """
             )
             deliveries = cursor.fetchall()

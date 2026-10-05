@@ -15,15 +15,23 @@ from job_bot.log_threads import LogNotifier, LogThreads
 from job_bot.scrape_diagnostics import ScrapeFailure
 
 
-_poll_errors: ContextVar[list[ScrapeFailure] | None] = ContextVar("poll_errors", default=None)
+class PollLogDiagnostics(list[ScrapeFailure]):
+    """Poll errors plus recovered HTTP requests that only need a warning."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.warnings: list[ScrapeFailure] = []
+
+
+_poll_errors: ContextVar[PollLogDiagnostics | None] = ContextVar("poll_errors", default=None)
 _poll_feed_group: ContextVar[str | None] = ContextVar("poll_feed_group", default=None)
 _sending_alert: ContextVar[bool] = ContextVar("sending_error_alert", default=False)
 
 
 @contextmanager
-def capture_error_logs(feed_group: str | None = None) -> Iterator[list[ScrapeFailure]]:
+def capture_error_logs(feed_group: str | None = None) -> Iterator[PollLogDiagnostics]:
     """Include handled errors in their poll summary instead of sending extra pings."""
-    errors: list[ScrapeFailure] = []
+    errors = PollLogDiagnostics()
     token = _poll_errors.set(errors)
     group_token = _poll_feed_group.set(feed_group)
     try:
@@ -44,10 +52,13 @@ def _source_feed_group(error: ScrapeFailure) -> str:
 
 
 def include_logged_errors(stats, errors: list[ScrapeFailure], unexpected_error: Exception | None = None):
-    if not errors:
+    warnings = getattr(errors, "warnings", [])
+    if not errors and not warnings:
         return stats
     if stats is None:
         stats = SimpleNamespace()
+    if warnings:
+        stats.warning_details = [*getattr(stats, "warning_details", []), *warnings]
     failures = list(getattr(stats, "failure_details", []))
     if unexpected_error is not None:
         failures.append(ScrapeFailure.from_exception(unexpected_error))
@@ -62,10 +73,10 @@ def include_logged_errors(stats, errors: list[ScrapeFailure], unexpected_error: 
 
 
 class DiscordErrorAlerts(logging.Handler):
-    """Collect ERROR/CRITICAL logs and retry unsent alerts while the bot runs."""
+    """Collect errors for alerts and recovered HTTP requests for quiet summaries."""
 
     def __init__(self, log_threads: LogThreads) -> None:
-        super().__init__(logging.ERROR)
+        super().__init__(logging.WARNING)
         self.log_threads = log_threads
         self.notifier = LogNotifier(log_threads)
         self.pending: deque[tuple[str, str]] = deque()
@@ -94,6 +105,14 @@ class DiscordErrorAlerts(logging.Handler):
         if _sending_alert.get():
             # A Discord outage must not generate an alert about each failed alert.
             # Other log handlers still write the send failure to the terminal.
+            return
+        if record.levelno < logging.ERROR:
+            collected = _poll_errors.get()
+            if getattr(record, "http_retry_recovered", False) and collected is not None:
+                collected.warnings.append(ScrapeFailure(
+                    source=record.name, stage="HTTP retry recovered", error_type=record.levelname,
+                    message=record.getMessage(), location=f"{record.filename}:{record.lineno}",
+                ))
             return
         if record.exc_info and record.exc_info[1] is not None:
             error = ScrapeFailure.from_exception(

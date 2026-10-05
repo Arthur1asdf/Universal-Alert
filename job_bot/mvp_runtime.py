@@ -7,7 +7,6 @@ import time
 import discord
 from discord import app_commands
 
-from job_bot.ats_feeds import build_direct_ats_feeds
 from job_bot.company_sources.runner import CompanySourcePipeline
 from job_bot.config import configure_logging, load_config
 from job_bot.database import Database
@@ -158,7 +157,7 @@ class FeedDiscordClient(discord.Client):
         task = self._poll_tasks.get("categories")
         if task is None or task.done():
             self._poll_tasks["categories"] = asyncio.create_task(
-                self.publisher.outsource_mirror.ensure_categories(),
+                self.publisher.consolidated_mirror.ensure_categories(),
                 name="consolidated-category-setup",
             )
             self._poll_tasks["categories"].add_done_callback(_log_background_failure)
@@ -267,7 +266,7 @@ async def run_bot() -> None:
     if not config.discord_token:
         raise RuntimeError("DISCORD_TOKEN is required")
     if not config.discord_channel_id:
-        raise RuntimeError(f"{environment_key('DISCORD_CHANNEL_ID')} is required")
+        raise RuntimeError(f"{environment_key('DISCORD_INTERNSHIP_CHANNEL_ID')} is required")
     if not config.database_url:
         raise RuntimeError(f"{environment_key('DATABASE_URL')} is required for the posting runtime")
     if not config.database_url.casefold().startswith(("postgres://", "postgresql://")):
@@ -306,27 +305,17 @@ async def run_bot() -> None:
     publisher = TrackChannelPublisher(config, database)
     log_threads = LogThreads(config)
     client: FeedDiscordClient
-    direct_link_feeds = build_direct_ats_feeds(
-        config.company_seed_path,
-        poll_interval_seconds=14_400,
-    )
     pipeline = FeedPipeline(
         config=config,
         database=database,
         publisher=publisher,
         feeds=FEEDS,
-        direct_link_feeds=direct_link_feeds,
         fetcher=GitHubFeedFetcher(jobright_notifier=CoreLogNotifier(log_threads)),
     )
     company_source_pipeline = CompanySourcePipeline(
         config=config,
         database=database,
         feed_pipeline=pipeline,
-    )
-    logger.info(
-        "bounded_direct_link_resolver_enabled boards=%s cache_ttl_seconds=%s",
-        len(direct_link_feeds),
-        14_400,
     )
     client = FeedDiscordClient(
         config=config,

@@ -61,7 +61,7 @@ async def test_category_setup_does_not_overlap_on_reconnect():
 
     harness = SimpleNamespace(
         _poll_tasks={},
-        publisher=SimpleNamespace(outsource_mirror=SimpleNamespace(ensure_categories=initialize)),
+        publisher=SimpleNamespace(consolidated_mirror=SimpleNamespace(ensure_categories=initialize)),
     )
     FeedDiscordClient._ensure_category_task(harness)
     first = harness._poll_tasks["categories"]

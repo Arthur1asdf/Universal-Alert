@@ -152,13 +152,14 @@ def _add_source_fields(
     # Match the emoji plus its following space in Discord's proportional font.
     # Non-breaking spaces keep that hanging indent visible when rendered.
     detail_indent = "\u00a0" * 7
-    order = {"failed": 0, "degraded": 1, "fetched": 2, "unchanged": 3, "skipped": 4, "not_run": 5}
+    order = {"failed": 0, "degraded": 1, "retry_pending": 2, "fetched": 3, "unchanged": 4, "skipped": 5, "not_run": 6}
     for source in sources:
         # A successful fetch can still fail later during ingestion or recording.
         status = "failed" if source.source_id in failed_ids and source.status != "degraded" else source.status
         icon, detail = {
             "failed": ("❌", "failed: see error details"),
             "degraded": ("⚠️", f"fallback only · {source.observations} jobs read · see error details"),
+            "retry_pending": ("⏳", "rate limited · retry pending"),
             "fetched": ("✅", f"fetched · {source.observations} jobs read"),
             "unchanged": ("↔️", "checked, unchanged"),
             "skipped": ("⏭️", f"skipped: {_truncate(source.skip_reason, 40)}"),
@@ -166,7 +167,7 @@ def _add_source_fields(
         }[status]
         label = _truncate(discord.utils.escape_markdown(" ".join(source.label.split())), 100)
         countdown = _next_run_in(
-            now if company_sources else source.next_due_at,
+            (source.next_due_at or now) if company_sources else source.next_due_at,
             now=now, elapsed_seconds=elapsed_seconds, poll_interval_seconds=poll_interval_seconds,
         )
         # Field names are already bold. The zero-width prefix prevents trimming
@@ -193,7 +194,7 @@ def _add_source_fields(
 
 
 class ScrapeStatusReporter:
-    """Send one quiet success or pinging failure update per scrape cycle."""
+    """Send quiet success/warning summaries and ping on failed scrape cycles."""
 
     def __init__(self, config: AppConfig, *, log_threads: LogThreads | None = None) -> None:
         self.config = config
@@ -328,6 +329,8 @@ class ScrapeStatusReporter:
     ) -> discord.Embed:
         group_label = GROUP_LABELS.get(feed_group, feed_group.replace("_", " ").title())
         environment = _truncate(self.config.bot_environment.upper(), 48)
+        warnings = list(getattr(stats, "warning_details", []))
+        retry_pending = any(source.status == "retry_pending" for source in getattr(stats, "source_results", []))
         shown = failures[:5]
         if failures:
             labels = [_source_label(failure, group_label) for failure in shown]
@@ -348,6 +351,12 @@ class ScrapeStatusReporter:
             description = "\n\n".join(summaries)
             if len(failures) > len(shown):
                 description += f"\n\n+ {len(failures) - len(shown)} more errors; see attached scrape-errors.txt."
+        elif warnings or retry_pending:
+            title = f"⚠️ [{environment}] {group_label} — Warning"
+            description = (
+                "Some sources are waiting for a retry after a rate-limit cooldown."
+                if retry_pending else "The scrape completed, but some HTTP requests needed retries."
+            )
         else:
             title = f"✅ [{environment}] {group_label} scrape successful"
             description = "The scrape cycle completed without errors."
@@ -359,7 +368,7 @@ class ScrapeStatusReporter:
             color=(
                 discord.Color.red()
                 if failed
-                else discord.Color.orange() if failures else discord.Color.green()
+                else discord.Color.orange() if failures or warnings or retry_pending else discord.Color.green()
             ),
             timestamp=now,
         )
@@ -377,6 +386,20 @@ class ScrapeStatusReporter:
                 name="Technical details" if len(failures) == 1 else f"{_truncate(_source_label(failure, group_label), 100)} — details",
                 value="\n".join(details), inline=False,
             )
+        if warnings:
+            shown_warnings = warnings[:3]
+            omitted = (
+                f"+ {len(warnings) - 3} more {'retry warnings' if retry_pending else 'recovered requests'}; see application logs."
+                if len(warnings) > 3 else ""
+            )
+            # Leave space for counts, the footer, and the source roster even when
+            # the same run contains several long failures.
+            budget = max(100, min(1024, 6000 - len(embed) - 900))
+            detail_limit = min(250, (budget - len(omitted) - 10) // len(shown_warnings))
+            details = [_code(warning.message, detail_limit) for warning in shown_warnings]
+            if omitted:
+                details.append(omitted)
+            embed.add_field(name="Retry warnings" if retry_pending else "Recovered HTTP retries", value="\n".join(details), inline=False)
         checked = getattr(stats, "feeds_checked", getattr(stats, "sources_checked", 0))
         sources = list(getattr(stats, "source_results", []))
         error_label = "error" if len(failures) == 1 else "errors"
@@ -385,8 +408,11 @@ class ScrapeStatusReporter:
             f"{len(sources)} configured {'source' if len(sources) == 1 else 'sources'}"
             if sources else f"{checked} {source_label}"
         )
+        warning_summary = (
+            f" · {len(warnings)} {'warning' if len(warnings) == 1 else 'warnings'}" if warnings else ""
+        )
         embed.add_field(name="Run summary", value=(
-            f"{elapsed_seconds:.2f}s · {source_summary} · {len(failures)} {error_label}\n"
+            f"{elapsed_seconds:.2f}s · {source_summary} · {len(failures)} {error_label}{warning_summary}\n"
             f"{getattr(stats, 'observations', 0)} observations · "
             f"{getattr(stats, 'canonical_created', 0)} new · "
             f"{getattr(stats, 'duplicates', 0)} {'dupe' if getattr(stats, 'duplicates', 0) == 1 else 'dupes'} · "

@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from typing import Iterable, List, Optional
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from job_bot.models import JobPosting
-from job_bot.utils.ats import extract_external_ids
 from job_bot.utils.feed_normalization import sanitize_application_url
 from job_bot.utils.html import collapse_whitespace, strip_html
 
@@ -24,23 +22,6 @@ COMPANY_SUFFIXES = {
     "ltd",
     "limited",
     "plc",
-}
-# These are verified employer-brand variants, not fuzzy matching. They are used
-# only by direct-link enrichment so a Jobright label such as "NVIDIA AI" can
-# safely reach the same employer board as "NVIDIA".
-DIRECT_LINK_COMPANY_ALIASES = {
-    "anduril industries": "anduril",
-    "astranis space technologies": "astranis",
-    "cadence": "cadence design systems",
-    "tiktok": "bytedance",
-    "tiktok usds joint venture": "bytedance",
-    "creatify ai": "creatify lab",
-    "exa": "exa labs",
-    "amazon web services aws": "amazon",
-    "magna international": "magna",
-    "nvidia ai": "nvidia",
-    "palantir technologies": "palantir",
-    "sony electronics": "sony",
 }
 TITLE_SYNONYMS = {
     "software engineering": "software engineer",
@@ -128,6 +109,8 @@ YEAR_TERM_RE = re.compile(r"\b(20\d{2})\b")
 
 
 def canonicalize_url(url: str) -> str:
+    if not url.strip():
+        return ""
     parsed = urlparse(url)
     if parsed.path.rstrip("/") in {"/cs/c", "/ctas/v2/public/cs/c"}:
         signed = sanitize_application_url(url)
@@ -159,12 +142,6 @@ def normalize_company_name(company: str) -> str:
     company = re.sub(r"[^a-z0-9\s&]+", " ", company)
     tokens = [token for token in company.split() if token not in COMPANY_SUFFIXES]
     return " ".join(tokens)
-
-
-def direct_link_company_key(company: str) -> str:
-    """Return a conservative employer key for direct-link cache lookups."""
-    normalized = normalize_company_name(company)
-    return DIRECT_LINK_COMPANY_ALIASES.get(normalized, normalized)
 
 
 def normalize_title(title: str) -> str:
@@ -275,20 +252,11 @@ def normalize_season_term(
     return existing or detected
 
 
-def build_fingerprint(job: JobPosting) -> str:
-    payload = {
-        "track": job.track,
-        "company": job.normalized_company,
-        "title": job.normalized_title,
-        "season": job.season_term or "",
-        "location": job.canonical_location,
-    }
-    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
-
-
-def build_row_hash(parts: Iterable[str]) -> str:
-    text = "||".join(collapse_whitespace(part) for part in parts if part is not None)
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+def url_fingerprint(url: str) -> str:
+    """URL-only uniqueness key; no job metadata or upstream IDs participate."""
+    if not url.strip():
+        raise ValueError("An application URL is required for deduplication")
+    return "url:" + hashlib.sha256(canonicalize_url(url).encode("utf-8")).hexdigest()
 
 
 def summarize_text(value: str, limit: int = 280) -> str:
@@ -300,17 +268,6 @@ def summarize_text(value: str, limit: int = 280) -> str:
 
 def normalize_job_posting(job: JobPosting) -> JobPosting:
     job.canonical_url = canonicalize_url(job.canonical_url or job.url)
-    job.alternate_urls = sorted(
-        {
-            canonicalize_url(item)
-            for item in ([job.url] + job.alternate_urls)
-            if item
-        }
-    )
-    job.external_ids = {
-        **job.external_ids,
-        **extract_external_ids(job.canonical_url, job.source_job_id),
-    }
     job.normalized_company = normalize_company_name(job.company)
     job.normalized_title = normalize_title(job.title)
     job.normalized_locations = [
@@ -327,5 +284,4 @@ def normalize_job_posting(job: JobPosting) -> JobPosting:
     )
     job.internship_season = job.internship_season or job.season_term
     job.summary = summarize_text(job.summary)
-    job.dedupe_fingerprint = build_fingerprint(job)
     return job

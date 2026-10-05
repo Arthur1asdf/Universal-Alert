@@ -5,17 +5,20 @@ Wants=network-online.target
 Requires=docker.service
 
 [Service]
-Type=simple
+Type=exec
 User=__APP_USER__
 Group=__APP_USER__
 SupplementaryGroups=docker
 WorkingDirectory=__APP_DIR__
 EnvironmentFile=__ENV_FILE__
-ExecStartPre=/usr/bin/env bash -lc 'cd "__APP_DIR__" && /usr/bin/docker compose up -d postgres'
-ExecStartPre=/usr/bin/env bash -lc 'cd "__APP_DIR__" && .venv/bin/python scripts/wait_for_postgres.py'
-ExecStartPre=/usr/bin/env bash -lc 'cd "__APP_DIR__" && .venv/bin/alembic upgrade head'
+Environment=PYTHON_DOTENV_DISABLED=1
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=/usr/bin/test ${BOT_ENV} = prod
+ExecStartPre=/usr/bin/docker compose --env-file __ENV_FILE__ -f __APP_DIR__/docker-compose.yml up -d postgres
+ExecStartPre=__APP_DIR__/.venv/bin/python scripts/wait_for_postgres.py
+ExecStartPre=__APP_DIR__/.venv/bin/python -m alembic upgrade head
 ExecStart=__APP_DIR__/.venv/bin/python bot.py
-Restart=always
+Restart=on-failure
 RestartSec=10
 TimeoutStartSec=300
 TimeoutStopSec=60

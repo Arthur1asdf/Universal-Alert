@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import os
-from dataclasses import asdict
 
 import psycopg
 import pytest
@@ -26,13 +25,7 @@ REMOVED_FEATURE_TABLES = {
     "location_target_subscriptions",
 }
 REMOVED_HEALTH_TABLES = {"source_errors", "dedupe_matches"}
-RUNTIME_TABLES = {
-    "canonical_jobs", "job_variants", "fingerprints", "discord_posts",
-    "source_runs",
-    "feed_state", "app_state",
-    "feed_observations", "feed_canonical_keys", "direct_link_cache",
-    "direct_ats_cache_state", "discord_deliveries",
-}
+RUNTIME_TABLES = {"canonical_jobs", "feed_state", "app_state"}
 
 
 PRE_WATCHLIST_RUNTIME_TABLES = RUNTIME_TABLES | {"company_watchlist"}
@@ -79,7 +72,7 @@ async def test_default_database_and_importer_only_use_runtime_tables(config_fact
             jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
             error="test failure",
         )
-        assert database._connection.execute("SELECT error FROM source_runs").fetchone()[0] == "test failure"
+        assert (await database.get_latest_source_run("test"))["error"] == "test failure"
         assert not REMOVED_HEALTH_TABLES.intersection(_sqlite_tables(database))
     finally:
         await database.close()
@@ -152,8 +145,8 @@ async def test_postgres_cleanup_preserves_jobs_settings_and_restart(cleanup_post
         ingest = await legacy.ingest_feed_job(
             job=job, source_id=observation.source_id, external_id=observation.external_id,
             source_label=observation.source_label, source_url=observation.source_url,
-            source_ref="", posted_date=observation.posted_date, payload=asdict(observation),
-            canonical_keys={f"url:{job.canonical_url}"}, channel_id=111,
+            source_ref="", posted_date=observation.posted_date,
+             channel_id=111,
             suppress_delivery=False,
         )
         delivery = (await legacy.list_deliveries_for_send(111))[0]
@@ -219,10 +212,6 @@ async def test_sqlite_import_uses_only_runtime_tables(cleanup_postgres_url, tmp_
         await _initialize_historical_schema(source)
         await source.set_digest_cursor(111, "2026-09-13T12:00:00+00:00")
         _insert_legacy_profile(source, "legacy-profile-not-imported")
-        source._connection.execute(
-            "INSERT INTO direct_ats_cache_state (source_id, provider, board_token, last_checked_at) VALUES (?, ?, ?, ?)",
-            ("direct_test", "ashby", "example", "2026-09-13T12:00:00+00:00"),
-        )
         source._connection.commit()
     finally:
         await source.close()
@@ -232,7 +221,6 @@ async def test_sqlite_import_uses_only_runtime_tables(cleanup_postgres_url, tmp_
     counts = _postgres_counts(dsn)
     assert set(counts) == RUNTIME_TABLES | {"alembic_version"}
     assert counts["app_state"] == 1
-    assert counts["direct_ats_cache_state"] == 1
     assert not RETIRED.intersection(counts)
 
 
@@ -259,8 +247,8 @@ async def test_subscription_removal_preserves_jobs_and_survives_restart(
         ingest = await database.ingest_feed_job(
             job=job, source_id=observation.source_id, external_id=observation.external_id,
             source_label=observation.source_label, source_url=observation.source_url,
-            source_ref="", posted_date=observation.posted_date, payload=asdict(observation),
-            canonical_keys={f"url:{job.canonical_url}"}, channel_id=111,
+            source_ref="", posted_date=observation.posted_date,
+             channel_id=111,
             suppress_delivery=False,
         )
         await database.set_digest_cursor(111, "2026-09-13T12:00:00+00:00")
@@ -283,7 +271,7 @@ async def test_subscription_removal_preserves_jobs_and_survives_restart(
             )
 
     before = _postgres_counts(dsn)
-    assert set(before) == PRE_WATCHLIST_RUNTIME_TABLES | REMOVED_HEALTH_TABLES | REMOVED_FEATURE_TABLES | {"runtime_config", "alembic_version"}
+    assert set(before) == PRE_WATCHLIST_RUNTIME_TABLES | {"fingerprints", "feed_canonical_keys"} | REMOVED_HEALTH_TABLES | REMOVED_FEATURE_TABLES | {"runtime_config", "alembic_version"}
     command.upgrade(config, "20260913_0009")
     expected = {table: count for table, count in before.items() if table not in REMOVED_FEATURE_TABLES}
     assert _postgres_counts(dsn) == expected
@@ -326,8 +314,8 @@ async def test_health_table_removal_preserves_jobs_and_error_history(
         ingest = await database.ingest_feed_job(
             job=job, source_id=observation.source_id, external_id=observation.external_id,
             source_label=observation.source_label, source_url=observation.source_url,
-            source_ref="", posted_date=observation.posted_date, payload=asdict(observation),
-            canonical_keys={f"url:{job.canonical_url}"}, channel_id=111,
+            source_ref="", posted_date=observation.posted_date,
+             channel_id=111,
             suppress_delivery=False,
         )
         await database.record_source_run(
@@ -350,7 +338,7 @@ async def test_health_table_removal_preserves_jobs_and_error_history(
             )
 
     before = _postgres_counts(dsn)
-    assert set(before) == PRE_WATCHLIST_RUNTIME_TABLES | REMOVED_HEALTH_TABLES | {"runtime_config", "alembic_version"}
+    assert set(before) == PRE_WATCHLIST_RUNTIME_TABLES | {"fingerprints", "feed_canonical_keys"} | REMOVED_HEALTH_TABLES | {"runtime_config", "alembic_version"}
     command.upgrade(config, "20260913_0010")
     expected = {table: count for table, count in before.items() if table not in REMOVED_HEALTH_TABLES}
     assert _postgres_counts(dsn) == expected
@@ -369,12 +357,9 @@ async def test_health_table_removal_preserves_jobs_and_error_history(
         )
     finally:
         await runtime.close()
-    expected["source_runs"] += 1
     assert _postgres_counts(dsn) == expected
     with psycopg.connect(dsn) as connection:
-        assert connection.execute("SELECT error FROM source_runs ORDER BY id").fetchall() == [
-            ("test API unavailable",), ("second failure after migration",),
-        ]
+        assert connection.execute("SELECT last_run::jsonb->>'error' FROM feed_state WHERE source_id='test'").fetchone()[0] == "second failure after migration"
 
     command.downgrade(config, "20260913_0009")
     assert _postgres_counts(dsn) == expected | {table: 0 for table in REMOVED_HEALTH_TABLES}
@@ -414,7 +399,7 @@ async def test_runtime_config_removal_preserves_progress_and_uses_environment(
                 ("discord_internship_alert_role_id", "888", "42", "2026-09-13"),
             )
     before = _postgres_counts(dsn)
-    assert set(before) == PRE_WATCHLIST_RUNTIME_TABLES | {"runtime_config", "alembic_version"}
+    assert set(before) == PRE_WATCHLIST_RUNTIME_TABLES | {"fingerprints", "feed_canonical_keys"} | {"runtime_config", "alembic_version"}
     command.upgrade(config, "20260913_0011")
     expected = {table: count for table, count in before.items() if table != "runtime_config"}
     assert _postgres_counts(dsn) == expected
@@ -430,6 +415,7 @@ async def test_runtime_config_removal_preserves_progress_and_uses_environment(
     with monkeypatch.context() as settings:
         settings.chdir(tmp_path)
         settings.setenv("DISCORD_CHANNEL_ID", "111")
+        settings.setenv("DISCORD_INTERNSHIP_CHANNEL_ID", "111")
         settings.setenv("DISCORD_INTERNSHIP_ALERT_ROLE_ID", "555")
         environment = load_config()
         assert environment.discord_channel_id == 111
@@ -459,8 +445,14 @@ async def test_watchlist_removal_preserves_jobs_and_does_not_return_on_restart(
             track="internship", posted_date="2026-09-13",
         )
         job = normalize_job_posting(observation.to_job_posting())
-        canonical_id, _, _ = await database.save_job(job)
-        await database.mark_posted(canonical_id, "internship", 111, 777)
+        result = await database.ingest_feed_job(
+            job=job, source_id=observation.source_id, external_id=observation.external_id,
+            source_label=observation.source_label, source_url=observation.source_url,
+            source_ref="", posted_date=observation.posted_date,
+            channel_id=111, suppress_delivery=True,
+        )
+        canonical_id = result.canonical_id
+        await database.mark_delivery_sent(delivery_id=canonical_id, canonical_id=canonical_id, track="internship", channel_id=111, message_id=777)
         await database.set_digest_cursor(111, "2026-09-13T12:00:00+00:00")
         # Seed the outbox before comparing counts across migration/restart.
         await database.initialize()
@@ -480,8 +472,8 @@ async def test_watchlist_removal_preserves_jobs_and_does_not_return_on_restart(
                 )
             """)
     before = _postgres_counts(dsn)
-    assert set(before) == PRE_WATCHLIST_RUNTIME_TABLES | {"alembic_version"}
-    command.upgrade(config, "head")
+    assert set(before) == PRE_WATCHLIST_RUNTIME_TABLES | {"fingerprints", "feed_canonical_keys"} | {"alembic_version"}
+    command.upgrade(config, "20260913_0012")
     expected = {table: count for table, count in before.items() if table != "company_watchlist"}
     assert _postgres_counts(dsn) == expected
 
@@ -497,5 +489,153 @@ async def test_watchlist_removal_preserves_jobs_and_does_not_return_on_restart(
         await runtime.close()
     command.downgrade(config, "20260913_0011")
     assert _postgres_counts(dsn) == expected | {"company_watchlist": 0}
-    command.upgrade(config, "head")
+    command.upgrade(config, "20260913_0012")
     assert _postgres_counts(dsn) == expected
+
+
+@pytest.mark.asyncio
+async def test_url_only_migration_preserves_history_and_retires_populated_key_tables(cleanup_postgres_url):
+    dsn = cleanup_postgres_url
+    config = Config("alembic.ini")
+    command.upgrade(config, "20260913_0012")
+    database = Database(dsn)
+    await database.initialize()
+    observation = JobObservation(
+        source_id="test", source_label="Test", source_url="https://example.com",
+        external_id="1", company="Example", title="Software Engineer Intern",
+        locations=["Austin, TX"], application_url="https://example.com/jobs/1", track="internship",
+    )
+    job = normalize_job_posting(observation.to_job_posting())
+    result = await database.ingest_feed_job(
+        job=job, source_id=observation.source_id, external_id=observation.external_id,
+        source_label=observation.source_label, source_url=observation.source_url,
+        source_ref="", posted_date=observation.posted_date,
+        channel_id=111, suppress_delivery=True,
+    )
+    canonical_id = result.canonical_id
+    await database.mark_delivery_sent(delivery_id=canonical_id, canonical_id=canonical_id, track="internship", channel_id=111, message_id=777)
+    await database.initialize()
+    await database.set_digest_cursor(111, "2026-10-03T12:00:00+00:00")
+    await database.close()
+    migration = ScriptDirectory.from_config(config).get_revision("20261003_0013").module
+    with psycopg.connect(dsn) as connection:
+        # The caches were runtime-only before the migration, so build frozen copies.
+        connection.execute(migration.REMOVED_POSTGRES_SCHEMA)
+        connection.execute("INSERT INTO fingerprints VALUES ('strong:old-role', %s, 'strong', '2026-01-01')", (canonical_id,))
+        connection.execute("INSERT INTO feed_canonical_keys VALUES ('ats:123', %s, 'ats', '2026-01-01')", (canonical_id,))
+        connection.execute("""
+            INSERT INTO direct_link_cache VALUES (
+                'key', 'internship', 'example', 'engineer', '', '["austin tx"]',
+                'https://example.com/jobs/1', 'test', '', NULL, '2026-01-01', '2026-01-01'
+            )
+        """)
+        connection.execute("INSERT INTO direct_ats_cache_state VALUES ('test', 'greenhouse', 'example', '2026-01-01', NULL, NULL)")
+        connection.execute("UPDATE canonical_jobs SET dedupe_fingerprint = 'old-role-metadata' WHERE id = %s", (canonical_id,))
+    before = _postgres_counts(dsn)
+    command.upgrade(config, "head")
+    after = _postgres_counts(dsn)
+    assert set(after) == RUNTIME_TABLES | {"alembic_version"}
+    assert all(after[table] == before[table] for table in RUNTIME_TABLES)
+    database = Database(dsn)
+    try:
+        await database.initialize()
+        result = await database.ingest_feed_job(
+            job=job, source_id="another", external_id="other-id", source_label="Other",
+            source_url="https://example.com/other", source_ref="", posted_date=None,
+             channel_id=111, suppress_delivery=False,
+        )
+        assert result.canonical_id == canonical_id and not result.created
+        assert await database.get_delivery_counts() == {"sent": 1}
+        assert await database.list_deliveries_for_send(111) == []
+        assert await database.get_digest_cursor(111) == "2026-10-03T12:00:00+00:00"
+    finally:
+        await database.close()
+    command.downgrade(config, "20260913_0012")
+    restored = _postgres_counts(dsn)
+    for table in ("fingerprints", "feed_canonical_keys", "direct_link_cache", "direct_ats_cache_state"):
+        assert restored[table] == 0
+    command.upgrade(config, "head")
+    assert set(_postgres_counts(dsn)) == RUNTIME_TABLES | {"alembic_version"}
+
+
+@pytest.mark.asyncio
+async def test_concurrent_same_url_inserts_create_one_delivery(cleanup_postgres_url):
+    from threading import Barrier
+
+    dsn = cleanup_postgres_url
+    database = Database(dsn)
+    await database.initialize()
+    await database.close()
+    barrier = Barrier(2)
+
+    def worker(source):
+        async def ingest():
+            database = Database(dsn)
+            original_lookup = database._canonical_ids_for_url
+
+            def synchronized_lookup(url):
+                found = original_lookup(url)
+                barrier.wait(timeout=10)
+                return found
+
+            database._canonical_ids_for_url = synchronized_lookup
+            observation = JobObservation(
+                source_id=source, source_label=source, source_url="https://example.com",
+                external_id=source, company=source, title=source,
+                locations=["Austin, TX"], application_url="https://example.com/jobs/1", track="internship",
+            )
+            try:
+                return await database.ingest_feed_job(
+                    job=normalize_job_posting(observation.to_job_posting()), source_id=source,
+                    external_id=source, source_label=source, source_url=observation.source_url,
+                    source_ref="", posted_date=None,
+                    channel_id=111, suppress_delivery=False,
+                )
+            finally:
+                await database.close()
+        return asyncio.run(ingest())
+
+    results = await asyncio.gather(asyncio.to_thread(worker, "a"), asyncio.to_thread(worker, "b"))
+    assert sum(result.created for result in results) == 1
+    assert results[0].canonical_id == results[1].canonical_id
+    database = Database(dsn)
+    try:
+        assert await database.get_delivery_counts() == {"pending": 1}
+        assert (await database.get_stats())["total_canonical_jobs"] == 1
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_url_only_downgrade_refuses_to_discard_reused_source_ids(cleanup_postgres_url):
+    dsn = cleanup_postgres_url
+    config = Config("alembic.ini")
+    command.upgrade(config, "head")
+    database = Database(dsn)
+    await database.initialize()
+    try:
+        ids = []
+        for suffix, date in (("old", "2020-01-01"), ("new", None)):
+            observation = JobObservation(
+                source_id="test", source_label="Test", source_url="https://example.com",
+                external_id="reused", company="Example", title="Engineer Intern", locations=["Austin, TX"],
+                application_url=f"https://example.com/jobs/{suffix}", track="internship", posted_date=date,
+            )
+            result = await database.ingest_feed_job(
+                job=normalize_job_posting(observation.to_job_posting()), source_id="test",
+                external_id="reused", source_label="Test", source_url=observation.source_url,
+                source_ref="", posted_date=date,
+                channel_id=111, suppress_delivery=False,
+            )
+            assert result.created
+            ids.append(result.canonical_id)
+        assert (await database.get_feed_observation_metadata(ids[0]))["posted_date"] == "2020-01-01"
+        assert (await database.get_feed_observation_metadata(ids[1]))["posted_date"] is None
+    finally:
+        await database.close()
+    before = _postgres_counts(dsn)
+    with pytest.raises(DBAPIError, match="could not create unique index"):
+        command.downgrade(config, "20260913_0012")
+    assert _postgres_counts(dsn) == before
+    with psycopg.connect(dsn) as connection:
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "20261003_0014"

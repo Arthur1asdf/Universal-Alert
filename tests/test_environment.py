@@ -17,8 +17,8 @@ DESTINATIONS = {
     "DISCORD_CHANNEL_ID": "discord_channel_id",
     "DISCORD_NEW_GRAD_CHANNEL_ID": "discord_new_grad_channel_id",
     "DISCORD_LOG_CHANNEL_ID": "discord_log_channel_id",
-    "OUTSOURCE_INTERNSHIP_CHANNEL_ID": "outsource_internship_channel_id",
-    "OUTSOURCE_NEW_GRAD_CHANNEL_ID": "outsource_new_grad_channel_id",
+    "CONSOLIDATED_INTERNSHIP_CHANNEL_ID": "consolidated_internship_channel_id",
+    "CONSOLIDATED_NEW_GRAD_CHANNEL_ID": "consolidated_new_grad_channel_id",
     "DISCORD_INTERNSHIP_ALERT_ROLE_ID": "discord_internship_alert_role_id",
     "DISCORD_NEW_GRAD_ALERT_ROLE_ID": "discord_new_grad_alert_role_id",
 }
@@ -30,7 +30,7 @@ def environment(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
     monkeypatch.delenv("BOT_ENV", raising=False)
-    for key in [*DESTINATIONS, "DATABASE_URL", "DISCORD_TOKEN"]:
+    for key in [*DESTINATIONS, "DISCORD_INTERNSHIP_CHANNEL_ID", "DATABASE_URL", "DISCORD_TOKEN"]:
         monkeypatch.delenv(key, raising=False)
         monkeypatch.delenv(f"{key}_DEV", raising=False)
     monkeypatch.setenv("DATABASE_URL", "postgresql://prod:secret@prod.example/jobbot")
@@ -54,6 +54,21 @@ def test_only_prod_selects_production_destinations(monkeypatch, label, productio
         "postgresql://prod:secret@prod.example/jobbot" if production
         else "postgresql://jobbot:jobbot@localhost:5433/jobbot"
     )
+
+
+@pytest.mark.parametrize("label, suffix", [("prod", ""), ("arthur_dev", "_DEV")])
+@pytest.mark.parametrize("value, expected", [("456", 456), ("", 0)])
+def test_explicit_internship_channel_takes_precedence(monkeypatch, label, suffix, value, expected):
+    monkeypatch.setenv("BOT_ENV", label)
+    monkeypatch.setenv(f"DISCORD_CHANNEL_ID{suffix}", "123")
+    monkeypatch.setenv(f"DISCORD_INTERNSHIP_CHANNEL_ID{suffix}", value)
+    assert load_config().discord_channel_id == expected
+
+
+def test_production_internship_channel_never_supplies_development(monkeypatch):
+    monkeypatch.setenv("BOT_ENV", "arthur_dev")
+    monkeypatch.setenv("DISCORD_INTERNSHIP_CHANNEL_ID", "123")
+    assert load_config().discord_channel_id == 0
 
 
 @pytest.mark.parametrize("dev_value", [None, ""])
@@ -131,7 +146,9 @@ def test_import_script_initializes_and_connects_to_dev_database(monkeypatch, tmp
     monkeypatch.setattr(import_sqlite_to_postgres.psycopg, "connect", connect)
     import_sqlite_to_postgres.main()
     url = "postgresql://jobbot:jobbot@localhost:5433/jobbot"
-    initialize.assert_awaited_once_with(url)
+    assert initialize.await_count == 2
+    assert initialize.await_args_list[0].args[0].endswith("/source.db")
+    assert initialize.await_args_list[1].args == (url,)
     connect.assert_called_once_with(url)
 
 

@@ -24,7 +24,7 @@ from job_bot.utils.feed_normalization import (
 from job_bot.utils.http import AsyncHttpClient
 from job_bot.utils.normalization import normalize_company_name
 from job_bot.utils.posting_dates import is_publishable_date, parse_posting_date
-from outsource import OutsourceMirror
+from consolidated import ConsolidatedMirror
 
 
 FALLBACK_COMPANY_THUMBNAIL_URL = (
@@ -93,7 +93,7 @@ class TrackChannelPublisher:
         config: AppConfig,
         database: Database,
         *,
-        outsource_mirror: OutsourceMirror | None = None,
+        consolidated_mirror: ConsolidatedMirror | None = None,
     ) -> None:
         self.config = config
         self.database = database
@@ -102,15 +102,15 @@ class TrackChannelPublisher:
         self.logger = logging.getLogger(self.__class__.__name__)
         self._logo_cache: dict[str, str] = {}
         self._priority_companies = _priority_companies(config.company_seed_path)
-        self.outsource_mirror = outsource_mirror or OutsourceMirror(config)
-        # The core feeds and the slower direct-ATS sweep run independently. Keep
+        self.consolidated_mirror = consolidated_mirror or ConsolidatedMirror(config)
+        # The core feeds and company source polling run independently. Keep
         # the stateful pending-delivery claim/send flow single-file so concurrent
         # collectors cannot read the same pending delivery and post it twice.
         self._publish_lock = asyncio.Lock()
 
     def bind_client(self, client: discord.Client) -> None:
         self.client = client
-        self.outsource_mirror.bind_client(client)
+        self.consolidated_mirror.bind_client(client)
 
     async def publish_pending(self) -> tuple[int, int]:
         async with self._publish_lock:
@@ -265,7 +265,7 @@ class TrackChannelPublisher:
             ),
         )
         await self.database.set_digest_cursor(channel_id, now.isoformat())
-        await self.outsource_mirror.copy_message(
+        await self.consolidated_mirror.copy_message(
             track=track,
             source_channel_id=channel_id,
             source_message_id=int(message.id),
@@ -429,7 +429,7 @@ class TrackChannelPublisher:
                     delivery["id"], canonical_id, channel_id, message.id,
                     job.company, job.title, ",".join(job.source_names),
                 )
-            await self.outsource_mirror.copy_message(
+            await self.consolidated_mirror.copy_message(
                 track=job.track,
                 source_channel_id=channel_id,
                 source_message_id=int(message.id),

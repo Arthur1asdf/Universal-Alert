@@ -9,12 +9,15 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from typing import Any, Dict, Mapping, Optional, Sequence
+from typing import TYPE_CHECKING, Any, Dict, Mapping, Optional, Sequence
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 import aiohttp
 from curl_cffi import CurlError
 from curl_cffi.requests import AsyncSession, Response
+
+if TYPE_CHECKING:
+    from job_bot.utils.proxy_routing import SourceProxyRoute
 
 
 DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS = 3600
@@ -286,12 +289,14 @@ class AsyncHttpClient:
         timeout_seconds: int,
         retries: int,
         user_agent: str,
+        proxy_route: SourceProxyRoute | None = None,
     ) -> None:
         self._timeout_seconds = timeout_seconds
         self._retries = retries
         self._user_agent = user_agent
         self._session: Optional[aiohttp.ClientSession] = None
         self._logger = logging.getLogger(self.__class__.__name__)
+        self._proxy_route = proxy_route
 
     async def __aenter__(self) -> "AsyncHttpClient":
         timeout = aiohttp.ClientTimeout(total=self._timeout_seconds)
@@ -319,19 +324,45 @@ class AsyncHttpClient:
         expected_status: tuple[int, ...] = (200,),
         **kwargs: Any,
     ) -> aiohttp.ClientResponse:
+        if self._proxy_route is not None:
+            return await self._proxy_route.request(
+                self._request, method, url, expected_status=expected_status, **kwargs
+            )
+        return await self._request(method, url, expected_status=expected_status, **kwargs)
+
+    async def _request(
+        self,
+        method: str,
+        url: str,
+        *,
+        expected_status: tuple[int, ...] = (200,),
+        defer_rate_limits: bool = False,
+        **kwargs: Any,
+    ) -> aiohttp.ClientResponse:
         attempt = 0
         last_error: Optional[Exception] = None
         while attempt <= self._retries:
             try:
                 response = await self.session.request(method, url, **kwargs)
                 if response.status in expected_status:
+                    if attempt:
+                        self._logger.warning(
+                            "%s %s succeeded after %s retry attempt(s); previous error: %s",
+                            method, url, attempt, last_error,
+                            extra={"http_retry_recovered": True},
+                        )
                     return response
+                if response.status == 429 and defer_rate_limits:
+                    value = response.headers.get("Retry-After")
+                    delay = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, retry_after_seconds(value))
+                    response.release()
+                    raise RateLimitError(url, delay)
                 if response.status in {429, 500, 502, 503, 504}:
                     response.release()
                     last_error = RuntimeError(f"{method} {url} returned {response.status}")
                     if attempt >= self._retries:
                         break
-                    self._logger.error("http_retry attempt=%s error=%s", attempt + 1, last_error)
+                    self._logger.warning("http_retry attempt=%s error=%s", attempt + 1, last_error)
                     await asyncio.sleep(min(2 ** attempt, 8))
                     attempt += 1
                     continue
@@ -339,10 +370,16 @@ class AsyncHttpClient:
                 response.release()
                 raise RuntimeError(f"{method} {url} returned {response.status}: {text[:200]}")
             except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
+                if defer_rate_limits and getattr(exc, "status", None) == 429:
+                    # HTTPS proxy CONNECT can return 429 before a target
+                    # response exists; apply the same cooldown without failover.
+                    headers = getattr(exc, "headers", None) or {}
+                    delay = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, retry_after_seconds(headers.get("Retry-After")))
+                    raise RateLimitError(url, delay) from exc
                 last_error = exc
                 if attempt >= self._retries:
                     break
-                self._logger.error("http_retry attempt=%s error=%s", attempt + 1, exc)
+                self._logger.warning("http_retry attempt=%s error=%s", attempt + 1, exc)
                 await asyncio.sleep(min(2 ** attempt, 8))
                 attempt += 1
         # Chained, so callers can still see the original aiohttp error type -- a proxy
@@ -488,6 +525,12 @@ class ImpersonatingHttpClient:
                     method, url, timeout=self._timeout_seconds, **kwargs
                 )
                 if response.status_code in expected_status:
+                    if attempt:
+                        self._logger.warning(
+                            "%s %s succeeded after %s retry attempt(s); previous error: %s",
+                            method, url, attempt, last_error,
+                            extra={"http_retry_recovered": True},
+                        )
                     return response
                 if response.status_code == 429:
                     value = next((str(value) for key, value in response.headers.items()
@@ -502,7 +545,7 @@ class ImpersonatingHttpClient:
                     last_error = RuntimeError(f"{method} {url} returned {response.status_code}")
                     if attempt >= retries:
                         break
-                    self._logger.error("http_retry attempt=%s error=%s", attempt + 1, last_error)
+                    self._logger.warning("http_retry attempt=%s error=%s", attempt + 1, last_error)
                     await asyncio.sleep(min(2 ** attempt, 8))
                     attempt += 1
                     continue
@@ -514,7 +557,7 @@ class ImpersonatingHttpClient:
                 last_error = _proxy_aware_error(exc, via_proxy=via_proxy)
                 if attempt >= retries:
                     break
-                self._logger.error("http_retry attempt=%s error=%s", attempt + 1, last_error)
+                self._logger.warning("http_retry attempt=%s error=%s", attempt + 1, last_error)
                 await asyncio.sleep(min(2 ** attempt, 8))
                 attempt += 1
         # Chained, so callers can still see the original curl error -- a refused

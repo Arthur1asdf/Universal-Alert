@@ -141,6 +141,34 @@ def test_markdown_parser_handles_html_and_markdown_apply_links() -> None:
     assert rejected == 1
 
 
+@pytest.mark.parametrize(("source_date", "expected_date"), [
+    ("Sep 14, 2026", "2026-09-14"),
+    ("September 14, 2026", "2026-09-14"),
+    ("Dec 31, 2025", "2025-12-31"),
+    ("Jan 01, 2027", "2027-01-01"),
+    ("Feb 29, 2028", "2028-02-29"),
+    ("Feb 29, 2026", None),
+    ("Sep 14", None),
+    ("—", None),
+    ("", None),
+    ("2026-09-14", "2026-09-14"),
+])
+def test_intern_engine_readme_preserves_explicit_posting_dates(source_date, expected_date):
+    definition = next(feed for feed in FEEDS if feed.source_id == "intern_engine_readme")
+    markdown_text = f"""
+| Company | Role | Category | Location | Skills | Posted | Apply |
+|---|---|---|---|---|---|---|
+| Example Corp ✓ | Software Engineer, Intern 🆕 | Software | Pittsburgh, PA | Python | {source_date} | [Apply](https://jobs.example.com/roles/one) [#2](https://jobs.example.com/roles/two) |
+"""
+
+    jobs, rejected = parse_markdown_table(markdown_text, definition)
+
+    assert rejected == 0
+    assert len(jobs) == 2
+    assert all(job.posted_date == expected_date for job in jobs)
+    assert all(job.raw_data["source_date"] == source_date for job in jobs)
+
+
 def test_markdown_parser_keeps_only_us_parts_of_mixed_location_rows() -> None:
     definition = FeedDefinition(
         "readme_test",
@@ -171,6 +199,71 @@ def test_markdown_parser_keeps_only_us_parts_of_mixed_location_rows() -> None:
         "https://jobs.example.com/roles/two?gh_jid=2",
         "https://jobs.example.com/roles/three?gh_jid=3",
     }
+
+
+@pytest.mark.parametrize("apply_header", ["Apply", "Application", "Posting"])
+@pytest.mark.parametrize("apply_before_location", [True, False])
+def test_markdown_parser_finds_apply_links_by_header(
+    apply_header: str, apply_before_location: bool,
+) -> None:
+    definition = next(feed for feed in FEEDS if feed.source_id == "intern_engine_readme")
+    headers = ["Company", "Role", "Location", "Skills", "Posted"]
+    rows = [
+        ["[Example Corp ✓](https://example.com)", "Software Intern - Summer 2027 🆕",
+         "Pittsburgh, PA", "[Python](https://www.python.org)", "Sep 15, 2026"],
+        ["Canada Corp", "Software Intern", "Toronto, Canada", "Python", "Sep 15, 2026"],
+        ["Closed Corp", "Software Intern 🔒", "Boston, MA", "Python", "Sep 14, 2026"],
+        ["Missing Link Corp", "Software Intern", "Boston, MA",
+         "[Python](https://www.python.org)", "Sep 15, 2026"],
+    ]
+    links = [
+        '[Apply](https://jobs.example.com/roles/one) '
+        '<a href="https://jobs.example.com/roles/two">#2</a>',
+        "[Apply](https://jobs.example.com/roles/canada)",
+        "[Apply](https://jobs.example.com/roles/closed)",
+        "—",
+    ]
+    apply_index = 2 if apply_before_location else len(headers)
+    headers.insert(apply_index, apply_header)
+    for row, link in zip(rows, links):
+        row.insert(apply_index, link)
+    markdown_text = "\n".join(
+        "| " + " | ".join(row) + " |"
+        for row in [headers, ["---"] * len(headers), *rows]
+    )
+
+    jobs, rejected = parse_markdown_table(markdown_text, definition)
+
+    assert rejected == 2
+    assert [job.application_url for job in jobs] == [
+        "https://jobs.example.com/roles/one",
+        "https://jobs.example.com/roles/two",
+    ]
+    assert all(job.company == "Example Corp" for job in jobs)
+    assert all(job.locations == ["Pittsburgh, PA"] for job in jobs)
+    assert all(job.posted_date == "2026-09-15" for job in jobs)
+    assert all(job.cycle == "summer 2027" for job in jobs)
+
+
+def test_markdown_parser_handles_simplify_unlabelled_term_column() -> None:
+    definition = next(feed for feed in FEEDS if feed.source_id == "simplify_offseason_internships")
+    html = """
+<table>
+<tr><th>Company</th><th>Role</th><th>Location</th><th>Application</th><th>Age</th></tr>
+<tr><td>Example Corp</td><td>Software Intern</td><td>Austin, TX</td><td>Winter 2026</td>
+<td><a href="https://jobs.example.com/roles/one">Apply</a>
+<a href="https://simplify.jobs/p/one">Simplify</a></td><td>0d</td></tr>
+</table>
+"""
+
+    jobs, rejected = parse_markdown_table(html, definition)
+
+    assert rejected == 0
+    assert len(jobs) == 1
+    assert jobs[0].application_url == "https://jobs.example.com/roles/one"
+    assert jobs[0].cycle == "winter 2026"
+    assert jobs[0].posted_date is not None
+    assert jobs[0].raw_data["source_date"] == "0d"
 
 
 def test_runtime_feeds_cover_only_us_job_surfaces() -> None:
@@ -290,7 +383,7 @@ def test_jobright_new_grad_parser_keeps_explicit_entry_level_and_engineer_one_ro
     assert [job.external_id for job in jobs] == ["entry-level-1", "engineer-one-1"]
 
 
-def test_jobright_parser_skips_native_reposts() -> None:
+def test_jobright_repost_flag_does_not_override_url_deduplication() -> None:
     definition = FeedDefinition(
         "jobright_internships",
         "Jobright",
@@ -307,8 +400,8 @@ def test_jobright_parser_skips_native_reposts() -> None:
         definition,
     )
 
-    assert [job.external_id for job in jobs] == ["fresh"]
-    assert rejected == 1
+    assert [job.external_id for job in jobs] == ["fresh", "reposted"]
+    assert rejected == 0
 
 
 def test_jobright_parser_keeps_jobright_as_the_primary_application_url() -> None:
@@ -1063,3 +1156,23 @@ def test_jobright_empty_window_is_still_a_failed_source() -> None:
     # window that held nothing for this track. That guard must not be weakened.
     with pytest.raises(ValueError, match="produced no public job cards"):
         parse_jobright_public_cards([], _jobright_definition("internship"))
+
+
+@pytest.mark.parametrize('now, age, expected', [
+    ('2026-03-31', '1mo', '2026-02-28'),
+    ('2024-03-31', '1mo', '2024-02-29'),
+    ('2024-02-29', '1y', '2023-02-28'),
+    ('2026-01-31', '3mo', '2025-10-31'),
+    ('2026-03-31', 'unknown', None),
+])
+def test_relative_month_ages_handle_calendar_boundaries(monkeypatch, now, age, expected):
+    from datetime import datetime
+    from job_bot.github_feeds import _age_date
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat(now).replace(tzinfo=tz)
+
+    monkeypatch.setattr('job_bot.github_feeds.datetime', Clock)
+    assert _age_date(age) == expected

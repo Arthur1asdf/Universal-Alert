@@ -13,7 +13,7 @@ def isolated_environment(monkeypatch):
     # These tests must never inherit the developer's destinations or credentials.
     import os
     for key in list(os.environ):
-        if key.startswith(("DISCORD_", "OUTSOURCE_", "DATABASE_URL")) or key == "JOBRIGHT_ALERT_USER_ID":
+        if key.startswith(("DISCORD_", "CONSOLIDATED_", "DATABASE_URL")) or key == "JOBRIGHT_ALERT_USER_ID":
             monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("BOT_ENV", "prod")
 
@@ -86,7 +86,6 @@ def test_load_config_defaults_to_a_one_minute_collection_tick(monkeypatch, tmp_p
     monkeypatch.chdir(tmp_path)
     Path("config").mkdir()
     for key in [
-        "SCHEDULED_RUN_HOURS",
         "SCHEDULE_TIMEZONE",
         "DISCORD_TOKEN",
         "DISCORD_CHANNEL_ID",
@@ -94,21 +93,18 @@ def test_load_config_defaults_to_a_one_minute_collection_tick(monkeypatch, tmp_p
         "ENABLE_NEW_GRAD_SOURCE",
         "DATABASE_URL",
         "SQLITE_DB_PATH",
-        "SOURCE_CONFIG_PATH",
         "POLL_INTERVAL_SECONDS",
         "DIGEST_INTERVAL_SECONDS",
         "DISCORD_INTERNSHIP_ALERT_ROLE_ID",
         "DISCORD_NEW_GRAD_ALERT_ROLE_ID",
-        "OUTSOURCE_INTERNSHIP_CHANNEL_ID",
-        "OUTSOURCE_NEW_GRAD_CHANNEL_ID",
-        "DIRECT_ATS_POLL_INTERVAL_SECONDS",
+        "CONSOLIDATED_INTERNSHIP_CHANNEL_ID",
+        "CONSOLIDATED_NEW_GRAD_CHANNEL_ID",
         "COMPANY_SOURCE_POLL_INTERVAL_SECONDS",
     ]:
         monkeypatch.delenv(key, raising=False)
 
     config = load_config()
 
-    assert config.scheduled_run_hours == [12, 20]
     assert config.schedule_timezone == "America/New_York"
     assert config.database_url == ""
     assert config.database_dsn == "job_bot.db"
@@ -120,9 +116,8 @@ def test_load_config_defaults_to_a_one_minute_collection_tick(monkeypatch, tmp_p
     assert config.digest_timezone == "America/New_York"
     assert config.discord_internship_alert_role_id is None
     assert config.discord_new_grad_alert_role_id is None
-    assert config.outsource_internship_channel_id is None
-    assert config.outsource_new_grad_channel_id is None
-    assert config.direct_ats_poll_interval_seconds == 900
+    assert config.consolidated_internship_channel_id is None
+    assert config.consolidated_new_grad_channel_id is None
     assert config.company_source_poll_interval_seconds == 3600
     assert config.company_blacklist == ["dice"]
 
@@ -163,26 +158,18 @@ def test_blank_digest_role_environment_values_disable_role_pings(monkeypatch, tm
     assert config.discord_new_grad_alert_role_id is None
 
 
-def test_outsource_channel_environment_values_enable_per_track_copies(
+def test_consolidated_channel_environment_values_enable_per_track_copies(
     monkeypatch, tmp_path
 ) -> None:
     monkeypatch.chdir(tmp_path)
     Path("config").mkdir()
-    monkeypatch.setenv("OUTSOURCE_INTERNSHIP_CHANNEL_ID", "333")
-    monkeypatch.setenv("OUTSOURCE_NEW_GRAD_CHANNEL_ID", "444")
+    monkeypatch.setenv("CONSOLIDATED_INTERNSHIP_CHANNEL_ID", "333")
+    monkeypatch.setenv("CONSOLIDATED_NEW_GRAD_CHANNEL_ID", "444")
 
     config = load_config()
 
-    assert config.outsource_channel_id_for_track("internship") == 333
-    assert config.outsource_channel_id_for_track("new_grad") == 444
-
-
-def test_direct_ats_poll_interval_has_safe_minimum(monkeypatch, tmp_path) -> None:
-    monkeypatch.chdir(tmp_path)
-    Path("config").mkdir()
-    monkeypatch.setenv("DIRECT_ATS_POLL_INTERVAL_SECONDS", "5")
-
-    assert load_config().direct_ats_poll_interval_seconds == 300
+    assert config.consolidated_channel_id_for_track("internship") == 333
+    assert config.consolidated_channel_id_for_track("new_grad") == 444
 
 
 def test_company_source_poll_interval_has_safe_minimum(monkeypatch, tmp_path) -> None:

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import discord
 import pytest
 
-from outsource.mirror import OutsourceMirror
+from consolidated.mirror import ConsolidatedMirror
 from test_feed_publisher_mvp import FakeChannel, FakeClient, FakeMessage
 
 EXPECTED_CATEGORIES = [
@@ -15,9 +15,9 @@ EXPECTED_CATEGORIES = [
 
 def setup_mirror(config_factory):
     config = config_factory()
-    config.outsource_internship_channel_id = 333
+    config.consolidated_internship_channel_id = 333
     channel = FakeChannel([], channel_id=333)
-    mirror = OutsourceMirror(config)
+    mirror = ConsolidatedMirror(config)
     mirror.bind_client(FakeClient({333: channel}))
     return mirror, channel
 
@@ -51,7 +51,7 @@ async def test_restart_reuses_old_archived_thread_without_a_date_cutoff(config_f
     first_thread = channel.messages[0].thread
     channel.messages[0].created_at = datetime(2020, 1, 1, tzinfo=UTC)
     first_thread.archived = True
-    restarted = OutsourceMirror(mirror.config)
+    restarted = ConsolidatedMirror(mirror.config)
     restarted.bind_client(mirror.client)
     await copy(restarted, "Backend Developer")
     assert len(channel.sent) == 9
@@ -131,9 +131,9 @@ async def test_locked_thread_does_not_fall_back_to_noisy_parent_post(config_fact
 @pytest.mark.asyncio
 async def test_disabled_or_nonproduction_source_is_not_copied(config_factory):
     mirror, channel = setup_mirror(config_factory)
-    mirror.config.outsource_internship_channel_id = None
+    mirror.config.consolidated_internship_channel_id = None
     assert await copy(mirror) is None
-    mirror.config.outsource_internship_channel_id = 333
+    mirror.config.consolidated_internship_channel_id = 333
     mirror.config.discord_channel_id = 999
     assert await copy(mirror) is None
     assert not channel.sent
@@ -145,7 +145,7 @@ async def test_restart_recovers_each_category_and_creates_only_missing_categorie
     await copy(mirror)
     await copy(mirror, "Product Manager")
     first_threads = [card.thread for card in channel.messages]
-    restarted = OutsourceMirror(mirror.config)
+    restarted = ConsolidatedMirror(mirror.config)
     restarted.bind_client(mirror.client)
     await copy(restarted, "Backend Developer")
     await copy(restarted, "Product Manager")
@@ -168,7 +168,7 @@ async def test_legacy_daily_cards_are_not_mistaken_for_permanent_cards(config_fa
     assert not existing.thread.sent
     assert channel.sent[-1].title == "OTHER"
     assert channel.sent[-1].footer.text == "jobbot:category:333:internship:other"
-    restarted = OutsourceMirror(mirror.config)
+    restarted = ConsolidatedMirror(mirror.config)
     restarted.bind_client(mirror.client)
     await copy(restarted, "Unclear Internship")
     assert len(channel.sent) == 10
@@ -179,10 +179,10 @@ async def test_legacy_daily_cards_are_not_mistaken_for_permanent_cards(config_fa
 async def test_startup_creates_both_ordered_sets_once_without_listings(config_factory):
     mirror, channel = setup_mirror(config_factory)
     other_channel = FakeChannel([], channel_id=444)
-    mirror.config.outsource_new_grad_channel_id = 444
+    mirror.config.consolidated_new_grad_channel_id = 444
     mirror.client.channels[444] = other_channel
     await asyncio.gather(mirror.ensure_categories(), mirror.ensure_categories())
-    restarted = OutsourceMirror(mirror.config)
+    restarted = ConsolidatedMirror(mirror.config)
     restarted.bind_client(mirror.client)
     await restarted.ensure_categories()
     for destination in (channel, other_channel):
@@ -196,7 +196,7 @@ async def test_startup_creates_both_ordered_sets_once_without_listings(config_fa
 async def test_startup_failure_does_not_block_other_track_and_retry_recovers(config_factory):
     mirror, channel = setup_mirror(config_factory)
     other_channel = FakeChannel([], channel_id=444)
-    mirror.config.outsource_new_grad_channel_id = 444
+    mirror.config.consolidated_new_grad_channel_id = 444
     mirror.client.channels[444] = other_channel
     channel.send_error = asyncio.TimeoutError("unavailable")
     await mirror.ensure_categories()
@@ -223,7 +223,7 @@ async def test_startup_recovers_an_interrupted_set_in_order(config_factory, monk
     await mirror.ensure_categories()
     assert [embed.title for embed in channel.sent] == EXPECTED_CATEGORIES[:3]
     monkeypatch.setattr(FakeMessage, "create_thread", original)
-    restarted = OutsourceMirror(mirror.config)
+    restarted = ConsolidatedMirror(mirror.config)
     restarted.bind_client(mirror.client)
     await restarted.ensure_categories()
     assert [embed.title for embed in channel.sent] == EXPECTED_CATEGORIES
@@ -234,7 +234,7 @@ async def test_startup_recovers_an_interrupted_set_in_order(config_factory, monk
 @pytest.mark.parametrize("destination", [None, 111, 222])
 async def test_startup_skips_disabled_and_primary_destinations(config_factory, destination):
     mirror, channel = setup_mirror(config_factory)
-    mirror.config.outsource_internship_channel_id = destination
+    mirror.config.consolidated_internship_channel_id = destination
     mirror.config.discord_new_grad_channel_id = 222
     mirror.client.channels[111] = mirror.client.channels[222] = channel
     await mirror.ensure_categories()

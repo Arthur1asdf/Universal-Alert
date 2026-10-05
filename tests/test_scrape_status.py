@@ -394,7 +394,8 @@ def test_company_failure_matches_qualified_source_id(config_factory):
 
 
 @pytest.mark.parametrize("with_failures", [False, True])
-def test_long_roster_and_errors_fit_discord_limits_and_report_omissions(config_factory, with_failures):
+@pytest.mark.parametrize("with_warnings", [False, True])
+def test_long_roster_and_errors_fit_discord_limits_and_report_omissions(config_factory, with_failures, with_warnings):
     sources = [ScrapeSourceResult(
         f"source_{i}", "long * source name " * 100 if with_failures else f"Source {i}", "fetched", new_jobs=1,
         provider_label=f"provider_{i}_" + "*" * 1000, duplicates=123,
@@ -403,9 +404,13 @@ def test_long_roster_and_errors_fit_discord_limits_and_report_omissions(config_f
         source=f"source_{i}" + "*" * 1000, stage="*" * 1000,
         error_type="ValueError", message="*" * 5000, location="long/path/" * 1000,
     ) for i in range(12)] if with_failures else []
+    warnings = [ScrapeFailure(
+        source="AsyncHttpClient", stage="HTTP retry recovered", error_type="WARNING",
+        message="Request succeeded after retrying " + "*" * 5000,
+    ) for _ in range(20)] if with_warnings else []
     embed = ScrapeStatusReporter(config_factory())._build_embed(
         feed_group="core", elapsed_seconds=1,
-        stats=SimpleNamespace(source_results=sources), failures=failures, failed=False,
+        stats=SimpleNamespace(source_results=sources, warning_details=warnings), failures=failures, failed=False,
     )
     assert len(embed) <= 6000
     assert len(embed.fields) <= 25
@@ -422,6 +427,34 @@ def test_long_roster_and_errors_fit_discord_limits_and_report_omissions(config_f
     assert summary.name == "Run summary"
     assert "**1 new** · **123 dupes**" in summary.value
     assert "more sources; see application logs" in summary.value
+    if with_warnings:
+        details = next(field.value for field in embed.fields if field.name == "Recovered HTTP retries")
+        assert "17 more recovered requests" in details
+        assert "20 warnings" in summary.value
+
+
+@pytest.mark.asyncio
+async def test_recovered_request_warning_does_not_hide_a_separate_failure(config_factory):
+    config = config_factory()
+    config.discord_log_channel_id = 333
+    config.discord_alert_user_id = 123
+    channel = FakeLogChannel()
+    reporter = ScrapeStatusReporter(config)
+    reporter.bind_client(FakeClient(333, channel))
+    stats = SimpleNamespace(
+        warning_details=[ScrapeFailure(
+            "AsyncHttpClient", "HTTP retry recovered", "WARNING", "Microsoft request recovered",
+        )],
+        failure_details=[ScrapeFailure("ibm", "fetch", "RuntimeError", "HTTP 503")],
+    )
+    await reporter.report(feed_group="company_sources", elapsed_seconds=1, stats=stats)
+    content, embed, allowed_mentions = channel.messages[0]
+    assert content == "<@123>"
+    assert embed.color == discord.Color.red()
+    assert "IBM — Error" in embed.title
+    assert "1 error · 1 warning" in embed.fields[-1].value
+    assert any("Microsoft request recovered" in field.value for field in embed.fields)
+    assert allowed_mentions.to_dict() == {"parse": [], "users": [123]}
 
 
 @pytest.mark.asyncio
