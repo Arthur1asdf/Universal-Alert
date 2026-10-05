@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:16
-    container_name: job-bot-postgres
+    container_name: "${POSTGRES_CONTAINER_NAME:-job-bot-postgres}"
     environment:
       POSTGRES_DB: "${POSTGRES_DB:-jobbot}"
       POSTGRES_USER: "${POSTGRES_USER:-jobbot}"

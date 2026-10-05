@@ -78,7 +78,7 @@ async def test_failure_names_the_reason_egress_error_and_next_attempt() -> None:
 
 
 @pytest.mark.asyncio
-async def test_repeated_identical_failures_are_announced_once() -> None:
+async def test_repeated_identical_failures_are_announced_every_time() -> None:
     reporter, notifier, _ = _reporter()
 
     await reporter.record_failure(
@@ -88,7 +88,7 @@ async def test_repeated_identical_failures_are_announced_once() -> None:
         egress="direct", reason="blocked", error="403", consecutive_failures=2
     )
 
-    assert len(notifier.messages) == 1
+    assert len(notifier.messages) == 2
 
 
 @pytest.mark.asyncio
@@ -273,9 +273,9 @@ async def test_only_failures_mention_the_operator() -> None:
     await reporter.record_success(egress="direct", observations=30)
 
     online, rotated, degraded, recovered = notifier.messages
-    # Good news and a self-healing rotation must not wake anybody at 3am.
+    # Every failed attempt pings, including a failure recovered by proxy rotation.
     assert "<@424242424242424242>" not in online
-    assert "<@424242424242424242>" not in rotated
+    assert "<@424242424242424242>" in rotated
     assert "<@424242424242424242>" not in recovered
     assert degraded.endswith("<@424242424242424242>")
 
@@ -295,10 +295,11 @@ async def test_no_mention_configured_leaves_alerts_unchanged() -> None:
 @pytest.mark.asyncio
 async def test_webhook_pings_only_the_ids_the_message_addresses(monkeypatch) -> None:
     _FakeSession.posted = []
+    monkeypatch.setenv("DISCORD_ALERT_USER_ID", "424242424242424242")
     monkeypatch.setattr("job_bot.utils.notify.aiohttp.ClientSession", _FakeSession)
 
     await WebhookNotifier("https://discord.com/api/webhooks/secret").send(
-        "🔴 Jobright degraded @everyone @here <@424242424242424242>"
+        "🔴 Jobright degraded @everyone @here <@424242424242424242> <@999999999999999999>"
     )
 
     _url, payload = _FakeSession.posted[-1]

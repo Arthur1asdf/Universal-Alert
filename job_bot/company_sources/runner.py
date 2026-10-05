@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import re
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
-from datetime import datetime
-from zoneinfo import ZoneInfo
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime, timedelta
 
 from job_bot.company_sources.registry import (
     COMPANY_SOURCE_REGISTRY,
@@ -15,31 +16,11 @@ from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline, ObservationIngestStats
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult, scrape_context
-from job_bot.utils.http import AsyncHttpClient
+from job_bot.utils.http import AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, extract_http_status
+from job_bot.utils.proxy_routing import SourceProxyRoute
+from job_bot.utils.posting_dates import is_publishable_date
 
 HttpClientFactory = Callable[..., AsyncHttpClient]
-
-
-def _posted_today(posted_date: str | None, timezone_name: str) -> bool:
-    """Return whether a source-provided posting date is today locally.
-
-    Company inventories can contain several days of still-active roles. Only a
-    trustworthy same-day date is eligible for delivery; missing or malformed
-    dates remain persisted but are suppressed.
-    """
-    raw = str(posted_date or "").strip()
-    if not raw:
-        return False
-    try:
-        posted_at = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-    except ValueError:
-        return False
-
-    local_timezone = ZoneInfo(timezone_name)
-    today = datetime.now(local_timezone).date()
-    if posted_at.tzinfo is None:
-        return posted_at.date() == today
-    return posted_at.astimezone(local_timezone).date() == today
 
 
 @dataclass
@@ -56,6 +37,10 @@ class CompanySourceRunStats:
     deliveries_suppressed: int = 0
     baseline_completed: bool = False
     skipped: bool = False
+    skip_reason: str = "already running"
+    retry_pending: bool = False
+    next_due_at: datetime | None = None
+    warning_details: list[ScrapeFailure] = field(default_factory=list)
     failure_details: list[ScrapeFailure] = field(default_factory=list)
 
     def add_ingest(self, ingest: ObservationIngestStats) -> None:
@@ -84,6 +69,7 @@ class CompanySourcePipelineStats:
     deliveries_reconciled: int = 0
     baselines_completed: int = 0
     errors: list[str] = field(default_factory=list)
+    warning_details: list[ScrapeFailure] = field(default_factory=list)
     failure_details: list[ScrapeFailure] = field(default_factory=list)
     source_results: list[ScrapeSourceResult] = field(default_factory=list)
 
@@ -99,6 +85,7 @@ class CompanySourcePipelineStats:
         self.deliveries_suppressed += run.deliveries_suppressed
         self.baselines_completed += int(run.baseline_completed)
         self.failure_details.extend(run.failure_details)
+        self.warning_details.extend(run.warning_details)
 
 
 class CompanySourceRunner:
@@ -121,6 +108,8 @@ class CompanySourceRunner:
         self,
         source_key: str,
         http_client: AsyncHttpClient,
+        *,
+        proxy_route: SourceProxyRoute | None = None,
     ) -> CompanySourceRunStats:
         lock = self._source_locks.setdefault(source_key, asyncio.Lock())
         if lock.locked():
@@ -137,7 +126,26 @@ class CompanySourceRunner:
             stats = CompanySourceRunStats(
                 source_key=source_key, source_id=source.source_id
             )
+            rate_limit_attempts = 0
+            retry_limit = max(0, self.config.request_retries)
             try:
+                if proxy_route is not None:
+                    context.stage = "read rate-limit retry state"
+                    previous = await self.database.get_latest_source_run(source.source_id)
+                    rate_limit_attempts, deadline = self._rate_limit_state(previous)
+                    if deadline is not None:
+                        proxy_route.defer_for((deadline - datetime.now(UTC)).total_seconds())
+                    remaining = proxy_route.seconds_until_retry
+                    if remaining > 0:
+                        stats.skipped = True
+                        stats.next_due_at = datetime.now(UTC) + timedelta(seconds=remaining)
+                        stats.retry_pending = 0 < rate_limit_attempts <= retry_limit
+                        stats.skip_reason = "rate-limit cooldown"
+                        if stats.retry_pending:
+                            stats.warning_details.append(self._retry_warning(
+                                source_key, rate_limit_attempts, retry_limit,
+                            ))
+                        return stats
                 context.stage = "read feed state"
                 state = await self.database.get_feed_state(source.source_id)
                 source_baselined = bool(
@@ -151,15 +159,15 @@ class CompanySourceRunner:
                 stats.pages_checked = result.pages_checked
                 stats.rejected += result.rejected
 
-                # Process today's rows first so a historical variant of the same
+                # Process eligible rows first so a historical variant of the same
                 # canonical cannot create a suppressed delivery before the
-                # same-day observation gets a chance to queue it.
-                same_day_observations = []
+                # current, future, or undated observation gets a chance to queue it.
+                eligible_observations = []
                 historical_observations = []
                 for observation in result.observations:
                     target = (
-                        same_day_observations
-                        if _posted_today(
+                        eligible_observations
+                        if is_publishable_date(
                             observation.posted_date,
                             self.config.schedule_timezone,
                         )
@@ -170,7 +178,7 @@ class CompanySourceRunner:
                 context.stage = "ingest observations"
                 ingest_errors: list[str] = []
                 for observations, suppress_delivery in (
-                    (same_day_observations, False),
+                    (eligible_observations, False),
                     (historical_observations, True),
                 ):
                     if not observations:
@@ -214,6 +222,11 @@ class CompanySourceRunner:
                     },
                 )
                 stats.baseline_completed = not source_baselined
+                if rate_limit_attempts:
+                    stats.warning_details.append(ScrapeFailure(
+                        source=source_key, stage="HTTP retry recovered", error_type="WARNING",
+                        message=f"{source.company_name} fetched successfully after {rate_limit_attempts} rate-limited attempt(s).",
+                    ))
                 self.logger.info(
                     "company_source_finished source=%s pages=%s observations=%s rejected=%s "
                     "created=%s duplicates=%s suppressed=%s baseline_completed=%s",
@@ -229,10 +242,29 @@ class CompanySourceRunner:
                 return stats
             except Exception as exc:
                 exc.scrape_stats = stats
-                self.logger.exception(
-                    "company_source_failed source=%s stage=%s error_type=%s error=%s",
-                    source.source_id, context.stage, type(exc).__name__, exc,
-                )
+                metadata = {"source_key": source_key, "pages_checked": stats.pages_checked}
+                if isinstance(exc, RateLimitError) and proxy_route is not None:
+                    rate_limit_attempts += 1
+                    stats.next_due_at = datetime.now(UTC) + timedelta(seconds=exc.retry_after_seconds)
+                    metadata.update(rate_limit_attempts=rate_limit_attempts, retry_at=stats.next_due_at.isoformat())
+                    stats.retry_pending = rate_limit_attempts <= retry_limit
+                    if stats.retry_pending:
+                        stats.warning_details.append(self._retry_warning(source_key, rate_limit_attempts, retry_limit))
+                    else:
+                        exc.scrape_failure = replace(
+                            ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage),
+                            message=f"{exc}; retry allowance exhausted ({retry_limit} retries, {rate_limit_attempts} failed attempts).",
+                        )
+                if stats.retry_pending:
+                    self.logger.warning(
+                        "company_source_retry_pending source=%s attempt=%s retries=%s retry_at=%s",
+                        source.source_id, rate_limit_attempts, retry_limit, stats.next_due_at.isoformat(),
+                    )
+                else:
+                    self.logger.exception(
+                        "company_source_failed source=%s stage=%s error_type=%s error=%s",
+                        source.source_id, context.stage, type(exc).__name__, exc,
+                    )
                 # A closed database must not hide the scraper's original error.
                 try:
                     await self.database.record_feed_error(
@@ -244,23 +276,47 @@ class CompanySourceRunner:
                     await self.database.record_source_run(
                         source_name=source.source_id,
                         track="company_api",
-                        status="error",
+                        status="retry_pending" if stats.retry_pending else "error",
                         jobs_fetched=stats.observations,
                         jobs_filtered=stats.rejected,
                         jobs_new=stats.canonical_created,
                         jobs_duplicates=stats.duplicates,
-                        metadata={
-                            "source_key": source_key,
-                            "pages_checked": stats.pages_checked,
-                        },
+                        metadata=metadata,
                         error=str(exc),
                     )
                 except Exception as record_error:
+                    stats.retry_pending = False
                     stats.failure_details.append(ScrapeFailure.from_exception(
                         record_error, source=context.source, stage="record source error"
                     ))
                     self.logger.exception("company_source_error_record_failed source=%s", source.source_id)
+                if stats.retry_pending:
+                    return stats
                 raise
+
+    @staticmethod
+    def _rate_limit_state(previous) -> tuple[int, datetime | None]:
+        if previous is None or extract_http_status(previous["error"] or "") != 429:
+            return 0, None
+        metadata = json.loads(previous["metadata"])
+        if metadata.get("retry_at"):
+            deadline = datetime.fromisoformat(metadata["retry_at"])
+        else:
+            # Preserve a cooldown recorded by versions that reported the first
+            # 429 as an error, so upgrading does not issue another request early.
+            match = re.search(r"retry after ([\d.]+) seconds", previous["error"])
+            delay = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, float(match.group(1))) if match else DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS
+            deadline = datetime.fromisoformat(previous["finished_at"]) + timedelta(seconds=delay)
+        if deadline.tzinfo is None:
+            deadline = deadline.replace(tzinfo=UTC)
+        return max(1, int(metadata.get("rate_limit_attempts", 1))), deadline
+
+    @staticmethod
+    def _retry_warning(source_key: str, attempts: int, retry_limit: int) -> ScrapeFailure:
+        return ScrapeFailure(
+            source=source_key, stage="rate-limit retry pending", error_type="WARNING",
+            message=f"{source_key}: HTTP 429; retry {attempts} of {retry_limit} is pending after the cooldown. No complete fetch yet.",
+        )
 
 
 class CompanySourcePipeline:
@@ -279,6 +335,9 @@ class CompanySourcePipeline:
         self.feed_pipeline = feed_pipeline
         self.source_keys = tuple(source_keys or COMPANY_SOURCE_REGISTRY)
         self.http_client_factory = http_client_factory
+        self._proxy_routes = {
+            key: SourceProxyRoute.from_environment(key) for key in self.source_keys
+        }
         self.runner = CompanySourceRunner(
             config=config,
             database=database,
@@ -302,25 +361,30 @@ class CompanySourcePipeline:
 
         async with self._lock, scrape_context("initialize HTTP client", stats=stats) as context:
             semaphore = asyncio.Semaphore(max(1, self.config.source_concurrency))
-            async with self.http_client_factory(
-                timeout_seconds=self.config.request_timeout_seconds,
-                retries=self.config.request_retries,
-                user_agent=self.config.user_agent,
-            ) as http_client:
+            async def run_one(source_key: str) -> CompanySourceRunStats:
+                async with semaphore:
+                    route = self._proxy_routes[source_key]
+                    options = dict(
+                        timeout_seconds=self.config.request_timeout_seconds,
+                        retries=self.config.request_retries,
+                        user_agent=self.config.user_agent,
+                    )
+                    if route is not None:
+                        options["proxy_route"] = route
+                    # Each source owns its HTTP session/cookies; the route lives
+                    # across polls, independently of Jobright and other sources.
+                    async with self.http_client_factory(**options) as http_client:
+                        return await self.runner.run(source_key, http_client, proxy_route=route)
 
-                async def run_one(source_key: str) -> CompanySourceRunStats:
-                    async with semaphore:
-                        return await self.runner.run(source_key, http_client)
-
-                context.stage = "collect company sources"
-                results = await asyncio.gather(
-                    *(run_one(source_key) for source_key in self.source_keys),
-                    return_exceptions=True,
-                )
-                stats.source_results = [
-                    self._source_result(source_key, result)
-                    for source_key, result in zip(self.source_keys, results)
-                ]
+            context.stage = "collect company sources"
+            results = await asyncio.gather(
+                *(run_one(source_key) for source_key in self.source_keys),
+                return_exceptions=True,
+            )
+            stats.source_results = [
+                self._source_result(source_key, result)
+                for source_key, result in zip(self.source_keys, results)
+            ]
 
             for source_key, result in zip(self.source_keys, results):
                 if isinstance(result, BaseException):
@@ -334,7 +398,7 @@ class CompanySourcePipeline:
                     else:
                         stats.sources_checked += 1
                         self.logger.error("company_source_failed %s", failure.describe(), exc_info=result)
-                    stats.errors.append(f"{source_key}: {result}")
+                    stats.errors.append(f"{source_key}: {failure.message}")
                     continue
                 stats.add_run(result)
 
@@ -368,10 +432,11 @@ class CompanySourcePipeline:
             label=getattr(source_class, "company_name", source_key),
             status=(
                 "not_run" if result is None else "failed" if isinstance(result, BaseException)
-                else "skipped" if result.skipped else "fetched"
+                else "retry_pending" if result.retry_pending else "skipped" if result.skipped else "fetched"
             ),
             observations=getattr(partial, "observations", 0),
             new_jobs=getattr(partial, "canonical_created", 0),
             duplicates=getattr(partial, "duplicates", 0),
-            skip_reason="already running",
+            skip_reason=getattr(partial, "skip_reason", "already running"),
+            next_due_at=getattr(partial, "next_due_at", None),
         )

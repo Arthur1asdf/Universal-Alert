@@ -46,7 +46,6 @@ async def run(run_count: int) -> None:
         database=database,
         publisher=publisher,
         feeds=(),
-        direct_link_feeds=(),
     )
     runner = CompanySourceRunner(
         config=config,

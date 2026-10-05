@@ -1,5 +1,5 @@
 [Unit]
-Description=Auto-update CS Job Poster from origin/__BRANCH__
+Description=Update CS Job Poster from origin/__BRANCH__
 After=network-online.target docker.service
 Wants=network-online.target
 Requires=docker.service
@@ -7,9 +7,12 @@ Requires=docker.service
 [Service]
 Type=oneshot
 WorkingDirectory=__APP_DIR__
+Environment=APP_NAME=__APP_NAME__
 Environment=APP_DIR=__APP_DIR__
 Environment=APP_USER=__APP_USER__
+Environment=ENV_FILE=__ENV_FILE__
 Environment=BRANCH=__BRANCH__
 Environment=SERVICE_NAME=__SERVICE_NAME__
 Environment=LOCK_FILE=__LOCK_FILE__
-ExecStart=__APP_DIR__/deploy/job-bot-auto-update.sh
+ExecStart=/usr/bin/bash __APP_DIR__/deploy/job-bot-auto-update.sh
+TimeoutStartSec=900

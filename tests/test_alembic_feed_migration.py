@@ -1,20 +1,19 @@
 from __future__ import annotations
 
-import os
 
 import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
+import os
 
 
-TEST_DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql://jobbot:jobbot@localhost:5432/jobbot",
-)
+TEST_DATABASE_URL = os.getenv("POSTGRES_TEST_DATABASE_URL", "")
 
 
 def _postgres_available() -> bool:
+    if not TEST_DATABASE_URL:
+        return False
     try:
         with psycopg.connect(TEST_DATABASE_URL, connect_timeout=2):
             return True
@@ -27,7 +26,9 @@ def test_feed_outbox_migration_preserves_and_seeds_existing_posts(monkeypatch) -
         pytest.skip("Postgres is not available for migration testing.")
 
     monkeypatch.setenv("DATABASE_URL", TEST_DATABASE_URL)
+    monkeypatch.setenv("BOT_ENV", "prod")
     with psycopg.connect(TEST_DATABASE_URL, autocommit=True) as connection:
+        assert connection.info.dbname.startswith(("codex_test_", "codex_table_cleanup_")), "Use a disposable codex_test_ database"
         with connection.cursor() as cursor:
             cursor.execute("DROP SCHEMA IF EXISTS public CASCADE")
             cursor.execute("CREATE SCHEMA public")
@@ -80,8 +81,8 @@ def test_feed_outbox_migration_preserves_and_seeds_existing_posts(monkeypatch) -
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT canonical_id, channel_id, state, marker, message_id
-                FROM discord_deliveries
+                SELECT id AS canonical_id, channel_id, state, marker, message_id
+                FROM canonical_jobs WHERE state IS NOT NULL
                 """
             )
             deliveries = cursor.fetchall()
@@ -103,9 +104,9 @@ def test_feed_outbox_migration_preserves_and_seeds_existing_posts(monkeypatch) -
             cursor.execute(
                 "SELECT to_regclass('public.company_target_subscriptions')"
             )
-            assert cursor.fetchone() == ("company_target_subscriptions",)
+            assert cursor.fetchone() == (None,)
 
             cursor.execute(
                 "SELECT to_regclass('public.location_target_subscriptions')"
             )
-            assert cursor.fetchone() == ("location_target_subscriptions",)
+            assert cursor.fetchone() == (None,)

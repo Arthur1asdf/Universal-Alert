@@ -1,0 +1,173 @@
+"""Forward runtime errors to Discord, including errors swallowed by recovery code."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections import deque
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import replace
+from types import SimpleNamespace
+from typing import Iterator
+
+from job_bot.log_threads import LogNotifier, LogThreads
+from job_bot.scrape_diagnostics import ScrapeFailure
+
+
+class PollLogDiagnostics(list[ScrapeFailure]):
+    """Poll errors plus recovered HTTP requests that only need a warning."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.warnings: list[ScrapeFailure] = []
+
+
+_poll_errors: ContextVar[PollLogDiagnostics | None] = ContextVar("poll_errors", default=None)
+_poll_feed_group: ContextVar[str | None] = ContextVar("poll_feed_group", default=None)
+_sending_alert: ContextVar[bool] = ContextVar("sending_error_alert", default=False)
+
+
+@contextmanager
+def capture_error_logs(feed_group: str | None = None) -> Iterator[PollLogDiagnostics]:
+    """Include handled errors in their poll summary instead of sending extra pings."""
+    errors = PollLogDiagnostics()
+    token = _poll_errors.set(errors)
+    group_token = _poll_feed_group.set(feed_group)
+    try:
+        yield errors
+    finally:
+        _poll_errors.reset(token)
+        _poll_feed_group.reset(group_token)
+
+
+def _source_feed_group(error: ScrapeFailure) -> str:
+    """Classify standalone source errors when no poll supplied a destination."""
+    source = (error.source or "").casefold()
+    if (source.startswith(("company_api_", "companysource", "job_bot.company_sources"))
+            or "(company_api_" in source
+            or "job_bot/company_sources/" in error.location.replace("\\", "/")):
+        return "company_sources"
+    return "core"
+
+
+def include_logged_errors(stats, errors: list[ScrapeFailure], unexpected_error: Exception | None = None):
+    warnings = getattr(errors, "warnings", [])
+    if not errors and not warnings:
+        return stats
+    if stats is None:
+        stats = SimpleNamespace()
+    if warnings:
+        stats.warning_details = [*getattr(stats, "warning_details", []), *warnings]
+    failures = list(getattr(stats, "failure_details", []))
+    if unexpected_error is not None:
+        failures.append(ScrapeFailure.from_exception(unexpected_error))
+    for error in errors:
+        # The same exception can be logged by a source and also attached by the
+        # pipeline. Keep the structured diagnostic once within this poll.
+        if not any(error == known or (known.message and known.message in error.message)
+                   for known in failures):
+            failures.append(error)
+    stats.failure_details = failures
+    return stats
+
+
+class DiscordErrorAlerts(logging.Handler):
+    """Collect errors for alerts and recovered HTTP requests for quiet summaries."""
+
+    def __init__(self, log_threads: LogThreads) -> None:
+        super().__init__(logging.WARNING)
+        self.log_threads = log_threads
+        self.notifier = LogNotifier(log_threads)
+        self.pending: deque[tuple[str, str]] = deque()
+        self._wake = asyncio.Event()
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._worker: asyncio.Task | None = None
+
+    def start(self) -> None:
+        if self._worker is not None:
+            return
+        self._loop = asyncio.get_running_loop()
+        logging.getLogger().addHandler(self)
+        self._worker = asyncio.create_task(self._run(), name="discord-error-alerts")
+
+    async def stop(self) -> None:
+        logging.getLogger().removeHandler(self)
+        if self._worker is not None:
+            self._worker.cancel()
+            try:
+                await self._worker
+            except asyncio.CancelledError:
+                pass
+            self._worker = None
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if _sending_alert.get():
+            # A Discord outage must not generate an alert about each failed alert.
+            # Other log handlers still write the send failure to the terminal.
+            return
+        if record.levelno < logging.ERROR:
+            collected = _poll_errors.get()
+            if getattr(record, "http_retry_recovered", False) and collected is not None:
+                collected.warnings.append(ScrapeFailure(
+                    source=record.name, stage="HTTP retry recovered", error_type=record.levelname,
+                    message=record.getMessage(), location=f"{record.filename}:{record.lineno}",
+                ))
+            return
+        if record.exc_info and record.exc_info[1] is not None:
+            error = ScrapeFailure.from_exception(
+                record.exc_info[1], source=record.name, stage="runtime error"
+            )
+            if not getattr(record.exc_info[1], "scrape_failure", None):
+                error = replace(error, message=f"{record.getMessage()}\n{error.message}")
+        else:
+            error = ScrapeFailure(
+                source=record.name, stage="runtime error", error_type=record.levelname,
+                message=record.getMessage(), location=f"{record.filename}:{record.lineno}",
+            )
+        collected = _poll_errors.get()
+        if collected is not None:
+            collected.append(error)
+        elif self._loop is not None and not self._loop.is_closed():
+            self._loop.call_soon_threadsafe(
+                self.enqueue, [error], getattr(record, "feed_group", None) or _poll_feed_group.get(),
+            )
+
+    def enqueue(self, errors: list[ScrapeFailure], feed_group: str | None = None) -> None:
+        for error in errors:
+            detail = error.describe()
+            # Split instead of dropping long errors. Every part includes the ID at
+            # the front so truncation cannot silently remove the actual mention.
+            self.pending.extend(
+                (feed_group or _source_feed_group(error), detail[i:i + 1600])
+                for i in range(0, len(detail), 1600)
+            )
+        self._wake.set()
+
+    async def flush_pending(self) -> None:
+        token = _sending_alert.set(True)
+        try:
+            while self.pending:
+                feed_group, detail = self.pending[0]
+                user_id = self.log_threads.config.discord_alert_user_id
+                mention = f"<@{user_id}> " if user_id else ""
+                try:
+                    sent = await self.notifier.send(f"🚨 {mention}{detail}", feed_group=feed_group)
+                except Exception:
+                    logging.getLogger(__name__).exception("error_alert_send_failed")
+                    return
+                if not sent:
+                    return
+                self.pending.popleft()
+        finally:
+            _sending_alert.reset(token)
+
+    async def _run(self) -> None:
+        await self.log_threads.client.wait_until_ready()
+        while True:
+            await self._wake.wait()
+            self._wake.clear()
+            await self.flush_pending()
+            if self.pending:
+                await asyncio.sleep(60)
+                self._wake.set()

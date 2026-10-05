@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -30,7 +31,7 @@ async def test_closed_database_failure_identifies_baseline_before_any_scraper(co
     fetcher = SimpleNamespace(fetch=AsyncMock())
     pipeline = FeedPipeline(
         config=config_factory(), database=database, publisher=StubPublisher(),
-        feeds=(_feed("configured"),), direct_link_feeds=(), fetcher=fetcher,
+        feeds=(_feed("configured"),), fetcher=fetcher,
     )
     with pytest.raises(OperationalError) as caught:
         await pipeline.run()
@@ -56,7 +57,7 @@ async def test_source_errors_and_partial_counts_survive_later_publisher_failure(
     pipeline = FeedPipeline(
         config=config, database=database,
         publisher=SimpleNamespace(publish_pending=AsyncMock(side_effect=RuntimeError("publisher unavailable"))),
-        feeds=(_feed("jobright_test"), _feed("simplify_test")), direct_link_feeds=(),
+        feeds=(_feed("jobright_test"), _feed("simplify_test")),
         fetcher=StubFetcher({"jobright_test": TimeoutError(), "simplify_test": ValueError("invalid response")}),
     )
     try:
@@ -109,6 +110,59 @@ class StubFetcher:
         )
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("previously_healthy", [False, True])
+async def test_fallback_keeps_jobs_but_preserves_failed_state_until_primary_recovers(config_factory, previously_healthy):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    feed = _feed("jobright_internships")
+    fetcher = StubFetcher({feed.source_id: []})
+    pipeline = FeedPipeline(
+        config=config, database=database, publisher=StubPublisher(),
+        feeds=(feed,), fetcher=fetcher,
+    )
+    try:
+        last_success = None
+        if previously_healthy:
+            await pipeline.run()
+            last_success = (await database.get_feed_state(feed.source_id))["last_success_at"]
+        fetcher.snapshots[feed.source_id] = FeedFetchResult(
+            definition=feed, observations=[_job(feed.source_id, "fallback-job")],
+            rejected=0, etag=None, last_modified=None, content_sha=None,
+            degraded_reason="blocked", degraded_error="POST visitor API returned 403",
+        )
+        stats = await pipeline.run()
+        state = await database.get_feed_state(feed.source_id)
+        assert stats.canonical_created == 1
+        assert stats.source_results[0].status == "degraded"
+        assert "returned 403" in state["last_error"]
+        assert state["last_success_at"] == last_success
+        assert bool(state["baseline_complete"]) == previously_healthy
+        assert await database.is_initial_feed_baseline_complete() == previously_healthy
+        assert stats.source_errors and len(stats.failure_details) == 1
+
+        reporter = ScrapeStatusReporter(config)
+        embed = reporter._build_embed(
+            feed_group="core", elapsed_seconds=1, stats=stats,
+            failures=reporter._failures(stats, None), failed=False,
+        )
+        assert "Warning" in embed.title
+        assert any("fallback only" in field.value for field in embed.fields)
+        assert "successful" not in embed.title
+
+        fetcher.snapshots[feed.source_id] = [_job(feed.source_id, "fallback-job")]
+        recovered = await pipeline.run()
+        state = await database.get_feed_state(feed.source_id)
+        assert not state["last_error"]
+        assert state["last_success_at"]
+        assert state["baseline_complete"]
+        assert recovered.source_results[0].status == "fetched"
+        assert not recovered.source_errors
+    finally:
+        await database.close()
+
+
 def _feed(
     source_id: str,
     *,
@@ -159,7 +213,8 @@ def _job(
 
 
 @pytest.mark.asyncio
-async def test_cached_direct_link_enriches_jobright_before_delivery(config_factory) -> None:
+@pytest.mark.parametrize("jobright_date", [None, "2000-01-01"])
+async def test_unresolved_jobright_url_is_not_guessed_from_role_metadata(config_factory, jobright_date) -> None:
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
@@ -177,7 +232,7 @@ async def test_cached_direct_link_enriches_jobright_before_delivery(config_facto
         jobright_feed.source_id,
         "jobright-1",
         company="Startup Corp",
-        posted_date=posted_date,
+        posted_date=jobright_date,
         application_url="https://jobright.ai/jobs/info/jobright-1",
     )
     pipeline = FeedPipeline(
@@ -190,185 +245,15 @@ async def test_cached_direct_link_enriches_jobright_before_delivery(config_facto
     try:
         assert (await pipeline.run()).baseline_completed
         jobs = await database.search_text("Startup Corp")
-        assert len(jobs) == 1
-        assert jobs[0].canonical_url == "https://careers.startup.com/jobs/1"
-        metadata = await database.get_feed_observation_metadata(int(jobs[0].id or 0))
-        assert metadata["jobright_fallback_url"] == "https://jobright.ai/jobs/info/jobright-1"
+        assert {job.canonical_url for job in jobs} == {
+            "https://careers.startup.com/jobs/1", "https://jobright.ai/jobs/info/jobright-1",
+        }
     finally:
         await database.close()
 
 
 @pytest.mark.asyncio
-async def test_targeted_ats_board_primes_jobright_direct_link_cache(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    jobright_feed = _feed("jobright_internships")
-    direct_board = FeedDefinition(
-        "direct_ashby_startup",
-        "Startup Corp direct careers",
-        "direct-ats/ashby",
-        "public",
-        "startup",
-        "direct_ats",
-        parse_markdown_table,
-        fetch_url="https://api.ashbyhq.com/posting-api/job-board/startup",
-        provider="ashby",
-        company_name="Startup Corp",
-        required_for_baseline=False,
-    )
-    posted_date = datetime.now(UTC).date().isoformat()
-    jobright = _job(
-        jobright_feed.source_id,
-        "jobright-1",
-        company="Startup Corp",
-        posted_date=posted_date,
-        application_url="https://jobright.ai/jobs/info/jobright-1",
-    )
-    direct = _job(
-        direct_board.source_id,
-        "direct-1",
-        company="Startup Corp",
-        posted_date=posted_date,
-        application_url="https://jobs.ashbyhq.com/startup/direct-1",
-    )
-    pipeline = FeedPipeline(
-        config=config,
-        database=database,
-        publisher=StubPublisher(),
-        feeds=(jobright_feed,),
-        direct_link_feeds=(direct_board,),
-        fetcher=StubFetcher(
-            {jobright_feed.source_id: [jobright], direct_board.source_id: [direct]}
-        ),
-    )
-    try:
-        stats = await pipeline.run()
-        assert stats.direct_link_boards_fetched == 1
-        jobs = await database.search_text("Startup Corp")
-        assert jobs[0].canonical_url == "https://jobs.ashbyhq.com/startup/direct-1"
-        assert await database.get_due_direct_ats_sources(
-            [direct_board.source_id],
-            stale_before=(datetime.now(UTC) - timedelta(hours=4)).isoformat(),
-        ) == set()
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_direct_link_cache_rejects_stale_location_and_ambiguous_matches(config_factory) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    posted_date = datetime.now(UTC).date().isoformat()
-    direct = normalize_job_posting(
-        _job(
-            "github_direct",
-            "direct-1",
-            company="Startup Corp",
-            application_url="https://careers.startup.com/jobs/1",
-        ).to_job_posting()
-    )
-    jobright = normalize_job_posting(
-        _job(
-            "jobright_internships",
-            "jobright-1",
-            company="Startup Corp",
-            application_url="https://jobright.ai/jobs/info/jobright-1",
-        ).to_job_posting()
-    )
-    try:
-        await database.cache_direct_link(
-            job=direct,
-            source_id="github_direct",
-            source_ref="main/README.md",
-            posted_date=(datetime.now(UTC) - timedelta(days=4)).date().isoformat(),
-        )
-        assert await database.find_cached_direct_link(job=jobright, posted_date=posted_date) is None
-
-        await database.cache_direct_link(
-            job=direct,
-            source_id="github_direct",
-            source_ref="main/README.md",
-            posted_date=posted_date,
-        )
-        jobright.normalized_locations = ["seattle wa"]
-        assert await database.find_cached_direct_link(job=jobright, posted_date=posted_date) is None
-
-        jobright.normalized_locations = ["austin tx"]
-        duplicate_direct = normalize_job_posting(
-            _job(
-                "second_direct",
-                "direct-2",
-                company="Startup Corp",
-                application_url="https://jobs.startup.com/openings/2",
-            ).to_job_posting()
-        )
-        await database.cache_direct_link(
-            job=duplicate_direct,
-            source_id="second_direct",
-            source_ref="main/README.md",
-            posted_date=posted_date,
-        )
-        assert await database.find_cached_direct_link(job=jobright, posted_date=posted_date) is None
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_direct_link_cache_allows_same_year_when_only_one_source_names_season(
-    config_factory,
-) -> None:
-    config = config_factory()
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    posted_date = datetime.now(UTC).date().isoformat()
-    direct = normalize_job_posting(
-        _job(
-            "github_direct",
-            "direct-1",
-            company="Startup Corp",
-            application_url="https://careers.startup.com/jobs/1",
-        ).to_job_posting()
-    )
-    direct.season_term = "2027"
-    jobright = normalize_job_posting(
-        _job(
-            "jobright_internships",
-            "jobright-1",
-            company="Startup Corp",
-            application_url="https://jobright.ai/jobs/info/jobright-1",
-        ).to_job_posting()
-    )
-    jobright.season_term = "summer 2027"
-    try:
-        await database.cache_direct_link(
-            job=direct,
-            source_id="github_direct",
-            source_ref="main/README.md",
-            posted_date=posted_date,
-        )
-        assert await database.find_cached_direct_link(job=jobright, posted_date=posted_date) == (
-            "https://careers.startup.com/jobs/1"
-        )
-        direct.season_term = "winter 2027"
-        await database.cache_direct_link(
-            job=direct,
-            source_id="github_direct_winter",
-            source_ref="main/README.md",
-            posted_date=posted_date,
-        )
-        # The explicit winter copy is ignored for a summer Jobright role; the
-        # only remaining eligible direct URL is the year-only observation.
-        assert await database.find_cached_direct_link(job=jobright, posted_date=posted_date) == (
-            "https://careers.startup.com/jobs/1"
-        )
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-async def test_late_direct_observation_updates_canonical_without_touching_sent_delivery(
+async def test_late_different_url_stays_separate_from_sent_jobright_url(
     config_factory,
 ) -> None:
     config = config_factory()
@@ -403,7 +288,7 @@ async def test_late_direct_observation_updates_canonical_without_touching_sent_d
         assert (await pipeline.run()).baseline_completed
         original = (await database.search_text("Startup Corp"))[0]
         delivery = database._connection.execute(  # noqa: SLF001 - sent-delivery fixture
-            "SELECT id FROM discord_deliveries WHERE canonical_id = ?", (original.id,)
+            "SELECT id FROM canonical_jobs WHERE id = ?", (original.id,)
         ).fetchone()
         await database.mark_delivery_sent(
             delivery_id=int(delivery["id"]),
@@ -416,12 +301,13 @@ async def test_late_direct_observation_updates_canonical_without_touching_sent_d
         fetcher.snapshots[direct_feed.source_id] = [direct]
         await pipeline.run()
 
-        updated = (await database.search_text("Startup Corp"))[0]
-        assert updated.canonical_url == "https://careers.startup.com/jobs/1"
-        post = database._connection.execute(  # noqa: SLF001 - sent-delivery assertion
-            "SELECT message_id FROM discord_posts WHERE canonical_id = ?", (updated.id,)
-        ).fetchone()
-        assert post["message_id"] == "777"
+        jobs = await database.search_text("Startup Corp")
+        assert len(jobs) == 2
+        direct_job = next(job for job in jobs if job.canonical_url == direct.application_url)
+        assert direct_job.id != original.id
+        posts = await database.get_post_records_for_canonical(original.id)
+        assert posts[0]["message_id"] == "777"
+        assert await database.get_post_records_for_canonical(direct_job.id) == []
     finally:
         await database.close()
 
@@ -481,9 +367,9 @@ async def test_existing_sqlite_database_adds_deferred_delivery_index(tmp_path) -
     database = Database(str(database_path))
     try:
         await database.initialize()
-        assert "not_before" in database._connection.column_names("discord_deliveries")  # noqa: SLF001
-        indexes = database._connection.execute("PRAGMA index_list(discord_deliveries)").fetchall()  # noqa: SLF001
-        assert any(index[1] == "idx_discord_deliveries_ready" for index in indexes)
+        assert "not_before" in database._connection.column_names("canonical_jobs")  # noqa: SLF001
+        indexes = database._connection.execute("PRAGMA index_list(canonical_jobs)").fetchall()  # noqa: SLF001
+        assert any(index[1] == "idx_jobs_delivery_state" for index in indexes)
     finally:
         await database.close()
 
@@ -579,7 +465,7 @@ async def test_new_and_dupe_source_counts_survive_a_later_snapshot_recording_fai
     fetcher = StubFetcher({feed.source_id: [_job(feed.source_id, "known")]})
     pipeline = FeedPipeline(
         config=config, database=database, publisher=StubPublisher(),
-        feeds=(feed,), fetcher=fetcher, direct_link_feeds=(),
+        feeds=(feed,), fetcher=fetcher,
     )
     try:
         await pipeline.run()
@@ -702,7 +588,7 @@ async def test_run_retains_each_sources_fetch_outcome(config_factory):
     fetcher = StubFetcher({feed.source_id: [] for feed in feeds})
     pipeline = FeedPipeline(
         config=config, database=database, publisher=StubPublisher(),
-        feeds=feeds, fetcher=fetcher, direct_link_feeds=(),
+        feeds=feeds, fetcher=fetcher,
     )
     try:
         await pipeline.run()
@@ -738,7 +624,7 @@ async def test_skipped_feed_preserves_last_check_instead_of_resetting_timer(conf
     feed = _feed("simplify_internships", poll_interval_seconds=300)
     pipeline = FeedPipeline(
         config=config_factory(), database=database, publisher=StubPublisher(),
-        feeds=(feed,), fetcher=fetcher, direct_link_feeds=(),
+        feeds=(feed,), fetcher=fetcher,
     )
     result = await pipeline._fetch_one(feed, None, asyncio.Semaphore(1))
     assert result.skipped
@@ -763,7 +649,7 @@ async def test_jobright_backoff_is_preserved_in_source_schedule(config_factory):
     fetcher = SimpleNamespace(fetch=AsyncMock(return_value=result), jobright_seconds_until_retry=lambda: 600)
     pipeline = FeedPipeline(
         config=config, database=database, publisher=StubPublisher(),
-        feeds=(feed,), fetcher=fetcher, direct_link_feeds=(),
+        feeds=(feed,), fetcher=fetcher,
     )
     try:
         before = datetime.now(UTC)
@@ -849,9 +735,9 @@ async def test_upgrade_promotes_only_recent_suppressed_jobs_once(config_factory)
     try:
         baseline = await pipeline.run()
         assert baseline.baseline_completed
-        assert baseline.rejected == 1
-        assert await database.search_text("old") == []
-        assert await database.get_delivery_counts() == {"suppressed": 2}
+        assert baseline.rejected == 0
+        assert await database.search_text("old") != []
+        assert await database.get_delivery_counts() == {"suppressed": 3}
 
         # Simulate a database created by the pre-catch-up deployment: its feed
         # baseline exists, but the new one-time migration marker does not.
@@ -863,11 +749,11 @@ async def test_upgrade_promotes_only_recent_suppressed_jobs_once(config_factory)
 
         upgraded = await pipeline.run()
         assert upgraded.deliveries_promoted == 1
-        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 1}
+        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 2}
 
         repeated = await pipeline.run()
         assert repeated.deliveries_promoted == 0
-        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 1}
+        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 2}
     finally:
         await database.close()
 
@@ -932,7 +818,7 @@ async def test_pipeline_rejects_non_us_observation_before_ingestion(config_facto
 
 
 @pytest.mark.asyncio
-async def test_pipeline_rejects_only_postings_older_than_seven_days(
+async def test_pipeline_retains_older_postings_for_identity_matching(
     config_factory,
 ) -> None:
     config = config_factory()
@@ -968,11 +854,11 @@ async def test_pipeline_rejects_only_postings_older_than_seven_days(
 
         assert result.baseline_completed
         assert result.observations == 2
-        assert result.rejected == 1
-        assert result.canonical_created == 1
+        assert result.rejected == 0
+        assert result.canonical_created == 2
         assert await database.search_text("seven-days-old") != []
-        assert await database.search_text("eight-days-old") == []
-        assert await database.get_delivery_counts() == {"suppressed": 1}
+        assert await database.search_text("eight-days-old") != []
+        assert await database.get_delivery_counts() == {"suppressed": 2}
     finally:
         await database.close()
 
@@ -1013,7 +899,6 @@ async def test_pipeline_rejects_foreign_title_when_location_has_bad_us_state_cod
         assert await database.get_delivery_counts() == {}
     finally:
         await database.close()
-
 
 
 @pytest.mark.asyncio

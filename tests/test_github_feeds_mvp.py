@@ -24,7 +24,7 @@ from job_bot.github_feeds import (
     parse_markdown_table,
     parse_simplify_json,
 )
-from job_bot.utils.http import ProxyEndpoint
+from job_bot.utils.http import ProxyEndpoint, RateLimitError
 
 
 FIXTURES = Path("tests/fixtures")
@@ -141,6 +141,34 @@ def test_markdown_parser_handles_html_and_markdown_apply_links() -> None:
     assert rejected == 1
 
 
+@pytest.mark.parametrize(("source_date", "expected_date"), [
+    ("Sep 14, 2026", "2026-09-14"),
+    ("September 14, 2026", "2026-09-14"),
+    ("Dec 31, 2025", "2025-12-31"),
+    ("Jan 01, 2027", "2027-01-01"),
+    ("Feb 29, 2028", "2028-02-29"),
+    ("Feb 29, 2026", None),
+    ("Sep 14", None),
+    ("—", None),
+    ("", None),
+    ("2026-09-14", "2026-09-14"),
+])
+def test_intern_engine_readme_preserves_explicit_posting_dates(source_date, expected_date):
+    definition = next(feed for feed in FEEDS if feed.source_id == "intern_engine_readme")
+    markdown_text = f"""
+| Company | Role | Category | Location | Skills | Posted | Apply |
+|---|---|---|---|---|---|---|
+| Example Corp ✓ | Software Engineer, Intern 🆕 | Software | Pittsburgh, PA | Python | {source_date} | [Apply](https://jobs.example.com/roles/one) [#2](https://jobs.example.com/roles/two) |
+"""
+
+    jobs, rejected = parse_markdown_table(markdown_text, definition)
+
+    assert rejected == 0
+    assert len(jobs) == 2
+    assert all(job.posted_date == expected_date for job in jobs)
+    assert all(job.raw_data["source_date"] == source_date for job in jobs)
+
+
 def test_markdown_parser_keeps_only_us_parts_of_mixed_location_rows() -> None:
     definition = FeedDefinition(
         "readme_test",
@@ -173,6 +201,71 @@ def test_markdown_parser_keeps_only_us_parts_of_mixed_location_rows() -> None:
     }
 
 
+@pytest.mark.parametrize("apply_header", ["Apply", "Application", "Posting"])
+@pytest.mark.parametrize("apply_before_location", [True, False])
+def test_markdown_parser_finds_apply_links_by_header(
+    apply_header: str, apply_before_location: bool,
+) -> None:
+    definition = next(feed for feed in FEEDS if feed.source_id == "intern_engine_readme")
+    headers = ["Company", "Role", "Location", "Skills", "Posted"]
+    rows = [
+        ["[Example Corp ✓](https://example.com)", "Software Intern - Summer 2027 🆕",
+         "Pittsburgh, PA", "[Python](https://www.python.org)", "Sep 15, 2026"],
+        ["Canada Corp", "Software Intern", "Toronto, Canada", "Python", "Sep 15, 2026"],
+        ["Closed Corp", "Software Intern 🔒", "Boston, MA", "Python", "Sep 14, 2026"],
+        ["Missing Link Corp", "Software Intern", "Boston, MA",
+         "[Python](https://www.python.org)", "Sep 15, 2026"],
+    ]
+    links = [
+        '[Apply](https://jobs.example.com/roles/one) '
+        '<a href="https://jobs.example.com/roles/two">#2</a>',
+        "[Apply](https://jobs.example.com/roles/canada)",
+        "[Apply](https://jobs.example.com/roles/closed)",
+        "—",
+    ]
+    apply_index = 2 if apply_before_location else len(headers)
+    headers.insert(apply_index, apply_header)
+    for row, link in zip(rows, links):
+        row.insert(apply_index, link)
+    markdown_text = "\n".join(
+        "| " + " | ".join(row) + " |"
+        for row in [headers, ["---"] * len(headers), *rows]
+    )
+
+    jobs, rejected = parse_markdown_table(markdown_text, definition)
+
+    assert rejected == 2
+    assert [job.application_url for job in jobs] == [
+        "https://jobs.example.com/roles/one",
+        "https://jobs.example.com/roles/two",
+    ]
+    assert all(job.company == "Example Corp" for job in jobs)
+    assert all(job.locations == ["Pittsburgh, PA"] for job in jobs)
+    assert all(job.posted_date == "2026-09-15" for job in jobs)
+    assert all(job.cycle == "summer 2027" for job in jobs)
+
+
+def test_markdown_parser_handles_simplify_unlabelled_term_column() -> None:
+    definition = next(feed for feed in FEEDS if feed.source_id == "simplify_offseason_internships")
+    html = """
+<table>
+<tr><th>Company</th><th>Role</th><th>Location</th><th>Application</th><th>Age</th></tr>
+<tr><td>Example Corp</td><td>Software Intern</td><td>Austin, TX</td><td>Winter 2026</td>
+<td><a href="https://jobs.example.com/roles/one">Apply</a>
+<a href="https://simplify.jobs/p/one">Simplify</a></td><td>0d</td></tr>
+</table>
+"""
+
+    jobs, rejected = parse_markdown_table(html, definition)
+
+    assert rejected == 0
+    assert len(jobs) == 1
+    assert jobs[0].application_url == "https://jobs.example.com/roles/one"
+    assert jobs[0].cycle == "winter 2026"
+    assert jobs[0].posted_date is not None
+    assert jobs[0].raw_data["source_date"] == "0d"
+
+
 def test_runtime_feeds_cover_only_us_job_surfaces() -> None:
     configured = {(feed.repository, feed.branch, feed.path) for feed in FEEDS}
 
@@ -202,12 +295,12 @@ def test_runtime_feeds_cover_only_us_job_surfaces() -> None:
     assert all("INTL" not in feed.path for feed in FEEDS)
     assert all(not feed.trusted_us for feed in FEEDS)
     assert {feed.provider for feed in FEEDS if feed.repository == "jobright.ai"} == {"jobright"}
-    # Jobright runs hourly while repository feeds retain their five-minute cadence.
+    # Jobright runs every minute while repository feeds retain their five-minute cadence.
     assert {
         feed.poll_interval_seconds
         for feed in FEEDS
         if feed.repository == "jobright.ai"
-    } == {3600}
+    } == {60}
     assert all(
         feed.poll_interval_seconds == 300
         for feed in FEEDS
@@ -246,9 +339,7 @@ def test_jobright_parser_uses_public_us_listings_and_keeps_tracks_separate() -> 
     assert internships[0].external_id == "intern-us-1"
     assert internships[0].locations == ["Austin, TX"]
     assert internships[0].cycle == "fall 2026"
-    # Jobright publishes its own index timestamp, not the employer's posting date,
-    # so no date is carried rather than a wrong one.
-    assert internships[0].posted_date is None
+    assert internships[0].posted_date == "2026-08-14"
     assert internships[0].raw_data["jobright_publish_time"] == "2026-08-14 13:39:51"
     assert internships[0].application_url == "https://jobright.ai/jobs/info/intern-us-1"
 
@@ -292,7 +383,7 @@ def test_jobright_new_grad_parser_keeps_explicit_entry_level_and_engineer_one_ro
     assert [job.external_id for job in jobs] == ["entry-level-1", "engineer-one-1"]
 
 
-def test_jobright_parser_skips_native_reposts() -> None:
+def test_jobright_repost_flag_does_not_override_url_deduplication() -> None:
     definition = FeedDefinition(
         "jobright_internships",
         "Jobright",
@@ -309,8 +400,8 @@ def test_jobright_parser_skips_native_reposts() -> None:
         definition,
     )
 
-    assert [job.external_id for job in jobs] == ["fresh"]
-    assert rejected == 1
+    assert [job.external_id for job in jobs] == ["fresh", "reposted"]
+    assert rejected == 0
 
 
 def test_jobright_parser_keeps_jobright_as_the_primary_application_url() -> None:
@@ -462,6 +553,138 @@ async def test_jobright_fetcher_marks_the_listing_fallback_as_degraded() -> None
     assert result.rejected == 0
     # A truncated listing snapshot stays usable, but never reports itself as healthy.
     assert result.degraded_reason == "blocked"
+    assert "returned 403" in result.degraded_error
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [
+    json.JSONDecodeError("bad JSON", "<html>", 0), ValueError("unexpected response"),
+    TypeError("wrong payload type"), KeyError("jobList"),
+])
+async def test_every_jobright_decode_error_alerts_and_starts_cooldown(monkeypatch, error):
+    from unittest.mock import AsyncMock
+    from types import SimpleNamespace
+    from test_feed_health import RecordingNotifier
+
+    monkeypatch.setenv("DISCORD_ALERT_USER_ID", "261567689770795009")
+    notifier = RecordingNotifier()
+    http = SimpleNamespace(
+        post_json=AsyncMock(side_effect=error),
+        get_text=AsyncMock(return_value=(_jobright_html({}, [_jobright_card("fallback")]), {}, 200)),
+    )
+    fetcher = GitHubFeedFetcher(jobright_http_client=http, jobright_notifier=notifier, jobright_proxies=())
+    result = await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert result.degraded_reason and type(error).__name__ in result.degraded_error
+    assert 3590 < fetcher.jobright_seconds_until_retry() <= 3600
+    assert len(notifier.messages) == 1
+    assert type(error).__name__ in notifier.messages[0]
+    assert "<@261567689770795009>" in notifier.messages[0]
+    skipped = await fetcher.fetch(_jobright_definition("new_grad"), _UnusedHttpClient())
+    assert skipped.skipped
+    http.post_json.assert_awaited_once()
+    # A later failed attempt with the identical cause must ping again.
+    fetcher._jobright_retry_after = 0
+    await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert len(notifier.messages) == 2
+
+
+@pytest.mark.asyncio
+async def test_jobright_parser_bug_after_http_success_never_announces_health(monkeypatch):
+    from test_feed_health import RecordingNotifier
+
+    notifier = RecordingNotifier()
+    fetcher = GitHubFeedFetcher(jobright_http_client=_RecordingJobrightClient(), jobright_notifier=notifier)
+
+    def broken_parser(*args):
+        raise IndexError("unexpected job field")
+
+    monkeypatch.setattr("job_bot.github_feeds.parse_jobright_public_cards", broken_parser)
+    with pytest.raises(IndexError, match="unexpected job field"):
+        await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert fetcher.jobright_seconds_until_retry() > 0
+    assert len(notifier.messages) == 2
+    assert all("IndexError" in message and "online" not in message for message in notifier.messages)
+
+
+@pytest.mark.asyncio
+async def test_jobright_fallback_parser_failure_is_also_announced(monkeypatch):
+    from unittest.mock import AsyncMock
+    from types import SimpleNamespace
+    from test_feed_health import RecordingNotifier
+
+    notifier = RecordingNotifier()
+    http = SimpleNamespace(post_json=AsyncMock(side_effect=ValueError("primary JSON")),
+                           get_text=AsyncMock(return_value=("not a listing", {}, 200)))
+    fetcher = GitHubFeedFetcher(jobright_http_client=http, jobright_notifier=notifier, jobright_proxies=())
+    with pytest.raises(ValueError):
+        await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert fetcher.jobright_seconds_until_retry() > 0
+    assert len(notifier.messages) == 2
+    assert "primary feed" in notifier.messages[0]
+    assert "fallback listing" in notifier.messages[1]
+
+
+@pytest.mark.asyncio
+async def test_jobright_cancellation_is_not_an_error_or_a_fallback(monkeypatch):
+    from unittest.mock import AsyncMock
+    from types import SimpleNamespace
+    from test_feed_health import RecordingNotifier
+
+    notifier = RecordingNotifier()
+    http = SimpleNamespace(post_json=AsyncMock(side_effect=asyncio.CancelledError()), get_text=AsyncMock())
+    fetcher = GitHubFeedFetcher(jobright_http_client=http, jobright_notifier=notifier, jobright_proxies=())
+    with pytest.raises(asyncio.CancelledError):
+        await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert fetcher.jobright_seconds_until_retry() == 0
+    assert notifier.messages == []
+    http.get_text.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_jobright_429_stops_both_tracks_without_fallback_or_proxy_rotation(monkeypatch):
+    from test_http import FakeCurlResponse, _impersonating
+    from test_feed_health import RecordingNotifier
+
+    monkeypatch.setenv("DISCORD_ALERT_USER_ID", "261567689770795009")
+    limited = FakeCurlResponse(429)
+    limited.headers["Retry-After"] = "7200"
+    client, session = _impersonating([
+        limited,
+        FakeCurlResponse(200, payload={"success": True, "result": {"jobList": [_jobright_card("intern-1")]}}),
+    ], retries=2)
+    request = session.request
+
+    async def yielding_request(*args, **kwargs):
+        await asyncio.sleep(0)  # Both tracks enter before the shared request finishes.
+        return await request(*args, **kwargs)
+
+    session.request = yielding_request
+    notifier = RecordingNotifier()
+    fetcher = GitHubFeedFetcher(
+        jobright_http_client=client, jobright_notifier=notifier,
+        jobright_proxies=[_proxy("isp-a.example.com"), _proxy("isp-b.example.com")],
+    )
+    outcomes = await asyncio.gather(
+        fetcher.fetch(_jobright_definition(), _UnusedHttpClient()),
+        fetcher.fetch(_jobright_definition("new_grad"), _UnusedHttpClient()),
+        return_exceptions=True,
+    )
+    assert isinstance(outcomes[0], RateLimitError)
+    assert outcomes[1].skipped and outcomes[1].degraded_reason == "backoff"
+    assert len(session.calls) == 1  # No retry, listing fallback, or second proxy.
+    assert session.calls[0]["proxy"] == "http://isp-a.example.com:8080"
+    assert 7190 < fetcher.jobright_seconds_until_retry() <= 7200
+    assert fetcher._jobright_consecutive_failures == 1
+    assert sum("<@261567689770795009>" in message for message in notifier.messages) == 1
+
+    # Once both deadlines expire, the next scheduled attempt can recover normally.
+    fetcher._jobright_retry_after = 0
+    client._rate_limit_until.clear()
+    recovered = await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert recovered.degraded_reason is None
+    assert len(session.calls) == 2
+    assert fetcher.jobright_seconds_until_retry() == 0
+    assert "<@" not in notifier.messages[-1]
 
 
 @pytest.mark.asyncio
@@ -805,11 +1028,11 @@ def test_classify_jobright_failure_names_the_cause(error: BaseException, expecte
     assert classify_jobright_failure(error) == expected
 
 
-def test_jobright_backoff_keeps_the_hourly_poll_interval() -> None:
+def test_jobright_backoff_keeps_hourly_cooldown_with_one_minute_polling() -> None:
     steps = [jobright_backoff_seconds(n) for n in range(1, len(JOBRIGHT_BLOCK_BACKOFF_STEPS) + 2)]
 
     assert set(steps) == {3600}
-    assert jobright_backoff_seconds(0) == JOBRIGHT_POLL_INTERVAL_SECONDS
+    assert jobright_backoff_seconds(0) == 60
 
 
 def test_jobright_taxonomy_ids_are_unique_and_computer_science_scoped() -> None:
@@ -933,3 +1156,23 @@ def test_jobright_empty_window_is_still_a_failed_source() -> None:
     # window that held nothing for this track. That guard must not be weakened.
     with pytest.raises(ValueError, match="produced no public job cards"):
         parse_jobright_public_cards([], _jobright_definition("internship"))
+
+
+@pytest.mark.parametrize('now, age, expected', [
+    ('2026-03-31', '1mo', '2026-02-28'),
+    ('2024-03-31', '1mo', '2024-02-29'),
+    ('2024-02-29', '1y', '2023-02-28'),
+    ('2026-01-31', '3mo', '2025-10-31'),
+    ('2026-03-31', 'unknown', None),
+])
+def test_relative_month_ages_handle_calendar_boundaries(monkeypatch, now, age, expected):
+    from datetime import datetime
+    from job_bot.github_feeds import _age_date
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat(now).replace(tzinfo=tz)
+
+    monkeypatch.setattr('job_bot.github_feeds.datetime', Clock)
+    assert _age_date(age) == expected

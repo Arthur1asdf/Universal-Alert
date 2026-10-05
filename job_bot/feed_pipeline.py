@@ -3,12 +3,10 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable, Iterable
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
-from urllib.parse import urlsplit
 
-from job_bot.ats_feeds import build_direct_ats_feeds
 from job_bot.database import Database
 from job_bot.github_feeds import (
     FEEDS,
@@ -20,14 +18,11 @@ from job_bot.github_feeds import (
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult, scrape_context
 from job_bot.utils.feed_normalization import (
-    external_identity_keys,
     has_explicit_foreign_role_location,
     is_us_location,
-    location_scoped_identity_keys,
 )
 from job_bot.utils.http import AsyncHttpClient
 from job_bot.utils.normalization import (
-    direct_link_company_key,
     normalize_job_posting,
 )
 
@@ -50,7 +45,6 @@ class FeedRunStats:
     deliveries_promoted: int = 0
     deliveries_sent: int = 0
     deliveries_reconciled: int = 0
-    direct_link_boards_fetched: int = 0
     baseline_completed: bool = False
     source_errors: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
@@ -72,8 +66,6 @@ class ObservationIngestStats:
 
 
 HttpClientFactory = Callable[..., AsyncHttpClient]
-DIRECT_ATS_CACHE_TTL = timedelta(hours=4)
-MAX_POSTING_AGE_DAYS = 7
 
 # A feed's last check is stamped when its fetch finishes, a few seconds into the run,
 # but the loop starts each run one full interval after the previous one *started*. A
@@ -81,24 +73,6 @@ MAX_POSTING_AGE_DAYS = 7
 # duration and fire every other tick. This slack absorbs that, so an interval means
 # the cadence it says rather than "the next tick after it".
 FEED_INTERVAL_SLACK_SECONDS = 30
-
-
-def _is_jobright_observation(observation: object, application_url: str) -> bool:
-    source_id = str(getattr(observation, "source_id", "")).casefold()
-    host = (urlsplit(application_url).hostname or "").casefold()
-    return source_id.startswith("jobright") or host in {"jobright.ai", "www.jobright.ai"}
-
-
-def _posting_is_too_old(posted_date: str | None) -> bool:
-    """Reject known posting dates older than the inclusive seven-day window."""
-    raw = str(posted_date or "").strip()
-    if not raw:
-        return False
-    try:
-        posting_day = datetime.fromisoformat(raw.replace("Z", "+00:00")).date()
-    except ValueError:
-        return False
-    return (datetime.now(UTC).date() - posting_day).days > MAX_POSTING_AGE_DAYS
 
 
 class FeedPipeline:
@@ -111,7 +85,6 @@ class FeedPipeline:
         feeds: Iterable[FeedDefinition] = FEEDS,
         fetcher: GitHubFeedFetcher | None = None,
         http_client_factory: HttpClientFactory = AsyncHttpClient,
-        direct_link_feeds: Iterable[FeedDefinition] | None = None,
     ) -> None:
         self.config = config
         self.database = database
@@ -119,23 +92,6 @@ class FeedPipeline:
         self.feeds = tuple(feeds)
         self.fetcher = fetcher or GitHubFeedFetcher()
         self.http_client_factory = http_client_factory
-        direct_feeds = (
-            tuple(direct_link_feeds)
-            if direct_link_feeds is not None
-            else build_direct_ats_feeds(
-                config.company_seed_path,
-                poll_interval_seconds=int(DIRECT_ATS_CACHE_TTL.total_seconds()),
-            )
-        )
-        self._direct_link_feeds_by_company: dict[str, list[FeedDefinition]] = {}
-        for feed in direct_feeds:
-            normalized_company = direct_link_company_key(feed.company_name or "")
-            if normalized_company:
-                self._direct_link_feeds_by_company.setdefault(normalized_company, []).append(feed)
-        # Some Workday tenants reject bursts of anonymous CXS requests. The
-        # cache path already runs at most once per board every four hours, so
-        # serialize only that provider instead of slowing normal feed polling.
-        self._workday_fetch_lock = asyncio.Lock()
         self.logger = logging.getLogger(self.__class__.__name__)
         self._lock = asyncio.Lock()
 
@@ -183,6 +139,7 @@ class FeedPipeline:
                         status=(
                             "failed" if isinstance(result, BaseException)
                             else "skipped" if result.skipped
+                            else "degraded" if result.degraded_reason
                             else "unchanged" if result.not_modified else "fetched"
                         ),
                         observations=0 if isinstance(result, BaseException) else len(result.observations),
@@ -194,8 +151,7 @@ class FeedPipeline:
                     )
                     for feed, result in zip(self.feeds, results)
                 ]
-                # Capture every completed fetch before any database write or
-                # direct-link lookup can abort the rest of the run.
+                # Capture every completed fetch before a database write can abort the run.
                 for feed, result in zip(self.feeds, results):
                     if isinstance(result, BaseException):
                         failure = ScrapeFailure.from_exception(
@@ -203,17 +159,18 @@ class FeedPipeline:
                         )
                         stats.failure_details.append(failure)
                         self.logger.error("feed_failed %s", failure.describe(), exc_info=result)
-                context.stage = "resolve direct links"
-                (
-                    stats.direct_link_boards_fetched,
-                    direct_link_errors,
-                ) = await self._prime_direct_link_cache(
-                    results,
-                    http_client,
-                    semaphore,
-                    failure_details=stats.failure_details,
-                )
-                stats.source_errors.extend(direct_link_errors)
+                    elif result.degraded_reason and not result.skipped:
+                        error = (
+                            f"Using fallback listing ({result.degraded_reason}); primary feed failed: "
+                            f"{result.degraded_error or result.degraded_reason}"
+                        )
+                        stats.failure_details.append(ScrapeFailure(
+                            source=feed.source_id, stage="fetch feed fallback",
+                            error_type="DegradedFeed", message=error,
+                        ))
+                        stats.source_errors.append(f"{feed.source_id}: {error}")
+                        if feed.required_for_baseline:
+                            stats.errors.append(f"{feed.source_id}: {error}")
 
             for index, (feed, result) in enumerate(zip(self.feeds, results)):
                 context.source = feed.source_id
@@ -281,6 +238,7 @@ class FeedPipeline:
                 )
                 context.stage = "record feed result"
                 if source_ingest_errors:
+                    stats.source_results[index] = replace(stats.source_results[index], status="failed")
                     error = (
                         f"{len(source_ingest_errors)} observation ingestion error(s); "
                         f"first: {source_ingest_errors[0]}"
@@ -293,6 +251,14 @@ class FeedPipeline:
                         repository=feed.repository,
                         path=feed.path,
                         error=error,
+                    )
+                elif result.degraded_reason:
+                    # Keep usable observations, but don't mark an incomplete
+                    # fallback as a successful poll or complete a fresh baseline.
+                    await self.database.record_feed_error(
+                        source_id=feed.source_id, repository=feed.repository, path=feed.path,
+                        error=(f"Using fallback listing ({result.degraded_reason}); primary feed failed: "
+                               f"{result.degraded_error or result.degraded_reason}"),
                     )
                 else:
                     await self.database.record_feed_success(
@@ -387,17 +353,6 @@ class FeedPipeline:
         batch = tuple(observations)
         stats = ObservationIngestStats(observations=len(batch))
         for observation in batch:
-            if _posting_is_too_old(observation.posted_date):
-                stats.rejected += 1
-                self.logger.info(
-                    "observation_rejected_stale source=%s external_id=%s posted_date=%s max_age_days=%s",
-                    observation.source_id,
-                    observation.external_id,
-                    observation.posted_date,
-                    MAX_POSTING_AGE_DAYS,
-                )
-                continue
-
             if (
                 has_explicit_foreign_role_location(observation.title)
                 or not observation.locations
@@ -420,32 +375,6 @@ class FeedPipeline:
                 continue
 
             job = normalize_job_posting(observation.to_job_posting())
-            is_jobright = _is_jobright_observation(
-                observation,
-                job.canonical_url or job.url,
-            )
-            resolved_direct_url = None
-            # A row Jobright itself resolved already points at the employer and
-            # carries its own fallback. Looking it up again would overwrite that
-            # fallback with the employer URL we just set.
-            already_resolved = bool(observation.raw_data.get("jobright_link_resolved"))
-            if is_jobright and not already_resolved:
-                jobright_url = job.canonical_url or job.url
-                resolved_direct_url = await self.database.find_cached_direct_link(
-                    job=job,
-                    posted_date=observation.posted_date,
-                )
-                if resolved_direct_url:
-                    job.url = resolved_direct_url
-                    job.canonical_url = resolved_direct_url
-                    job.alternate_urls = [*job.alternate_urls, jobright_url]
-                    job.raw_data = {
-                        **job.raw_data,
-                        "jobright_fallback_url": jobright_url,
-                        "direct_link_cache": True,
-                    }
-                    job = normalize_job_posting(job)
-
             if job.normalized_company in self.config.company_blacklist:
                 stats.rejected += 1
                 self.logger.info(
@@ -456,23 +385,10 @@ class FeedPipeline:
                 )
                 continue
 
-            exact_identity_keys = {f"url:{job.canonical_url}"}
-            exact_identity_keys.update(
-                external_identity_keys(
-                    job.canonical_url or job.url,
-                    company=job.normalized_company,
-                )
-            )
-            canonical_keys = location_scoped_identity_keys(
-                exact_identity_keys,
-                normalized_locations=job.normalized_locations,
-            )
             channel_id = self.config.channel_id_for_track(job.track)
             if job.track == "new_grad" and channel_id == self.config.discord_channel_id:
                 channel_id = None
             delivery_suppressed = suppress_delivery or channel_id is None
-            payload = asdict(observation)
-            payload["raw_data"] = dict(job.raw_data)
             try:
                 ingest = await self.database.ingest_feed_job(
                     job=job,
@@ -482,8 +398,6 @@ class FeedPipeline:
                     source_url=observation.source_url,
                     source_ref=observation.source_ref,
                     posted_date=observation.posted_date,
-                    payload=payload,
-                    canonical_keys=canonical_keys,
                     channel_id=channel_id,
                     suppress_delivery=delivery_suppressed,
                 )
@@ -503,13 +417,6 @@ class FeedPipeline:
                 # but let callers record a failed snapshot rather than baseline it.
                 await asyncio.sleep(0)
                 continue
-            if not is_jobright:
-                await self.database.cache_direct_link(
-                    job=job,
-                    source_id=observation.source_id,
-                    source_ref=observation.source_ref,
-                    posted_date=observation.posted_date,
-                )
             if ingest.created:
                 stats.canonical_created += 1
             else:
@@ -526,111 +433,6 @@ class FeedPipeline:
             await asyncio.sleep(0)
         return stats
 
-    async def _prime_direct_link_cache(
-        self,
-        results: list[FeedFetchResult | BaseException],
-        http_client: AsyncHttpClient,
-        semaphore: asyncio.Semaphore,
-        *,
-        failure_details: list[ScrapeFailure] | None = None,
-    ) -> tuple[int, list[str]]:
-        """Fetch only stale ATS boards for companies in the current Jobright batch.
-
-        Responses populate the local direct-link cache only; they are not ingested
-        as standalone delivery sources, so this cannot create duplicate Discord
-        messages.
-        """
-        if not self._direct_link_feeds_by_company:
-            return 0, []
-        target_feeds: dict[str, FeedDefinition] = {}
-        targeted_queries: dict[str, set[str]] = {}
-        for result in results:
-            if not isinstance(result, FeedFetchResult) or not result.definition.source_id.startswith(
-                "jobright"
-            ):
-                continue
-            for observation in result.observations:
-                for feed in self._direct_link_feeds_by_company.get(
-                    direct_link_company_key(observation.company), []
-                ):
-                    target_feeds[feed.source_id] = feed
-                    if feed.provider in {"workday", "bytedance", "amazon"}:
-                        targeted_queries.setdefault(feed.source_id, set()).add(observation.title)
-        due_source_ids = await self.database.get_due_direct_ats_sources(
-            target_feeds,
-            stale_before=(datetime.now(UTC) - DIRECT_ATS_CACHE_TTL).isoformat(),
-        )
-        if not due_source_ids:
-            return 0, []
-        due_feeds = [target_feeds[source_id] for source_id in sorted(due_source_ids)]
-        fetched = await asyncio.gather(
-            *(
-                self._fetch_direct_link_board(
-                    feed,
-                    http_client,
-                    semaphore,
-                    search_texts=targeted_queries.get(feed.source_id, ()),
-                )
-                for feed in due_feeds
-            ),
-            return_exceptions=True,
-        )
-        successful = 0
-        errors: list[str] = []
-        for feed, result in zip(due_feeds, fetched):
-            if isinstance(result, BaseException):
-                failure = ScrapeFailure.from_exception(result, source=feed.source_id, stage="resolve direct links")
-                if failure_details is not None:
-                    failure_details.append(failure)
-                errors.append(f"{feed.source_id}: {result}")
-                self.logger.warning("direct_link_board_failed %s", failure.describe(), exc_info=result)
-                await self.database.record_direct_ats_cache_check(
-                    source_id=feed.source_id,
-                    provider=feed.provider or "unknown",
-                    board_token=feed.path,
-                    error=str(result),
-                )
-                continue
-            for observation in result.observations:
-                await self.database.cache_direct_link(
-                    job=normalize_job_posting(observation.to_job_posting()),
-                    source_id=observation.source_id,
-                    source_ref=observation.source_ref,
-                    posted_date=observation.posted_date,
-                )
-            await self.database.record_direct_ats_cache_check(
-                source_id=feed.source_id,
-                provider=feed.provider or "unknown",
-                board_token=feed.path,
-            )
-            successful += 1
-        return successful, errors
-
-    async def _fetch_direct_link_board(
-        self,
-        feed: FeedDefinition,
-        http_client: AsyncHttpClient,
-        semaphore: asyncio.Semaphore,
-        *,
-        search_texts: Iterable[str] = (),
-    ) -> FeedFetchResult:
-        async with semaphore, scrape_context("fetch direct-link board", source=feed.source_id):
-            if feed.provider == "workday":
-                async with self._workday_fetch_lock:
-                    if search_texts:
-                        return await self.fetcher.fetch_workday_queries(
-                            feed, http_client, search_texts=search_texts
-                        )
-                    return await self.fetcher.fetch(feed, http_client)
-            if feed.provider == "bytedance" and search_texts:
-                return await self.fetcher.fetch_bytedance_queries(
-                    feed, http_client, search_texts=tuple(search_texts)
-                )
-            if feed.provider == "amazon" and search_texts:
-                return await self.fetcher.fetch_amazon_queries(
-                    feed, http_client, search_texts=tuple(search_texts)
-                )
-            return await self.fetcher.fetch(feed, http_client)
 
     def _next_due_at(
         self, feed: FeedDefinition, *, checked_at: datetime | None = None

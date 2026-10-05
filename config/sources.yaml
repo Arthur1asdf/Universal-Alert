@@ -1,4 +1,0 @@
-# The posting MVP intentionally uses a fixed, reviewed feed set defined in
-# job_bot/github_feeds.py. This empty mapping remains for legacy tooling that still
-# loads the old configuration file; it is not consulted by bot.py.
-sources: {}

@@ -1,5 +1,5 @@
 [Unit]
-Description=Poll origin/main and redeploy CS Job Poster automatically
+Description=Poll origin/__BRANCH__ and redeploy CS Job Poster automatically
 
 [Timer]
 OnBootSec=2min

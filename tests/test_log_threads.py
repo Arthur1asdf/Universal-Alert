@@ -25,6 +25,7 @@ def setup_logs(config_factory):
 @pytest.mark.asyncio
 async def test_startup_and_concurrent_scrapes_share_two_permanent_threads(config_factory):
     router, channel = setup_logs(config_factory)
+    router.config.discord_alert_user_id = 261567689770795009
     reporter = ScrapeStatusReporter(router.config, log_threads=router)
     reporter.bind_client(router.client)
     await asyncio.gather(
@@ -39,8 +40,8 @@ async def test_startup_and_concurrent_scrapes_share_two_permanent_threads(config
     assert len(core.sent) == 2 and len(direct.sent) == 1
     assert all("Core feeds" in embed.title for embed in core.sent)
     assert "IBM" in direct.sent[0].title
-    assert direct.contents == ["@here"]
-    assert direct.allowed_mentions[0].everyone is True
+    assert direct.contents == ["<@261567689770795009>"]
+    assert direct.allowed_mentions[0].to_dict() == {"parse": [], "users": [261567689770795009]}
     assert all(mentions.everyone is False for mentions in core.allowed_mentions)
     assert len(channel.sent) == 2  # Parent contains only permanent starter cards.
     assert all(mentions.everyone is False for mentions in channel.allowed_mentions)
@@ -159,7 +160,7 @@ async def test_health_and_session_alerts_use_core_thread_even_with_webhook_confi
     core = channel.messages[0].thread
     core.send = AsyncMock()
     monkeypatch.setenv("JOBRIGHT_STATUS_WEBHOOK_URL", "https://discord.com/api/webhooks/unused")
-    monkeypatch.setenv("JOBRIGHT_ALERT_USER_ID", "424242424242424242")
+    monkeypatch.setenv("DISCORD_ALERT_USER_ID", "424242424242424242")
     notifier = CoreLogNotifier(router)
     fetcher = GitHubFeedFetcher(jobright_notifier=notifier, jobright_proxies=())
     await fetcher._jobright_health.record_success(egress="direct", observations=30, status=200)
@@ -167,7 +168,7 @@ async def test_health_and_session_alerts_use_core_thread_even_with_webhook_confi
     assert fetcher._jobright_links._notifier is notifier
     await fetcher._jobright_links._notifier.send("Jobright session expired — links have fallen back")
     await fetcher._jobright_health.record_failure(
-        egress="direct", reason="blocked", error="@everyone @here", consecutive_failures=1,
+        egress="direct", reason="blocked", error="@everyone @here <@999999999999999999>", consecutive_failures=1,
     )
     online, session, failure = [call.kwargs for call in core.send.call_args_list]
     assert online["content"].startswith("[ARTHUR_DEV] 🟢 Jobright online")

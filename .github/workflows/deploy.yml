@@ -16,18 +16,22 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: jobbot
+          POSTGRES_DB: codex_table_cleanup_ci
           POSTGRES_USER: jobbot
           POSTGRES_PASSWORD: jobbot
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U jobbot -d jobbot"
+          --health-cmd "pg_isready -U jobbot -d codex_table_cleanup_ci"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
     env:
-      DATABASE_URL: postgresql://jobbot:jobbot@localhost:5432/jobbot
+      BOT_ENV: prod
+      DATABASE_URL: postgresql://jobbot:jobbot@localhost:5432/codex_table_cleanup_ci
+      POSTGRES_TEST_DATABASE_URL: postgresql://jobbot:jobbot@localhost:5432/codex_table_cleanup_ci
+      PYTHON_DOTENV_DISABLED: "1"
+      SCHEMA_CLEANUP_TEST_DATABASE_URL: postgresql://jobbot:jobbot@localhost:5432/codex_table_cleanup_ci
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -45,12 +49,23 @@ jobs:
           pip install -e .
 
       - name: Verify Postgres migrations
-        run: alembic upgrade head
+        run: python -m alembic upgrade head
+
+      - name: Validate deployment templates
+        run: |
+          bash -n deploy/bootstrap-single-vps.sh deploy/job-bot-auto-update.sh
+          python deploy/render_units.py --output-dir /tmp/job-bot-units
+          sudo mkdir -p /opt/job-bot/app/.venv/bin
+          sudo ln -s /usr/bin/python3 /opt/job-bot/app/.venv/bin/python
+          systemd-analyze verify /tmp/job-bot-units/*.service /tmp/job-bot-units/*.timer
 
       - name: Run test suite
-        run: pytest tests -q
+        run: python -m pytest tests -q
 
   deploy:
+    concurrency:
+      group: production-deployment
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     needs: test
     if: github.ref == 'refs/heads/main'
@@ -81,4 +96,4 @@ jobs:
           ssh-keyscan -p "${DEPLOY_PORT}" -H "${DEPLOY_HOST}" >> ~/.ssh/known_hosts
 
           ssh -p "${DEPLOY_PORT}" "${DEPLOY_USER}@${DEPLOY_HOST}" \
-            "sudo systemctl start '${DEPLOY_AUTO_UPDATE_UNIT}' && sudo systemctl show '${DEPLOY_AUTO_UPDATE_UNIT}' --property=Result,ExecMainStatus,ActiveState,SubState --no-pager && sudo journalctl -u '${DEPLOY_AUTO_UPDATE_UNIT}' -n 50 --no-pager && sudo systemctl show '${DEPLOY_SERVICE_UNIT}' --property=Result,ExecMainStatus,ActiveState,SubState --no-pager && sudo journalctl -u '${DEPLOY_SERVICE_UNIT}' -n 100 --no-pager"
+            "sudo systemctl start '${DEPLOY_AUTO_UPDATE_UNIT}' && systemctl show '${DEPLOY_AUTO_UPDATE_UNIT}' --property=Result,ExecMainStatus,ActiveState,SubState --no-pager && sudo journalctl -u '${DEPLOY_AUTO_UPDATE_UNIT}' -n 50 --no-pager && systemctl show '${DEPLOY_SERVICE_UNIT}' --property=Result,ExecMainStatus,ActiveState,SubState --no-pager && sudo journalctl -u '${DEPLOY_SERVICE_UNIT}' -n 100 --no-pager"

@@ -27,7 +27,7 @@ async def test_company_failure_retains_source_when_recording_and_publishing_also
     )
     publisher = SimpleNamespace(publish_pending=AsyncMock(side_effect=RuntimeError("publishing failed")))
     feed_pipeline = FeedPipeline(
-        config=config, database=database, publisher=publisher, feeds=(), direct_link_feeds=(),
+        config=config, database=database, publisher=publisher, feeds=(),
     )
     monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, "test_corp", MutableCompanySource)
     monkeypatch.setattr(MutableCompanySource, "error", ValueError("invalid careers response"))
@@ -91,7 +91,7 @@ async def test_company_pipeline_reports_company_name_and_jobs_read(config_factor
     await database.initialize()
     feed_pipeline = FeedPipeline(
         config=config, database=database, publisher=StubPublisher(),
-        feeds=(), direct_link_feeds=(),
+        feeds=(),
     )
     monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, "test_corp", MutableCompanySource)
     monkeypatch.setattr(MutableCompanySource, "error", None)
@@ -145,7 +145,7 @@ def _observation(
 
 
 @pytest.mark.asyncio
-async def test_company_source_first_snapshot_queues_only_same_day_roles(
+async def test_company_source_first_snapshot_queues_today_future_and_undated_roles(
     config_factory,
     monkeypatch,
 ) -> None:
@@ -158,7 +158,6 @@ async def test_company_source_first_snapshot_queues_only_same_day_roles(
         database=database,
         publisher=StubPublisher(),
         feeds=(),
-        direct_link_feeds=(),
     )
     runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
     monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, "test_corp", MutableCompanySource)
@@ -168,6 +167,7 @@ async def test_company_source_first_snapshot_queues_only_same_day_roles(
     ).isoformat()
     MutableCompanySource.observations = [
         _observation("one"),
+        _observation("future", title="Systems Engineering Intern", posted_date="2099-01-01"),
         _observation(
             "old",
             title="Data Engineering Intern",
@@ -183,30 +183,30 @@ async def test_company_source_first_snapshot_queues_only_same_day_roles(
     try:
         first = await runner.run("test_corp", DummyHttpClient())  # type: ignore[arg-type]
         assert first.baseline_completed
-        assert first.canonical_created == 3
-        assert first.deliveries_queued == 1
-        assert first.deliveries_suppressed == 2
-        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 2}
+        assert first.canonical_created == 4
+        assert first.deliveries_queued == 3
+        assert first.deliveries_suppressed == 1
+        assert await database.get_delivery_counts() == {"pending": 3, "suppressed": 1}
 
         second = await runner.run("test_corp", DummyHttpClient())  # type: ignore[arg-type]
         assert not second.baseline_completed
-        assert second.duplicates == 3
-        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 2}
+        assert second.duplicates == 4
+        assert await database.get_delivery_counts() == {"pending": 3, "suppressed": 1}
 
         MutableCompanySource.observations.append(
             _observation("two", title="Platform Engineering Intern")
         )
         third = await runner.run("test_corp", DummyHttpClient())  # type: ignore[arg-type]
-        assert third.duplicates == 3
+        assert third.duplicates == 4
         assert third.canonical_created == 1
         assert third.deliveries_queued == 1
-        assert await database.get_delivery_counts() == {"pending": 2, "suppressed": 2}
+        assert await database.get_delivery_counts() == {"pending": 4, "suppressed": 1}
     finally:
         await database.close()
 
 
 @pytest.mark.asyncio
-async def test_company_source_uses_shared_cross_source_dedupe_and_direct_url_preference(
+async def test_company_source_dedupes_against_resolved_jobright_application_url(
     config_factory,
     monkeypatch,
 ) -> None:
@@ -219,7 +219,6 @@ async def test_company_source_uses_shared_cross_source_dedupe_and_direct_url_pre
         database=database,
         publisher=StubPublisher(),
         feeds=(),
-        direct_link_feeds=(),
     )
     runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
     monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, "test_corp", MutableCompanySource)
@@ -238,7 +237,7 @@ async def test_company_source_uses_shared_cross_source_dedupe_and_direct_url_pre
         source_id="jobright_internships",
         source_label="Jobright",
         source_url="https://jobright.ai/jobs/software-engineer-intern-jobs-in-united-states",
-        application_url="https://jobright.ai/jobs/info/jobright-one",
+        application_url="https://test.example.com/jobs/direct-one",
     )
 
     try:
@@ -276,7 +275,6 @@ async def test_company_ingest_error_keeps_healthy_rows_without_completing_snapsh
         database=database,
         publisher=StubPublisher(),
         feeds=(),
-        direct_link_feeds=(),
     )
     runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
     monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, "test_corp", MutableCompanySource)
@@ -326,10 +324,7 @@ async def test_company_ingest_error_keeps_healthy_rows_without_completing_snapsh
         assert await database.search_text("Data Engineering Intern") == []
         delivery_state = "pending"
         assert await database.get_delivery_counts() == {delivery_state: 1}
-        run = database._connection.execute(
-            "SELECT * FROM source_runs WHERE source_name = ? ORDER BY id DESC LIMIT 1",
-            (MutableCompanySource.source_id,),
-        ).fetchone()
+        run = await database.get_latest_source_run(MutableCompanySource.source_id)
         assert run["status"] == "error"
         assert run["jobs_new"] == 1
 
@@ -359,7 +354,6 @@ async def test_company_source_failure_is_recorded_without_completing_baseline(
         database=database,
         publisher=StubPublisher(),
         feeds=(),
-        direct_link_feeds=(),
     )
     runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
     monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, "test_corp", MutableCompanySource)
@@ -373,10 +367,7 @@ async def test_company_source_failure_is_recorded_without_completing_baseline(
         assert state is not None
         assert not state["baseline_complete"]
         assert state["last_error"] == "company API unavailable"
-        run = database._connection.execute(
-            "SELECT * FROM source_runs WHERE source_name = ?",
-            (MutableCompanySource.source_id,),
-        ).fetchone()
+        run = await database.get_latest_source_run(MutableCompanySource.source_id)
         assert run["status"] == "error"
         assert run["error"] == "company API unavailable"
         assert await database.get_delivery_counts() == {}

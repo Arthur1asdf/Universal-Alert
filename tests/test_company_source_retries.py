@@ -1,0 +1,219 @@
+from __future__ import annotations
+
+import json
+import logging
+from datetime import UTC, datetime
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import discord
+import pytest
+import pytest_asyncio
+
+from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
+from job_bot.company_sources.runner import CompanySourcePipeline
+from job_bot.database import Database
+from job_bot.error_alerts import DiscordErrorAlerts, capture_error_logs, include_logged_errors
+from job_bot.scrape_status import ScrapeStatusReporter
+from job_bot.utils.http import AsyncHttpClient
+from test_proxy_routing import Response
+
+
+@pytest_asyncio.fixture
+async def retry_bot(config_factory, monkeypatch):
+    config = config_factory()
+    config.request_retries = 2
+    config.discord_log_channel_id = 333
+    config.discord_alert_user_id = 123
+    now = [datetime(2026, 9, 17, tzinfo=UTC).timestamp()]
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.fromtimestamp(now[0], tz=tz)
+
+    monkeypatch.setattr("job_bot.company_sources.runner.datetime", Clock)
+    monkeypatch.setattr("job_bot.scrape_status.datetime", Clock)
+    monkeypatch.setattr("job_bot.utils.proxy_routing.time.monotonic", lambda: now[0])
+    monkeypatch.setattr("job_bot.database._utc_now", lambda: Clock.now(UTC).isoformat())
+    monkeypatch.setenv("MICROSOFT_PROXY_URLS", "http://proxy.example:10001,http://proxy.example:10002")
+
+    class Source:
+        source_id = "company_api_microsoft"
+        company_name = "Microsoft"
+        source_url = "https://microsoft.example/jobs"
+        pages = 1
+
+        def __init__(self, http):
+            self.http = http
+
+        async def fetch(self):
+            for page in range(self.pages):
+                response = await self.http.request("GET", self.source_url, params={"page": page})
+                response.release()
+            return CompanySourceResult(source_id=self.source_id, observations=[], pages_checked=self.pages, content_sha="snapshot")
+
+    monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, "microsoft", Source)
+    responses, calls = [], []
+
+    class Client(AsyncHttpClient):
+        async def __aenter__(self):
+            async def request(method, url, **kwargs):
+                calls.append(kwargs)
+                return responses.pop(0)
+            self._session = SimpleNamespace(request=request, close=AsyncMock())
+            return self
+
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    publisher = SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0)))
+
+    def pipeline():
+        return CompanySourcePipeline(
+            config=config, database=database, feed_pipeline=SimpleNamespace(publisher=publisher),
+            source_keys=("microsoft",), http_client_factory=Client,
+        )
+
+    channel = SimpleNamespace(id=333, send=AsyncMock(return_value=SimpleNamespace(id=1)))
+    threads = SimpleNamespace(config=config, thread_for=AsyncMock(return_value=channel), invalidate=AsyncMock())
+    reporter = ScrapeStatusReporter(config, log_threads=threads)
+    reporter.client = object()
+    handler = DiscordErrorAlerts(threads)
+    logging.getLogger().addHandler(handler)
+
+    async def run_and_report(instance):
+        with capture_error_logs("company_sources") as errors:
+            stats = await instance.run()
+        stats = include_logged_errors(stats, errors)
+        await reporter.report(feed_group="company_sources", elapsed_seconds=0, stats=stats)
+        return stats, channel.send.call_args.kwargs
+
+    try:
+        yield SimpleNamespace(
+            config=config, database=database, now=now, responses=responses, calls=calls,
+            pipeline=pipeline, run=run_and_report, source=Source,
+        )
+    finally:
+        logging.getLogger().removeHandler(handler)
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_retries_warn_then_ping_only_after_budget_is_exhausted(retry_bot):
+    bot = retry_bot
+    pipeline = bot.pipeline()
+    for attempt in range(1, 4):
+        bot.responses.append(Response(429, {"Retry-After": "3600"}))
+        stats, sent = await bot.run(pipeline)
+        row = await bot.database.get_latest_source_run(bot.source.source_id)
+        assert json.loads(row["metadata"])["rate_limit_attempts"] == attempt
+        if attempt <= 2:
+            assert row["status"] == stats.source_results[0].status == "retry_pending"
+            assert stats.errors == stats.failure_details == []
+            assert sent["content"] is None and sent["allowed_mentions"].users is False
+            assert sent["embed"].color == discord.Color.orange()
+            assert "waiting for a retry" in sent["embed"].description
+            assert any("retry pending" in field.value for field in sent["embed"].fields)
+            assert "file" not in sent
+            # Skipping a cooldown neither consumes an attempt nor extends it.
+            deadline = json.loads(row["metadata"])["retry_at"]
+            bot.now[0] += 100
+            skipped, _ = await bot.run(pipeline)
+            assert skipped.sources_skipped == 1
+            assert len(bot.calls) == attempt
+            unchanged = await bot.database.get_latest_source_run(bot.source.source_id)
+            assert unchanged == row
+            assert json.loads(unchanged["metadata"])["retry_at"] == deadline
+            bot.now[0] += 3501
+        else:
+            assert row["status"] == "error" and stats.source_results[0].status == "failed"
+            assert len(stats.errors) == len(stats.failure_details) == 1
+            assert sent["content"] == "<@123>"
+            assert [user.id for user in sent["allowed_mentions"].users] == [123]
+            assert sent["embed"].color == discord.Color.red()
+            assert "allowance exhausted" in stats.failure_details[0].message
+            assert "1 error" in sent["embed"].fields[-1].value
+            assert "file" in sent
+    assert [call["proxy"] for call in bot.calls] == ["http://proxy.example:10001"] * 3
+
+
+@pytest.mark.asyncio
+async def test_restart_preserves_cooldown_and_success_resets_retry_budget(retry_bot):
+    bot = retry_bot
+    bot.responses.append(Response(429, {"Retry-After": "7200"}))
+    await bot.run(bot.pipeline())
+    bot.now[0] += 100
+    restarted = bot.pipeline()
+    pending, sent = await bot.run(restarted)
+    assert pending.source_results[0].status == "retry_pending"
+    assert len(bot.calls) == 1 and sent["content"] is None
+    assert "next run in: **2h" in next(field.value for field in sent["embed"].fields if field.name == "⏳ Microsoft:")
+    bot.now[0] += 7101
+    bot.responses.append(Response())
+    recovered, sent = await bot.run(restarted)
+    assert recovered.source_results[0].status == "fetched"
+    assert sent["content"] is None
+    assert sent["embed"].color == discord.Color.orange()
+    assert "fetched successfully after 1" in recovered.warning_details[0].message
+    assert (await bot.database.get_latest_source_run(bot.source.source_id))["status"] == "success"
+    bot.responses.append(Response(429))
+    again, _ = await bot.run(restarted)
+    assert again.source_results[0].status == "retry_pending"
+    row = await bot.database.get_latest_source_run(bot.source.source_id)
+    assert json.loads(row["metadata"])["rate_limit_attempts"] == 1
+
+
+@pytest.mark.asyncio
+async def test_upgrade_honors_already_recorded_429_cooldown(retry_bot):
+    bot = retry_bot
+    await bot.database.record_source_run(
+        source_name=bot.source.source_id, track="company_api", status="error",
+        jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+        metadata={"source_key": "microsoft"},
+        error=f"Request to {bot.source.source_url} returned 429; retry after 3600 seconds",
+    )
+    bot.now[0] += 900
+    stats, sent = await bot.run(bot.pipeline())
+    assert stats.source_results[0].status == "retry_pending"
+    assert bot.calls == []
+    assert sent["content"] is None
+    assert stats.source_results[0].next_due_at == datetime.fromtimestamp(bot.now[0] + 2700, UTC)
+
+
+@pytest.mark.asyncio
+async def test_no_retry_budget_pings_immediately(retry_bot):
+    bot = retry_bot
+    bot.config.request_retries = 0
+    bot.responses.append(Response(429))
+    stats, sent = await bot.run(bot.pipeline())
+    assert stats.source_results[0].status == "failed"
+    assert sent["content"] == "<@123>"
+
+
+@pytest.mark.asyncio
+async def test_successful_page_does_not_reset_an_incomplete_sources_retry_budget(retry_bot):
+    bot = retry_bot
+    bot.source.pages = 2
+    pipeline = bot.pipeline()
+    bot.responses.append(Response(429))
+    await bot.run(pipeline)
+    bot.now[0] += 3601
+    bot.responses.extend([Response(), Response(429)])
+    stats, sent = await bot.run(pipeline)
+    assert stats.source_results[0].status == "retry_pending"
+    assert "retry 2 of 2" in stats.warning_details[0].message
+    assert sent["content"] is None
+    row = await bot.database.get_latest_source_run(bot.source.source_id)
+    assert json.loads(row["metadata"])["rate_limit_attempts"] == 2
+
+
+@pytest.mark.asyncio
+async def test_retry_state_write_failure_remains_an_error(retry_bot, monkeypatch):
+    bot = retry_bot
+    monkeypatch.setattr(bot.database, "record_source_run", AsyncMock(side_effect=RuntimeError("database write failed")))
+    bot.responses.append(Response(429))
+    stats, sent = await bot.run(bot.pipeline())
+    assert stats.source_results[0].status == "failed"
+    assert any("database write failed" in failure.message for failure in stats.failure_details)
+    assert sent["content"] == "<@123>"

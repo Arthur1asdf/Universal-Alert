@@ -1,17 +1,12 @@
-"""Auto-generate docs/STRUCTURE.md from the live file tree.
+"""Refresh the file map and flag documentation that needs human review.
 
-Run after every commit via .githooks/post-commit to keep the structure doc
-in sync with the actual codebase. No AI needed -- it walks the directory and
-merges with existing descriptions.
-
-Also checks if ARCHITECTURE.md or SOURCES.md may be stale based on which
-files changed in the latest commit.
+Default: inspect staged, unstaged, and untracked session changes. The post-commit
+hook passes --last-commit. This script never stages, commits, or amends files.
 """
 
 from __future__ import annotations
 
-import os
-import re
+import argparse
 import subprocess
 import sys
 from pathlib import Path
@@ -22,7 +17,7 @@ DOCS_DIR = PROJECT_ROOT / "docs"
 # Directories to skip entirely
 SKIP_DIRS = {
     ".git", ".venv", "__pycache__", ".pytest_cache", "node_modules",
-    ".mypy_cache", ".ruff_cache",
+    ".mypy_cache", ".ruff_cache", ".pycache",
 }
 
 # Files/patterns to skip
@@ -33,78 +28,84 @@ SKIP_FILES = {
 # Top-level files to document (in order)
 ROOT_FILES = [
     ("bot.py", "entry point, calls mvp_runtime.main()"),
-    ("pyproject.toml", "project metadata, pytest config"),
+    ("pyproject.toml", "Python package metadata"),
     ("requirements.txt", "Python dependencies"),
     ("Makefile", "dev shortcuts"),
     ("docker-compose.yml", "local Postgres for development"),
     ("alembic.ini", "database migration config"),
     (".env.example", "environment variable template"),
     ("README.md", "project overview, setup, configuration"),
-    ("CONTRIBUTING.md", "development guidelines"),
     ("AGENTS.md", "AI agent instructions (Codex, Cursor, Claude Code, etc.)"),
-    ("TODO.md", "deferred work and future features"),
-    ("COMPANY_SOURCE_GUIDE.md", "guide for adding company API adapters"),
 ]
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "docs/ARCHITECTURE.md": "runtime behavior, persistence, and recovery",
+    "docs/SOURCES.md": "active feed inventory, parsing rules, and provider behavior",
+    "docs/CONTRIBUTING.md": "development workflow, verification, and session documentation rules",
+    "docs/COMPANY_SOURCE_GUIDE.md": "adding first-party company adapters",
+    "docs/SOURCE_CODES.md": "Discord footer codes mapped to feeds",
+    "docs/STRUCTURE.md": "generated file map; descriptions come from this script",
+    "scripts/generate_docs.py": "refreshes the file map and flags docs to review; never changes Git staging",
+    ".githooks/post-commit": "refreshes docs after commits without amending them",
     # job_bot/ core
-    "job_bot/mvp_runtime.py": "Discord client, poll loops, command registration, startup",
+    "job_bot/mvp_runtime.py": "Discord client, poll loops, startup; leaves application commands untouched",
     "job_bot/config.py": "loads environment variables into AppConfig",
+    "job_bot/environment.py": "selects production/development destinations and prevents database fallback",
+    "job_bot/error_alerts.py": "captures runtime errors and HTTP recovery warnings, and retries queued Discord operator alerts",
     "job_bot/models.py": "shared data models (AppConfig, JobPosting)",
-    "job_bot/github_feeds.py": "feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, parsers",
-    "job_bot/ats_feeds.py": "builds direct ATS board feeds from company seed CSV",
-    "job_bot/feed_pipeline.py": "FeedPipeline orchestrates concurrent feed collection and ingestion",
-    "job_bot/feed_health.py": "SourceHealthReporter announces feed health transitions through a notifier",
-    "job_bot/feed_publisher.py": "TrackChannelPublisher: Discord embeds, delivery outbox, digests",
-    "job_bot/jobright_links.py": "resolves Jobright wrapper URLs to employer direct links",
-    "job_bot/log_threads.py": "permanent Core feeds and Direct scrapers log threads, plus Jobright notifications",
-    "job_bot/database.py": "SQLite/Postgres database layer: jobs, deliveries, feed state",
-    "job_bot/dedupe.py": "multi-layer deduplication (URL normalization, title/company matching)",
-    "job_bot/branding.py": "company logo/color lookup for embed styling",
-    "job_bot/health_commands.py": "/health admin command (overview, feeds, deliveries views)",
-    "job_bot/job_channel_commands.py": "admin slash commands for channel/role/subscription config",
-    "job_bot/scrape_diagnostics.py": "ScrapeFailure error classification and context manager",
-    "job_bot/scrape_status.py": "ScrapeStatusReporter posts poll results to the appropriate permanent log thread",
-    "job_bot/filters.py": "feed filtering",
+    "job_bot/github_feeds.py": "feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, README application-column and absolute/relative posting-date parsing",
+    "job_bot/feed_pipeline.py": "FeedPipeline ingests observations regardless of age and retains degraded fallback errors",
+    "job_bot/feed_health.py": "feed recovery announcements and operator pings for every failed attempt",
+    "job_bot/feed_publisher.py": "TrackChannelPublisher: publication date eligibility, No time errors, embeds, outbox, digests",
+    "job_bot/jobright_links.py": "resolves paced Jobright API links and verifies/renews account sessions",
+    "job_bot/log_threads.py": "permanent Core feeds and Direct scrapers threads, source-routed alerts, and Jobright notifications",
+    "job_bot/database.py": "three-table persistence: URL-only jobs with delivery state, source state, and global checkpoints",
+    "job_bot/core_schema_migration.py": "frozen SQLite/Postgres conversion to three core tables and operational-state rollback",
+    "tests/test_core_tables.py": "core-schema conversion, delivery recovery, URL history, and checkpoint preservation",
+    "job_bot/branding.py": "automatic ATS logo discovery and website-icon fallback; no database",
+    "job_bot/scrape_diagnostics.py": "per-source outcomes, failure details, and scrape context manager",
+    "job_bot/scrape_status.py": "poll summaries with quiet recovery warnings, complete error attachments, and pings on failed runs",
     # company sources
     "job_bot/company_sources/base.py": "CompanySource protocol and CompanySourceResult dataclass",
     "job_bot/company_sources/registry.py": "COMPANY_SOURCE_REGISTRY mapping",
-    "job_bot/company_sources/runner.py": "CompanySourceRunner and CompanySourcePipeline",
+    "job_bot/company_sources/runner.py": "company ingestion, independent proxy routes, and persisted rate-limit retry budgets",
     "job_bot/company_sources/companies/ibm.py": "IBM careers API adapter",
     "job_bot/company_sources/companies/microsoft.py": "Microsoft careers API adapter",
     # utils
-    "job_bot/utils/feed_normalization.py": "URL sanitization, location validation, text cleaning",
-    "job_bot/utils/http.py": "AsyncHttpClient with retries and proxy support",
-    "job_bot/utils/ats.py": "ATS platform detection from URLs",
+    "job_bot/utils/feed_normalization.py": "application URL sanitization, location validation, text cleaning",
+    "job_bot/utils/http.py": "HTTP clients, retry warnings, proxy support, and shared Jobright Retry-After cooldowns",
+    "job_bot/utils/proxy_routing.py": "independent company proxy selection, bounded failover, and rate-limit cooldowns",
     "job_bot/utils/html.py": "HTML tag stripping",
-    "job_bot/utils/normalization.py": "row hashing, season/term detection",
-    "job_bot/utils/notify.py": "Discord webhook notifications",
-    "job_bot/utils/scrape.py": "scraping helpers",
-    # legacy
-    "job_bot/pipeline.py": "older architecture (legacy)",
-    "job_bot/publisher.py": "older publisher (legacy)",
-    "job_bot/scheduler.py": "older scheduler (legacy)",
-    "job_bot/source_manager.py": "older source manager (legacy)",
-    "job_bot/process_tracking.py": "deferred feature (legacy)",
-    "job_bot/watchlist.py": "track classification",
-    # outsource
-    "outsource/categories.py": "9 role categories (SWE, DATA/AI, PM, etc.)",
-    "outsource/mirror.py": "permanent category cards in Discord threads, routes jobs to threads",
+    "job_bot/utils/normalization.py": "URL and job-field normalization, season/term detection",
+    "job_bot/utils/posting_dates.py": "shared date parsing; only known dates before today are ineligible",
+    "job_bot/utils/notify.py": "Discord webhook notifications and configured operator mention allowlist",
+    "job_bot/track_classification.py": "internship/new-grad classification from title and employment type",
+    # consolidated
+    "consolidated/categories.py": "9 role categories (SWE, DATA/AI, PM, etc.)",
+    "consolidated/mirror.py": "permanent category cards in Discord threads, routes jobs to threads",
+    "scripts/smoke_dev_delivery.py": "live dev-channel delivery, category mirrors, URL dedupe, and crash recovery verification",
+    "deploy/render_units.py": "shared systemd template rendering for bootstrap, updates, and validation",
+    "deploy/bootstrap-single-vps.sh": "installs production prerequisites and units; activation remains explicit",
+    "deploy/job-bot-auto-update.sh": "stops the bot before updates and verifies current-invocation polling",
+    "tests/test_deploy.py": "deployment order, failure handling, readiness, and unit rendering",
+    # tests
+    "tests/conftest.py": "shared fixtures; isolates Jobright credentials/webhooks and company proxy settings from the local environment",
+    "tests/test_proxy_routing.py": "source routing isolation, sticky failover, rate limits, and multi-source poll coverage",
+    "tests/test_company_source_retries.py": "deferred retry alerts, cooldown restoration across restarts, and recovery budgets",
 }
 
 # Files that indicate ARCHITECTURE.md may need updating
 ARCHITECTURE_TRIGGERS = {
     "job_bot/mvp_runtime.py", "job_bot/feed_pipeline.py",
     "job_bot/feed_publisher.py", "job_bot/database.py",
-    "job_bot/dedupe.py", "job_bot/health_commands.py",
-    "job_bot/job_channel_commands.py", "job_bot/config.py",
-    "job_bot/models.py", "outsource/mirror.py",
+    "job_bot/config.py",
+    "job_bot/models.py", "consolidated/mirror.py",
 }
 
 # Files that indicate SOURCES.md may need updating
 SOURCES_TRIGGERS = {
-    "job_bot/github_feeds.py", "job_bot/ats_feeds.py",
+    "job_bot/github_feeds.py",
     "job_bot/jobright_links.py", "job_bot/feed_health.py",
     "job_bot/company_sources/registry.py",
     "job_bot/company_sources/runner.py",
@@ -166,14 +167,15 @@ def generate_structure() -> str:
     # Documented directories
     doc_dirs = [
         ("job_bot", "Core application code."),
-        ("outsource", "Optional category mirror system for routing jobs into themed threads."),
+        ("consolidated", "Optional category mirror system for routing jobs into themed threads."),
         ("tests", "Test suite. Fixtures in `tests/fixtures/`."),
         ("scripts", "Utility and smoke-test scripts."),
         ("deploy", "Production deployment on a single Ubuntu VPS."),
         ("alembic", "Postgres schema migrations."),
-        ("data", "Seed data (company names, career page URLs)."),
-        ("config", "Runtime configuration files."),
-        ("docs", "Living project documentation (auto-updated)."),
+        ("data", "Company CSV used for daily-digest priority flair; not an ATS crawl list."),
+        ("docs", "Maintained project guides; only STRUCTURE.md is generated."),
+        (".github", "CI/deployment workflows and issue templates."),
+        (".githooks", "Local documentation maintenance hook."),
     ]
 
     for dir_name, dir_desc in doc_dirs:
@@ -217,8 +219,8 @@ def generate_structure() -> str:
                     sub_files.extend(groups[key])
 
             for filepath in sub_files:
-                filename = Path(filepath).name
-                if filename == "__init__.py":
+                filename = str(Path(filepath).relative_to(subdir))
+                if Path(filepath).name == "__init__.py":
                     continue
                 desc = KNOWN_DESCRIPTIONS.get(filepath, "")
                 suffix = f" -- {desc}" if desc else ""
@@ -229,64 +231,57 @@ def generate_structure() -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def check_staleness() -> list[str]:
-    """Check if ARCHITECTURE.md or SOURCES.md may be stale based on the latest commit."""
-    warnings = []
-    try:
-        result = subprocess.run(
-            ["git", "diff", "HEAD~1..HEAD", "--name-only"],
-            capture_output=True, text=True, cwd=PROJECT_ROOT,
-        )
+def changed_files(*, last_commit: bool = False) -> set[str]:
+    """Include uncommitted/new files by default, or inspect the latest commit."""
+    commands = (
+        [["git", "show", "--pretty=format:", "--name-only", "HEAD"]]
+        if last_commit else [
+            ["git", "diff", "--name-only", "HEAD"],
+            ["git", "ls-files", "--others", "--exclude-standard"],
+        ]
+    )
+    changed = set()
+    for command in commands:
+        result = subprocess.run(command, capture_output=True, text=True, cwd=PROJECT_ROOT)
         if result.returncode != 0:
-            return warnings
-        changed = set(result.stdout.strip().splitlines())
-    except (OSError, subprocess.SubprocessError):
-        return warnings
+            raise RuntimeError(result.stderr.strip() or "Cannot inspect Git changes")
+        changed.update(filter(None, result.stdout.splitlines()))
+    return changed
 
-    # Check for new company sources
-    new_sources = [
-        f for f in changed
-        if f.startswith("job_bot/company_sources/companies/") and f.endswith(".py")
-    ]
-    if new_sources:
-        SOURCES_TRIGGERS.update(new_sources)
 
-    arch_stale = changed & ARCHITECTURE_TRIGGERS
-    sources_stale = changed & SOURCES_TRIGGERS
-
-    if arch_stale:
-        warnings.append(
-            f"docs/ARCHITECTURE.md may be stale -- these files changed: {', '.join(sorted(arch_stale))}"
-        )
-    if sources_stale:
-        warnings.append(
-            f"docs/SOURCES.md may be stale -- these files changed: {', '.join(sorted(sources_stale))}"
-        )
+def check_staleness(*, last_commit: bool = False) -> list[str]:
+    """List guides to review; changed prose cannot be validated automatically."""
+    changed = changed_files(last_commit=last_commit)
+    architecture = changed & ARCHITECTURE_TRIGGERS
+    sources = changed & SOURCES_TRIGGERS
+    sources.update(path for path in changed if path.startswith("job_bot/company_sources/") and path.endswith(".py"))
+    warnings = []
+    for document, triggers in (("ARCHITECTURE.md", architecture), ("SOURCES.md", sources)):
+        if triggers:
+            warnings.append(f"Review docs/{document} for: {', '.join(sorted(triggers))}")
     return warnings
 
 
-def main() -> int:
-    DOCS_DIR.mkdir(exist_ok=True)
-
-    # Always regenerate STRUCTURE.md
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--last-commit", action="store_true", help="Inspect the latest commit instead of session changes")
+    parser.add_argument("--check", action="store_true", help="Fail if STRUCTURE.md needs regeneration; do not write files")
+    args = parser.parse_args(argv)
     structure_path = DOCS_DIR / "STRUCTURE.md"
     new_content = generate_structure()
     old_content = structure_path.read_text(encoding="utf-8") if structure_path.exists() else ""
-
-    if new_content != old_content:
+    stale = new_content != old_content
+    if stale and args.check:
+        print("docs/STRUCTURE.md is stale; run make docs")
+    elif stale:
+        DOCS_DIR.mkdir(exist_ok=True)
         structure_path.write_text(new_content, encoding="utf-8")
-        print(f"Updated docs/STRUCTURE.md")
-        # Stage and commit the doc update
-        subprocess.run(["git", "add", "docs/STRUCTURE.md"], cwd=PROJECT_ROOT)
+        print("Updated docs/STRUCTURE.md")
     else:
         print("docs/STRUCTURE.md is up to date")
-
-    # Check staleness of other docs
-    warnings = check_staleness()
-    for warning in warnings:
-        print(f"WARNING: {warning}")
-
-    return 0
+    for warning in check_staleness(last_commit=args.last_commit):
+        print(warning)
+    return int(args.check and stale)
 
 
 if __name__ == "__main__":

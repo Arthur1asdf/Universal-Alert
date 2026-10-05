@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import os
 import sqlite3
+import tempfile
 from pathlib import Path
 from typing import Iterable
 
@@ -9,40 +11,12 @@ from dotenv import load_dotenv
 
 import psycopg
 
+from job_bot.database import Database
+from job_bot.environment import database_url_for_environment
 
-DEFAULT_DSN = "postgresql://jobbot:jobbot@localhost:5432/jobbot"
-TABLE_IMPORT_ORDER = [
-    "github_repo_state",
-    "board_seeds",
-    "source_runs",
-    "source_errors",
-    "company_watchlist",
-    "company_requests",
-    "company_scan_targets",
-    "company_scan_history",
-    "job_user_profiles",
-    "job_application_statuses",
-    "process_notes",
-    "canonical_jobs",
-    "job_variants",
-    "fingerprints",
-    "discord_posts",
-    "dedupe_matches",
-]
-TABLES_WITH_ID_SEQUENCES = [
-    "canonical_jobs",
-    "job_variants",
-    "discord_posts",
-    "source_runs",
-    "source_errors",
-    "dedupe_matches",
-    "company_watchlist",
-    "company_requests",
-    "company_scan_targets",
-    "company_scan_history",
-    "job_application_statuses",
-    "process_notes",
-]
+
+TABLE_IMPORT_ORDER = ["feed_state", "app_state", "canonical_jobs"]
+TABLES_WITH_ID_SEQUENCES = ["canonical_jobs"]
 
 
 def sqlite_table_exists(connection: sqlite3.Connection, table_name: str) -> bool:
@@ -113,27 +87,39 @@ def import_table(
     return len(rows)
 
 
+async def initialize_target(dsn: str) -> None:
+    database = Database(dsn)
+    try:
+        await database.initialize()
+    finally:
+        await database.close()
+
+
 def main() -> None:
     load_dotenv()
     sqlite_path = Path(os.getenv("SQLITE_DB_PATH", "job_bot.db"))
-    postgres_dsn = os.getenv("DATABASE_URL", DEFAULT_DSN)
+    postgres_dsn = database_url_for_environment(required=True)
 
     if not sqlite_path.exists():
         raise SystemExit(f"SQLite source does not exist: {sqlite_path}")
 
-    with sqlite3.connect(sqlite_path) as sqlite_connection, psycopg.connect(postgres_dsn) as postgres_connection:
-        sqlite_connection.row_factory = sqlite3.Row
-
-        imported_counts: dict[str, int] = {}
-        for table_name in TABLE_IMPORT_ORDER:
-            count = import_table(sqlite_connection, postgres_connection, table_name)
-            imported_counts[table_name] = count
-
-        for table_name in TABLES_WITH_ID_SEQUENCES:
-            if table_has_rows(postgres_connection, table_name):
-                sync_sequence(postgres_connection, table_name)
-
-        postgres_connection.commit()
+    # Upgrade an isolated copy; importing must never mutate the source database.
+    with tempfile.TemporaryDirectory(prefix="job-bot-import-") as directory:
+        copy_path = Path(directory) / "source.db"
+        with sqlite3.connect(sqlite_path) as source, sqlite3.connect(copy_path) as target:
+            source.backup(target)
+        asyncio.run(initialize_target(str(copy_path)))
+        asyncio.run(initialize_target(postgres_dsn))
+        with sqlite3.connect(copy_path) as sqlite_connection, psycopg.connect(postgres_dsn) as postgres_connection:
+            sqlite_connection.row_factory = sqlite3.Row
+            imported_counts = {
+                table: import_table(sqlite_connection, postgres_connection, table)
+                for table in TABLE_IMPORT_ORDER
+            }
+            for table in TABLES_WITH_ID_SEQUENCES:
+                if table_has_rows(postgres_connection, table):
+                    sync_sequence(postgres_connection, table)
+            postgres_connection.commit()
 
     print("SQLite -> Postgres import complete.")
     for table_name, count in imported_counts.items():
