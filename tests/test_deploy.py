@@ -76,6 +76,8 @@ elif name == 'sudo':
     elif 'pip' in args and scenario == 'pip_failure': sys.exit(1)
 elif name == 'systemctl':
     if args[0] == 'show': print('current-invocation')
+    elif args[0] == 'is-failed': sys.exit(1 if scenario == 'fresh' else 0)
+    elif args[0] == 'reset-failed' and scenario == 'fresh': sys.exit(1)
     elif args[0] == 'start': pathlib.Path(os.environ['EVENTS'] + '.started').touch()
     elif args[0] == 'is-active': sys.exit(1 if scenario == 'same_inactive' and not pathlib.Path(os.environ['EVENTS'] + '.started').exists() else 0)
 elif name == 'journalctl':
@@ -149,3 +151,10 @@ def test_retry_repairs_inactive_service_even_if_git_already_advanced(deployment)
     assert any('pip' in c for c in calls)
     assert ['systemctl', 'start', 'job-bot.service'] in calls
     assert 'Deployed old' in result.stdout
+
+
+def test_first_start_does_not_reset_an_unloaded_unit(deployment):
+    result, calls = deployment('fresh')
+    assert result.returncode == 0, result.stderr
+    assert ['systemctl', 'reset-failed', 'job-bot.service'] not in calls
+    assert ['systemctl', 'start', 'job-bot.service'] in calls

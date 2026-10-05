@@ -73,7 +73,11 @@ main() {
   run_as_app_user "${APP_DIR}/.venv/bin/python" -m pip install --no-deps -e "${APP_DIR}"
   python3 "${APP_DIR}/deploy/render_units.py"
   systemctl daemon-reload
-  systemctl reset-failed "${SERVICE_NAME}"
+  # A newly installed inactive unit may not be loaded yet. reset-failed rejects
+  # that state; only clear an actual failure before starting the service.
+  if systemctl is-failed --quiet "${SERVICE_NAME}"; then
+    systemctl reset-failed "${SERVICE_NAME}"
+  fi
   systemctl start "${SERVICE_NAME}"
   wait_for_runtime
   trap - ERR
