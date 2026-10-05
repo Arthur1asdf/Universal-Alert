@@ -136,7 +136,7 @@ The updater rejects dirty tracked/untracked files, a different checked-out branc
 non-fast-forward history, and concurrent deployment attempts **before stopping** the
 bot. It stops the bot before changing code or dependencies, installs the current
 package (including `consolidated`), rerenders units, reloads systemd, and starts the
-bot. Startup handles database readiness and migrations. Deployment succeeds only
+bot. Only an actually failed unit has its failure state reset, so a newly installed unit can start successfully. Startup handles database readiness and migrations. Deployment succeeds only
 when the current service invocation logs `feed_run_started`, within 120 seconds.
 
 If installation fails, the bot stays stopped. Fix the reported problem and rerun the
