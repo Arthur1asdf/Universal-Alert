@@ -169,6 +169,19 @@ The SSH user must match the bootstrap's `DEPLOY_USER`; the installed sudoers ent
 permits the updater trigger and the workflow's bounded journal reads.
 
 Only the SSH port needs to be reachable externally. PostgreSQL should stay bound to
-localhost. These scripts are validated with tests and Linux unit checks; the actual
-VPS's credentials, permissions, network access, and first live poll still need to be
-verified on that host.
+localhost. The scripts have been exercised on the Lightsail host as described below. A production rollout still requires production bot configuration and GitHub fetch access.
+
+
+## Lightsail verification — 2026-10-05
+
+- Tested on the actual Ubuntu 24.04 / Python 3.12 Lightsail host in `/opt/job-bot-vps-test/app`, with `job-bot-vps-test` units and an isolated PostgreSQL 16 container on localhost port 55440.
+- Existing `/etc/job-bot/job-bot.env` contains database settings only; no production bot checkout or service was installed. The original `job-bot-postgres` container and volume were preserved.
+- Original database backup: `/var/backups/job-bot/before-vps-test-20261005.dump`. A restored copy upgraded from revision `20260813_0005` to `20261003_0014`, leaving the three core tables plus `alembic_version`. That source database contained no canonical jobs; populated-data preservation is covered separately by integration fixtures.
+- Full VPS suite: **698 passed**, including PostgreSQL integration/migration tests and the first-start updater regression test.
+- Bootstrap, unit validation, updater first startup, and repeat-update readiness passed. Testing exposed and fixed slash-containing branch validation and `reset-failed` on an unloaded unit.
+- First full core poll: 12 feeds, 7,503 observations, 1,732 duplicates, zero errors; initial baseline queued no jobs. IBM/Microsoft collected 47 observations with zero errors. Jobright session renewal and employer-link resolution succeeded from the VPS IP.
+- Live dev-channel smoke: two primary posts, two category mirrors, four URL duplicates blocked, and one interrupted receipt reconciled without reposting.
+- Test service uses `BOT_ENV=prod` to exercise the production unit, but its unsuffixed destinations explicitly point to the four development channels. No digest roles or operator mentions are configured in that isolated environment.
+- The private GitHub repository cannot yet be fetched by the VPS. Testing uses a local Git bundle as `origin`; configure the app user's read-only GitHub access before enabling real remote updates.
+- Discord reported that the application has an Interactions Endpoint URL configured. Posting works, but gateway slash-command delivery needs that setting reviewed before production use.
+- After verification, the temporary bot and its PostgreSQL container were stopped; the test bot and auto-update timer remain disabled. The checkout, test data, environment file, and original database backup remain available for review.

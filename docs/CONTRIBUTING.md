@@ -102,4 +102,4 @@ Destructive PostgreSQL tests use `POSTGRES_TEST_DATABASE_URL` (database name sta
 - Validate shell syntax, render the templates with `deploy/render_units.py`, and validate them with `systemd-analyze verify` on Linux. CI includes the Linux unit check.
 - Feature branches with slash-separated names are supported by the unit renderer for isolated VPS testing.
 - Keep bootstrap and the updater on the shared renderer. Preserve explicit production selection, current Python entry points, and the readiness check; a successful Git update is not proof of a running publisher.
-- Full setup and actual-host verification are documented in [the VPS guide](../deploy/single-vps.md).
+- Full setup and the 2026-10-05 Lightsail verification record (698 tests, restored-schema migration, live source polls, and dev Discord delivery) are documented in [the VPS guide](../deploy/single-vps.md). The temporary bot was stopped after verification; production activation is separate.

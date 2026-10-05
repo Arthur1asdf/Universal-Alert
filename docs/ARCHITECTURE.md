@@ -150,5 +150,4 @@ Environment settings are loaded at startup. Pending and suppressed deliveries fo
 - Bootstrap installs units and the Python package but leaves bot/timer activation explicit. The optional timer and CI use the same updater.
 - Updates reject dirty/divergent checkouts before stopping the bot, then update code, dependencies, and rendered units while it is stopped. Deployment readiness requires the current systemd invocation to start core polling.
 - Dependency failures leave the bot stopped for repair; migrations are not automatically rolled back. A rerun repairs an inactive deployment even if Git already advanced. VPS setup, backup, and recovery instructions live in `deploy/single-vps.md`.
-
 - The deployment updater clears systemd failure state only for a failed bot unit; a newly installed, unloaded unit proceeds directly to its first start.
