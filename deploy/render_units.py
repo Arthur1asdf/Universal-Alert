@@ -23,7 +23,12 @@ def render_units(destination: Path, settings: dict[str, str] | None = None) -> N
     }
     # These values appear in unit directives and executable paths, never secrets.
     for name, value in values.items():
-        pattern = r'/[A-Za-z0-9_./-]+' if name in {'APP_DIR', 'ENV_FILE', 'LOCK_FILE'} else r'[A-Za-z0-9_][A-Za-z0-9_.-]*'
+        if name in {'APP_DIR', 'ENV_FILE', 'LOCK_FILE'}:
+            pattern = r'/[A-Za-z0-9_./-]+'
+        elif name == 'BRANCH':
+            pattern = r'[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)*'
+        else:
+            pattern = r'[A-Za-z0-9_][A-Za-z0-9_.-]*'
         if not re.fullmatch(pattern, value):
             raise ValueError(f'Unsupported {name}: use a simple name or absolute path without spaces')
     source = Path(__file__).resolve().parent

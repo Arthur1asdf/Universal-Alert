@@ -31,7 +31,13 @@ def test_rendered_units_use_current_entrypoint_and_explicit_production_environme
     assert all('__APP_' not in file.read_text() for file in tmp_path.iterdir())
 
 
-@pytest.mark.parametrize('settings', [{'APP_DIR': '/opt/with spaces'}, {'APP_NAME': '../escape'}, {'ENV_FILE': 'relative.env'}])
+def test_render_supports_feature_branch_updates(tmp_path):
+    renderer.render_units(tmp_path, {'BRANCH': 'codex/runtime-cleanup-jobright-sessions'})
+    updater = (tmp_path / 'job-bot-auto-update.service').read_text()
+    assert 'Environment=BRANCH=codex/runtime-cleanup-jobright-sessions' in updater
+
+
+@pytest.mark.parametrize('settings', [{'APP_DIR': '/opt/with spaces'}, {'APP_NAME': '../escape'}, {'ENV_FILE': 'relative.env'}, {'BRANCH': 'main\nUser=root'}, {'BRANCH': '/main'}])
 def test_render_rejects_invalid_unit_values_before_writing(tmp_path, settings):
     with pytest.raises(ValueError):
         renderer.render_units(tmp_path, settings)
