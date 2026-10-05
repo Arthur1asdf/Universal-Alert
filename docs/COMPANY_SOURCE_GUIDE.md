@@ -47,7 +47,7 @@ bot.py
                  -> Discord delivery outbox
             -> TrackChannelPublisher
                  -> primary internship or new-grad Discord channel
-                 -> optional OutsourceMirror, after successful primary delivery
+                 -> optional ConsolidatedMirror, after successful primary delivery
                       -> role category card -> attached job thread
 ```
 
@@ -56,8 +56,8 @@ source uses the same role classifier and OTHER fallback. Startup initializes all
 nine category cards and threads, with SWE first and OTHER last, before any listings
 are required. Each category keeps one permanent card and thread, named without
 dates and reused across days and restarts. There is no daily setup timer.
-Daily Briefs and company/location subscription pings remain in the primary channels.
-See [the category-channel configuration](README.md#configuration) for destinations,
+Daily Briefs and their optional role pings remain in the primary channels.
+See [the category-channel configuration](../README.md#configuration) for destinations,
 role families, thread permissions, and restart behavior.
 
 The source families differ at collection time and merge at shared ingestion:
@@ -66,11 +66,10 @@ The source families differ at collection time and merge at shared ingestion:
 | --- | --- | --- | --- |
 | Company careers APIs | `job_bot/company_sources/` | Full or bounded first-party company inventories | Yes |
 | GitHub lists and Jobright | `job_bot/github_feeds.py` | Aggregated job feeds | Yes |
-| Direct ATS link enrichment | `job_bot/ats_feeds.py` and related cache code | Resolve better direct links for known jobs/boards | Yes |
 
-`job_bot/sources/` and the older `pipeline.py` belong to an older architecture. The
-current `bot.py` does not use that folder for first-party company collection. Do not
-put a new company adapter there.
+Add first-party company adapters under `job_bot/company_sources/companies/` and
+register them in `job_bot/company_sources/registry.py`. All observations enter the
+same `FeedPipeline`; there is no separate legacy ingestion path.
 
 ## 3. Company-source file structure
 
@@ -354,8 +353,7 @@ company JSON
   -> common safety/location/age validation
   -> common normalization
   -> shared cross-source dedupe
-  -> canonical_jobs + feed_observations + job_variants
-  -> discord_deliveries outbox
+  -> canonical_jobs (URL identity, source metadata, delivery state)
   -> Discord publisher
 ```
 
@@ -373,28 +371,18 @@ same-day rule: the posting date must equal the current date in `SCHEDULE_TIMEZON
 
 ### Dedupe order and identity
 
-The shared database checks multiple identities, including:
+The shared database matches only the normalized application URL. Source IDs, ATS
+requisition IDs, company, title, track, locations, season, and posting date do not
+establish duplicate identity. Different URLs remain different jobs even when all
+other details match; the same URL remains one job when those details change.
 
-1. the same `(source_id, external_id)`;
-2. exact stable canonical URL/ATS identity where available;
-3. exact normalized role identity; and
-4. fallback exact company + exact title + exact location set + compatible track/cycle,
-   with posting dates within three days.
+Jobright's existing detail resolver supplies its employer URL before ingestion.
+There is no metadata-based employer-board fallback. URL cleanup preserves required
+application parameters while removing tracking parameters and fragments.
 
-The title comparison is exact after normalization, not fuzzy. Therefore `SWE Intern`
-and `SWE Intern Co-op` remain different jobs. Location participates in the fallback;
-two otherwise identical postings in different cities can remain separate. IDs from
-different sources (for example IBM versus Jobright) do not need to match for the
-shared exact role fallback to recognize the same job.
-
-When a duplicate is found, the source observation/variant is retained and the
-canonical record's source/last-seen information can be updated. The system does not
-create a second canonical job or a second Discord delivery. When no identity matches,
-it creates a new canonical job and a delivery entry.
-
-Database uniqueness is also handled conflict-safely: concurrent sources discovering
-the same role should converge on the existing canonical instead of crashing on the
-unique fingerprint.
+Source observations remain available for attribution and date eligibility. Existing
+observed URLs and Discord receipts survive the transition, and duplicate URL inserts
+are conflict-safe. A matched URL reuses its job and delivery record.
 
 ### Same-day delivery and source baseline
 
@@ -421,7 +409,7 @@ deliveries should not be promoted. It is separate from normal future delivery.
 
 The shared pipeline maps:
 
-- `track="internship"` to `DISCORD_CHANNEL_ID`;
+- `track="internship"` to `DISCORD_INTERNSHIP_CHANNEL_ID`;
 - `track="new_grad"` to `DISCORD_NEW_GRAD_CHANNEL_ID`.
 
 The adapter does not send Discord messages directly. The publisher sends only queued
@@ -458,7 +446,7 @@ good fit for tens or roughly a hundred lightweight HTTP sources. Reconsider a
 distributed task queue only when work must span machines, needs independent durable
 retry queues, or cannot reliably complete inside the polling window.
 
-One source failure is logged in `source_errors`/`source_runs` and does not prevent
+One source failure is logged and its latest result stored in `feed_state.last_run`; it does not prevent
 other registered sources from completing. The process-level company run lock also
 prevents overlapping company polling cycles.
 
@@ -470,7 +458,7 @@ production company-source cycle must produce:
 - structured application logs for start, completion, duration, source identity,
   observations, rejected rows, new canonicals, duplicates, queued deliveries,
   suppressed deliveries, sent deliveries, and errors;
-- a persisted `source_runs` success or failure record and updated `feed_state`/
+- the latest success or failure result in `feed_state.last_run` and updated `feed_state`/
   `source_errors` state; and
 - one Discord scrape-status embed in the configured log channel.
 
@@ -490,7 +478,7 @@ Relevant values include:
 ```dotenv
 # Discord runtime
 DISCORD_TOKEN=...
-DISCORD_CHANNEL_ID=...
+DISCORD_INTERNSHIP_CHANNEL_ID=...
 DISCORD_NEW_GRAD_CHANNEL_ID=...
 DISCORD_LOG_CHANNEL_ID=...
 
@@ -560,7 +548,7 @@ Start and migrate local Postgres:
 
 ```bash
 make postgres-up
-make db-migrate ALEMBIC=".venv/bin/python -m alembic"
+make db-migrate
 ```
 
 Then run the IBM shared-workflow test:
@@ -582,7 +570,7 @@ With valid dev bot/channel credentials:
 
 ```bash
 make postgres-up
-make db-migrate ALEMBIC=".venv/bin/python -m alembic"
+make db-migrate
 make run-postgres
 ```
 
@@ -630,52 +618,17 @@ WHERE lower(company) = 'ibm'
 ORDER BY first_seen DESC;
 ```
 
-Inspect source-specific observations:
+The active database has three application tables:
 
-```sql
-SELECT
-    source_id,
-    external_id,
-    canonical_id,
-    posted_date,
-    first_seen,
-    last_seen
-FROM feed_observations
-WHERE source_id = 'company_api_ibm'
-ORDER BY first_seen DESC;
-```
+- `canonical_jobs`: URL identity, compact source observations, delivery status, and Discord message receipt.
+- `feed_state`: source checkpoints and the latest run/retry result in `last_run`.
+- `app_state`: baseline and digest checkpoints.
 
-Inspect the source baseline and run history:
+Inspect `canonical_jobs.observations` for attribution and dates, job delivery fields
+for pending/sent status, and `feed_state.last_run` for retry deadlines and errors.
+Older variant, observation, post, delivery, and run-history tables are consolidated
+by migration `20261003_0014`.
 
-```sql
-SELECT *
-FROM feed_state
-WHERE source_id = 'company_api_ibm';
-
-SELECT *
-FROM source_runs
-WHERE source_name = 'company_api_ibm'
-ORDER BY id DESC
-LIMIT 10;
-```
-
-Inspect delivery states:
-
-```sql
-SELECT state, COUNT(*)
-FROM discord_deliveries
-GROUP BY state
-ORDER BY state;
-```
-
-The important distinction is:
-
-- `canonical_jobs` is the deduplicated job identity;
-- `feed_observations` records what each source observed;
-- `job_variants` preserves source/link variants;
-- `feed_state` stores source baseline/fetch state;
-- `source_runs` and `source_errors` provide operational history; and
-- `discord_deliveries` is the durable publishing outbox.
 
 ## 13. Deployment
 
@@ -723,7 +676,7 @@ Copy this checklist into the pull request:
 [ ] Ran a live adapter-only smoke test
 [ ] Ran a local database-only two-pass dedupe test
 [ ] Verified same-day jobs queue and prior-day/missing-date jobs stay suppressed
-[ ] Verified baseline, source_runs, observations, canonicals, and delivery state
+[ ] Verified baseline, latest source result, job metadata, and delivery state
 [ ] Verified structured logs and the Discord scrape-status embed
 [ ] Confirmed DISCORD_LOG_CHANNEL_ID and log-channel permissions for production
 [ ] Confirmed no credentials, .env files, or sensitive payloads are staged

@@ -14,10 +14,10 @@ Checks for due feeds every `poll_interval_seconds` (default 60s). Repository fee
 
 - **GitHub markdown feeds** -- parses README tables from repos like SimplifyJobs, SpeedyApply, sndsh404, ApplyGuy
 - **Jobright** -- queries the visitor API taxonomy window for intern/new-grad CS roles, with a listing fallback for failures other than rate limits.
-- **Direct ATS lookup** -- employer boards from `data/company_watchlist_seed.csv` plus curated boards enrich unresolved Jobright jobs with application links, with a four-hour cache. Jobs already resolved by Jobright skip these lookups. They are not independent discovery feeds.
+- **Jobright application links** -- the existing Jobright detail resolver supplies employer URLs before ingestion. Unresolved links remain Jobright URLs; no employer-board or role-metadata guesses are made.
 - **Internship Engine** -- JSON feed + README fallback
 
-Each feed has a `FeedDefinition` with source ID, parser, provider, and poll interval. `GitHubFeedFetcher` handles provider-specific API calls (conditional requests via ETag/Last-Modified for GitHub, POST APIs for Workday/ByteDance/Rippling/Jobright).
+Each feed has a `FeedDefinition` with source ID, parser, provider, and poll interval. `GitHubFeedFetcher` handles provider-specific API calls (conditional requests via ETag/Last-Modified for GitHub, the Jobright visitor API).
 
 - Fallback observations still enter ingestion, but the source result is `degraded`, the poll summary includes an error, and `feed_state.last_error` retains the primary failure.
 - Fallback runs preserve the previous success time and baseline flag; only a healthy fetch clears the error and can complete that feed's initial baseline.
@@ -28,6 +28,11 @@ Polls every `company_source_poll_interval_seconds`. Runs registered first-party 
 
 Each adapter implements the `CompanySource` protocol: `__init__(http_client)` and `async fetch() -> CompanySourceResult`. The runner handles feed state, baseline tracking, and error recording.
 
+- Each company gets its own HTTP session. Explicitly configured proxy routes retain their selection in memory across polls, independently of other companies and Jobright. The selected address resets on restart; company rate-limit cooldowns and retry counts survive in `feed_state.last_run` metadata.
+- A routed request keeps its working proxy. Connection failures or HTTP 403 permit up to three proxy attempts; successful failover becomes a quiet recovery warning. Authentication/quota errors and upstream server errors do not rotate the pool.
+- A routed HTTP 429 applies at least a one-hour cooldown, extended by `Retry-After`. `REQUEST_RETRIES` bounds deferred retries after the initial attempt. Pending retries and cooldown skips produce quiet warnings; exhausted attempts are errors. Only a complete successful source run resets the retry count.
+- Later company polls skip only the cooling source until its next eligible poll; other sources continue normally. Skips do not consume attempts or extend the deadline. Startup restores saved deadlines, including those recorded by the earlier first-429 error behavior.
+
 Company sources queue current-day, future, and undated observations before suppressing known historical listings. The publisher applies the shared date policy below.
 
 ## Processing Pipeline
@@ -35,20 +40,19 @@ Company sources queue current-day, future, and undated observations before suppr
 Both loops feed into shared processing:
 
 1. **Observation** -- every source produces `JobObservation` objects with normalized fields
-2. **Canonical merging** -- `dedupe.py` groups observations by URL (after ATS-key normalization) and title/company similarity into canonical jobs
-3. **Delivery outbox** -- new canonical jobs get a `pending` delivery row per target channel
+2. **URL deduplication** -- observations with the same normalized application URL share a canonical job; different URLs remain separate
+3. **Delivery outbox** -- new jobs carry their target channel and `pending` delivery status on the job row
 4. **Publishing** -- `TrackChannelPublisher.publish_pending()` sends embeds to Discord, moves deliveries through `sending` -> `sent`
 
 ### Deduplication
 
-Multi-layer:
-- URL normalization strips tracking params, resolves ATS redirects
-- ATS key extraction (Greenhouse board+ID, Lever posting ID, etc.)
-- Application URL cleanup preserves Greenhouse embedded job tokens, UltiPro opportunity IDs, and Eightfold posting IDs; refreshed observations repair previously incomplete URLs without resending delivered jobs.
-- Signed HubSpot employer application redirects retain their query and trailing slash through ingestion and storage; both are required to open the job page.
-- Active feed matching uses stable URLs/ATS IDs or exact track, company, title, cycle, and location signatures; the inactive pipeline retains title/company fuzzy matching.
-- Publication dates never enter identity fingerprints, cross-source matching, or cached employer-link matching. Existing fingerprints containing date suffixes remain discoverable by URL and role metadata without a baseline reset.
-- Feed baseline epoch system prevents re-delivery after parser upgrades
+- Only the normalized application URL determines whether a job is already known, across all sources and tracks.
+- Basic URL cleanup removes tracking parameters and fragments while preserving required job parameters and signed application links.
+- ATS requisition IDs, source IDs, company/title similarity, locations, seasons, and posting dates never establish duplicate identity.
+- Jobright uses its resolved employer URL when available; an unresolved wrapper is distinct from an employer URL.
+- Previously observed URLs in `canonical_jobs.known_urls` remain searchable to preserve posting history from older merged jobs. Existing historical groups are not split or replayed.
+- The legacy `dedupe_fingerprint` column stores a URL hash for new jobs to make concurrent inserts conflict-safe; historical values are not used for identity lookup.
+- Delivery receipts, crash reconciliation, and baseline checkpoints remain persistent.
 
 ## Publishing
 
@@ -56,9 +60,10 @@ Multi-layer:
 
 - **Job embeds** -- mentions disabled; company logo, title, location, apply link, source code attribution (e.g. `GH-1`, `JB-13`, `DS-1`)
 - **Track routing** -- `internship` and `new_grad` channels configured through `.env`
-- **Category mirrors** -- optional `outsource/mirror.py` creates 9 permanent threads (SWE, DATA/AI, PM, etc.) and cross-posts jobs to matching categories
+- **Category mirrors** -- optional `consolidated/mirror.py` creates 9 permanent threads (SWE, DATA/AI, PM, etc.) and cross-posts jobs to matching categories
 - **Daily digest** -- periodic summary embed with job counts and role alert mentions
 - **Delivery reconciliation** -- recovers from bot crashes by checking channel history for message IDs
+- **Relative source ages** -- README ages such as `3mo` resolve to approximate source dates before ingestion, so older jobs are suppressed rather than published as undated.
 - **Date eligibility** -- known posting dates must be today or later in `SCHEDULE_TIMEZONE` (default `America/New_York`); offset timestamps use the local date, while date-only values retain the source date. Future dates publish immediately. Missing or unreadable dates are eligible with a **No time** warning in the job embed and an ERROR log after successful delivery, routed through existing operator alerts. Valid dates from other observations take precedence over missing or malformed dates.
 - **Restart protection** -- only known dates before today suppress queued jobs and retries before sending or mirroring. The date is rechecked after logo lookup in case midnight passes; existing messages are reconciled without another send or No time error. Baseline suppression and deduplication also apply to future and undated jobs.
 - **Digest eligibility** -- summaries include current-day, future, and undated postings sent since local midnight and the last cursor; a stale cursor cannot replay prior-day messages into an alert.
@@ -73,7 +78,9 @@ Multi-layer:
 - A shared setup lock prevents overlapping startup, poll, and notification calls from creating extra threads. Marker recovery has no date cutoff and reuses archived threads and interrupted setup across restarts.
 - Every failed core/company poll, including parsing, database, delivery, and unexpected exceptions, mentions the operator configured in `.env`. Repeated failures still ping; successful runs, recoveries, and cooldown skips do not. Other users and group mentions are disabled.
 - Error summaries attach `scrape-errors.txt` with all failure details, including errors too large or numerous for the embed.
-- `DiscordErrorAlerts` installs an ERROR/CRITICAL logging handler during Discord login. Handled errors join their current poll's diagnostics. Background source errors use their pipeline or company-source context; shared errors without source context use **Core feeds**. Poller done callbacks retain their source group.
+- `DiscordErrorAlerts` captures ERROR/CRITICAL logs for alerts and marked HTTP recovery warnings for poll summaries during Discord login. Handled errors join their current poll's diagnostics. Background source errors use their pipeline or company-source context; shared errors without source context use **Core feeds**. Poller done callbacks retain their source group.
+- HTTP retry attempts log at WARNING while recovery is still possible. A request that succeeds after retrying adds one warning to its poll: an amber Discord summary with recovered-request details, a warning count, and no operator ping. Exhausted retries raise to the caller for error reporting and a ping; a separate failure still pings when the same poll also contains recovery warnings.
+- Company rate limits with retries remaining show an amber `retry pending` source result and no error attachment or mention. The countdown accounts for the saved cooldown and actual company polling interval; pending work is never labelled fetched or recovered.
 - `LogNotifier` routes queued alerts and summary-send failures to the originating thread, retaining that destination across message splitting and 60-second retries. Alert-send failures reach the application log without recursive alerts or fallback to another thread or the parent channel.
 - Discord outages, missing permissions, startup failures before Discord login, and a stopped process cannot deliver immediate Discord pings. The memory queue does not survive a restart.
 
@@ -85,39 +92,48 @@ effect after restarting the bot.
 
 ## Database
 
-Postgres in production, SQLite for tests. The current runtime creates 12 application tables; Postgres also has `alembic_version`, for 13 total.
+Postgres in production, SQLite for tests. The current runtime creates 3 application tables; Postgres also has `alembic_version`, for 4 total.
 
 | Tables | Purpose |
 |--------|---------|
-| `canonical_jobs`, `job_variants`, `feed_observations` | Unique jobs and source-specific records |
-| `feed_canonical_keys`, `fingerprints` | Keys used for duplicate matching |
-| `discord_deliveries`, `discord_posts` | Delivery state, retry recovery, and recorded Discord posts |
-| `feed_state`, `source_runs` | Poll checkpoints, run history, and errors |
-| `direct_link_cache`, `direct_ats_cache_state` | Employer links and career-board cache freshness |
-| `app_state` | Baseline and digest progress checkpoints |
+| `canonical_jobs` | URL identity, compact source metadata, delivery queue state, and Discord receipt |
+| `feed_state` | Poll checkpoints, baseline status, and latest source result/retry state |
+| `app_state` | Global baseline and digest checkpoints |
 
 - Alembic revision `20260913_0008` removes 13 empty legacy tables: `github_repo_state`, `board_seeds`, `company_requests`, `company_scan_targets`, `company_scan_history`, `job_user_profiles`, `job_application_statuses`, `process_notes`, `process_role_scopes`, `process_role_statuses`, `process_role_notes`, `process_note_reports`, and `process_activity_events`.
 - The migration locks and checks all retirement candidates before dropping them, refuses populated tables, and uses dependency order without cascading into retained tables. Downgrade restores the empty definitions.
 - Alembic revision `20260913_0009` removes command receipts and company/location subscriptions, including saved data. Their commands, per-job pings, and database helpers are removed; downgrade recreates empty definitions. Daily digest roles remain in Discord.
-- Alembic revision `20260913_0010` removes `source_errors` and `dedupe_matches`, including audit records. `/health` and its helpers are removed. Errors remain in `source_runs.error`; duplicate matching retains its key and fingerprint tables.
+- Alembic revision `20260913_0010` removes `source_errors` and `dedupe_matches`, including audit records. `/health` and its helpers are removed. The latest source error now lives in `feed_state.last_run`; full poll errors are reported to logs/Discord.
 - Alembic revision `20260913_0011` removes `runtime_config` and saved overrides. Channel/role setup commands, legacy setters, and hardcoded channel-override recovery are removed; `.env` is authoritative.
 - Alembic revision `20260913_0012` removes `company_watchlist` and stored logo overrides. Company management, scan scheduling, and dependent process-tracking code are removed. Downgrade restores an empty table.
+- Alembic revision `20261003_0013` drops `fingerprints`, `feed_canonical_keys`, `direct_link_cache`, and `direct_ats_cache_state`. Job, observation, and delivery records remain intact; downgrade restores empty retired tables. SQLite startup performs the same retirement and removes the old GitHub/board-seed tables. Observations are keyed per source ID and canonical job so reused source IDs retain separate dates and attribution; downgrade refuses ambiguous reused IDs instead of deleting history.
+- Revision `20261003_0014` folds `job_variants` and `feed_observations` into compact job URL/source fields, `discord_posts` and `discord_deliveries` into job delivery fields, and only the latest `source_runs` record into `feed_state.last_run`, then drops all five tables.
+- Existing delivery markers, message IDs, retry attempts/deadlines, known URLs, source baselines, and digest cursors survive consolidation. Source-record JSON retains only attribution, dates, logos, and Jobright fallback links; raw payloads and historical run logs are discarded.
+- Downgrade reconstructs the previous tables from retained operational state; discarded raw payloads and older run logs are not restored. SQLite startup uses the same transactional conversion.
 - Logos come from feed-provided assets, supported ATS pages, branded website icons, or the default thumbnail, with a publisher memory cache; no company-branding database is needed.
-- Normal startup leaves retired tables absent. Only the inactive bot opts into `github_repo_state` and `board_seeds` on separate databases; historical migrations retain frozen schemas for rollback.
-- SQLite import initializes the runtime schema and copies only the 12 retained application tables, including feed state and cached links.
-- Deployment CI uses disposable Postgres and runs the schema-cleanup migration tests, including rollback, retained delivery state, and refusal to remove populated legacy tables. Tests run through `python -m pytest` so repository utility scripts are importable. Existing VPS databases require a backup before these migrations run.
+- Normal startup leaves retired tables absent. There is one runtime and one publisher; historical migrations retain frozen schemas for rollback.
+- SQLite import upgrades an isolated copy and copies only the 3 core tables into the initialized target; the source database is unchanged.
+- Deployment CI uses disposable Postgres and runs the schema-cleanup migration tests, including rollback, retained delivery state, and refusal to remove populated legacy tables. Tests run through `python -m pytest` so repository utility scripts are importable. Existing VPS databases require a backup before these migrations run. Destructive integration tests require an explicit `POSTGRES_TEST_DATABASE_URL` or `SCHEMA_CLEANUP_TEST_DATABASE_URL` pointing to a disposable test database.
+
+## Verification
+
+- `scripts/smoke_dev_delivery.py` exercises the real pipeline and publisher against development Discord destinations and an empty disposable PostgreSQL database.
+- The smoke check sends two labeled fixtures and their category mirrors, checks URL duplicates across sources, reopens the database, and reconciles an interrupted receipt without reposting.
+- Production/development channel overlap is rejected unless explicitly acknowledged for that smoke invocation.
 
 ## Configuration
 
 All configuration via environment variables (see `.env.example`):
 
-- `DISCORD_TOKEN`, `DISCORD_CHANNEL_ID` -- required
+- `DISCORD_TOKEN`, `DISCORD_INTERNSHIP_CHANNEL_ID` -- required; the former `DISCORD_CHANNEL_ID` is accepted if the new key is absent, within the selected environment
+- `CONSOLIDATED_INTERNSHIP_CHANNEL_ID`, `CONSOLIDATED_NEW_GRAD_CHANNEL_ID` -- optional category mirror destinations; use `_DEV` variants for development
 - `DATABASE_URL` / `DATABASE_URL_DEV` -- selected Postgres connection string; shared by the bot, migrations, readiness check, and import tool
 - `BOT_ENV` -- `prod` selects unsuffixed destinations; every other value selects `_DEV` channels, digest roles, and database. Also supplies the log label.
 - `POLL_INTERVAL_SECONDS`, `COMPANY_SOURCE_POLL_INTERVAL_SECONDS` -- collection frequency
 - `SCHEDULE_TIMEZONE` -- calendar day for job eligibility; `DIGEST_TIMEZONE` controls the digest schedule separately
 - `JOBRIGHT_EMAIL` + `JOBRIGHT_PASSWORD` -- optional password login; sessions are kept and renewed in memory, with no database storage or `.env` rewrites. Restarts log in again on demand.
 - `JOBRIGHT_SESSION_ID`, `JOBRIGHT_PROXY_*` -- optional starting session cookie (leave blank with password login) and Jobright proxy config
+- Deployment templates expose the independent Microsoft proxy settings; VPS file ownership, environment paths, and live verification are covered in `deploy/single-vps.md`.
 - `DISCORD_LOG_CHANNEL_ID` -- parent channel for the permanent Core feeds and Direct scrapers log threads
 - `DISCORD_ALERT_USER_ID` -- operator for failure alerts; the former `JOBRIGHT_ALERT_USER_ID` is accepted if the new key is absent
 - `JOBRIGHT_STATUS_WEBHOOK_URL` -- optional operational-alert webhook for standalone scraper tools
@@ -127,3 +143,10 @@ Environment settings are loaded at startup. Pending and suppressed deliveries fo
 - Development destinations never fall back to production; identical production/development database targets are rejected before connecting.
 - The token is shared unless `DISCORD_TOKEN_DEV` is explicitly supplied. Non-destination collection settings remain shared.
 - Local Make targets select `POSTGRES_*_DEV` and a separate Compose project; direct Compose commands use the supplied unsuffixed values.
+
+## Deployment lifecycle
+
+- The production systemd unit requires `BOT_ENV=prod`, uses the installed environment file, starts local Docker PostgreSQL, waits for readiness, applies migrations through `python -m alembic`, and runs the current `bot.py` entry point.
+- Bootstrap installs units and the Python package but leaves bot/timer activation explicit. The optional timer and CI use the same updater.
+- Updates reject dirty/divergent checkouts before stopping the bot, then update code, dependencies, and rendered units while it is stopped. Deployment readiness requires the current systemd invocation to start core polling.
+- Dependency failures leave the bot stopped for repair; migrations are not automatically rolled back. A rerun repairs an inactive deployment even if Git already advanced. VPS setup, backup, and recovery instructions live in `deploy/single-vps.md`.

@@ -17,6 +17,9 @@ Parsed from markdown tables or JSON files in public GitHub repos. Polled every 5
 | `applyguy_internships` | ApplyGuy | ApplyGuy/2027-Internships | data/internships.json | internship |
 | `applyguy_new_grad` | ApplyGuy | ApplyGuy/2027-New-Grad-Jobs | data/new-grad-jobs.json | new_grad |
 
+- README application links follow the Apply/Application/Posting header regardless of column order, including Internship Engine's Apply-before-Location layout and multiple requisitions per row. Simplify HTML rows with extra unlabeled cells retain a fallback search after Location.
+- README posting dates support ISO dates, relative hour/day/week/month/year ages (including Simplify’s `3mo`), and month names with an explicit year (e.g. Internship Engine's `Sep 15, 2026`). Month-name dates retain the source year; invalid or yearless values remain undated. Month/year ages use calendar subtraction with short-month and leap-year clamping; they are approximate dates and must not fall through to undated delivery. Hour ages retain a UTC offset for local-day eligibility. Original text is retained in `raw_data.source_date`.
+
 ## Jobright
 
 Live job aggregator API. Polled every 60 seconds (one minute). Both tracks share one visitor taxonomy window for computer-science intern/new-grad roles (30 cards). Listing fallback is available after API failures other than rate limits.
@@ -56,30 +59,13 @@ IBM uses a POST JSON search API with career area filters (Software Engineering, 
 
 Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page, up to 200 results per seniority level), sorted by timestamp.
 
-## Direct ATS Board Feeds
+- Company APIs connect directly by default. Configure a source independently with `<REGISTRY_KEY>_PROXY_FILE` or `_PROXY_URLS`, such as `MICROSOFT_PROXY_FILE` or `IBM_PROXY_FILE`; neither inherits Jobright's settings.
+- Proxy files accept one endpoint per line in the same formats as Jobright; `_PROXY_USERNAME` and `_PROXY_PASSWORD` supply optional shared credentials. An explicitly configured empty or unusable pool prevents startup instead of silently using direct access.
+- Sources may share a proxy list while retaining separate selections. Order each source's list differently to start on different addresses; shared provider bandwidth and IP limits still apply.
+- Routed company APIs use `REQUEST_RETRIES` for deferred rate-limit retries (default: two after the initial attempt). Proxy failover does not bypass HTTP 429; retry state and reporting are described in `ARCHITECTURE.md`.
 
-Public job board APIs queried when a Jobright observation names a matching employer. Built from `data/companies.csv` seed + curated boards in `ats_feeds.py`. Subject to a 4-hour cache cooldown per board.
+## Application links and branding
 
-### Supported ATS Platforms
-
-| Platform | API Style | Example Employers |
-|----------|-----------|-------------------|
-| Greenhouse | GET JSON board API | Anduril, Figma, Jump Trading, IMC, Appian, Nuro, Astranis |
-| Lever | GET JSON postings API | (from seed CSV) |
-| Ashby | GET JSON board API | Abridge, Exa, Neptune.io, Creatify AI |
-| SmartRecruiters | GET JSON with pagination | (from seed CSV) |
-| Workday | POST CXS endpoint (20/page, 5 pages max) | (from seed CSV) |
-| Oracle | GET JSON | (from seed CSV) |
-| Optiver | Custom JSON endpoint | Optiver |
-| ByteDance | POST search API | ByteDance |
-| Rippling | POST Algolia search | Rippling |
-| Amazon | GET search API | Amazon |
-
-### Curated Boards
-
-Hardcoded in `ats_feeds.py` as `CURATED_DIRECT_ATS_BOARDS`. These are high-signal employers with confirmed public board URLs that supplement the seed CSV.
-
-## Career-board seeds
-
-- `data/company_watchlist_seed.csv` remains a file-based list of ATS board URLs for direct application-link discovery; it does not populate a database watchlist or require manual logos.
-- The old database-backed company-page scanner and company scan schedules are removed. Current feed and company API adapters remain available.
+- Unused ATS board discovery and the older source-adapter stack are removed. `data/company_watchlist_seed.csv` supplies only priority-company flair for daily digests; branding discovers logos independently.
+- Jobright's native repost flag does not suppress listings; their application URLs determine duplicates.
+- Jobright's detail resolver supplies employer links before URL-only deduplication. If resolution fails, its wrapper URL remains distinct; company/title/location matching is not used as a fallback.

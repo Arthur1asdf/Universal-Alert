@@ -8,7 +8,7 @@ Job Bot • jobbot:53c4d9de85fa970a12b6 • JB-13
 
 The footer uses these codes without spelling out the feed names. This document is
 the developer lookup.
-The implementation lives in [`job_bot/source_codes.py`](job_bot/source_codes.py).
+The implementation lives in [`job_bot/source_codes.py`](../job_bot/source_codes.py).
 
 ## Mappings
 
