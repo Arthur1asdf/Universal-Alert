@@ -24,7 +24,7 @@ Each feed has a `FeedDefinition` with source ID, parser, provider, and poll inte
 
 ### Company Source Loop (`CompanySourcePipeline`)
 
-Polls every `company_source_poll_interval_seconds`. Runs registered first-party company API adapters with bounded concurrency. Currently: IBM, Microsoft.
+Polls every `company_source_poll_interval_seconds`. Runs registered first-party company API adapters with bounded concurrency. Currently: IBM, Microsoft, NVIDIA, Pinterest, Ramp. NVIDIA, Pinterest, and Ramp enter the same runner, source-status logging, URL deduplication, outbox, category mirror, and optional environment-specific direct-scraper copy path; their stricter eligibility checks happen before observations are emitted (see `SOURCES.md`).
 
 Each adapter implements the `CompanySource` protocol: `__init__(http_client)` and `async fetch() -> CompanySourceResult`. The runner handles feed state, baseline tracking, and error recording.
 
@@ -61,6 +61,11 @@ Both loops feed into shared processing:
 - **Job embeds** -- mentions disabled; company logo, title, location, apply link, source code attribution (e.g. `GH-1`, `JB-13`, `DS-1`)
 - **Track routing** -- `internship` and `new_grad` channels configured through `.env`
 - **Category mirrors** -- optional `consolidated/mirror.py` creates 9 permanent threads (SWE, DATA/AI, PM, etc.) and cross-posts jobs to matching categories
+- **Direct-scraper copies** -- optional `direct_scraper_intern_channel` and `direct_scraper_new-grad_channel` receive identical individual job posts for their respective tracks when a `company_api_*` or `direct_*` source has observed them. Primary destinations and category mirrors retain their normal behavior; digests and aggregator-only jobs are not copied.
+- Primary delivery completion atomically queues the direct copy in `app_state`. A later eligible direct-source observation can also queue a copy of an already-sent canonical job. Suppressed observations do not trigger copies; source polls never backfill historical inventory into these channels.
+- `DirectScraperMirror` drains each configured destination once after primary publishing (including when both tracks share a destination), checks destination permissions, fetches the original post, and disables mentions. Pending entries survive restarts and failures. Bot-authored footer markers reconcile an accepted copy after a timeout; destination-specific receipts prevent repeat copies. Copy errors are logged without reopening the primary delivery or blocking the other destination.
+- **Direct-channel archive** -- an independent maintenance worker runs at startup and every 60 seconds under the publisher lock. Each configured direct destination gets one public thread named `old jobs`, recovered through active/archived thread discovery after restarts or ambiguous creation responses. Archived threads are reopened; locked threads or missing permissions leave posts intact and log errors.
+- Bot-authored individual job copies remain in the parent for 24 hours from their Discord creation time, then move with identical content/embeds and mentions disabled. A successful archive send (or matching bot-authored job marker recovered from thread history) must precede deletion. Failed sends/deletes retry on the next sweep; unresolved direct-copy outbox markers are left alone until delivery reconciliation completes. Existing older posts are included, but digests, human posts, and channels shared with primary/consolidated/log destinations are excluded. An outage delays cleanup until the worker resumes; original direct-copy receipts remain intact.
 - **Daily digest** -- periodic summary embed with job counts and role alert mentions
 - **Delivery reconciliation** -- recovers from bot crashes by checking channel history for message IDs
 - **Relative source ages** -- README ages such as `3mo` resolve to approximate source dates before ingestion, so older jobs are suppressed rather than published as undated.
@@ -99,7 +104,7 @@ Postgres in production, SQLite for tests. The current runtime creates 3 applicat
 |--------|---------|
 | `canonical_jobs` | URL identity, compact source metadata, delivery queue state, and Discord receipt |
 | `feed_state` | Poll checkpoints, baseline status, and latest source result/retry state |
-| `app_state` | Global baseline and digest checkpoints |
+| `app_state` | Global baseline/digest checkpoints and pending direct-copy records/receipts |
 
 - Alembic revision `20260913_0008` removes 13 empty legacy tables: `github_repo_state`, `board_seeds`, `company_requests`, `company_scan_targets`, `company_scan_history`, `job_user_profiles`, `job_application_statuses`, `process_notes`, `process_role_scopes`, `process_role_statuses`, `process_role_notes`, `process_note_reports`, and `process_activity_events`.
 - The migration locks and checks all retirement candidates before dropping them, refuses populated tables, and uses dependency order without cascading into retained tables. Downgrade restores the empty definitions.
@@ -128,12 +133,13 @@ All configuration via environment variables (see `.env.example`):
 
 - `DISCORD_TOKEN`, `DISCORD_INTERNSHIP_CHANNEL_ID` -- required; the former `DISCORD_CHANNEL_ID` is accepted if the new key is absent, within the selected environment
 - `CONSOLIDATED_INTERNSHIP_CHANNEL_ID`, `CONSOLIDATED_NEW_GRAD_CHANNEL_ID` -- optional category mirror destinations; use `_DEV` variants for development
+- `direct_scraper_intern_channel` / `direct_scraper_new-grad_channel` -- optional production direct-copy destinations by track; non-production reads their `_DEV` variants without production fallback. Missing/blank settings disable only that track. Requires View Channel, Send Messages, Embed Links, Read Message History, Create Public Threads, and Send Messages in Threads. Copy and archive readiness are checked separately for each destination. These replace the former combined `direct_scraper_channel` setting. Pending copies and receipts remain scoped to their original destination; switching channels does not reroute or replay history. Pending entries whose destination no longer matches their canonical job track remain stored and unsent, preventing cross-track posts when reusing channel IDs.
 - `DATABASE_URL` / `DATABASE_URL_DEV` -- selected Postgres connection string; shared by the bot, migrations, readiness check, and import tool
 - `BOT_ENV` -- `prod` selects unsuffixed destinations; every other value selects `_DEV` channels, digest roles, and database. Also supplies the log label.
 - `POLL_INTERVAL_SECONDS`, `COMPANY_SOURCE_POLL_INTERVAL_SECONDS` -- collection frequency
 - `SCHEDULE_TIMEZONE` -- calendar day for job eligibility; `DIGEST_TIMEZONE` controls the digest schedule separately
-- `JOBRIGHT_EMAIL` + `JOBRIGHT_PASSWORD` -- optional password login; sessions are kept and renewed in memory, with no database storage or `.env` rewrites. Restarts log in again on demand.
-- `JOBRIGHT_SESSION_ID`, `JOBRIGHT_PROXY_*` -- optional starting session cookie (leave blank with password login) and Jobright proxy config
+- `JOBRIGHT_EMAIL` + `JOBRIGHT_PASSWORD` -- optional production password login; non-production reads `JOBRIGHT_EMAIL_DEV` + `JOBRIGHT_PASSWORD_DEV`. Credentials and optional starting cookies are selected together by `BOT_ENV`, without cross-environment fallback; passwords retain intentional whitespace. Sessions are kept and renewed in memory, with no database storage or `.env` rewrites. Restarts log in again on demand.
+- `JOBRIGHT_SESSION_ID` / `JOBRIGHT_SESSION_ID_DEV` -- optional starting session cookie for the selected environment; leave blank with password login. Cookie-only authentication cannot renew an expired session without that environment’s email/password. `JOBRIGHT_PROXY_*` remains shared proxy configuration.
 - Deployment templates expose the independent Microsoft proxy settings; VPS file ownership, environment paths, and live verification are covered in `deploy/single-vps.md`.
 - `DISCORD_LOG_CHANNEL_ID` -- parent channel for the permanent Core feeds and Direct scrapers log threads
 - `DISCORD_ALERT_USER_ID` -- operator for failure alerts; the former `JOBRIGHT_ALERT_USER_ID` is accepted if the new key is absent

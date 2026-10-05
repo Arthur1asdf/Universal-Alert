@@ -28,12 +28,12 @@ and stay the same when its repository moves to a new recruiting year.
 | `GH-9` | `applyguy_internships` | ApplyGuy internships | `ApplyGuy/2027-Internships` · `main/data/internships.json` |
 | `GH-10` | `applyguy_new_grad` | ApplyGuy new grad | `ApplyGuy/2027-New-Grad-Jobs` · `main/data/new-grad-jobs.json` |
 | `JB-13` | `jobright_internships`, `jobright_new_grad` | Jobright, both tracks | Anonymous visitor API, including the SSR listing fallback |
-| `DS-1` | `direct_*`, `company_api_*` | Direct employer scrapers, both tracks | Public ATS boards and first-party company APIs, including `company_api_ibm` |
+| `DS-1` | `direct_*`, `company_api_*` | Direct employer scrapers, both tracks | Registered IBM, Microsoft, NVIDIA, Pinterest, and Ramp company APIs; historical direct ATS observations |
 
-`DS-1` groups all direct scrapers. Current ATS source IDs use
+`DS-1` groups all direct scrapers. Historical ATS source IDs use
 `direct_<provider>_<board hash>` for Greenhouse, Lever, Ashby, SmartRecruiters,
 Workday, Oracle, Optiver, ByteDance, Rippling, and Amazon. First-party company
-adapters use `company_api_<company>`; IBM is currently registered.
+adapters use `company_api_<company>`; IBM, Microsoft, NVIDIA, Pinterest, and Ramp are registered.
 
 ## Posting behavior
 
@@ -47,6 +47,7 @@ adapters use `company_api_<company>`; IBM is currently registered.
   have a mapping, the footer retains the original `Job Bot • jobbot:<id>` format.
 - The delivery ID stays unchanged, so retry reconciliation works with both old
   and new footers. Category-thread copies preserve the same footer.
+- Direct-scraper channel copies also preserve the original footer. Eligibility uses saved `direct_*`/`company_api_*` attribution, including later direct discovery of an already-published job; it never infers a direct source from an employer application URL.
 - This applies to newly sent individual job posts. Previously sent posts are not
   edited, and daily digest footers retain their existing format.
 

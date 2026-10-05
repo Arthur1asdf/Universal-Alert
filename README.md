@@ -1,7 +1,7 @@
 # CS Job Poster
 
 A Discord bot for U.S. CS internships and new-grad jobs. It reads GitHub job lists,
-Jobright, Internship Engine, and registered company careers APIs (IBM and Microsoft),
+Jobright, Internship Engine, and registered company careers APIs (IBM, Microsoft, NVIDIA, Pinterest, and Ramp),
 deduplicates by application URL, and publishes to separate Discord channels.
 
 One Python process runs the collectors and publisher with `asyncio`. PostgreSQL stores
@@ -13,7 +13,7 @@ service.
 | Folder | Status | Purpose |
 | --- | --- | --- |
 | `job_bot/` | Active application | Feed collection, URL dedupe, database, Discord publishing, and configuration. |
-| `job_bot/company_sources/` | Active application | IBM and Microsoft adapters plus their shared runner and registry. |
+| `job_bot/company_sources/` | Active application | IBM, Microsoft, NVIDIA, Pinterest, and Ramp adapters plus their shared runner and registry. |
 | `job_bot/utils/` | Active application | HTTP requests, URL cleanup, date/location parsing, and notifications. |
 | `consolidated/` | Active optional feature | Mirrors published jobs into nine role-category threads when configured. |
 | `data/` | Used by the publisher | The company CSV supplies priority-company flair in daily digests; it is not used to crawl ATS boards. |
@@ -62,7 +62,7 @@ pass U.S. location checks.
 | --- | --- |
 | `canonical_jobs` | Job details, application URLs, compact source metadata, delivery status, and Discord receipts. |
 | `feed_state` | Each source's polling checkpoints, baseline, and latest retry/error state. |
-| `app_state` | Bot-wide baseline and daily-digest checkpoints. |
+| `app_state` | Bot-wide baseline/digest checkpoints and direct-copy queue/receipts. |
 
 Alembic also maintains its own `alembic_version` bookkeeping table. Migration history
 preserves existing URLs, delivery markers, receipts, and checkpoints when consolidating
@@ -100,6 +100,8 @@ production, and the development database must differ from production.
 | Setting | Development setting | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | `DATABASE_URL_DEV` | PostgreSQL connection. |
+| `JOBRIGHT_EMAIL` / `JOBRIGHT_PASSWORD` | `JOBRIGHT_EMAIL_DEV` / `JOBRIGHT_PASSWORD_DEV` | Separate Jobright accounts; password login obtains and renews sessions automatically. |
+| `JOBRIGHT_SESSION_ID` | `JOBRIGHT_SESSION_ID_DEV` | Optional starting cookie; leave blank with password login. Never falls back to the other account’s cookie. |
 | `DISCORD_INTERNSHIP_CHANNEL_ID` | `DISCORD_INTERNSHIP_CHANNEL_ID_DEV` | Internship posts. |
 | `DISCORD_NEW_GRAD_CHANNEL_ID` | `DISCORD_NEW_GRAD_CHANNEL_ID_DEV` | New-grad posts; must differ from internships. |
 | `DISCORD_LOG_CHANNEL_ID` | `DISCORD_LOG_CHANNEL_ID_DEV` | Scrape summaries and operator alerts. |
@@ -107,6 +109,10 @@ production, and the development database must differ from production.
 | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID` | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID_DEV` | Optional new-grad category threads. |
 | `DISCORD_INTERNSHIP_ALERT_ROLE_ID` | `DISCORD_INTERNSHIP_ALERT_ROLE_ID_DEV` | Optional internship digest role. |
 | `DISCORD_NEW_GRAD_ALERT_ROLE_ID` | `DISCORD_NEW_GRAD_ALERT_ROLE_ID_DEV` | Optional new-grad digest role. |
+| `direct_scraper_intern_channel` | `direct_scraper_intern_channel_DEV` | Optional internship copies; posts move to an `old jobs` thread after 24 hours. Blank disables this track. |
+| `direct_scraper_new-grad_channel` | `direct_scraper_new-grad_channel_DEV` | Optional new-grad copies with the same 24-hour archive. Blank disables this track. Keep the hyphen in the variable name. |
+
+Direct-scraper destinations also need **Create Public Threads** and **Send Messages in Threads**. The bot creates/reuses `old jobs` on startup and checks for expired posts every minute; it deletes an original only after its archive copy succeeds. Restart the bot to activate these changes.
 
 `DISCORD_TOKEN` is shared unless `DISCORD_TOKEN_DEV` is supplied. Make targets use
 `POSTGRES_*_DEV` for development database/container settings. Collection settings,
