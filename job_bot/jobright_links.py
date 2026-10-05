@@ -4,6 +4,7 @@ Jobright's public window links every role back to ``jobright.ai/jobs/info/<id>``
 The employer's real posting is served on the job's own detail route, but only to a
 signed-in session. Configure ``JOBRIGHT_EMAIL`` and ``JOBRIGHT_PASSWORD`` to obtain
 and renew that session automatically, or supply a fixed ``JOBRIGHT_SESSION_ID``.
+Non-production processes use the corresponding ``_DEV`` variables.
 
 Two properties keep this cheap and safe to run continuously:
 
@@ -29,6 +30,7 @@ from typing import TYPE_CHECKING, Any, Callable, Mapping, Sequence
 from urllib.parse import quote, urlsplit
 
 from job_bot.feed_health import format_status
+from job_bot.environment import environment_key
 from job_bot.utils.feed_normalization import sanitize_application_url
 from job_bot.utils.http import classify_jobright_failure, extract_http_status
 from job_bot.utils.notify import Notifier
@@ -221,7 +223,7 @@ class JobrightLinkResolver:
             status = None
             try:
                 if not self._can_login:
-                    raise ValueError("Set both JOBRIGHT_EMAIL and JOBRIGHT_PASSWORD")
+                    raise ValueError(f"Set both {environment_key(JOBRIGHT_EMAIL_ENV)} and {environment_key(JOBRIGHT_PASSWORD_ENV)}")
                 request_options = {
                     **self._request_kwargs(),
                     "retry": False,
@@ -275,7 +277,7 @@ class JobrightLinkResolver:
                 detail = f"{stage} failed ({type(exc).__name__}); retry in {delay:g}s."
                 if stage == "configuration" or failure_status in (200, 401):
                     detail += (
-                        " Check JOBRIGHT_EMAIL and JOBRIGHT_PASSWORD and whether the account "
+                        f" Check {environment_key(JOBRIGHT_EMAIL_ENV)} and {environment_key(JOBRIGHT_PASSWORD_ENV)} and whether the account "
                         "can sign in with a password."
                     )
                 self._logger.warning("jobright_auth_failed stage=%s type=%s status=%s retry_in=%s",

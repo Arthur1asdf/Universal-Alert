@@ -299,14 +299,55 @@ async def test_proxy_applies_to_login_verification_and_details():
     assert links._egress_label() == 'proxy.example.com:8080'
 
 
-def test_fetcher_reads_account_settings(monkeypatch):
-    monkeypatch.setenv('JOBRIGHT_EMAIL', 'account@example.com')
-    monkeypatch.setenv('JOBRIGHT_PASSWORD', 'test-password')
-    monkeypatch.setenv('JOBRIGHT_SESSION_ID', '')
+@pytest.mark.parametrize("environment,expected", [
+    ("prod", "prod"), (" PROD ", "prod"), ("arthur_dev", "dev"),
+    ("staging", "dev"), ("", "dev"), (None, "dev"),
+])
+def test_fetcher_reads_account_settings_for_selected_environment(monkeypatch, environment, expected):
+    monkeypatch.delenv("BOT_ENV", raising=False)
+    if environment is not None:
+        monkeypatch.setenv("BOT_ENV", environment)
+    for suffix, account in [("", "prod"), ("_DEV", "dev")]:
+        monkeypatch.setenv(f"JOBRIGHT_EMAIL{suffix}", f"{account}@example.com")
+        monkeypatch.setenv(f"JOBRIGHT_PASSWORD{suffix}", f" {account}-password ")
+        monkeypatch.setenv(f"JOBRIGHT_SESSION_ID{suffix}", f"{account}-session")
     fetcher = GitHubFeedFetcher(jobright_notifier=Notices())
-    assert fetcher._jobright_links.enabled
-    assert fetcher._jobright_links._email == 'account@example.com'
-    assert fetcher._jobright_links._password == 'test-password'
+    links = fetcher._jobright_links
+    assert links.enabled
+    assert links._email == f"{expected}@example.com"
+    assert links._password == f" {expected}-password "
+    assert links._session_id == f"{expected}-session"
+
+
+@pytest.mark.parametrize("environment,selected,other", [("prod", "", "_DEV"), ("arthur_dev", "_DEV", "")])
+@pytest.mark.parametrize("missing", [False, True])
+def test_missing_account_or_session_never_falls_back(monkeypatch, environment, selected, other, missing):
+    monkeypatch.setenv("BOT_ENV", environment)
+    for key in ("JOBRIGHT_EMAIL", "JOBRIGHT_PASSWORD", "JOBRIGHT_SESSION_ID"):
+        monkeypatch.setenv(key + other, "other-account-secret")
+        if missing:
+            monkeypatch.delenv(key + selected, raising=False)
+        else:
+            monkeypatch.setenv(key + selected, "")
+    links = GitHubFeedFetcher(jobright_notifier=Notices())._jobright_links
+    assert not links.enabled
+    assert links._session_id == links._email == links._password == ""
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("environment,suffix", [("prod", ""), ("arthur_dev", "_DEV")])
+async def test_selected_account_logs_in_without_manual_session(monkeypatch, environment, suffix):
+    monkeypatch.setenv("BOT_ENV", environment)
+    monkeypatch.setenv("JOBRIGHT_EMAIL" + suffix, "account@example.com")
+    monkeypatch.setenv("JOBRIGHT_PASSWORD" + suffix, "account-password")
+    monkeypatch.setenv("JOBRIGHT_SESSION_ID" + suffix, "")
+    links = GitHubFeedFetcher(jobright_notifier=Notices())._jobright_links
+    client = Client()
+    jobs = await links.resolve(client, [observation()])
+    assert jobs[0].application_url == EMPLOYER
+    login = next(call for call in client.auth_calls if call[1] == LOGIN_URL)
+    assert login[2]["json"] == {"email": "account@example.com", "password": "account-password"}
+    assert links._session_id == "new-cookie"
 
 
 @pytest.mark.asyncio

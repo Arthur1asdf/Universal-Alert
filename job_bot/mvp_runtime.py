@@ -91,6 +91,7 @@ class FeedDiscordClient(discord.Client):
             ),
         )
         self._ensure_category_task()
+        self._ensure_direct_archive_task()
         self._ensure_log_thread_task()
         self._ensure_poll_task(
             name="core",
@@ -118,6 +119,25 @@ class FeedDiscordClient(discord.Client):
                 pass
         await self.error_alerts.stop()
         await super().close()
+
+    def _ensure_direct_archive_task(self) -> None:
+        task = self._poll_tasks.get("direct_archive")
+        if task is None or task.done():
+            self._poll_tasks["direct_archive"] = asyncio.create_task(
+                self._direct_archive_loop(), name="direct-job-archive",
+            )
+            self._poll_tasks["direct_archive"].add_done_callback(_log_background_failure)
+
+    async def _direct_archive_loop(self) -> None:
+        while not self.is_closed() and not self._shutdown.is_set():
+            try:
+                await self.publisher.archive_direct_posts()
+            except Exception:
+                self.logger.exception("direct_archive_sweep_failed")
+            try:
+                await asyncio.wait_for(self._shutdown.wait(), timeout=60)
+            except asyncio.TimeoutError:
+                continue
 
     def _ensure_log_thread_task(self) -> None:
         task = self._poll_tasks.get("log_threads")

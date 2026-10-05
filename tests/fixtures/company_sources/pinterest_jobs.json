@@ -1,0 +1,790 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8138080",
+      "internal_job_id": 3522170,
+      "location": {
+        "name": "Toronto, ON, CA"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8138080,
+      "updated_at": "2026-10-02T10:25:53-04:00",
+      "title": "Machine Learning Intern 2027 (Toronto)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:03:07-04:00",
+      "departments": [
+        {
+          "id": 15873,
+          "name": "University Engineering",
+          "child_ids": [],
+          "parent_id": 71442
+        }
+      ],
+      "offices": [
+        {
+          "id": 58564,
+          "name": "Toronto",
+          "location": "Toronto, ON, CA",
+          "child_ids": [],
+          "parent_id": 78375
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8214757",
+      "internal_job_id": 3555131,
+      "location": {
+        "name": "Zurich, CH"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8214757,
+      "updated_at": "2026-10-02T10:25:59-04:00",
+      "title": "Machine Learning Intern 2027 (Zurich)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:02:46-04:00",
+      "departments": [
+        {
+          "id": 15873,
+          "name": "University Engineering",
+          "child_ids": [],
+          "parent_id": 71442
+        }
+      ],
+      "offices": [
+        {
+          "id": 240803,
+          "name": "Zurich",
+          "location": null,
+          "child_ids": [],
+          "parent_id": 240802
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8138097",
+      "internal_job_id": 3522178,
+      "location": {
+        "name": "San Francisco, CA, US; Palo Alto, CA, US; Seattle, WA, US; New York, NY, US"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8138097,
+      "updated_at": "2026-10-02T10:25:53-04:00",
+      "title": "Master's Data Science Internship 2027 (USA)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:01:42-04:00",
+      "departments": [
+        {
+          "id": 15873,
+          "name": "University Engineering",
+          "child_ids": [],
+          "parent_id": 71442
+        }
+      ],
+      "offices": [
+        {
+          "id": 83,
+          "name": "San Francisco",
+          "location": "San Francisco, CA, US",
+          "child_ids": [],
+          "parent_id": 78376
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8138090",
+      "internal_job_id": 3522174,
+      "location": {
+        "name": "San Francisco, CA, US; Palo Alto, CA, US; Seattle, WA, US; New York, NY, US"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8138090,
+      "updated_at": "2026-10-02T10:25:53-04:00",
+      "title": "Master's Machine Learning Internship 2027 (USA)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:02:05-04:00",
+      "departments": [
+        {
+          "id": 71442,
+          "name": "University",
+          "child_ids": [
+            15873,
+            15875,
+            55602,
+            15876,
+            15877
+          ],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 83,
+          "name": "San Francisco",
+          "location": "San Francisco, CA, US",
+          "child_ids": [],
+          "parent_id": 78376
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8140389",
+      "internal_job_id": 3523032,
+      "location": {
+        "name": "San Francisco, CA, US; Palo Alto, CA, US; Seattle, WA, US; New York, NY, US"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8140389,
+      "updated_at": "2026-10-02T10:25:54-04:00",
+      "title": "Master's University Grad Data Scientist (USA)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:00:27-04:00",
+      "departments": [
+        {
+          "id": 15873,
+          "name": "University Engineering",
+          "child_ids": [],
+          "parent_id": 71442
+        }
+      ],
+      "offices": [
+        {
+          "id": 83,
+          "name": "San Francisco",
+          "location": "San Francisco, CA, US",
+          "child_ids": [],
+          "parent_id": 78376
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8140219",
+      "internal_job_id": 3522957,
+      "location": {
+        "name": "San Francisco, CA, US; Palo Alto, CA, US; Seattle, WA, US; New York, NY, US"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8140219,
+      "updated_at": "2026-10-02T10:25:53-04:00",
+      "title": "Master's University Grad Machine Learning Engineer 2027 (USA)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:00:43-04:00",
+      "departments": [
+        {
+          "id": 71442,
+          "name": "University",
+          "child_ids": [
+            15873,
+            15875,
+            55602,
+            15876,
+            15877
+          ],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 83,
+          "name": "San Francisco",
+          "location": "San Francisco, CA, US",
+          "child_ids": [],
+          "parent_id": 78376
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8140169",
+      "internal_job_id": 3522933,
+      "location": {
+        "name": "San Francisco, CA, US; Palo Alto, CA, US; Seattle, WA, US; New York, NY, US"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8140169,
+      "updated_at": "2026-10-02T10:25:53-04:00",
+      "title": "PhD Data Science Internship 2027 (USA)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:01:12-04:00",
+      "departments": [
+        {
+          "id": 15873,
+          "name": "University Engineering",
+          "child_ids": [],
+          "parent_id": 71442
+        }
+      ],
+      "offices": [
+        {
+          "id": 83,
+          "name": "San Francisco",
+          "location": "San Francisco, CA, US",
+          "child_ids": [],
+          "parent_id": 78376
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8140140",
+      "internal_job_id": 3522920,
+      "location": {
+        "name": "San Francisco, CA, US; Palo Alto, CA, US; Seattle, WA, US; New York, NY, US"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8140140,
+      "updated_at": "2026-10-02T10:25:53-04:00",
+      "title": "PhD Machine Learning Internship 2027 (USA)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:01:32-04:00",
+      "departments": [
+        {
+          "id": 71442,
+          "name": "University",
+          "child_ids": [
+            15873,
+            15875,
+            55602,
+            15876,
+            15877
+          ],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 83,
+          "name": "San Francisco",
+          "location": "San Francisco, CA, US",
+          "child_ids": [],
+          "parent_id": 78376
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8140363",
+      "internal_job_id": 3523021,
+      "location": {
+        "name": "San Francisco, CA, US; Palo Alto, CA, US; Seattle, WA, US"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Regular",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8140363,
+      "updated_at": "2026-10-02T10:25:53-04:00",
+      "title": "PhD University Grad Machine Learning Engineer (USA) ",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:00:35-04:00",
+      "departments": [
+        {
+          "id": 15873,
+          "name": "University Engineering",
+          "child_ids": [],
+          "parent_id": 71442
+        }
+      ],
+      "offices": [
+        {
+          "id": 83,
+          "name": "San Francisco",
+          "location": "San Francisco, CA, US",
+          "child_ids": [],
+          "parent_id": 78376
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8138034",
+      "internal_job_id": 3522148,
+      "location": {
+        "name": "Dublin, IE"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8138034,
+      "updated_at": "2026-10-02T10:25:52-04:00",
+      "title": "Software Engineering Intern 2027 (Dublin)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:03:29-04:00",
+      "departments": [
+        {
+          "id": 15873,
+          "name": "University Engineering",
+          "child_ids": [],
+          "parent_id": 71442
+        }
+      ],
+      "offices": [
+        {
+          "id": 9438,
+          "name": "Dublin",
+          "location": "Dublin, IE",
+          "child_ids": [],
+          "parent_id": 78371
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8138039",
+      "internal_job_id": 3522149,
+      "location": {
+        "name": "Toronto, ON, CA"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8138039,
+      "updated_at": "2026-10-02T10:24:40-04:00",
+      "title": "Software Engineering Intern 2027 (Toronto)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:03:18-04:00",
+      "departments": [
+        {
+          "id": 15873,
+          "name": "University Engineering",
+          "child_ids": [],
+          "parent_id": 71442
+        }
+      ],
+      "offices": [
+        {
+          "id": 58564,
+          "name": "Toronto",
+          "location": "Toronto, ON, CA",
+          "child_ids": [],
+          "parent_id": 78375
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8214745",
+      "internal_job_id": 3555127,
+      "location": {
+        "name": "Zurich, CH"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8214745,
+      "updated_at": "2026-10-02T10:25:59-04:00",
+      "title": "Software Engineering Intern 2027 (Zurich)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:02:55-04:00",
+      "departments": [
+        {
+          "id": 15873,
+          "name": "University Engineering",
+          "child_ids": [],
+          "parent_id": 71442
+        }
+      ],
+      "offices": [
+        {
+          "id": 240803,
+          "name": "Zurich",
+          "location": null,
+          "child_ids": [],
+          "parent_id": 240802
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=7838577",
+      "internal_job_id": 3418315,
+      "location": {
+        "name": "San Francisco, CA, US; Remote, US"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 7838577,
+      "updated_at": "2026-10-02T10:25:17-04:00",
+      "title": "Software Engineer Intern 2027 (USA)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:03:52-04:00",
+      "departments": [
+        {
+          "id": 15873,
+          "name": "University Engineering",
+          "child_ids": [],
+          "parent_id": 71442
+        }
+      ],
+      "offices": [
+        {
+          "id": 83,
+          "name": "San Francisco",
+          "location": "San Francisco, CA, US",
+          "child_ids": [],
+          "parent_id": 78376
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8140210",
+      "internal_job_id": 3522953,
+      "location": {
+        "name": "San Francisco, CA, US"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8140210,
+      "updated_at": "2026-10-02T10:25:53-04:00",
+      "title": "UX Engineering Intern (San Francisco)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:01:05-04:00",
+      "departments": [
+        {
+          "id": 15873,
+          "name": "University Engineering",
+          "child_ids": [],
+          "parent_id": 71442
+        }
+      ],
+      "offices": [
+        {
+          "id": 83,
+          "name": "San Francisco",
+          "location": "San Francisco, CA, US",
+          "child_ids": [],
+          "parent_id": 78376
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://www.pinterestcareers.com/jobs/?gh_jid=8140217",
+      "internal_job_id": 3522956,
+      "location": {
+        "name": "Remote, US"
+      },
+      "metadata": [
+        {
+          "id": 5955,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 16373425,
+          "name": "Career Track",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 61175930,
+          "name": "Careers Page Department",
+          "value": [
+            "University"
+          ],
+          "value_type": "multi_select"
+        }
+      ],
+      "id": 8140217,
+      "updated_at": "2026-10-03T00:57:47-04:00",
+      "title": "UX Quantitative Research Intern (USA)",
+      "company_name": "Pinterest",
+      "first_published": "2026-10-01T13:00:52-04:00",
+      "departments": [
+        {
+          "id": 15873,
+          "name": "University Engineering",
+          "child_ids": [],
+          "parent_id": 71442
+        }
+      ],
+      "offices": [
+        {
+          "id": 83,
+          "name": "San Francisco",
+          "location": "San Francisco, CA, US",
+          "child_ids": [],
+          "parent_id": 78376
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "total": 15
+  }
+}

@@ -152,7 +152,7 @@ database columns.
 | `locations` | Required | List of explicit U.S. locations |
 | `application_url` | Required | Safe direct company application/job URL |
 | `track` | Required | Exactly `internship` or `new_grad` |
-| `posted_date` | Required for delivery | Posting date in `YYYY-MM-DD` form; missing or invalid dates are never posted |
+| `posted_date` | Parse when provided | ISO date or timestamp; preserve timezone offsets. Shared delivery policy is in `ARCHITECTURE.md`; adapters may require valid dates. |
 | `cycle` | Optional | Season/year such as `Summer 2027`, otherwise `None` |
 | `raw_data` | Recommended | Original API record for debugging and traceability |
 
@@ -359,15 +359,9 @@ company JSON
 
 ### Ingestion window versus delivery window
 
-If a usable `posted_date` is more than seven days old, shared ingestion rejects the
-record before database insertion and Discord delivery. A job exactly seven days old
-is still eligible for storage, but not for company-source delivery. If a source
-supplies no valid posting date, the age is unknown, so the shared check cannot reject
-it; this is why adapters should parse the date when the API provides one.
-
-That seven-day limit is only a storage/ingestion safety boundary. It does **not** make
-a company-source role eligible for Discord. Company-source delivery has a stricter
-same-day rule: the posting date must equal the current date in `SCHEDULE_TIMEZONE`.
+- Ingestion retains accepted observations regardless of age for URL deduplication.
+- The shared runner and publisher apply the [publishing date policy](ARCHITECTURE.md#publishing); do not introduce a separate date window in an adapter.
+- An adapter may reject missing or malformed source dates as incomplete records. Ramp requires a valid offset-bearing `publishedAt`; its unknown dates never reach the shared undated-delivery path.
 
 ### Dedupe order and identity
 
@@ -384,16 +378,14 @@ Source observations remain available for attribution and date eligibility. Exist
 observed URLs and Discord receipts survive the transition, and duplicate URL inserts
 are conflict-safe. A matched URL reuses its job and delivery record.
 
-### Same-day delivery and source baseline
+### Delivery eligibility and source baseline
 
 Each company source owns its own baseline in `feed_state`:
 
-- Every successful run stores current eligible jobs for deduplication, but only rows
-  whose source-provided `posted_date` is today in `SCHEDULE_TIMEZONE` may queue Discord
-  deliveries. Prior-day, missing, and malformed dates are stored with suppressed
-  deliveries.
-- This same-day rule also applies to the first run and whenever an existing adapter's
-  query scope expands, preventing older inventory from flooding Discord.
+- Every successful run stores accepted jobs for deduplication and uses shared date
+  eligibility when queuing deliveries; known historical dates remain suppressed.
+- The same policy applies to the first run and whenever an existing adapter's query
+  scope expands, preventing older inventory from flooding Discord.
 - Company sources never backfill prior-day roles to Discord. A suppressed historical
   delivery must not be promoted later merely because the source was disabled, delayed,
   redeployed, or newly registered.
@@ -415,6 +407,8 @@ The shared pipeline maps:
 The adapter does not send Discord messages directly. The publisher sends only queued
 outbox rows. The bot token must belong to a bot that can view and send messages in
 the configured channels. Never commit or screenshot `.env` or a bot token.
+
+- The optional `direct_scraper_intern_channel` and `direct_scraper_new-grad_channel` settings add destinations for individual direct-source posts by track; non-production uses their `_DEV` variants without production fallback. Blank settings disable only the corresponding track. Adapters do not send copies or archive posts themselves. The publisher maintains an `old jobs` thread per direct destination and archives copies after 24 hours in the parent. Retry and deduplication behavior is documented in [ARCHITECTURE.md](ARCHITECTURE.md#publishing).
 
 ## 9. Scheduling, concurrency, and failure behavior
 
@@ -542,6 +536,12 @@ It calls the live API and prints adapted observations. It does not use Postgres 
 Discord. Add an equivalent generic/temporary smoke path when implementing a source,
 but never make the regular unit suite call the live API.
 
+- Ramp's equivalent is `.venv/bin/python -m scripts.smoke_ramp_source --show 10`; it does not load local credentials or connect to the database/Discord.
+- Pinterest's equivalent is `.venv/bin/python -m scripts.smoke_pinterest_source --show 10`. Its sanitized university fixture covers both tracks and foreign exclusions; tests also check incomplete inventories, unsafe job links, team/title eligibility, original publication dates, and two-pass SQLite ingestion without Discord. Greenhouse's `updated_at` is not a substitute for a missing publication date.
+- NVIDIA's equivalent is `.venv/bin/python -m scripts.smoke_nvidia_source --show 10`. Its fixture tests cover repeated query filters, bounded pagination, technical and explicit early-career eligibility, local date boundaries, and two-pass SQLite ingestion with URL-only cross-source deduplication. Fixtures mix sanitized API records with synthetic rejection cases.
+- `tests/test_ramp_company_source.py` exercises the real adapter through the shared runner with a temporary SQLite database, including two-pass deduplication, cross-source URL identity, source state, current-day queuing, historical suppression, and invalid-date rejection. New-grad fixture variants are synthetic and do not claim current live openings.
+- For full-inventory APIs such as Ramp, filter structured seniority and country metadata locally and require positive role evidence. Do not treat OTHER, a technical department, or description boilerplate as eligibility. Preserve timestamp offsets for local-day comparisons. Provider details belong in [SOURCES.md](SOURCES.md).
+
 ### Database-only workflow test
 
 Start and migrate local Postgres:
@@ -575,8 +575,8 @@ make run-postgres
 ```
 
 Leave the terminal and Docker running. The process polls company sources immediately
-and then hourly. The Mac must remain awake and connected. On the first snapshot, only
-roles dated today may be sent; older and undated inventory remains suppressed. To
+and then hourly. The Mac must remain awake and connected. On the first snapshot,
+date eligibility follows the shared publishing policy; historical inventory remains suppressed. To
 verify a Discord message, use a controlled same-day fixture/test job or wait for a
 genuinely new API posting. Do not weaken the date or dedupe rules in production merely
 to force a test message.
@@ -649,8 +649,8 @@ the architecture. Production defaults already include the company-source interva
 but the deployment owner should verify environment values and capacity.
 
 The first successful production run for a newly registered source stores its bounded
-inventory but may deliver only roles dated today. It must never backfill prior-day or
-undated jobs. Confirm the structured application logs, persisted run record, and
+inventory and applies the shared publishing policy without backfilling prior-day jobs.
+Confirm the structured application logs, persisted run record, and
 Discord status embed after restart.
 
 ## 14. New-company checklist
@@ -675,7 +675,7 @@ Copy this checklist into the pull request:
 [ ] Ran the full test suite
 [ ] Ran a live adapter-only smoke test
 [ ] Ran a local database-only two-pass dedupe test
-[ ] Verified same-day jobs queue and prior-day/missing-date jobs stay suppressed
+[ ] Verified current-day jobs queue, prior-day jobs stay suppressed, and missing-date behavior follows the adapter/shared policy
 [ ] Verified baseline, latest source result, job metadata, and delivery state
 [ ] Verified structured logs and the Discord scrape-status embed
 [ ] Confirmed DISCORD_LOG_CHANNEL_ID and log-channel permissions for production

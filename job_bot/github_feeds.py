@@ -17,6 +17,7 @@ import markdown
 from bs4 import BeautifulSoup, Tag
 
 from job_bot.feed_health import SourceHealthReporter
+from job_bot.environment import environment_key
 from job_bot.jobright_links import (
     JOBRIGHT_EMAIL_ENV,
     JOBRIGHT_PASSWORD_ENV,
@@ -1051,10 +1052,12 @@ class GitHubFeedFetcher:
         )
         # Optional account credentials renew the employer-link session on demand;
         # a manually supplied cookie remains supported as a starting session.
+        # Select all three from the same environment, without account fallback.
+        # Read the password verbatim: surrounding spaces may be intentional.
         self._jobright_links = jobright_link_resolver or JobrightLinkResolver(
-            os.getenv(JOBRIGHT_SESSION_ENV, ""),
-            email=os.getenv(JOBRIGHT_EMAIL_ENV, ""),
-            password=os.getenv(JOBRIGHT_PASSWORD_ENV, ""),
+            os.getenv(environment_key(JOBRIGHT_SESSION_ENV), ""),
+            email=os.getenv(environment_key(JOBRIGHT_EMAIL_ENV), ""),
+            password=os.getenv(environment_key(JOBRIGHT_PASSWORD_ENV), ""),
             notifier=notifier,
             request_kwargs=self._jobright_request_kwargs,
             alert_mention=mention,

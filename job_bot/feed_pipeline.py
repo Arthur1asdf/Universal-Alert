@@ -25,6 +25,7 @@ from job_bot.utils.http import AsyncHttpClient
 from job_bot.utils.normalization import (
     normalize_job_posting,
 )
+from job_bot.utils.posting_dates import is_publishable_date
 
 
 class PendingPublisher(Protocol):
@@ -401,6 +402,16 @@ class FeedPipeline:
                     channel_id=channel_id,
                     suppress_delivery=delivery_suppressed,
                 )
+                direct_copy_channel = self.config.direct_scraper_channel_id_for_track(job.track)
+                if (
+                    direct_copy_channel is not None
+                    and not delivery_suppressed
+                    and observation.source_id.startswith(("company_api_", "direct_"))
+                    and is_publishable_date(observation.posted_date, self.config.schedule_timezone)
+                ):
+                    await self.database.queue_direct_copy_for_sent_job(
+                        ingest.canonical_id, direct_copy_channel,
+                    )
             except Exception as exc:
                 stats.errors.append(f"external_id={observation.external_id}: {exc}")
                 stats.failure_details.append(ScrapeFailure.from_exception(

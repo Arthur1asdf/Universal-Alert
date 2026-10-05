@@ -13,12 +13,18 @@ def isolate_jobright_credentials(monkeypatch):
     # Empty values also prevent load_dotenv(override=False) from restoring them.
     for key in (
         "JOBRIGHT_EMAIL", "JOBRIGHT_PASSWORD", "JOBRIGHT_SESSION_ID",
+        "JOBRIGHT_EMAIL_DEV", "JOBRIGHT_PASSWORD_DEV", "JOBRIGHT_SESSION_ID_DEV",
         "JOBRIGHT_PROXY_FILE", "JOBRIGHT_PROXY_URLS",
         "JOBRIGHT_PROXY_USERNAME", "JOBRIGHT_PROXY_PASSWORD",
         "JOBRIGHT_STATUS_WEBHOOK_URL",
         "MICROSOFT_PROXY_FILE", "MICROSOFT_PROXY_URLS",
         "MICROSOFT_PROXY_USERNAME", "MICROSOFT_PROXY_PASSWORD",
         "IBM_PROXY_FILE", "IBM_PROXY_URLS", "IBM_PROXY_USERNAME", "IBM_PROXY_PASSWORD",
+        "RAMP_PROXY_FILE", "RAMP_PROXY_URLS", "RAMP_PROXY_USERNAME", "RAMP_PROXY_PASSWORD",
+        "NVIDIA_PROXY_FILE", "NVIDIA_PROXY_URLS", "NVIDIA_PROXY_USERNAME", "NVIDIA_PROXY_PASSWORD",
+        "PINTEREST_PROXY_FILE", "PINTEREST_PROXY_URLS", "PINTEREST_PROXY_USERNAME", "PINTEREST_PROXY_PASSWORD",
+        "direct_scraper_intern_channel", "direct_scraper_intern_channel_DEV",
+        "direct_scraper_new-grad_channel", "direct_scraper_new-grad_channel_DEV",
     ):
         monkeypatch.setenv(key, "")
 

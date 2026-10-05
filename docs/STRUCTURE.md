@@ -21,12 +21,14 @@ Core application code.
 - `branding.py` -- automatic ATS logo discovery and website-icon fallback; no database
 - `config.py` -- loads environment variables into AppConfig
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
-- `database.py` -- three-table persistence: URL-only jobs with delivery state, source state, and global checkpoints
+- `database.py` -- three-table persistence: URL-only jobs, source state, global checkpoints, and atomic direct-copy queue/receipts
+- `direct_scraper_archive.py` -- 24-hour direct-channel cleanup into one old jobs thread with copy-before-delete recovery
+- `direct_scraper_mirror.py` -- persistent per-track direct-source job copies with Discord marker recovery and retryable failures
 - `environment.py` -- selects production/development destinations and prevents database fallback
 - `error_alerts.py` -- captures runtime errors and HTTP recovery warnings, and retries queued Discord operator alerts
 - `feed_health.py` -- feed recovery announcements and operator pings for every failed attempt
 - `feed_pipeline.py` -- FeedPipeline ingests observations regardless of age and retains degraded fallback errors
-- `feed_publisher.py` -- TrackChannelPublisher: publication date eligibility, No time errors, embeds, outbox, digests
+- `feed_publisher.py` -- TrackChannelPublisher: date eligibility, embeds, outbox, digests, and direct-copy dispatch
 - `github_feeds.py` -- feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, README application-column and absolute/relative posting-date parsing
 - `jobright_links.py` -- resolves paced Jobright API links and verifies/renews account sessions
 - `log_threads.py` -- permanent Core feeds and Direct scrapers threads, source-routed alerts, and Jobright notifications
@@ -44,6 +46,9 @@ Core application code.
 - `runner.py` -- company ingestion, independent proxy routes, and persisted rate-limit retry budgets
 - `companies/ibm.py` -- IBM careers API adapter
 - `companies/microsoft.py` -- Microsoft careers API adapter
+- `companies/nvidia.py` -- NVIDIA Eightfold API adapter with bounded U.S. technical intern/new-grad discovery
+- `companies/pinterest.py` -- Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates
+- `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
 
 ### job_bot/utils/
 
@@ -77,6 +82,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_core_tables.py` -- core-schema conversion, delivery recovery, URL history, and checkpoint preservation
 - `test_deploy.py` -- deployment order, failure handling, readiness, and unit rendering
 - `test_dev_smoke.py`
+- `test_direct_scraper_archive.py` -- archive age boundaries, thread recovery, failure safety, and independent worker lifecycle
 - `test_docs.py`
 - `test_environment.py`
 - `test_error_alerts.py`
@@ -92,9 +98,12 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_log_threads.py`
 - `test_microsoft_company_source.py`
 - `test_mvp_runtime.py`
+- `test_nvidia_company_source.py` -- NVIDIA eligibility, pagination, date boundaries, and shared SQLite workflow
+- `test_pinterest_company_source.py` -- Pinterest inventory validation, eligibility, date boundaries, and two-pass SQLite dedupe
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
+- `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
 - `test_track_classification.py`
@@ -117,6 +126,11 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/microsoft_empty.json`
 - `company_sources/microsoft_malformed.json`
 - `company_sources/microsoft_page_1.json`
+- `company_sources/nvidia_empty.json` -- valid empty NVIDIA search response
+- `company_sources/nvidia_page_1.json` -- NVIDIA-format jobs with synthetic eligibility and malformed-record cases
+- `company_sources/nvidia_page_2.json` -- NVIDIA-format pagination boundary fixture
+- `company_sources/pinterest_jobs.json` -- sanitized Pinterest university jobs including U.S. and foreign alternatives
+- `company_sources/ramp_jobs.json` -- sanitized Ramp public internship inventory
 
 ## scripts/
 
@@ -127,6 +141,9 @@ Utility and smoke-test scripts.
 - `smoke_dev_delivery.py` -- live dev-channel delivery, category mirrors, URL dedupe, and crash recovery verification
 - `smoke_ibm_source.py`
 - `smoke_jobright_source.py`
+- `smoke_nvidia_source.py` -- live NVIDIA adapter verification without database writes or Discord
+- `smoke_pinterest_source.py` -- live Pinterest adapter verification without credentials, database writes, or Discord
+- `smoke_ramp_source.py` -- live Ramp adapter verification without credentials, database writes, or Discord
 - `test_ibm_database_workflow.py`
 - `test_microsoft_api.py`
 - `wait_for_postgres.py`
