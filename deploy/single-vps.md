@@ -183,5 +183,5 @@ localhost. The scripts have been exercised on the Lightsail host as described be
 - Live dev-channel smoke: two primary posts, two category mirrors, four URL duplicates blocked, and one interrupted receipt reconciled without reposting.
 - Test service uses `BOT_ENV=prod` to exercise the production unit, but its unsuffixed destinations explicitly point to the four development channels. No digest roles or operator mentions are configured in that isolated environment.
 - The private GitHub repository cannot yet be fetched by the VPS. Testing uses a local Git bundle as `origin`; configure the app user's read-only GitHub access before enabling real remote updates.
-- Discord reported that the application has an Interactions Endpoint URL configured. Posting works, but gateway slash-command delivery needs that setting reviewed before production use.
+- The shared general-purpose bot uses its website's Interactions Endpoint URL. Keep it configured: the scraper has no commands and leaves all application-command registration to that website.
 - After verification, the temporary bot and its PostgreSQL container were stopped; the test bot and auto-update timer remain disabled. The checkout, test data, environment file, and original database backup remain available for review.

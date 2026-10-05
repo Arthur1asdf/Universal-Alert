@@ -86,9 +86,10 @@ Both loops feed into shared processing:
 
 ## Commands
 
-`/job-alert` is the only slash command. It is guild-scoped and lets members toggle
-the digest role configured for their track. Settings are changed in `.env` and take
-effect after restarting the bot.
+The scraper defines no slash or prefix commands and never registers, syncs, or clears
+Discord application commands, including during reconnects. The shared general-purpose
+bot's website owns interaction handling; keep its existing Interactions Endpoint URL.
+Optional digest roles are configured in `.env`; membership is managed externally.
 
 ## Database
 

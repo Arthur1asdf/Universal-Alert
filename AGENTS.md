@@ -66,7 +66,7 @@ Steps (run after EVERY `git push` to a non-main branch):
 ## Key Entry Points
 
 - `bot.py` -- starts the bot (`mvp_runtime.main()`)
-- `job_bot/mvp_runtime.py` -- Discord client, poll loops, command registration
+- `job_bot/mvp_runtime.py` -- Discord client, poll loops, startup (no application-command registration)
 - `job_bot/github_feeds.py` -- feed definitions (`FEEDS` tuple) and fetchers
 - `job_bot/company_sources/registry.py` -- company source registry
 - `job_bot/feed_pipeline.py` -- shared ingestion pipeline

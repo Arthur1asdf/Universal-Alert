@@ -28,11 +28,10 @@ Core application code.
 - `feed_pipeline.py` -- FeedPipeline ingests observations regardless of age and retains degraded fallback errors
 - `feed_publisher.py` -- TrackChannelPublisher: publication date eligibility, No time errors, embeds, outbox, digests
 - `github_feeds.py` -- feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, README application-column and absolute/relative posting-date parsing
-- `job_alert_commands.py` -- member opt-in to environment-configured digest roles
 - `jobright_links.py` -- resolves paced Jobright API links and verifies/renews account sessions
 - `log_threads.py` -- permanent Core feeds and Direct scrapers threads, source-routed alerts, and Jobright notifications
 - `models.py` -- shared data models (AppConfig, JobPosting)
-- `mvp_runtime.py` -- Discord client, poll loops, command registration, startup
+- `mvp_runtime.py` -- Discord client, poll loops, startup; leaves application commands untouched
 - `scrape_diagnostics.py` -- per-source outcomes, failure details, and scrape context manager
 - `scrape_status.py` -- poll summaries with quiet recovery warnings, complete error attachments, and pings on failed runs
 - `source_codes.py`
@@ -89,7 +88,6 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_github_feeds_mvp.py`
 - `test_http.py`
 - `test_ibm_company_source.py`
-- `test_job_alert_commands.py`
 - `test_jobright_links.py`
 - `test_log_threads.py`
 - `test_microsoft_company_source.py`

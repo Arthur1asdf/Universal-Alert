@@ -50,7 +50,7 @@ virtualenv launcher paths after a checkout moves.
 - Never weaken safe-link validation to rescue a single malformed upstream row.
 - Treat U.S.-only delivery as a hard invariant at both ingestion and publication;
   source filenames alone are not sufficient location evidence.
-- Keep `/job-alert` as the member opt-in command; configuration lives in `.env`.
+- Do not register or sync application commands from the scraper. The shared bot's website owns its commands and interaction endpoint; configuration lives in `.env`.
 - Use the shared feed pipeline and publisher; do not add a second bot runtime.
 - Document new environment variables and schema changes.
 - Do not commit secrets, local database files, or feed downloads.

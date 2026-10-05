@@ -116,8 +116,10 @@ Restart the bot after configuration changes.
 
 The bot needs View Channel, Send Messages, Embed Links, and Read Message History.
 Category channels also need Create Public Threads and Send Messages in Threads.
-`/job-alert` lets members toggle the configured digest role; it requires Manage Roles
-and a bot role above the opt-in roles. Digest role pings require Mention Everyone.
+This scraper registers no slash commands and never syncs or clears application
+commands. The shared bot's website keeps handling interactions through its existing
+endpoint. Optional digest role pings require Mention Everyone; manage role membership
+outside this scraper.
 Individual job posts disable mentions. Message Content Intent is not required.
 
 ## Test and maintain
