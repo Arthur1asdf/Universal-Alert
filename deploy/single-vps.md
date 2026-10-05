@@ -185,3 +185,14 @@ localhost. The scripts have been exercised on the Lightsail host as described be
 - The private GitHub repository cannot yet be fetched by the VPS. Testing uses a local Git bundle as `origin`; configure the app user's read-only GitHub access before enabling real remote updates.
 - The shared general-purpose bot uses its website's Interactions Endpoint URL. Keep it configured: the scraper has no commands and leaves all application-command registration to that website.
 - After verification, the temporary bot and its PostgreSQL container were stopped; the test bot and auto-update timer remain disabled. The checkout, test data, environment file, and original database backup remain available for review.
+
+
+## Production preparation — 2026-10-05
+
+- Production checkout installed at `/opt/job-bot/app` on the tested feature branch; `job-bot.service` and updater units are installed, disabled, and stopped pending live activation.
+- GitHub read access verified using the app user's repository-specific deploy key. The checkout uses its local `core.sshCommand` setting to select that key; no account-wide GitHub key is installed.
+- `/etc/job-bot/job-bot.env` now includes the existing production bot settings. Original PostgreSQL settings are preserved, and the previous environment is backed up under `/var/backups/job-bot/production-env-before-setup-20261005T061318Z.env`.
+- Production channels verified: internships, new-grad, both consolidated channels, and logs. Required posting/thread/file permissions are present. Digest mention roles are optional and currently unset.
+- Configuration loading, existing database connection, Compose configuration, and systemd validation passed. The production database remains on its original schema until activation; its restore-copy migration was tested above.
+- Activation requires merging the reviewed PR, switching the server checkout to the merged `main`, rerendering updater units with `BRANCH=main`, refreshing the database backup, and enabling the bot. Verify the first completed polls after startup.
+- GitHub Actions deployment additionally requires the documented `DEPLOY_*` repository secrets; their presence has not been verified. Manual service activation does not require these secrets. Keep the optional auto-update timer disabled until the chosen update path is configured.
