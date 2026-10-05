@@ -46,7 +46,7 @@ the installed checkout stops an active bot before replacing dependencies.
 Defaults are `APP_NAME=job-bot`, `APP_USER=jobbot`, `APP_DIR=/opt/job-bot/app`,
 `ENV_FILE=/etc/job-bot/job-bot.env`, and `BRANCH=main`. Custom paths must be absolute
 and contain no spaces; names must use letters, numbers, dots, underscores, or hyphens.
-Docker is enabled, but the bot and deployment timer are left for explicit activation.
+Branch names may contain slash-separated components, such as `codex/runtime-cleanup-jobright-sessions`. Docker is enabled, but the bot and deployment timer are left for explicit activation.
 
 The **app user** must be able to fetch the remote noninteractively. For a private
 repository, install a read-only deploy key under that user's home, authorize it on

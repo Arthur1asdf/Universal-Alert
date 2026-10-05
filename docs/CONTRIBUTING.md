@@ -100,5 +100,6 @@ Destructive PostgreSQL tests use `POSTGRES_TEST_DATABASE_URL` (database name sta
 
 - `tests/test_deploy.py` exercises update sequencing and failure paths without changing host services or contacting Discord.
 - Validate shell syntax, render the templates with `deploy/render_units.py`, and validate them with `systemd-analyze verify` on Linux. CI includes the Linux unit check.
+- Feature branches with slash-separated names are supported by the unit renderer for isolated VPS testing.
 - Keep bootstrap and the updater on the shared renderer. Preserve explicit production selection, current Python entry points, and the readiness check; a successful Git update is not proof of a running publisher.
 - Full setup and actual-host verification are documented in [the VPS guide](../deploy/single-vps.md).
