@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import discord
 import pytest
@@ -15,17 +15,24 @@ from job_bot.scrape_diagnostics import scrape_context
 
 
 @pytest.mark.asyncio
-async def test_runtime_registers_only_member_digest_opt_in(config_factory):
+async def test_startup_and_reconnect_leave_shared_application_commands_untouched(config_factory):
     client = FeedDiscordClient(
         config=config_factory(),
         pipeline=SimpleNamespace(),
         company_source_pipeline=SimpleNamespace(),
-        publisher=SimpleNamespace(),
+        publisher=SimpleNamespace(configured_guild_id=AsyncMock(return_value=123)),
     )
+    # Isolate the ready lifecycle: command registration/cleanup would reach REST.
+    client.http.request = AsyncMock(side_effect=AssertionError("Unexpected Discord REST mutation"))
+    client.change_presence = AsyncMock()
+    client._ensure_category_task = Mock()
+    client._ensure_log_thread_task = Mock()
+    client._ensure_poll_task = Mock()
     try:
-        assert {command.name for command in client.tree.get_commands()} == {
-            "job-alert",
-        }
+        await client.on_ready()
+        await client.on_ready()
+        client.http.request.assert_not_awaited()
+        assert client._ensure_poll_task.call_count == 4
     finally:
         await client.close()
 
@@ -38,7 +45,6 @@ async def test_ready_starts_category_setup_and_both_feed_pollers(config_factory)
         publisher=SimpleNamespace(configured_guild_id=AsyncMock(return_value=123)),
         logger=logging.getLogger("test_ready"),
         user=SimpleNamespace(id=42),
-        _guild_commands_synced=True,
         change_presence=AsyncMock(),
         _ensure_category_task=lambda: started.append("categories"),
         _ensure_log_thread_task=lambda: started.append("log_threads"),
@@ -73,40 +79,6 @@ async def test_category_setup_does_not_overlap_on_reconnect():
     finally:
         release.set()
         await first
-
-
-@pytest.mark.asyncio
-async def test_commands_are_synced_only_to_the_posting_guild() -> None:
-    calls: list[tuple[str, int | None]] = []
-
-    class FakeTree:
-        def copy_global_to(self, *, guild) -> None:
-            calls.append(("copy", guild.id))
-
-        def clear_commands(self, *, guild) -> None:
-            calls.append(("clear", None if guild is None else guild.id))
-
-        async def sync(self, *, guild=None) -> None:
-            calls.append(("sync", None if guild is None else guild.id))
-
-    harness = SimpleNamespace(
-        tree=FakeTree(),
-        guilds=[discord.Object(id=123), discord.Object(id=456)],
-    )
-
-    await FeedDiscordClient._sync_commands_to_guild(
-        harness,  # type: ignore[arg-type]
-        123,
-    )
-
-    assert calls == [
-        ("copy", 123),
-        ("clear", None),
-        ("sync", 123),
-        ("sync", None),
-        ("clear", 456),
-        ("sync", 456),
-    ]
 
 
 @pytest.mark.asyncio

@@ -5,7 +5,6 @@ import logging
 import time
 
 import discord
-from discord import app_commands
 
 from job_bot.company_sources.runner import CompanySourcePipeline
 from job_bot.config import configure_logging, load_config
@@ -15,7 +14,6 @@ from job_bot.error_alerts import DiscordErrorAlerts, capture_error_logs, include
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
 from job_bot.github_feeds import FEEDS, GitHubFeedFetcher
-from job_bot.job_alert_commands import register_job_alert_command
 from job_bot.log_threads import CoreLogNotifier, LogThreads
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure
@@ -68,11 +66,8 @@ class FeedDiscordClient(discord.Client):
         self.scrape_status_reporter.bind_client(self)
         self.error_alerts = DiscordErrorAlerts(self.log_threads)
         self.logger = logging.getLogger(self.__class__.__name__)
-        self.tree = app_commands.CommandTree(self)
-        register_job_alert_command(self.tree, config=config)
         self._poll_tasks: dict[str, asyncio.Task[None]] = {}
         self._shutdown = asyncio.Event()
-        self._guild_commands_synced = False
 
     async def setup_hook(self) -> None:
         self.error_alerts.start()
@@ -88,9 +83,6 @@ class FeedDiscordClient(discord.Client):
             self.config.discord_new_grad_channel_id,
             self.config.poll_interval_seconds,
         )
-        if not self._guild_commands_synced:
-            await self._sync_commands_to_guild(posting_guild_id)
-            self._guild_commands_synced = True
         await self.change_presence(
             status=discord.Status.online,
             activity=discord.Activity(
@@ -110,24 +102,6 @@ class FeedDiscordClient(discord.Client):
             pipeline=self.company_source_pipeline,
             interval_seconds=self.config.company_source_poll_interval_seconds,
         )
-
-    async def _sync_commands_to_guild(self, guild_id: int) -> None:
-        guild = discord.Object(id=guild_id)
-        self.tree.copy_global_to(guild=guild)
-        self.tree.clear_commands(guild=None)
-
-        # Guild commands update immediately. Syncing the now-empty global command
-        # set removes commands published by earlier versions of the runtime.
-        await self.tree.sync(guild=guild)
-        await self.tree.sync()
-
-        # Remove stale guild-scoped commands from any other servers where an
-        # earlier version copied them.
-        for connected_guild in self.guilds:
-            if connected_guild.id == guild_id:
-                continue
-            self.tree.clear_commands(guild=connected_guild)
-            await self.tree.sync(guild=connected_guild)
 
     async def close(self) -> None:
         self._shutdown.set()

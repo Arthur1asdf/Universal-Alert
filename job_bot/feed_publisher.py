@@ -673,7 +673,7 @@ class TrackChannelPublisher:
         permissions = channel.permissions_for(member)
         if not getattr(permissions, "mention_everyone", False):
             raise RuntimeError(
-                "Discord channel is missing Mention Everyone permission required for job-alert role pings"
+                "Discord channel is missing Mention Everyone permission required for digest role pings"
             )
 
     @staticmethod

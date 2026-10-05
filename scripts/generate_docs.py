@@ -49,7 +49,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "scripts/generate_docs.py": "refreshes the file map and flags docs to review; never changes Git staging",
     ".githooks/post-commit": "refreshes docs after commits without amending them",
     # job_bot/ core
-    "job_bot/mvp_runtime.py": "Discord client, poll loops, command registration, startup",
+    "job_bot/mvp_runtime.py": "Discord client, poll loops, startup; leaves application commands untouched",
     "job_bot/config.py": "loads environment variables into AppConfig",
     "job_bot/environment.py": "selects production/development destinations and prevents database fallback",
     "job_bot/error_alerts.py": "captures runtime errors and HTTP recovery warnings, and retries queued Discord operator alerts",
@@ -64,7 +64,6 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/core_schema_migration.py": "frozen SQLite/Postgres conversion to three core tables and operational-state rollback",
     "tests/test_core_tables.py": "core-schema conversion, delivery recovery, URL history, and checkpoint preservation",
     "job_bot/branding.py": "automatic ATS logo discovery and website-icon fallback; no database",
-    "job_bot/job_alert_commands.py": "member opt-in to environment-configured digest roles",
     "job_bot/scrape_diagnostics.py": "per-source outcomes, failure details, and scrape context manager",
     "job_bot/scrape_status.py": "poll summaries with quiet recovery warnings, complete error attachments, and pings on failed runs",
     # company sources
@@ -100,7 +99,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
 ARCHITECTURE_TRIGGERS = {
     "job_bot/mvp_runtime.py", "job_bot/feed_pipeline.py",
     "job_bot/feed_publisher.py", "job_bot/database.py",
-    "job_bot/job_alert_commands.py", "job_bot/config.py",
+    "job_bot/config.py",
     "job_bot/models.py", "consolidated/mirror.py",
 }
 
