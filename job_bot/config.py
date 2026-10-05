@@ -41,6 +41,8 @@ def load_config() -> AppConfig:
     new_grad_alert_role_id = environment_value("DISCORD_NEW_GRAD_ALERT_ROLE_ID")
     consolidated_internship_channel_id = environment_value("CONSOLIDATED_INTERNSHIP_CHANNEL_ID")
     consolidated_new_grad_channel_id = environment_value("CONSOLIDATED_NEW_GRAD_CHANNEL_ID")
+    direct_scraper_intern_channel = environment_value("direct_scraper_intern_channel")
+    direct_scraper_new_grad_channel = environment_value("direct_scraper_new-grad_channel")
     enable_new_grad_source = _parse_bool(
         os.getenv("ENABLE_NEW_GRAD_SOURCE"),
         default=bool(new_grad_channel_id),
@@ -103,6 +105,8 @@ def load_config() -> AppConfig:
         consolidated_new_grad_channel_id=(
             int(consolidated_new_grad_channel_id) if consolidated_new_grad_channel_id else None
         ),
+        direct_scraper_intern_channel=int(direct_scraper_intern_channel) if direct_scraper_intern_channel else None,
+        direct_scraper_new_grad_channel=int(direct_scraper_new_grad_channel) if direct_scraper_new_grad_channel else None,
     )
 
     return config

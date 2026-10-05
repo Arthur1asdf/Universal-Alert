@@ -13,6 +13,8 @@ import discord
 
 from job_bot.branding import BrandingResolver
 from job_bot.database import Database, DbRow
+from job_bot.direct_scraper_mirror import DirectScraperMirror
+from job_bot.direct_scraper_archive import DirectScraperArchive
 from job_bot.models import AppConfig, CanonicalJob
 from job_bot.source_codes import source_codes
 from job_bot.utils.feed_normalization import (
@@ -103,6 +105,8 @@ class TrackChannelPublisher:
         self._logo_cache: dict[str, str] = {}
         self._priority_companies = _priority_companies(config.company_seed_path)
         self.consolidated_mirror = consolidated_mirror or ConsolidatedMirror(config)
+        self.direct_scraper_mirror = DirectScraperMirror(config, database)
+        self.direct_scraper_archive = DirectScraperArchive(config, database)
         # The core feeds and company source polling run independently. Keep
         # the stateful pending-delivery claim/send flow single-file so concurrent
         # collectors cannot read the same pending delivery and post it twice.
@@ -111,6 +115,12 @@ class TrackChannelPublisher:
     def bind_client(self, client: discord.Client) -> None:
         self.client = client
         self.consolidated_mirror.bind_client(client)
+        self.direct_scraper_mirror.client = client
+        self.direct_scraper_archive.client = client
+
+    async def archive_direct_posts(self) -> None:
+        async with self._publish_lock:
+            await self.direct_scraper_archive.run()
 
     async def publish_pending(self) -> tuple[int, int]:
         async with self._publish_lock:
@@ -151,6 +161,7 @@ class TrackChannelPublisher:
                     continue
                 sent += channel_sent
                 reconciled += channel_reconciled
+        await self.direct_scraper_mirror.publish_pending()
         if blocked_channels:
             summary = "; ".join(
                 f"{channel_id}: {error}" for channel_id, error in blocked_channels
@@ -337,6 +348,7 @@ class TrackChannelPublisher:
                     track=job.track,
                     channel_id=channel_id,
                     message_id=existing_message_id,
+                    copy_channel_id=self._direct_copy_channel(job),
                 )
                 reconciled += 1
                 self.logger.info(
@@ -419,6 +431,7 @@ class TrackChannelPublisher:
                 track=job.track,
                 channel_id=channel_id,
                 message_id=int(message.id),
+                copy_channel_id=self._direct_copy_channel(job),
             )
             existing_markers[marker] = int(message.id)
             if parse_posting_date(metadata.get("posted_date")) is None:
@@ -451,6 +464,11 @@ class TrackChannelPublisher:
             if self.config.publish_delay_seconds > 0:
                 await asyncio.sleep(self.config.publish_delay_seconds)
         return sent, reconciled
+
+    def _direct_copy_channel(self, job: CanonicalJob) -> int | None:
+        if "DS-1" in source_codes(job.source_names):
+            return self.config.direct_scraper_channel_id_for_track(job.track)
+        return None
 
     async def _suppress_if_ineligible(
         self, delivery: DbRow, metadata: dict[str, Any]

@@ -893,6 +893,7 @@ class Database:
 
     async def mark_delivery_sent(
         self, *, delivery_id: int, canonical_id: int, track: str, channel_id: int, message_id: int,
+        copy_channel_id: int | None = None,
     ) -> None:
         async with self._lock:
             try:
@@ -902,6 +903,68 @@ class Database:
                     "last_error=NULL, updated_at=?, sent_at=? WHERE id=?",
                     (str(channel_id), str(message_id), now, now, canonical_id),
                 )
+                if copy_channel_id is not None and copy_channel_id != channel_id:
+                    row = self._connection.execute(
+                        "SELECT id, marker, channel_id, message_id FROM canonical_jobs WHERE id=?", (canonical_id,),
+                    ).fetchone()
+                    self._enqueue_direct_copy(row, copy_channel_id, now)
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+
+    def _enqueue_direct_copy(self, row: DbRow, channel_id: int, now: str) -> None:
+        """Caller owns the database lock and transaction."""
+        if int(row["channel_id"]) == channel_id:
+            return
+        key = f"direct_scraper_copy:{channel_id}:{row['id']}"
+        payload = _json_dump({
+            "canonical_id": int(row["id"]), "source_channel_id": int(row["channel_id"]),
+            "source_message_id": int(row["message_id"]), "marker": row["marker"],
+            "queued_at": now,
+        })
+        self._connection.execute(
+            "INSERT INTO app_state (key, value, updated_at) "
+            "SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM app_state WHERE key=?) "
+            "ON CONFLICT(key) DO NOTHING",
+            (f"{key}:pending", payload, now, f"{key}:sent"),
+        )
+
+    async def queue_direct_copy_for_sent_job(self, canonical_id: int, channel_id: int) -> None:
+        """Handle a direct source discovering a job another feed already posted."""
+        async with self._lock:
+            try:
+                row = self._connection.execute(
+                    "SELECT id, marker, channel_id, message_id FROM canonical_jobs "
+                    "WHERE id=? AND state='sent' AND message_id IS NOT NULL", (canonical_id,),
+                ).fetchone()
+                if row:
+                    self._enqueue_direct_copy(row, channel_id, _utc_now())
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+
+    async def list_pending_direct_copies(self, channel_id: int) -> list[dict[str, Any]]:
+        async with self._lock:
+            rows = self._connection.execute(
+                "SELECT value FROM app_state WHERE key LIKE ? ORDER BY updated_at, key",
+                (f"direct_scraper_copy:{channel_id}:%:pending",),
+            ).fetchall()
+        return [json.loads(row["value"]) for row in rows]
+
+    async def complete_direct_copy(
+        self, *, channel_id: int, canonical_id: int, message_id: int,
+    ) -> None:
+        key = f"direct_scraper_copy:{channel_id}:{canonical_id}"
+        async with self._lock:
+            try:
+                self._connection.execute(
+                    "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?) "
+                    "ON CONFLICT(key) DO NOTHING",
+                    (f"{key}:sent", str(message_id), _utc_now()),
+                )
+                self._connection.execute("DELETE FROM app_state WHERE key=?", (f"{key}:pending",))
                 self._connection.commit()
             except Exception:
                 self._connection.rollback()

@@ -44,16 +44,22 @@ class FakeChannel:
     def permissions_for(self, _member):
         return self.permissions
 
-    async def send(self, *, embed=None, content=None, allowed_mentions=None, file=None):
+    async def send(self, *, embed=None, embeds=None, content=None, allowed_mentions=None, file=None):
         if self.send_error is not None:
             raise self.send_error
+        if embeds:
+            embed = embeds[0]
         self.sent.append(embed)
         self.contents.append(content)
         self.allowed_mentions.append(allowed_mentions)
         self.files.append(file.fp.read() if file else None)
         message = FakeMessage(self, embed, 999 + len(self.sent))
+        message.content = content or ""
         self.messages.append(message)
         return message
+
+    async def fetch_message(self, message_id):
+        return next(message for message in self.messages if message.id == message_id)
 
     def history(self, **_kwargs):
         self.history_kwargs = _kwargs
@@ -1121,5 +1127,219 @@ async def test_simplify_relative_ages_reach_delivery_filter(
         assert await publisher.publish_pending() == (expected_sent, 0)
         assert await database.get_delivery_counts() == {'sent' if expected_sent else 'suppressed': 1}
         assert not any(record.message.startswith('delivery_no_time ') for record in caplog.records)
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('track,channel_id', [('internship', 111), ('new_grad', 222)])
+@pytest.mark.parametrize('source_id,expected', [
+    ('company_api_ramp', 1), ('company_api_ibm', 1), ('company_api_microsoft', 1),
+    ('direct_ashby_board', 1), ('jobright_internships', 0), ('simplify_internships', 0),
+])
+async def test_direct_scraper_copy_preserves_primary_and_filters_by_source(
+    config_factory, track, channel_id, source_id, expected,
+):
+    config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary = FakeChannel([], channel_id=channel_id)
+    destination_id = 444 if track == "new_grad" else 333
+    destination = FakeChannel([], channel_id=destination_id)
+    other = FakeChannel([], channel_id=333 if track == "new_grad" else 444)
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(FakeClient({channel_id: primary, destination_id: destination, other.id: other}))
+    try:
+        await _create_pending_delivery(database, track=track, channel_id=channel_id, source_id=source_id)
+        assert await publisher.publish_pending() == (1, 0)
+        assert len(primary.sent) == 1
+        assert len(destination.sent) == expected
+        assert other.sent == []
+        if expected:
+            assert destination.sent[0].to_dict() == primary.sent[0].to_dict()
+            assert destination.allowed_mentions[0].to_dict() == discord.AllowedMentions.none().to_dict()
+        assert await database.list_pending_direct_copies(destination_id) == []
+        assert await publisher.publish_pending() == (0, 0)
+        assert len(destination.sent) == expected
+        assert other.sent == []
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('accepted_before_timeout', [False, True])
+async def test_direct_copy_retries_after_restart_without_reposting_primary(
+    config_factory, accepted_before_timeout,
+):
+    config = replace(config_factory(), direct_scraper_intern_channel=333)
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary = FakeChannel([])
+    destination = FakeChannel([], channel_id=333)
+    real_send = destination.send
+
+    async def timeout_send(**kwargs):
+        if accepted_before_timeout:
+            await real_send(**kwargs)
+        raise asyncio.TimeoutError()
+
+    destination.send = timeout_send
+    client = FakeClient({111: primary, 333: destination})
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(client)
+    await _create_pending_delivery(database, source_id='company_api_ramp')
+    assert await publisher.publish_pending() == (1, 0)
+    assert await database.get_delivery_counts() == {'sent': 1}
+    assert len(await database.list_pending_direct_copies(333)) == 1
+    await database.close()
+
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    try:
+        destination.send = real_send
+        restarted = TrackChannelPublisher(config, database)
+        restarted.bind_client(client)
+        assert await restarted.publish_pending() == (0, 0)
+        assert len(primary.sent) == len(destination.sent) == 1
+        assert await database.list_pending_direct_copies(333) == []
+        await restarted.publish_pending()
+        assert len(destination.sent) == 1
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_reconciled_primary_delivery_also_queues_direct_copy(config_factory):
+    config = replace(config_factory(), direct_scraper_intern_channel=333)
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary, destination = FakeChannel([]), FakeChannel([], channel_id=333)
+    publisher = TrackChannelPublisher(config, database)
+    publisher.bind_client(FakeClient({111: primary, 333: destination}))
+    try:
+        await _create_pending_delivery(database, source_id='company_api_ibm')
+        delivery = (await database.list_deliveries_for_send(111))[0]
+        embed = discord.Embed(title='Already sent direct job')
+        embed.set_footer(text=f"Job Bot • {delivery['marker']} • DS-1")
+        await primary.send(embed=embed)
+        await database.mark_delivery_sending(delivery['id'])
+        assert await publisher.publish_pending() == (0, 1)
+        assert len(primary.sent) == len(destination.sent) == 1
+        assert destination.sent[0].to_dict() == embed.to_dict()
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_direct_copy_same_destination_and_historical_jobs_do_not_duplicate(config_factory):
+    config = replace(config_factory(), direct_scraper_intern_channel=111)
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary = FakeChannel([])
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(FakeClient(primary))
+    try:
+        await _create_pending_delivery(database, source_id='company_api_ramp')
+        await _create_pending_delivery(database, source_id='company_api_ramp', external_id='old', posted_date='2000-01-01')
+        assert await publisher.publish_pending() == (1, 0)
+        assert len(primary.sent) == 1
+        assert await database.list_pending_direct_copies(111) == []
+        assert await database.get_delivery_counts() == {'sent': 1, 'suppressed': 1}
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("track,primary_id,destination_id", [("internship", 111, 333), ("new_grad", 222, 444)])
+async def test_later_direct_observation_copies_an_already_published_job_once(config_factory, track, primary_id, destination_id):
+    config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary, destination = FakeChannel([], channel_id=primary_id), FakeChannel([], channel_id=destination_id)
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(FakeClient({primary_id: primary, destination_id: destination}))
+    pipeline = FeedPipeline(config=config, database=database, publisher=publisher, feeds=())
+    try:
+        await _create_pending_delivery(database, source_id='jobright_internships', track=track, channel_id=primary_id)
+        assert await publisher.publish_pending() == (1, 0)
+        assert destination.sent == []
+        observation = JobObservation(
+            source_id='company_api_ramp', source_label='Ramp Careers',
+            source_url='https://ramp.com/careers', external_id='job-1',
+            company='Example Corp', title='Software Engineer Intern',
+            locations=['Austin, TX'], application_url='https://jobs.example.com/job-1',
+            track=track, posted_date=datetime.now(ZoneInfo('America/New_York')).date().isoformat(),
+        )
+        await pipeline.ingest_observations(
+            [replace(observation, posted_date='2000-01-01')], suppress_delivery=False,
+        )
+        assert await database.list_pending_direct_copies(destination_id) == []
+        for _ in range(2):
+            result = await pipeline.ingest_observations([observation], suppress_delivery=False)
+            assert result.duplicates == 1
+            await publisher.publish_pending()
+        assert len(primary.sent) == len(destination.sent) == 1
+        assert await database.list_pending_direct_copies(destination_id) == []
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shared_destination", [False, True])
+async def test_direct_copies_drain_both_tracks_and_isolate_channel_failure(config_factory, shared_destination):
+    config = replace(config_factory(), direct_scraper_intern_channel=333,
+                     direct_scraper_new_grad_channel=333 if shared_destination else 444)
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    intern, grad = FakeChannel([], channel_id=111), FakeChannel([], channel_id=222)
+    first, second = FakeChannel([], channel_id=333), FakeChannel([], channel_id=444)
+    if not shared_destination:
+        first.send = AsyncMock(side_effect=asyncio.TimeoutError())
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(FakeClient({111: intern, 222: grad, 333: first, 444: second}))
+    try:
+        await _create_pending_delivery(database, source_id="company_api_ramp", external_id="intern")
+        await _create_pending_delivery(database, source_id="company_api_ramp", external_id="grad",
+                                       track="new_grad", channel_id=222)
+        assert await publisher.publish_pending() == (2, 0)
+        assert len(intern.sent) == len(grad.sent) == 1
+        if shared_destination:
+            assert len(first.sent) == 2
+            assert second.sent == []
+        else:
+            assert len(await database.list_pending_direct_copies(333)) == 1
+            assert len(second.sent) == 1
+            assert second.sent[0].to_dict() == grad.sent[0].to_dict()
+        assert await database.list_pending_direct_copies(444) == []
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_old_combined_channel_queue_does_not_cross_tracks(config_factory):
+    config = replace(config_factory(), direct_scraper_intern_channel=333,
+                     direct_scraper_new_grad_channel=444)
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary, destination = FakeChannel([], channel_id=222), FakeChannel([], channel_id=333)
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(FakeClient({222: primary, 333: destination, 444: FakeChannel([], channel_id=444)}))
+    try:
+        await _create_pending_delivery(database, source_id="company_api_ramp", track="new_grad", channel_id=222)
+        # Simulate an old combined-channel outbox entry, then resume after the split.
+        delivery = (await database.list_deliveries_for_send(222))[0]
+        original = await primary.send(embed=discord.Embed(title="Original new grad"))
+        await database.mark_delivery_sent(delivery_id=delivery["id"], canonical_id=delivery["canonical_id"],
+                                          track="new_grad", channel_id=222, message_id=original.id,
+                                          copy_channel_id=333)
+        assert await publisher.publish_pending() == (0, 0)
+        assert destination.sent == []
+        assert len(await database.list_pending_direct_copies(333)) == 1
     finally:
         await database.close()

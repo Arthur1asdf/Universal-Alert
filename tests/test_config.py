@@ -172,6 +172,37 @@ def test_consolidated_channel_environment_values_enable_per_track_copies(
     assert config.consolidated_channel_id_for_track("new_grad") == 444
 
 
+@pytest.mark.parametrize("environment,expected", [
+    ("prod", (101, 102)), ("arthur_dev", (201, 202)),
+])
+def test_direct_scraper_channels_select_environment(monkeypatch, tmp_path, environment, expected):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("BOT_ENV", environment)
+    for key in ("direct_scraper_intern_channel", "direct_scraper_new-grad_channel"):
+        monkeypatch.delenv(key, raising=False)
+        monkeypatch.delenv(f"{key}_DEV", raising=False)
+    monkeypatch.delenv("PYTHON_DOTENV_DISABLED", raising=False)
+    Path(".env").write_text(
+        "direct_scraper_intern_channel=101\n"
+        "direct_scraper_new-grad_channel=102\n"
+        "direct_scraper_intern_channel_DEV=201\n"
+        "direct_scraper_new-grad_channel_DEV=202\n"
+    )
+    config = load_config()
+    assert config.direct_scraper_channel_id_for_track("internship") == expected[0]
+    assert config.direct_scraper_channel_id_for_track("new_grad") == expected[1]
+    assert config.direct_scraper_channel_id_for_track("unknown") is None
+
+
+def test_blank_direct_scraper_channel_disables_only_that_track(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("direct_scraper_intern_channel", "")
+    monkeypatch.setenv("direct_scraper_new-grad_channel", "444")
+    config = load_config()
+    assert config.direct_scraper_channel_id_for_track("internship") is None
+    assert config.direct_scraper_channel_id_for_track("new_grad") == 444
+
+
 def test_company_source_poll_interval_has_safe_minimum(monkeypatch, tmp_path) -> None:
     monkeypatch.chdir(tmp_path)
     Path("config").mkdir()

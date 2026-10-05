@@ -95,6 +95,8 @@ class AppConfig:
     discord_new_grad_alert_role_id: Optional[int] = None
     consolidated_internship_channel_id: Optional[int] = None
     consolidated_new_grad_channel_id: Optional[int] = None
+    direct_scraper_intern_channel: Optional[int] = None
+    direct_scraper_new_grad_channel: Optional[int] = None
     bot_environment: str = "unknown"
     discord_alert_user_id: Optional[int] = None
 
@@ -112,6 +114,13 @@ class AppConfig:
         if track == "new_grad":
             return self.consolidated_new_grad_channel_id
         return self.consolidated_internship_channel_id
+
+    def direct_scraper_channel_id_for_track(self, track: str) -> Optional[int]:
+        if track == "new_grad":
+            return self.direct_scraper_new_grad_channel
+        if track == "internship":
+            return self.direct_scraper_intern_channel
+        return None
 
     @property
     def database_dsn(self) -> str:
