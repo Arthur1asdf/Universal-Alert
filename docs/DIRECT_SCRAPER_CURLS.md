@@ -20,7 +20,7 @@ also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved reque
 
 | Company | Filters sent to API | Additional adapter eligibility | Response rows / total |
 | --- | --- | --- | --- |
-| [Capital One](#capital-one-investigation) | U.S.; Internship and campus Full-Time/Graduates | Technical early-career title, detail country/requirements, original date | `results` HTML counters and job anchors; JobPosting detail JSON-LD |
+| [Capital One](#capital-one-investigation) | U.S.; Internship and campus Graduates | Technical early-career title, detail country/requirements, original date | `results` HTML counters and job anchors; JobPosting detail JSON-LD |
 | [Adobe](#adobe-investigation) | U.S.; University Intern/Graduate | Technical title/duties, qualifications, country, visibility | `refineSearch.data.jobs` / `refineSearch.totalHits` |
 | [Notion](#notion-investigation) | Complete board; no unsupported filters | Listed state, U.S. address, technical intern/new-grad title, explicit exclusions | `jobs` / array length |
 | [Apple](#apple-investigation) | U.S. internship page; quoted graduate API queries without country facets | U.S., explicit technical early-career title, qualifications, detail identity/date | `loaderData.search` in internship HTML; `res.searchResults` / `res.totalRecords` in graduate JSON |
@@ -442,7 +442,7 @@ technical/early-career checks and shared publication-date rules.
 
 | Company | Reproduced source | Server filters verified | Remaining work / limits |
 | --- | --- | --- | --- |
-| [Capital One](#capital-one-investigation) | TalentBrew JSON containing HTML fragments | U.S., Internship; separate campus Full-Time/Graduates | Registered; campus tags alone do not identify technical new-grad roles |
+| [Capital One](#capital-one-investigation) | TalentBrew JSON containing HTML fragments | U.S., Internship; separate campus Graduates | Registered; campus tags alone do not identify technical new-grad roles |
 | [Apple](#apple-investigation) | Internship HTML; quoted graduate JSON search; JSON details | U.S. + Internships on the webpage; exact graduate phrases globally | Registered; local U.S./technical/title/qualification gates; no structured new-grad facet |
 | [Adobe](#adobe-investigation) | Phenom JSON search/details | U.S. + University Intern/Graduate | Registered; local technical eligibility and contradictory-experience checks |
 | [Tesla](#tesla-investigation) | Careers state endpoint observed in browser | Browser location/type controls | Direct endpoint returned 403; no verified headless scraper request |
@@ -450,7 +450,7 @@ technical/early-career checks and shared publication-date rules.
 
 ### Capital One investigation
 
-**Registered adapter:** [Capital One](../job_bot/company_sources/companies/capitalone.py). Live integration check on 2026-10-06: three eligible internships, zero technical graduate matches, two unrelated candidates rejected; five requests. Graduate support requires explicit title evidence and has a synthetic workflow test.
+**Registered adapter:** [Capital One](../job_bot/company_sources/companies/capitalone.py). Live integration check on 2026-10-06: three eligible internships, zero technical graduate matches, one unrelated candidate rejected; five requests after removing the campus facet that was no longer echoed by the API. Graduate support requires explicit title evidence and has a synthetic workflow test.
 
 [Search](https://www.capitalonecareers.com/search-jobs) · [Students](https://www.capitalonecareers.com/students) · [Internships](https://www.capitalonecareers.com/internship-programs) · [Graduate programs](https://www.capitalonecareers.com/graduate-programs)
 
@@ -472,8 +472,9 @@ curl --request POST 'https://www.capitalonecareers.com/search-jobs/resultspost' 
 }'
 ```
 
-Separate campus candidate query; **Full-Time here is a campus facet**, not the
-unrestricted Role Type=Full-Time filter:
+Separate campus candidate query using the current `Graduates` facet. The API stopped
+echoing the former campus `Full-Time` value on 2026-10-06; it is no longer requested.
+The unrestricted industry `Full-Time` filter is not a graduate eligibility filter:
 
 ```bash
 curl --request POST 'https://www.capitalonecareers.com/search-jobs/resultspost' \
@@ -486,7 +487,6 @@ curl --request POST 'https://www.capitalonecareers.com/search-jobs/resultspost' 
   "SearchType": 5,
   "FacetFilters": [
     {"ID": "6252001", "FacetType": 2, "IsApplied": true},
-    {"ID": "Full-Time", "FacetType": 5, "IsApplied": true, "FieldName": "custom_fields.Campus"},
     {"ID": "Graduates", "FacetType": 5, "IsApplied": true, "FieldName": "custom_fields.Campus"}
   ]
 }'

@@ -98,6 +98,7 @@ Destructive PostgreSQL tests use `POSTGRES_TEST_DATABASE_URL` (database name sta
 
 ## Deployment changes
 
+- GitHub Actions uses `.github/workflows/deploy.yml` for pull-request checks and deployment from `main`. Merges do not send a separate Discord notification or require a notification webhook secret.
 - `tests/test_deploy.py` exercises update sequencing and failure paths without changing host services or contacting Discord.
 - Validate shell syntax, render the templates with `deploy/render_units.py`, and validate them with `systemd-analyze verify` on Linux. CI includes the Linux unit check.
 - Feature branches with slash-separated names are supported by the unit renderer for isolated VPS testing.

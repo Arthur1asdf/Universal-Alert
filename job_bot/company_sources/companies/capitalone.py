@@ -37,7 +37,7 @@ class CapitalOneSource:
     def body(cls, campus: bool, page: int) -> dict:
         facets = [{"ID": "6252001", "FacetType": 2, "IsApplied": True}]
         facets += ([{"ID": value, "FacetType": 5, "IsApplied": True, "FieldName": "custom_fields.Campus"}
-                    for value in ("Full-Time", "Graduates")] if campus else
+                    for value in ("Graduates",)] if campus else
                    [{"ID": "Internship", "FacetType": 5, "IsApplied": True, "FieldName": "industry"}])
         return {"CurrentPage": page, "RecordsPerPage": cls.page_size, "SearchResultsModuleName": "Search Results",
                 "SearchFiltersModuleName": "Search Filters", "SearchType": 5, "FacetFilters": facets}
@@ -69,9 +69,9 @@ class CapitalOneSource:
             applied = {(b.get('data-id'), b.get('data-field-name', '')) for b in section.select('#applied-filters button[data-id]')}
             expected = {(f['ID'], f.get('FieldName', '')) for f in cls.body(campus, page)['FacetFilters']}
             if not expected.issubset(applied):
-                raise ValueError("filters were not applied")
+                raise ValueError(f"filters were not applied: {sorted(expected - applied)!r}")
         except (ValueError, TypeError, KeyError) as exc:
-            raise CapitalOneResponseError("Capital One filter/pagination contract changed") from exc
+            raise CapitalOneResponseError(f"Capital One filter/pagination contract changed: {exc}") from exc
         rows = []
         for link in section.select('#search-results-list a[data-job-id]'):
             job_id = link.get('data-job-id', '')

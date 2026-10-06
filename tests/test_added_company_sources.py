@@ -133,12 +133,25 @@ async def test_adobe_contract_failures(failure):
 
 
 def test_capital_one_real_facets_and_original_date():
-    for campus,name,total in [(False,'intern',3),(True,'campus',5)]:
+    for campus,name,total in [(False,'intern',3),(True,'campus',4)]:
         rows,count=CapitalOneSource.read_page(load('capitalone_'+name+'.json'),campus,1)
         assert len(rows)==count==total
     o=CapitalOneSource.to_observation(capital_row(),capital_detail())
     assert o.posted_date=='2026-09-08' and len(o.locations)==3
     assert o.external_id=='101041287424'
+
+
+def test_capital_one_graduates_query_uses_current_facet_and_requires_us():
+    assert CapitalOneSource.body(True, 1)['FacetFilters'] == [
+        {'ID': '6252001', 'FacetType': 2, 'IsApplied': True},
+        {'ID': 'Graduates', 'FacetType': 5, 'IsApplied': True,
+         'FieldName': 'custom_fields.Campus'},
+    ]
+    data = load('capitalone_campus.json')
+    for missing in ('6252001', 'Graduates'):
+        changed = {'results': data['results'].replace(f'data-id="{missing}"', 'data-id="removed"')}
+        with pytest.raises(CapitalOneResponseError, match=f'filters were not applied:.*{missing}'):
+            CapitalOneSource.read_page(changed, True, 1)
 
 
 @pytest.mark.parametrize('change',[

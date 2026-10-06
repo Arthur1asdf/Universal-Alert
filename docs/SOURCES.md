@@ -58,7 +58,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 |---------|-----------|-------------|-------------------|--------|
 | Abbott | `company_api_abbott` | `https://www.jobs.abbott/widgets` | API U.S. country; local technical intern/new-grad titles and candidate details | internship, new_grad |
 | Adobe | `company_api_adobe` | `https://careers.adobe.com/widgets` | U.S. + University Intern/Graduate facets; technical roles and qualification checks | internship, new_grad |
-| Capital One | `company_api_capitalone` | `https://www.capitalonecareers.com/search-jobs/resultspost` | U.S. Internship and campus Full-Time/Graduates searches; explicit technical early-career title | internship, new_grad |
+| Capital One | `company_api_capitalone` | `https://www.capitalonecareers.com/search-jobs/resultspost` | U.S. Internship and campus Graduates searches; explicit technical early-career title | internship, new_grad |
 | Notion | `company_api_notion` | `https://api.ashbyhq.com/posting-api/job-board/notion` | Listed U.S. technical roles; explicit intern/new-grad title; contradictory-description rejection | internship, new_grad |
 | Apple | `company_api_apple` | `https://jobs.apple.com/en-us/search`, `/api/v1/search`, `/api/v1/jobDetails/{id}` | U.S. internship webpage; exact-phrase global graduate API candidates with local U.S./title/qualification checks | internship, new_grad |
 | Epic Systems | `company_api_epic` | `https://careers.epic.com/cached-api/jobs/search/` plus page/Avature details | Local open/published, explicit early-career technical title and U.S. requirements | internship, new_grad |
@@ -179,7 +179,9 @@ Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page,
 
 ### Capital One (TalentBrew)
 
-- Registry key `capitalone`; POST two searches with U.S. country ID `6252001`: Internship industry, and campus Full-Time plus Graduates. Parse validated result-fragment pagination counters, applied facets, posting IDs, titles, and same-host links. Union IDs across queries before candidate details; unrelated banking roles and full-time roles without explicit early-career evidence are excluded.
+- The 2026-10-06 production failure was reproduced when TalentBrew omitted the requested campus `Full-Time` facet from applied filters. The response does not establish whether this is a permanent removal or an inventory-dependent change. The graduate query now requests `Graduates` only; missing requested facets and invalid pagination still fail the snapshot, with the specific mismatch included in the error. The corrected live fetch completed five requests over four unique candidates, accepting three internships and rejecting one unrelated role; all accepted dates were historical.
+
+- Registry key `capitalone`; POST two searches with U.S. country ID `6252001`: Internship industry, and campus Graduates. Parse validated result-fragment pagination counters, applied facets, posting IDs, titles, and same-host links. Union IDs across queries before candidate details; unrelated banking roles and full-time roles without explicit early-career evidence are excluded.
 - Details require one JobPosting JSON-LD object, matching title/URL, an `R...` requisition ID, U.S. structured locations, and a valid original `datePosted`. Normalize unpadded dates without inventing timezones; list refresh dates are not publication dates. Internships require student/enrollment evidence; applied research requires computing duties. Campus tags alone do not admit new grads; unlabelled development programs remain outside the reviewed mapping.
 - Pagination is bounded to ten 100-row pages per query and 100 candidate details. Missing/ignored facets, repeated IDs, changing totals, cross-query identity disagreement, and malformed details fail the snapshot. The full scoped inventory is checked because publication ordering is not verified.
 
