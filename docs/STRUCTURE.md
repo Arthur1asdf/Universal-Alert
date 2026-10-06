@@ -28,7 +28,7 @@ Core application code.
 - `error_alerts.py` -- captures runtime errors and HTTP recovery warnings, and retries queued Discord operator alerts
 - `feed_health.py` -- feed recovery announcements and operator pings for every failed attempt
 - `feed_pipeline.py` -- FeedPipeline ingests observations regardless of age and retains degraded fallback errors
-- `feed_publisher.py` -- TrackChannelPublisher: date eligibility, embeds, outbox, digests, and direct-copy dispatch
+- `feed_publisher.py` -- TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies
 - `github_feeds.py` -- feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, README application-column and absolute/relative posting-date parsing
 - `jobright_links.py` -- resolves paced Jobright API links and verifies/renews account sessions
 - `log_threads.py` -- permanent Core feeds and Direct scrapers threads, source-routed alerts, and Jobright notifications
@@ -42,22 +42,34 @@ Core application code.
 ### job_bot/company_sources/
 
 - `base.py` -- CompanySource protocol and CompanySourceResult dataclass
+- `eligibility.py` -- Shared technical titles, tracks, and required-experience checks for company adapters
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
 - `runner.py` -- company ingestion, independent proxy routes, and persisted rate-limit retry budgets
+- `companies/abbott.py` -- Phenom U.S. inventory and candidate details with technical early-career eligibility
+- `companies/adobe.py` -- Adobe university facets, complete Phenom pagination, and qualified technical candidate details
+- `companies/apple.py` -- Apple U.S. internship hydration, graduate phrase API searches, and qualified technical details
+- `companies/capitalone.py` -- Capital One TalentBrew filtered HTML fragments and original-date JobPosting details
+- `companies/epic.py` -- Epic Systems ID inventory, published page metadata, and U.S. Avature candidate details
+- `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/ibm.py` -- IBM careers API adapter
+- `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
 - `companies/microsoft.py` -- Microsoft careers API adapter
+- `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
+- `companies/notion.py` -- Notion Ashby board with U.S. technical tracks and explicit not-new-grad exclusions
 - `companies/nvidia.py` -- NVIDIA Eightfold API adapter with bounded U.S. technical intern/new-grad discovery
 - `companies/pinterest.py` -- Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
+- `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
 
 ### job_bot/utils/
 
-- `feed_normalization.py` -- application URL sanitization, location validation, text cleaning
+- `feed_normalization.py` -- application URL sanitization and advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
 - `http.py` -- HTTP clients, retry warnings, proxy support, and shared Jobright Retry-After cooldowns
 - `normalization.py` -- URL and job-field normalization, season/term detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
+- `posting_identity.py` -- Greenhouse board/post identity parsing for advisory warnings, independent of deduplication
 - `proxy_routing.py` -- independent company proxy selection, bounded failover, and rate-limit cooldowns
 
 ## consolidated/
@@ -72,7 +84,10 @@ Optional category mirror system for routing jobs into themed threads.
 Test suite. Fixtures in `tests/fixtures/`.
 
 - `conftest.py` -- shared fixtures; isolates Jobright credentials/webhooks and company proxy settings from the local environment
+- `test_abbott_company_source.py` -- Abbott country filters, candidate details, dates, complete pagination, and scope rejection
+- `test_added_company_sources.py` -- Capital One, Adobe, and Notion schema, pagination, eligibility, date, and failure regressions
 - `test_alembic_feed_migration.py`
+- `test_apple_company_source.py` -- Apple mixed search paths, bounded pagination, location joins, track and qualification validation
 - `test_branding.py`
 - `test_categories.py`
 - `test_category_mirror.py`
@@ -85,6 +100,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_direct_scraper_archive.py` -- archive age boundaries, thread recovery, failure safety, and independent worker lifecycle
 - `test_docs.py`
 - `test_environment.py`
+- `test_epic_company_source.py` -- Epic hydration, published state, details, U.S. requirements, and missing dates
 - `test_error_alerts.py`
 - `test_feed_dedupe.py`
 - `test_feed_health.py`
@@ -92,18 +108,24 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_feed_pipeline_mvp.py`
 - `test_feed_publisher_mvp.py`
 - `test_github_feeds_mvp.py`
+- `test_hrt_company_source.py` -- HRT metadata, technical programs, date and location validation, and two-pass SQLite workflow
 - `test_http.py`
 - `test_ibm_company_source.py`
 - `test_jobright_links.py`
+- `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
 - `test_microsoft_company_source.py`
 - `test_mvp_runtime.py`
+- `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
+- `test_new_company_source_workflow.py` -- Abbott, Robinhood, and Epic two-pass persistence, date suppression, publishing, and direct copies
 - `test_nvidia_company_source.py` -- NVIDIA eligibility, pagination, date boundaries, and shared SQLite workflow
 - `test_pinterest_company_source.py` -- Pinterest inventory validation, eligibility, date boundaries, and two-pass SQLite dedupe
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
+- `test_posting_identity.py` -- Greenhouse URL variants, identity scoping, ambiguity, and unsupported provider checks
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
+- `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
 - `test_track_classification.py`
@@ -119,18 +141,39 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `branding/greenhouse_banner_only.html`
 - `branding/lever.html`
 - `branding/workday.html`
+- `company_sources/abbott_detail.json` -- sanitized Abbott IT internship details with structured locations
+- `company_sources/abbott_search.json` -- sanitized Abbott search candidates with string locations
+- `company_sources/adobe_details.json` -- Adobe public qualifications, career metadata, locations, and original dates
+- `company_sources/adobe_search.json` -- sanitized Adobe U.S. university search response and exact facets
+- `company_sources/apple_details.json` -- allowlisted Apple internship and early-career qualifications, locations, and source dates
+- `company_sources/apple_jobs.json` -- sanitized Apple technical early-career search rows and rejection examples
+- `company_sources/capitalone_campus.json` -- minimal Capital One U.S. campus result HTML with overlapping candidates
+- `company_sources/capitalone_detail.html` -- Capital One internship JobPosting JSON-LD and original date
+- `company_sources/capitalone_intern.json` -- minimal Capital One U.S. internship result HTML and applied facets
+- `company_sources/epic_ids.json` -- sanitized Epic active search IDs
+- `company_sources/epic_intern.html` -- sanitized Epic software internship requirements and application link
+- `company_sources/epic_jobs.html` -- sanitized Epic Next.js position metadata with active and unpublished examples
+- `company_sources/epic_ux.html` -- sanitized Epic UX internship requirements and application link
+- `company_sources/hrt_jobs.json` -- sanitized HRT early-career jobs and experienced rejection examples
 - `company_sources/ibm_empty.json`
 - `company_sources/ibm_malformed.json`
 - `company_sources/ibm_page_1.json`
 - `company_sources/ibm_page_2.json`
+- `company_sources/lockheed_intern.json` -- sanitized Lockheed internship-only search page
+- `company_sources/lockheed_page_1.json` -- sanitized Lockheed college/intern filtered search page
 - `company_sources/microsoft_empty.json`
 - `company_sources/microsoft_malformed.json`
 - `company_sources/microsoft_page_1.json`
+- `company_sources/netflix_details.json` -- sanitized Netflix internship details with authoritative posting dates
+- `company_sources/netflix_intern.json` -- sanitized Netflix technical internship search response
+- `company_sources/netflix_new_grad.json` -- sanitized Netflix fuzzy new-grad search with experienced false positives
+- `company_sources/notion_jobs.json` -- Notion internship, graduate, and explicitly ineligible Early Career public rows
 - `company_sources/nvidia_empty.json` -- valid empty NVIDIA search response
 - `company_sources/nvidia_page_1.json` -- NVIDIA-format jobs with synthetic eligibility and malformed-record cases
 - `company_sources/nvidia_page_2.json` -- NVIDIA-format pagination boundary fixture
 - `company_sources/pinterest_jobs.json` -- sanitized Pinterest university jobs including U.S. and foreign alternatives
 - `company_sources/ramp_jobs.json` -- sanitized Ramp public internship inventory
+- `company_sources/robinhood_jobs.json` -- sanitized Robinhood early-talent jobs and rejection examples
 
 ## scripts/
 
@@ -138,15 +181,29 @@ Utility and smoke-test scripts.
 
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging
 - `import_sqlite_to_postgres.py`
+- `smoke_company_source.py` -- read-only live verification for any registered company adapter without database or Discord
 - `smoke_dev_delivery.py` -- live dev-channel delivery, category mirrors, URL dedupe, and crash recovery verification
+- `smoke_hrt_source.py` -- live HRT adapter verification without credentials, database writes, or Discord
 - `smoke_ibm_source.py`
 - `smoke_jobright_source.py`
+- `smoke_lockheed_source.py` -- live Lockheed Martin adapter verification without credentials, database writes, or Discord
+- `smoke_netflix_source.py` -- live Netflix adapter verification without credentials, database writes, or Discord
 - `smoke_nvidia_source.py` -- live NVIDIA adapter verification without database writes or Discord
 - `smoke_pinterest_source.py` -- live Pinterest adapter verification without credentials, database writes, or Discord
 - `smoke_ramp_source.py` -- live Ramp adapter verification without credentials, database writes, or Discord
 - `test_ibm_database_workflow.py`
 - `test_microsoft_api.py`
 - `wait_for_postgres.py`
+
+## skills/
+
+Maintained Codex workflows; install or link into a local Codex skills directory.
+
+
+### skills/add-direct-scraper/
+
+- `SKILL.md` -- Codex company-name discovery, public API verification, adapter integration, and validation workflow
+- `agents/openai.yaml` -- skill display metadata and company-name invocation prompt
 
 ## deploy/
 
@@ -198,6 +255,8 @@ Maintained project guides; only STRUCTURE.md is generated.
 - `ARCHITECTURE.md` -- runtime behavior, persistence, and recovery
 - `COMPANY_SOURCE_GUIDE.md` -- adding first-party company adapters
 - `CONTRIBUTING.md` -- development workflow, verification, and session documentation rules
+- `DIRECT_SCRAPER_CURLS.md` -- Postman-ready direct company requests, filter boundaries, and future career-level changes
+- `JOB_API_DISCOVERY.md` -- official-site/API investigation, filter evidence, field mapping, and research handoff
 - `SOURCE_CODES.md` -- Discord footer codes mapped to feeds
 - `SOURCES.md` -- active feed inventory, parsing rules, and provider behavior
 - `STRUCTURE.md` -- generated file map; descriptions come from this script

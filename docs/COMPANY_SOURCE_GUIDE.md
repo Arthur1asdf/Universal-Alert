@@ -17,6 +17,18 @@ The short version is:
 No new database table, Celery worker, Redis instance, or separate Discord bot is
 needed for each company.
 
+## Company-name-only Codex workflow
+
+- Use the repository's [add-direct-scraper skill](../skills/add-direct-scraper/SKILL.md) to discover and integrate a company from its name. Invoke `$add-direct-scraper Spotify`, or name a company in an established direct-scraper conversation. A bare company name without that context does not request code changes.
+- The skill discovers official careers and early-career pages, verifies public collection paths, applies this guide's eligibility/publishing contracts, implements and registers the adapter, tests it, and saves cURLs and documentation. Research-only and curl-only requests stop at that narrower scope.
+- The maintained source is `skills/add-direct-scraper/`; this local installation links `~/.codex/skills/add-direct-scraper` to that folder. Other developers must install/link the skill into their supported Codex skills location. Moving the checkout requires updating the local link. The skill resolves project guides against the active checkout, not a hardcoded checkout path.
+- Blocked endpoints remain documented and unregistered unless a verified alternative works. Genuine employer-name ambiguity may require clarification; users do not need to supply careers URLs or API details. No skill can guarantee access to every employer.
+- Integration does not imply runtime restart, deployment, commit/push, `.env` changes, or real Discord messages. Those actions require separate user scope and applicable repository authorization.
+
+Keep each registered adapter's reproducible requests and filter-editing notes in
+[DIRECT_SCRAPER_CURLS.md](DIRECT_SCRAPER_CURLS.md). Add or update its examples whenever
+an endpoint, request body, query filter, header, or pagination contract changes.
+
 ## 1. What counts as a first-party company source?
 
 A first-party company source calls a public endpoint used by the company's own
@@ -164,7 +176,7 @@ The adapter owns company-specific interpretation. For example, IBM maps API valu
 An adapter must:
 
 - construct the correct endpoint, method, headers, body, filters, sort, and pagination;
-- request software-engineering roles and early-career tracks where the API supports it;
+- request relevant technical role families and early-career tracks where the API supports it without losing consolidated-category coverage;
 - defensively re-check important categories in the returned records;
 - generate a stable external ID from a requisition ID or equivalent;
 - produce direct, sanitized company application URLs;
@@ -181,25 +193,21 @@ delivery state, and Discord publishing.
 
 ## 5. Finding and reproducing a company careers API
 
-Before writing code:
+Follow [JOB_API_DISCOVERY.md](JOB_API_DISCOVERY.md) before writing code. It covers
+official/early-career page coverage, alternate inventories, public request discovery,
+filter validation, required fields, pagination, publication-date evidence, and the
+research handoff. Save company-specific cURLs and findings in the request reference.
 
-1. Open the company's careers search page.
-2. Open browser developer tools and select the Network tab.
-3. Filter to Fetch/XHR traffic.
-4. Apply the desired filters in the website: Software Engineering, Internship and/or
-   Entry Level, United States, newest first.
-5. Find the request that returns job JSON.
-6. Record its HTTP method, URL, query parameters, headers, JSON body, pagination,
-   response shape, total count, sort field, and filter field names.
-7. Reproduce it with Postman or `curl` without relying on a signed-in browser.
-8. Identify the stable job ID, title, company location(s), posting date, experience
-   level, career area, and direct application URL.
-9. Test an empty result and determine how malformed/error payloads differ.
+Apple illustrates a mixed collection path: safely decode internship hydration and use quoted graduate JSON queries, then validate local title, country, and qualification evidence. An API HTTP 200 or echoed keyword is not proof of a working country/seniority filter.
+
+For university-tagged sources, inspect required qualifications before accepting the tag: explicit not-new-grad text wins, zero-inclusive experience ranges are permitted, and a graduate degree offered as an alternative to industry tenure is not a mandatory work-history requirement. Preserve these distinctions in fixture regressions.
 
 Use server-side filters and newest-first sorting when supported, then keep defensive
 client-side validation. When the API exposes a reliable posting-date filter, request
-only jobs posted on the current day. Otherwise, stop pagination as soon as the
-newest-first results are older than the current day. A bounded inventory response may
+only jobs posted on the current day. Otherwise, stop pagination as soon as reliably publication-date-sorted
+results are older than the current day. If ordering reflects creation/update time
+instead, use bounded pages/results and obtain the actual posting date from details;
+do not skip unseen jobs based on an unrelated timestamp. A bounded inventory response may
 still contain older roles for deduplication, but those roles must never be backfilled
 to Discord. IBM deliberately requests the newest 60 results in a single page because
 that is its agreed bounded scope; the shared runner enforces the delivery date again.
@@ -361,7 +369,7 @@ company JSON
 
 - Ingestion retains accepted observations regardless of age for URL deduplication.
 - The shared runner and publisher apply the [publishing date policy](ARCHITECTURE.md#publishing); do not introduce a separate date window in an adapter.
-- An adapter may reject missing or malformed source dates as incomplete records. Ramp requires a valid offset-bearing `publishedAt`; its unknown dates never reach the shared undated-delivery path.
+- An adapter may reject missing or malformed source dates as incomplete records. Ramp requires a valid offset-bearing `publishedAt`, and Apple requires an offset-bearing detail `postDateInGMT`; its unknown dates never reach the shared undated-delivery path.
 
 ### Dedupe order and identity
 
@@ -537,6 +545,10 @@ Discord. Add an equivalent generic/temporary smoke path when implementing a sour
 but never make the regular unit suite call the live API.
 
 - Ramp's equivalent is `.venv/bin/python -m scripts.smoke_ramp_source --show 10`; it does not load local credentials or connect to the database/Discord.
+- Abbott, Robinhood, and Epic use `.venv/bin/python -m scripts.smoke_company_source <registry_key> --show 10`, which fetches public data without loading account secrets, writing a database, or sending Discord messages. Their sanitized fixtures cover real public responses; added date/new-grad/pagination variants are synthetic. Adapter tests verify scope and malformed/incomplete inventories; `test_new_company_source_workflow.py` checks two-pass SQLite ingestion, historical suppression, normal publishing, and direct copies. Epic explicitly tests undated No time behavior. Provider-specific limits and evidence are in [SOURCES.md](SOURCES.md).
+- Lockheed Martin's equivalent is `.venv/bin/python -m scripts.smoke_lockheed_source --show 10`. Tests cover structured experience tags plus local title evidence, U.S. countries, seniority exclusions, timestamps, imperfect sort order, bounded pagination, malformed responses, and two-pass SQLite ingestion. Sanitized fixtures preserve observed college and internship responses; pagination/count variants in tests are synthetic. Provider details are in [SOURCES.md](SOURCES.md#lockheed-martin-public-eightfold-search).
+- HRT's equivalent is `.venv/bin/python -m scripts.smoke_hrt_source --show 15`. Sanitized fixtures cover both tracks, overseas alternatives, experienced rejections, and verified technical winter programs. Tests check structured tag consistency, original publication dates, URL identity, malformed inventories, and two-pass SQLite ingestion. Provider details are in [SOURCES.md](SOURCES.md#hrt-public-greenhouse-inventory).
+- Netflix's equivalent is `.venv/bin/python -m scripts.smoke_netflix_source --show 10`. Its tests cover both keyword searches, fuzzy false positives, prefiltering before detail requests, detail posting dates versus search creation timestamps, bounded pagination, and two-pass SQLite ingestion. Public response fixtures cover live internships and rejected experienced jobs; new-grad acceptance cases are synthetic. Provider request and date semantics are documented in [SOURCES.md](SOURCES.md#netflix-public-eightfold-search-and-details).
 - Pinterest's equivalent is `.venv/bin/python -m scripts.smoke_pinterest_source --show 10`. Its sanitized university fixture covers both tracks and foreign exclusions; tests also check incomplete inventories, unsafe job links, team/title eligibility, original publication dates, and two-pass SQLite ingestion without Discord. Greenhouse's `updated_at` is not a substitute for a missing publication date.
 - NVIDIA's equivalent is `.venv/bin/python -m scripts.smoke_nvidia_source --show 10`. Its fixture tests cover repeated query filters, bounded pagination, technical and explicit early-career eligibility, local date boundaries, and two-pass SQLite ingestion with URL-only cross-source deduplication. Fixtures mix sanitized API records with synthetic rejection cases.
 - `tests/test_ramp_company_source.py` exercises the real adapter through the shared runner with a temporary SQLite database, including two-pass deduplication, cross-source URL identity, source state, current-day queuing, historical suppression, and invalid-date rejection. New-grad fixture variants are synthetic and do not claim current live openings.

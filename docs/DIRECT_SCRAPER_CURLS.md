@@ -1,0 +1,679 @@
+# Direct Scraper curl Reference
+
+Request examples for all fifteen adapters currently registered in
+[the company registry](../job_bot/company_sources/registry.py), matched to the local
+implementation on 2026-10-06. These commands fetch public job data only; they do not
+write to the database or send Discord messages. No API keys or session cookies are needed for the registered adapters.
+The [five-source investigation](#investigated-sources--capital-one-apple-adobe-tesla-notion)
+also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved requests clearly labeled.
+
+## Using this reference
+
+- In Postman, select **Import**, paste one complete curl block, and import it. Each block is a separate request.
+- In a terminal, paste the same block. `--get` keeps query parameters on a GET request; IBM uses POST JSON.
+- Supply plain values such as `United States` to `--data-urlencode`; curl encodes them once. Do not replace spaces with `%20` first. Preserve repeated parameter rows in Postman.
+- Search commands show the first page. Follow each source's pagination notes to inspect additional results. An API total counts upstream matches, not jobs accepted by our adapter or queued for Discord.
+- These are code-matched requests, not a promise every endpoint is currently available. HRT, Lockheed Martin, Netflix, Pinterest, and Ramp have live checks recorded in [SOURCES.md](SOURCES.md). NVIDIA's tightened query last received HTTP 429; its live filtered count remains unverified.
+- If an API returns 403/429, check the response and honor its retry/cooldown behavior. Do not assume changing curl headers guarantees access.
+
+## Filter map
+
+| Company | Filters sent to API | Additional adapter eligibility | Response rows / total |
+| --- | --- | --- | --- |
+| [Capital One](#capital-one-investigation) | U.S.; Internship and campus Full-Time/Graduates | Technical early-career title, detail country/requirements, original date | `results` HTML counters and job anchors; JobPosting detail JSON-LD |
+| [Adobe](#adobe-investigation) | U.S.; University Intern/Graduate | Technical title/duties, qualifications, country, visibility | `refineSearch.data.jobs` / `refineSearch.totalHits` |
+| [Notion](#notion-investigation) | Complete board; no unsupported filters | Listed state, U.S. address, technical intern/new-grad title, explicit exclusions | `jobs` / array length |
+| [Apple](#apple-investigation) | U.S. internship page; quoted graduate API queries without country facets | U.S., explicit technical early-career title, qualifications, detail identity/date | `loaderData.search` in internship HTML; `res.searchResults` / `res.totalRecords` in graduate JSON |
+| [Abbott](#abbott) | U.S. country; full paginated inventory | Technical early-career title, candidate duties, U.S., public visibility | `refineSearch.data.jobs` / `refineSearch.totalHits` |
+| [Robinhood](#robinhood) | Full board; `content=true` | Early-talent tag, technical early-career title, U.S. | `jobs` / `meta.total` |
+| [Epic Systems](#epic-systems) | All IDs plus page metadata and candidate details | Open/published, technical early-career title, explicit U.S. requirement | ID array / array length |
+| [HRT](#hrt) | Full board; `content=true` | Structured job type + employment type, technical categories/title, U.S. location | `jobs` / `meta.total` |
+| [IBM](#ibm) | Career areas; Internship + Entry Level | Rechecks career area, experience, U.S. country/location | `hits.hits` / `hits.total` (integer or `.value`) |
+| [Lockheed Martin](#lockheed-martin) | U.S.; internship and college experience tags | Technical role, explicit career evidence, U.S. country; E2+/senior exclusions | `data.positions` / `data.count` |
+| [Microsoft](#microsoft) | U.S.; separate Intern and Recent Graduate searches | U.S. location; track comes from the requested seniority; no adapter technical-title allowlist currently | `data.positions` / `data.count` |
+| [NVIDIA](#nvidia) | U.S.; job types and technical categories | Rechecks filters, technical/early-career title and U.S. location | `data.positions` / `data.count` |
+| [Netflix](#netflix) | U.S.; six teams; separate intern and new grad keywords | Explicit early-career technical title; U.S. location; eligible job details | `positions` / `count` |
+| [Pinterest](#pinterest) | Full board; `content=true` | Employment type, technical team/title, U.S. location | `jobs` / `meta.total` |
+| [Ramp](#ramp) | Full board; compensation included | Listed status, employment type, technical title, U.S. country | `jobs` / length of `jobs` |
+
+Date validation, URL validation, and shared delivery rules also apply. Full provider
+behavior is in [SOURCES.md](SOURCES.md); this file focuses on reproducible requests
+and where to edit discovery scope.
+
+## HRT
+
+[Careers](https://www.hudsonrivertrading.com/careers/) · [Adapter](../job_bot/company_sources/companies/hrt.py)
+
+```bash
+curl --get 'https://boards-api.greenhouse.io/v1/boards/wehrtyou/jobs' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'content=true'
+```
+
+- One complete inventory; no pagination or supported country/seniority filters on this list endpoint. `wehrtyou` is HRT's actual job board; the talent-community board is separate.
+- Current local eligibility uses `Employment Type=Intern` with `Job Type=[Internship]`, or `Full-Time` with `[Full-Time: New Grad]`, plus technical categories and role evidence.
+- **For experienced roles later:** keep this request. Update `to_observation`'s metadata-to-track mapping and senior-title exclusions. The observed experienced tag is `Full-Time: Experienced`; confirm the board still uses it before changing behavior. Preserve technical/category and U.S. checks.
+
+## IBM
+
+[Careers](https://www.ibm.com/careers) · [Adapter](../job_bot/company_sources/companies/ibm.py)
+
+```bash
+curl --request POST 'https://www-api.ibm.com/search/api/v2' \
+  --header 'Accept: application/json, text/plain, */*' \
+  --header 'Content-Type: application/json' \
+  --header 'Origin: https://www.ibm.com' \
+  --header 'Referer: https://www.ibm.com/' \
+  --data-raw '{
+  "appId": "careers",
+  "scopes": [
+    "careers2"
+  ],
+  "query": {
+    "bool": {
+      "must": [
+        {
+          "terms": {
+            "field_keyword_08": [
+              "Software Engineering",
+              "Infrastructure & Technology",
+              "Data & Analytics",
+              "Cloud"
+            ]
+          }
+        },
+        {
+          "terms": {
+            "field_keyword_18": [
+              "Internship",
+              "Entry Level"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "size": 60,
+  "from": 0,
+  "sort": [
+    {
+      "dcdate": "desc"
+    },
+    {
+      "_score": "desc"
+    }
+  ],
+  "lang": "zz",
+  "localeSelector": {},
+  "sm": {
+    "query": "",
+    "lang": "zz"
+  },
+  "_source": [
+    "_id",
+    "title",
+    "url",
+    "description",
+    "language",
+    "entitled",
+    "field_keyword_05",
+    "field_keyword_08",
+    "field_keyword_17",
+    "field_keyword_18",
+    "field_keyword_19",
+    "dcdate"
+  ]
+}'
+```
+
+- Current adapter examines only the newest 60 hits. For manual paging, increase JSON `from` by `size`; changing the request alone does not expand the adapter's 60-result limit.
+- Country filtering is local in `_us_location`, using `field_keyword_05` and `field_keyword_19`. This request does not include a server-side country restriction.
+- **For experienced roles later:** edit/remove the `field_keyword_18` terms clause after checking the API's current experience values. Also change `to_observation`'s experience-to-track mapping; removing API terms alone will still cause the adapter to reject other experience levels. Keep the `field_keyword_08` technical career areas unless intentionally changing role scope.
+
+## Lockheed Martin
+
+[Careers](https://lockheedmartin.eightfold.ai/careers) · [Adapter](../job_bot/company_sources/companies/lockheed.py)
+
+```bash
+curl --get 'https://lockheedmartin.eightfold.ai/api/pcsx/search' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'domain=lockheedmartin.com' \
+  --data-urlencode 'query=' \
+  --data-urlencode 'location=United States' \
+  --data-urlencode 'start=0' \
+  --data-urlencode 'sort_by=timestamp' \
+  --data-urlencode 'filter_level_of_experience=co-op/summer intern' \
+  --data-urlencode 'filter_level_of_experience=4 yr and up college'
+```
+
+- One search with both experience values. Keep repeated keys; `data.appliedFilters.levelOfExperience` confirms them. The first request returns a page, not the full inventory.
+- Advance `start` by the actual returned length (observed: ten); adapter cap is 20 pages / 200 candidates. Imperfect timestamp ordering prevents a safe date-based early stop.
+- `4 yr and up college` is a provider experience tag, not proof that every result is new-grad. Local checks require a technical title plus explicit new-grad/early-career/entry-level/E1/Level 1 evidence and reject E2+/senior titles. U.S. eligibility is rechecked in `standardizedLocations`.
+- **For experienced roles later:** verify current facet values, then change `experience_levels`, `_track`, and senior-title exclusions together. The observed experienced facet is `experienced professional`; merely adding it to the request will still cause the adapter to reject those rows. Keep technical and U.S. checks and route the new track explicitly.
+
+## Microsoft
+
+[Careers](https://careers.microsoft.com) · [Adapter](../job_bot/company_sources/companies/microsoft.py)
+
+Internships:
+
+```bash
+curl --get 'https://apply.careers.microsoft.com/api/pcsx/search' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'domain=microsoft.com' \
+  --data-urlencode 'query=' \
+  --data-urlencode 'location=United States' \
+  --data-urlencode 'start=0' \
+  --data-urlencode 'filter_seniority=Intern' \
+  --data-urlencode 'sort_by=timestamp'
+```
+
+Recent graduates:
+
+```bash
+curl --get 'https://apply.careers.microsoft.com/api/pcsx/search' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'domain=microsoft.com' \
+  --data-urlencode 'query=' \
+  --data-urlencode 'location=United States' \
+  --data-urlencode 'start=0' \
+  --data-urlencode 'filter_seniority=Recent Graduate' \
+  --data-urlencode 'sort_by=timestamp'
+```
+
+- The current adapter advances `start` by 20 and stops at a 200-offset bound per seniority query or when the count is exhausted. It does not send a page-size parameter; check actual response lengths when investigating provider changes.
+- **For experienced roles later:** inspect current careers-site seniority options, update `seniority_filters` and the mapping inside `fetch`. Unknown seniority labels are currently skipped. Removing `filter_seniority` without changing that mapping would incorrectly label broad results as internships/new grads.
+- This adapter currently has no technical role/category request filter or technical-title allowlist. Review role eligibility before broadening it; keep U.S. validation.
+
+## NVIDIA
+
+[Careers](https://jobs.nvidia.com/careers) · [Adapter](../job_bot/company_sources/companies/nvidia.py)
+
+```bash
+curl --get 'https://jobs.nvidia.com/api/pcsx/search' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'domain=nvidia.com' \
+  --data-urlencode 'query=' \
+  --data-urlencode 'location=United States' \
+  --data-urlencode 'start=0' \
+  --data-urlencode 'sort_by=timestamp' \
+  --data-urlencode 'filter_job_type=intern (fixed term)' \
+  --data-urlencode 'filter_job_type=new college graduate' \
+  --data-urlencode 'filter_job_category=engineering' \
+  --data-urlencode 'filter_job_category=univ employment' \
+  --data-urlencode 'filter_job_category=it - information technology' \
+  --data-urlencode 'filter_job_category=research'
+```
+
+- Repeated type values are alternatives within the type filter; repeated categories are alternatives within the category filter. Keep all repeated keys when importing into Postman.
+- Advance `start` by the actual returned row count. The adapter caps discovery at 20 pages / 200 candidates and can stop at its dated boundary; no page-size parameter is sent.
+- **For experienced roles later:** change `job_types` to current values verified on the careers site, and update `_track`/technical-title exclusions and response-filter validation together. Regular Employee, Academic, and fixed-term employment are not interchangeable with internships or new-grad status. Keep technical categories and U.S. validation.
+
+## Netflix
+
+[Careers](https://explore.jobs.netflix.net/careers) · [Adapter](../job_bot/company_sources/companies/netflix.py)
+
+Internship search:
+
+```bash
+curl --get 'https://explore.jobs.netflix.net/api/apply/v2/jobs' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'domain=netflix.com' \
+  --data-urlencode 'query=intern' \
+  --data-urlencode 'location=United States' \
+  --data-urlencode 'Teams=Engineering' \
+  --data-urlencode 'Teams=Engineering Operations' \
+  --data-urlencode 'Teams=Data & Insights' \
+  --data-urlencode 'Teams=Product Design' \
+  --data-urlencode 'Teams=Product Management' \
+  --data-urlencode 'Teams=Program Management' \
+  --data-urlencode 'start=0' \
+  --data-urlencode 'num=10' \
+  --data-urlencode 'sort_by=new'
+```
+
+New-grad search:
+
+```bash
+curl --get 'https://explore.jobs.netflix.net/api/apply/v2/jobs' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'domain=netflix.com' \
+  --data-urlencode 'query=new grad' \
+  --data-urlencode 'location=United States' \
+  --data-urlencode 'Teams=Engineering' \
+  --data-urlencode 'Teams=Engineering Operations' \
+  --data-urlencode 'Teams=Data & Insights' \
+  --data-urlencode 'Teams=Product Design' \
+  --data-urlencode 'Teams=Product Management' \
+  --data-urlencode 'Teams=Program Management' \
+  --data-urlencode 'start=0' \
+  --data-urlencode 'num=10' \
+  --data-urlencode 'sort_by=new'
+```
+
+Eligible job details (example position ID; replace it with an `id` from the search):
+
+```bash
+curl --get 'https://explore.jobs.netflix.net/api/apply/v2/jobs/790317917022' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'domain=netflix.com'
+```
+
+- Two initial searches, plus a detail request for each unique eligible candidate. Search terms are fuzzy keywords, not structured seniority filters; a returned result is not proof of eligibility.
+- Advance `start` by the actual page length; `num=10`, with 20 pages / 200 candidates per query. Search creation/update timestamps are not reliable publication-date ordering. Details supply `custom_JD.data_fields.posting_date`; do not replace it with `t_create`/`t_update`.
+- **For experienced roles later:** change `queries` to suitable role keywords (or a verified broad query), update `_track` and senior-title exclusions, and retain the detail-date checks. Keep `teams`, technical-title evidence, and explicit U.S. locations unless intentionally changing those requirements.
+
+## Pinterest
+
+[Careers](https://www.pinterestcareers.com/jobs/) · [Adapter](../job_bot/company_sources/companies/pinterest.py)
+
+```bash
+curl --get 'https://boards-api.greenhouse.io/v1/boards/pinterest/jobs' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'content=true'
+```
+
+- One complete inventory; no pagination or supported role/country filters on this list endpoint. Website dropdown values are not equivalent API query parameters.
+- Current local rules require employment `Intern`, or `Regular` with an explicit new-grad title, plus an allowed technical team/title and a U.S. location.
+- **For experienced roles later:** keep this request. Change `to_observation`'s Regular-to-track mapping and senior-title exclusions. Keep team/title and U.S. checks; use `first_published`, not `updated_at`.
+
+## Ramp
+
+[Careers](https://ramp.com/careers#jobs) · [Adapter](../job_bot/company_sources/companies/ramp.py)
+
+```bash
+curl --get 'https://api.ashbyhq.com/posting-api/job-board/ramp' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'includeCompensation=true'
+```
+
+- One complete inventory; no pagination or server-side role/location filters used by this adapter. The job-board dropdowns filter metadata locally.
+- **For experienced roles later:** keep this request. Update `_track`'s employment/title rules and senior-title exclusions so full-time technical roles can map to the new track. Keep listed-status and primary/secondary U.S. country checks, safe job URLs, and valid `publishedAt` dates.
+
+## Abbott
+
+[Search supplied by user](https://www.jobs.abbott/us/en/search-results?rk=l-early-careers&sortBy=Most%20relevant) · [Early careers](https://www.jobs.abbott/us/en/early-careers) · [University internships](https://www.jobs.abbott/us/en/university-internship-program) · [Student programs](https://www.abbott.com/en-us/careers/students)
+
+Recommended complete-scope discovery: country filtered by the API; technical family
+and early-career eligibility filtered in the adapter. This intentionally
+includes experienced/nontechnical candidates before local filtering.
+
+```bash
+curl --request POST 'https://www.jobs.abbott/widgets' \
+  --header 'Accept: application/json' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "lang": "en_us",
+  "deviceType": "desktop",
+  "country": "us",
+  "pageName": "search-results",
+  "ddoKey": "refineSearch",
+  "from": 0,
+  "size": 100,
+  "jobs": true,
+  "counts": true,
+  "sort": {"field": "postedDate", "order": "desc"},
+  "selected_fields": {"country": ["United States"]}
+}'
+```
+
+Optional narrower category search, verified separately. This is useful for inspecting
+core technical candidates, **not sufficient coverage for all consolidated categories**:
+Quality, Finance, and other departments can contain allowed roles too.
+
+```bash
+curl --request POST 'https://www.jobs.abbott/widgets' \
+  --header 'Accept: application/json' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "lang": "en_us",
+  "deviceType": "desktop",
+  "country": "us",
+  "pageName": "search-results",
+  "ddoKey": "refineSearch",
+  "from": 0,
+  "size": 100,
+  "jobs": true,
+  "counts": true,
+  "sort": {"field": "postedDate", "order": "desc"},
+  "selected_fields": {
+    "country": ["United States"],
+    "category": ["Information Technology", "Business Support", "Research & Development"]
+  }
+}'
+```
+
+Details for an eligible candidate (replace `jobId` with a returned ID):
+
+```bash
+curl --request POST 'https://www.jobs.abbott/widgets' \
+  --header 'Accept: application/json' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "lang": "en_us",
+  "deviceType": "desktop",
+  "country": "us",
+  "pageName": "job",
+  "ddoKey": "jobDetail",
+  "jobId": "31159432"
+}'
+```
+
+- Public endpoint found in `phApp.widgetApiEndpoint`; public facet code supplies `selected_fields` and the explicit sort object. No authentication/cookies were needed for these requests.
+- Read `refineSearch.data.jobs`, `refineSearch.totalHits`, and `refineSearch.hits`; require nested status 200. Increment `from` by returned row count. The optional three-category query returned **215 unique jobs over 100 + 100 + 15 rows**, with descending `postedDate` values in this snapshot. The integrated adapter subsequently fetched all 1,249 U.S. rows in 13 pages and five candidate details; five internships qualified before date suppression. It bounds discovery at 30 pages and 100 details, failing incomplete snapshots.
+- Observed facets include category, type, country, state, city, division. Type values are Full time/Part time, **not intern/new-grad**. Top-level `country: us` selects site context; the actual job-country constraint is `selected_fields.country`.
+- The provided early-career landing page had 28 worldwide jobs, only five with a U.S. country tag. It uses a description hashtag rule (`#earlycareers`/`#earlycareer`) and misses candidates in the broad inventory, including `2027 IT Cancer Diagnostics Intern` and `2027 Winter Graduate Co-op - Clinical Affairs AI/ML`. Do not use it as the sole inventory.
+- Sending `rk=l-early-careers` in the standalone `refineSearch` JSON, even with `rkstatus=true` and the browser page context, still returned the broad U.S. total. `eagerLoadRefineSearch` returned a server error in the standalone probe. These are not verified API seniority filters. Keyword `intern` also returned many false positives; it is not a structured internship restriction.
+- `2027 IT Intern` (`31159432`) and the winter engineering co-op are tagged **Business Support**. Rejecting that department would lose relevant candidates. Broad engineering/R&D titles still need descriptions to distinguish software, electrical/hardware, and AI work from unrelated clinical or manufacturing roles.
+- Details are `jobDetail.data.job`: use `description`, `jobId`/`reqId`, `title`, `country`, `location`/`multi_location`, `applyUrl`, and `postedDate`. Retain only relevant sanitized evidence; the detail object includes unnecessary provider/internal metadata.
+- **Date trap:** the IT internship's Phenom `postedDate` was `2026-08-17T00:00:00.000+0000`, while the page's JobPosting JSON-LD said `2026-10-06`. Use the source API publication field, not the page-generated date, `dateCreated`, or `jobUpdatedDate`. Preserve the offset for shared local-day checks.
+- `applyUrl` leads to Abbott's Workday tenant. The alternate public list endpoint `https://abbott.wd5.myworkdayjobs.com/wday/cxs/abbott/abbottcareers/jobs` also responded to POST JSON (`appliedFacets`, `limit`, `offset`, `searchText`). Its keyword probe was broad and included an incomplete row; it is an alternate to investigate further, not a second independent feed to publish alongside Phenom. Compare requisition IDs before choosing either.
+- **Later career expansion:** keep country validation; change the adapter's track/duties policy and destinations. The recommended API query already includes all career levels.
+
+## Robinhood
+
+[Main careers page](https://careers.robinhood.com/) · [Early Talent](https://robinhood.com/us/en/careers/early-talent/) · [Greenhouse API documentation](https://docs.greenhouse.io/job-board.html#list-jobs)
+
+```bash
+curl --get 'https://boards-api.greenhouse.io/v1/boards/robinhood/jobs' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'content=true'
+```
+
+- One complete JSON inventory: `jobs` / `meta.total`. The integration check contained 159 jobs (11 eligible before date suppression) and full descriptions, departments, offices, `first_published`, `absolute_url`, IDs, and metadata. No pagination was required.
+- The documented list endpoint exposes `content`; it has no documented U.S., internship/new-grad, or technical-category filters. The website's dropdowns filter the downloaded data. Do not invent query parameters and assume they worked.
+- The main website explicitly combines the `robinhood` and `sherwoodmedia` Greenhouse boards. The second board, checked at `https://boards-api.greenhouse.io/v1/boards/sherwoodmedia/jobs?content=true`, returned zero jobs. Keep subsidiary scope explicit if it later gains roles; there was no separate early-talent inventory identified from the checked official pages.
+- `metadata` field `Careers Page Bucket` (observed ID `4288026`) provides `EARLY TALENT AND INTERNSHIPS`. There were 27 tagged jobs: 23 U.S. and four Canadian software internships. This tag includes nontechnical jobs, so it is candidate evidence only. Match the metadata name/value, use explicit internship/new-grad titles, reject seniority conflicts, and recheck location.
+- Examples of relevant U.S. candidates span SWE (Android/backend/iOS/web internships), DATA / AI (Data Science Intern), PM (Associate Product Manager, New Grad), IT / SECURITY (Offensive Security Intern), and ANALYST (Business Analyst Intern). Analytics roles in PeopleX or risk teams require duties review; accounting, partnerships, marketing, and generic operations should not default into OTHER.
+- Do not restrict discovery to departments named Engineering: the new-grad product role was under Customer Trust and Safety, and software interns were under ENG Executive Office. U.S. eligibility uses explicit `location.name` alternatives; office metadata is supporting evidence, not a reason to overwrite a foreign job location.
+- Use Greenhouse post `id`, retain `internal_job_id`/`requisition_id` as metadata, require a live job rather than a prospect entry, preserve `absolute_url`, and use `first_published`. If a future list response omits a required detail, the verified detail endpoint is `https://boards-api.greenhouse.io/v1/boards/robinhood/jobs/8142961` (replace ID); never substitute `updated_at` for publication.
+- **Later career expansion:** keep this same request; change local seniority rules and destinations. Existing Greenhouse identity warnings are separate from ingestion deduplication.
+
+## Epic Systems
+
+This is **Epic Systems**, the healthcare software company.
+[All jobs](https://careers.epic.com/jobs/) · [Software internship](https://careers.epic.com/jobs/intern/) · [Software development](https://careers.epic.com/jobs/softwaredevelopment/)
+
+Recommended discovery for coverage across categories:
+
+```bash
+curl --location 'https://careers.epic.com/cached-api/jobs/search/' \
+  --header 'Accept: application/json'
+```
+
+Verified narrower Technical filter, for inspection only:
+
+```bash
+curl --get --location 'https://careers.epic.com/cached-api/jobs/search/' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'positionTypeIds=8'
+```
+
+The API returns **IDs only**. Obtain public metadata from the search page:
+
+```bash
+curl --location 'https://careers.epic.com/jobs/' \
+  --header 'Accept: text/html'
+```
+
+Fetch candidate details from the Avature URL shown by the site (example internship):
+
+```bash
+curl --location 'https://epic.avature.net/Careers/FolderDetail/Software-Developer-Intern-Summer-2027/30318' \
+  --header 'Accept: text/html'
+```
+
+- Public search code calls `/cached-api/jobs/search` with optional `searchText`, `educationTypeIds`, and `positionTypeIds`; comma-separated IDs are constructed for multi-selects. The trailing slash avoids a redirect (retaining `--location` is safe). No paging parameters or pagination were found in that implementation.
+- A full response returned 39 IDs; `positionTypeIds=8` returned 12. The page's observed type map is Technical=8, Non-Technical=7, Administrative=6, Culinary=5, Facilities/Skilled Trades=9. Education IDs are Math/Computer Science/Engineering=2, Clinical=4, Business/Liberal Arts/Sciences=3, No Degree=1. Education is not seniority or graduation status.
+- The **Technical** filter omits the live User Experience Design Intern (`1437`). Avoid it as the sole discovery query when DESIGN/PM and other consolidated families are in scope. The full inventory is small enough to filter locally.
+- `searchText=intern` returned seven IDs, including Windows Server Engineer and Sushi Chef. Combined with Technical it still returned Windows Server Engineer alongside the software internship. Keywords search more than exact titles; never treat the response as verified internship status.
+- The Next.js page embeds `allOpenJobs` and `avaturePositions`, with `externalName`, `shortSummary`, `background`, `isOpen`, `isPublished`, and `referenceNumber`. Join returned IDs to that dictionary. The website requires open, published, positive reference number, and populated name/background/summary. The dictionary also contains stale/unpublished roles (including a Summer 2026 internship); do not ingest it wholesale.
+- Avature `FolderDetail` HTML supplies role-specific requirements and location. Two confirmed U.S. internships were Software Developer Intern – Summer 2027 (`30318`, SWE) and User Experience Design Intern (`1437`, DESIGN); both require relocation to the Madison, WI area. They are evergreen-looking URLs, so recheck live status each poll.
+- No dedicated new-grad search filter or separate new-grad inventory was identified. General Software Developer (`740`) lists a relevant degree and academic/professional success, but is not explicitly titled new-grad. Do not automatically label every degree-level role new-grad; require verified role-specific early-career evidence or an explicitly reviewed company mapping. `Entry Level - Global Operations Center Technician` concerns physical facilities/security operations and should not be admitted as cybersecurity merely because of its title.
+- No authoritative posting date was found in the ID API, embedded position summaries, or checked Avature details; checked details had no JobPosting JSON-LD. The registered adapter preserves missing dates and follows shared No time behavior; it never invents today.
+- This needs ID JSON + page-metadata parsing + candidate HTML details, rather than one complete job JSON call. Assert each shape and published state; changed hydration must surface as a source error. No separate structured detail API was verified.
+- **Later career expansion:** keep full-inventory discovery, broaden only the reviewed local seniority policy, and preserve technical duties/U.S./publication-state checks.
+
+## Investigated sources — Capital One, Apple, Adobe, Tesla, Notion
+
+Checked **2026-10-06**. Capital One, Apple, Adobe, and Notion are **implemented and registered**. Tesla remains **excluded and unregistered** because direct requests return HTTP 403.
+Counts below are snapshots. API totals include candidates that must still pass local
+technical/early-career checks and shared publication-date rules.
+
+| Company | Reproduced source | Server filters verified | Remaining work / limits |
+| --- | --- | --- | --- |
+| [Capital One](#capital-one-investigation) | TalentBrew JSON containing HTML fragments | U.S., Internship; separate campus Full-Time/Graduates | Registered; campus tags alone do not identify technical new-grad roles |
+| [Apple](#apple-investigation) | Internship HTML; quoted graduate JSON search; JSON details | U.S. + Internships on the webpage; exact graduate phrases globally | Registered; local U.S./technical/title/qualification gates; no structured new-grad facet |
+| [Adobe](#adobe-investigation) | Phenom JSON search/details | U.S. + University Intern/Graduate | Registered; local technical eligibility and contradictory-experience checks |
+| [Tesla](#tesla-investigation) | Careers state endpoint observed in browser | Browser location/type controls | Direct endpoint returned 403; no verified headless scraper request |
+| [Notion](#notion-investigation) | Ashby full JSON inventory | None beyond inventory/compensation options | Registered; local U.S., title, description, track, and listed-state validation |
+
+### Capital One investigation
+
+**Registered adapter:** [Capital One](../job_bot/company_sources/companies/capitalone.py). Live integration check on 2026-10-06: three eligible internships, zero technical graduate matches, two unrelated candidates rejected; five requests. Graduate support requires explicit title evidence and has a synthetic workflow test.
+
+[Search](https://www.capitalonecareers.com/search-jobs) · [Students](https://www.capitalonecareers.com/students) · [Internships](https://www.capitalonecareers.com/internship-programs) · [Graduate programs](https://www.capitalonecareers.com/graduate-programs)
+
+Verified U.S. internship query:
+
+```bash
+curl --request POST 'https://www.capitalonecareers.com/search-jobs/resultspost' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "CurrentPage": 1,
+  "RecordsPerPage": 100,
+  "SearchResultsModuleName": "Search Results",
+  "SearchFiltersModuleName": "Search Filters",
+  "SearchType": 5,
+  "FacetFilters": [
+    {"ID": "6252001", "FacetType": 2, "IsApplied": true},
+    {"ID": "Internship", "FacetType": 5, "IsApplied": true, "FieldName": "industry"}
+  ]
+}'
+```
+
+Separate campus candidate query; **Full-Time here is a campus facet**, not the
+unrestricted Role Type=Full-Time filter:
+
+```bash
+curl --request POST 'https://www.capitalonecareers.com/search-jobs/resultspost' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "CurrentPage": 1,
+  "RecordsPerPage": 100,
+  "SearchResultsModuleName": "Search Results",
+  "SearchFiltersModuleName": "Search Filters",
+  "SearchType": 5,
+  "FacetFilters": [
+    {"ID": "6252001", "FacetType": 2, "IsApplied": true},
+    {"ID": "Full-Time", "FacetType": 5, "IsApplied": true, "FieldName": "custom_fields.Campus"},
+    {"ID": "Graduates", "FacetType": 5, "IsApplied": true, "FieldName": "custom_fields.Campus"}
+  ]
+}'
+```
+
+Candidate detail example:
+
+```bash
+curl --location 'https://www.capitalonecareers.com/job/new-york/current-phd-applied-research-internship-program-summer-2027/31238/101041287424' \
+  --header 'Accept: text/html'
+```
+
+- Found in the public page's `data-ajax-post-url` and TalentBrew `search.js`. Response keys are `results`, `filters`, `hasJobs`, and `hasContent`; the first two contain **HTML strings**, not JSON job arrays.
+- Parse `#search-results` attributes for current page, total job results, total pages, and page size. Read actual job anchors and verify selected facets in returned filter HTML. Increment `CurrentPage`; a two-row page-size probe correctly returned the third and final internship on page two.
+- U.S. + Internship returned three postings: Applied Research PhD, AI Engineering PhD, and AI Engineering master's internships. The campus query returned five candidates, including those same three internships and two investment-banking roles. Union by public posting ID before details; never label every campus result new-grad.
+- Prefer JSON POST. A GET using `FacetFilters[0][ID]` silently ignored the filters and returned the broad inventory. The tested ASP.NET GET syntax `FacetFilters[0].ID` worked; bracket-versus-dot binding matters even when HTTP status is 200.
+- Country facet ID is `6252001`. No narrow team filter is recommended for complete consolidated coverage. Technical role and career evidence still require local checks. Development-program titles need an explicit reviewed mapping backed by program requirements; a full-time tag or “Associate” alone is insufficient.
+- Details expose JobPosting JSON-LD with title, description, requisition `identifier`, original `datePosted`, canonical `url`, and structured country/location alternatives. The sampled list displayed September 23, but the detail's `datePosted` was September 8 (`2026-9-8`); normalize the source date without inventing an offset or using the refresh date. The sampled JSON-LD `employmentType` was a role label, so it cannot establish internship status.
+- The official undergraduate internship page returned to this same search. Eightfold links observed in the site were events/talent-network links, not proof of a second jobs feed. Discover/other subsidiaries are not silently added.
+- **Later career expansion:** replace/remove only the campus/role-type facet and adjust the adapter's local track policy. Keep country validation and complete pagination.
+
+### Apple investigation
+
+**Registered adapter:** [AppleSource](../job_bot/company_sources/companies/apple.py).
+
+[U.S. internships](https://jobs.apple.com/en-us/search?sort=relevance&location=united-states-USA&team=internships-STDNT-INTRN) · [Official student programs](https://www.apple.com/careers/us/work-at-apple/students.html)
+
+Verified filtered discovery request (**HTML containing JSON**, not a JSON API response):
+
+```bash
+curl --get 'https://jobs.apple.com/en-us/search' \
+  --data-urlencode 'sort=relevance' \
+  --data-urlencode 'location=united-states-USA' \
+  --data-urlencode 'team=internships-STDNT-INTRN' \
+  --data-urlencode 'page=1'
+```
+
+Verified JSON detail example:
+
+```bash
+curl --get 'https://jobs.apple.com/api/v1/jobDetails/200664785-3810' \
+  --header 'locale: en-us' \
+  --data-urlencode 'locale=en-us'
+```
+
+- The filtered page returned **25 rows across 20 + 5**. Decode only the JSON string assigned through `window.__staticRouterHydrationData = JSON.parse(...)`; read `loaderData.search.searchResults`, `totalRecords`, `filters`, and `page`. Do not execute page scripts. Require unique location-specific IDs and complete pages.
+- Search rows contain `id`/`reqId`, `positionId`, `postingTitle`, `postDateInGMT`, `locations` with `countryID`/`countryName`, `team`, and `postExternal`. Preserve location-specific IDs such as `200673612-0157` versus `200673612-0836`; do not silently merge them by role number.
+- `res` in the detail JSON supplies `minimumQualifications`, `preferredQualifications`, description, role location, and original date. Keep only public job fields; the full response contains unnecessary form/internal configuration.
+- The internship facet includes legal, marketing, MBA, and manufacturing roles. The adapter excludes unrelated roles, requires student eligibility in details, and includes technical Engineering Program Management and Applied Data Solutions internships. Generic Apple Product Design programs span physical/mechanical work and are excluded unless explicitly UX/UI in the title.
+- All 25 sampled internship rows used `type=PIPE`, including the dated Applied Data Solutions program, so that field alone does not mean an invalid talent community. Validate the actual job's title, requirements, application availability, and description; exclude postings explicitly described as talent pools or not-current vacancies. A dated internship program application can use “express interest” without claiming that no placement exists. Do not reject every PIPE record or assume each is a specific team vacancy.
+- Rechecked on 2026-10-06 by capturing the actual browser pagination request and response: `POST /api/v1/search` is the correct endpoint, with the body shown below. The browser itself received HTTP 200 with `{"res":{"searchResults":[],"totalRecords":0}}`, and clicking Next Page replaced the listings with “There are no results that match your search.” Directly loading page two restored five rows and a total of 25 through server-rendered hydration. This reproduces the discrepancy inside Apple's own website; the underlying cause remains unknown.
+- The same filtered body in standalone cURL returned zero, as did a U.S.-only request. An unfiltered POST returned **6,178 global matches, 20 rows on page one** in this recheck (the earlier snapshot was 6,181). The detail example still returned HTTP 200 with job JSON. Earlier anonymous CSRF/cookie initialization did not fix the empty filtered response. **No working country/team-filtered JSON-search curl is claimed here.** Use the verified HTML route for internships; the quoted graduate query below works without country/team facets. This is not evidence of zero available internships.
+- The student-program page links internships, college AppleCare support, and retail/student-store roles to the same search; no separate new-grad inventory/facet was found. Unquoted `new grad` returned 3,854 global JSON matches and 2,808 U.S. webpage matches, including experienced roles. Quoted phrases work as candidate searches, not eligibility filters: global `"early career"` returned 22 (20 + 2), `"entry level"` eight, and `"new college graduate"` one. The adapter requires explicit technical early-career titles and compatible qualifications; it excludes roles whose descriptions merely mention early-career mentees. Unlabelled graduate-eligible roles can be missed.
+- **Later career expansion:** change `graduate_queries` and the local career/qualification policy together; removing the internship team broadens the webpage inventory but does not fix the broken JSON country facet. Both collection paths enforce complete bounded pagination and fail on truncation or changing totals.
+
+Live adapter check on 2026-10-06: **16 internships + three early-career roles accepted**, 40 other unique candidates rejected, 32 requests. All accepted dates were historical and remain suppressed from backfill by the shared publishing policy.
+
+Verified graduate-candidate JSON request (global candidates; the adapter applies U.S. and eligibility checks):
+
+```bash
+curl 'https://jobs.apple.com/api/v1/search' \
+  --header 'Content-Type: application/json' \
+  --header 'locale: en-us' \
+  --data-raw '{"query":"\"early career\"","filters":{},"page":1,"locale":"en-us","sort":"relevance","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
+```
+
+- Increment `page` by one; 20 rows per page. Use `res.searchResults` and `res.totalRecords`. The adapter also searches quoted `new grad`, `new graduate`, `new college graduate`, `recent graduate`, `university graduate`, and `entry level`, then unions candidate IDs before detail requests. Do not add the broken country facet or treat all API matches as new grads.
+- Detail IDs remain location-specific (`200676168-0157` for the Frontend Early Career role). Detail `positionId` identifies the base role; join search `postLocationId` to detail location `id` to retain that posting's U.S. location. Search city/state can be blank even for Austin; use the matched detail location.
+
+Diagnostic reproduction of the website's failing pagination request (**returns zero; not a working filtered feed**):
+
+```bash
+curl 'https://jobs.apple.com/api/v1/search' \
+  --header 'Content-Type: application/json' \
+  --header 'locale: en-us' \
+  --data-raw '{"query":"","filters":{"locations":["postLocation-USA"],"teams":[{"team":"teamsAndSubTeams-STDNT","subTeam":"subTeam-INTRN"}]},"page":2,"locale":"en-us","sort":"relevance","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
+```
+
+For the verified unfiltered baseline, replace `filters` with `{}` and set `page` to `1`. Results are at `res.searchResults`; the match count is `res.totalRecords`. This global inventory is not eligible for direct publishing without country, track, and technical-role validation.
+
+### Adobe investigation
+
+**Registered adapter:** [Adobe](../job_bot/company_sources/companies/adobe.py). Live integration check on 2026-10-06: six internships and seven graduate roles accepted, six other candidates rejected; 14 requests. These are eligibility counts before date-based delivery checks.
+
+[Intern and graduate page](https://careers.adobe.com/us/en/intern-and-graduate) · [General search](https://careers.adobe.com/us/en/search-results)
+
+Verified U.S. intern/graduate request:
+
+```bash
+curl --request POST 'https://careers.adobe.com/widgets' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "lang": "en_us",
+  "deviceType": "desktop",
+  "country": "us",
+  "pageName": "search-results",
+  "ddoKey": "refineSearch",
+  "from": 0,
+  "size": 100,
+  "jobs": true,
+  "counts": true,
+  "sort": {"field": "postedDate", "order": "desc"},
+  "selected_fields": {
+    "country": ["United States of America"],
+    "experienceLevel": ["University Graduate", "University Intern"]
+  }
+}'
+```
+
+Candidate detail example:
+
+```bash
+curl --request POST 'https://careers.adobe.com/widgets' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+  "lang": "en_us",
+  "deviceType": "desktop",
+  "country": "us",
+  "pageName": "job",
+  "ddoKey": "jobDetail",
+  "jobId": "R172064"
+}'
+```
+
+- Same Phenom transport family as Abbott, but **different IDs, country value, and eligibility facets**. The official early-career page embeds `eagerLoadRefineSearch.data.ui_selections` with both University values. The reproducible standalone request uses `refineSearch`, not the page's eager-load key.
+- Read `refineSearch.data.jobs`, `hits`, `totalHits`, and returned `ui_selections`. Advance `from` by actual row count. Complete U.S. snapshot: **19 rows**. A ten-row pagination probe's nine-row second page matched the refreshed complete inventory. The total changed from 18 to 19 during discovery; the adapter rejects inconsistent snapshots for a later retry.
+- Country-only scope and both University levels are API filters. Do not filter to Engineering: a University Graduate Software Engineer was tagged Design, and many technical internships were tagged Other. Locally verify technical title/duties, country alternatives, seniority, visibility, valid IDs/URLs, and active role requirements.
+- The graduate facet includes Research Engineer, Computer Scientist, and Research Scientist without “new grad” in their titles. The facet is positive evidence; the adapter checks details for contradictory experience requirements. MBA product roles require qualification checks; sampled roles did not require prior professional tenure. The graduate ML role allows `0–2+` years, and Research Engineer allows a graduate degree instead of three industry years; the adapter preserves both cases. Sales and corporate-strategy roles are outside the requested scope.
+- `jobDetail.data.job` provides full description, `experienceLevel`, structured `multi_location` entries, `jobVisibility`, `postedDate`, and Workday `applyUrl`; list locations are strings. Preserve original API publication date and the `R...` requisition ID, retain only useful public fields, and validate the Adobe Workday tenant. Top-level `country=us` is site context; the country facet is the actual job constraint.
+- The intern/graduate landing page and main search use the same inventory. Its Workday Apply link is a downstream application destination, not an additional independent feed.
+- **Later career expansion:** remove/change `selected_fields.experienceLevel`, preserve country validation, and change local career rules and destinations together.
+
+### Tesla investigation
+
+[U.S. internship search](https://www.tesla.com/careers/search/?type=intern&site=US) · [Internships](https://www.tesla.com/careers/internships)
+
+Exact public state endpoint observed in the browser's loaded resources:
+
+```bash
+curl 'https://www.tesla.com/cua-api/apps/careers/state' \
+  --header 'Accept: application/json'
+```
+
+**This request returned HTTP 403 during verification. It is not a working scraper curl.**
+
+- The supplied page opened in the browser with the U.S. location selected and exposed job category, type, region, location, and state controls. The observed state request had no query parameters; website `site=US` alone does not prove server-side API country filtering.
+- The browser's UI offered Intern/Apprentice, which combines two audiences. Technical college internship evidence and explicit U.S. eligibility would still be required. Do not accept unrelated service/trades apprenticeships, high-school programs, or unrestricted full-time roles as new-grad.
+- Direct requests to the page, its observed public bundle, and the state endpoint returned 403. Stop automated probes rather than copying browser security cookies or inventing alternative endpoints. No complete JSON response schema, posting dates, pagination, or reproducible standalone detail request was verified.
+- Follow-up on 2026-10-06 checked the exact `type=intern&site=US` link: the browser selected Intern/Apprentice and United States, showing 366 matches. Adding the software keyword showed 83 matches, including non-software duties; these are search counts, not vetted eligible totals. The observed state URL still had no query string; a captured URL alone does not establish the request body or prove where filtering runs.
+- Ordinary `Accept`, `Referer`, `Origin`, and compression headers did not fix the standalone state request. The response remained HTTP 403, HTML Access Denied, with `Server: AkamaiGHost`. This supports an edge-access restriction, but does not reveal its exact rule or establish that a particular browser cookie/header would solve it.
+- Public inline page configuration names `stateUrl=/cua-api/apps/careers/state`, `careersApiUrl=/cua-api/careers`, and `jobUrl=/cua-api/careers/job`. No required public search token was found there. The careers base also returned 403; no body schema was inferred from these URLs.
+- Opening software internship requisition `285797` in the browser exposed the detail request `https://www.tesla.com/cua-api/careers/job/285797`. The browser rendered title, Palo Alto location, Intern/Apprentice type, responsibilities, enrollment requirements, compensation, and an Apply link. Direct curl to that exact detail endpoint with a matching Referer also returned 403. No publication date was established, and the program's January 2027 start is not a posting date.
+- Browser-rendered public job content is a demonstrated fallback for individual records; a complete automated browser scraper has not been built or verified. No working standalone Postman request, session workaround, or automatic API integration is claimed.
+- **Status:** blocked for a direct HTTP adapter. Do not register an adapter that would report a successful empty inventory or generate recurring known 403 errors. This record preserves the discovered endpoint and concrete limitation for later user-supplied evidence or restored public access.
+
+### Notion investigation
+
+**Registered adapter:** [Notion](../job_bot/company_sources/companies/notion.py). Live integration check on 2026-10-06 confirmed four internships and one new-grad role; 128 other rows rejected from one request. Existing historical-date suppression applies.
+
+[Public Notion board](https://jobs.ashbyhq.com/notion)
+
+```bash
+curl --get 'https://api.ashbyhq.com/posting-api/job-board/notion' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'includeCompensation=true'
+```
+
+- One complete `jobs` array, **133 records** in the checked snapshot. No verified U.S., intern/new-grad, or technical query filters; apply these locally, as with Ramp. Each row already includes descriptions, addresses, listed state, employment type, URLs, and `publishedAt`, so a detail request is unnecessary.
+- Require `isListed`, a valid Notion Ashby ID/URL, explicit U.S. postal country on primary/secondary locations, a technical title, and defensible internship/new-grad evidence. Preserve the original publication timestamp and select only eligible U.S. alternatives.
+- **Five qualifying postings:** Software Engineer Intern (Winter 2027), Software Engineer Intern (Summer 2027), Software Engineer Intern, Mobile (Winter 2027), Data Science Intern (Winter 2027), and Software Engineer, New Grad (Dec 2026). This is four internships plus one new-grad before shared date suppression.
+- The Data Science internship is labeled `employmentType=FullTime`. Its explicit intern title and current-degree requirements establish internship eligibility; a filter requiring `employmentType=Intern` would miss it. FullTime alone never establishes new-grad eligibility.
+- Both Software Engineer, Early Career variants explicitly state “NOT a new grad role” and require immediate availability. Exclude them despite the Early Career department and 0–2 years range. Head of Early Career Recruiting and the foreign People-program role are also excluded.
+- The adapter bounds the board at 2,000 rows and rejects duplicate or malformed IDs. The board combines all teams; its Early Career department is useful candidate metadata, not sufficient eligibility. Reject conflicting descriptions rather than routing unrelated or experienced jobs to OTHER.
+- **Later career expansion:** keep this inventory request; update local track rules and channel destinations, and reconsider explicit exclusions only as part of that scope change.
+
+## Expanding beyond internships and new grads
+
+Editing these curl commands does not change the running bot. The current application
+routes jobs into `internship` and `new_grad`; a future experienced-job feed needs an
+explicit track and destination policy rather than relabeling experienced jobs as new grads.
+
+1. Verify the provider's current filters and representative responses, then change the adapter request and local eligibility rules together. Update this reference with the changed request.
+2. Extend shared track validation, channel configuration, publisher/mirror routing, and archive behavior as needed for the new track. Review [ARCHITECTURE.md](ARCHITECTURE.md) and the [adapter guide](COMPANY_SOURCE_GUIDE.md).
+3. Add fixtures for the newly allowed roles and for exclusions that must remain. Preserve U.S.-only scope, URL deduplication, and publication-date handling.
+4. Run adapter/shared tests, a read-only live smoke check, and two-pass database ingestion. Confirm expanding scope does not backfill historical jobs or send them to the wrong channels.
+5. Update [SOURCES.md](SOURCES.md), this reference, and relevant configuration docs before deploying/restarting.
+
+This reference covers registered **direct company scrapers** and explicitly labeled investigations. GitHub feed URLs
+and Jobright's separate authentication/aggregation flow remain documented in
+[SOURCES.md](SOURCES.md).
