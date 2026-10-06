@@ -126,6 +126,24 @@ def test_anonymous_response_cannot_supply_trusted_links():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('url', [
+    'https://docs.google.com/forms/d/e/application123/viewform',
+    'https://forms.gle/application123',
+])
+@pytest.mark.parametrize('field', ['originalUrl', 'applyLink'])
+async def test_google_forms_resolve_and_cache_without_error_alerts(url, field):
+    detail = payload(None)
+    detail['result']['jobDetail']['jobResult'][field] = url
+    client, links, jobs = Client(details={'job-1': [detail]}), resolver(), [observation()]
+    for _ in range(2):
+        resolved = await links.resolve(client, jobs)
+        assert resolved[0].application_url == url
+        assert resolved[0].raw_data['jobright_fallback_url'] == jobs[0].application_url
+    assert len(client.detail_calls) == 1
+    assert not links._notifier.messages
+
+
+@pytest.mark.asyncio
 async def test_disabled_without_cookie_or_credentials():
     client, jobs = Client(), [observation()]
     assert await JobrightLinkResolver('').resolve(client, jobs) == jobs

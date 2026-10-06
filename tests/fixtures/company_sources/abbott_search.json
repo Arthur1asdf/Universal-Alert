@@ -1,0 +1,134 @@
+{
+  "refineSearch": {
+    "status": 200,
+    "hits": 5,
+    "totalHits": 5,
+    "data": {
+      "jobs": [
+        {
+          "jobId": "31163025",
+          "reqId": "31163025",
+          "title": "2027 Winter Graduate Co-op - Clinical Affairs AI/ML",
+          "country": "United States",
+          "location": "United States - Minnesota - St. Paul",
+          "multi_location": [
+            "United States - Minnesota - St. Paul"
+          ],
+          "applyUrl": "https://abbott.wd5.myworkdayjobs.com/abbottcareers/job/United-States---Minnesota---St-Paul/XMLNAME-2027-Winter-PhD-Co-op---Clinical-Affairs-AI-ML_31163025/apply",
+          "category": "Business Support",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-30T00:00:00.000+0000",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external",
+            "internal"
+          ]
+        },
+        {
+          "jobId": "31162235",
+          "reqId": "31162235",
+          "title": "2027 IT Cancer Diagnostics Intern",
+          "country": "United States",
+          "location": "United States > Madison : 1 Exact Lane",
+          "multi_location": [
+            "United States > Madison : 1 Exact Lane"
+          ],
+          "applyUrl": "https://abbott.wd5.myworkdayjobs.com/abbottcareers/job/United-States--Madison--1-Exact-Lane/XMLNAME-2027-IT-Cancer-Diagnostics-Intern_31162235/apply",
+          "category": "Business Support",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-15T00:00:00.000+0000",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external",
+            "internal"
+          ]
+        },
+        {
+          "jobId": "31161074",
+          "reqId": "31161074",
+          "title": "2027 Winter Engineering Co-Op",
+          "country": "United States",
+          "location": "United States - Minnesota - St. Paul",
+          "multi_location": [
+            "United States - California - Sylmar",
+            "United States - California - Pleasanton",
+            "United States - Texas - Irving",
+            "United States - Minnesota - Plymouth",
+            "United States - Minnesota - St. Paul"
+          ],
+          "applyUrl": "https://abbott.wd5.myworkdayjobs.com/abbottcareers/job/United-States---Minnesota---St-Paul/XMLNAME-2027-Winter-Engineering-Co-Op_31161074/apply",
+          "category": "Business Support",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-03T00:00:00.000+0000",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external",
+            "internal"
+          ]
+        },
+        {
+          "jobId": "31159945",
+          "reqId": "31159945",
+          "title": "2027 Finance Internship",
+          "country": "United States",
+          "location": "United States - Illinois - Abbott Park",
+          "multi_location": [
+            "United States - Minnesota - St. Paul",
+            "United States - Ohio - Columbus",
+            "United States - California - Santa Clara",
+            "United States - California - Sylmar",
+            "United States - California - Temecula",
+            "United States - California - Pleasanton",
+            "United States - Illinois - Lake Forest",
+            "United States - Texas - Austin",
+            "United States - California - Alameda",
+            "United States - Illinois - Abbott Park"
+          ],
+          "applyUrl": "https://abbott.wd5.myworkdayjobs.com/abbottcareers/job/United-States---Illinois---Abbott-Park/XMLNAME-2027-Finance-Internship_31159945/apply",
+          "category": "Business Support",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-08-21T00:00:00.000+0000",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external",
+            "internal"
+          ]
+        },
+        {
+          "jobId": "31159432",
+          "reqId": "31159432",
+          "title": "2027 IT Intern",
+          "country": "United States",
+          "location": "United States - Illinois - Waukegan",
+          "multi_location": [
+            "United States - Illinois - Waukegan"
+          ],
+          "applyUrl": "https://abbott.wd5.myworkdayjobs.com/abbottcareers/job/United-States---Illinois---Waukegan/XMLNAME-2027-IT-Intern_31159432/apply",
+          "category": "Business Support",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-08-17T00:00:00.000+0000",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external",
+            "internal"
+          ]
+        }
+      ],
+      "ui_selections": {
+        "country": [
+          "United States"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,457 @@
+{
+  "refineSearch": {
+    "status": 200,
+    "hits": 19,
+    "totalHits": 19,
+    "data": {
+      "jobs": [
+        {
+          "jobId": "R172471",
+          "reqId": "R172471",
+          "title": "2027 MBA Intern - Corporate Strategy",
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America",
+          "multi_location": [
+            "San Francisco, California, United States of America",
+            "San Jose, California, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Francisco/XMLNAME-2027-MBA-Intern---Corporate-Strategy_R172471/apply",
+          "category": "Other",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-10-06T00:00:00.000+0000",
+          "experienceLevel": "University Intern",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R172343",
+          "reqId": "R172343",
+          "title": "2027 University Graduate - Financial Analyst",
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America",
+          "multi_location": [
+            "San Jose, California, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-University-Graduate---Financial-Analyst_R172343/apply",
+          "category": "Finance and Operations",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-10-06T00:00:00.000+0000",
+          "experienceLevel": "University Graduate",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R172064",
+          "reqId": "R172064",
+          "title": "2027 Intern - Applied and Research Scientist/Engineer",
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America",
+          "multi_location": [
+            "San Jose, California, United States of America",
+            "College Park, Maryland, United States of America",
+            "San Francisco, California, United States of America",
+            "Seattle, Washington, United States of America",
+            "New York, New York, United States of America",
+            "Cambridge, Massachusetts, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-Intern---Applied-and-Research-Scientist-Engineer_R172064/apply",
+          "category": "Other",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-10-05T00:00:00.000+0000",
+          "experienceLevel": "University Intern",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R171519",
+          "reqId": "R171519",
+          "title": "2027 Intern - Machine Learning Engineer",
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America",
+          "multi_location": [
+            "San Jose, California, United States of America",
+            "Waltham, Massachusetts, United States of America",
+            "Austin, Texas, United States of America",
+            "San Francisco, California, United States of America",
+            "Lehi, Utah, United States of America",
+            "Seattle, Washington, United States of America",
+            "New York, New York, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-Intern---Machine-Learning-Engineer_R171519/apply",
+          "category": "Other",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-10-01T00:00:00.000+0000",
+          "experienceLevel": "University Intern",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R172261",
+          "reqId": "R172261",
+          "title": "2027 MBA Intern \u2013 Product Manager",
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America",
+          "multi_location": [
+            "San Jose, California, United States of America",
+            "San Francisco, California, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-MBA-Intern---Product-Manager_R172261/apply",
+          "category": "Other",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-30T00:00:00.000+0000",
+          "experienceLevel": "University Intern",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R172262",
+          "reqId": "R172262",
+          "title": "2027 MBA Intern \u2013 Product Marketing Manager",
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America",
+          "multi_location": [
+            "San Jose, California, United States of America",
+            "San Francisco, California, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-MBA-Intern---Product-Marketing-Manager_R172262/apply",
+          "category": "Other",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-30T00:00:00.000+0000",
+          "experienceLevel": "University Intern",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R172083",
+          "reqId": "R172083",
+          "title": "2027 University Graduate - Software Engineer",
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America",
+          "multi_location": [
+            "San Jose, California, United States of America",
+            "Austin, Texas, United States of America",
+            "San Francisco, California, United States of America",
+            "Lehi, Utah, United States of America",
+            "Seattle, Washington, United States of America",
+            "New York, New York, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-University-Graduate---Software-Engineer_R172083/apply",
+          "category": "Design",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-24T00:00:00.000+0000",
+          "experienceLevel": "University Graduate",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R172085",
+          "reqId": "R172085",
+          "title": "2027 University Graduate - Machine Learning Engineer",
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America",
+          "multi_location": [
+            "San Jose, California, United States of America",
+            "Waltham, Massachusetts, United States of America",
+            "Austin, Texas, United States of America",
+            "San Francisco, California, United States of America",
+            "Lehi, Utah, United States of America",
+            "Seattle, Washington, United States of America",
+            "New York, New York, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-University-Graduate---Machine-Learning-Engineer_R172085/apply",
+          "category": "Engineering and Product",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-24T00:00:00.000+0000",
+          "experienceLevel": "University Graduate",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R171900",
+          "reqId": "R171900",
+          "title": "2027 MBA University Graduate - Product Manager",
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America",
+          "multi_location": [
+            "San Jose, California, United States of America",
+            "San Francisco, California, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-MBA-University-Graduate---Product-Manager_R171900/apply",
+          "category": "Design",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-22T00:00:00.000+0000",
+          "experienceLevel": "University Graduate",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R171828",
+          "reqId": "R171828",
+          "title": "2027 Intern - Digital Strategy Analyst, Strategic Advisory",
+          "country": "United States of America",
+          "location": "New York, New York, United States of America",
+          "multi_location": [
+            "New York, New York, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/New-York/XMLNAME-2027-Intern---Digital-Strategy-Analyst_R171828/apply",
+          "category": "Other",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-18T00:00:00.000+0000",
+          "experienceLevel": "University Intern",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R171666",
+          "reqId": "R171666",
+          "title": "2027 Intern - Software Engineer",
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America",
+          "multi_location": [
+            "San Jose, California, United States of America",
+            "Waltham, Massachusetts, United States of America",
+            "Austin, Texas, United States of America",
+            "San Francisco, California, United States of America",
+            "Lehi, Utah, United States of America",
+            "Seattle, Washington, United States of America",
+            "New York, New York, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-Intern---Software-Engineer_R171666/apply",
+          "category": "Other",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-18T00:00:00.000+0000",
+          "experienceLevel": "University Intern",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R170977",
+          "reqId": "R170977",
+          "title": "2027 Intern - Adobe Sales Academy BDR",
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America",
+          "multi_location": [
+            "San Jose, California, United States of America",
+            "Lehi, Utah, United States of America",
+            "Denver, Colorado, United States of America",
+            "San Francisco, California, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-Intern---Adobe-Sales-Academy-BDR_R170977/apply",
+          "category": "Other",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-18T00:00:00.000+0000",
+          "experienceLevel": "University Intern",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R166886",
+          "reqId": "R166886",
+          "title": "Research Engineer",
+          "country": "United States of America",
+          "location": "Seattle, Washington, United States of America",
+          "multi_location": [
+            "Seattle, Washington, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/Seattle/Research-Engineer_R166886/apply",
+          "category": "Research",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-18T00:00:00.000+0000",
+          "experienceLevel": "University Graduate",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R171682",
+          "reqId": "R171682",
+          "title": "2027 MBA University Graduate - Manager, Corporate Strategy",
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America",
+          "multi_location": [
+            "San Francisco, California, United States of America",
+            "San Jose, California, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Francisco/XMLNAME-2027-MBA-University-Graduate---Manager--Corporate-Strategy_R171682/apply",
+          "category": "Finance and Operations",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-18T00:00:00.000+0000",
+          "experienceLevel": "University Graduate",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R167732",
+          "reqId": "R167732",
+          "title": "Computer Scientist",
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America",
+          "multi_location": [
+            "San Jose, California, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/Quality-Engineer--Nextcam_R167732/apply",
+          "category": "Research",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-18T00:00:00.000+0000",
+          "experienceLevel": "University Graduate",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R166368",
+          "reqId": "R166368",
+          "title": "Research Scientist",
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America",
+          "multi_location": [
+            "San Jose, California, United States of America",
+            "Seattle, Washington, United States of America",
+            "San Francisco, California, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/Research-Scientist_R166368/apply",
+          "category": "Research",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-18T00:00:00.000+0000",
+          "experienceLevel": "University Graduate",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R171869",
+          "reqId": "R171869",
+          "title": "2027 Intern - Sales Velocity Analyst",
+          "country": "United States of America",
+          "location": "New York, New York, United States of America",
+          "multi_location": [
+            "New York, New York, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/New-York/XMLNAME-2027-Intern---Sales-Velocity-Analyst_R171869/apply",
+          "category": "Other",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-18T00:00:00.000+0000",
+          "experienceLevel": "University Intern",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R171696",
+          "reqId": "R171696",
+          "title": "2027 Intern - Solutions Consulting Analyst",
+          "country": "United States of America",
+          "location": "New York, New York, United States of America",
+          "multi_location": [
+            "New York, New York, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/New-York/XMLNAME-2027-Intern---Solutions-Consulting-Analyst_R171696/apply",
+          "category": "Other",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-18T00:00:00.000+0000",
+          "experienceLevel": "University Intern",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        },
+        {
+          "jobId": "R171856",
+          "reqId": "R171856",
+          "title": "2027 Intern - Enterprise Architecture Analyst",
+          "country": "United States of America",
+          "location": "New York, New York, United States of America",
+          "multi_location": [
+            "New York, New York, United States of America"
+          ],
+          "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/New-York/XMLNAME-2027-Intern---Enterprise-Architecture-Analyst_R171856/apply",
+          "category": "Other",
+          "type": "Full time",
+          "description": null,
+          "postedDate": "2026-09-18T00:00:00.000+0000",
+          "experienceLevel": "University Intern",
+          "isPrivate": null,
+          "confidentialJob": null,
+          "jobVisibility": [
+            "external"
+          ]
+        }
+      ],
+      "ui_selections": {
+        "country": [
+          "United States of America"
+        ],
+        "experienceLevel": [
+          "University Graduate",
+          "University Intern"
+        ]
+      }
+    }
+  }
+}

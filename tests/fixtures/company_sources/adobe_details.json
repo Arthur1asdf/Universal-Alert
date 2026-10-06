@@ -1,0 +1,686 @@
+{
+  "R172064": {
+    "jobId": "R172064",
+    "reqId": "R172064",
+    "title": "2027 Intern - Applied and Research Scientist/Engineer",
+    "country": "United States of America",
+    "location": "San Jose, California, United States of America",
+    "multi_location": [
+      {
+        "country": "United States of America",
+        "cityState": "San Jose, California",
+        "address": "San Jose, San Jose, CA 95110, United States of America",
+        "city": "San Jose",
+        "postalCode": "95110",
+        "latlong": {
+          "lon": -121.89496,
+          "lat": 37.33939
+        },
+        "latitude": "37.33939",
+        "remote": "No",
+        "stateCountry": "California, United States of America",
+        "locationId": "CASJ",
+        "location": "San Jose, California, United States of America",
+        "state": "California",
+        "cityCountry": "San Jose, United States of America",
+        "cityStateCountry": "San Jose, California, United States of America",
+        "mapQueryLocation": "San Jose, San Jose, CA 95110, United States of America",
+        "longitude": "-121.89496"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "College Park, Maryland",
+        "address": "College Park University, College Park, MD 20742, United States of America",
+        "city": "College Park",
+        "postalCode": "20742",
+        "latlong": {
+          "lon": -76.93692,
+          "lat": 38.98067
+        },
+        "latitude": "38.98067",
+        "remote": "No",
+        "stateCountry": "Maryland, United States of America",
+        "locationId": "MDCP",
+        "location": "College Park, Maryland, United States of America",
+        "state": "Maryland",
+        "cityCountry": "College Park, United States of America",
+        "cityStateCountry": "College Park, Maryland, United States of America",
+        "mapQueryLocation": "College Park University, College Park, MD 20742, United States of America",
+        "longitude": "-76.93692"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "San Francisco, California",
+        "address": "ADOBE, San Francisco, CA 94103, United States of America",
+        "city": "San Francisco",
+        "postalCode": "94103",
+        "latlong": {
+          "lon": -122.41942,
+          "lat": 37.77493
+        },
+        "latitude": "37.77493",
+        "remote": "No",
+        "stateCountry": "California, United States of America",
+        "locationId": "CASF",
+        "location": "San Francisco, California, United States of America",
+        "state": "California",
+        "cityCountry": "San Francisco, United States of America",
+        "cityStateCountry": "San Francisco, California, United States of America",
+        "mapQueryLocation": "ADOBE, San Francisco, CA 94103, United States of America",
+        "longitude": "-122.41942"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "Seattle, Washington",
+        "address": "801 N. 34th Street, Seattle, WA 98103, United States of America",
+        "city": "Seattle",
+        "postalCode": "98103",
+        "latlong": {
+          "lon": -122.33207,
+          "lat": 47.60621
+        },
+        "latitude": "47.60621",
+        "remote": "No",
+        "stateCountry": "Washington, United States of America",
+        "locationId": "WASE",
+        "location": "Seattle, Washington, United States of America",
+        "state": "Washington",
+        "cityCountry": "Seattle, United States of America",
+        "cityStateCountry": "Seattle, Washington, United States of America",
+        "mapQueryLocation": "801 N. 34th Street, Seattle, WA 98103, United States of America",
+        "longitude": "-122.33207"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "New York, New York",
+        "address": "New York, New York, NY 10012, United States of America",
+        "city": "New York",
+        "postalCode": "10012",
+        "latlong": {
+          "lon": -74.00597,
+          "lat": 40.71427
+        },
+        "latitude": "40.71427",
+        "remote": "No",
+        "stateCountry": "New York, United States of America",
+        "locationId": "NYNY",
+        "location": "New York, New York, United States of America",
+        "state": "New York",
+        "cityCountry": "New York, United States of America",
+        "cityStateCountry": "New York, New York, United States of America",
+        "mapQueryLocation": "New York, New York, NY 10012, United States of America",
+        "longitude": "-74.00597"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "Cambridge, Massachusetts",
+        "address": "Cambridge, Cambridge, MA 2142, United States of America",
+        "city": "Cambridge",
+        "postalCode": "2142",
+        "latlong": {
+          "lon": -71.10561,
+          "lat": 42.3751
+        },
+        "latitude": "42.3751",
+        "remote": "No",
+        "stateCountry": "Massachusetts, United States of America",
+        "locationId": "MACA",
+        "location": "Cambridge, Massachusetts, United States of America",
+        "state": "Massachusetts",
+        "cityCountry": "Cambridge, United States of America",
+        "cityStateCountry": "Cambridge, Massachusetts, United States of America",
+        "mapQueryLocation": "Cambridge, Cambridge, MA 2142, United States of America",
+        "longitude": "-71.10561"
+      }
+    ],
+    "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-Intern---Applied-and-Research-Scientist-Engineer_R172064/apply",
+    "category": "Other",
+    "type": "Full time",
+    "description": "<p><span style=\"color:#365f91\">The Opportunity\u00a0\u00a0</span></p><p style=\"color:!important\"><span style=\"color:#000000\">Adobe Researchers and Applied Scientists are building the next generation of advanced technologies and user experiences, creating new forms of creativity, freeing people from routine tasks, and helping enterprises understand and act quickly on customer and business insights. Our teams publish in leading journals and conferences, partner with product teams to ship high-profile features, and explore new product opportunities across a wide range of domains. We foster collaborations that extend beyond the internship, whether that means contributing to your PhD thesis or seeing your work carried into a shipped product.\u00a0\u00a0</span></p><p style=\"color:!important\"><span style=\"color:#000000\">All 2027 Adobe interns will be co-located and hybrid. Interns will be based in the office where their manager and/or team are located, where they will get the most support to ensure collaboration and the best employee experience. Managers and their organization will determine the frequency they need to go into the office to meet priorities.\u00a0\u00a0</span></p><p style=\"color:!important\"><span style=\"color:#365f91\">Adobe Research focuses on the following research areas:\u00a0\u00a0</span></p><ul><li><span style=\"color:#000000\">Audio\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Computer Vision and Imaging\u00a0& Video\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Content Intelligence \u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Document Intelligence\u00a0\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Data Intelligence\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Graphics (2D&3D)\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Systems, Models & Languages\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Intelligent Agents & Assistants\u00a0\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Natural Language Processing\u00a0</span></li></ul><ul><li><span style=\"color:#000000\"><span></span>Human Computer Interaction\u00a0</span></li></ul><p style=\"color:!important\"><span style=\"color:#365f91\">What you&#39;ll Do\u00a0\u00a0</span></p><p style=\"color:!important\"><span style=\"color:#000000\">Under the direction of an Adobe mentor, you will:\u00a0\u00a0</span></p><ul><li><span style=\"color:#000000\">Pursue a research problem to apply to Adobe&#39;s products, with the possibility of academic publication or direct product integration\u00a0\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Develop new algorithms, run experiments, and produce demonstration prototypes\u00a0\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Depending on project focus, contribute to translating research into working models, pipelines, or product-facing features\u00a0\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Document and present your work, both verbally and in writing\u00a0\u00a0</span></li></ul><p style=\"color:!important\"><span style=\"color:#365f91\">What you need to succeed\u00a0\u00a0</span></p><p style=\"color:!important\"><span style=\"color:#000000\">Minimum Qualifications\u00a0\u00a0</span></p><ul><li><span style=\"color:#000000\">Current PhD or master&#39;s student in computer science, or related field (exceptional undergraduates will also be considered)\u00a0\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Ability to scope or formulate a research question, design an appropriate baseline and evaluation methodology, and reason about ML/statistical fundamentals\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Strong communication skills and teamwork experience\u00a0\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Comfort working across the spectrum from open-ended research to applied, product-facing development, according to project specifications\u00a0\u00a0</span></li></ul><p style=\"color:!important\"><span style=\"color:#365f91\">Preferred Qualifications\u00a0\u00a0</span></p><ul><li><span style=\"color:#000000\">Relevant publications or research contributions at leading venues such as NeurIPS, ICML, ICLR, CVPR, or ACL\u00a0\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Ability to balance exploratory thinking with delivering clear, practical results\u00a0\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Passion for solving real-world problems with web-scale data, using and inventing innovative Machine Learning algorithms\u00a0\u00a0</span></li></ul><ul><li><span style=\"color:#000000\">Demonstrates ownership, adaptability, and clear communication of your own work and its limitations.\u00a0\u00a0</span></li></ul><p style=\"color:!important\"><span style=\"color:#000000\"><span></span>\u00a0</span></p><br /><p><b>About Adobe</b></p><p>Adobe empowers everyone to create through innovative platforms and tools that unleash creativity, productivity and personalized customer experiences. Adobe\u2019s industry-leading offerings including Adobe Acrobat Studio, Adobe Express, Adobe Firefly, Creative Cloud, Adobe Experience Platform, Adobe Experience Manager, and GenStudio enable people and businesses to turn ideas into impact, powered by AI and driven by human ingenuity.</p><br /><p>Our 30,000&#43; employees worldwide are creating the future and raising the bar as we drive the next decade of growth. We\u2019re on a mission to hire the very best and believe in creating a company culture where all employees are empowered to make an impact. At Adobe, we believe that great ideas can come from anywhere in the organization. The next big idea could be yours.\u00a0</p><p><b><br />Let\u2019s Adobe together</b></p><p>At Adobe, we believe in creating a company culture where all employees are empowered to make an impact. Learn more about Adobe life, including our <a target=\"_blank\" href=\"https://www.adobe.com/adobe-for-all.html#:~:text&#61;and%20culture.-,Our%20company%20values.,-As%20we%20look\"><span style=\"color:#0875e1\"><u>values and culture</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/corporate-responsibility.html\"><span style=\"color:#0875e1\"><u>focus on people, purpose and community</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/diversity.html\"><span style=\"color:#0875e1\"><u>Adobe for All</u></span></a>, comprehensive <a target=\"_blank\" href=\"https://benefits.adobe.com/\"><span style=\"color:#0875e1\"><u>benefits programs</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/\"><span style=\"color:#0875e1\"><u>stories we tell</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/en/topics/customer-stories\"><span style=\"color:#0875e1\"><u>customers</u></span></a> we serve, and how you can help us advance our mission of empowering everyone to create.</p><br /><p>Adobe is proud to be an <a target=\"_blank\" href=\"https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf\"><span style=\"color:#0875e1\"><u>Equal Employment Opportunity</u></span></a> employer. We do not discriminate based on gender, race or color, ethnicity or national origin, age, disability, religion, sexual orientation, gender identity or expression, veteran status, or any other protected characteristic. <a target=\"_blank\" href=\"https://www.adobe.com/content/dam/cc/en/careers/pdfs/executed-eeo.pdf\"><span style=\"color:#0875e1\"><u>Learn more.</u></span></a></p><br /><p>Adobe aims to make our Careers website and recruiting process accessible to any and all users. If you have a disability or special need that requires accommodation to navigate our website or complete the application process, email <a target=\"_blank\" href=\"mailto:accommodations&#64;adobe.com\"><span style=\"color:#0875e1\"><u>accommodations&#64;adobe.com</u></span></a>.</p><br /><p><b>AI Use Guidelines for Interviews:</b><br />Our interviews are designed to reflect your own skills and thinking. The use of AI or recording tools during live interviews is not permitted unless explicitly invited by the interviewer or approved in advance as part of a reasonable accommodation. If these tools are used inappropriately or in a way that misrepresents your work, your application may not move forward in the process.</p><br /><p>At Adobe, we empower employees to innovate with AI \u2014 and we look for candidates eager to do the same. As part of the hiring experience, we provide clear guidance on where AI is encouraged during the process and where it\u2019s restricted during live interviews. See how we think about <a target=\"_blank\" href=\"https://careers.adobe.com/us/en/ai-and-your-hiring-experience\"><span style=\"color:#0875e1\"><u>AI in the hiring experience</u></span></a>.</p><br /><p><b>Expected Pay Range:</b></p>Our compensation reflects the cost of labor across several\u202f U.S. geographic markets, and we pay differently based on those defined markets. The U.S. pay range for this position\u202fis $45.00 - $61.00 hourly. Your recruiter can share more about the specific pay rate for your job location during the hiring process.&#xa;&#xa;<p style=\"text-align:left\"><u><b>State-Specific Notices:</b></u></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><b><u>California</u>:</b></p><p style=\"text-align:left\"><b><span>Fair Chance Ordinances</span></b></p><p style=\"text-align:left\">Adobe will consider qualified applicants with arrest or conviction records for employment in accordance with state and local laws and \u201cfair chance\u201d ordinances.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><u><b>Colorado:</b></u></p><p style=\"text-align:left\"><b><span>Application Window Notice</span></b></p><p style=\"text-align:left\">There is no deadline to apply to this job posting because Adobe accepts applications for this role on an ongoing basis. The posting will remain open based on hiring needs and position availability.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><b><u>Massachusetts: </u></b></p><p style=\"text-align:left\"><b>Massachusetts Legal Notice</b></p><p style=\"text-align:left\">It is unlawful in Massachusetts to require or administer a lie detector test as a condition of employment or continued employment. An employer who violates this law shall be subject to criminal penalties and civil liability.</p>",
+    "postedDate": "2026-10-05T00:00:00.000+0000",
+    "experienceLevel": "University Intern",
+    "isPrivate": null,
+    "confidentialJob": null,
+    "jobVisibility": [
+      "external"
+    ]
+  },
+  "R166368": {
+    "jobId": "R166368",
+    "reqId": "R166368",
+    "title": "Research Scientist",
+    "country": "United States of America",
+    "location": "San Jose, California, United States of America",
+    "multi_location": [
+      {
+        "country": "United States of America",
+        "cityState": "San Jose, California",
+        "address": "San Jose, San Jose, CA 95110, United States of America",
+        "city": "San Jose",
+        "postalCode": "95110",
+        "latlong": {
+          "lon": -121.89496,
+          "lat": 37.33939
+        },
+        "latitude": "37.33939",
+        "remote": "No",
+        "stateCountry": "California, United States of America",
+        "locationId": "CASJ",
+        "location": "San Jose, California, United States of America",
+        "state": "California",
+        "cityCountry": "San Jose, United States of America",
+        "cityStateCountry": "San Jose, California, United States of America",
+        "mapQueryLocation": "San Jose, San Jose, CA 95110, United States of America",
+        "longitude": "-121.89496"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "Seattle, Washington",
+        "address": "801 N. 34th Street, Seattle, WA 98103, United States of America",
+        "city": "Seattle",
+        "postalCode": "98103",
+        "latlong": {
+          "lon": -122.33207,
+          "lat": 47.60621
+        },
+        "latitude": "47.60621",
+        "remote": "No",
+        "stateCountry": "Washington, United States of America",
+        "locationId": "WASE",
+        "location": "Seattle, Washington, United States of America",
+        "state": "Washington",
+        "cityCountry": "Seattle, United States of America",
+        "cityStateCountry": "Seattle, Washington, United States of America",
+        "mapQueryLocation": "801 N. 34th Street, Seattle, WA 98103, United States of America",
+        "longitude": "-122.33207"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "San Francisco, California",
+        "address": "ADOBE, San Francisco, CA 94103, United States of America",
+        "city": "San Francisco",
+        "postalCode": "94103",
+        "latlong": {
+          "lon": -122.41942,
+          "lat": 37.77493
+        },
+        "latitude": "37.77493",
+        "remote": "No",
+        "stateCountry": "California, United States of America",
+        "locationId": "CASF",
+        "location": "San Francisco, California, United States of America",
+        "state": "California",
+        "cityCountry": "San Francisco, United States of America",
+        "cityStateCountry": "San Francisco, California, United States of America",
+        "mapQueryLocation": "ADOBE, San Francisco, CA 94103, United States of America",
+        "longitude": "-122.41942"
+      }
+    ],
+    "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/Research-Scientist_R166368/apply",
+    "category": "Research",
+    "type": "Full time",
+    "description": "<h2>The Opportunity</h2><p></p><p>Adobe Research is looking for research scientists in Generative AI to join a world-class research team. We welcome outstanding candidates at all levels (new graduates, experienced, principal) in all related technical fields, such as Machine Learning, Deep Learning, Computer Vision, Computer Graphics, and Natural Language Processing. The related applications include image/video generation, image/video editing, image/video understanding, large language models, and multimodal foundation models.</p><p><br /><b><span>What You&#39;ll Do</span></b></p><p>\u00b7 Conduct cutting-edge research and development in Generative AI</p><p>\u00b7 Develop and transfer novel technologies to Adobe products</p><p>\u00b7 Research and develop novel large-scale foundation models in Generative AI</p><p>\u00b7 Collaborate with world-class researchers and engineers to bring research ideas to production</p><p>\u00b7 Publish and present your work in world-class scientific venues in AI/ML fields</p><p>\u00b7 Provide technical mentorship and guidance.</p><p></p><p><b><span>Required Qualifications</span></b></p><p>\u00b7 Ph.D. in Computer Science, AI/ML or related fields</p><p>\u00b7 Excellent publication record in Computer Science, AI/ML or related fields</p><p>\u00b7 Excellent communication skills and a strong team player</p><p><br /><b><span>What You&#39;ll Bring</span></b></p><p>\u00b7 Experience in state-of-the-art Generative AI technologies, such as diffusion models</p><p>\u00b7 Strong publication record in image/video generation and image/video editing</p><p>\u00b7 Experience on large-scale generative model training</p><p>\u00b7 Experience of working with large-scale datasets</p><p>\u00b7 Experience of working with product teams on technology transfers</p><p></p><br /><p><b>About Adobe</b></p><p>Adobe empowers everyone to create through innovative platforms and tools that unleash creativity, productivity and personalized customer experiences. Adobe\u2019s industry-leading offerings including Adobe Acrobat Studio, Adobe Express, Adobe Firefly, Creative Cloud, Adobe Experience Platform, Adobe Experience Manager, and GenStudio enable people and businesses to turn ideas into impact, powered by AI and driven by human ingenuity.</p><br /><p>Our 30,000&#43; employees worldwide are creating the future and raising the bar as we drive the next decade of growth. We\u2019re on a mission to hire the very best and believe in creating a company culture where all employees are empowered to make an impact. At Adobe, we believe that great ideas can come from anywhere in the organization. The next big idea could be yours.\u00a0</p><p><b><br />Let\u2019s Adobe together</b></p><p>At Adobe, we believe in creating a company culture where all employees are empowered to make an impact. Learn more about Adobe life, including our <a target=\"_blank\" href=\"https://www.adobe.com/adobe-for-all.html#:~:text&#61;and%20culture.-,Our%20company%20values.,-As%20we%20look\"><span style=\"color:#0875e1\"><u>values and culture</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/corporate-responsibility.html\"><span style=\"color:#0875e1\"><u>focus on people, purpose and community</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/diversity.html\"><span style=\"color:#0875e1\"><u>Adobe for All</u></span></a>, comprehensive <a target=\"_blank\" href=\"https://benefits.adobe.com/\"><span style=\"color:#0875e1\"><u>benefits programs</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/\"><span style=\"color:#0875e1\"><u>stories we tell</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/en/topics/customer-stories\"><span style=\"color:#0875e1\"><u>customers</u></span></a> we serve, and how you can help us advance our mission of empowering everyone to create.</p><br /><p>Adobe is proud to be an <a target=\"_blank\" href=\"https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf\"><span style=\"color:#0875e1\"><u>Equal Employment Opportunity</u></span></a> employer. We do not discriminate based on gender, race or color, ethnicity or national origin, age, disability, religion, sexual orientation, gender identity or expression, veteran status, or any other protected characteristic. <a target=\"_blank\" href=\"https://www.adobe.com/content/dam/cc/en/careers/pdfs/executed-eeo.pdf\"><span style=\"color:#0875e1\"><u>Learn more.</u></span></a></p><br /><p>Adobe aims to make our Careers website and recruiting process accessible to any and all users. If you have a disability or special need that requires accommodation to navigate our website or complete the application process, email <a target=\"_blank\" href=\"mailto:accommodations&#64;adobe.com\"><span style=\"color:#0875e1\"><u>accommodations&#64;adobe.com</u></span></a>.</p><br /><p><b>AI Use Guidelines for Interviews:</b><br />Our interviews are designed to reflect your own skills and thinking. The use of AI or recording tools during live interviews is not permitted unless explicitly invited by the interviewer or approved in advance as part of a reasonable accommodation. If these tools are used inappropriately or in a way that misrepresents your work, your application may not move forward in the process.</p><br /><p>At Adobe, we empower employees to innovate with AI \u2014 and we look for candidates eager to do the same. As part of the hiring experience, we provide clear guidance on where AI is encouraged during the process and where it\u2019s restricted during live interviews. See how we think about <a target=\"_blank\" href=\"https://careers.adobe.com/us/en/ai-and-your-hiring-experience\"><span style=\"color:#0875e1\"><u>AI in the hiring experience</u></span></a>.</p><p>\u00a0</p><p><b>Expected Pay Range:</b></p>Our compensation reflects the cost of labor across several\u202f U.S. geographic markets, and we pay differently based on those defined markets. The U.S. pay range for this position\u202fis $120,700 - $238,600 annually. Pay\u202fwithin this range varies by work location\u202fand may also depend on job-related knowledge, skills,\u202fand experience. Your recruiter can share more about the specific salary range for the job location during the hiring process.&#xa;&#xa;In California, the pay range for this position is $164,800 - $238,600&#xa;In Washington, the pay range for this position is $146,300 - $211,850&#xa;<p style=\"text-align:inherit\"></p><p style=\"text-align:left\">At Adobe, for sales roles starting salaries are expressed as total target compensation (TTC &#61; base &#43; commission), and short-term incentives are in the form of sales commission plans.\u00a0 Non-sales roles starting salaries are expressed as base salary and short-term incentives are in the form of the Annual Incentive Plan (AIP).</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">In addition, certain roles may be eligible for long-term incentives in the form of a new hire equity award.</p><br /><p style=\"text-align:left !important\"><b><u>State-Specific Notices:</u></b></p><br /><p style=\"text-align:left !important\"><b><u>California</u>:</b></p><p style=\"text-align:left !important\"><b>Fair Chance Ordinances</b></p><p style=\"text-align:left !important\">Adobe will consider qualified applicants with arrest or conviction records for employment in accordance with state and local laws and \u201cfair chance\u201d ordinances.</p><br /><p style=\"text-align:left !important\"><b><u>Colorado:</u></b></p><p style=\"text-align:left !important\"><b>Application Window Notice</b></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">If this role is open to hiring in Colorado (as listed on the job posting), the application window will remain open until at least the date and time stated above in Pacific Time, in compliance with Colorado pay transparency regulations. If this role does not have Colorado listed as a hiring location, no specific application window applies, and the posting may close at any time based on hiring needs.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><u><b>Massachusetts:</b></u></p><p style=\"text-align:left\"><b>Massachusetts Legal Notice</b></p><p style=\"text-align:left\">It is unlawful in Massachusetts to require or administer a lie detector test as a condition of employment or continued employment. An employer who violates this law shall be subject to criminal penalties and civil liability.</p>",
+    "postedDate": "2026-09-18T00:00:00.000+0000",
+    "experienceLevel": "University Graduate",
+    "isPrivate": null,
+    "confidentialJob": null,
+    "jobVisibility": [
+      "external"
+    ]
+  },
+  "R167732": {
+    "jobId": "R167732",
+    "reqId": "R167732",
+    "title": "Computer Scientist",
+    "country": "United States of America",
+    "location": "San Jose, California, United States of America",
+    "multi_location": [
+      {
+        "country": "United States of America",
+        "cityState": "San Jose, California",
+        "address": "San Jose, San Jose, CA 95110, United States of America",
+        "city": "San Jose",
+        "postalCode": "95110",
+        "latlong": {
+          "lon": -121.89496,
+          "lat": 37.33939
+        },
+        "latitude": "37.33939",
+        "remote": "No",
+        "stateCountry": "California, United States of America",
+        "locationId": "CASJ",
+        "location": "San Jose, California, United States of America",
+        "state": "California",
+        "cityCountry": "San Jose, United States of America",
+        "cityStateCountry": "San Jose, California, United States of America",
+        "mapQueryLocation": "San Jose, San Jose, CA 95110, United States of America",
+        "longitude": "-121.89496"
+      }
+    ],
+    "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/Quality-Engineer--Nextcam_R167732/apply",
+    "category": "Research",
+    "type": "Full time",
+    "description": "<p><b>The opportunity</b><br /><br />Adobe&#39;s EPG (Emerging Products Group), also known as the Nextcam team, is seeking Computer Scientists with graduate training or equivalent experience in computer vision, modern AI, or computational photography, as well as Software Development Engineers with expertise in AI models, to join our team in San Jose, California..<br />\u00a0</p><p>This is a relatively new team, led by VP and Fellow Marc Levoy, that is exploring next-generation product opportunities centered around the concept of a camera app empowered by AI, computer vision, and computational photography.\u00a0 The team also develops technologies and features for Adobe Lightroom, Photoshop, and other imaging products, with the opportunity for broad impact.\u00a0 As examples of what we work on, the team recently launched an AI-based feature for removing window reflections from photographs; as described in this <a href=\"https://blog.adobe.com/en/publish/2024/12/12/removing-window-reflections-adobe-camera-raw\" target=\"_blank\">blog.</a>\u00a0 Earlier in 2024 we launched an AI model that automatically adjusts the tone and color of photographs, as described in this <a href=\"https://blog.adobe.com/en/publish/2024/10/14/the-adobe-adaptive-profile\" target=\"_blank\">blog</a>.</p><p></p><p>Finally, in June 2025 we launched Project Indigo, an experimental camera app for iPhone that combines computational photography and AI, and that deliberately explores the boundaries of what is possible in a mobile camera. The app offers full manual controls, a more natural (&#34;SLR-like&#34;) look, and the highest image quality that computational photography can provide - in both JPEG and raw formats.\u00a0 It also introduces new photographic experiences not available in other camera apps.\u00a0 The app, which is available for free on the App Store, went viral after launch, garnering millions of downloads and earning broad positive coverage in the tech press.\u00a0 Here is a <a href=\"https://research.adobe.com/articles/indigo/indigo.html\" target=\"_blank\">blog</a> about the app.</p><p></p><p><b>If you are passionate about photography and AI, and if you enjoy full-stack challenges \u2013 from research to development to productization, leading to broad product impact that puts magical new imaging features in the hands of millions of users, this is your opportunity to work with a great team who is changing the photography industry.</b><br /><br /><b>What you\u2019ll do</b><br />\u00a0</p><ul><li><p>Our team works like a startup inside Adobe, making this a unique \u201cbest of both worlds\u201d opportunity.\u00a0 If you\u2019d love the flexibility and personal impact of joining an exciting startup but also dream of having the deep resources and global launch stage that only an industry leader like Adobe can offer, this is where you belong.</p></li><li><p>Depending on your skill set, you can have a strong input on the direction of products, researching and developing new computational photography algorithms, and deploying them in Indigo, Lightroom, Photoshop, and other products.</p></li><li><p>Alternatively, you can work with researchers to develop and tune AI-heavy features for photography and video, including translating image processing code from Python into C&#43;&#43; for integration into Indigo, Camera Raw, or other codebases, or into CoreML, ONNX etc. for deployment on MacOS, Windows, iOS, Android devices.</p></li></ul><p></p><p><b>What you need to succeed</b><br />\u00a0</p><ul><li><p>M.S., or PhD degree in Computer Science or a related field.</p></li><li><p>Experience with computer vision, computational photography, and/or modern AI applied to these fields.</p></li><li><p>An interest in applying your skills to problems in photography, videography and imaging defined broadly.</p></li><li><p>A plus would be experience in photography and videography, including having a portfolio of your own work.</p></li><li><p>Strong programming skills (including C/C&#43;&#43; and Python).</p></li><li><p>Experience with AI tools (e.g. PyTorch, CoreML, LiteRT, ONNX).</p></li><li><p>A plus would be knowledge of the iOS or Android platforms and mobile app development environments.</p></li><li><p>Another plus would be experience in programming on GPUs or other hardware accelerators.</p></li><li><p>Enthusiasm for working with AI coding agents while maintaining high-quality.\u00a0</p></li></ul><br /><p><b>About Adobe</b></p><p>Adobe empowers everyone to create through innovative platforms and tools that unleash creativity, productivity and personalized customer experiences. Adobe\u2019s industry-leading offerings including Adobe Acrobat Studio, Adobe Express, Adobe Firefly, Creative Cloud, Adobe Experience Platform, Adobe Experience Manager, and GenStudio enable people and businesses to turn ideas into impact, powered by AI and driven by human ingenuity.</p><br /><p>Our 30,000&#43; employees worldwide are creating the future and raising the bar as we drive the next decade of growth. We\u2019re on a mission to hire the very best and believe in creating a company culture where all employees are empowered to make an impact. At Adobe, we believe that great ideas can come from anywhere in the organization. The next big idea could be yours.\u00a0</p><p><b><br />Let\u2019s Adobe together</b></p><p>At Adobe, we believe in creating a company culture where all employees are empowered to make an impact. Learn more about Adobe life, including our <a target=\"_blank\" href=\"https://www.adobe.com/adobe-for-all.html#:~:text&#61;and%20culture.-,Our%20company%20values.,-As%20we%20look\"><span style=\"color:#0875e1\"><u>values and culture</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/corporate-responsibility.html\"><span style=\"color:#0875e1\"><u>focus on people, purpose and community</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/diversity.html\"><span style=\"color:#0875e1\"><u>Adobe for All</u></span></a>, comprehensive <a target=\"_blank\" href=\"https://benefits.adobe.com/\"><span style=\"color:#0875e1\"><u>benefits programs</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/\"><span style=\"color:#0875e1\"><u>stories we tell</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/en/topics/customer-stories\"><span style=\"color:#0875e1\"><u>customers</u></span></a> we serve, and how you can help us advance our mission of empowering everyone to create.</p><br /><p>Adobe is proud to be an <a target=\"_blank\" href=\"https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf\"><span style=\"color:#0875e1\"><u>Equal Employment Opportunity</u></span></a> employer. We do not discriminate based on gender, race or color, ethnicity or national origin, age, disability, religion, sexual orientation, gender identity or expression, veteran status, or any other protected characteristic. <a target=\"_blank\" href=\"https://www.adobe.com/content/dam/cc/en/careers/pdfs/executed-eeo.pdf\"><span style=\"color:#0875e1\"><u>Learn more.</u></span></a></p><br /><p>Adobe aims to make our Careers website and recruiting process accessible to any and all users. If you have a disability or special need that requires accommodation to navigate our website or complete the application process, email <a target=\"_blank\" href=\"mailto:accommodations&#64;adobe.com\"><span style=\"color:#0875e1\"><u>accommodations&#64;adobe.com</u></span></a>.</p><br /><p><b>AI Use Guidelines for Interviews:</b><br />Our interviews are designed to reflect your own skills and thinking. The use of AI or recording tools during live interviews is not permitted unless explicitly invited by the interviewer or approved in advance as part of a reasonable accommodation. If these tools are used inappropriately or in a way that misrepresents your work, your application may not move forward in the process.</p><br /><p>At Adobe, we empower employees to innovate with AI \u2014 and we look for candidates eager to do the same. As part of the hiring experience, we provide clear guidance on where AI is encouraged during the process and where it\u2019s restricted during live interviews. See how we think about <a target=\"_blank\" href=\"https://careers.adobe.com/us/en/ai-and-your-hiring-experience\"><span style=\"color:#0875e1\"><u>AI in the hiring experience</u></span></a>.</p><p>\u00a0</p><p><b>Expected Pay Range:</b></p>Our compensation reflects the cost of labor across several\u202f U.S. geographic markets, and we pay differently based on those defined markets. The U.S. pay range for this position\u202fis $120,700 - $238,600 annually. Pay\u202fwithin this range varies by work location\u202fand may also depend on job-related knowledge, skills,\u202fand experience. Your recruiter can share more about the specific salary range for the job location during the hiring process.&#xa;&#xa;In California, the pay range for this position is $164,800 - $238,600&#xa;<p style=\"text-align:inherit\"></p><p style=\"text-align:left\">At Adobe, for sales roles starting salaries are expressed as total target compensation (TTC &#61; base &#43; commission), and short-term incentives are in the form of sales commission plans.\u00a0 Non-sales roles starting salaries are expressed as base salary and short-term incentives are in the form of the Annual Incentive Plan (AIP).</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">In addition, certain roles may be eligible for long-term incentives in the form of a new hire equity award.</p><br /><p style=\"text-align:left !important\"><b><u>State-Specific Notices:</u></b></p><br /><p style=\"text-align:left !important\"><b><u>California</u>:</b></p><p style=\"text-align:left !important\"><b>Fair Chance Ordinances</b></p><p style=\"text-align:left !important\">Adobe will consider qualified applicants with arrest or conviction records for employment in accordance with state and local laws and \u201cfair chance\u201d ordinances.</p><br /><p style=\"text-align:left !important\"><b><u>Colorado:</u></b></p><p style=\"text-align:left !important\"><b>Application Window Notice</b></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">If this role is open to hiring in Colorado (as listed on the job posting), the application window will remain open until at least the date and time stated above in Pacific Time, in compliance with Colorado pay transparency regulations. If this role does not have Colorado listed as a hiring location, no specific application window applies, and the posting may close at any time based on hiring needs.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><u><b>Massachusetts:</b></u></p><p style=\"text-align:left\"><b>Massachusetts Legal Notice</b></p><p style=\"text-align:left\">It is unlawful in Massachusetts to require or administer a lie detector test as a condition of employment or continued employment. An employer who violates this law shall be subject to criminal penalties and civil liability.</p>",
+    "postedDate": "2026-09-18T00:00:00.000+0000",
+    "experienceLevel": "University Graduate",
+    "isPrivate": null,
+    "confidentialJob": null,
+    "jobVisibility": [
+      "external"
+    ]
+  },
+  "R171900": {
+    "jobId": "R171900",
+    "reqId": "R171900",
+    "title": "2027 MBA University Graduate - Product Manager",
+    "country": "United States of America",
+    "location": "San Jose, California, United States of America",
+    "multi_location": [
+      {
+        "country": "United States of America",
+        "cityState": "San Jose, California",
+        "address": "San Jose, San Jose, CA 95110, United States of America",
+        "city": "San Jose",
+        "postalCode": "95110",
+        "latlong": {
+          "lon": -121.89496,
+          "lat": 37.33939
+        },
+        "latitude": "37.33939",
+        "remote": "No",
+        "stateCountry": "California, United States of America",
+        "locationId": "CASJ",
+        "location": "San Jose, California, United States of America",
+        "state": "California",
+        "cityCountry": "San Jose, United States of America",
+        "cityStateCountry": "San Jose, California, United States of America",
+        "mapQueryLocation": "San Jose, San Jose, CA 95110, United States of America",
+        "longitude": "-121.89496"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "San Francisco, California",
+        "address": "ADOBE, San Francisco, CA 94103, United States of America",
+        "city": "San Francisco",
+        "postalCode": "94103",
+        "latlong": {
+          "lon": -122.41942,
+          "lat": 37.77493
+        },
+        "latitude": "37.77493",
+        "remote": "No",
+        "stateCountry": "California, United States of America",
+        "locationId": "CASF",
+        "location": "San Francisco, California, United States of America",
+        "state": "California",
+        "cityCountry": "San Francisco, United States of America",
+        "cityStateCountry": "San Francisco, California, United States of America",
+        "mapQueryLocation": "ADOBE, San Francisco, CA 94103, United States of America",
+        "longitude": "-122.41942"
+      }
+    ],
+    "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-MBA-University-Graduate---Product-Manager_R171900/apply",
+    "category": "Design",
+    "type": "Full time",
+    "description": "<p><b>The Opportunity</b></p><p></p><p><span>As a Product Manager, you will collaborate with cross-functional teams to analyze market trends and make data-driven decisions to help shape product vision and strategy. By understanding customer needs, you will use insights to influence product direction and key business decisions. You will translate insights into clear product requirements and recommendations, present findings to stakeholders, and support initiatives that deliver measurable value for customers and the business.</span></p><p></p><p><b>What You\u2019ll Do</b></p><ul><li>Work with cross-functional partners such as Engineering, Design, and Marketing to develop product strategies and features.</li><li>Conduct research through customer interviews, <span>data analysis</span>, and market studies to uncover insights.</li><li>Translate findings into product requirements, user stories, and roadmap recommendations.</li><li>Present insights and concepts to stakeholders, building alignment and excitement across teams.</li><li>Share compelling narratives that inform vision, guide decisions, and inspire innovation.</li></ul><p></p><p><b>What You Need to Succeed</b></p><ul><li>Currently enrolled in a full-time MBA program, graduating between December 2026 and June 2027.</li><li>Strong analytical and problem-solving skills with attention to detail.</li><li>Excellent written and verbal communication skills, with the ability to simplify complex problems and influence peers and leaders.</li><li>Collaborative and adaptable, with experience working across diverse teams.</li><li>Ability to define use cases, requirements, and user stories that shape product roadmaps.</li><li>Positive attitude with a passion for learning, innovation, and driving impact.</li></ul><p><b>About Adobe</b></p><p>Adobe empowers everyone to create through innovative platforms and tools that unleash creativity, productivity and personalized customer experiences. Adobe\u2019s industry-leading offerings including Adobe Acrobat Studio, Adobe Express, Adobe Firefly, Creative Cloud, Adobe Experience Platform, Adobe Experience Manager, and GenStudio enable people and businesses to turn ideas into impact, powered by AI and driven by human ingenuity.</p><br /><p>Our 30,000&#43; employees worldwide are creating the future and raising the bar as we drive the next decade of growth. We\u2019re on a mission to hire the very best and believe in creating a company culture where all employees are empowered to make an impact. At Adobe, we believe that great ideas can come from anywhere in the organization. The next big idea could be yours.\u00a0</p><p><b><br />Let\u2019s Adobe together</b></p><p>At Adobe, we believe in creating a company culture where all employees are empowered to make an impact. Learn more about Adobe life, including our <a target=\"_blank\" href=\"https://www.adobe.com/adobe-for-all.html#:~:text&#61;and%20culture.-,Our%20company%20values.,-As%20we%20look\"><span style=\"color:#0875e1\"><u>values and culture</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/corporate-responsibility.html\"><span style=\"color:#0875e1\"><u>focus on people, purpose and community</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/diversity.html\"><span style=\"color:#0875e1\"><u>Adobe for All</u></span></a>, comprehensive <a target=\"_blank\" href=\"https://benefits.adobe.com/\"><span style=\"color:#0875e1\"><u>benefits programs</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/\"><span style=\"color:#0875e1\"><u>stories we tell</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/en/topics/customer-stories\"><span style=\"color:#0875e1\"><u>customers</u></span></a> we serve, and how you can help us advance our mission of empowering everyone to create.</p><br /><p>Adobe is proud to be an <a target=\"_blank\" href=\"https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf\"><span style=\"color:#0875e1\"><u>Equal Employment Opportunity</u></span></a> employer. We do not discriminate based on gender, race or color, ethnicity or national origin, age, disability, religion, sexual orientation, gender identity or expression, veteran status, or any other protected characteristic. <a target=\"_blank\" href=\"https://www.adobe.com/content/dam/cc/en/careers/pdfs/executed-eeo.pdf\"><span style=\"color:#0875e1\"><u>Learn more.</u></span></a></p><br /><p>Adobe aims to make our Careers website and recruiting process accessible to any and all users. If you have a disability or special need that requires accommodation to navigate our website or complete the application process, email <a target=\"_blank\" href=\"mailto:accommodations&#64;adobe.com\"><span style=\"color:#0875e1\"><u>accommodations&#64;adobe.com</u></span></a>.</p><br /><p><b>AI Use Guidelines for Interviews:</b><br />Our interviews are designed to reflect your own skills and thinking. The use of AI or recording tools during live interviews is not permitted unless explicitly invited by the interviewer or approved in advance as part of a reasonable accommodation. If these tools are used inappropriately or in a way that misrepresents your work, your application may not move forward in the process.</p><br /><p>At Adobe, we empower employees to innovate with AI \u2014 and we look for candidates eager to do the same. As part of the hiring experience, we provide clear guidance on where AI is encouraged during the process and where it\u2019s restricted during live interviews. See how we think about <a target=\"_blank\" href=\"https://careers.adobe.com/us/en/ai-and-your-hiring-experience\"><span style=\"color:#0875e1\"><u>AI in the hiring experience</u></span></a>.</p><br /><p><b>Expected Pay Range:</b></p><p>\u00a0</p>Our compensation reflects the cost of labor across several\u202f U.S. geographic markets, and we pay differently based on those defined markets. The U.S. pay range for this position\u202fis $105,300 - $205,150 annually. Pay\u202fwithin this range varies by work location\u202fand may also depend on job-related knowledge, skills,\u202fand experience. Your recruiter can share more about the specific salary range for the job location during the hiring process.&#xa;&#xa;In California, the pay range for this position is $141,700 - $205,150&#xa;<p style=\"text-align:inherit\"></p><p style=\"text-align:left\">At Adobe, for sales roles starting salaries are expressed as total target compensation (TTC &#61; base &#43; commission), and short-term incentives are in the form of sales commission plans.\u00a0 Non-sales roles starting salaries are expressed as base salary and short-term incentives are in the form of the Annual Incentive Plan (AIP).</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">In addition, certain roles may be eligible for long-term incentives in the form of a new hire equity award.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><u><b>State-Specific Notices:</b></u></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><b><u>California</u>:</b></p><p style=\"text-align:left\"><b><span>Fair Chance Ordinances</span></b></p><p style=\"text-align:left\">Adobe will consider qualified applicants with arrest or conviction records for employment in accordance with state and local laws and \u201cfair chance\u201d ordinances.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><u><b>Colorado:</b></u></p><p style=\"text-align:left\"><b><span>Application Window Notice</span></b></p><p style=\"text-align:left\">There is no deadline to apply to this job posting because Adobe accepts applications for this role on an ongoing basis. The posting will remain open based on hiring needs and position availability.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><b><u>Massachusetts: </u></b></p><p style=\"text-align:left\"><b>Massachusetts Legal Notice</b></p><p style=\"text-align:left\">It is unlawful in Massachusetts to require or administer a lie detector test as a condition of employment or continued employment. An employer who violates this law shall be subject to criminal penalties and civil liability.</p>",
+    "postedDate": "2026-09-22T00:00:00.000+0000",
+    "experienceLevel": "University Graduate",
+    "isPrivate": null,
+    "confidentialJob": null,
+    "jobVisibility": [
+      "external"
+    ]
+  },
+  "R172085": {
+    "jobId": "R172085",
+    "reqId": "R172085",
+    "title": "2027 University Graduate - Machine Learning Engineer",
+    "country": "United States of America",
+    "location": "San Jose, California, United States of America",
+    "multi_location": [
+      {
+        "country": "United States of America",
+        "cityState": "San Jose, California",
+        "address": "San Jose, San Jose, CA 95110, United States of America",
+        "city": "San Jose",
+        "postalCode": "95110",
+        "latlong": {
+          "lon": -121.89496,
+          "lat": 37.33939
+        },
+        "latitude": "37.33939",
+        "remote": "No",
+        "stateCountry": "California, United States of America",
+        "locationId": "CASJ",
+        "location": "San Jose, California, United States of America",
+        "state": "California",
+        "cityCountry": "San Jose, United States of America",
+        "cityStateCountry": "San Jose, California, United States of America",
+        "mapQueryLocation": "San Jose, San Jose, CA 95110, United States of America",
+        "longitude": "-121.89496"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "Waltham, Massachusetts",
+        "address": "1075 Main Street, Waltham, MA 02451, United States of America",
+        "city": "Waltham",
+        "postalCode": "02451",
+        "latlong": {
+          "lon": -71.23561,
+          "lat": 42.37649
+        },
+        "latitude": "42.37649",
+        "remote": "No",
+        "stateCountry": "Massachusetts, United States of America",
+        "locationId": "MABU",
+        "location": "Waltham, Massachusetts, United States of America",
+        "state": "Massachusetts",
+        "cityCountry": "Waltham, United States of America",
+        "cityStateCountry": "Waltham, Massachusetts, United States of America",
+        "mapQueryLocation": "1075 Main Street, Waltham, MA 02451, United States of America",
+        "longitude": "-71.23561"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "Austin, Texas",
+        "address": "11501 Domain Drive, Suite 110, Austin, TX 78758, United States of America",
+        "city": "Austin",
+        "postalCode": "78758",
+        "latlong": {
+          "lon": -97.74306,
+          "lat": 30.26715
+        },
+        "latitude": "30.26715",
+        "remote": "No",
+        "stateCountry": "Texas, United States of America",
+        "locationId": "TXAU",
+        "location": "Austin, Texas, United States of America",
+        "state": "Texas",
+        "cityCountry": "Austin, United States of America",
+        "cityStateCountry": "Austin, Texas, United States of America",
+        "mapQueryLocation": "11501 Domain Drive, Suite 110, Austin, TX 78758, United States of America",
+        "longitude": "-97.74306"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "San Francisco, California",
+        "address": "ADOBE, San Francisco, CA 94103, United States of America",
+        "city": "San Francisco",
+        "postalCode": "94103",
+        "latlong": {
+          "lon": -122.41942,
+          "lat": 37.77493
+        },
+        "latitude": "37.77493",
+        "remote": "No",
+        "stateCountry": "California, United States of America",
+        "locationId": "CASF",
+        "location": "San Francisco, California, United States of America",
+        "state": "California",
+        "cityCountry": "San Francisco, United States of America",
+        "cityStateCountry": "San Francisco, California, United States of America",
+        "mapQueryLocation": "ADOBE, San Francisco, CA 94103, United States of America",
+        "longitude": "-122.41942"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "Lehi, Utah",
+        "address": "3900 Adobe Way, Lehi, UT 84043, United States of America",
+        "city": "Lehi",
+        "postalCode": "84043",
+        "latlong": {
+          "lon": -111.85077,
+          "lat": 40.39162
+        },
+        "latitude": "40.39162",
+        "remote": "No",
+        "stateCountry": "Utah, United States of America",
+        "locationId": "UTLH",
+        "location": "Lehi, Utah, United States of America",
+        "state": "Utah",
+        "cityCountry": "Lehi, United States of America",
+        "cityStateCountry": "Lehi, Utah, United States of America",
+        "mapQueryLocation": "3900 Adobe Way, Lehi, UT 84043, United States of America",
+        "longitude": "-111.85077"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "Seattle, Washington",
+        "address": "801 N. 34th Street, Seattle, WA 98103, United States of America",
+        "city": "Seattle",
+        "postalCode": "98103",
+        "latlong": {
+          "lon": -122.33207,
+          "lat": 47.60621
+        },
+        "latitude": "47.60621",
+        "remote": "No",
+        "stateCountry": "Washington, United States of America",
+        "locationId": "WASE",
+        "location": "Seattle, Washington, United States of America",
+        "state": "Washington",
+        "cityCountry": "Seattle, United States of America",
+        "cityStateCountry": "Seattle, Washington, United States of America",
+        "mapQueryLocation": "801 N. 34th Street, Seattle, WA 98103, United States of America",
+        "longitude": "-122.33207"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "New York, New York",
+        "address": "New York, New York, NY 10012, United States of America",
+        "city": "New York",
+        "postalCode": "10012",
+        "latlong": {
+          "lon": -74.00597,
+          "lat": 40.71427
+        },
+        "latitude": "40.71427",
+        "remote": "No",
+        "stateCountry": "New York, United States of America",
+        "locationId": "NYNY",
+        "location": "New York, New York, United States of America",
+        "state": "New York",
+        "cityCountry": "New York, United States of America",
+        "cityStateCountry": "New York, New York, United States of America",
+        "mapQueryLocation": "New York, New York, NY 10012, United States of America",
+        "longitude": "-74.00597"
+      }
+    ],
+    "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-University-Graduate---Machine-Learning-Engineer_R172085/apply",
+    "category": "Engineering and Product",
+    "type": "Full time",
+    "description": "<h2>The Opportunity</h2><p>Adobe is looking for a Machine Learning Engineer who will apply AI and machine learning techniques to big-data problems to help Adobe better understand, lead and optimize the experience of its customers. Partnering with the business units, the candidate will be building various products that address challenging business problems through our customers\u2019 full lifecycle, from customer analytics to marketing media optimization.</p><p>By using statistical and econometric methods, predictive models, experimental design methods, and optimization techniques, the candidate will be working on the research and development of exciting projects like attribution, media mix modeling, budget optimization, personalization, causal analysis, time series analysis.</p><p>Ideal candidates will have a strong academic background as well as technical skills including applied statistics, machine learning, data mining, and software development. Familiarity with working with large-scale datasets and big data techniques would be a plus.</p><br /><h2><b>What You\u2019ll Do</b></h2><ul><li>Develop predictive models on large-scale datasets to address various business problems with advanced statistical modeling, machine learning, and analytics techniques.</li><li>Develop and implement scalable and efficient modeling algorithms that can work with large-scale data in production systems</li><li>Collaborate with product management and engineering groups to develop new products and features.</li></ul><br /><h1>What You Need to Succeed</h1><ul><li>PhD or MS in Computer Science, Statistics, Electrical Engineering, Applied Math, Operations Research, Econometrics or equivalent experience required with an expected graduation date of December 2026 \u2013 June 2027</li><li><b>0-2&#43; years of experience in specific relevant skills</b></li><li>Deep understanding of statistical modeling, machine learning, deep learning, or data mining concepts, and a track record of solving problems with these methods.</li><li>Proficient in one or more programming languages such as Python, Scala, Java and C</li><li>Familiar with one or more machine learning or statistical modeling tools such as R, Matlab and scikit learn</li><li>Knowledge and experience of working with relational databases and SQL</li><li>Strong analytical and quantitative problem-solving ability.</li><li>Excellent communication, relationship skills and a strong team player.</li></ul><p><b>About Adobe</b></p><p>Adobe empowers everyone to create through innovative platforms and tools that unleash creativity, productivity and personalized customer experiences. Adobe\u2019s industry-leading offerings including Adobe Acrobat Studio, Adobe Express, Adobe Firefly, Creative Cloud, Adobe Experience Platform, Adobe Experience Manager, and GenStudio enable people and businesses to turn ideas into impact, powered by AI and driven by human ingenuity.</p><br /><p>Our 30,000&#43; employees worldwide are creating the future and raising the bar as we drive the next decade of growth. We\u2019re on a mission to hire the very best and believe in creating a company culture where all employees are empowered to make an impact. At Adobe, we believe that great ideas can come from anywhere in the organization. The next big idea could be yours.\u00a0</p><p><b><br />Let\u2019s Adobe together</b></p><p>At Adobe, we believe in creating a company culture where all employees are empowered to make an impact. Learn more about Adobe life, including our <a target=\"_blank\" href=\"https://www.adobe.com/adobe-for-all.html#:~:text&#61;and%20culture.-,Our%20company%20values.,-As%20we%20look\"><span style=\"color:#0875e1\"><u>values and culture</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/corporate-responsibility.html\"><span style=\"color:#0875e1\"><u>focus on people, purpose and community</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/diversity.html\"><span style=\"color:#0875e1\"><u>Adobe for All</u></span></a>, comprehensive <a target=\"_blank\" href=\"https://benefits.adobe.com/\"><span style=\"color:#0875e1\"><u>benefits programs</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/\"><span style=\"color:#0875e1\"><u>stories we tell</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/en/topics/customer-stories\"><span style=\"color:#0875e1\"><u>customers</u></span></a> we serve, and how you can help us advance our mission of empowering everyone to create.</p><br /><p>Adobe is proud to be an <a target=\"_blank\" href=\"https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf\"><span style=\"color:#0875e1\"><u>Equal Employment Opportunity</u></span></a> employer. We do not discriminate based on gender, race or color, ethnicity or national origin, age, disability, religion, sexual orientation, gender identity or expression, veteran status, or any other protected characteristic. <a target=\"_blank\" href=\"https://www.adobe.com/content/dam/cc/en/careers/pdfs/executed-eeo.pdf\"><span style=\"color:#0875e1\"><u>Learn more.</u></span></a></p><br /><p>Adobe aims to make our Careers website and recruiting process accessible to any and all users. If you have a disability or special need that requires accommodation to navigate our website or complete the application process, email <a target=\"_blank\" href=\"mailto:accommodations&#64;adobe.com\"><span style=\"color:#0875e1\"><u>accommodations&#64;adobe.com</u></span></a>.</p><br /><p><b>AI Use Guidelines for Interviews:</b><br />Our interviews are designed to reflect your own skills and thinking. The use of AI or recording tools during live interviews is not permitted unless explicitly invited by the interviewer or approved in advance as part of a reasonable accommodation. If these tools are used inappropriately or in a way that misrepresents your work, your application may not move forward in the process.</p><br /><p>At Adobe, we empower employees to innovate with AI \u2014 and we look for candidates eager to do the same. As part of the hiring experience, we provide clear guidance on where AI is encouraged during the process and where it\u2019s restricted during live interviews. See how we think about <a target=\"_blank\" href=\"https://careers.adobe.com/us/en/ai-and-your-hiring-experience\"><span style=\"color:#0875e1\"><u>AI in the hiring experience</u></span></a>.</p><br /><p><b>Expected Pay Range:</b></p><p>\u00a0</p>Our compensation reflects the cost of labor across several\u202f U.S. geographic markets, and we pay differently based on those defined markets. The U.S. pay range for this position\u202fis $102,400 - $202,250 annually. Pay\u202fwithin this range varies by work location\u202fand may also depend on job-related knowledge, skills,\u202fand experience. Your recruiter can share more about the specific salary range for the job location during the hiring process.&#xa;&#xa;In California, the pay range for this position is $139,700 - $202,250&#xa;In New York, the pay range for this position is $139,700 - $202,250&#xa;In Massachusetts, the pay range for this position is $117,000 - $169,500&#xa;In Washington, the pay range for this position is $127,700 - $185,000&#xa;<p style=\"text-align:inherit\"></p><p style=\"text-align:left\">At Adobe, for sales roles starting salaries are expressed as total target compensation (TTC &#61; base &#43; commission), and short-term incentives are in the form of sales commission plans.\u00a0 Non-sales roles starting salaries are expressed as base salary and short-term incentives are in the form of the Annual Incentive Plan (AIP).</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">In addition, certain roles may be eligible for long-term incentives in the form of a new hire equity award.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><u><b>State-Specific Notices:</b></u></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><b><u>California</u>:</b></p><p style=\"text-align:left\"><b><span>Fair Chance Ordinances</span></b></p><p style=\"text-align:left\">Adobe will consider qualified applicants with arrest or conviction records for employment in accordance with state and local laws and \u201cfair chance\u201d ordinances.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><u><b>Colorado:</b></u></p><p style=\"text-align:left\"><b><span>Application Window Notice</span></b></p><p style=\"text-align:left\">There is no deadline to apply to this job posting because Adobe accepts applications for this role on an ongoing basis. The posting will remain open based on hiring needs and position availability.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><b><u>Massachusetts: </u></b></p><p style=\"text-align:left\"><b>Massachusetts Legal Notice</b></p><p style=\"text-align:left\">It is unlawful in Massachusetts to require or administer a lie detector test as a condition of employment or continued employment. An employer who violates this law shall be subject to criminal penalties and civil liability.</p>",
+    "postedDate": "2026-09-24T00:00:00.000+0000",
+    "experienceLevel": "University Graduate",
+    "isPrivate": null,
+    "confidentialJob": null,
+    "jobVisibility": [
+      "external"
+    ]
+  },
+  "R172343": {
+    "jobId": "R172343",
+    "reqId": "R172343",
+    "title": "2027 University Graduate - Financial Analyst",
+    "country": "United States of America",
+    "location": "San Jose, California, United States of America",
+    "multi_location": [
+      {
+        "country": "United States of America",
+        "cityState": "San Jose, California",
+        "address": "San Jose, San Jose, CA 95110, United States of America",
+        "city": "San Jose",
+        "postalCode": "95110",
+        "latlong": {
+          "lon": -121.89496,
+          "lat": 37.33939
+        },
+        "latitude": "37.33939",
+        "remote": "No",
+        "stateCountry": "California, United States of America",
+        "locationId": "CASJ",
+        "location": "San Jose, California, United States of America",
+        "state": "California",
+        "cityCountry": "San Jose, United States of America",
+        "cityStateCountry": "San Jose, California, United States of America",
+        "mapQueryLocation": "San Jose, San Jose, CA 95110, United States of America",
+        "longitude": "-121.89496"
+      }
+    ],
+    "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-University-Graduate---Financial-Analyst_R172343/apply",
+    "category": "Finance and Operations",
+    "type": "Full time",
+    "description": "<p><b>The Opportunity </b></p><p>Join a high-visibility team managing worldwide consolidation for GTM &  Sales finance while driving automation across multiple business processes. This role offers hands-on experience in forecasting, predictive modeling, and process improvement, providing exposure to global finance operations. </p><p><b><br /></b></p><p><b>What You\u2019ll Do</b> </p><p>As an Financial analyst, you will: </p><ul><li>Develop and maintain predictive models to improve rolling sales forecasts. </li><li>Analyze historical and current sales/financial data to identify trends and insights. </li><li>Implement automation to streamline reporting and finance workflows. </li><li>Collaborate with cross-functional teams to gather requirements and support business solutions. </li><li>Document models, assumptions, processes, and results for transparency and reproducibility. </li><li>Recommend enhancements to forecasting methodology and reporting tools. </li></ul><br /><p><b>What You Need to Succeed</b> </p><ul><li>Currently enrolled full-time pursuing a Bachelor\u2019s or Master\u2019s degree in Finance (or equivalent) with an expected graduation date between December 2026 and June 2027. </li><li>Strong analytical and problem-solving skills. </li><li>Hands-on experience with forecasting and predictive modeling. </li><li>Proficiency in data tools such as Excel, SQL, Tableau, or Power BI. </li><li>Attention to detail and commitment to accuracy. </li><li>Ability to work collaboratively and communicate effectively with cross-functional teams. </li><li>Adaptability to navigate ambiguity and propose innovative solutions. <ul><li>Understanding of sales finance, forecasting, and global consolidation processes. </li></ul></li></ul><br /><p><b>Technical and functional skills: </b></p><ul><li>Data analysis and visualization (Excel, SQL, Tableau, Power BI) </li><li>Predictive modeling and statistical analysis (Python, R) </li><li>Financial and sales knowledge, including forecasting and consolidation </li><li>Process automation (VBA, Python, workflow tools) </li><li>Strong problem-solving and critical thinking </li><li>Effective communication and collaboration skills </li></ul><br /><p><b>Expected Impact</b> </p><ul><li>Improved forecast accuracy and reliability. </li><li>Reduced manual effort in sales finance consolidation. </li><li>Enhanced ability to make data-driven business decisions. </li><li>Foundation for scalable automation across other business areas. </li></ul><br /><p><b>About Adobe</b></p><p>Adobe empowers everyone to create through innovative platforms and tools that unleash creativity, productivity and personalized customer experiences. Adobe\u2019s industry-leading offerings including Adobe Acrobat Studio, Adobe Express, Adobe Firefly, Creative Cloud, Adobe Experience Platform, Adobe Experience Manager, and GenStudio enable people and businesses to turn ideas into impact, powered by AI and driven by human ingenuity.</p><br /><p>Our 30,000&#43; employees worldwide are creating the future and raising the bar as we drive the next decade of growth. We\u2019re on a mission to hire the very best and believe in creating a company culture where all employees are empowered to make an impact. At Adobe, we believe that great ideas can come from anywhere in the organization. The next big idea could be yours.\u00a0</p><p><b><br />Let\u2019s Adobe together</b></p><p>At Adobe, we believe in creating a company culture where all employees are empowered to make an impact. Learn more about Adobe life, including our <a target=\"_blank\" href=\"https://www.adobe.com/adobe-for-all.html#:~:text&#61;and%20culture.-,Our%20company%20values.,-As%20we%20look\"><span style=\"color:#0875e1\"><u>values and culture</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/corporate-responsibility.html\"><span style=\"color:#0875e1\"><u>focus on people, purpose and community</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/diversity.html\"><span style=\"color:#0875e1\"><u>Adobe for All</u></span></a>, comprehensive <a target=\"_blank\" href=\"https://benefits.adobe.com/\"><span style=\"color:#0875e1\"><u>benefits programs</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/\"><span style=\"color:#0875e1\"><u>stories we tell</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/en/topics/customer-stories\"><span style=\"color:#0875e1\"><u>customers</u></span></a> we serve, and how you can help us advance our mission of empowering everyone to create.</p><br /><p>Adobe is proud to be an <a target=\"_blank\" href=\"https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf\"><span style=\"color:#0875e1\"><u>Equal Employment Opportunity</u></span></a> employer. We do not discriminate based on gender, race or color, ethnicity or national origin, age, disability, religion, sexual orientation, gender identity or expression, veteran status, or any other protected characteristic. <a target=\"_blank\" href=\"https://www.adobe.com/content/dam/cc/en/careers/pdfs/executed-eeo.pdf\"><span style=\"color:#0875e1\"><u>Learn more.</u></span></a></p><br /><p>Adobe aims to make our Careers website and recruiting process accessible to any and all users. If you have a disability or special need that requires accommodation to navigate our website or complete the application process, email <a target=\"_blank\" href=\"mailto:accommodations&#64;adobe.com\"><span style=\"color:#0875e1\"><u>accommodations&#64;adobe.com</u></span></a>.</p><br /><p><b>AI Use Guidelines for Interviews:</b><br />Our interviews are designed to reflect your own skills and thinking. The use of AI or recording tools during live interviews is not permitted unless explicitly invited by the interviewer or approved in advance as part of a reasonable accommodation. If these tools are used inappropriately or in a way that misrepresents your work, your application may not move forward in the process.</p><br /><p>At Adobe, we empower employees to innovate with AI \u2014 and we look for candidates eager to do the same. As part of the hiring experience, we provide clear guidance on where AI is encouraged during the process and where it\u2019s restricted during live interviews. See how we think about <a target=\"_blank\" href=\"https://careers.adobe.com/us/en/ai-and-your-hiring-experience\"><span style=\"color:#0875e1\"><u>AI in the hiring experience</u></span></a>.</p><p>\u00a0</p><p><b>Expected Pay Range:</b></p>Our compensation reflects the cost of labor across several\u202f U.S. geographic markets, and we pay differently based on those defined markets. The U.S. pay range for this position\u202fis $54,500 - $108,700 annually. Pay\u202fwithin this range varies by work location\u202fand may also depend on job-related knowledge, skills,\u202fand experience. Your recruiter can share more about the specific salary range for the job location during the hiring process.&#xa;&#xa;In California, the pay range for this position is $75,100 - $108,700&#xa;<p style=\"text-align:inherit\"></p><p style=\"text-align:left\">At Adobe, for sales roles starting salaries are expressed as total target compensation (TTC &#61; base &#43; commission), and short-term incentives are in the form of sales commission plans.\u00a0 Non-sales roles starting salaries are expressed as base salary and short-term incentives are in the form of the Annual Incentive Plan (AIP).</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">In addition, certain roles may be eligible for long-term incentives in the form of a new hire equity award.</p><br /><p style=\"text-align:left !important\"><b><u>State-Specific Notices:</u></b></p><br /><p style=\"text-align:left !important\"><b><u>California</u>:</b></p><p style=\"text-align:left !important\"><b>Fair Chance Ordinances</b></p><p style=\"text-align:left !important\">Adobe will consider qualified applicants with arrest or conviction records for employment in accordance with state and local laws and \u201cfair chance\u201d ordinances.</p><br /><p style=\"text-align:left !important\"><b><u>Colorado:</u></b></p><p style=\"text-align:left !important\"><b>Application Window Notice</b></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">If this role is open to hiring in Colorado (as listed on the job posting), the application window will remain open until at least the date and time stated above in Pacific Time, in compliance with Colorado pay transparency regulations. If this role does not have Colorado listed as a hiring location, no specific application window applies, and the posting may close at any time based on hiring needs.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><u><b>Massachusetts:</b></u></p><p style=\"text-align:left\"><b>Massachusetts Legal Notice</b></p><p style=\"text-align:left\">It is unlawful in Massachusetts to require or administer a lie detector test as a condition of employment or continued employment. An employer who violates this law shall be subject to criminal penalties and civil liability.</p>",
+    "postedDate": "2026-10-06T00:00:00.000+0000",
+    "experienceLevel": "University Graduate",
+    "isPrivate": null,
+    "confidentialJob": null,
+    "jobVisibility": [
+      "external"
+    ]
+  },
+  "R171856": {
+    "jobId": "R171856",
+    "reqId": "R171856",
+    "title": "2027 Intern - Enterprise Architecture Analyst",
+    "country": "United States of America",
+    "location": "New York, New York, United States of America",
+    "multi_location": [
+      {
+        "country": "United States of America",
+        "cityState": "New York, New York",
+        "address": "New York, New York, NY 10012, United States of America",
+        "city": "New York",
+        "postalCode": "10012",
+        "latlong": {
+          "lon": -74.00597,
+          "lat": 40.71427
+        },
+        "latitude": "40.71427",
+        "remote": "No",
+        "stateCountry": "New York, United States of America",
+        "locationId": "NYNY",
+        "location": "New York, New York, United States of America",
+        "state": "New York",
+        "cityCountry": "New York, United States of America",
+        "cityStateCountry": "New York, New York, United States of America",
+        "mapQueryLocation": "New York, New York, NY 10012, United States of America",
+        "longitude": "-74.00597"
+      }
+    ],
+    "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/New-York/XMLNAME-2027-Intern---Enterprise-Architecture-Analyst_R171856/apply",
+    "category": "Other",
+    "type": "Full time",
+    "description": "<div><div><p><b><span>The Opportunity </span></b></p><p></p></div><div><p><span><span>At Adobe, our mission is to empower creatives, marketers, and IT professionals with application-based products that transform their daily work and accelerate progress towards their business goals. Our </span>Technical Pre-Sales (TPS) <span>organization plays a critical role in preparing customers to </span><span>purchase</span><span> Adobe\u2019s integrated solutions by understanding their business needs, </span><span>defining</span><span> and </span><span>validating their technical requirements, and demonstrating their ideal future state with Adobe technology.</span>\u00a0</span></p><p></p></div><div><p><span>The Enterprise Architecture (EA) team is </span><i><span>within</span></i><span> the TPS group<span>. This role will be supporting the Enterprise Architecture (EA) team</span> <span>as an intern in TPS</span><span>.\u00a0\u00a0</span>\u00a0</span></p></div><div><p><span>\u00a0</span></p></div><div><p><b><span>Learn More about Enterprise Architecture\u00a0</span></b><span>\u00a0</span></p><p></p></div><div><p><span><span>Adobe\u2019s Enterprise Architecture team sits within the TPS organization and works directly with Adobe customers to understand their current technology architecture and usage, evaluate its effectiveness as it relates to their larger business objectives, and create a future-state technology architecture to best support their long-term marketing vision.</span></span><span><span>\u202f</span></span><span><span>\u202f</span></span><span>\u00a0</span></p><p></p></div><div><p><span>As an Enterprise Architecture Intern, you will be learning from the best as you support experienced Enterprise Architects in their engagements with Adobe customers.<span> You will collaborate on projects with Adobe\u2019s top customers to provide guidance on strategies and technology to support digital experience growth and transformation.\u202f\u202f</span></span><span>\u00a0</span></p><p></p></div><div><p><span><span>You will learn how the team runs, how they interact with customers, real-world customer problems mapped to Adobe software solutions, and what key results they </span><span>are responsible for</span><span> building all while supporting and influencing the growing team\u2019s operational strategy.\u202f</span></span><span>\u00a0</span></p></div><div><p><span>\u00a0</span></p></div><div><p><b><span>What </span><span>You\u2019ll</span><span> Do</span></b><span>\u00a0</span></p></div><div><ul><li><p><span><span>Learn to connect the dots between customers\u2019 business problems and Adobe\u2019s solution offerings to </span><span>demonstrate</span><span> value for our customers and their business\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Collaborate with cross-organizational partners including sales teams, solution experts, digital strategists, customer success managers, and more to develop innovative solutions to help them through various stages in the sales cycle\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Gain experience with conducting current-state technology analyses and developing high-impact recommendations for future-state technology\u202f\u202f\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Learn to build custom architecture diagrams and phased implementations that </span><span>showcase</span><span> how Adobe technology can best support our customers\u2019 objectives\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Create presentations to best communicate technical information and architecture mapping to our customers\u2019 business needs\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Leverage Agentic AI technologies to </span><span>enhance our current offerings and help to design the future for our custom</span><span>ers\u2019 evolving digital landscapes</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Help brands fully capitalize on the era of digital</span><span> & agentic</span><span> transformation, so they can deliver personalized and meaningful experiences across all devices and channels for their customers by aligning to Adobe </span><span>Customer Experience Orchestration</span><span> solutions.\u202f</span></span><span>\u00a0</span></p></li></ul><p></p></div><div><p><b><span>What You Need to Succeed</span></b><span>\u00a0</span></p></div></div><div><div><ul><li><p><span><span>Currently enrolled full time and pursuing a Bachelor&#39;s or </span></span>Graduate</p><p><span><span>degree graduating between December 202</span><span>7</span><span> and June 202</span><span>8\u202f</span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Ability to </span><span>participate</span><span> in a full-time internship between May-September 202</span><span>7</span><span>\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Proven interest in business strategy, digital marketing, technology, analytics or experience design through coursework, extracurricular activities, or work/internship experience\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Curiosity and</span><span>/or</span><span> application across agentic AI technologies</span><span>, </span><span>including agents, LLMs and AI tooling</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Exceptional analytical and problem-solving skills including conducting research, developing hypotheses, and synthesizing recommendations\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Strong interpersonal skills with ability to work effectively with people at all levels in an organization\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Ability to communicate complex ideas optimally both verbally and in writing; ability to deliver compelling customer presentations communicating technical concepts\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Ability to work collaboratively in a team environment\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>Passion for new knowledge, resourceful and able to absorb concepts quickly\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>You enjoy challenges and learning about industry and technology trends\u202f</span></span><span>\u00a0</span></p></li></ul></div><div><ul><li><p><span><span>You bring a positive, can-do attitude to your wor</span><span>k</span></span><span>\u00a0</span></p></li></ul></div></div><p><b>About Adobe</b></p><p>Adobe empowers everyone to create through innovative platforms and tools that unleash creativity, productivity and personalized customer experiences. Adobe\u2019s industry-leading offerings including Adobe Acrobat Studio, Adobe Express, Adobe Firefly, Creative Cloud, Adobe Experience Platform, Adobe Experience Manager, and GenStudio enable people and businesses to turn ideas into impact, powered by AI and driven by human ingenuity.</p><br /><p>Our 30,000&#43; employees worldwide are creating the future and raising the bar as we drive the next decade of growth. We\u2019re on a mission to hire the very best and believe in creating a company culture where all employees are empowered to make an impact. At Adobe, we believe that great ideas can come from anywhere in the organization. The next big idea could be yours.\u00a0</p><p><b><br />Let\u2019s Adobe together</b></p><p>At Adobe, we believe in creating a company culture where all employees are empowered to make an impact. Learn more about Adobe life, including our <a target=\"_blank\" href=\"https://www.adobe.com/adobe-for-all.html#:~:text&#61;and%20culture.-,Our%20company%20values.,-As%20we%20look\"><span style=\"color:#0875e1\"><u>values and culture</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/corporate-responsibility.html\"><span style=\"color:#0875e1\"><u>focus on people, purpose and community</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/diversity.html\"><span style=\"color:#0875e1\"><u>Adobe for All</u></span></a>, comprehensive <a target=\"_blank\" href=\"https://benefits.adobe.com/\"><span style=\"color:#0875e1\"><u>benefits programs</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/\"><span style=\"color:#0875e1\"><u>stories we tell</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/en/topics/customer-stories\"><span style=\"color:#0875e1\"><u>customers</u></span></a> we serve, and how you can help us advance our mission of empowering everyone to create.</p><br /><p>Adobe is proud to be an <a target=\"_blank\" href=\"https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf\"><span style=\"color:#0875e1\"><u>Equal Employment Opportunity</u></span></a> employer. We do not discriminate based on gender, race or color, ethnicity or national origin, age, disability, religion, sexual orientation, gender identity or expression, veteran status, or any other protected characteristic. <a target=\"_blank\" href=\"https://www.adobe.com/content/dam/cc/en/careers/pdfs/executed-eeo.pdf\"><span style=\"color:#0875e1\"><u>Learn more.</u></span></a></p><br /><p>Adobe aims to make our Careers website and recruiting process accessible to any and all users. If you have a disability or special need that requires accommodation to navigate our website or complete the application process, email <a target=\"_blank\" href=\"mailto:accommodations&#64;adobe.com\"><span style=\"color:#0875e1\"><u>accommodations&#64;adobe.com</u></span></a>.</p><br /><p><b>AI Use Guidelines for Interviews:</b><br />Our interviews are designed to reflect your own skills and thinking. The use of AI or recording tools during live interviews is not permitted unless explicitly invited by the interviewer or approved in advance as part of a reasonable accommodation. If these tools are used inappropriately or in a way that misrepresents your work, your application may not move forward in the process.</p><br /><p>At Adobe, we empower employees to innovate with AI \u2014 and we look for candidates eager to do the same. As part of the hiring experience, we provide clear guidance on where AI is encouraged during the process and where it\u2019s restricted during live interviews. See how we think about <a target=\"_blank\" href=\"https://careers.adobe.com/us/en/ai-and-your-hiring-experience\"><span style=\"color:#0875e1\"><u>AI in the hiring experience</u></span></a>.</p><br /><p><b>Expected Pay Range:</b></p>Our compensation reflects the cost of labor across several\u202f U.S. geographic markets, and we pay differently based on those defined markets. The U.S. pay range for this position\u202fis $25.00 - $30.00 hourly. Your recruiter can share more about the specific pay rate for your job location during the hiring process.&#xa;&#xa;<p style=\"text-align:left\"><u><b>State-Specific Notices:</b></u></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><b><u>California</u>:</b></p><p style=\"text-align:left\"><b><span>Fair Chance Ordinances</span></b></p><p style=\"text-align:left\">Adobe will consider qualified applicants with arrest or conviction records for employment in accordance with state and local laws and \u201cfair chance\u201d ordinances.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><u><b>Colorado:</b></u></p><p style=\"text-align:left\"><b><span>Application Window Notice</span></b></p><p style=\"text-align:left\">There is no deadline to apply to this job posting because Adobe accepts applications for this role on an ongoing basis. The posting will remain open based on hiring needs and position availability.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><b><u>Massachusetts: </u></b></p><p style=\"text-align:left\"><b>Massachusetts Legal Notice</b></p><p style=\"text-align:left\">It is unlawful in Massachusetts to require or administer a lie detector test as a condition of employment or continued employment. An employer who violates this law shall be subject to criminal penalties and civil liability.</p>",
+    "postedDate": "2026-09-18T00:00:00.000+0000",
+    "experienceLevel": "University Intern",
+    "isPrivate": null,
+    "confidentialJob": null,
+    "jobVisibility": [
+      "external"
+    ]
+  },
+  "R166886": {
+    "jobId": "R166886",
+    "reqId": "R166886",
+    "title": "Research Engineer",
+    "country": "United States of America",
+    "location": "Seattle, Washington, United States of America",
+    "multi_location": [
+      {
+        "country": "United States of America",
+        "cityState": "Seattle, Washington",
+        "address": "801 N. 34th Street, Seattle, WA 98103, United States of America",
+        "city": "Seattle",
+        "postalCode": "98103",
+        "latlong": {
+          "lon": -122.33207,
+          "lat": 47.60621
+        },
+        "latitude": "47.60621",
+        "remote": "No",
+        "stateCountry": "Washington, United States of America",
+        "locationId": "WASE",
+        "location": "Seattle, Washington, United States of America",
+        "state": "Washington",
+        "cityCountry": "Seattle, United States of America",
+        "cityStateCountry": "Seattle, Washington, United States of America",
+        "mapQueryLocation": "801 N. 34th Street, Seattle, WA 98103, United States of America",
+        "longitude": "-122.33207"
+      }
+    ],
+    "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/Seattle/Research-Engineer_R166886/apply",
+    "category": "Research",
+    "type": "Full time",
+    "description": "<p><b>The Opportunity</b></p><p></p><p>The Research Engineering & Design Lab within Adobe Research is looking for a Research Engineer with a passion for the unique challenges involved in the development of high-performance ML models, with a particular focus on optimizing the resource consumption of large-scale generative models, including for cloud and on-device deployment. Join our efforts to turn cutting-edge research into new products and features in Adobe&#39;s web, desktop and mobile applications, and expand what&#39;s possible in tools for creative expression.</p><p></p><p><b>What you&#39;ll Do</b></p><p></p><p>At Adobe Research, you will work closely with both scientists and engineers to ensure that new technologies being developed for generative AI models, image processing, audio, video, animation, 3D and vector graphics will run efficiently in-cloud and on a variety of platforms. You&#39;ll help adapt models and algorithms to the limitations of different systems and devices. You will have the opportunity to:</p><ul><li>Play a key collaborative role in ambitious research projects</li><li>Be valued as a specialist in your domain of expertise</li><li>Build innovative tool that enables users to explore their creative potential</li><li>Contribute to existing Adobe tools as well as completely new applications</li><li>Impact products that are used by tens of millions of people</li><li>Learn from your peers and grow into new opportunities</li></ul><p></p><p><b>What you need to succeed</b></p><ul><li>Passion for model optimization/compression and high-performance computing</li><li>Solid deep learning skills, including practical experience in computer vision/natural language processing</li><li>Knowledgeable about the current state of the art in ML efficiency</li><li>Experience in improving the efficiency of mid- to large-scale ML models</li><li>Software engineering expertise</li><li>Proficiency with Python and ML libraries like PyTorch, TensorFlow, JAX, or similar</li><li>Strong communication and collaboration skills</li><li>Ph.D. /Master&#39;s degree in Computer Science or a related field, or 3 years of industry experience</li></ul><p></p><p><b>Additional Desirable Qualifications</b></p><ul><li>Knowledge of state-of-the-art machine learning methods for large scale multimodal models</li><li>Experience on diffusion model optimization, neural network pruning/knowledge distillation/quantization/architecture search, sub-quadratic attention optimization, efficient architecture design and on-device ML</li><li>Experience with sparse mixture of experts and related techniques</li><li>Experience running ML models within a deployment environment (using TensorRT, AITemplate, CoreML, WinML, TensorFlow Lite, ONNXRuntime or similar)</li><li>Hands-on experience in designing ML models between different platforms (Cloud, mobile, in-browser, etc.)</li><li>Knowledge of design techniques for mobile-friendly ML models</li><li>Proficiency with C&#43;&#43;</li></ul><p></p><br /><p><b>About Adobe</b></p><p>Adobe empowers everyone to create through innovative platforms and tools that unleash creativity, productivity and personalized customer experiences. Adobe\u2019s industry-leading offerings including Adobe Acrobat Studio, Adobe Express, Adobe Firefly, Creative Cloud, Adobe Experience Platform, Adobe Experience Manager, and GenStudio enable people and businesses to turn ideas into impact, powered by AI and driven by human ingenuity.</p><br /><p>Our 30,000&#43; employees worldwide are creating the future and raising the bar as we drive the next decade of growth. We\u2019re on a mission to hire the very best and believe in creating a company culture where all employees are empowered to make an impact. At Adobe, we believe that great ideas can come from anywhere in the organization. The next big idea could be yours.\u00a0</p><p><b><br />Let\u2019s Adobe together</b></p><p>At Adobe, we believe in creating a company culture where all employees are empowered to make an impact. Learn more about Adobe life, including our <a target=\"_blank\" href=\"https://www.adobe.com/adobe-for-all.html#:~:text&#61;and%20culture.-,Our%20company%20values.,-As%20we%20look\"><span style=\"color:#0875e1\"><u>values and culture</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/corporate-responsibility.html\"><span style=\"color:#0875e1\"><u>focus on people, purpose and community</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/diversity.html\"><span style=\"color:#0875e1\"><u>Adobe for All</u></span></a>, comprehensive <a target=\"_blank\" href=\"https://benefits.adobe.com/\"><span style=\"color:#0875e1\"><u>benefits programs</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/\"><span style=\"color:#0875e1\"><u>stories we tell</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/en/topics/customer-stories\"><span style=\"color:#0875e1\"><u>customers</u></span></a> we serve, and how you can help us advance our mission of empowering everyone to create.</p><br /><p>Adobe is proud to be an <a target=\"_blank\" href=\"https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf\"><span style=\"color:#0875e1\"><u>Equal Employment Opportunity</u></span></a> employer. We do not discriminate based on gender, race or color, ethnicity or national origin, age, disability, religion, sexual orientation, gender identity or expression, veteran status, or any other protected characteristic. <a target=\"_blank\" href=\"https://www.adobe.com/content/dam/cc/en/careers/pdfs/executed-eeo.pdf\"><span style=\"color:#0875e1\"><u>Learn more.</u></span></a></p><br /><p>Adobe aims to make our Careers website and recruiting process accessible to any and all users. If you have a disability or special need that requires accommodation to navigate our website or complete the application process, email <a target=\"_blank\" href=\"mailto:accommodations&#64;adobe.com\"><span style=\"color:#0875e1\"><u>accommodations&#64;adobe.com</u></span></a>.</p><br /><p><b>AI Use Guidelines for Interviews:</b><br />Our interviews are designed to reflect your own skills and thinking. The use of AI or recording tools during live interviews is not permitted unless explicitly invited by the interviewer or approved in advance as part of a reasonable accommodation. If these tools are used inappropriately or in a way that misrepresents your work, your application may not move forward in the process.</p><br /><p>At Adobe, we empower employees to innovate with AI \u2014 and we look for candidates eager to do the same. As part of the hiring experience, we provide clear guidance on where AI is encouraged during the process and where it\u2019s restricted during live interviews. See how we think about <a target=\"_blank\" href=\"https://careers.adobe.com/us/en/ai-and-your-hiring-experience\"><span style=\"color:#0875e1\"><u>AI in the hiring experience</u></span></a>.</p><p>\u00a0</p><p><b>Expected Pay Range:</b></p>Our compensation reflects the cost of labor across several\u202f U.S. geographic markets, and we pay differently based on those defined markets. The U.S. pay range for this position\u202fis $120,700 - $238,600 annually. Pay\u202fwithin this range varies by work location\u202fand may also depend on job-related knowledge, skills,\u202fand experience. Your recruiter can share more about the specific salary range for the job location during the hiring process.&#xa;In Washington, the pay range for this position is $146,300 - $211,850&#xa;<p style=\"text-align:inherit\"></p><p style=\"text-align:left\">At Adobe, for sales roles starting salaries are expressed as total target compensation (TTC &#61; base &#43; commission), and short-term incentives are in the form of sales commission plans.\u00a0 Non-sales roles starting salaries are expressed as base salary and short-term incentives are in the form of the Annual Incentive Plan (AIP).</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">In addition, certain roles may be eligible for long-term incentives in the form of a new hire equity award.</p><br /><p style=\"text-align:left !important\"><b><u>State-Specific Notices:</u></b></p><br /><p style=\"text-align:left !important\"><b><u>California</u>:</b></p><p style=\"text-align:left !important\"><b>Fair Chance Ordinances</b></p><p style=\"text-align:left !important\">Adobe will consider qualified applicants with arrest or conviction records for employment in accordance with state and local laws and \u201cfair chance\u201d ordinances.</p><br /><p style=\"text-align:left !important\"><b><u>Colorado:</u></b></p><p style=\"text-align:left !important\"><b>Application Window Notice</b></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">If this role is open to hiring in Colorado (as listed on the job posting), the application window will remain open until at least the date and time stated above in Pacific Time, in compliance with Colorado pay transparency regulations. If this role does not have Colorado listed as a hiring location, no specific application window applies, and the posting may close at any time based on hiring needs.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><u><b>Massachusetts:</b></u></p><p style=\"text-align:left\"><b>Massachusetts Legal Notice</b></p><p style=\"text-align:left\">It is unlawful in Massachusetts to require or administer a lie detector test as a condition of employment or continued employment. An employer who violates this law shall be subject to criminal penalties and civil liability.</p>",
+    "postedDate": "2026-09-18T00:00:00.000+0000",
+    "experienceLevel": "University Graduate",
+    "isPrivate": null,
+    "confidentialJob": null,
+    "jobVisibility": [
+      "external"
+    ]
+  },
+  "R172261": {
+    "jobId": "R172261",
+    "reqId": "R172261",
+    "title": "2027 MBA Intern \u2013 Product Manager",
+    "country": "United States of America",
+    "location": "San Jose, California, United States of America",
+    "multi_location": [
+      {
+        "country": "United States of America",
+        "cityState": "San Jose, California",
+        "address": "San Jose, San Jose, CA 95110, United States of America",
+        "city": "San Jose",
+        "postalCode": "95110",
+        "latlong": {
+          "lon": -121.89496,
+          "lat": 37.33939
+        },
+        "latitude": "37.33939",
+        "remote": "No",
+        "stateCountry": "California, United States of America",
+        "locationId": "CASJ",
+        "location": "San Jose, California, United States of America",
+        "state": "California",
+        "cityCountry": "San Jose, United States of America",
+        "cityStateCountry": "San Jose, California, United States of America",
+        "mapQueryLocation": "San Jose, San Jose, CA 95110, United States of America",
+        "longitude": "-121.89496"
+      },
+      {
+        "country": "United States of America",
+        "cityState": "San Francisco, California",
+        "address": "ADOBE, San Francisco, CA 94103, United States of America",
+        "city": "San Francisco",
+        "postalCode": "94103",
+        "latlong": {
+          "lon": -122.41942,
+          "lat": 37.77493
+        },
+        "latitude": "37.77493",
+        "remote": "No",
+        "stateCountry": "California, United States of America",
+        "locationId": "CASF",
+        "location": "San Francisco, California, United States of America",
+        "state": "California",
+        "cityCountry": "San Francisco, United States of America",
+        "cityStateCountry": "San Francisco, California, United States of America",
+        "mapQueryLocation": "ADOBE, San Francisco, CA 94103, United States of America",
+        "longitude": "-122.41942"
+      }
+    ],
+    "applyUrl": "https://adobe.wd5.myworkdayjobs.com/external_experienced/job/San-Jose/XMLNAME-2027-MBA-Intern---Product-Manager_R172261/apply",
+    "category": "Other",
+    "type": "Full time",
+    "description": "<p><b>The Opportunity</b></p><p><b>\u00a0</b></p><p>As a Product Manager Intern, you will help shape product vision and strategy by understanding customer needs, analyzing data and market trends, and identifying opportunities. You will translate insights into product requirements and recommendations, collaborate with cross-functional teams, and influence key product and business decisions. Through meaningful projects, you\u2019ll have the opportunity to deliver value for customers and the business while learning from experts and growing your product management skills.</p><p><b>\u00a0</b></p><p><b>What You\u2019ll Do</b></p><ul><li>Conduct customer research, analyze data, and assess market trends to uncover insights and opportunities.</li><li>Translate insights into product requirements, use cases, user stories, and roadmap recommendations.</li><li>Evaluate priorities and tradeoffs to help inform product and business decisions.</li><li>Partner with cross-functional teams such as Engineering, Design, and Marketing to shape product strategy and bring ideas to life.</li><li>Present recommendations and compelling narratives that build alignment and influence stakeholders.</li><li>Leverage AI tools to accelerate discovery, explore ideas, and solve problems in new ways.</li></ul><p><b>\u00a0</b></p><p><b>What You Need to Succeed</b></p><ul><li>Currently enrolled in a full-time MBA program, graduating between December 2027 and June 2028.</li></ul><ul><li>Strong analytical and problem-solving skills, with the ability to turn data and insights into recommendations.</li><li>Excellent written and verbal communication skills, with the ability to simplify complex problems and influence peers and leaders.</li><li>Ability to translate customer needs and business opportunities into clear product requirements and recommendations.</li><li>Collaborative and adaptable, with experience working across diverse teams.</li><li>Working knowledge of AI concepts and hands-on experience using AI tools.</li><li>Positive attitude with a passion for learning, innovation, and driving impact.</li></ul><p><b>About Adobe</b></p><p>Adobe empowers everyone to create through innovative platforms and tools that unleash creativity, productivity and personalized customer experiences. Adobe\u2019s industry-leading offerings including Adobe Acrobat Studio, Adobe Express, Adobe Firefly, Creative Cloud, Adobe Experience Platform, Adobe Experience Manager, and GenStudio enable people and businesses to turn ideas into impact, powered by AI and driven by human ingenuity.</p><br /><p>Our 30,000&#43; employees worldwide are creating the future and raising the bar as we drive the next decade of growth. We\u2019re on a mission to hire the very best and believe in creating a company culture where all employees are empowered to make an impact. At Adobe, we believe that great ideas can come from anywhere in the organization. The next big idea could be yours.\u00a0</p><p><b><br />Let\u2019s Adobe together</b></p><p>At Adobe, we believe in creating a company culture where all employees are empowered to make an impact. Learn more about Adobe life, including our <a target=\"_blank\" href=\"https://www.adobe.com/adobe-for-all.html#:~:text&#61;and%20culture.-,Our%20company%20values.,-As%20we%20look\"><span style=\"color:#0875e1\"><u>values and culture</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/corporate-responsibility.html\"><span style=\"color:#0875e1\"><u>focus on people, purpose and community</u></span></a>, <a target=\"_blank\" href=\"https://www.adobe.com/diversity.html\"><span style=\"color:#0875e1\"><u>Adobe for All</u></span></a>, comprehensive <a target=\"_blank\" href=\"https://benefits.adobe.com/\"><span style=\"color:#0875e1\"><u>benefits programs</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/\"><span style=\"color:#0875e1\"><u>stories we tell</u></span></a>, the <a target=\"_blank\" href=\"https://blog.adobe.com/en/topics/customer-stories\"><span style=\"color:#0875e1\"><u>customers</u></span></a> we serve, and how you can help us advance our mission of empowering everyone to create.</p><br /><p>Adobe is proud to be an <a target=\"_blank\" href=\"https://www.eeoc.gov/sites/default/files/2023-06/22-088_EEOC_KnowYourRights6.12ScreenRdr.pdf\"><span style=\"color:#0875e1\"><u>Equal Employment Opportunity</u></span></a> employer. We do not discriminate based on gender, race or color, ethnicity or national origin, age, disability, religion, sexual orientation, gender identity or expression, veteran status, or any other protected characteristic. <a target=\"_blank\" href=\"https://www.adobe.com/content/dam/cc/en/careers/pdfs/executed-eeo.pdf\"><span style=\"color:#0875e1\"><u>Learn more.</u></span></a></p><br /><p>Adobe aims to make our Careers website and recruiting process accessible to any and all users. If you have a disability or special need that requires accommodation to navigate our website or complete the application process, email <a target=\"_blank\" href=\"mailto:accommodations&#64;adobe.com\"><span style=\"color:#0875e1\"><u>accommodations&#64;adobe.com</u></span></a>.</p><br /><p><b>AI Use Guidelines for Interviews:</b><br />Our interviews are designed to reflect your own skills and thinking. The use of AI or recording tools during live interviews is not permitted unless explicitly invited by the interviewer or approved in advance as part of a reasonable accommodation. If these tools are used inappropriately or in a way that misrepresents your work, your application may not move forward in the process.</p><br /><p>At Adobe, we empower employees to innovate with AI \u2014 and we look for candidates eager to do the same. As part of the hiring experience, we provide clear guidance on where AI is encouraged during the process and where it\u2019s restricted during live interviews. See how we think about <a target=\"_blank\" href=\"https://careers.adobe.com/us/en/ai-and-your-hiring-experience\"><span style=\"color:#0875e1\"><u>AI in the hiring experience</u></span></a>.</p><br /><p><b>Expected Pay Range:</b></p>Our compensation reflects the cost of labor across several\u202f U.S. geographic markets, and we pay differently based on those defined markets. The U.S. pay range for this position\u202fis $37.00 - $50.00 hourly. Your recruiter can share more about the specific pay rate for your job location during the hiring process.&#xa;&#xa;<p style=\"text-align:left\"><u><b>State-Specific Notices:</b></u></p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><b><u>California</u>:</b></p><p style=\"text-align:left\"><b><span>Fair Chance Ordinances</span></b></p><p style=\"text-align:left\">Adobe will consider qualified applicants with arrest or conviction records for employment in accordance with state and local laws and \u201cfair chance\u201d ordinances.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><u><b>Colorado:</b></u></p><p style=\"text-align:left\"><b><span>Application Window Notice</span></b></p><p style=\"text-align:left\">There is no deadline to apply to this job posting because Adobe accepts applications for this role on an ongoing basis. The posting will remain open based on hiring needs and position availability.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><b><u>Massachusetts: </u></b></p><p style=\"text-align:left\"><b>Massachusetts Legal Notice</b></p><p style=\"text-align:left\">It is unlawful in Massachusetts to require or administer a lie detector test as a condition of employment or continued employment. An employer who violates this law shall be subject to criminal penalties and civil liability.</p>",
+    "postedDate": "2026-09-30T00:00:00.000+0000",
+    "experienceLevel": "University Intern",
+    "isPrivate": null,
+    "confidentialJob": null,
+    "jobVisibility": [
+      "external"
+    ]
+  }
+}

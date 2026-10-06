@@ -1,0 +1,169 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from collections.abc import Mapping
+from urllib.parse import parse_qs, quote, urlsplit
+
+from bs4 import BeautifulSoup
+
+from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.eligibility import career_track, requires_experience, technical_title
+from job_bot.github_feeds import JobObservation
+from job_bot.utils.feed_normalization import clean_feed_text, sanitize_application_url
+from job_bot.utils.http import AsyncHttpClient
+from job_bot.utils.posting_dates import parse_posting_date
+
+
+class EpicResponseError(ValueError):
+    pass
+
+
+class EpicSource:
+    """Join public search IDs to published hydration metadata and Avature details."""
+    source_id = "company_api_epic"
+    company_name = "Epic Systems"
+    source_url = "https://careers.epic.com/jobs/"
+    api_url = "https://careers.epic.com/cached-api/jobs/search/"
+    max_positions = 300
+    max_details = 50
+
+    def __init__(self, http_client: AsyncHttpClient) -> None:
+        self.http_client = http_client
+
+    @staticmethod
+    def valid_id(value: object) -> bool:
+        return isinstance(value, str) and bool(re.fullmatch(r"[1-9][0-9]*", value))
+
+    @classmethod
+    def read_ids(cls, data: object) -> list[str]:
+        if not isinstance(data, list) or not all(isinstance(row, Mapping) and cls.valid_id(row.get("id")) for row in data):
+            raise EpicResponseError("Epic search must return a list of positive string IDs")
+        ids = [row["id"] for row in data]
+        if len(ids) > cls.max_positions or len(set(ids)) != len(ids):
+            raise EpicResponseError("Epic search has repeated IDs or exceeds inventory limit")
+        return ids
+
+    @classmethod
+    def read_metadata(cls, html: str) -> tuple[list[str], Mapping]:
+        # Decode string literals only; never execute framework scripts. Flight
+        # payloads may split data across script tags, so concatenate first.
+        chunks = re.findall(r'self\.__next_f\.push\(\[1,("(?:\\.|[^"\\])*")\]\)', html)
+        try:
+            flight = "".join(json.loads(chunk) for chunk in chunks)
+            values = {}
+            for key in ("allOpenJobs", "avaturePositions"):
+                matches = list(re.finditer('"' + key + '":', flight))
+                if len(matches) != 1:
+                    raise EpicResponseError(f"Epic hydration requires one {key} object")
+                values[key] = json.JSONDecoder().raw_decode(flight[matches[0].end():].lstrip())[0]
+        except (ValueError, TypeError) as exc:
+            raise EpicResponseError("Epic job hydration is missing or malformed") from exc
+        ids = cls.read_ids(values["allOpenJobs"])
+        positions = values["avaturePositions"]
+        if not isinstance(positions, Mapping) or any(not isinstance(positions.get(i), Mapping) for i in ids):
+            raise EpicResponseError("Epic active IDs are missing position metadata")
+        return ids, positions
+
+    async def fetch(self) -> CompanySourceResult:
+        data, _, _ = await self.http_client.get_json(self.api_url, headers={"Accept": "application/json"})
+        ids = self.read_ids(data)
+        html, _, _ = await self.http_client.get_text(self.source_url, headers={"Accept": "text/html"})
+        page_ids, positions = self.read_metadata(html)
+        if set(ids) != set(page_ids):
+            raise EpicResponseError("Epic API and page inventory disagree; retry a consistent snapshot")
+        observations, rejected, details = [], 0, 0
+        evidence = [data, {i: positions[i] for i in ids}]
+        for job_id in ids:
+            position = positions[job_id]
+            if not self.candidate(position):
+                rejected += 1
+                continue
+            details += 1
+            if details > self.max_details:
+                raise EpicResponseError("Epic detail request limit exceeded")
+            url = self.detail_url(job_id, position["externalName"])
+            detail, _, _ = await self.http_client.get_text(url, headers={"Accept": "text/html"})
+            record = self.read_detail(detail, job_id)
+            evidence.append(record)
+            observation = self.to_observation(job_id, position, record)
+            if observation is None:
+                rejected += 1
+            else:
+                observations.append(observation)
+        return CompanySourceResult(
+            source_id=self.source_id, observations=observations, pages_checked=2 + details, rejected=rejected,
+            content_sha=hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest(),
+        )
+
+    @staticmethod
+    def candidate(position: Mapping) -> bool:
+        title = clean_feed_text(position.get("externalName"))
+        return bool(position.get("isOpen") is True and position.get("isPublished") is True
+                    and type(position.get("referenceNumber")) is int and position["referenceNumber"] > 0
+                    and all(isinstance(position.get(k), str) and clean_feed_text(position[k])
+                            for k in ("externalName", "shortSummary", "background"))
+                    and career_track(title) and technical_title(title))
+
+    @staticmethod
+    def detail_url(job_id: str, title: str) -> str:
+        # Same slug transformation as the public jobs page, with URL encoding.
+        slug = re.sub(r"[,()]", "", re.sub(r"[\s/]+", "-", title))
+        return f"https://epic.avature.net/Careers/FolderDetail/{quote(slug, safe='-')}/{job_id}"
+
+    @staticmethod
+    def read_detail(html: str, job_id: str) -> dict:
+        soup = BeautifulSoup(html, "html.parser")
+        posting = soup.select_one('.jobDetail[itemtype="http://schema.org/JobPosting"]')
+        if posting is None:
+            raise EpicResponseError("Epic detail is missing its job posting container")
+        title = posting.select_one('[itemprop="title"]')
+        descriptions = posting.select('[itemprop="description"]')
+        if title is None or len(descriptions) != 2:
+            raise EpicResponseError("Epic detail title/summary/requirements contract changed")
+        apply_links = []
+        for link in posting.select('a[href]'):
+            safe = sanitize_application_url(link["href"])
+            if not safe.url:
+                continue
+            parsed = urlsplit(safe.url)
+            if (parsed.scheme == "https" and parsed.hostname == "epic.avature.net"
+                    and parsed.path == "/Careers/ApplyFlowCheck"
+                    and parse_qs(urlsplit(link["href"]).query).get("folderId") == [job_id]):
+                apply_links.append(safe.url)
+        if not apply_links:
+            raise EpicResponseError("Epic detail has no matching active application link")
+        date = posting.select_one('[itemprop="datePosted"]')
+        return {"title": title.get_text(" ", strip=True),
+                "description": descriptions[0].get_text(" ", strip=True),
+                "requirements": descriptions[1].get_text("\n", strip=True),
+                "posted_date": (date.get("content") or date.get_text(" ", strip=True)) if date else None}
+
+    def to_observation(self, job_id: str, position: Mapping, detail: Mapping) -> JobObservation | None:
+        if not self.valid_id(job_id) or not self.candidate(position):
+            return None
+        title = clean_feed_text(position["externalName"])
+        if clean_feed_text(detail.get("title")).casefold() != title.casefold():
+            raise EpicResponseError("Epic detail title does not match the search record")
+        requirements = detail.get("requirements")
+        if not isinstance(requirements, str) or not requirements.strip() or not detail.get("description"):
+            return None
+        # Use the actual job requirement, not Madison marketing copy/footer or
+        # citizenship requirements. Unknown locations remain ineligible.
+        if not re.search(r"\brelocation to the Madison, (?:WI|Wisconsin) area\b", requirements, re.I):
+            return None
+        if requires_experience(requirements):
+            return None
+        raw_date = detail.get("posted_date")
+        date = parse_posting_date(raw_date) if isinstance(raw_date, str) else None
+        if raw_date and date is None:
+            return None
+        return JobObservation(
+            source_id=self.source_id, source_label="Epic Careers", source_url=self.source_url,
+            source_ref=f"epic/{job_id}", external_id=job_id, company=self.company_name,
+            title=title, locations=["Madison, WI, United States"],
+            application_url=self.detail_url(job_id, title), track=career_track(title),
+            posted_date=date.isoformat() if date else None, cycle=None,
+            raw_data={"id": job_id, **dict(position), **dict(detail)},
+        )

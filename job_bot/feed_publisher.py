@@ -20,12 +20,14 @@ from job_bot.source_codes import source_codes
 from job_bot.utils.feed_normalization import (
     has_explicit_foreign_role_location,
     is_us_location,
+    needs_application_link_warning,
     normalize_ibm_application_url,
     sanitize_application_url,
 )
 from job_bot.utils.http import AsyncHttpClient
 from job_bot.utils.normalization import normalize_company_name
 from job_bot.utils.posting_dates import is_publishable_date, parse_posting_date
+from job_bot.utils.posting_identity import greenhouse_posting_identity
 from consolidated import ConsolidatedMirror
 
 
@@ -37,6 +39,13 @@ FALLBACK_COMPANY_THUMBNAIL_URL = (
 def _truncate(value: object, limit: int) -> str:
     text = str(value or "")
     return text if len(text) <= limit else f"{text[: limit - 1]}…"
+
+
+def _application_link(label: str, url: str) -> str:
+    link = f"[{label}]({url})"
+    if needs_application_link_warning(url):
+        link += " ⚠️ Potentially fishy link — verify the employer before sharing personal info."
+    return link
 
 
 def _priority_companies(seed_path: str) -> set[str]:
@@ -326,6 +335,7 @@ class TrackChannelPublisher:
         channel = await self._resolve_channel(channel_id)
         self.validate_channel_permissions(channel)
         existing_markers = await self._load_existing_markers(channel, deliveries)
+        greenhouse_posts: dict[tuple[str, str, str], tuple[int, int]] | None = None
         sent = 0
         reconciled = 0
 
@@ -340,6 +350,15 @@ class TrackChannelPublisher:
                 job.track == "new_grad" and channel_id == self.config.discord_channel_id
             ):
                 continue
+            identity = greenhouse_posting_identity(job.canonical_url)
+            if identity is not None and greenhouse_posts is None:
+                greenhouse_posts = {}
+                for row in await self.database.list_sent_greenhouse_posts(channel_id):
+                    previous_identity = greenhouse_posting_identity(row["canonical_url"])
+                    if previous_identity is not None and str(row["message_id"]).isdigit():
+                        self._remember_greenhouse_post(
+                            greenhouse_posts, previous_identity, int(row["id"]), int(row["message_id"]),
+                        )
             existing_message_id = existing_markers.get(marker)
             if existing_message_id is not None:
                 await self.database.mark_delivery_sent(
@@ -351,6 +370,8 @@ class TrackChannelPublisher:
                     copy_channel_id=self._direct_copy_channel(job),
                 )
                 reconciled += 1
+                if identity is not None and greenhouse_posts is not None:
+                    self._remember_greenhouse_post(greenhouse_posts, identity, canonical_id, existing_message_id)
                 self.logger.info(
                     "delivery_reconciled delivery=%s canonical=%s channel=%s message=%s",
                     delivery["id"],
@@ -400,6 +421,9 @@ class TrackChannelPublisher:
                 marker=marker,
                 metadata=metadata,
                 logo_url=logo_url,
+                similar_post_url=self._similar_post_url(
+                    greenhouse_posts, identity, canonical_id, channel,
+                ),
             )
             # Logo lookups and earlier deliveries can cross local midnight.
             if await self._suppress_if_ineligible(delivery, metadata):
@@ -434,6 +458,8 @@ class TrackChannelPublisher:
                 copy_channel_id=self._direct_copy_channel(job),
             )
             existing_markers[marker] = int(message.id)
+            if identity is not None and greenhouse_posts is not None:
+                self._remember_greenhouse_post(greenhouse_posts, identity, canonical_id, int(message.id))
             if parse_posting_date(metadata.get("posted_date")) is None:
                 self.logger.error(
                     "delivery_no_time delivery=%s canonical=%s channel=%s message=%s "
@@ -464,6 +490,31 @@ class TrackChannelPublisher:
             if self.config.publish_delay_seconds > 0:
                 await asyncio.sleep(self.config.publish_delay_seconds)
         return sent, reconciled
+
+    @staticmethod
+    def _remember_greenhouse_post(
+        posts: dict[tuple[str, str, str], tuple[int, int]],
+        identity: tuple[str, str, str],
+        canonical_id: int,
+        message_id: int,
+    ) -> None:
+        # Snowflakes order actual Discord posts, including recovered receipts.
+        previous = posts.get(identity)
+        if previous is None or message_id < previous[1]:
+            posts[identity] = (canonical_id, message_id)
+
+    @staticmethod
+    def _similar_post_url(
+        posts: dict[tuple[str, str, str], tuple[int, int]] | None,
+        identity: tuple[str, str, str] | None,
+        canonical_id: int,
+        channel: Any,
+    ) -> str | None:
+        previous = posts.get(identity) if posts is not None and identity is not None else None
+        guild_id = getattr(getattr(channel, "guild", None), "id", None)
+        if previous is None or previous[0] == canonical_id or guild_id is None:
+            return None
+        return f"https://discord.com/channels/{guild_id}/{channel.id}/{previous[1]}"
 
     def _direct_copy_channel(self, job: CanonicalJob) -> int | None:
         if "DS-1" in source_codes(job.source_names):
@@ -496,16 +547,17 @@ class TrackChannelPublisher:
         marker: str,
         metadata: dict[str, Any],
         logo_url: str | None = None,
+        similar_post_url: str | None = None,
     ) -> discord.Embed:
         highlights = _job_highlights(job.title, job.season_term, job.remote_status)
         description_prefix = "🛰️ **REMOTE**\n" if job.remote_status.casefold() == "remote" else ""
         jobright_fallback_url = self._safe_thumbnail_url(metadata.get("jobright_fallback_url"))
         application_url = normalize_ibm_application_url(job.canonical_url)
-        apply_links = (
-            f"[Apply directly]({application_url})\n[Jobright fallback]({jobright_fallback_url})"
-            if jobright_fallback_url
-            else f"[Apply here]({application_url})"
+        apply_links = _application_link(
+            "Apply directly" if jobright_fallback_url else "Apply here", application_url
         )
+        if jobright_fallback_url:
+            apply_links += f"\n[Jobright fallback]({jobright_fallback_url})"
         embed = discord.Embed(
             title=_truncate(job.title, 256),
             url=application_url,
@@ -545,6 +597,12 @@ class TrackChannelPublisher:
         )
         if logo_url:
             embed.set_thumbnail(url=logo_url)
+        if similar_post_url:
+            embed.add_field(
+                name="⚠️ Similar posting",
+                value=f"This looks like a similar posting: [View previous posting]({similar_post_url}).",
+                inline=False,
+            )
         codes = source_codes(job.source_names)
         source_suffix = f" • {', '.join(codes)}" if codes else ""
         embed.set_footer(text=f"Job Bot • {marker}{source_suffix}")
@@ -618,7 +676,7 @@ class TrackChannelPublisher:
             )
             highlight_text = f"  •  {' · '.join(highlights)}" if highlights else ""
             entries.append(
-                f"{badge}[{company} — {title}]({url})\n"
+                f"{badge}{_application_link(f'{company} — {title}', url)}\n"
                 f"> 📍 {location}  •  {cycle}{highlight_text}"
             )
 

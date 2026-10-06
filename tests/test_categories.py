@@ -34,6 +34,8 @@ from consolidated.categories import classify_role
     ("Systems Administrator", "it_security"),
     ("Cloud Administration Intern", "it_security"),
     ("Cybersecurity Analyst", "it_security"),
+    ("Offensive Security Intern", "it_security"),
+    ("Security Risk Management Intern", "it_security"),
     ("Security Engineer", "it_security"),
     ("Network Engineer", "it_security"),
     ("Quantitative Developer", "quant"),

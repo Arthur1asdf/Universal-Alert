@@ -1,0 +1,55 @@
+{
+  "domain": "netflix.com",
+  "query": {
+    "query": "intern",
+    "location": "United States",
+    "department": [],
+    "skill": [],
+    "seniority": [],
+    "pid": "",
+    "Teams": [
+      "Engineering",
+      "Engineering Operations",
+      "Data & Insights",
+      "Product Design",
+      "Product Management",
+      "Program Management"
+    ],
+    "Work Type": [],
+    "Region": []
+  },
+  "count": 2,
+  "fuzzyResultsReturned": false,
+  "positions": [
+    {
+      "id": 790317917022,
+      "name": "Machine Learning/AI Infrastructure Engineering Intern (AI Platform) PhD, Winter 2027",
+      "locations": [
+        "Los Gatos,California,United States of America"
+      ],
+      "location": "Los Gatos,California,United States of America",
+      "department": "Engineering",
+      "type": "ATS",
+      "isPrivate": false,
+      "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790317917022",
+      "ats_job_id": "JR42220",
+      "t_create": 1787097600,
+      "t_update": 1787097600
+    },
+    {
+      "id": 790315673635,
+      "name": "Video Algorithms Intern, Video Coding (Gaussian Splatting), Fall 2026",
+      "locations": [
+        "Los Gatos,California,United States of America"
+      ],
+      "location": "Los Gatos,California,United States of America",
+      "department": "Engineering",
+      "type": "ATS",
+      "isPrivate": false,
+      "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790315673635",
+      "ats_job_id": "JR40251",
+      "t_create": 1776988800,
+      "t_update": 1776988800
+    }
+  ]
+}

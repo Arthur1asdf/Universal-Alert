@@ -118,32 +118,13 @@ _BLOCKED_SUFFIXES = (
     ".private",
     ".test",
 )
-_BLOCKED_HOSTS = frozenset(
-    {
-        "0.0.0.0",
-        "bit.ly",
-        "buff.ly",
-        "cutt.ly",
-        "docs.google.com",
-        "drive.google.com",
-        "dropbox.com",
-        "forms.gle",
-        "goo.gl",
-        "is.gd",
-        "localhost",
-        "lnkd.in",
-        "linktr.ee",
-        "metadata.google.internal",
-        "t.co",
-        "ow.ly",
-        "rb.gy",
-        "rebrand.ly",
-        "shorturl.at",
-        "tinyurl.com",
-        "typeform.com",
-        "www.jotform.com",
-    }
-)
+# These public destinations remain usable; publishers add a caution beside them.
+_CAUTION_HOSTS = frozenset({
+    "docs.google.com", "forms.gle", "drive.google.com", "dropbox.com",
+    "typeform.com", "jotform.com", "bit.ly", "buff.ly", "cutt.ly", "goo.gl",
+    "is.gd", "lnkd.in", "linktr.ee", "t.co", "ow.ly", "rb.gy",
+    "rebrand.ly", "shorturl.at", "tinyurl.com",
+})
 _DOWNLOAD_SUFFIXES = (
     ".app",
     ".dmg",
@@ -172,6 +153,15 @@ class SafeUrl:
     url: str
     host: str
     reason: str | None = None
+
+
+def needs_application_link_warning(url: str) -> bool:
+    """Flag form, file-sharing, and shortener hosts without rejecting their URLs."""
+    try:
+        host = (urlsplit(url).hostname or "").casefold().rstrip(".")
+    except ValueError:
+        return False
+    return any(host == domain or host.endswith(f".{domain}") for domain in _CAUTION_HOSTS)
 
 
 def clean_feed_text(value: object) -> str:
@@ -216,10 +206,7 @@ def sanitize_application_url(value: str) -> SafeUrl:
         pass
     else:
         return SafeUrl("", host, "ip-literal")
-    if (
-        any(host == blocked or host.endswith(f".{blocked}") for blocked in _BLOCKED_HOSTS)
-        or any(host.endswith(suffix) for suffix in _BLOCKED_SUFFIXES)
-    ):
+    if any(host.endswith(suffix) for suffix in _BLOCKED_SUFFIXES):
         return SafeUrl("", host, "blocked-host")
 
     path = re.sub(r"/{2,}", "/", parsed.path or "/")

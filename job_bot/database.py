@@ -1045,6 +1045,16 @@ class Database:
                 "WHERE id=? AND state='sent'", (canonical_id,),
             ).fetchall()
 
+    async def list_sent_greenhouse_posts(self, channel_id: int) -> List[DbRow]:
+        """Prior primary-channel receipts for advisory URL-identity comparisons."""
+        async with self._lock:
+            return self._connection.execute(
+                "SELECT id, canonical_url, message_id FROM canonical_jobs "
+                "WHERE channel_id=? AND state='sent' AND message_id IS NOT NULL "
+                "AND (canonical_url LIKE ? OR canonical_url LIKE ?)",
+                (str(channel_id), "https://boards.greenhouse.io/%", "https://job-boards.greenhouse.io/%"),
+            ).fetchall()
+
     async def get_canonical_jobs(self, canonical_ids: Iterable[int]) -> List[CanonicalJob]:
         values = [value for value in canonical_ids if value is not None]
         if not values:
