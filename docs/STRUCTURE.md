@@ -276,7 +276,6 @@ CI/deployment workflows and issue templates.
 ### .github/workflows/
 
 - `deploy.yml`
-- `merge-notify.yml`
 
 ## .githooks/
 
