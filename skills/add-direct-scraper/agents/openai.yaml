@@ -1,0 +1,4 @@
+interface:
+  display_name: "Add Direct Scraper"
+  short_description: "Company name to verified direct job scraper"
+  default_prompt: "Use $add-direct-scraper to add a direct scraper for the company I name, discovering its official careers site and job data sources and following this repository’s rules."

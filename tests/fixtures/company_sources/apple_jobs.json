@@ -1,0 +1,163 @@
+[
+  {
+    "id": "200664785-3810",
+    "reqId": "200664785-3810",
+    "positionId": "200664785",
+    "postingTitle": "Software Undergrad Engineering Internships",
+    "transformedPostingTitle": "software-undergrad-engineering-internships",
+    "postExternal": true,
+    "postDateInGMT": "2026-05-21T19:14:07.743Z",
+    "locations": [
+      {
+        "postLocationId": "postLocation-USA",
+        "city": "",
+        "stateProvince": "",
+        "countryName": "United States of America",
+        "metro": "",
+        "region": "",
+        "name": "United States",
+        "countryID": "iso-country-USA",
+        "level": 1
+      }
+    ],
+    "type": "PIPE"
+  },
+  {
+    "id": "200664330-3810",
+    "reqId": "200664330-3810",
+    "positionId": "200664330",
+    "postingTitle": "Engineering Program Management Undergrad Internships",
+    "transformedPostingTitle": "engineering-program-management-undergrad-internships",
+    "postExternal": true,
+    "postDateInGMT": "2026-05-21T19:18:00.760Z",
+    "locations": [
+      {
+        "postLocationId": "postLocation-USA",
+        "city": "",
+        "stateProvince": "",
+        "countryName": "United States of America",
+        "metro": "",
+        "region": "",
+        "name": "United States",
+        "countryID": "iso-country-USA",
+        "level": 1
+      }
+    ],
+    "type": "PIPE"
+  },
+  {
+    "id": "200664232-3810",
+    "reqId": "200664232-3810",
+    "positionId": "200664232",
+    "postingTitle": "Legal Internships",
+    "transformedPostingTitle": "legal-internships",
+    "postExternal": true,
+    "postDateInGMT": "2026-05-22T04:19:27.530Z",
+    "locations": [
+      {
+        "postLocationId": "postLocation-USA",
+        "city": "",
+        "stateProvince": "",
+        "countryName": "United States of America",
+        "metro": "",
+        "region": "",
+        "name": "United States",
+        "countryID": "iso-country-USA",
+        "level": 1
+      }
+    ],
+    "type": "PIPE"
+  },
+  {
+    "id": "200676168-0157",
+    "reqId": "200676168-0157",
+    "positionId": "200676168",
+    "postingTitle": "Frontend Engineer, EE&P - IS&T Early Career",
+    "transformedPostingTitle": "frontend-engineer-ee-p-is-t-early-career",
+    "postExternal": true,
+    "postDateInGMT": "2026-08-10T20:00:05.607Z",
+    "locations": [
+      {
+        "postLocationId": "postLocation-AST",
+        "city": "",
+        "stateProvince": "",
+        "countryName": "United States of America",
+        "metro": "",
+        "region": "",
+        "name": "Austin",
+        "countryID": "iso-country-USA",
+        "level": 5
+      }
+    ],
+    "type": "REQ"
+  },
+  {
+    "id": "200685805-0157",
+    "reqId": "200685805-0157",
+    "positionId": "200685805",
+    "postingTitle": "Network Engineer - Infrastructure Services, IS&T Early Career",
+    "transformedPostingTitle": "network-engineer-infrastructure-services-is-t-early-career",
+    "postExternal": true,
+    "postDateInGMT": "2026-10-01T20:15:07.781Z",
+    "locations": [
+      {
+        "postLocationId": "postLocation-AST",
+        "city": "",
+        "stateProvince": "",
+        "countryName": "United States of America",
+        "metro": "",
+        "region": "",
+        "name": "Austin",
+        "countryID": "iso-country-USA",
+        "level": 5
+      }
+    ],
+    "type": "PIPE"
+  },
+  {
+    "id": "200677645-0157",
+    "reqId": "200677645-0157",
+    "positionId": "200677645",
+    "postingTitle": "Software Engineer - AiDP Reliability Engineering, IS&T, Early Career Opportunities",
+    "transformedPostingTitle": "software-engineer-aidp-reliability-engineering-is-t-early-career-opportunities",
+    "postExternal": true,
+    "postDateInGMT": "2026-08-12T17:34:10.753Z",
+    "locations": [
+      {
+        "postLocationId": "postLocation-AST",
+        "city": "",
+        "stateProvince": "",
+        "countryName": "United States of America",
+        "metro": "",
+        "region": "",
+        "name": "Austin",
+        "countryID": "iso-country-USA",
+        "level": 5
+      }
+    ],
+    "type": "PIPE"
+  },
+  {
+    "id": "200646527-2907",
+    "reqId": "200646527-2907",
+    "positionId": "200646527",
+    "postingTitle": "GPU Design Verification Engineer",
+    "transformedPostingTitle": "gpu-design-verification-engineer",
+    "postExternal": true,
+    "postDateInGMT": "2026-02-13T05:10:51.554Z",
+    "locations": [
+      {
+        "postLocationId": "postLocation-ORL",
+        "city": "",
+        "stateProvince": "",
+        "countryName": "United States of America",
+        "metro": "",
+        "region": "",
+        "name": "Orlando",
+        "countryID": "iso-country-USA",
+        "level": 5
+      }
+    ],
+    "type": "PIPE"
+  }
+]

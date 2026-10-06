@@ -5,6 +5,7 @@ from job_bot.utils.normalization import canonicalize_url
 from job_bot.utils.feed_normalization import (
     has_explicit_foreign_role_location,
     is_us_location,
+    needs_application_link_warning,
     normalize_ibm_application_url,
     sanitize_application_url,
 )
@@ -74,8 +75,37 @@ def test_greenhouse_embedded_original_link_keeps_board_and_job_id():
 
 def test_application_url_rejects_unsafe_destinations() -> None:
     assert sanitize_application_url("https://127.0.0.1/collect").reason == "ip-literal"
-    assert sanitize_application_url("https://bit.ly/job").reason == "blocked-host"
+    assert sanitize_application_url("https://metadata.google.internal/job").reason == "blocked-host"
+    assert sanitize_application_url("https://localhost/job").reason == "invalid-hostname"
+    assert sanitize_application_url("https://0.0.0.0/job").reason == "ip-literal"
     assert sanitize_application_url("https://example.com/job.exe").reason == "download-link"
+
+
+@pytest.mark.parametrize("host", [
+    "docs.google.com", "forms.gle", "drive.google.com", "dropbox.com",
+    "typeform.com", "example.typeform.com", "www.jotform.com",
+    "bit.ly", "buff.ly", "cutt.ly", "goo.gl", "is.gd", "lnkd.in",
+    "linktr.ee", "t.co", "ow.ly", "rb.gy", "rebrand.ly", "shorturl.at", "tinyurl.com",
+])
+def test_application_url_accepts_public_form_file_and_shortener_hosts(host):
+    url = f"https://{host}/application123"
+    assert sanitize_application_url(url).url == url
+    assert needs_application_link_warning(url)
+
+
+@pytest.mark.parametrize("url", [
+    "https://jobs.example.com/forms.gle?redirect=docs.google.com",
+    "https://notforms.gle/application123",
+    "https://forms.gle.example.com/application123",
+    "https://jobright.ai/jobs/info/123",
+])
+def test_link_warning_matches_destination_host_only(url):
+    assert not needs_application_link_warning(url)
+
+
+def test_link_warning_handles_host_case_and_subdomains():
+    assert needs_application_link_warning("https://FORMS.GLE/application123")
+    assert needs_application_link_warning("https://company.jotform.com/application123")
 
 
 def test_eightfold_original_link_keeps_job_id():

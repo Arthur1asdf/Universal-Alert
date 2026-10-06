@@ -53,7 +53,7 @@ ROLE_PATTERNS = {
     "data_ai": r"data (?:engineer|scien)|machine learning|\b(?:ml|ai|nlp)\b|"
                r"artificial intelligence|deep learning|computer vision|applied (?:scientist|research)",
     "it_security": r"cyber ?security|information security|security (?:analyst|operations)|"
-                   r"soc analyst|penetration test|\b(?:it|help ?desk|sysadmin)\b|"
+                   r"(?:offensive|defensive) security|security risk management|soc analyst|penetration test|\b(?:it|help ?desk|sysadmin)\b|"
                    r"(?:systems?|network|cloud|database) administrat|technical support|"
                    r"desktop support|network engineer",
     "hardware": r"hardware|electrical|electronics|\b(?:fpga|asic|rtl|vlsi)\b|"

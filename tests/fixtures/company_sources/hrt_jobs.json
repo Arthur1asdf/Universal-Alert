@@ -1,0 +1,987 @@
+{
+  "jobs": [
+    {
+      "id": 7972593,
+      "internal_job_id": 3272443,
+      "title": "AI Research Engineer, Inference",
+      "location": {
+        "name": "London, United Kingdom; New York, NY, United States"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Full-Time",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Full-Time: Experienced"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Strategy Development"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "Medium",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": null,
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": null,
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=7972593",
+      "first_published": "2026-06-01T10:20:19-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 8564,
+          "name": "Algo",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 7972584,
+      "internal_job_id": 3272443,
+      "title": "AI Research Engineer, Pre-Training",
+      "location": {
+        "name": "London, United Kingdom; New York, NY, United States"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Full-Time",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Full-Time: Experienced"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Strategy Development"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "Medium",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": null,
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": null,
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=7972584",
+      "first_published": "2026-06-01T10:20:21-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 8564,
+          "name": "Algo",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 8161767,
+      "internal_job_id": 3532350,
+      "title": "AI Researcher",
+      "location": {
+        "name": "London, United Kingdom; New York, NY, United States"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Full-Time",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Full-Time: Experienced"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Strategy Development"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "Medium",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": [],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": null,
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=8161767",
+      "first_published": "2026-08-28T05:29:29-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 8564,
+          "name": "Algo",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 8052050,
+      "internal_job_id": 3489891,
+      "title": "Algorithm Developer (Quant Research & Trading) \u2013 2027 Grads",
+      "location": {
+        "name": "London, United Kingdom; New York, NY, United States; Singapore"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Full-Time",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Full-Time: New Grad"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Strategy Development"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "High",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": [],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": "2",
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=8052050",
+      "first_published": "2026-07-13T11:37:24-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 229066,
+          "name": "Campus",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 8059845,
+      "internal_job_id": 3489891,
+      "title": "Algorithm Developer (Quant Research & Trading) \u2013 2027 PhDs",
+      "location": {
+        "name": "London, United Kingdom; New York, NY, United States; Singapore"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Full-Time",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Full-Time: New Grad"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Strategy Development"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "High",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": [],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": "2",
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=8059845",
+      "first_published": "2026-07-13T11:37:25-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 229066,
+          "name": "Campus",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 7964062,
+      "internal_job_id": 3457667,
+      "title": "Algorithm Development (Quant Research & Trading) Internship \u2013 Summer 2027",
+      "location": {
+        "name": "London, United Kingdom; New York, NY, United States; Singapore"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Internship"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Strategy Development"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "High",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": [],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": "1",
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=7964062",
+      "first_published": "2026-07-13T11:39:48-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 229066,
+          "name": "Campus",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 8059837,
+      "internal_job_id": 3457667,
+      "title": "Algorithm Development (Quant Research & Trading) PhD Internship \u2013 Summer 2027",
+      "location": {
+        "name": "London, United Kingdom; New York, NY, United States; Singapore"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Internship"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Strategy Development"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "High",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": [],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": "1",
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=8059837",
+      "first_published": "2026-07-13T11:39:49-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 229066,
+          "name": "Campus",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 8257369,
+      "internal_job_id": 3573054,
+      "title": "Data Scientist Intern - 2027",
+      "location": {
+        "name": "London, United Kingdom; New York, NY, United States"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Internship"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Strategy Development"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "Medium",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": [],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": "1",
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=8257369",
+      "first_published": "2026-10-05T17:26:10-04:00",
+      "updated_at": "2026-10-05T17:26:10-04:00",
+      "departments": [
+        {
+          "id": 83044,
+          "name": "Data",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 8167806,
+      "internal_job_id": 3534751,
+      "title": "Design Verification (DV) Engineer - 2027 Grads",
+      "location": {
+        "name": "New York, NY, United States"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Full-Time",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Full-Time: New Grad"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Hardware Engineering"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "High",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": [],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": "7",
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=8167806",
+      "first_published": "2026-08-31T17:30:04-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 75196,
+          "name": "Trading Tech",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 8159996,
+      "internal_job_id": 3531656,
+      "title": "Electronic Trading Support Engineer - 2026/2027 Grads",
+      "location": {
+        "name": "Dublin, Ireland"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Full-Time",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Full-Time: New Grad"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Trade Operations"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": null,
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": null,
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=8159996",
+      "first_published": "2026-08-28T11:13:00-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 75196,
+          "name": "Trading Tech",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 8167807,
+      "internal_job_id": 3534752,
+      "title": "Hardware Design Engineer - 2027 Grads",
+      "location": {
+        "name": "New York, NY, United States"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Full-Time",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Full-Time: New Grad"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Hardware Engineering"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "High",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": [],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": "5",
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=8167807",
+      "first_published": "2026-08-31T17:19:56-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 75196,
+          "name": "Trading Tech",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 7899574,
+      "internal_job_id": 3434359,
+      "title": "Hardware Engineer Internship - Summer 2027",
+      "location": {
+        "name": "New York, NY, United States"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Internship"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Hardware Engineering"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "High",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": null,
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": "6",
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=7899574",
+      "first_published": "2026-08-31T17:39:26-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 75196,
+          "name": "Trading Tech",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 8212741,
+      "internal_job_id": 3554271,
+      "title": "PhD Winter Internship - 2027",
+      "location": {
+        "name": "New York, NY, United States"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Internship"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Strategy Development"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": null,
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": [],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": null,
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=8212741",
+      "first_published": "2026-09-18T16:52:45-04:00",
+      "updated_at": "2026-10-01T12:09:25-04:00",
+      "departments": [
+        {
+          "id": 8564,
+          "name": "Algo",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 8052122,
+      "internal_job_id": 3489917,
+      "title": "Software Engineer (C++ or Python) \u2013 2027 Grads",
+      "location": {
+        "name": "Austin, TX, United States; Chicago, Illinois, United States; London, United Kingdom; New York, NY, United States; Singapore"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Full-Time",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Full-Time: New Grad"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Software Engineering:C++",
+            "Software Engineering:Python"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "High",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": [],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": "3",
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=8052122",
+      "first_published": "2026-07-13T11:30:48-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 229066,
+          "name": "Campus",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 8052083,
+      "internal_job_id": 3489904,
+      "title": "Software Engineering Internship (C++ or Python) \u2013 Summer 2027",
+      "location": {
+        "name": "Austin, TX, United States; Chicago, Illinois, United States; London, United Kingdom; New York, NY, United States; Singapore"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Internship"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Software Engineering:C++",
+            "Software Engineering:Python"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "High",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": [],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": "4",
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=8052083",
+      "first_published": "2026-07-13T11:35:06-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 229066,
+          "name": "Campus",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    },
+    {
+      "id": 8188637,
+      "internal_job_id": 3543453,
+      "title": "Women in Trading and Technology Internship (WiTTI) \u2013 Winter 2027",
+      "location": {
+        "name": "New York, NY, United States"
+      },
+      "metadata": [
+        {
+          "id": 31586,
+          "name": "Employment Type",
+          "value": "Intern",
+          "value_type": "single_select"
+        },
+        {
+          "id": 4118765,
+          "name": "Job Type",
+          "value": [
+            "Internship"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 4168241,
+          "name": "Job Category",
+          "value": [
+            "Software Engineering:C++",
+            "Software Engineering:Python",
+            "Strategy Development"
+          ],
+          "value_type": "multi_select"
+        },
+        {
+          "id": 832649,
+          "name": "Role Priority",
+          "value": "Medium",
+          "value_type": "single_select"
+        },
+        {
+          "id": 40628704,
+          "name": "Career Site Metadata",
+          "value": null,
+          "value_type": "multi_select"
+        },
+        {
+          "id": 45550074,
+          "name": "Career Site Ranking",
+          "value": null,
+          "value_type": "single_select"
+        }
+      ],
+      "absolute_url": "https://www.hudsonrivertrading.com/careers/job/?gh_jid=8188637",
+      "first_published": "2026-09-14T09:55:26-04:00",
+      "updated_at": "2026-10-01T10:37:16-04:00",
+      "departments": [
+        {
+          "id": 75196,
+          "name": "Trading Tech",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "total": 16
+  }
+}

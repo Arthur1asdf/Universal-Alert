@@ -1,8 +1,10 @@
 # CS Job Poster
 
 A Discord bot for U.S. CS internships and new-grad jobs. It reads GitHub job lists,
-Jobright, Internship Engine, and registered company careers APIs (IBM, Microsoft, NVIDIA, Pinterest, and Ramp),
+Jobright, Internship Engine, and registered company careers APIs (Abbott, Adobe, Apple, Capital One, Epic Systems, HRT, IBM, Lockheed Martin, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, and Robinhood),
 deduplicates by application URL, and publishes to separate Discord channels.
+Different Greenhouse links identifying the same posting still publish, with a warning
+linking to the earlier Discord post when one exists in the same track channel.
 
 One Python process runs the collectors and publisher with `asyncio`. PostgreSQL stores
 jobs and progress. There is no Celery, Redis, separate worker, or employer-board matching
@@ -13,13 +15,14 @@ service.
 | Folder | Status | Purpose |
 | --- | --- | --- |
 | `job_bot/` | Active application | Feed collection, URL dedupe, database, Discord publishing, and configuration. |
-| `job_bot/company_sources/` | Active application | IBM, Microsoft, NVIDIA, Pinterest, and Ramp adapters plus their shared runner and registry. |
+| `job_bot/company_sources/` | Active application | Abbott, Adobe, Apple, Capital One, Epic Systems, HRT, IBM, Lockheed Martin, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, and Robinhood adapters plus their shared runner and registry. |
 | `job_bot/utils/` | Active application | HTTP requests, URL cleanup, date/location parsing, and notifications. |
 | `consolidated/` | Active optional feature | Mirrors published jobs into nine role-category threads when configured. |
 | `data/` | Used by the publisher | The company CSV supplies priority-company flair in daily digests; it is not used to crawl ATS boards. |
 | `alembic/` | Required database maintenance | Ordered migration history, including conversion of old databases to the three-table schema. Old revisions are still needed for upgrades. |
 | `tests/` | Development only | Automated tests and source-response fixtures. The running bot does not load these. |
 | `scripts/` | Development/operations | Documentation generation, source checks, Discord smoke testing, database readiness, and SQLite import. |
+| `skills/` | Codex development workflows | Company-name-only direct-scraper discovery and integration; not loaded by the running bot. |
 | `deploy/` | Deployment only | VPS setup, service definitions, update scripts, and environment examples. |
 | `docs/` | Documentation | Architecture, source inventory, file map, contributing, and adapter guides. |
 | `.github/` | Repository automation | CI, deployment workflows, and issue templates. |
@@ -28,6 +31,9 @@ service.
 The unused older bot, publisher, scheduler, source adapters, ATS board discovery,
 and `config/sources.yaml` have been removed. `outsource/` was replaced by `consolidated/`.
 Configuration now comes from `.env`.
+
+To add a company through Codex, use `$add-direct-scraper` with the company name.
+See the [skill workflow and local installation notes](docs/COMPANY_SOURCE_GUIDE.md#company-name-only-codex-workflow).
 
 Generated folders such as `__pycache__/`, `.pycache/`, `.pytest_cache/`, `.ruff_cache/`,
 and `*.egg-info/` are caches or build metadata, not application features. They can be
@@ -158,5 +164,7 @@ has started. See the [deployment guide](deploy/single-vps.md) before enabling th
 - [Sources](docs/SOURCES.md): active feeds, parsers, and provider behavior.
 - [Structure](docs/STRUCTURE.md): generated file map and module descriptions.
 - [Contributing](docs/CONTRIBUTING.md): development and verification workflow.
+- [Job API discovery](docs/JOB_API_DISCOVERY.md): finding inventories, verifying filters, and validating job data before implementation.
 - [Company adapter guide](docs/COMPANY_SOURCE_GUIDE.md): adding a first-party source.
+- [Direct scraper curl reference](docs/DIRECT_SCRAPER_CURLS.md): Postman-ready requests and filters to change for future career levels.
 - [Source codes](docs/SOURCE_CODES.md): Discord footer attribution.

@@ -1,0 +1,101 @@
+"""New adapters through persistence, normal publishing, and direct-channel mirrors."""
+from dataclasses import replace
+from datetime import datetime, timedelta
+from unittest.mock import AsyncMock
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from job_bot.company_sources.runner import CompanySourceRunner
+from job_bot.database import Database
+from job_bot.feed_pipeline import FeedPipeline
+from job_bot.feed_publisher import TrackChannelPublisher
+from test_abbott_company_source import client as abbott_client, job as abbott_job
+from test_robinhood_company_source import client as robinhood_client, payload as robinhood_payload
+from test_epic_company_source import client as epic_client
+from test_apple_company_source import client as apple_client, details as apple_details
+from test_added_company_sources import (
+    adobe_client, adobe_job, capital_client, capital_detail, capital_row, notion_client,
+    load as added_load,
+)
+from test_feed_publisher_mvp import FakeChannel, FakeClient
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion'])
+async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key):
+    config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
+    today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
+    yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
+    if source_key == 'abbott':
+        intern = abbott_job(postedDate=today)
+        grad = abbott_job(title='Software Engineer New Grad', jobId='42', postedDate=today,
+                          applyUrl=intern['applyUrl'].replace('31159432', '42'))
+        old = abbott_job(jobId='43', postedDate=yesterday, applyUrl=intern['applyUrl'].replace('31159432', '43'))
+        http = abbott_client(rows=[intern, grad, old], details={j['jobId']: j for j in [intern, grad, old]})
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'robinhood':
+        data = robinhood_payload()
+        for row in data['jobs']:
+            row['first_published'] = today if row['id'] in {8142961, 8199973} else yesterday
+        http = robinhood_client(data)
+        expected, suppressed, interns, grads = 5, 3, 1, 1
+    elif source_key == 'apple':
+        records = apple_details()
+        for key, record in records.items():
+            record['postDateInGMT'] = yesterday if key == '200664330' else today
+        http = apple_client(records=records)
+        expected, suppressed, interns, grads = 5, 1, 1, 3
+    elif source_key == 'adobe':
+        intern = adobe_job(postedDate=today)
+        grad = adobe_job('R172085', postedDate=today)
+        old = adobe_job(jobId='R42', postedDate=yesterday,
+                        applyUrl=intern['applyUrl'].replace('R172064', 'R42'))
+        http = adobe_client([intern, grad, old])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'capitalone':
+        intern = capital_detail(datePosted=today[:10])
+        grad = capital_detail(title='Software Engineer New Grad', datePosted=today[:10],
+                              description='Software engineering for new graduates.',
+                              url=intern['url'].replace('101041287424', '42'))
+        old = capital_detail(datePosted=yesterday[:10], url=intern['url'].replace('101041287424', '43'))
+        http = capital_client([(capital_row(intern), intern), (capital_row(grad, '42'), grad),
+                               (capital_row(old, '43'), old)])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'notion':
+        data = added_load('notion_jobs.json')
+        for row in data['jobs']:
+            row['publishedAt'] = today if ('Data Science Intern' in row['title'] or 'New Grad' in row['title']) else yesterday
+        http = notion_client(data)
+        expected, suppressed, interns, grads = 5, 3, 1, 1
+    else:
+        http = epic_client()  # Real undated internships follow shared No time policy.
+        expected, suppressed, interns, grads = 2, 0, 2, 0
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    channels = {i: FakeChannel([], channel_id=i) for i in [111, 222, 333, 444]}
+    publisher = TrackChannelPublisher(config, database)
+    publisher.bind_client(FakeClient(channels))
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    pipeline = FeedPipeline(config=config, database=database, publisher=publisher, feeds=())
+    runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    try:
+        first = await runner.run(source_key, http)
+        assert first.baseline_completed and not first.failure_details
+        assert first.canonical_created == expected
+        assert first.deliveries_suppressed == suppressed
+        assert first.deliveries_queued == interns + grads
+        second = await runner.run(source_key, http)
+        assert second.duplicates == expected and second.canonical_created == second.deliveries_queued == 0
+        state = await database.get_feed_state('company_api_' + source_key)
+        assert state['baseline_complete'] and not state['last_error']
+        assert all(not c.sent for c in channels.values())
+        assert await publisher.publish_pending() == (interns + grads, 0)
+        assert len(channels[111].sent) == len(channels[333].sent) == interns
+        assert len(channels[222].sent) == len(channels[444].sent) == grads
+        for primary, mirror in [(111, 333), (222, 444)]:
+            assert [e.to_dict() for e in channels[primary].sent] == [e.to_dict() for e in channels[mirror].sent]
+            assert all('DS-1' in e.footer.text for e in channels[primary].sent)
+        assert await publisher.publish_pending() == (0, 0)
+    finally:
+        await database.close()

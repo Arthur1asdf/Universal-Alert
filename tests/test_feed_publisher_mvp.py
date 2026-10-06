@@ -140,6 +140,7 @@ async def _create_pending_delivery(
     raw_data: dict | None = None,
     source_id: str = "source",
     posted_date: str | None = "today",
+    application_url: str | None = None,
 ) -> None:
     if posted_date == "today":
         posted_date = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
@@ -155,7 +156,7 @@ async def _create_pending_delivery(
         title=title,
         locations=[location],
         application_url=sanitize_application_url(
-            f"https://jobs.example.com/{external_id}"
+            application_url or f"https://jobs.example.com/{external_id}"
         ).url,
         track=track,
         cycle=cycle,
@@ -677,6 +678,59 @@ async def test_delivery_footer_uses_distinct_ingestion_source_codes(
         assert all(source_id not in channel.sent[0].footer.text for source_id in source_ids)
     finally:
         await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("url", [
+    "https://docs.google.com/forms/d/e/application123/viewform",
+    "https://forms.gle/application123",
+    "https://bit.ly/application123",
+    "https://jobs.example.com/application123",
+])
+@pytest.mark.parametrize("fallback", [False, True])
+async def test_flagged_links_publish_with_inline_caution(config_factory, url, fallback):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    try:
+        fallback_url = "https://jobright.ai/jobs/info/job-1"
+        await _create_pending_delivery(
+            database, application_url=url,
+            raw_data={"jobright_fallback_url": fallback_url} if fallback else {},
+        )
+        publisher = TrackChannelPublisher(config, database)
+        channel = FakeChannel([])
+        publisher.bind_client(FakeClient(channel))
+        assert await publisher.publish_pending() == (1, 0)
+        embed = channel.sent[0]
+        label = "Apply directly" if fallback else "Apply here"
+        expected = f"[{label}]({url})"
+        if "jobs.example.com" not in url:
+            expected += " ⚠️ Potentially fishy link — verify the employer before sharing personal info."
+        if fallback:
+            expected += f"\n[Jobright fallback]({fallback_url})"
+        assert embed.url == url
+        assert embed.description == expected
+    finally:
+        await database.close()
+
+
+@pytest.mark.parametrize("message_id", [None, 123])
+def test_digest_warns_on_direct_flagged_link_only(config_factory, message_id):
+    publisher = TrackChannelPublisher(config_factory(), Database(":memory:"))
+    now = datetime(2026, 10, 5, 20, tzinfo=UTC)
+    embed = publisher.build_digest_embed(
+        [{"track": "internship", "title": "Intern", "company": "Example",
+          "location": "US", "message_id": message_id,
+          "canonical_url": "https://forms.gle/application123",
+          "season_term": "Summer 2027", "remote_status": "onsite"}],
+        channel=FakeChannel([]), marker="digest-test", started_at=now, scheduled_at=now,
+    )
+    assert ("Potentially fishy link" in embed.description) == (message_id is None)
+    if message_id is None:
+        assert "](https://forms.gle/application123) ⚠️" in embed.description
+    else:
+        assert "https://discord.com/channels/123/111/123" in embed.description
 
 
 @pytest.mark.asyncio
@@ -1341,5 +1395,98 @@ async def test_old_combined_channel_queue_does_not_cross_tracks(config_factory):
         assert await publisher.publish_pending() == (0, 0)
         assert destination.sent == []
         assert len(await database.list_pending_direct_copies(333)) == 1
+    finally:
+        await database.close()
+
+
+GREENHOUSE_HOSTED = 'https://job-boards.greenhouse.io/robinhood/jobs/8142961'
+GREENHOUSE_EMBED = 'https://job-boards.greenhouse.io/embed/job_app?for=robinhood&token=8142961'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('restart', [False, True])
+async def test_greenhouse_warning_keeps_both_posts_and_survives_restart(config_factory, restart):
+    config = replace(config_factory(), direct_scraper_intern_channel=333)
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary, mirror = FakeChannel([]), FakeChannel([], channel_id=333)
+    client = FakeClient({111: primary, 333: mirror})
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(client)
+    try:
+        await _create_pending_delivery(database, application_url=GREENHOUSE_HOSTED, source_id='direct_greenhouse_board')
+        if restart:
+            assert await publisher.publish_pending() == (1, 0)
+            await database.close()
+            database = Database(config.sqlite_db_path)
+            await database.initialize()
+            publisher = TrackChannelPublisher(config, database)
+            publisher._resolve_logo_url = AsyncMock(return_value=None)
+            publisher.bind_client(client)
+        await _create_pending_delivery(database, application_url=GREENHOUSE_EMBED, external_id='alias', source_id='direct_greenhouse_board')
+        assert await publisher.publish_pending() == (1 if restart else 2, 0)
+        assert await database.get_delivery_counts() == {'sent': 2}
+        assert len(primary.sent) == len(mirror.sent) == 2
+        assert not any(field.name == '⚠️ Similar posting' for field in primary.sent[0].fields)
+        warning = primary.sent[1].fields[-1]
+        assert warning.name == '⚠️ Similar posting'
+        assert 'https://discord.com/channels/123/111/1000' in warning.value
+        assert warning.inline is False
+        assert mirror.sent[1].to_dict() == primary.sent[1].to_dict()
+        assert primary.sent[0].footer.text != primary.sent[1].footer.text
+        assert await publisher.publish_pending() == (0, 0)
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('prior_kind', ['other_channel', 'other_board', 'other_id', 'suppressed', 'uncertain', 'reconciled'])
+async def test_greenhouse_warning_requires_confirmed_same_channel_identity(config_factory, prior_kind):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary, grads = FakeChannel([]), FakeChannel([], channel_id=222)
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(FakeClient({111: primary, 222: grads}))
+    try:
+        url = GREENHOUSE_HOSTED
+        if prior_kind == 'other_board':
+            url = url.replace('/robinhood/', '/other/')
+        if prior_kind == 'other_id':
+            url = url.replace('8142961', '42')
+        await _create_pending_delivery(
+            database, application_url=url,
+            channel_id=222 if prior_kind == 'other_channel' else 111,
+            track='new_grad' if prior_kind == 'other_channel' else 'internship',
+            posted_date='2000-01-01' if prior_kind == 'suppressed' else 'today',
+        )
+        if prior_kind == 'uncertain':
+            primary.send_error = asyncio.TimeoutError()
+        if prior_kind == 'reconciled':
+            delivery = (await database.list_deliveries_for_send(111))[0]
+            embed = discord.Embed(title='Previously sent')
+            embed.set_footer(text=f"Job Bot • {delivery['marker']}")
+            await primary.send(embed=embed)
+            await database.mark_delivery_sending(delivery['id'])
+        else:
+            await publisher.publish_pending()
+        primary.send_error = None
+        if prior_kind == 'uncertain':
+            real_send = primary.send
+
+            async def fail_previous_only(**kwargs):
+                if kwargs['embed'].url == GREENHOUSE_HOSTED:
+                    raise asyncio.TimeoutError()
+                return await real_send(**kwargs)
+
+            primary.send = fail_previous_only
+        await _create_pending_delivery(database, application_url=GREENHOUSE_EMBED, external_id='alias')
+        await publisher.publish_pending()
+        warning = [field for field in primary.sent[-1].fields if field.name == '⚠️ Similar posting']
+        assert bool(warning) == (prior_kind == 'reconciled')
+        if warning:
+            assert 'https://discord.com/channels/123/111/1000' in warning[0].value
     finally:
         await database.close()

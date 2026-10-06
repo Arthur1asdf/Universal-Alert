@@ -1,0 +1,168 @@
+{
+  "domain": "netflix.com",
+  "query": {
+    "query": "new grad",
+    "location": "United States",
+    "department": [],
+    "skill": [],
+    "seniority": [],
+    "pid": "",
+    "Teams": [
+      "Engineering",
+      "Engineering Operations",
+      "Data & Insights",
+      "Product Design",
+      "Product Management",
+      "Program Management"
+    ],
+    "Work Type": [],
+    "Region": []
+  },
+  "count": 9,
+  "fuzzyResultsReturned": true,
+  "positions": [
+    {
+      "id": 790318497041,
+      "name": "Software Engineering 5 - Ads Agent (Agentic Platform for Enterprise)",
+      "locations": [
+        "Los Gatos,California,United States of America",
+        "New York,New York,United States of America"
+      ],
+      "location": "Los Gatos,California,United States of America",
+      "department": "Engineering",
+      "type": "ATS",
+      "isPrivate": false,
+      "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790318497041",
+      "ats_job_id": "JR42613",
+      "t_create": 1789430400,
+      "t_update": 1789430400
+    },
+    {
+      "id": 790318427402,
+      "name": "Manager, Applied AI - Title Launch Management",
+      "locations": [
+        "Los Angeles,California,United States of America",
+        "Los Gatos,California,United States of America"
+      ],
+      "location": "Los Angeles,California,United States of America",
+      "department": "Engineering",
+      "type": "ATS",
+      "isPrivate": false,
+      "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790318427402",
+      "ats_job_id": "JR42511",
+      "t_create": 1789084800,
+      "t_update": 1789084800
+    },
+    {
+      "id": 790317717826,
+      "name": "Technical Program Manager 5 \u2013 Engagement Intelligence (AIMS)",
+      "locations": [
+        "Remote, United States"
+      ],
+      "location": "Remote, United States",
+      "department": "Engineering Operations",
+      "type": "ATS",
+      "isPrivate": false,
+      "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790317717826",
+      "ats_job_id": "JR42023",
+      "t_create": 1786147200,
+      "t_update": 1786147200
+    },
+    {
+      "id": 790317582272,
+      "name": "Engineering Manager, AI for Member Systems \u2014 Page Construction | Ranking Models",
+      "locations": [
+        "Remote, United States"
+      ],
+      "location": "Remote, United States",
+      "department": "Data & Insights",
+      "type": "ATS",
+      "isPrivate": false,
+      "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790317582272",
+      "ats_job_id": "JR41873",
+      "t_create": 1785283200,
+      "t_update": 1785283200
+    },
+    {
+      "id": 790317012038,
+      "name": "Member of Technical Staff, Agentic Systems - Games",
+      "locations": [
+        "Los Gatos,California,United States of America",
+        "Los Angeles,California,United States of America"
+      ],
+      "location": "Los Gatos,California,United States of America",
+      "department": "Data & Insights",
+      "type": "ATS",
+      "isPrivate": false,
+      "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790317012038",
+      "ats_job_id": "JR41530",
+      "t_create": 1783468800,
+      "t_update": 1783468800
+    },
+    {
+      "id": 790316275921,
+      "name": "Engineering Manager - Ads Measurement",
+      "locations": [
+        "New York,New York,United States of America",
+        "Los Gatos,California,United States of America"
+      ],
+      "location": "New York,New York,United States of America",
+      "department": "Engineering",
+      "type": "ATS",
+      "isPrivate": false,
+      "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790316275921",
+      "ats_job_id": "JR41078",
+      "t_create": 1780876800,
+      "t_update": 1780876800
+    },
+    {
+      "id": 790316191847,
+      "name": "Distributed Systems Engineer 6 - Ad Eventing",
+      "locations": [
+        "Los Gatos,California,United States of America",
+        "New York,New York,United States of America"
+      ],
+      "location": "Los Gatos,California,United States of America",
+      "department": "Engineering",
+      "type": "ATS",
+      "isPrivate": false,
+      "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790316191847",
+      "ats_job_id": "JR40960",
+      "t_create": 1780358400,
+      "t_update": 1780358400
+    },
+    {
+      "id": 790315141428,
+      "name": "Software Engineer 5 - Ads Identity Graph",
+      "locations": [
+        "New York,New York,United States of America",
+        "Seattle,Washington,United States of America",
+        "Los Angeles,California,United States of America",
+        "Los Gatos,California,United States of America"
+      ],
+      "location": "New York,New York,United States of America",
+      "department": "Engineering",
+      "type": "ATS",
+      "isPrivate": false,
+      "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790315141428",
+      "ats_job_id": "JR39786",
+      "t_create": 1779321600,
+      "t_update": 1783900800
+    },
+    {
+      "id": 790298014263,
+      "name": "AI Engineer 6 - AI Foundation & Tooling, Ads Platform",
+      "locations": [
+        "Remote, United States"
+      ],
+      "location": "Remote, United States",
+      "department": "Data & Insights",
+      "type": "ATS",
+      "isPrivate": false,
+      "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790298014263",
+      "ats_job_id": "AJRT30201",
+      "t_create": 1721692800,
+      "t_update": 1791261281
+    }
+  ]
+}

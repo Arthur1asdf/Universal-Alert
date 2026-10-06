@@ -1,17 +1,37 @@
 from __future__ import annotations
 
 from job_bot.company_sources.base import CompanySource
+from job_bot.company_sources.companies.abbott import AbbottSource
+from job_bot.company_sources.companies.apple import AppleSource
+from job_bot.company_sources.companies.adobe import AdobeSource
+from job_bot.company_sources.companies.capitalone import CapitalOneSource
+from job_bot.company_sources.companies.notion import NotionSource
+from job_bot.company_sources.companies.epic import EpicSource
+from job_bot.company_sources.companies.robinhood import RobinhoodSource
+from job_bot.company_sources.companies.hrt import HRTSource
 from job_bot.company_sources.companies.ibm import IBMSource
+from job_bot.company_sources.companies.lockheed import LockheedSource
 from job_bot.company_sources.companies.microsoft import MicrosoftSource
 from job_bot.company_sources.companies.nvidia import NvidiaSource
+from job_bot.company_sources.companies.netflix import NetflixSource
 from job_bot.company_sources.companies.pinterest import PinterestSource
 from job_bot.company_sources.companies.ramp import RampSource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "abbott": AbbottSource,
+    "apple": AppleSource,
+    "adobe": AdobeSource,
+    "capitalone": CapitalOneSource,
+    "notion": NotionSource,
+    "epic": EpicSource,
+    "robinhood": RobinhoodSource,
+    "hrt": HRTSource,
     "ibm": IBMSource,
+    "lockheed": LockheedSource,
     "microsoft": MicrosoftSource,
     "nvidia": NvidiaSource,
+    "netflix": NetflixSource,
     "pinterest": PinterestSource,
     "ramp": RampSource,
 }

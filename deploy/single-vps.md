@@ -196,3 +196,10 @@ localhost. The scripts have been exercised on the Lightsail host as described be
 - Configuration loading, existing database connection, Compose configuration, and systemd validation passed. The production database remains on its original schema until activation; its restore-copy migration was tested above.
 - Activation requires merging the reviewed PR, switching the server checkout to the merged `main`, rerendering updater units with `BRANCH=main`, refreshing the database backup, and enabling the bot. Verify the first completed polls after startup.
 - GitHub Actions deployment additionally requires the documented `DEPLOY_*` repository secrets; their presence has not been verified. Manual service activation does not require these secrets. Keep the optional auto-update timer disabled until the chosen update path is configured.
+
+
+### After PR #1 merged
+
+- The production checkout now tracks `main` at merge commit `d2a8feb`; updater units target `main`. The bot is enabled for reboot but remains stopped until deployment runs. The timer remains disabled.
+- Refreshed database backup: `/var/backups/job-bot/before-production-activation-20261005.dump`.
+- The merge's tests passed, but deployment failed before SSH because `DEPLOY_SSH_KEY` was empty. Add repository Actions secrets `DEPLOY_HOST`, `DEPLOY_USER`, and `DEPLOY_SSH_KEY`, then rerun the failed Deploy job. The private-key secret contains the complete authorized SSH private key, not its path or public half.

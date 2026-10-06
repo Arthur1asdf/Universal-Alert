@@ -1,0 +1,335 @@
+{
+  "status": 200,
+  "error": {
+    "message": "",
+    "body": ""
+  },
+  "data": {
+    "positions": [
+      {
+        "id": 996476704922,
+        "displayJobId": "9418",
+        "name": "Manufacturing Engineer Asc - E1",
+        "locations": [
+          "Palmdale, CA"
+        ],
+        "standardizedLocations": [
+          "Palmdale, CA, US"
+        ],
+        "postedTs": 1791231634,
+        "solrScore": null,
+        "stars": 0,
+        "department": "LM Aeronautics Co- Palmdale",
+        "creationTs": 1788213927,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "9418",
+        "positionUrl": "/careers/job/996476704922",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$65,500.00 - $121,700.00"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "4 yr and up College"
+        ]
+      },
+      {
+        "id": 996477218303,
+        "displayJobId": "17633",
+        "name": "Guidance/Navigation/Control Engineering - E2",
+        "locations": [
+          "Sunnyvale, CA"
+        ],
+        "standardizedLocations": [
+          "Sunnyvale, CA, US"
+        ],
+        "postedTs": 1791228322,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Space",
+        "creationTs": 1791222575,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "17633",
+        "positionUrl": "/careers/job/996477218303",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$101,400.00 - $188,200.00"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "4 yr and up College"
+        ]
+      },
+      {
+        "id": 996477013831,
+        "displayJobId": "14693",
+        "name": "Electronics Engineer Asc - Early Career",
+        "locations": [
+          "Cape Canaveral, FL"
+        ],
+        "standardizedLocations": [
+          "Cape Canaveral, FL, US"
+        ],
+        "postedTs": 1791226515,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Space LMOS",
+        "creationTs": 1790008260,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "14693",
+        "positionUrl": "/careers/job/996477013831",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$58,200.00 - $108,200.00"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "4 yr and up College"
+        ]
+      },
+      {
+        "id": 996476521427,
+        "displayJobId": "6662",
+        "name": "Contracts Management Associate - Early Career",
+        "locations": [
+          "Huntsville, AL"
+        ],
+        "standardizedLocations": [
+          "Huntsville, AL, US"
+        ],
+        "postedTs": 1791225465,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Space",
+        "creationTs": 1787605784,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "6662",
+        "positionUrl": "/careers/job/996476521427",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$49,500.00 - $91,900.00"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "4 yr and up College"
+        ]
+      },
+      {
+        "id": 996477203418,
+        "displayJobId": "17468",
+        "name": "Software Engineer Asc - E1",
+        "locations": [
+          "Littleton, CO"
+        ],
+        "standardizedLocations": [
+          "Littleton, CO, US"
+        ],
+        "postedTs": 1791221107,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Space",
+        "creationTs": 1791158277,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "17468",
+        "positionUrl": "/careers/job/996477203418",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$75,400.00 - $140,000.00"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "4 yr and up College"
+        ]
+      },
+      {
+        "id": 996477217456,
+        "displayJobId": "17590",
+        "name": "Software Engineer - Early Career",
+        "locations": [
+          "Camden, NJ"
+        ],
+        "standardizedLocations": [
+          "Camden, NJ, US"
+        ],
+        "postedTs": 1791220816,
+        "solrScore": null,
+        "stars": 0,
+        "department": "RMS Core",
+        "creationTs": 1791218565,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "17590",
+        "positionUrl": "/careers/job/996477217456",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$61,500.00 - $116,455.00"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "4 yr and up College"
+        ]
+      },
+      {
+        "id": 996476831918,
+        "displayJobId": "11671",
+        "name": "Software Engineer Asc - Early Career",
+        "locations": [
+          "Sunnyvale, CA"
+        ],
+        "standardizedLocations": [
+          "Sunnyvale, CA, US"
+        ],
+        "postedTs": 1791220916,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Space",
+        "creationTs": 1788904352,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "11671",
+        "positionUrl": "/careers/job/996476831918",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$83,700.00 - $155,500.00"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "4 yr and up College"
+        ]
+      },
+      {
+        "id": 996476894765,
+        "displayJobId": "12808",
+        "name": "Software Engineer Asc - Early Career",
+        "locations": [
+          "Orlando, FL"
+        ],
+        "standardizedLocations": [
+          "Orlando, FL, US"
+        ],
+        "postedTs": 1791219523,
+        "solrScore": null,
+        "stars": 0,
+        "department": "RMS Core",
+        "creationTs": 1789389024,
+        "isHot": 0,
+        "workLocationOption": "hybrid",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "12808",
+        "positionUrl": "/careers/job/996476894765",
+        "efcustomTextCustteleworklocation": [
+          "Employee will Telework < 50%"
+        ],
+        "efcustomTextCustpayrange": [
+          "$67,000.00 - $124,400.00"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "4 yr and up College"
+        ]
+      },
+      {
+        "id": 996476894764,
+        "displayJobId": "12807",
+        "name": "Software Engineer Asc - Early Career",
+        "locations": [
+          "Orlando, FL"
+        ],
+        "standardizedLocations": [
+          "Orlando, FL, US"
+        ],
+        "postedTs": 1791219476,
+        "solrScore": null,
+        "stars": 0,
+        "department": "RMS Core",
+        "creationTs": 1789388979,
+        "isHot": 0,
+        "workLocationOption": "hybrid",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "12807",
+        "positionUrl": "/careers/job/996476894764",
+        "efcustomTextCustteleworklocation": [
+          "Employee will Telework < 50%"
+        ],
+        "efcustomTextCustpayrange": [
+          "$67,000.00 - $124,400.00"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "4 yr and up College"
+        ]
+      },
+      {
+        "id": 996476853700,
+        "displayJobId": "12257",
+        "name": "Guidance/Navigation/Control Engineering Asc - Early Career",
+        "locations": [
+          "Orlando, FL"
+        ],
+        "standardizedLocations": [
+          "Orlando, FL, US"
+        ],
+        "postedTs": 1791219384,
+        "solrScore": null,
+        "stars": 0,
+        "department": "MFC-Primary",
+        "creationTs": 1789048694,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "12257",
+        "positionUrl": "/careers/job/996476853700",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$67,000.00 - $124,400.00"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "4 yr and up College"
+        ]
+      }
+    ],
+    "count": 136,
+    "sortBy": "timestamp",
+    "appliedFilters": {
+      "includeRemote": [
+        "1"
+      ],
+      "includeRelocation": [
+        "0"
+      ],
+      "levelOfExperience": [
+        "co-op/summer intern",
+        "4 yr and up college"
+      ]
+    }
+  }
+}

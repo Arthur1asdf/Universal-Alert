@@ -1,0 +1,112 @@
+[
+  {
+    "id": 790317917022,
+    "name": "Machine Learning/AI Infrastructure Engineering Intern (AI Platform) PhD, Winter 2027",
+    "locations": [
+      "Los Gatos,California,United States of America"
+    ],
+    "location": "Los Gatos,California,United States of America",
+    "department": "Engineering",
+    "type": "ATS",
+    "isPrivate": false,
+    "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790317917022?microsite=netflix.com",
+    "ats_job_id": "JR42220",
+    "t_create": 1787097600,
+    "t_update": 1787097600,
+    "custom_JD": {
+      "data_fields": {
+        "job_req_id": [
+          "JR42220"
+        ],
+        "posting_date": [
+          "09-30-2026"
+        ],
+        "team": [
+          "Engineering"
+        ],
+        "work_type": [
+          "Onsite"
+        ],
+        "requisition_type": []
+      },
+      "display": [
+        {
+          "label": "Job Posting Date",
+          "value": "posting_date"
+        },
+        {
+          "label": "Job Requisition ID",
+          "value": "job_req_id"
+        },
+        {
+          "label": "Teams",
+          "value": "team"
+        },
+        {
+          "label": "Work Type",
+          "value": "work_type"
+        },
+        {
+          "label": "Requisition Type",
+          "value": "requisition_type"
+        }
+      ],
+      "enable": true
+    }
+  },
+  {
+    "id": 790315673635,
+    "name": "Video Algorithms Intern, Video Coding (Gaussian Splatting), Fall 2026",
+    "locations": [
+      "Los Gatos,California,United States of America"
+    ],
+    "location": "Los Gatos,California,United States of America",
+    "department": "Engineering",
+    "type": "ATS",
+    "isPrivate": false,
+    "canonicalPositionUrl": "https://explore.jobs.netflix.net/careers/job/790315673635?microsite=netflix.com",
+    "ats_job_id": "JR40251",
+    "t_create": 1776988800,
+    "t_update": 1776988800,
+    "custom_JD": {
+      "data_fields": {
+        "job_req_id": [
+          "JR40251"
+        ],
+        "posting_date": [
+          "08-18-2026"
+        ],
+        "team": [
+          "Engineering"
+        ],
+        "work_type": [
+          "Onsite"
+        ],
+        "requisition_type": []
+      },
+      "display": [
+        {
+          "label": "Job Posting Date",
+          "value": "posting_date"
+        },
+        {
+          "label": "Job Requisition ID",
+          "value": "job_req_id"
+        },
+        {
+          "label": "Teams",
+          "value": "team"
+        },
+        {
+          "label": "Work Type",
+          "value": "work_type"
+        },
+        {
+          "label": "Requisition Type",
+          "value": "requisition_type"
+        }
+      ],
+      "enable": true
+    }
+  }
+]

@@ -1,0 +1,338 @@
+{
+  "status": 200,
+  "error": {
+    "message": "",
+    "body": ""
+  },
+  "data": {
+    "positions": [
+      {
+        "id": 996477109050,
+        "displayJobId": "16192",
+        "name": "College Student - Systems Engineering Intern",
+        "locations": [
+          "Littleton, CO"
+        ],
+        "standardizedLocations": [
+          "Littleton, CO, US"
+        ],
+        "postedTs": 1790856849,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Space",
+        "creationTs": 1790614311,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "16192",
+        "positionUrl": "/careers/job/996477109050",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$30.16 - $40.67"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "Co-op/Summer Intern"
+        ]
+      },
+      {
+        "id": 996477107047,
+        "displayJobId": "16164",
+        "name": "College Student - Systems Engineering Intern",
+        "locations": [
+          "Littleton, CO"
+        ],
+        "standardizedLocations": [
+          "Littleton, CO, US"
+        ],
+        "postedTs": 1790856481,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Space",
+        "creationTs": 1790610983,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "16164",
+        "positionUrl": "/careers/job/996477107047",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$30.16 - $34.84"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "Co-op/Summer Intern"
+        ]
+      },
+      {
+        "id": 996476975440,
+        "displayJobId": "14496",
+        "name": "Systems Engineering Intern",
+        "locations": [
+          "Sunnyvale, CA"
+        ],
+        "standardizedLocations": [
+          "Sunnyvale, CA, US"
+        ],
+        "postedTs": 1790856351,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Space",
+        "creationTs": 1789769724,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "14496",
+        "positionUrl": "/careers/job/996476975440",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$33.51 - $38.71"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "Co-op/Summer Intern"
+        ]
+      },
+      {
+        "id": 996476829160,
+        "displayJobId": "11405",
+        "name": "Project Engineer Intern",
+        "locations": [
+          "Littleton, CO"
+        ],
+        "standardizedLocations": [
+          "Littleton, CO, US"
+        ],
+        "postedTs": 1790856140,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Space",
+        "creationTs": 1788883730,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "11405",
+        "positionUrl": "/careers/job/996476829160",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$24.93 - $28.79"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "Co-op/Summer Intern"
+        ]
+      },
+      {
+        "id": 996476901746,
+        "displayJobId": "13122",
+        "name": "Cybersecurity Intern",
+        "locations": [
+          "Grand Prairie, TX"
+        ],
+        "standardizedLocations": [
+          "Grand Prairie, TX, US"
+        ],
+        "postedTs": 1790773736,
+        "solrScore": null,
+        "stars": 0,
+        "department": "MFC-Primary",
+        "creationTs": 1789420829,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "13122",
+        "positionUrl": "/careers/job/996476901746",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$26.81 - $30.97"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "Co-op/Summer Intern"
+        ]
+      },
+      {
+        "id": 996476900832,
+        "displayJobId": "13058",
+        "name": "Cybersecurity Intern",
+        "locations": [
+          "Orlando, FL"
+        ],
+        "standardizedLocations": [
+          "Orlando, FL, US"
+        ],
+        "postedTs": 1790773667,
+        "solrScore": null,
+        "stars": 0,
+        "department": "MFC-Primary",
+        "creationTs": 1789415829,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "13058",
+        "positionUrl": "/careers/job/996476900832",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$26.81 - $30.97"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "Co-op/Summer Intern"
+        ]
+      },
+      {
+        "id": 996477017091,
+        "displayJobId": "14827",
+        "name": "College Student - Technical Spec - N4",
+        "locations": [
+          "Stennis Space Center, MS"
+        ],
+        "standardizedLocations": [
+          "John C. Stennis Space Center, MS, US"
+        ],
+        "postedTs": 1790709826,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Space",
+        "creationTs": 1790022814,
+        "isHot": 0,
+        "workLocationOption": "remote_local",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "14827",
+        "positionUrl": "/careers/job/996477017091",
+        "efcustomTextCustteleworklocation": [
+          "Employee will Telework Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$26.81 - $30.97"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "Co-op/Summer Intern"
+        ]
+      },
+      {
+        "id": 996477115206,
+        "displayJobId": "16303",
+        "name": "Information Technology Intern",
+        "locations": [
+          "Fort Worth, TX",
+          "Virtual Two, VA",
+          "Grand Prairie, TX"
+        ],
+        "standardizedLocations": [
+          "Fort Worth, TX, US",
+          "virtual two, va",
+          "Grand Prairie, TX, US"
+        ],
+        "postedTs": 1790704289,
+        "solrScore": null,
+        "stars": 0,
+        "department": "Enterprise Business Services",
+        "creationTs": 1790626326,
+        "isHot": 0,
+        "workLocationOption": "remote_local",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "16303",
+        "positionUrl": "/careers/job/996477115206",
+        "efcustomTextCustteleworklocation": [
+          "Employee will Telework Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$15.86 - $23.79"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "Co-op/Summer Intern"
+        ]
+      },
+      {
+        "id": 996476284195,
+        "displayJobId": "3110",
+        "name": "Contracts Summer Intern",
+        "locations": [
+          "Grand Prairie, TX"
+        ],
+        "standardizedLocations": [
+          "Grand Prairie, TX, US"
+        ],
+        "postedTs": 1790627013,
+        "solrScore": null,
+        "stars": 0,
+        "department": "MFC-Primary",
+        "creationTs": 1786993304,
+        "isHot": 0,
+        "workLocationOption": "hybrid",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "3110",
+        "positionUrl": "/careers/job/996476284195",
+        "efcustomTextCustteleworklocation": [
+          "Employee will Telework < 50%"
+        ],
+        "efcustomTextCustpayrange": [
+          "$26.81 - $30.97"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "Co-op/Summer Intern"
+        ]
+      },
+      {
+        "id": 996477013463,
+        "displayJobId": "14678",
+        "name": "Electronics Engineering Intern",
+        "locations": [
+          "Owego, NY"
+        ],
+        "standardizedLocations": [
+          "Owego, NY, US"
+        ],
+        "postedTs": 1790200860,
+        "solrScore": null,
+        "stars": 0,
+        "department": "RMS Manufacturing",
+        "creationTs": 1790006932,
+        "isHot": 0,
+        "workLocationOption": "onsite",
+        "locationFlexibility": "not_flexible",
+        "atsJobId": "14678",
+        "positionUrl": "/careers/job/996477013463",
+        "efcustomTextCustteleworklocation": [
+          "Employee will work Onsite Full Time"
+        ],
+        "efcustomTextCustpayrange": [
+          "$26.81 - $30.97"
+        ],
+        "efcustomTextCustpreferredsalaryV2": [],
+        "efcustomTextLevelofexperience": [
+          "Co-op/Summer Intern"
+        ]
+      }
+    ],
+    "count": 18,
+    "sortBy": "timestamp",
+    "appliedFilters": {
+      "includeRemote": [
+        "1"
+      ],
+      "includeRelocation": [
+        "0"
+      ],
+      "levelOfExperience": [
+        "co-op/summer intern"
+      ]
+    }
+  }
+}
