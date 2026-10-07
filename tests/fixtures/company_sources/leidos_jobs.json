@@ -1,0 +1,380 @@
+{
+  "postings": [
+    {
+      "title": "Software Engineer Intern",
+      "externalPath": "/job/Arlington-VA/Software-Engineer-Intern_R-00193933",
+      "locationsText": "Arlington, VA",
+      "postedOn": "Posted Today",
+      "bulletFields": [
+        "R-00193933"
+      ]
+    },
+    {
+      "title": "Business Systems AI Intern",
+      "externalPath": "/job/6314-RemoteTeleworker-US/Business-Systems-AI-Intern_R-00193327",
+      "locationsText": "6314 Remote/Teleworker US",
+      "postedOn": "Posted Today",
+      "bulletFields": [
+        "R-00193327"
+      ]
+    },
+    {
+      "title": "Jr. Software Engineer Intern",
+      "externalPath": "/job/Tucson-AZ/Jr-Software-Engineer-Intern_R-00192184",
+      "locationsText": "Tucson, AZ",
+      "postedOn": "Posted 15 Days Ago",
+      "bulletFields": [
+        "R-00192184"
+      ]
+    },
+    {
+      "title": "Finance and Business Operations Intern",
+      "externalPath": "/job/Reston-VA/Finance-and-Business-Operations-Intern_R-00191640-1",
+      "locationsText": "3 Locations",
+      "postedOn": "Posted 28 Days Ago",
+      "bulletFields": [
+        "R-00191640"
+      ]
+    },
+    {
+      "title": "Entry-Level Computer Scientist",
+      "externalPath": "/job/Huntsville-AL/Entry-Level-Computer-Scientist_R-00190248",
+      "locationsText": "Huntsville, AL",
+      "postedOn": "Posted Today",
+      "bulletFields": [
+        "R-00190248"
+      ]
+    },
+    {
+      "title": "Software Development Engineer",
+      "externalPath": "/job/Gaithersburg-MD/Software-Development-Engineer_R-00186934-1",
+      "locationsText": "Gaithersburg, MD",
+      "postedOn": "Posted 11 Days Ago",
+      "bulletFields": [
+        "R-00186934"
+      ]
+    },
+    {
+      "title": "Entry-Level Radar Engineer",
+      "externalPath": "/job/Huntsville-AL/Entry-Level-Radar-Engineer_R-00189724",
+      "locationsText": "Huntsville, AL",
+      "postedOn": "Posted 18 Days Ago",
+      "bulletFields": [
+        "R-00189724"
+      ]
+    },
+    {
+      "title": "DevSecOps Engineer",
+      "externalPath": "/job/Bethesda-MD/DevSecOps-Engineer_R-00193952",
+      "locationsText": "Bethesda, MD",
+      "postedOn": "Posted Today",
+      "bulletFields": [
+        "R-00193952"
+      ]
+    },
+    {
+      "title": "Junior Systems Engineer",
+      "externalPath": "/job/Odenton-MD/Junior-Systems-Engineer_R-00193784",
+      "locationsText": "Odenton, MD",
+      "postedOn": "Posted 4 Days Ago",
+      "bulletFields": [
+        "R-00193784"
+      ]
+    },
+    {
+      "title": "CAEG Systems Administrator",
+      "externalPath": "/job/College-Park-GA/CAEG-Systems-Administrator_R-00192170",
+      "locationsText": "3 Locations",
+      "postedOn": "Posted 22 Days Ago",
+      "bulletFields": [
+        "R-00192170"
+      ]
+    }
+  ],
+  "details": {
+    "/job/Arlington-VA/Software-Engineer-Intern_R-00193933": {
+      "jobPostingInfo": {
+        "title": "Software Engineer Intern",
+        "jobReqId": "R-00193933",
+        "jobPostingId": "Software-Engineer-Intern_R-00193933",
+        "jobPostingSiteId": "External",
+        "externalUrl": "https://leidos.wd5.myworkdayjobs.com/External/job/Arlington-VA/Software-Engineer-Intern_R-00193933",
+        "jobDescription": "<p>Join Leidos\u2019 mission-focused engineering team and build real software that powers data analytics, computer vision, and AI capabilities for national security customers. At Leidos, we don\u2019t just offer internships - we offer\u00a0<b>career acceleration.\u00a0 </b>You\u2019ll ship code, learn from experienced engineers and researchers, and see your work used in production.</p><br /><p><b>Primary Responsibilities</b></p><ul><li>Build and enhance software prototypes, APIs, and microservices that support data analytics, machine learning, and user-facing applications.</li><li>Contribute across the stack: user interfaces and back-end services.</li><li>Write clean, maintainable code with tests; troubleshoot and fix issues.</li><li>Participate in design sessions, code reviews, and agile ceremonies.</li><li>Research and evaluate new technologies; present findings and recommendations.</li><li>Collaborate with software/system engineers and research/data scientists in areas like multi-modal information retrieval, UI engineering, metrics, computer vision, and autonomous systems.</li></ul><br /><p><b>Basic Qualifications</b></p><ul><li>Currently enrolled in a Bachelor\u2019s or Master\u2019s program in Computer Science, Computer Engineering, Software Engineering, Electrical Engineering, Systems Engineering, Mathematics, Data Science, or a closely related field.</li><li>Experience in at least one of: Python, Java, or C&#43;&#43;.</li><li>Must be U.S. Citizen </li><li>Eligible to obtain and maintain a Secret security clearance. <i>Leidos will guide you through the clearance process.</i></li></ul><br /><p><b>Preferred Qualifications</b></p><ul><li>Hands-on experience building prototypes or applications (class, club, hackathon, research, or personal projects).</li><li>Exposure to data engineering or analytics: data cleansing, transformation, feature engineering, or exploratory analysis.</li><li>Familiarity with one or more of the following:<ul><li>Tools: Git/GitHub, VS Code or similar IDEs, Jupyter Notebooks.</li><li>Backend: REST APIs, microservices, SQL (PostgreSQL/MySQL), containerization (Docker), basic Linux.</li><li>Frontend: JavaScript/TypeScript, React or similar.</li><li>Data/ML: NumPy/Pandas, scikit-learn; plus for PyTorch or TensorFlow.</li><li>Cloud and CI/CD: AWS/Azure basics, build pipelines.</li></ul></li><li>Interest in secure software development practices.</li><li>Familiarity with Rust</li><li>Ability to obtain /maintain Top Secret security clearance with polygraph.</li></ul><br /><p><b>Work location and schedule</b></p><ul><li>Arlington, VA. Hybrid: 4 days on-site, 1 day remote per week.</li><li>8\u201310 week internship, target start May/June 2027.</li></ul><br /><p><b>You\u2019ll thrive in this role if you are</b></p><ul><li>Curious and adaptive\u2014comfortable learning new domains and asking good questions</li><li>Organized and self-directed, while still highly collaborative</li><li>Confident communicating your needs and working as an active team member</li></ul><br /><p><b>How to stand out</b></p><ul><li>Share a link to your GitHub/portfolio and briefly describe a project you\u2019re proud of (what you built, technologies used, and your role).</li><li>If team-based, clarify your individual contributions.</li></ul><p>If you&#39;re looking for comfort, keep scrolling. At Leidos, we outthink, outbuild, and outpace the status quo \u2014 because the mission demands it. We&#39;re not hiring followers. We&#39;re recruiting the ones who disrupt, provoke, and refuse to fail. Step 10 is ancient history. We&#39;re already at step 30 \u2014 and moving faster than anyone else dares.</p><h2></h2><h2></h2><h2><u><b>Original Posting:</b></u></h2>October 6, 2026<div><div><div><div><div><div><div><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">For U.S. Positions: While subject to change based on business needs, Leidos reasonably anticipates that this job requisition will remain open for at least 3 days with an anticipated close date of no earlier than 3 days after the original posting date as listed above.</p></div></div></div></div></div></div></div><div></div><p style=\"text-align:inherit\"></p><h2><b><u>Pay Range:</u></b></h2>Pay Range $48,100.00 - $86,950.00<p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><span>The Leidos pay range for this job level is a general guideline only\u00a0and not a guarantee of compensation or salary. Additional factors considered in extending an offer include (but are not limited to) responsibilities of the job, education, experience, knowledge, skills, and abilities, as well as internal equity, alignment with market data, applicable bargaining agreement (if any), or other law.</span></p>",
+        "country": {
+          "descriptor": "United States of America",
+          "id": "bc33aa3152ec42d4995f4791a106ed09"
+        },
+        "location": "Arlington, VA",
+        "additionalLocations": null,
+        "jobRequisitionLocation": {
+          "descriptor": "0668 Arlington VA",
+          "country": {
+            "descriptor": "United States of America",
+            "id": "bc33aa3152ec42d4995f4791a106ed09",
+            "alpha2Code": "US"
+          }
+        },
+        "posted": true,
+        "canApply": true,
+        "startDate": "2026-10-06"
+      }
+    },
+    "/job/6314-RemoteTeleworker-US/Business-Systems-AI-Intern_R-00193327": {
+      "jobPostingInfo": {
+        "title": "Business Systems AI Intern",
+        "jobReqId": "R-00193327",
+        "jobPostingId": "Business-Systems-AI-Intern_R-00193327",
+        "jobPostingSiteId": "External",
+        "externalUrl": "https://leidos.wd5.myworkdayjobs.com/External/job/6314-RemoteTeleworker-US/Business-Systems-AI-Intern_R-00193327",
+        "jobDescription": "<p><span style=\"color:#000000\">The SMIT Marine Corps &amp; OCONUS (MC&amp;O) team is seeking a Business Systems &amp; AI Solutions Intern to support automation and process improvement as part of the US Navy SMIT MC&amp;O Team.</span></p><p><span style=\"color:#000000\">\u00a0</span></p><p><span style=\"color:#000000\">This intern will work directly with MC&amp;O leadership and cross-functional teams to enhance and integrate internal tools, streamline workflows, and leverage AI to automate manual processes where applicable.</span></p><br /><p><span style=\"color:#000000\"><b>Primary Responsibilities:</b></span></p><ul><li><span style=\"color:#000000\">Enhance and integrate reporting tools, automation and AI</span></li><li><span style=\"color:#000000\">Maintain and enhance internally developed tools</span></li><li><span style=\"color:#000000\">Develop or support tools that analyze data to identify similar or analogous tasks</span></li><li><span style=\"color:#000000\">Conduct targeted research on technical services to support automation</span></li></ul><br /><p><span style=\"color:#000000\"><b>Basic Qualifications:</b></span></p><ul><li><span style=\"color:#000000\">Enrolled in a Bachelor\u2019s degree in Computer Science, Engineering, Business Analytics, Information Systems, or a related field</span></li><li><span style=\"color:#000000\">Strong Excel skills, including advanced formulas and macros</span></li><li><span style=\"color:#000000\">Strong analytical and problem-solving skills</span></li><li><span style=\"color:#000000\">Ability to multi-task, self-assign work, and operate in a fast-paced proposal environment</span></li><li><span style=\"color:#000000\">Strong written and verbal communication skills</span></li><li><span style=\"color:#000000\">Candidates must be US citizens able to obtain and/or maintain a Department of Defense Secret security clearance as a condition of employment</span></li></ul><br /><p><span style=\"color:#000000\"><b>Preferred Qualifications:</b></span></p><ul><li><span style=\"color:#000000\">Experience with JavaScript, Visual Basic/VBA, and/or Python</span></li><li><span style=\"color:#000000\">Experience applying AI or generative AI tools to business or analytical problems</span></li><li><span style=\"color:#000000\">Familiarity with Salesforce, Power BI, SharePoint, or similar platforms</span></li><li><span style=\"color:#000000\">Experience working with automation tools, data repositories, or legacy systems</span></li><li><span style=\"color:#000000\">Ability to remain upbeat, positive, and constructive under high-pressure deadlines</span></li></ul><p>If you&#39;re looking for comfort, keep scrolling. At Leidos, we outthink, outbuild, and outpace the status quo \u2014 because the mission demands it. We&#39;re not hiring followers. We&#39;re recruiting the ones who disrupt, provoke, and refuse to fail. Step 10 is ancient history. We&#39;re already at step 30 \u2014 and moving faster than anyone else dares.</p><h2></h2><h2></h2><h2><u><b>Original Posting:</b></u></h2>October 6, 2026<div><div><div><div><div><div><div><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">For U.S. Positions: While subject to change based on business needs, Leidos reasonably anticipates that this job requisition will remain open for at least 3 days with an anticipated close date of no earlier than 3 days after the original posting date as listed above.</p></div></div></div></div></div></div></div><div></div><p style=\"text-align:inherit\"></p><h2><b><u>Pay Range:</u></b></h2>Pay Range $48,100.00 - $86,950.00<p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><span>The Leidos pay range for this job level is a general guideline only\u00a0and not a guarantee of compensation or salary. Additional factors considered in extending an offer include (but are not limited to) responsibilities of the job, education, experience, knowledge, skills, and abilities, as well as internal equity, alignment with market data, applicable bargaining agreement (if any), or other law.</span></p>",
+        "country": {
+          "descriptor": "United States of America",
+          "id": "bc33aa3152ec42d4995f4791a106ed09"
+        },
+        "location": "6314 Remote/Teleworker US",
+        "additionalLocations": null,
+        "jobRequisitionLocation": {
+          "descriptor": "6314 Remote/Teleworker US",
+          "country": {
+            "descriptor": "United States of America",
+            "id": "bc33aa3152ec42d4995f4791a106ed09",
+            "alpha2Code": "US"
+          }
+        },
+        "posted": true,
+        "canApply": true,
+        "startDate": "2026-10-06"
+      }
+    },
+    "/job/Tucson-AZ/Jr-Software-Engineer-Intern_R-00192184": {
+      "jobPostingInfo": {
+        "title": "Jr. Software Engineer Intern",
+        "jobReqId": "R-00192184",
+        "jobPostingId": "Jr-Software-Engineer-Intern_R-00192184",
+        "jobPostingSiteId": "External",
+        "externalUrl": "https://leidos.wd5.myworkdayjobs.com/External/job/Tucson-AZ/Jr-Software-Engineer-Intern_R-00192184",
+        "jobDescription": "<p>Leidos is looking for a Junior Software Engineer Intern to join a high performing agile team to support a nationally significant and fast-paced management programs.\u00a0 The Leidos team is focusing on full stack development of user interfaces, restful services, APIs, database scripting, AWS Cloud infrastructure, and integration of micro-services.</p><p></p><p><b><span>Primary Responsibilities</span></b></p><ul><li><p>The Junior Software Engineer Intern needs to be local to Tucson and will be responsible for software development activities both individually and as a member of the an agile team.</p></li><li><p>The intern will be mentored by Senior Staff through program increment planning, industry standards, and related development activities.</p></li><li><p>The individual will analyze and study complex system requirements, use design software tools, provide support using formal specifications, data flow diagrams, and other accepted design techniques with the help of other team members.\u00a0</p></li><li><p>The individual will be mentored through software engineering principles and standards to ensure that developed code is modifiable, efficient, reliable, understandable, fault tolerant, modular and reusable.\u00a0</p></li><li><p>The individual will be assigned various tasks across the program\u2019s full stack to help gain experience, knowledge and application of object orientating programming languages.</p></li></ul><p></p><p><b><span>Basic Qualifications</span></b></p><ul><li><p>Working towards a Bachelors\u2019 degree in Computer Science, Mathematics, or similar discipline.</p></li><li><p>Knowledge of, exposure and/or experience working with software design patterns and Web Application Development.</p></li><li><p>Knowledge of, exposure and/or experience using some of the following Programming Languages and tools: Java, JavaScript, Typescript, Python, C&#43;&#43;, SQL</p></li><li><p>Familiarity with one or more of the following Development Frameworks: React, Svelte, Vue, Django, SpringBoot, Flask, FastAPI, NodeJS</p></li><li><p>Self-motivated to learn and apply themselves to problem solving</p></li><li><p>Familiarity with GIT standards</p></li><li><p>Must be able to obtain and maintain a TS/SCI with Polygraph clearance</p></li><li><p>US Citizenship required</p></li><li><p>Must be able to commute to or is located in the Tucson area</p></li></ul><p></p><p><b><span>Preferred Qualifications</span></b></p><ul><li><p>Some experience developing front end user interface frameworks either through side projects or relevant work experience\u00a0\u00a0</p></li><li><p>Familiarity with working in an agile environment</p></li><li><p><span>Familiarity with working on Full Stack Development</span></p></li></ul><p>If you&#39;re looking for comfort, keep scrolling. At Leidos, we outthink, outbuild, and outpace the status quo \u2014 because the mission demands it. We&#39;re not hiring followers. We&#39;re recruiting the ones who disrupt, provoke, and refuse to fail. Step 10 is ancient history. We&#39;re already at step 30 \u2014 and moving faster than anyone else dares.</p><h2></h2><h2></h2><h2><u><b>Original Posting:</b></u></h2>September 21, 2026<div><div><div><div><div><div><div><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">For U.S. Positions: While subject to change based on business needs, Leidos reasonably anticipates that this job requisition will remain open for at least 3 days with an anticipated close date of no earlier than 3 days after the original posting date as listed above.</p></div></div></div></div></div></div></div><div></div><p style=\"text-align:inherit\"></p><h2><b><u>Pay Range:</u></b></h2>Pay Range $48,100.00 - $86,950.00<p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><span>The Leidos pay range for this job level is a general guideline only\u00a0and not a guarantee of compensation or salary. Additional factors considered in extending an offer include (but are not limited to) responsibilities of the job, education, experience, knowledge, skills, and abilities, as well as internal equity, alignment with market data, applicable bargaining agreement (if any), or other law.</span></p>",
+        "country": {
+          "descriptor": "United States of America",
+          "id": "bc33aa3152ec42d4995f4791a106ed09"
+        },
+        "location": "Tucson, AZ",
+        "additionalLocations": null,
+        "jobRequisitionLocation": {
+          "descriptor": "2228 Tucson AZ",
+          "country": {
+            "descriptor": "United States of America",
+            "id": "bc33aa3152ec42d4995f4791a106ed09",
+            "alpha2Code": "US"
+          }
+        },
+        "posted": true,
+        "canApply": true,
+        "startDate": "2026-09-21"
+      }
+    },
+    "/job/Huntsville-AL/Entry-Level-Computer-Scientist_R-00190248": {
+      "jobPostingInfo": {
+        "title": "Entry-Level Computer Scientist",
+        "jobReqId": "R-00190248",
+        "jobPostingId": "Entry-Level-Computer-Scientist_R-00190248",
+        "jobPostingSiteId": "External",
+        "externalUrl": "https://leidos.wd5.myworkdayjobs.com/External/job/Huntsville-AL/Entry-Level-Computer-Scientist_R-00190248",
+        "jobDescription": "<p>Leidos Defense Sensors is seeking an <b>Entry-Level Computer Scientist</b> to join our Sensor Research and Analysis Division and support critical missile defense programs. This role is to join a diverse team of scientists, engineers, and analysts supporting advanced radar systems research and development in a high-fidelity modeling and simulation environment. The candidate will be expected to setup, test, analyze, and evaluate radar and weapon system performance using modeling and simulation of air defense systems.</p><p></p><p>Ideal candidates bring strong analytical and problem\u2011solving skills, work effectively in a collaborative team environment, and build strong working relationships with peers and technical staff across the program. In all of these roles, you will play a vital part in enhancing system performance and advancing mission\u2011critical objectives in support of our national defense.</p><p></p><p>This position is hiring now for a <b>2027 start date</b> (January or post\u2013Spring graduation). No clearance is required to start; <b>ability to obtain a DoD Top Secret clearance</b> is required.</p><p></p><p>\u200bLeidos Defense Systems\u00a0Sector\u00a0provides a diverse portfolio of systems, solutions, and services covering land, sea, air, space, and cyberspace for customers worldwide. Solutions for Defense include enterprise and mission IT, large-scale intelligence systems, command and control, geospatial and data analytics, cybersecurity,\u00a0logistics, training, and intelligence analysis and operations support. Our team is solving the\u00a0world\u2019s toughest security challenges for customers with \u201ccan\u2019t fail\u201d missions. To explore and learn more, click\u00a0<a href=\"https://www.leidos.com/company/our-business/defense\" target=\"_blank\">here</a>!\u00a0</p><p></p><p><b>Primary Responsibilities</b></p><ul><li>\u200bSupport M&amp;S configuration, testing, and data analysis activities of radar and weapon systems to determine performance capabilities.</li><li>\u200bDemonstrate strong mathematical, analytical, and problem-solving skills in support of analysis products and presentations.</li><li>\u200bWork with a team to find solutions to novel, complex, and non-traditional questions.</li><li>Prepare and deliver analysis results, technical briefings, and demonstrations to program stakeholders.</li><li></li></ul><p><b>Basic Qualifications</b></p><ul><li>Bachelor\u2019s degree in Computer Science, Software Engineering, Electrical Engineering, Math, Physics, or related technical field from an ABET\u2011accredited institution.</li><li>Strong proficiency in <b>Python</b>.</li><li>Foundational knowledge of <b>C&#43;&#43;</b>.</li><li>Experience in computer programming, algorithm development, or analytical software tools.</li><li>Ability to analyze data sets and provide meaningful, statistically relevant insights.</li><li>Strong written and verbal communication skills.</li><li><b>Must be a U.S. citizen</b> with the ability to obtain and maintain a <b>Top Secret security clearance</b>.</li><li>Ability to work onsite in the North Alabama area upon start.</li></ul><p></p><p><b>Preferred Qualifications</b></p><ul><li>Computer science related internship or project experience.</li><li>Experience with radar or air/missile defense systems modeling, simulation, analysis, development, or integration.</li><li>Experience with software development using C&#43;&#43;.</li><li>Experience with MATLAB, modeling tools, or scientific computing environments.</li><li>Familiarity with Linux environments (e.g., Red Hat Enterprise Linux).</li></ul><p>If you&#39;re looking for comfort, keep scrolling. At Leidos, we outthink, outbuild, and outpace the status quo \u2014 because the mission demands it. We&#39;re not hiring followers. We&#39;re recruiting the ones who disrupt, provoke, and refuse to fail. Step 10 is ancient history. We&#39;re already at step 30 \u2014 and moving faster than anyone else dares.</p><h2></h2><h2></h2><h2><u><b>Original Posting:</b></u></h2>August 24, 2026<div><div><div><div><div><div><div><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">For U.S. Positions: While subject to change based on business needs, Leidos reasonably anticipates that this job requisition will remain open for at least 3 days with an anticipated close date of no earlier than 3 days after the original posting date as listed above.</p></div></div></div></div></div></div></div><div></div><p style=\"text-align:inherit\"></p><h2><b><u>Pay Range:</u></b></h2>Pay Range $57,850.00 - $104,575.00<p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><span>The Leidos pay range for this job level is a general guideline only\u00a0and not a guarantee of compensation or salary. Additional factors considered in extending an offer include (but are not limited to) responsibilities of the job, education, experience, knowledge, skills, and abilities, as well as internal equity, alignment with market data, applicable bargaining agreement (if any), or other law.</span></p>",
+        "country": {
+          "descriptor": "United States of America",
+          "id": "bc33aa3152ec42d4995f4791a106ed09"
+        },
+        "location": "Huntsville, AL",
+        "additionalLocations": null,
+        "jobRequisitionLocation": {
+          "descriptor": "2684 Huntsville AL",
+          "country": {
+            "descriptor": "United States of America",
+            "id": "bc33aa3152ec42d4995f4791a106ed09",
+            "alpha2Code": "US"
+          }
+        },
+        "posted": true,
+        "canApply": true,
+        "startDate": "2026-10-06"
+      }
+    },
+    "/job/Gaithersburg-MD/Software-Development-Engineer_R-00186934-1": {
+      "jobPostingInfo": {
+        "title": "Software Development Engineer",
+        "jobReqId": "R-00186934",
+        "jobPostingId": "Software-Development-Engineer_R-00186934-1",
+        "jobPostingSiteId": "External",
+        "externalUrl": "https://leidos.wd5.myworkdayjobs.com/External/job/Gaithersburg-MD/Software-Development-Engineer_R-00186934-1",
+        "jobDescription": "<p>Leidos is seeking a <b>Software Development Engineer</b> who will be a member of a dynamic team working on the Federal Aviation Administration\u2019s En-Route Automation Modernization ERAM) system, which is the heart of the Next Generation Air Traffic Control System.\u00a0 ERAM is vital to air navigation, providing the backbone foundational platform for all ATC Systems.\u00a0\u00a0</p><br /><p>Developers on ERAM support new system capabilities/enhancements requested by the FAA and system upgrades based on Tech Refresh initiatives.\u00a0 ERAM also enables increased air traffic flow as the need for additional capabilities evolve.\u00a0 Leidos is looking for developers for the ERAM middleware layer which we refer to as \u201cFlightDeck\u201d.</p><br /><p>Flight Deck (FDK) functions, capabilities include:\u00a0</p><p>\u2022 Real-Time Programming on High Availability Systems</p><p>\u2022 Multi-threaded programming</p><p>\u2022 Applications level programming</p><p>\u2022 Simulation programing to support ERAM System Level Testing</p><p>\u2022 Low Level Operating Systems (Linux) - Customization, RPMs, Firmware, Unix Command Line</p><p>\u2022 SW/HW Integration, NetApp, Hardware, Ansible Playbooks, automation (scripting languages)</p><p>\u2022 Low level communication software (TCP-IP, UDP, SCTP)</p><p>\u2022 Support of Common Services utilized by ERAM Application teams</p><p>\u2022 System Maintenance Concepts\u00a0\u00a0</p><br /><p>ERAM has recently been approved for AI.\u00a0\u00a0 Teams are encouraged to utilize AI capabilities to enhance all phases of SW development (Design, Code, and Test).</p><br /><p>Primary Responsibilities</p><ul><li>Modernizing the AT control system by improving the availability and performance of the ERAM system.</li><li>Supporting ERAM as it continues to migrate upgrade hardware, software, OS levels, firmware, security, and CAS. Detailed knowledge of Linux OS and OS concepts desirable.\u00a0</li><li>Optimizing the experience for the flying public, Air Traffic Control, and the airline industry by improving the collaboration and decision-making capabilities of flight controllers</li><li>Developing and maintaining the FAA air traffic control software (primarily Ada95/C&#43;&#43;) on a UNIX/Linux platform. There are a number of support/maintenance functions that utilize PERL/PYTHON.</li><li>Performing software development as needed for the ERAM system</li><li>Coordinate Solutions with Systems Engineering</li><li>Coordinate the development of new capabilities and upgrade to common services provided the applications via the FlightDeck API.</li><li>Leveraging AI/ML concepts to improve SW processes and capabilities</li></ul><br /><p>Basic Qualifications:</p><ul><li>Computer Science or Computer Engineering Degree with 0-1 year of experience</li><li>Demonstrated Software Development Skills/Capabilities</li><li>Excellent Verbal and Communication Skills</li><li>Flexibility in working across multiple SW languages</li><li>Demonstrated ability to debug and solve problems</li><li>A Strong Desire to Learn &amp; Improve your Technical Capabilities</li><li>The ability to obtain and maintain a Public Trust clearance.</li><li>Must be a U.S. Citizen</li></ul><br /><p>Preferred Qualifications:</p><ul><li>Hands-On Work Experience performing Software Engineering Tasks (non-academic internships)</li><li>Track Record for completing complex SW development assignments.</li><li>Leadership Skills &amp; Experience</li></ul><br /><br /><br /><p>If you&#39;re looking for comfort, keep scrolling. At Leidos, we outthink, outbuild, and outpace the status quo \u2014 because the mission demands it. We&#39;re not hiring followers. We&#39;re recruiting the ones who disrupt, provoke, and refuse to fail. Step 10 is ancient history. We&#39;re already at step 30 \u2014 and moving faster than anyone else dares.</p><h2></h2><h2></h2><h2><u><b>Original Posting:</b></u></h2>July 8, 2026<div><div><div><div><div><div><div><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">For U.S. Positions: While subject to change based on business needs, Leidos reasonably anticipates that this job requisition will remain open for at least 3 days with an anticipated close date of no earlier than 3 days after the original posting date as listed above.</p></div></div></div></div></div></div></div><div></div><p style=\"text-align:inherit\"></p><h2><b><u>Pay Range:</u></b></h2>Pay Range $57,850.00 - $104,575.00<p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><span>The Leidos pay range for this job level is a general guideline only\u00a0and not a guarantee of compensation or salary. Additional factors considered in extending an offer include (but are not limited to) responsibilities of the job, education, experience, knowledge, skills, and abilities, as well as internal equity, alignment with market data, applicable bargaining agreement (if any), or other law.</span></p>",
+        "country": {
+          "descriptor": "United States of America",
+          "id": "bc33aa3152ec42d4995f4791a106ed09"
+        },
+        "location": "Gaithersburg, MD",
+        "additionalLocations": null,
+        "jobRequisitionLocation": {
+          "descriptor": "3025 Gaithersburg MD",
+          "country": {
+            "descriptor": "United States of America",
+            "id": "bc33aa3152ec42d4995f4791a106ed09",
+            "alpha2Code": "US"
+          }
+        },
+        "posted": true,
+        "canApply": true,
+        "startDate": "2026-09-25"
+      }
+    },
+    "/job/Huntsville-AL/Entry-Level-Radar-Engineer_R-00189724": {
+      "jobPostingInfo": {
+        "title": "Entry-Level Radar Engineer",
+        "jobReqId": "R-00189724",
+        "jobPostingId": "Entry-Level-Radar-Engineer_R-00189724",
+        "jobPostingSiteId": "External",
+        "externalUrl": "https://leidos.wd5.myworkdayjobs.com/External/job/Huntsville-AL/Entry-Level-Radar-Engineer_R-00189724",
+        "jobDescription": "<p><b>Looking for an opportunity to make an impact?</b></p><p></p><p>At Leidos, we deliver innovative solutions through the efforts of our diverse and talented people who are dedicated to our customers\u2019 success. We empower our teams, contribute to our communities, and operate sustainable. Everything we do is built on a commitment to do the right thing for our customers, our people, and our community. Our Mission, Vision, and Values guide the way we do business.</p><p></p><p><b>Your greatest work is ahead!</b></p><p>Leidos Defense Systems is seeking a talented Entry-Level Radar Engineer to join a diverse team to create unique solutions for complex sensor and radar orientated problems. We have offices across the United States engaging in the defense, space, cyber and commercial fields, we provide responsive, cost-effective engineering, scientific and IT solutions.</p><p></p><p><b>If this sounds like the kind of environment where you can thrive, keep reading!</b></p><p></p><p><b>Leidos Defense Systems Sector</b> provides a diverse portfolio of systems, solutions, and services covering land, sea, air, space, and cyberspace for customers worldwide. Solutions for Defense include enterprise and mission IT, large-scale intelligence systems, command and control, geospatial and data analytics, cybersecurity, logistics, training, and intelligence analysis and operations support. Our team is solving the world\u2019s toughest security challenges for customers with \u201ccan\u2019t fail\u201d missions. To explore and learn more, click <a href=\"https://www.leidos.com/company/our-business/defense\" target=\"_blank\">here</a>!</p><p></p><p><b>Are you ready to make an impact? Share your resume with us today!</b></p><p></p><p><b>Primary Responsibilities:</b></p><p>Candidate will support advanced technology radar programs including development of radar signal processors, radar tracking algorithms, advanced sensors in EW environments; simulation of radar systems; field-testing of RF sensors and systems; in addition to the deployment of advanced sensor systems.</p><p></p><p>In this role you will work closely with other skilled engineers as they deep-dive into existing algorithms to find areas for improvement in both performance and processing latency. You will find newer algorithms available in literature to investigate and determine if they can provide improvements to the various radar programs.</p><p></p><p><b>Basic Qualifications:</b></p><ul><li>Bachelor&#39;s degree, preferably in Electrical Engineering or Computer Engineering from an ABET-accredited school with a strong demonstration of the skills listed below will also be considered.</li><li>Must be a US citizen and be able to obtain and maintain a DoD Secret security clearance.</li><li>Must be a resident of Northern Alabama or willing to relocate to Huntsville, AL.</li><li>Organizational skills, attention to detail, and a strong technical background.</li><li>Should be able to apply skills to the areas of radar modeling &amp; simulation, antenna array theory, digital signal processing, tracking, algorithm development, and field testing of sensor systems. Experience working with a team of engineers in solving difficult radar algorithm problems, peer reviewing new algorithms developed internally or obtained from industry.</li><li>Must have excellent teamwork skills and possess and show good fundamentals in the following:<ul><li>Digital signal processing</li><li>Tracker algorithms</li><li>MATLAB / Python</li><li>Radar Simulation and Modeling\u00a0</li></ul></li><li>Candidate with additional skills in the following is desired:<ul><li>Electromagnetics</li><li>Modern C&#43;&#43; development</li><li>Familiarity with Linux</li></ul></li></ul><p></p><p><b>Preferred Qualifications:</b></p><ul><li>MS degree from an ABET accredited college or university in Electrical Engineering or related technical field.</li><li>Experience with radar simulation along with a strong background in statistics and probability.</li></ul><p>If you&#39;re looking for comfort, keep scrolling. At Leidos, we outthink, outbuild, and outpace the status quo \u2014 because the mission demands it. We&#39;re not hiring followers. We&#39;re recruiting the ones who disrupt, provoke, and refuse to fail. Step 10 is ancient history. We&#39;re already at step 30 \u2014 and moving faster than anyone else dares.</p><h2></h2><h2></h2><h2><u><b>Original Posting:</b></u></h2>August 17, 2026<div><div><div><div><div><div><div><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">For U.S. Positions: While subject to change based on business needs, Leidos reasonably anticipates that this job requisition will remain open for at least 3 days with an anticipated close date of no earlier than 3 days after the original posting date as listed above.</p></div></div></div></div></div></div></div><div></div><p style=\"text-align:inherit\"></p><h2><b><u>Pay Range:</u></b></h2>Pay Range $57,850.00 - $104,575.00<p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><span>The Leidos pay range for this job level is a general guideline only\u00a0and not a guarantee of compensation or salary. Additional factors considered in extending an offer include (but are not limited to) responsibilities of the job, education, experience, knowledge, skills, and abilities, as well as internal equity, alignment with market data, applicable bargaining agreement (if any), or other law.</span></p>",
+        "country": {
+          "descriptor": "United States of America",
+          "id": "bc33aa3152ec42d4995f4791a106ed09"
+        },
+        "location": "Huntsville, AL",
+        "additionalLocations": null,
+        "jobRequisitionLocation": {
+          "descriptor": "2683 Huntsville AL",
+          "country": {
+            "descriptor": "United States of America",
+            "id": "bc33aa3152ec42d4995f4791a106ed09",
+            "alpha2Code": "US"
+          }
+        },
+        "posted": true,
+        "canApply": true,
+        "startDate": "2026-09-18"
+      }
+    },
+    "/job/Bethesda-MD/DevSecOps-Engineer_R-00193952": {
+      "jobPostingInfo": {
+        "title": "DevSecOps Engineer",
+        "jobReqId": "R-00193952",
+        "jobPostingId": "DevSecOps-Engineer_R-00193952",
+        "jobPostingSiteId": "External",
+        "externalUrl": "https://leidos.wd5.myworkdayjobs.com/External/job/Bethesda-MD/DevSecOps-Engineer_R-00193952",
+        "jobDescription": "<p>Leidos\u2019 High Fidelity Simulation Business Area is responsible for architecting and implementing large-scale System of Systems solutions in support of world class simulation, training, and analysis products for the US Navy.  You will get to work with state-of-the art technology developing the most sophisticated and \u201cgame changing\u201d trainers the US Navy deploys.  You will be constantly learning new skills and be encouraged and supported to develop the career you want to achieve.  The hallmark of Leidos is empowered employees doing meaningful work.  Join Leidos for a career, not just a job.</p><br /><p>Leidos is seeking an energetic, motivated, self-starter for this technically sophisticated and challenging engineering position, developing a variety of naval training and simulation systems such as <a target=\"_blank\" href=\"https://youtu.be/YPJKsFhBp30?si&#61;Em6IVxev651PF5mD\"><span style=\"color:#0000ff\"><u>CIAT - Combined Integrated Air and Missile Defense (IAMD) and Anti-Submarine Warfare (ASW) Trainer - YouTube .</u></span></a></p><br /><p>You will serve as an integral part of a development team that is focused on building and maintaining state-of-the-art Simulation Systems for our US Navy customers.  You will administer DevSecOps and Configuration Management (CM) practices, tools and techniques for the use by the team, to increase our ability to deliver trainers more quickly and with improved quality.  You will be responsible for setting up cloud environments to be used by development teams for continuous integration and development of Navy systems in both the public cloud and on-premises in private clouds.  You will work directly with the management team to help standardize these same practices across our entire development group and demonstrate the effectiveness and value of modern DevSecOps and CM to our Navy customers.  Come join us as a front-line leader who can help to shape the future of our team and our incredible products!</p><br /><p><b>Remote/Telework</b>: This position allows at least 75% remote work.  Candidate must be local to the office and able to work onsite as needed to accomplish required tasks for the role.</p><br /><p><b>Core Responsibilities</b></p><br /><p>Kubernetes and Containers</p><ul><li>Design, deploy, and maintain Kubernetes-based platforms such as AWS EKS and RKE2.</li><li>Deploy and manage containerized applications using Docker or Podman.</li><li>Develop, maintain, and troubleshoot Helm charts and Kubernetes manifests.</li><li>Configure and support Istio service mesh, Kubernetes networking, ingress, service discovery, configmaps, secrets, and workload security.</li></ul><br /><p>Infrastructure Automation</p><ul><li>Design, deploy, and maintain infrastructure using OpenTofu or Terraform.</li><li>Develop Ansible automation for system configuration, software deployment, patching, and operational tasks.</li><li>Build reusable infrastructure modules, automation roles, templates, and deployment patterns.</li><li>Apply infrastructure-as-code principles, including version control, peer review, testing, and controlled promotion.</li><li>Support infrastructure provisioning and configuration across development, test, and production environments.</li></ul><br /><p>CI/CD and Software Factory Operations</p><ul><li>Design, implement, and maintain secure CI/CD pipelines using GitLab and GitLab Runners, or Jenkins.</li><li>Integrate automated build, test, security, packaging, and deployment stages.</li><li>Install, configure, troubleshoot, and integrate GitLab, GitLab Runners, Jenkins, Keycloak, Red Hat Identity Management or LDAP, Artifactory, Mattermost, Jira, Confluence, and SonarQube.</li><li>Establish secure Git workflows, including branching, merge requests, code reviews, tagging, releases, and change control.</li><li>Create reusable pipeline templates and shared CI/CD components.</li></ul><br /><p>DevSecOps and Continuous Authorization</p><ul><li>Integrate security practices into all stages of the software development lifecycle.</li><li>Implement automated static application security testing, software composition analysis, dependency scanning, container image scanning, infrastructure-as-code scanning, secrets detection, license compliance, and software quality gates.</li><li>Support secure software supply chain practices, including artifact integrity, provenance, and traceability.</li><li>Support cATO, continuous monitoring, and automated compliance evidence collection.</li><li>Translate security and compliance requirements into technical controls, pipeline checks, and operational procedures.</li><li>Support vulnerability remediation, patch management, configuration compliance, and security assessment activities.</li></ul><br /><p>Linux and Cloud Operations</p><ul><li>Administer and troubleshoot Red Hat Enterprise Linux (RHEL) or Rocky Linux systems.</li><li>Troubleshoot processes, services, networking, DNS, storage, permissions, package management, logging, and system performance.</li><li>Apply system hardening and operational security practices.</li><li>Design, deploy, and maintain cloud infrastructure in Amazon Web Services (AWS).</li><li>Support cloud networking, identity and access management, compute, storage, monitoring, and security services.</li><li>Develop procedures for backup, recovery, upgrades, patching, and incident response.</li><li>Collaboration and Technical Leadership</li><li>Collaborate with developers, cybersecurity engineers, system administrators, cloud engineers, and technical leadership.</li><li>Lead troubleshooting for complex platform, pipeline, networking, authentication, and deployment issues.</li><li>Participate in architecture reviews, design sessions, code reviews, incident response, and root-cause analysis.</li><li>Establish reusable engineering standards and operational practices.</li><li>Mentor junior DevSecOps engineers and provide technical guidance.</li><li>Maintain technical documentation, diagrams, runbooks, and standard operating procedures.</li></ul><br /><br /><p>Required Education</p><ul><li>Bachelor\u2019s Degree in Electrical Engineering, Computer Engineering or Computer Science, Math or the Sciences, Network Engineering, Systems Software, Information Technology, or a related technical degree.</li></ul><br /><br /><p>Required Experience</p><ul><li>You must have U.S. Citizenship and be eligible to obtain a U.S. Government granted security clearance.  Employment is contingent upon receiving an interim Secret security clearance.</li><li>You must have 5&#43; years of experience in DevSecOps, platform engineering, systems engineering, cloud engineering, software engineering, or a related field.</li><li>You must have professional experience with Kubernetes, Git, Istio or similar K8s service mesh, Helm charts, Ansible, OpenTofu or Terraform, and Docker or Podman.</li><li>You must have experience administering and troubleshooting Linux systems, particularly RHEL or Rocky Linux.</li><li>You must have experience designing, deploying, securing, or operating infrastructure in AWS.</li><li>You must have experience administering, integrating, or troubleshooting multiple software factory applications listed in this description (e.g. GitLab, Artifactory, etc.)</li><li>Practical experience with Git workflows, CI/CD pipelines, infrastructure as code (IaC), container delivery, automated security testing, vulnerability management, continuous monitoring, and cATO.</li><li>Experience writing automation using Bash, Python, etc.</li><li>You must be able to diagnose complex technical problems across multiple infrastructure and application layers.</li><li>You must be able to communicate technical concepts clearly and produce high-quality documentation.</li><li>You must currently hold or be able to obtain certifications for Security&#43;, entry-level Linux such as Linux&#43; or LPI Linux Essentials, and entry-level AWS such as AWS Cloud Practitioner.</li></ul><br /><p>Desired Experience</p><ul><li>Certifications for Kubernetes, Network&#43;, or CCNA.</li><li>Operating RKE2 Kubernetes clusters and software factories in air-gapped, disconnected, or highly restricted environments.</li><li>Monitoring tools such as Grafana, Prometheus, and Loki.</li><li>Security tools such as Falco, AWS GuardDuty and Inspector.</li><li>UDS CLI and UDS packages.</li><li>Zarf for packaging, deploying, and managing applications in disconnected or air-gapped environments.</li><li>Zero-trust architecture, software bills of materials, artifact signing, image signing, provenance, or supply chain verification.</li><li>Deploying, securing, or maintaining AI and large language model platforms.</li><li>Policy as code, automated compliance enforcement, and observability platforms.</li><li>Supporting regulated, defense, classified, healthcare, financial, or other highly controlled environments.</li><li>Atlassian Software Development and Collaboration products (Jira, Confluence).</li></ul><br /><br /><p>If you&#39;re looking for comfort, keep scrolling. At Leidos, we outthink, outbuild, and outpace the status quo \u2014 because the mission demands it. We&#39;re not hiring followers. We&#39;re recruiting the ones who disrupt, provoke, and refuse to fail. Step 10 is ancient history. We&#39;re already at step 30 \u2014 and moving faster than anyone else dares.</p><h2></h2><h2></h2><h2><u><b>Original Posting:</b></u></h2>October 6, 2026<div><div><div><div><div><div><div><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">For U.S. Positions: While subject to change based on business needs, Leidos reasonably anticipates that this job requisition will remain open for at least 3 days with an anticipated close date of no earlier than 3 days after the original posting date as listed above.</p></div></div></div></div></div></div></div><div></div><p style=\"text-align:inherit\"></p><h2><b><u>Pay Range:</u></b></h2>Pay Range $87,100.00 - $157,450.00<p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><span>The Leidos pay range for this job level is a general guideline only\u00a0and not a guarantee of compensation or salary. Additional factors considered in extending an offer include (but are not limited to) responsibilities of the job, education, experience, knowledge, skills, and abilities, as well as internal equity, alignment with market data, applicable bargaining agreement (if any), or other law.</span></p>",
+        "country": {
+          "descriptor": "United States of America",
+          "id": "bc33aa3152ec42d4995f4791a106ed09"
+        },
+        "location": "Bethesda, MD",
+        "additionalLocations": null,
+        "jobRequisitionLocation": {
+          "descriptor": "1876 NSWC Carderock Bethesda MD",
+          "country": {
+            "descriptor": "United States of America",
+            "id": "bc33aa3152ec42d4995f4791a106ed09",
+            "alpha2Code": "US"
+          }
+        },
+        "posted": true,
+        "canApply": true,
+        "startDate": "2026-10-06"
+      }
+    },
+    "/job/Odenton-MD/Junior-Systems-Engineer_R-00193784": {
+      "jobPostingInfo": {
+        "title": "Junior Systems Engineer",
+        "jobReqId": "R-00193784",
+        "jobPostingId": "Junior-Systems-Engineer_R-00193784",
+        "jobPostingSiteId": "External",
+        "externalUrl": "https://leidos.wd5.myworkdayjobs.com/External/job/Odenton-MD/Junior-Systems-Engineer_R-00193784",
+        "jobDescription": "<p><span style=\"color:#000000\"><b>Job Description:</b><span>\u00a0</span></span></p><p style=\"color:!important\"><span style=\"color:#000000\">Leidos has a new and exciting opportunity for a Systems Engineer in our Intelligence Sector&#39;s Cyber &amp; Analytics Business Area (CABA). Our talented team is at the forefront in Security Engineering, Computer Network Operations (CNO), Mission Software, Analytical Methods and Modeling, Signals Intelligence (SIGINT), and Cryptographic Key Management.<span>\u00a0</span></span></p><p style=\"color:!important\"><span style=\"color:#000000\">At Leidos, we offer competitive benefits, including Paid Time Off, 11 paid Holidays, 401K with a 6% company match and immediate vesting, Flexible Schedules, Discounted Stock Purchase Plans, Technical Upskilling, Education and Training Support, Parental Paid Leave, and much more. Join us and make a difference in National Security!<span>\u00a0</span></span></p><p style=\"color:!important\"><span style=\"color:#000000\"><b>Program Summary</b><span>\u00a0</span></span></p><p style=\"color:!important\"><span style=\"color:#000000\">Leidos supports critical missions within the Directorate of Operations and Directorate of Cybersecurity, delivering systems engineering solutions that enable cryptanalysis, foreign intelligence operations, and protection of National Security Systems. Our team explores, designs, and integrates emerging technologies to provide the nation with a decisive advantage over adversaries.<span>\u00a0</span></span></p><p style=\"color:!important\"><span style=\"color:#000000\"><b>Job Summary</b><span>\u00a0</span></span></p><p style=\"color:!important\"><span style=\"color:#000000\">We&#39;re seeking an entry-level Systems Engineer to support the design, integration, and testing of mission-critical systems in a SCIF environment. You&#39;ll contribute to requirements analysis, develop technical documentation, and support prototype development while working directly with Government stakeholders on high-priority national security missions.<span>\u00a0</span></span></p><p style=\"color:!important\"><span style=\"color:#000000\"><b>Primary Responsibilities</b><span>\u00a0</span></span></p><ul><li><span style=\"color:#000000\">Assist in developing system requirements, specifications, and Concept of Operations (CONOPs) based on stakeholder engagement<span>\u00a0</span></span></li></ul><ul><li><span style=\"color:#000000\">Support functional analysis, interface definition, and development of data-flow diagrams and system design artifacts<span>\u00a0</span></span></li></ul><ul><li><span style=\"color:#000000\">Contribute to integration and testing efforts following NSA Test and Evaluation policies; develop test plans and analyze results<span>\u00a0</span></span></li></ul><ul><li><span style=\"color:#000000\">Assist with configuration management, troubleshooting, and implementation of system changes<span>\u00a0</span></span></li></ul><ul><li><span style=\"color:#000000\">Support development of Interface Control Documents (ICDs), XML schemas, and metadata models<span>\u00a0</span></span></li></ul><p style=\"color:!important\"><span style=\"color:#000000\"><b>Qualifications</b><span>\u00a0</span></span></p><ul><li><span style=\"color:#000000\">Bachelor&#39;s degree in Engineering (ABET accredited) with no experience, OR Bachelor&#39;s degree in Computer Science, Mathematics, or Physics plus 1 year of relevant systems engineering experience<span>\u00a0</span></span></li></ul><ul><li><span style=\"color:#000000\">For non-ABET programs: degree must include differential and integral calculus plus 5 of 18 specified technical areas*<span>\u00a0</span></span></li></ul><ul><li><span style=\"color:#000000\">Active TS/SCI/polygraph clearance required<span>\u00a0</span></span></li></ul><ul><li><span style=\"color:#000000\">Ability to work in a SCIF environment<span>\u00a0</span></span></li></ul><ul><li><span style=\"color:#000000\">Willingness to travel CONUS/OCONUS as mission requires<span>\u00a0</span></span></li></ul><p>If you&#39;re looking for comfort, keep scrolling. At Leidos, we outthink, outbuild, and outpace the status quo \u2014 because the mission demands it. We&#39;re not hiring followers. We&#39;re recruiting the ones who disrupt, provoke, and refuse to fail. Step 10 is ancient history. We&#39;re already at step 30 \u2014 and moving faster than anyone else dares.</p><h2></h2><h2></h2><h2><u><b>Original Posting:</b></u></h2>October 2, 2026<div><div><div><div><div><div><div><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">For U.S. Positions: While subject to change based on business needs, Leidos reasonably anticipates that this job requisition will remain open for at least 3 days with an anticipated close date of no earlier than 3 days after the original posting date as listed above.</p></div></div></div></div></div></div></div><div></div><p style=\"text-align:inherit\"></p><h2><b><u>Pay Range:</u></b></h2>Pay Range $57,850.00 - $104,575.00<p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><span>The Leidos pay range for this job level is a general guideline only\u00a0and not a guarantee of compensation or salary. Additional factors considered in extending an offer include (but are not limited to) responsibilities of the job, education, experience, knowledge, skills, and abilities, as well as internal equity, alignment with market data, applicable bargaining agreement (if any), or other law.</span></p>",
+        "country": {
+          "descriptor": "United States of America",
+          "id": "bc33aa3152ec42d4995f4791a106ed09"
+        },
+        "location": "Odenton, MD",
+        "additionalLocations": null,
+        "jobRequisitionLocation": {
+          "descriptor": "3325 Fort George G. Meade MD",
+          "country": {
+            "descriptor": "United States of America",
+            "id": "bc33aa3152ec42d4995f4791a106ed09",
+            "alpha2Code": "US"
+          }
+        },
+        "posted": true,
+        "canApply": true,
+        "startDate": "2026-10-02"
+      }
+    },
+    "/job/College-Park-GA/CAEG-Systems-Administrator_R-00192170": {
+      "jobPostingInfo": {
+        "title": "CAEG Systems Administrator",
+        "jobReqId": "R-00192170",
+        "jobPostingId": "CAEG-Systems-Administrator_R-00192170",
+        "jobPostingSiteId": "External",
+        "externalUrl": "https://leidos.wd5.myworkdayjobs.com/External/job/College-Park-GA/CAEG-Systems-Administrator_R-00192170",
+        "jobDescription": "<p><span>Leidos is seeking three (3) highly skilled <b>CAEG Systems Administrators </b>to provide specialized technical support, administrative oversight, and ensure the high availability of mission-critical engineering assets across the FAA\u2019s Regional Service Areas. This role transitions beyond general IT support to focus on high-performance computing environments, complex server architectures, Storage Area Networks (SAN), and specialized CAD/CAE ecosystems. The ideal candidate will take ownership of the regional engineering platform to maintain 99.9% uptime and uphold strict FAA security and operational standards.</span></p><p></p><p><span>The Computer-Aided Engineering Graphics (CAEG) platform serves as the primary technical repository and design environment for the FAA\u2019s Air Traffic Organization (ATO), directly supporting the safety and integrity of the National Airspace System (NAS).</span></p><p></p><p><b><span>Locations:</span></b><span> Atlanta, GA (Eastern Service Area) | Fort Worth, TX (Central Service Area) | Des Moines, WA (Western Service Area)</span></p><p></p><p><b><span>Travel:</span></b><span> Up to 10% travel to remote FAA sites within the assigned service area jurisdiction</span></p><p></p><p><b><span>Clearance:</span></b><span> Must obtain and maintain an FAA Suitability / Public Trust clearance</span></p><p></p><p><b>Primary Responsibilities</b></p><ul><li><p><b><span>System Monitoring &amp; Maintenance:</span></b><span> Proactively monitor the health and performance of Windows, Unix, and Linux server environments. Perform tuning for Storage Area Networks (SAN) to optimize data throughput for massive engineering files. Generate Capacity Planning Reports using simulation models to resolve hardware bottlenecks and prevent system degradation.</span></p></li></ul><ul><li><p><b><span>CAD/CAE Application &amp; License Administration:</span></b><span> Administer Autodesk and Bentley licensing servers to ensure continuous software availability across the regional network. Manage the ProjectWise Integration Server and Electronic Data Management System (EDMS) for seamless drawing collaboration. Oversee network plotter drivers and large-format printing interfaces.</span></p></li></ul><ul><li><p><b><span>Cybersecurity Compliance:</span></b><span> Manage Active Directory (AD) objects and enforce granular access control measures. Direct security patching and vulnerability remediation activities to ensure 100% compliance with FAA timelines.</span></p></li></ul><ul><li><p><b><span>Database Administration &amp; Disaster Recovery:</span></b><span> Execute daily database replication and EDMS backups. Maintain and test the Enterprise Architecture-aligned Disaster Recovery (DR) plan annually in a NetApp environment to guarantee business continuity.</span></p></li></ul><ul><li><p><b><span>Tier 3 Technical Support &amp; Mentorship:</span></b><span> Serve as an escalation point for complex CAD/CAE system failures. Provide high-level technical mentorship and guidance to non-specialist engineering staff regarding platform capabilities and best practices.</span></p></li></ul><ul><li><p><b><span>Reporting:</span></b><span> Prepare weekly status reports, monthly uptime metrics (targeting 99.9% availability), monthly security patch logs, and annual DR exercise reports.</span></p></li></ul><p></p><p><b>Basic Qualifications:</b></p><ul><li><p>Bachelors degree and 8 years of prior relevant experience or Masters degree and 6 years of prior relevant experience. May consider hands on training with additional years of proven experience in lieu of degree.</p></li><li><p><span>Hands-on experience as a System Administrator for </span><b>Bentley ProjectWise</b><span>.</span></p></li><li><p><span>Hands-on experience as a System Administrator for <b>Autodesk Vault</b>.</span></p></li><li><p><span>Technical experience working with <b>Autodesk AutoCAD</b>, <b>Autodesk Revit</b>, and <b>Autodesk ReCap</b>.</span></p></li><li><p><span>Demonstrated knowledge of IT principles, concepts, and methods encompassing data storage (SAN/NetApp), OS administration (Windows, Unix, Linux), software applications, and regional networking.</span></p></li><li><p><span>Proven ability to use analytical and evaluative methods to identify and resolve high-level capacity, availability, and system hardware issues.</span></p></li><li><p><span>Excellent oral and written communication skills to deliver technical documentation, status updates, and user mentorship.</span></p></li><li><p><span>Ability to successfully pass background investigation to obtain and maintain an <b>FAA Suitability / Public Trust clearance</b> prior to starting. </span></p></li></ul><p></p><p><b>Preferred Qualifications</b></p><ul><li><p><span>Prior experience supporting IT/engineering infrastructure within the FAA, DoD, or other government aviation/defense environments.</span></p></li><li><p><span>Experience administering NetApp storage systems and conducting annual Disaster Recovery (DR), gap analyses and testing.</span></p></li><li><p><span>Background in managing large-format physical plotting networks and driver configurations for engineering teams.</span></p></li><li><p><span>Demonstrated ability to extrapolate from past technical scenarios to independently solve novel, complex platform failures.</span></p></li></ul><p>If you&#39;re looking for comfort, keep scrolling. At Leidos, we outthink, outbuild, and outpace the status quo \u2014 because the mission demands it. We&#39;re not hiring followers. We&#39;re recruiting the ones who disrupt, provoke, and refuse to fail. Step 10 is ancient history. We&#39;re already at step 30 \u2014 and moving faster than anyone else dares.</p><h2></h2><h2></h2><h2><u><b>Original Posting:</b></u></h2>September 14, 2026<div><div><div><div><div><div><div><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">For U.S. Positions: While subject to change based on business needs, Leidos reasonably anticipates that this job requisition will remain open for at least 3 days with an anticipated close date of no earlier than 3 days after the original posting date as listed above.</p></div></div></div></div></div></div></div><div></div><p style=\"text-align:inherit\"></p><h2><b><u>Pay Range:</u></b></h2>Pay Range $92,300.00 - $166,850.00<p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><span>The Leidos pay range for this job level is a general guideline only\u00a0and not a guarantee of compensation or salary. Additional factors considered in extending an offer include (but are not limited to) responsibilities of the job, education, experience, knowledge, skills, and abilities, as well as internal equity, alignment with market data, applicable bargaining agreement (if any), or other law.</span></p>",
+        "country": {
+          "descriptor": "United States of America",
+          "id": "bc33aa3152ec42d4995f4791a106ed09"
+        },
+        "location": "College Park, GA",
+        "additionalLocations": [
+          "Fort Worth, TX",
+          "Des Moines, WA"
+        ],
+        "jobRequisitionLocation": {
+          "descriptor": "0822 Fed Aviation Admin SCT College Park GA",
+          "country": {
+            "descriptor": "United States of America",
+            "id": "bc33aa3152ec42d4995f4791a106ed09",
+            "alpha2Code": "US"
+          }
+        },
+        "posted": true,
+        "canApply": true,
+        "startDate": "2026-09-14"
+      }
+    },
+    "/job/Bethesda-MD/Software-Developer-Co-op_R-00190766": {
+      "jobPostingInfo": {
+        "title": "Software Developer Co-op",
+        "jobReqId": "R-00190766",
+        "jobPostingId": "Software-Developer-Co-op_R-00190766",
+        "jobPostingSiteId": "External",
+        "externalUrl": "https://leidos.wd5.myworkdayjobs.com/External/job/Bethesda-MD/Software-Developer-Co-op_R-00190766",
+        "jobDescription": "<p>Join Our Innovative Team at Leidos!</p><p><br />At Leidos, you\u2019ll be part of a team that creates innovative solutions for the Navy, directly contributing to the readiness of the warfighter. You\u2019ll work on products that simulate real-world scenarios, helping the Navy prepare for critical missions. This is your chance to make a tangible impact while exploring career opportunities in a supportive and collaborative environment.</p><p></p><div><div><div><div><p>Leidos is a recognized leader in delivering innovative simulation, training, and analysis solutions for the U.S. Navy. As the prime contractor for the High Fidelity Simulation (HFS) Portfolio, we are committed to advancing the Navy\u2019s mission through the development and sustainment of next-generation training systems like <a href=\"https://www.youtube.com/watch?v&#61;YPJKsFhBp30\" target=\"_blank\">CIAT - Combined Integrated Air and Missile Defense (IAMD) and Anti-Submarine Warfare (ASW) Trainer - YouTube</a>. Our work directly impacts warfighter readiness and mission success, ensuring the Navy is prepared for the challenges of today and tomorrow.</p><p></p><p>Position Overview<br />Leidos is seeking energetic, motivated, self-starters for these technically sophisticated and challenging software developer positions.\u00a0\u00a0Software Developer Co-ops may develop system software, numerical models, or back-end development. \u00a0All software is developed and executed in a Linux environment and written primarily in C&#43;&#43;.\u00a0\u00a0All work is directly applicable to actual military training systems.\u00a0\u00a0Co-op students will gain invaluable, real-world experience on state-of-the-art computer-based systems. \u00a0<b>This co-op rotation will start in January 2027 and conclude in August 2027</b>.\u00a0\u00a0Subsequent co-op rotations are available for those who require multiple co-op experiences.</p><p></p><p>Basic Qualifications:<br />\u2022 You will be developing software in an Agile environment and you MUST be able to learn and apply advanced software development skills and techniques.<br />\u2022 You MUST be able to work in a fast paced, team oriented enviroment.<br />\u2022 You MUST be available to work at least 7 months full time as a co-op. \u00a0</p><p></p><p>Education: You MUST be Pursuing a Bachelor\u2019s Degree in Computer Science, have at least a 3.2 GPA, and be able to demonstrate solid C&#43;&#43; software development skills.</p><p></p><p>Citizenship: You MUST have U.S. Citizenship and be eligible to obtain a U.S. Government granted security clearance. \u00a0Employment is contingent on receiving an interim Secret security clearance.</p><p><br />Experience: No past experience is required, however you will be working in a professional environment and contributing to systems that will be used throughout the U.S. Navy. \u00a0Therefore, you must be dedicated to producing quality work results, and must be extremely attentive to detail.<br />\u00a0</p></div></div></div></div><p>If you&#39;re looking for comfort, keep scrolling. At Leidos, we outthink, outbuild, and outpace the status quo \u2014 because the mission demands it. We&#39;re not hiring followers. We&#39;re recruiting the ones who disrupt, provoke, and refuse to fail. Step 10 is ancient history. We&#39;re already at step 30 \u2014 and moving faster than anyone else dares.</p><h2></h2><h2></h2><h2><u><b>Original Posting:</b></u></h2>August 27, 2026<div><div><div><div><div><div><div><p style=\"text-align:inherit\"></p><p style=\"text-align:left\">For U.S. Positions: While subject to change based on business needs, Leidos reasonably anticipates that this job requisition will remain open for at least 3 days with an anticipated close date of no earlier than 3 days after the original posting date as listed above.</p></div></div></div></div></div></div></div><div></div><p style=\"text-align:inherit\"></p><h2><b><u>Pay Range:</u></b></h2>Pay Range $48,100.00 - $86,950.00<p style=\"text-align:inherit\"></p><p style=\"text-align:left\"><span>The Leidos pay range for this job level is a general guideline only\u00a0and not a guarantee of compensation or salary. Additional factors considered in extending an offer include (but are not limited to) responsibilities of the job, education, experience, knowledge, skills, and abilities, as well as internal equity, alignment with market data, applicable bargaining agreement (if any), or other law.</span></p>",
+        "country": {
+          "descriptor": "United States of America",
+          "id": "bc33aa3152ec42d4995f4791a106ed09"
+        },
+        "location": "Bethesda, MD",
+        "additionalLocations": null,
+        "jobRequisitionLocation": {
+          "descriptor": "1725 Bethesda MD",
+          "country": {
+            "descriptor": "United States of America",
+            "id": "bc33aa3152ec42d4995f4791a106ed09",
+            "alpha2Code": "US"
+          }
+        },
+        "posted": true,
+        "canApply": true,
+        "startDate": "2026-09-17"
+      }
+    }
+  },
+  "workflowPostings": [
+    {
+      "title": "Software Developer Co-op",
+      "externalPath": "/job/Bethesda-MD/Software-Developer-Co-op_R-00190766",
+      "locationsText": "Bethesda, MD",
+      "postedOn": "Posted 19 Days Ago",
+      "bulletFields": [
+        "R-00190766"
+      ]
+    }
+  ]
+}

@@ -7,7 +7,7 @@ import pytest
 from job_bot.database import Database
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import sanitize_application_url
-from job_bot.utils.normalization import normalize_job_posting
+from job_bot.utils.normalization import normalize_job_posting, url_fingerprint
 
 
 async def _ingest(database, observation, *, suppress=False, channel_id=111):
@@ -32,6 +32,34 @@ def _observation(source, external_id, url, **changes):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("second_url", [
+    "HTTPS://EXAMPLE.COM/Jobs/AbC?JobId=XyZ",
+    "https://example.com/jobs/abc?JobId=XyZ",
+    "https://example.com/Jobs/AbC?jobid=xyz",
+    "https://example.com/JOBS/ABC?JOBID=XYZ&utm_source=other#apply",
+])
+async def test_url_case_variants_share_one_delivery_and_preserve_link(config_factory, second_url):
+    database = Database(config_factory().sqlite_db_path)
+    await database.initialize()
+    original_url = "https://example.com/Jobs/AbC?JobId=XyZ"
+    try:
+        first = await _ingest(database, _observation("a", "1", original_url))
+        second = await _ingest(database, _observation(
+            "b", "2", second_url, track="new_grad",
+        ), channel_id=222)
+        assert second.duplicate and not second.created
+        assert first.canonical_id == second.canonical_id
+        assert await database.get_delivery_counts() == {"pending": 1}
+        stored = await database.find_by_url(second_url)
+        assert stored.id == first.canonical_id
+        assert stored.canonical_url == sanitize_application_url(original_url).url
+        assert url_fingerprint(original_url) == url_fingerprint(second_url)
+        assert url_fingerprint(original_url) != url_fingerprint(original_url + "2")
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("changes", [
     {}, {"title": "Data Scientist"}, {"company": "Different Company"},
     {"locations": ["Boston, MA"]}, {"locations": ["Austin, TX", "Boston, MA"]},
@@ -39,15 +67,16 @@ def _observation(source, external_id, url, **changes):
     {"title": "Completely Different", "company": "Other", "locations": ["Seattle, WA"],
      "track": "new_grad", "cycle": "2029", "posted_date": "2029-08-01"},
 ])
-async def test_same_url_is_one_job_regardless_of_metadata(config_factory, changes):
+async def test_same_url_requires_agreement_on_available_metadata(config_factory, changes):
     database = Database(config_factory().sqlite_db_path)
     await database.initialize()
     try:
         first = await _ingest(database, _observation("a", "1", "https://example.com/jobs/123"))
         second = await _ingest(database, _observation("b", "2", "https://example.com/jobs/123", **changes))
-        assert first.created and not second.created
-        assert first.canonical_id == second.canonical_id
-        assert await database.get_delivery_counts() == {"pending": 1}
+        conflict = any(field in changes for field in ("title", "company", "locations"))
+        assert first.created and second.created == conflict
+        assert (first.canonical_id == second.canonical_id) == (not conflict)
+        assert await database.get_delivery_counts() == {"pending": 2 if conflict else 1}
         assert (await database.get_stats())["total_jobs_found"] == 2
     finally:
         await database.close()
@@ -57,7 +86,6 @@ async def test_same_url_is_one_job_regardless_of_metadata(config_factory, change
 @pytest.mark.parametrize("urls", [
     ("https://example.com/jobs/1", "https://example.com/jobs/2"),
     ("https://boards.greenhouse.io/example/jobs/123", "https://careers.example.com/job?gh_jid=123"),
-    ("https://boards.greenhouse.io/example/jobs/123", "https://job-boards.greenhouse.io/example/jobs/123"),
     ("https://example.com/jobs/123", "https://jobright.ai/jobs/info/abc123"),
     ("https://example.com/jobs?id=1", "https://example.com/jobs?id=2"),
 ])
@@ -85,7 +113,7 @@ async def test_tracking_changes_and_restart_never_resend_a_sent_url(config_facto
     path = config_factory().sqlite_db_path
     database = Database(path)
     await database.initialize()
-    observation = _observation("a", "1", "https://example.com/jobs/123?utm_source=github")
+    observation = _observation("a", "1", "https://example.com/Jobs/AbC?utm_source=github")
     first = await _ingest(database, observation)
     delivery = (await database.list_deliveries_for_send(111))[0]
     await database.mark_delivery_sent(
@@ -103,8 +131,8 @@ async def test_tracking_changes_and_restart_never_resend_a_sent_url(config_facto
     await database.initialize()
     try:
         again = await _ingest(database, _observation(
-            "jobright_internships", "other", "https://example.com/jobs/123?utm_source=jobright",
-            posted_date="2030-01-01", locations=["Boston, MA"],
+            "jobright_internships", "other", "https://example.com/jobs/abc?utm_source=jobright",
+            posted_date="2030-01-01", locations=["Austin, Texas, United States"],
         ), channel_id=222)
         assert not again.created and again.canonical_id == first.canonical_id
         assert await database.get_delivery_counts() == {"sent": 1}
@@ -130,7 +158,9 @@ async def test_previously_observed_url_survives_historical_metadata_merge(config
         # Reproduce pre-upgrade metadata deduplication while retaining observed URLs.
         database._merge_feed_canonicals_locked([first.canonical_id, second.canonical_id])
         database._connection.commit()
-        again = await _ingest(database, _observation("c", "3", "https://example.com/jobs/2"))
+        alias = await database.find_by_url("https://example.com/JOBS/2")
+        assert alias.id == first.canonical_id
+        again = await _ingest(database, _observation("c", "3", "https://example.com/JOBS/2"))
         assert again.canonical_id == first.canonical_id and not again.created
         assert await database.get_delivery_counts() == {"sent": 1}
         # A new URL with those very same details must not join the historical group.
@@ -156,7 +186,7 @@ async def test_old_location_split_for_same_url_preserves_sent_delivery_when_cons
         )
         database._connection.execute(
             "UPDATE canonical_jobs SET canonical_url = ? WHERE id = ?",
-            ("https://example.com/jobs/1", second.canonical_id),
+            ("https://example.com/JOBS/1", second.canonical_id),
         )
         database._connection.commit()
         again = await _ingest(database, _observation("c", "3", "https://example.com/jobs/1"))
@@ -226,5 +256,80 @@ async def test_reused_source_id_keeps_dates_and_attribution_on_each_url(config_f
         new = await database.get_feed_observation_metadata(second.canonical_id)
         assert old["posted_date"] == "2020-01-01" and old["source_labels"] == ["a"]
         assert new["posted_date"] is None and new["source_labels"] == ["a"]
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('urls', [
+    ('https://job-boards.greenhouse.io/robinhood/jobs/8142961',
+     'https://job-boards.greenhouse.io/embed/job_app?for=robinhood&token=8142961'),
+    ('https://leidos.wd5.myworkdayjobs.com/external/job/Arlington-VA/Software-Engineer-Intern_R-00193933',
+     'https://leidos.wd5.myworkdayjobs.com/External/job/Arlington-VA/Software-Engineer-Intern_R-00193933'),
+    ('https://leidos.wd5.myworkdayjobs.com/External/job/Arlington-VA/Software-Engineer-Intern_R-00193933',
+     'https://leidos.wd5.myworkdayjobs.com/en-US/External/job/Arlington-VA/Engineer_R-00193933/apply'),
+])
+async def test_same_job_identity_and_metadata_dedupes_different_urls(config_factory, urls):
+    database = Database(config_factory().sqlite_db_path)
+    await database.initialize()
+    try:
+        first = await _ingest(database, _observation('a', '1', urls[0], company='Leidos', locations=['Arlington, VA']))
+        second = await _ingest(database, _observation('b', '2', urls[1], company='LEIDOS', locations=['Arlington, Virginia, United States']))
+        assert first.canonical_id == second.canonical_id and second.duplicate
+        assert await database.get_delivery_counts() == {'pending': 1}
+        assert (await database.find_by_url(urls[0])).id == first.canonical_id
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('missing', [{'company': ''}, {'title': 'Unknown'}, {'locations': []}])
+@pytest.mark.parametrize('sparse_first', [True, False])
+async def test_missing_metadata_uses_available_fields_and_enriches_record(config_factory, missing, sparse_first):
+    database = Database(config_factory().sqlite_db_path)
+    await database.initialize()
+    url = 'https://example.com/jobs/12345'
+    sparse = _observation('a', '1', url, **missing)
+    full = _observation('b', '2', url)
+    try:
+        first = await _ingest(database, sparse if sparse_first else full)
+        again = await _ingest(database, full if sparse_first else sparse)
+        assert again.duplicate and first.canonical_id == again.canonical_id
+        stored = await database.find_by_url(url)
+        assert stored.company == full.company and stored.title == full.title
+        assert stored.location == 'Austin, TX'
+        conflict = await _ingest(database, _observation('c', '3', url, locations=['Boston, MA']))
+        assert conflict.created
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_missing_city_never_bridges_conflicting_historical_jobs(config_factory):
+    database = Database(config_factory().sqlite_db_path)
+    await database.initialize()
+    url = 'https://example.com/jobs/12345'
+    try:
+        austin = await _ingest(database, _observation('a', '1', url))
+        boston = await _ingest(database, _observation('b', '2', url, locations=['Boston, MA']))
+        unknown = await _ingest(database, _observation('c', '3', url, locations=[]))
+        assert len({austin.canonical_id, boston.canonical_id, unknown.canonical_id}) == 3
+        assert (await database.get_stats())['total_canonical_jobs'] == 3
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_enriched_sparse_record_does_not_keep_a_stale_identity_key(config_factory):
+    database = Database(config_factory().sqlite_db_path)
+    await database.initialize()
+    url = 'https://example.com/jobs/12345'
+    try:
+        sparse = await _ingest(database, _observation('a', '1', url, locations=[]))
+        austin = await _ingest(database, _observation('b', '2', url))
+        assert sparse.canonical_id == austin.canonical_id
+        boston = await _ingest(database, _observation('c', '3', url, locations=['Boston, MA']))
+        unknown = await _ingest(database, _observation('d', '4', url, locations=[]))
+        assert unknown.created and unknown.canonical_id not in {austin.canonical_id, boston.canonical_id}
     finally:
         await database.close()

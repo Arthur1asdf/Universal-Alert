@@ -1324,7 +1324,7 @@ async def test_later_direct_observation_copies_an_already_published_job_once(con
         observation = JobObservation(
             source_id='company_api_ramp', source_label='Ramp Careers',
             source_url='https://ramp.com/careers', external_id='job-1',
-            company='Example Corp', title='Software Engineer Intern',
+            company='Example Corp', title='Software Engineer Intern' if track == 'internship' else 'Software Engineer',
             locations=['Austin, TX'], application_url='https://jobs.example.com/job-1',
             track=track, posted_date=datetime.now(ZoneInfo('America/New_York')).date().isoformat(),
         )
@@ -1399,13 +1399,13 @@ async def test_old_combined_channel_queue_does_not_cross_tracks(config_factory):
         await database.close()
 
 
-GREENHOUSE_HOSTED = 'https://job-boards.greenhouse.io/robinhood/jobs/8142961'
-GREENHOUSE_EMBED = 'https://job-boards.greenhouse.io/embed/job_app?for=robinhood&token=8142961'
+LEIDOS_MARKETING = 'https://careers.leidos.com/jobs/18317692-software-engineer-intern'
+LEIDOS_WORKDAY = 'https://leidos.wd5.myworkdayjobs.com/External/job/Arlington-VA/Software-Engineer-Intern_R-00193933'
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('restart', [False, True])
-async def test_greenhouse_warning_keeps_both_posts_and_survives_restart(config_factory, restart):
+async def test_leidos_warning_keeps_uncertain_matches_and_survives_restart(config_factory, restart):
     config = replace(config_factory(), direct_scraper_intern_channel=333)
     database = Database(config.sqlite_db_path)
     await database.initialize()
@@ -1415,7 +1415,7 @@ async def test_greenhouse_warning_keeps_both_posts_and_survives_restart(config_f
     publisher._resolve_logo_url = AsyncMock(return_value=None)
     publisher.bind_client(client)
     try:
-        await _create_pending_delivery(database, application_url=GREENHOUSE_HOSTED, source_id='direct_greenhouse_board')
+        await _create_pending_delivery(database, application_url=LEIDOS_MARKETING, source_id='company_api_leidos', company='Leidos')
         if restart:
             assert await publisher.publish_pending() == (1, 0)
             await database.close()
@@ -1424,7 +1424,7 @@ async def test_greenhouse_warning_keeps_both_posts_and_survives_restart(config_f
             publisher = TrackChannelPublisher(config, database)
             publisher._resolve_logo_url = AsyncMock(return_value=None)
             publisher.bind_client(client)
-        await _create_pending_delivery(database, application_url=GREENHOUSE_EMBED, external_id='alias', source_id='direct_greenhouse_board')
+        await _create_pending_delivery(database, application_url=LEIDOS_WORKDAY, external_id='alias', source_id='company_api_leidos', company='Leidos')
         assert await publisher.publish_pending() == (1 if restart else 2, 0)
         assert await database.get_delivery_counts() == {'sent': 2}
         assert len(primary.sent) == len(mirror.sent) == 2
@@ -1441,8 +1441,8 @@ async def test_greenhouse_warning_keeps_both_posts_and_survives_restart(config_f
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('prior_kind', ['other_channel', 'other_board', 'other_id', 'suppressed', 'uncertain', 'reconciled'])
-async def test_greenhouse_warning_requires_confirmed_same_channel_identity(config_factory, prior_kind):
+@pytest.mark.parametrize('prior_kind', ['other_channel', 'other_company', 'other_location', 'suppressed', 'uncertain', 'reconciled'])
+async def test_similarity_warning_requires_agreeing_metadata_and_same_channel_receipt(config_factory, prior_kind):
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
@@ -1451,13 +1451,11 @@ async def test_greenhouse_warning_requires_confirmed_same_channel_identity(confi
     publisher._resolve_logo_url = AsyncMock(return_value=None)
     publisher.bind_client(FakeClient({111: primary, 222: grads}))
     try:
-        url = GREENHOUSE_HOSTED
-        if prior_kind == 'other_board':
-            url = url.replace('/robinhood/', '/other/')
-        if prior_kind == 'other_id':
-            url = url.replace('8142961', '42')
+        url = LEIDOS_MARKETING
         await _create_pending_delivery(
             database, application_url=url,
+            company='Other Corp' if prior_kind == 'other_company' else 'Leidos',
+            location='Boston, MA' if prior_kind == 'other_location' else 'Austin, TX',
             channel_id=222 if prior_kind == 'other_channel' else 111,
             track='new_grad' if prior_kind == 'other_channel' else 'internship',
             posted_date='2000-01-01' if prior_kind == 'suppressed' else 'today',
@@ -1477,12 +1475,12 @@ async def test_greenhouse_warning_requires_confirmed_same_channel_identity(confi
             real_send = primary.send
 
             async def fail_previous_only(**kwargs):
-                if kwargs['embed'].url == GREENHOUSE_HOSTED:
+                if kwargs['embed'].url == LEIDOS_MARKETING:
                     raise asyncio.TimeoutError()
                 return await real_send(**kwargs)
 
             primary.send = fail_previous_only
-        await _create_pending_delivery(database, application_url=GREENHOUSE_EMBED, external_id='alias')
+        await _create_pending_delivery(database, application_url=LEIDOS_WORKDAY, external_id='alias', company='Leidos')
         await publisher.publish_pending()
         warning = [field for field in primary.sent[-1].fields if field.name == '⚠️ Similar posting']
         assert bool(warning) == (prior_kind == 'reconciled')

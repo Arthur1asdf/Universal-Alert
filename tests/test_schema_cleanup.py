@@ -559,7 +559,43 @@ async def test_url_only_migration_preserves_history_and_retires_populated_key_ta
 
 
 @pytest.mark.asyncio
-async def test_concurrent_same_url_inserts_create_one_delivery(cleanup_postgres_url):
+async def test_postgres_case_insensitive_legacy_url_and_alias_lookup(cleanup_postgres_url):
+    database = Database(cleanup_postgres_url)
+    await database.initialize()
+    observation = JobObservation(
+        source_id="test", source_label="Test", source_url="https://example.com",
+        external_id="1", company="Example", title="Software Engineer Intern",
+        locations=["Austin, TX"], application_url="https://example.com/Jobs/AbC",
+        track="internship",
+    )
+    try:
+        original = await database.ingest_feed_job(
+            job=normalize_job_posting(observation.to_job_posting()), source_id="test",
+            external_id="1", source_label="Test", source_url=observation.source_url,
+            source_ref="", posted_date=None, channel_id=111, suppress_delivery=False,
+        )
+        database._connection.execute(
+            "UPDATE canonical_jobs SET known_urls=?, dedupe_fingerprint=? WHERE id=?",
+            ('["https://example.com/Previous?jobid=XyZ"]', "legacy-hash", original.canonical_id),
+        )
+        database._connection.commit()
+        for url in ("https://example.com/jobs/abc", "https://example.com/previous?jobid=xyz"):
+            found = await database.find_by_url(url)
+            assert found.id == original.canonical_id
+            assert found.canonical_url == observation.application_url
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("second_url,second_company,expected", [
+    ("https://example.com/jobs/1", "Example", 1),
+    ("https://example.com/JOBS/1", "Example", 1),
+    ("https://example.com/details/1", "Example", 1),
+    ("https://example.com/details/1", "Unknown", 1),
+    ("https://example.com/jobs/1", "Other", 2),
+])
+async def test_concurrent_posting_matching(cleanup_postgres_url, second_url, second_company, expected):
     from threading import Barrier
 
     dsn = cleanup_postgres_url
@@ -571,18 +607,14 @@ async def test_concurrent_same_url_inserts_create_one_delivery(cleanup_postgres_
     def worker(source):
         async def ingest():
             database = Database(dsn)
-            original_lookup = database._canonical_ids_for_url
-
-            def synchronized_lookup(url):
-                found = original_lookup(url)
-                barrier.wait(timeout=10)
-                return found
-
-            database._canonical_ids_for_url = synchronized_lookup
+            barrier.wait(timeout=10)
             observation = JobObservation(
                 source_id=source, source_label=source, source_url="https://example.com",
-                external_id=source, company=source, title=source,
-                locations=["Austin, TX"], application_url="https://example.com/jobs/1", track="internship",
+                external_id=source, company="Example" if source == "a" else second_company,
+                title="Software Engineer Intern",
+                locations=["Austin, TX"],
+                application_url="https://example.com/jobs/1" if source == "a" else second_url,
+                track="internship",
             )
             try:
                 return await database.ingest_feed_job(
@@ -596,12 +628,12 @@ async def test_concurrent_same_url_inserts_create_one_delivery(cleanup_postgres_
         return asyncio.run(ingest())
 
     results = await asyncio.gather(asyncio.to_thread(worker, "a"), asyncio.to_thread(worker, "b"))
-    assert sum(result.created for result in results) == 1
-    assert results[0].canonical_id == results[1].canonical_id
+    assert sum(result.created for result in results) == expected
+    assert (results[0].canonical_id == results[1].canonical_id) == (expected == 1)
     database = Database(dsn)
     try:
-        assert await database.get_delivery_counts() == {"pending": 1}
-        assert (await database.get_stats())["total_canonical_jobs"] == 1
+        assert await database.get_delivery_counts() == {"pending": expected}
+        assert (await database.get_stats())["total_canonical_jobs"] == expected
     finally:
         await database.close()
 

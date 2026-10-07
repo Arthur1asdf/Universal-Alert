@@ -13,6 +13,7 @@ from job_bot.feed_publisher import TrackChannelPublisher
 from test_abbott_company_source import client as abbott_client, job as abbott_job
 from test_robinhood_company_source import client as robinhood_client, payload as robinhood_payload
 from test_epic_company_source import client as epic_client
+from test_leidos_company_source import client as leidos_client, record as leidos_record
 from test_apple_company_source import client as apple_client, details as apple_details
 from test_added_company_sources import (
     adobe_client, adobe_job, capital_client, capital_detail, capital_row, notion_client,
@@ -22,7 +23,7 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion'])
+@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
@@ -61,6 +62,21 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         old = capital_detail(datePosted=yesterday[:10], url=intern['url'].replace('101041287424', '43'))
         http = capital_client([(capital_row(intern), intern), (capital_row(grad, '42'), grad),
                                (capital_row(old, '43'), old)])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'leidos':
+        # Real records with synthetic source publication dates for delivery tests.
+        records = []
+        for req, original, target in [
+            ('R-00193933', 'October 6, 2026', today),
+            ('R-00190248', 'August 24, 2026', today),
+            ('R-00190766', 'August 27, 2026', yesterday),
+        ]:
+            row, detail = leidos_record(req)
+            date = datetime.fromisoformat(target)
+            detail['jobDescription'] = detail['jobDescription'].replace(
+                original, f'{date:%B} {date.day}, {date.year}')
+            records.append((row, detail))
+        http = leidos_client(records)
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'notion':
         data = added_load('notion_jobs.json')

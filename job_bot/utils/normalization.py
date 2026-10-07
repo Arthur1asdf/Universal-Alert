@@ -253,10 +253,10 @@ def normalize_season_term(
 
 
 def url_fingerprint(url: str) -> str:
-    """URL-only uniqueness key; no job metadata or upstream IDs participate."""
+    """Case-insensitive URL identity; preserve link casing outside this key."""
     if not url.strip():
         raise ValueError("An application URL is required for deduplication")
-    return "url:" + hashlib.sha256(canonicalize_url(url).encode("utf-8")).hexdigest()
+    return "url:" + hashlib.sha256(canonicalize_url(url).lower().encode("utf-8")).hexdigest()
 
 
 def summarize_text(value: str, limit: int = 280) -> str:
