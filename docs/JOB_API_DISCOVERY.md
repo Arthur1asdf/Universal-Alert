@@ -25,6 +25,15 @@ It follows this discovery process through integration by default; an explicitly 
 - Follow discovered public endpoints only. Do not confuse analytics, applications, login, candidate profiles, or internal employee APIs with public job discovery.
 - Copy the smallest reproducible request: method, URL, plain query values/repeated keys, JSON body, and required headers. Never commit cookies, CSRF tokens, account sessions, or credentials. A 200 response containing a login page is not success.
 
+### Reproduce request context before declaring an API unusable
+
+- Compare the actual browser network **Response** with the standalone response. Visible listings can come from HTML hydration even when an XHR is empty; record which request supplied the visible IDs.
+- Inspect the observed request body and public headers together. Match content type, locale spelling/casing, browser locale, User-Agent, Origin, and Referer where present; do not assume a correct body or HTTP 200 proves equivalent behavior.
+- Keep captured browser requests private while inspecting them. Remove cookies, authorization, CSRF tokens, and tracking values before saving or sharing a curl. If a public anonymous session is genuinely required, document its observed initialization/refresh flow instead of embedding expiring secrets.
+- Compare a working public-context control with the minimal request, changing one header or body field at a time. Repeat in fresh sessions and on page two; judge IDs and totals. An isolated successful variant does not prove a header is universally required or establish the server's internal cause.
+- Execute the exact final curl, not just an equivalent Python request; then check the same method/body/headers in Postman. Save only a verified public request context, the check date, and limitations. Do not transplant one company's headers into every adapter.
+- A suspicious empty response is inconclusive until checked against the actual browser response, an unfiltered control, and known matching records. If reproduction still fails, label the API unverified and use another verified public path without bypassing access restrictions.
+
 ## 3. Prove filters work
 
 | Test | Required evidence |
@@ -90,13 +99,14 @@ The adapter applies these checks even when the API has filters.
 - Validate schema, row types, required IDs/URLs, totals, and termination. Distinguish a valid empty inventory from an error object, HTML challenge, truncated response, or missing hydration section.
 - Do not replace a missing date with today, discovery time, HTTP Last-Modified, or update time. Follow the shared missing-date policy or explicitly require a source date in the adapter. Document discrepancies between JSON-LD, API, and visible dates.
 - For framework hydration, identify the specific data object and required fields; do not harvest every embedded stale/unpublished record. Prefer a stable JSON endpoint where one exists, and make a changed hydration contract fail visibly.
-- Provider identity parsing is separate from existing URL deduplication. Currently equivalent Greenhouse hosted/embed identities only add an advisory Discord warning; do not silently merge postings or extend that behavior to another ATS.
+- Reuse the shared posting-matching policy in [ARCHITECTURE.md](ARCHITECTURE.md): available company/title/city metadata must agree, with URL/provider identity evidence determining deduplication versus a similarity warning. Preserve provider tenant context; adapters must not introduce their own merging or warning rules.
 
 ## 6. Prove completeness and reproducibility
 
 - Re-run the final cURL without browser cookies. Import it into Postman as a separate request, keeping JSON bodies, methods, repeated keys, and one-time URL encoding intact.
 - Save both search and detail requests where necessary, observed facet values, pagination increments, response paths, expected data types, and examples of eligible/rejected records.
 - Use bounded pages/results, timeouts, and concurrency. Detect repeated pages or stalled offsets. If a cap truncates an inventory, report it rather than calling the snapshot complete.
+- For changing totals, fail the snapshot without emitting partial results. Include query, page, expected total, and received total in diagnostics. Do not introduce query restarts based only on an unconfirmed failure cause; keep pagination validation separate from shared HTTP retry handling.
 - Stop early on old postings only when publication-date ordering is established. Shared publishing rules still decide whether eligible inventory creates current Discord deliveries.
 - Compare at least one internship, one actual new-grad example when available, a foreign role, an experienced role, and an unrelated role. Mark synthetic examples clearly when no live new-grad role exists.
 - During implementation, add sanitized fixtures, parser/filter tests, a read-only live smoke check, and two-pass database ingestion. Confirm neither the investigation nor smoke checks send Discord messages.

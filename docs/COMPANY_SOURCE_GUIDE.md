@@ -198,7 +198,7 @@ official/early-career page coverage, alternate inventories, public request disco
 filter validation, required fields, pagination, publication-date evidence, and the
 research handoff. Save company-specific cURLs and findings in the request reference.
 
-Apple illustrates a mixed collection path: safely decode internship hydration and use quoted graduate JSON queries, then validate local title, country, and qualification evidence. An API HTTP 200 or echoed keyword is not proof of a working country/seniority filter.
+Apple uses verified public request headers for filtered internship JSON and preserves quoted graduate JSON searches, then validates local title, country, and qualification evidence. Follow the request-context checks in [JOB_API_DISCOVERY.md](JOB_API_DISCOVERY.md) before treating an empty HTTP 200 as a broken filter. Test that changing totals fail immediately with diagnostic counts and no partial observations; retain strict schema, repeated-ID, and truncation failures.
 
 For university-tagged sources, inspect required qualifications before accepting the tag: explicit not-new-grad text wins, zero-inclusive experience ranges are permitted, and a graduate degree offered as an alternative to industry tenure is not a mandatory work-history requirement. Preserve these distinctions in fixture regressions.
 
