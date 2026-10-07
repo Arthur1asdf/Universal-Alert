@@ -19,7 +19,7 @@ class AppleResponseError(ValueError):
 
 
 class AppleSource:
-    """Public internship hydration and exact-phrase graduate JSON searches."""
+    """Filtered internship and exact-phrase graduate public JSON searches."""
 
     source_id = "company_api_apple"
     company_name = "Apple"
@@ -33,6 +33,13 @@ class AppleSource:
     page_size = 20
     max_pages = 20
     max_details = 100
+    internship_headers = {
+        "Content-Type": "application/json", "Accept": "application/json",
+        "browserlocale": "en-us", "locale": "en_US",
+        "Accept-Language": "en-US,en;q=0.9", "Origin": "https://jobs.apple.com",
+        "Referer": "https://jobs.apple.com/en-us/search?location=united-states-USA&team=internships-STDNT-INTRN",
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36",
+    }
     headers = {"Accept": "application/json", "locale": "en-us"}
     row_fields = ("id", "reqId", "positionId", "postingTitle", "transformedPostingTitle",
                   "postExternal", "postDateInGMT", "locations", "type")
@@ -58,29 +65,48 @@ class AppleSource:
             raise AppleResponseError("Apple inventory exceeds pagination limit")
         return rows, total
 
-    @classmethod
-    def read_html(cls, html: str, page: int) -> tuple[list[Mapping], int]:
-        matches = re.findall(r'window\.__staticRouterHydrationData\s*=\s*JSON\.parse\(("(?:\\.|[^"\\])*")\)', html)
-        try:
-            if len(matches) != 1:
-                raise ValueError("expected one hydration object")
-            # Decode JSON string literals only. Never evaluate downloaded scripts.
-            data = json.loads(json.loads(matches[0]))["loaderData"]["search"]
-            filters = data["filters"]
-            if (str(data["page"]) != str(page)
-                    or [r["id"] for r in filters["locations"]] != ["postLocation-USA"]
-                    or [(r["teamCode"], r["code"]) for r in filters["teams"]] != [("STDNT", "INTRN")]):
-                raise ValueError("unexpected filters or page")
-        except (ValueError, TypeError, KeyError) as exc:
-            raise AppleResponseError("Apple internship hydration/filter contract changed") from exc
-        return cls.read_page(data)
+    @staticmethod
+    def internship_payload(page: int) -> dict:
+        return {"query": "", "filters": {
+            "locations": ["postLocation-USA"],
+            "teams": [{"team": "teamsAndSubTeams-STDNT", "subTeam": "subTeam-INTRN"}],
+        }, "page": page, "locale": "en-us", "sort": "",
+            "format": {"longDate": "MMMM D, YYYY", "mediumDate": "MMM D, YYYY"}}
 
     @staticmethod
     def graduate_payload(query: str, page: int) -> dict:
-        # Country facets return zero even in Apple's browser. Search globally and
-        # validate explicit U.S. locations locally; quoted queries avoid fuzzy OR.
+        # Preserve the verified global phrase searches and validate U.S.
+        # locations locally; quoted queries avoid fuzzy OR.
         return {"query": query, "filters": {}, "page": page, "locale": "en-us",
                 "sort": "relevance", "format": {"longDate": "MMMM D, YYYY", "mediumDate": "MMM D, YYYY"}}
+
+    async def fetch_inventory(self, query: str | None) -> tuple[list[Mapping], int]:
+        requests = 0
+        label = "US internships" if query is None else query
+        inventory: dict[str, Mapping] = {}
+        total = None
+        for page in range(1, self.max_pages + 1):
+            payload = (self.internship_payload(page) if query is None
+                       else self.graduate_payload(query, page))
+            headers = self.internship_headers if query is None else self.headers
+            data, _, _ = await self.http_client.post_json(self.api_url, headers=headers, json=payload)
+            requests += 1
+            rows, count = self.read_page(data.get("res") if isinstance(data, Mapping) else None)
+            context = f"query={label!r} page={page}"
+            if total is not None and count != total:
+                raise AppleResponseError(
+                    f"Apple total changed during pagination: {context} "
+                    f"expected_total={total} actual_total={count} rows={len(rows)}")
+            total = count
+            if len(rows) != min(self.page_size, total - len(inventory)):
+                raise AppleResponseError(f"Apple page is truncated or exceeds its total: {context}")
+            for row in rows:
+                if row["id"] in inventory:
+                    raise AppleResponseError(f"Apple repeated an ID during pagination: {context}")
+                inventory[row["id"]] = {k: row.get(k) for k in self.row_fields}
+            if len(inventory) == total:
+                return list(inventory.values()), requests
+        raise AppleResponseError(f"Apple pagination limit reached: query={label!r}")
 
     async def fetch(self) -> CompanySourceResult:
         candidates: dict[str, tuple[Mapping, str]] = {}
@@ -88,41 +114,12 @@ class AppleSource:
         observations: list[JobObservation] = []
         evidence = []
         for query in (None, *self.graduate_queries):
-            seen: set[str] = set()
-            total = None
-            for page in range(1, self.max_pages + 1):
-                if query is None:
-                    html, _, _ = await self.http_client.get_text(self.source_url, params={
-                        "sort": "relevance", "location": "united-states-USA",
-                        "team": "internships-STDNT-INTRN", "page": page,
-                    }, headers={"Accept": "text/html"})
-                    rows, count = self.read_html(html, page)
-                else:
-                    data, _, _ = await self.http_client.post_json(
-                        self.api_url, headers=self.headers, json=self.graduate_payload(query, page))
-                    rows, count = self.read_page(data.get("res") if isinstance(data, Mapping) else None)
-                requests += 1
-                if total is not None and count != total:
-                    raise AppleResponseError("Apple total changed during pagination")
-                total = count
-                if len(rows) != min(self.page_size, total - len(seen)):
-                    raise AppleResponseError("Apple page is truncated or exceeds its total")
-                for row in rows:
-                    job_id = row["id"]
-                    if job_id in seen:
-                        raise AppleResponseError("Apple repeated an ID during pagination")
-                    seen.add(job_id)
-                    track = "internship" if query is None else "new_grad"
-                    # Overlap across graduate queries is expected, within a page is not.
-                    if job_id in candidates:
-                        # A graduate phrase can occur inside an internship's text.
-                        # Keep the internship inventory's provenance in that case.
-                        continue
-                    candidates[job_id] = ({k: row.get(k) for k in self.row_fields}, track)
-                if len(seen) == total:
-                    break
-            else:
-                raise AppleResponseError("Apple pagination limit reached")
+            rows, checked = await self.fetch_inventory(query)
+            requests += checked
+            track = "internship" if query is None else "new_grad"
+            for row in rows:
+                # Cross-query overlap is expected. Internship provenance wins.
+                candidates.setdefault(row["id"], (row, track))
         for job_id, (row, track) in candidates.items():
             evidence.append(row)
             if not self.candidate(row, track):
