@@ -80,6 +80,11 @@ the running application database. Without these settings, PostgreSQL checks are 
 Tests should cover real-format fixtures, schema drift, location handling, conditional
 `304` fetches, URL variants, cross-source duplication, partial and complete baselines,
 delivery retries, process restarts, and migration compatibility as applicable.
+Posting-match changes must cover conflicting and missing company/title/city fields,
+scoped URL job IDs, capitalization variants, and sparse records that could bridge
+incompatible jobs. Warning tests must verify same-channel sent receipts, restart
+recovery, and direct-copy embeds; database tests must exercise concurrent inserts
+against a disposable PostgreSQL database.
 For category changes, also cover ordered startup setup without listings, concurrent
 setup and posting, interrupted creation, recovery of permanent cards and archived threads after
 restarts, disabled destinations, thread permissions, and unchanged pings.

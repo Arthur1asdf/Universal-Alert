@@ -27,7 +27,7 @@ from job_bot.utils.feed_normalization import (
 from job_bot.utils.http import AsyncHttpClient
 from job_bot.utils.normalization import normalize_company_name
 from job_bot.utils.posting_dates import is_publishable_date, parse_posting_date
-from job_bot.utils.posting_identity import greenhouse_posting_identity
+from job_bot.utils.posting_identity import PostingEvidence, compare_postings
 from consolidated import ConsolidatedMirror
 
 
@@ -335,7 +335,11 @@ class TrackChannelPublisher:
         channel = await self._resolve_channel(channel_id)
         self.validate_channel_permissions(channel)
         existing_markers = await self._load_existing_markers(channel, deliveries)
-        greenhouse_posts: dict[tuple[str, str, str], tuple[int, int]] | None = None
+        previous_posts: dict[str, list[tuple[int, int, PostingEvidence]]] = {}
+        for row in await self.database.list_sent_postings(channel_id):
+            if str(row["message_id"]).isdigit():
+                evidence = PostingEvidence.build(row["company"], row["title"], row["location"].split("|"), row["canonical_url"])
+                previous_posts.setdefault(evidence.company, []).append((int(row["id"]), int(row["message_id"]), evidence))
         sent = 0
         reconciled = 0
 
@@ -350,15 +354,7 @@ class TrackChannelPublisher:
                 job.track == "new_grad" and channel_id == self.config.discord_channel_id
             ):
                 continue
-            identity = greenhouse_posting_identity(job.canonical_url)
-            if identity is not None and greenhouse_posts is None:
-                greenhouse_posts = {}
-                for row in await self.database.list_sent_greenhouse_posts(channel_id):
-                    previous_identity = greenhouse_posting_identity(row["canonical_url"])
-                    if previous_identity is not None and str(row["message_id"]).isdigit():
-                        self._remember_greenhouse_post(
-                            greenhouse_posts, previous_identity, int(row["id"]), int(row["message_id"]),
-                        )
+            evidence = PostingEvidence.build(job.company, job.title, job.location.split("|"), job.canonical_url)
             existing_message_id = existing_markers.get(marker)
             if existing_message_id is not None:
                 await self.database.mark_delivery_sent(
@@ -370,8 +366,7 @@ class TrackChannelPublisher:
                     copy_channel_id=self._direct_copy_channel(job),
                 )
                 reconciled += 1
-                if identity is not None and greenhouse_posts is not None:
-                    self._remember_greenhouse_post(greenhouse_posts, identity, canonical_id, existing_message_id)
+                previous_posts.setdefault(evidence.company, []).append((canonical_id, existing_message_id, evidence))
                 self.logger.info(
                     "delivery_reconciled delivery=%s canonical=%s channel=%s message=%s",
                     delivery["id"],
@@ -422,7 +417,7 @@ class TrackChannelPublisher:
                 metadata=metadata,
                 logo_url=logo_url,
                 similar_post_url=self._similar_post_url(
-                    greenhouse_posts, identity, canonical_id, channel,
+                    previous_posts, evidence, canonical_id, channel,
                 ),
             )
             # Logo lookups and earlier deliveries can cross local midnight.
@@ -458,8 +453,7 @@ class TrackChannelPublisher:
                 copy_channel_id=self._direct_copy_channel(job),
             )
             existing_markers[marker] = int(message.id)
-            if identity is not None and greenhouse_posts is not None:
-                self._remember_greenhouse_post(greenhouse_posts, identity, canonical_id, int(message.id))
+            previous_posts.setdefault(evidence.company, []).append((canonical_id, int(message.id), evidence))
             if parse_posting_date(metadata.get("posted_date")) is None:
                 self.logger.error(
                     "delivery_no_time delivery=%s canonical=%s channel=%s message=%s "
@@ -492,29 +486,20 @@ class TrackChannelPublisher:
         return sent, reconciled
 
     @staticmethod
-    def _remember_greenhouse_post(
-        posts: dict[tuple[str, str, str], tuple[int, int]],
-        identity: tuple[str, str, str],
-        canonical_id: int,
-        message_id: int,
-    ) -> None:
-        # Snowflakes order actual Discord posts, including recovered receipts.
-        previous = posts.get(identity)
-        if previous is None or message_id < previous[1]:
-            posts[identity] = (canonical_id, message_id)
-
-    @staticmethod
     def _similar_post_url(
-        posts: dict[tuple[str, str, str], tuple[int, int]] | None,
-        identity: tuple[str, str, str] | None,
+        posts: dict[str, list[tuple[int, int, PostingEvidence]]],
+        evidence: PostingEvidence,
         canonical_id: int,
         channel: Any,
     ) -> str | None:
-        previous = posts.get(identity) if posts is not None and identity is not None else None
         guild_id = getattr(getattr(channel, "guild", None), "id", None)
-        if previous is None or previous[0] == canonical_id or guild_id is None:
+        candidates = (posts.get(evidence.company, []) + posts.get("", []) if evidence.company
+                      else [post for company_posts in posts.values() for post in company_posts])
+        matches = [message_id for job_id, message_id, previous in candidates
+                   if job_id != canonical_id and compare_postings(evidence, previous) is not None]
+        if not matches or guild_id is None:
             return None
-        return f"https://discord.com/channels/{guild_id}/{channel.id}/{previous[1]}"
+        return f"https://discord.com/channels/{guild_id}/{channel.id}/{min(matches)}"
 
     def _direct_copy_channel(self, job: CanonicalJob) -> int | None:
         if "DS-1" in source_codes(job.source_names):

@@ -23,7 +23,7 @@ also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved reque
 | [Capital One](#capital-one-investigation) | U.S.; Internship and campus Graduates | Technical early-career title, detail country/requirements, original date | `results` HTML counters and job anchors; JobPosting detail JSON-LD |
 | [Adobe](#adobe-investigation) | U.S.; University Intern/Graduate | Technical title/duties, qualifications, country, visibility | `refineSearch.data.jobs` / `refineSearch.totalHits` |
 | [Notion](#notion-investigation) | Complete board; no unsupported filters | Listed state, U.S. address, technical intern/new-grad title, explicit exclusions | `jobs` / array length |
-| [Apple](#apple-investigation) | U.S. internship page; quoted graduate API queries without country facets | U.S., explicit technical early-career title, qualifications, detail identity/date | `loaderData.search` in internship HTML; `res.searchResults` / `res.totalRecords` in graduate JSON |
+| [Apple](#apple-investigation) | U.S. internship JSON; quoted graduate API queries without country facets | U.S., explicit technical early-career title, qualifications, detail identity/date | `res.searchResults` / `res.totalRecords` in both JSON searches |
 | [Abbott](#abbott) | U.S. country; full paginated inventory | Technical early-career title, candidate duties, U.S., public visibility | `refineSearch.data.jobs` / `refineSearch.totalHits` |
 | [Robinhood](#robinhood) | Full board; `content=true` | Early-talent tag, technical early-career title, U.S. | `jobs` / `meta.total` |
 | [Epic Systems](#epic-systems) | All IDs plus page metadata and candidate details | Open/published, technical early-career title, explicit U.S. requirement | ID array / array length |
@@ -443,7 +443,7 @@ technical/early-career checks and shared publication-date rules.
 | Company | Reproduced source | Server filters verified | Remaining work / limits |
 | --- | --- | --- | --- |
 | [Capital One](#capital-one-investigation) | TalentBrew JSON containing HTML fragments | U.S., Internship; separate campus Graduates | Registered; campus tags alone do not identify technical new-grad roles |
-| [Apple](#apple-investigation) | Internship HTML; quoted graduate JSON search; JSON details | U.S. + Internships on the webpage; exact graduate phrases globally | Registered; local U.S./technical/title/qualification gates; no structured new-grad facet |
+| [Apple](#apple-investigation) | Filtered internship JSON; quoted graduate JSON search; JSON details | U.S. + Internships API facets; exact graduate phrases globally | Registered; local U.S./technical/title/qualification gates; no structured new-grad facet |
 | [Adobe](#adobe-investigation) | Phenom JSON search/details | U.S. + University Intern/Graduate | Registered; local technical eligibility and contradictory-experience checks |
 | [Tesla](#tesla-investigation) | Careers state endpoint observed in browser | Browser location/type controls | Direct endpoint returned 403; no verified headless scraper request |
 | [Notion](#notion-investigation) | Ashby full JSON inventory | None beyond inventory/compensation options | Registered; local U.S., title, description, track, and listed-state validation |
@@ -514,7 +514,7 @@ curl --location 'https://www.capitalonecareers.com/job/new-york/current-phd-appl
 
 [U.S. internships](https://jobs.apple.com/en-us/search?sort=relevance&location=united-states-USA&team=internships-STDNT-INTRN) · [Official student programs](https://www.apple.com/careers/us/work-at-apple/students.html)
 
-Verified filtered discovery request (**HTML containing JSON**, not a JSON API response):
+Historical HTML discovery reference (**HTML containing JSON**; runtime now uses the filtered JSON request below):
 
 ```bash
 curl --get 'https://jobs.apple.com/en-us/search' \
@@ -538,11 +538,11 @@ curl --get 'https://jobs.apple.com/api/v1/jobDetails/200664785-3810' \
 - The internship facet includes legal, marketing, MBA, and manufacturing roles. The adapter excludes unrelated roles, requires student eligibility in details, and includes technical Engineering Program Management and Applied Data Solutions internships. Generic Apple Product Design programs span physical/mechanical work and are excluded unless explicitly UX/UI in the title.
 - All 25 sampled internship rows used `type=PIPE`, including the dated Applied Data Solutions program, so that field alone does not mean an invalid talent community. Validate the actual job's title, requirements, application availability, and description; exclude postings explicitly described as talent pools or not-current vacancies. A dated internship program application can use “express interest” without claiming that no placement exists. Do not reject every PIPE record or assume each is a specific team vacancy.
 - Rechecked on 2026-10-06 by capturing the actual browser pagination request and response: `POST /api/v1/search` is the correct endpoint, with the body shown below. The browser itself received HTTP 200 with `{"res":{"searchResults":[],"totalRecords":0}}`, and clicking Next Page replaced the listings with “There are no results that match your search.” Directly loading page two restored five rows and a total of 25 through server-rendered hydration. This reproduces the discrepancy inside Apple's own website; the underlying cause remains unknown.
-- The same filtered body in standalone cURL returned zero, as did a U.S.-only request. An unfiltered POST returned **6,178 global matches, 20 rows on page one** in this recheck (the earlier snapshot was 6,181). The detail example still returned HTTP 200 with job JSON. Earlier anonymous CSRF/cookie initialization did not fix the empty filtered response. **No working country/team-filtered JSON-search curl is claimed here.** Use the verified HTML route for internships; the quoted graduate query below works without country/team facets. This is not evidence of zero available internships.
+- The same filtered body in standalone cURL returned zero, as did a U.S.-only request. An unfiltered POST returned **6,178 global matches, 20 rows on page one** in this recheck (the earlier snapshot was 6,181). The detail example still returned HTTP 200 with job JSON. Earlier anonymous CSRF/cookie initialization did not fix the empty filtered response. These were historical failures with the tested request context. **The 2026-10-07 header recheck below establishes a working filtered JSON request.** The adapter now uses that verified filtered JSON request for internships; the quoted graduate query below retains no country/team facets. This is not evidence of zero available internships.
 - The student-program page links internships, college AppleCare support, and retail/student-store roles to the same search; no separate new-grad inventory/facet was found. Unquoted `new grad` returned 3,854 global JSON matches and 2,808 U.S. webpage matches, including experienced roles. Quoted phrases work as candidate searches, not eligibility filters: global `"early career"` returned 22 (20 + 2), `"entry level"` eight, and `"new college graduate"` one. The adapter requires explicit technical early-career titles and compatible qualifications; it excludes roles whose descriptions merely mention early-career mentees. Unlabelled graduate-eligible roles can be missed.
-- **Later career expansion:** change `graduate_queries` and the local career/qualification policy together; removing the internship team broadens the webpage inventory but does not fix the broken JSON country facet. Both collection paths enforce complete bounded pagination and fail on truncation or changing totals.
+- **Later career expansion:** change `graduate_queries` and the local career/qualification policy together; removing the internship team broadens the inventory; use the verified request headers below for filtered JSON experiments. Both collection paths enforce complete bounded pagination and fail on truncation or changing totals.
 
-Live adapter check on 2026-10-06: **16 internships + three early-career roles accepted**, 40 other unique candidates rejected, 32 requests. All accepted dates were historical and remain suppressed from backfill by the shared publishing policy.
+Live JSON-adapter check on 2026-10-07: **16 internships + three early-career roles accepted**, 39 other unique candidates rejected, 32 requests. These are eligible inventory counts; shared date rules still determine delivery.
 
 Verified graduate-candidate JSON request (global candidates; the adapter applies U.S. and eligibility checks):
 
@@ -553,17 +553,28 @@ curl 'https://jobs.apple.com/api/v1/search' \
   --data-raw '{"query":"\"early career\"","filters":{},"page":1,"locale":"en-us","sort":"relevance","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
 ```
 
-- Increment `page` by one; 20 rows per page. Use `res.searchResults` and `res.totalRecords`. The adapter also searches quoted `new grad`, `new graduate`, `new college graduate`, `recent graduate`, `university graduate`, and `entry level`, then unions candidate IDs before detail requests. Do not add the broken country facet or treat all API matches as new grads.
+- Increment `page` by one; 20 rows per page. Use `res.searchResults` and `res.totalRecords`. The adapter also searches quoted `new grad`, `new graduate`, `new college graduate`, `recent graduate`, `university graduate`, and `entry level`, then unions candidate IDs before detail requests. The adapter currently applies country checks locally; filtered JSON now has a verified request below. Do not treat all API matches as new grads.
 - Detail IDs remain location-specific (`200676168-0157` for the Frontend Early Career role). Detail `positionId` identifies the base role; join search `postLocationId` to detail location `id` to retain that posting's U.S. location. Search city/state can be blank even for Austin; use the matched detail location.
+- Header comparison on 2026-10-07: all seven existing graduate searches returned identical job-ID sets with current adapter headers/default User-Agent and the browser-style headers below. Totals in query order were 0, 2, 1, 1, 0, 21, and 8; `early career` paginated as 20 + 1 with stable totals. Three early-career rows passed the list-level U.S./technical/title gate; this check did not re-fetch details or establish final eligibility. No graduate payload/header change is required by this observation, and it does not resolve intermittent production total mismatches.
 
-Diagnostic reproduction of the website's failing pagination request (**returns zero; not a working filtered feed**):
+Verified filtered JSON request (2026-10-07; ready to import into Postman):
 
 ```bash
-curl 'https://jobs.apple.com/api/v1/search' \
+curl --request POST 'https://jobs.apple.com/api/v1/search' \
   --header 'Content-Type: application/json' \
-  --header 'locale: en-us' \
-  --data-raw '{"query":"","filters":{"locations":["postLocation-USA"],"teams":[{"team":"teamsAndSubTeams-STDNT","subTeam":"subTeam-INTRN"}]},"page":2,"locale":"en-us","sort":"relevance","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
+  --header 'Accept: application/json' \
+  --header 'browserlocale: en-us' \
+  --header 'locale: en_US' \
+  --header 'Accept-Language: en-US,en;q=0.9' \
+  --header 'Origin: https://jobs.apple.com' \
+  --header 'Referer: https://jobs.apple.com/en-us/search?location=united-states-USA&team=internships-STDNT-INTRN' \
+  --header 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36' \
+  --data-raw '{"query":"","filters":{"locations":["postLocation-USA"],"teams":[{"team":"teamsAndSubTeams-STDNT","subTeam":"subTeam-INTRN"}]},"page":1,"locale":"en-us","sort":"","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
 ```
+
+- Verified with fresh standalone curl requests, without cookies or CSRF tokens: page one returned 20 rows, page two five, both reporting `totalRecords: 25`. The two pages contained 25 distinct location-specific IDs and U.S. country metadata. Set `page` to `2` for the second page; unrelated internship categories still need local technical-role checks.
+- The original minimal request and a User-Agent-only request returned zero on page one. Adding `browserlocale: en-us` together with a browser User-Agent returned 25; the complete header set above also returned both pages successfully. Other header variations also worked in the Python client, so this does not establish one universally required header or explain Apple's internal behavior. Do not copy expiring browser cookies or assume HTTP 200 guarantees a complete inventory.
+- The registered adapter now uses this exact payload/header set for internships, preserving the seven graduate queries and their existing headers. A total mismatch fails immediately with query/page/expected/actual counts. There is no pagination restart or partial result; normal shared HTTP transport retries remain unchanged. The precise trigger of the intermittent production mismatch remains unconfirmed; the new diagnostics will distinguish queries and counts.
 
 For the verified unfiltered baseline, replace `filters` with `{}` and set `page` to `1`. Results are at `res.searchResults`; the match count is `res.totalRecords`. This global inventory is not eligible for direct publishing without country, track, and technical-role validation.
 
@@ -677,3 +688,105 @@ explicit track and destination policy rather than relabeling experienced jobs as
 This reference covers registered **direct company scrapers** and explicitly labeled investigations. GitHub feed URLs
 and Jobright's separate authentication/aggregation flow remain documented in
 [SOURCES.md](SOURCES.md).
+
+## Leidos
+
+**Registered:** `leidos` / `company_api_leidos`. Verified 2026-10-06. Official
+[intern/new-graduate hub](https://careers.leidos.com/pages/intern-and-new-graduate-jobs),
+[internships](https://careers.leidos.com/pages/intern-jobs), and
+[new graduates](https://careers.leidos.com/pages/new-graduate-jobs). Their scripts
+load Talemetry Intern/College searches. The Software Engineer Intern Apply button
+links [Leidos Workday External](https://leidos.wd5.myworkdayjobs.com/External),
+confirming this alternative public inventory. Workday's public JavaScript establishes
+the POST body below; full browser network request capture was unavailable. Requests
+were reproduced without session cookies, authentication headers, or CSRF tokens.
+
+**U.S. Internship category — 19 candidate postings:**
+
+```bash
+curl --request POST 'https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/jobs' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"],"jobFamilyGroup":["628672aa96cf106cf05cd4c3de06246b"]},"limit":20,"offset":0,"searchText":""}'
+```
+
+**U.S. graduate candidate search — 50 postings:**
+
+```bash
+curl --request POST 'https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/jobs' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"]},"limit":20,"offset":0,"searchText":"graduate"}'
+```
+
+The adapter also sends the second request with `searchText` set separately to
+`internship` (18), `entry level` (86), and `college` (125). These are candidate
+queries, not career-level filters. `intern` and `co-op`, even quoted, matched the
+whole U.S. inventory (1,963 at verification); do not use them as narrow filters.
+The unrelated keyword `codexnonexistentrolexyz` returned zero. The unfiltered global
+search reported a capped 2,000; the country-only query returned 1,963. Country and
+Internship category are combined with AND; no multiple-value OR semantics are
+relied upon. The category excludes overseas and experienced search examples, while
+local detail checks independently verify country, scope, and qualifications.
+
+**Page two:**
+
+```bash
+curl --request POST 'https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/jobs' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"]},"limit":20,"offset":20,"searchText":"graduate"}'
+```
+
+Rows are `jobPostings[]`; first-page `total` controls pagination. Later pages
+return `total: 0` and `facets: []` despite containing jobs. The graduate search's
+three pages contain 20, 20, and 10 distinct rows. Increment `offset` by 20 until
+the first total is reached; do not stop at the continuation-page zero. Reject
+missing/repeated rows and changes to a nonzero total. Limits: 15 pages per query,
+120 candidate details. Search fields include title, externalPath, bulletFields
+(requisition ID), locationsText, and relative postedOn. Use details for dates and
+multi-location country validation.
+
+**Candidate detail (GET):**
+
+```bash
+curl 'https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/job/Arlington-VA/Software-Engineer-Intern_R-00193933' \
+  --header 'Accept: application/json'
+```
+
+Read `jobPostingInfo`: jobReqId, jobPostingId, title, externalUrl, country,
+jobRequisitionLocation.country, location/additionalLocations, posted, canApply,
+and jobDescription. The public application link is externalUrl on the External
+board. The description's **Original Posting** date controls eligibility; startDate
+and postedOn can reflect a later refresh. Match list/detail identity and discard
+questionnaire/session fields from saved evidence.
+
+**Results:** 282 unique candidates across the five queries; 17 search requests
+plus 78 candidate details. Local checks accepted **14 internships and four new
+grads**; 264 rejected. Six internships had October 6 original dates; all other
+accepted records were historical and remain subject to shared suppression.
+Technical student co-ops are included. Senior, foreign, nontechnical, talent-pool,
+and experience-incompatible roles are rejected. New-grad acceptance requires
+explicit title evidence or a degree with explicit zero-experience qualifications;
+a degree alone is insufficient.
+
+**Coverage:** the marketing pages displayed 27 Intern and 25 College postings,
+including location variants and roles outside our scope. Workday combines some
+locations, and keyword discovery does not duplicate the marketing site's College
+facet. Do not claim complete coverage of unlabelled graduate positions.
+
+**For experienced roles later:** change the bounded search scope and local career/
+qualification checks in [leidos.py](../job_bot/company_sources/companies/leidos.py).
+Retain country, technical scope, active state, complete pagination, and original-date
+validation. Broad queries can exceed current safety limits and Workday's 2,000-result
+cap; do not silently accept a partial inventory.
+
+**Failing diagnostic requests — not production collection paths:**
+
+```bash
+curl --include 'https://careers.leidos.com/pages/intern-jobs'
+curl --include 'https://careers.leidos.com/search/jobs.json'
+curl --include 'https://careers.leidos.com/search/job-level/intern/jobs?ns_landing_page=1'
+```
+
+All returned HTTP 403/Cloudflare challenge HTML to direct requests. The JSON route
+was found in the page's public path configuration, but its method/filter contract
+was not established; it is not a verified working API. No challenge bypass or copied
+browser session is needed for the separately linked Workday API above.

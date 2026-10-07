@@ -21,7 +21,7 @@ Core application code.
 - `branding.py` -- automatic ATS logo discovery and website-icon fallback; no database
 - `config.py` -- loads environment variables into AppConfig
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
-- `database.py` -- three-table persistence: URL-only jobs, source state, global checkpoints, and atomic direct-copy queue/receipts
+- `database.py` -- three-table persistence: metadata-aware posting dedupe, source state, checkpoints, and direct-copy receipts
 - `direct_scraper_archive.py` -- 24-hour direct-channel cleanup into one old jobs thread with copy-before-delete recovery
 - `direct_scraper_mirror.py` -- persistent per-track direct-source job copies with Discord marker recovery and retryable failures
 - `environment.py` -- selects production/development destinations and prevents database fallback
@@ -47,11 +47,12 @@ Core application code.
 - `runner.py` -- company ingestion, independent proxy routes, and persisted rate-limit retry budgets
 - `companies/abbott.py` -- Phenom U.S. inventory and candidate details with technical early-career eligibility
 - `companies/adobe.py` -- Adobe university facets, complete Phenom pagination, and qualified technical candidate details
-- `companies/apple.py` -- Apple U.S. internship hydration, graduate phrase API searches, and qualified technical details
+- `companies/apple.py` -- Apple filtered internship JSON, graduate phrase searches, strict pagination, and qualified details
 - `companies/capitalone.py` -- Capital One TalentBrew filtered HTML fragments and original-date JobPosting details
 - `companies/epic.py` -- Epic Systems ID inventory, published page metadata, and U.S. Avature candidate details
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/ibm.py` -- IBM careers API adapter
+- `companies/leidos.py` -- Leidos public Workday search, technical early-career eligibility, and original posting dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
@@ -69,7 +70,7 @@ Core application code.
 - `normalization.py` -- URL and job-field normalization, season/term detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
-- `posting_identity.py` -- Greenhouse board/post identity parsing for advisory warnings, independent of deduplication
+- `posting_identity.py` -- scoped posting IDs and available-field comparisons for dedupe and similarity warnings
 - `proxy_routing.py` -- independent company proxy selection, bounded failover, and rate-limit cooldowns
 
 ## consolidated/
@@ -87,7 +88,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_abbott_company_source.py` -- Abbott country filters, candidate details, dates, complete pagination, and scope rejection
 - `test_added_company_sources.py` -- Capital One, Adobe, and Notion schema, pagination, eligibility, date, and failure regressions
 - `test_alembic_feed_migration.py`
-- `test_apple_company_source.py` -- Apple mixed search paths, bounded pagination, location joins, track and qualification validation
+- `test_apple_company_source.py` -- Apple JSON request context, immediate pagination failures, location joins, and eligibility validation
 - `test_branding.py`
 - `test_categories.py`
 - `test_category_mirror.py`
@@ -112,6 +113,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_http.py`
 - `test_ibm_company_source.py`
 - `test_jobright_links.py`
+- `test_leidos_company_source.py` -- Leidos real-format records, scope exclusions, Workday pagination, and failure contracts
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
 - `test_microsoft_company_source.py`
@@ -122,7 +124,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_pinterest_company_source.py` -- Pinterest inventory validation, eligibility, date boundaries, and two-pass SQLite dedupe
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
-- `test_posting_identity.py` -- Greenhouse URL variants, identity scoping, ambiguity, and unsupported provider checks
+- `test_posting_identity.py` -- posting-ID parsing, missing/conflicting metadata, ambiguous numbers, and warning evidence
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
 - `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
@@ -159,6 +161,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/ibm_malformed.json`
 - `company_sources/ibm_page_1.json`
 - `company_sources/ibm_page_2.json`
+- `company_sources/leidos_jobs.json` -- sanitized Leidos public Workday search rows and candidate details
 - `company_sources/lockheed_intern.json` -- sanitized Lockheed internship-only search page
 - `company_sources/lockheed_page_1.json` -- sanitized Lockheed college/intern filtered search page
 - `company_sources/microsoft_empty.json`

@@ -1,6 +1,8 @@
 import pytest
 
-from job_bot.utils.posting_identity import greenhouse_posting_identity
+from job_bot.utils.posting_identity import (
+    PostingEvidence, compare_postings, greenhouse_posting_identity, posting_url_identity,
+)
 
 
 @pytest.mark.parametrize('url', [
@@ -33,3 +35,41 @@ def test_board_and_post_id_both_scope_identity():
     first = greenhouse_posting_identity('https://boards.greenhouse.io/robinhood/jobs/8142961')
     assert first != greenhouse_posting_identity('https://boards.greenhouse.io/other/jobs/8142961')
     assert first != greenhouse_posting_identity('https://boards.greenhouse.io/robinhood/jobs/42')
+
+
+@pytest.mark.parametrize('url', [
+    'https://example.com/2027/software-engineer?v=42',
+    'https://example.com/jobs/2027',
+    'https://example.com/jobs/12345?jobid=67890',
+    'https://example.com/careers?jobid=12345&jobid=67890',
+    'https://example.com/careers?utm_campaign=12345',
+])
+def test_unrelated_or_ambiguous_numbers_are_not_job_ids(url):
+    assert posting_url_identity(url) is None
+
+
+@pytest.mark.parametrize('changes, expected', [
+    ({'url': 'https://example.com/details/12345'}, 'duplicate'),
+    ({'company': '', 'url': 'https://example.com/details/12345'}, 'duplicate'),
+    ({'locations': [], 'url': 'https://example.com/details/12345'}, 'duplicate'),
+    ({'url': 'https://example.com/jobs/67890'}, 'similar'),
+    ({'company': '', 'url': 'https://example.com/jobs/67890'}, 'similar'),
+    ({'title': '', 'url': 'https://example.com/jobs/67890'}, 'similar'),
+    ({'locations': [], 'url': 'https://example.com/jobs/67890'}, 'similar'),
+    ({'url': 'https://careers.other.com/software-engineer-intern'}, 'similar'),
+    ({'company': 'Other Corp'}, None),
+    ({'title': 'Senior Software Engineer'}, None),
+    ({'locations': ['Boston, MA']}, None),
+])
+def test_posting_evidence_requires_every_available_field_to_agree(changes, expected):
+    fields = dict(company='Leidos', title='Software Engineer Intern', locations=['Austin, TX'],
+                  url='https://example.com/jobs/12345')
+    assert compare_postings(PostingEvidence.build(**fields), PostingEvidence.build(**{**fields, **changes})) == expected
+
+
+def test_workday_tenant_and_requisition_suffix_are_not_discarded():
+    original = PostingEvidence.build('Leidos', 'Software Engineer Intern', ['Austin, TX'],
+        'https://leidos.wd5.myworkdayjobs.com/External/job/Austin/Engineer_R-00193933')
+    for url in ('https://other.wd5.myworkdayjobs.com/External/job/Austin/Engineer_R-00193933',
+                'https://leidos.wd5.myworkdayjobs.com/External/job/Austin/Engineer_R-00193933-1'):
+        assert compare_postings(original, PostingEvidence.build('Leidos', 'Software Engineer Intern', ['Austin, TX'], url)) == 'similar'

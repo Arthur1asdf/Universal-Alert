@@ -5,8 +5,10 @@ import hashlib
 import json
 import re
 import sqlite3
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from uuid import uuid4
 from typing import Any, Dict, Iterable, List, Mapping, Optional
 
 from job_bot.core_schema_migration import DELIVERY_FIELDS, STATE_RANK, consolidate
@@ -15,8 +17,9 @@ from job_bot.utils.feed_normalization import (
     is_aggregator_application_url,
     sanitize_application_url,
 )
-from job_bot.utils.normalization import canonicalize_url, url_fingerprint
+from job_bot.utils.normalization import canonicalize_url
 from job_bot.utils.posting_dates import parse_posting_date
+from job_bot.utils.posting_identity import PostingEvidence, compare_postings, metadata_agrees
 
 try:
     import psycopg
@@ -96,6 +99,8 @@ CREATE TABLE IF NOT EXISTS app_state (
 );
 
 CREATE INDEX IF NOT EXISTS idx_canonical_application_url ON canonical_jobs(canonical_url);
+CREATE INDEX IF NOT EXISTS idx_canonical_application_url_lower ON canonical_jobs(lower(canonical_url));
+CREATE INDEX IF NOT EXISTS idx_canonical_match_company ON canonical_jobs(normalized_company);
 """
 
 
@@ -130,6 +135,10 @@ class _SQLiteConnectionAdapter:
 
     def commit(self) -> None:
         self._connection.commit()
+
+    def begin_write(self) -> None:
+        if not self._connection.in_transaction:
+            self._connection.execute("BEGIN IMMEDIATE")
 
     def rollback(self) -> None:
         self._connection.rollback()
@@ -429,10 +438,18 @@ class Database:
         delivery_not_before: Optional[str] = None,
     ) -> FeedIngestResult:
         application_url = canonicalize_url(job.canonical_url or job.url)
-        feed_dedupe_fingerprint = url_fingerprint(job.canonical_url or job.url)
+        evidence = PostingEvidence.build(job.company, job.title, job.locations, application_url)
+        if not application_url:
+            raise ValueError("An application URL is required for deduplication")
         async with self._lock:
             try:
-                candidate_ids = self._canonical_ids_for_url(application_url)
+                # Missing metadata behaves like a wildcard, so a hash alone
+                # cannot serialize equivalent inserts from separate connections.
+                if self.backend == "postgres":
+                    self._connection.execute("SELECT pg_advisory_xact_lock(594224801424000118)")
+                else:
+                    self._connection.begin_write()
+                candidate_ids = self._matching_canonical_ids(evidence)
 
                 merged_ids: List[int] = []
                 if candidate_ids:
@@ -448,7 +465,6 @@ class Database:
                             normalized_company, normalized_title, normalized_locations,
                             dedupe_fingerprint, source_names, provenance_tags, first_seen, last_seen
                         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        ON CONFLICT(dedupe_fingerprint) DO NOTHING
                         RETURNING id
                         """,
                         (
@@ -465,46 +481,35 @@ class Database:
                             job.normalized_company,
                             job.normalized_title,
                             _json_dump(job.normalized_locations),
-                            feed_dedupe_fingerprint,
+                            "posting-v2:" + uuid4().hex,
                             _json_dump([source_id]),
                             _json_dump(job.provenance_tags),
                             now,
                             now,
                         ),
                     ).fetchone()
-                    if inserted:
-                        canonical_id = int(inserted["id"])
-                        created = True
-                    else:
-                        # Another database connection may insert the same URL
-                        # after our lookup but before this statement. Treat that
-                        # normal race as a duplicate instead of aborting a poll.
-                        conflict = self._connection.execute(
-                            "SELECT id FROM canonical_jobs WHERE dedupe_fingerprint = ?",
-                            (feed_dedupe_fingerprint,),
-                        ).fetchone()
-                        if not conflict:
-                            raise RuntimeError(
-                                "application URL conflict did not return an existing row"
-                            )
-                        canonical_id = int(conflict["id"])
-                        created = False
+                    canonical_id = int(inserted["id"])
+                    created = True
 
                 if self.backend == "postgres":
                     self._connection.execute("SELECT id FROM canonical_jobs WHERE id=? FOR UPDATE", (canonical_id,))
                 canonical_row = self._connection.execute(
-                    "SELECT source_names, provenance_tags, summary, canonical_url, known_urls FROM canonical_jobs WHERE id = ?",
+                    "SELECT * FROM canonical_jobs WHERE id = ?",
                     (canonical_id,),
                 ).fetchone()
                 existing_sources = json.loads(canonical_row["source_names"] or "[]")
                 existing_provenance = json.loads(canonical_row["provenance_tags"] or "[]")
                 merged_sources = sorted(set(existing_sources + [source_id]))
                 merged_provenance = sorted(set(existing_provenance + list(job.provenance_tags)))
-                canonical_url = application_url
+                # Ignore casing for identity without replacing a working link
+                # with a differently cased path or case-sensitive query token.
+                canonical_url = (canonical_row["canonical_url"]
+                                 if canonical_row["canonical_url"].lower() == application_url.lower()
+                                 else application_url)
                 known_urls = set(json.loads(canonical_row["known_urls"]))
-                if canonical_row["canonical_url"] != application_url:
+                if canonical_row["canonical_url"] != canonical_url:
                     known_urls.add(canonical_row["canonical_url"])
-                    known_urls.discard(application_url)
+                    known_urls.discard(canonical_url)
                 self._connection.execute(
                     """
                     UPDATE canonical_jobs
@@ -523,6 +528,20 @@ class Database:
                         canonical_id,
                     ),
                 )
+
+                # Fill only unknown fields. This prevents a sparse record from
+                # later joining two jobs whose available metadata conflicts.
+                previous = self._row_evidence(canonical_row)
+                for field, normalized, old, incoming, value in (
+                    ("company", "normalized_company", previous.company, evidence.company, job.company),
+                    ("title", "normalized_title", previous.title, evidence.title, job.title),
+                    ("location", "normalized_locations", previous.locations, evidence.locations, job.location_display),
+                ):
+                    if not old and incoming:
+                        self._connection.execute(
+                            f"UPDATE canonical_jobs SET {field}=?, {normalized}=? WHERE id=?",
+                            (value, _json_dump(sorted(incoming)) if field == "location" else incoming, canonical_id),
+                        )
 
                 self._record_observation_locked(canonical_id, {
                     "source_id": source_id, "external_id": external_id,
@@ -1045,14 +1064,13 @@ class Database:
                 "WHERE id=? AND state='sent'", (canonical_id,),
             ).fetchall()
 
-    async def list_sent_greenhouse_posts(self, channel_id: int) -> List[DbRow]:
-        """Prior primary-channel receipts for advisory URL-identity comparisons."""
+    async def list_sent_postings(self, channel_id: int) -> List[DbRow]:
+        """Prior primary-channel receipts for provider-independent warnings."""
         async with self._lock:
             return self._connection.execute(
-                "SELECT id, canonical_url, message_id FROM canonical_jobs "
-                "WHERE channel_id=? AND state='sent' AND message_id IS NOT NULL "
-                "AND (canonical_url LIKE ? OR canonical_url LIKE ?)",
-                (str(channel_id), "https://boards.greenhouse.io/%", "https://job-boards.greenhouse.io/%"),
+                "SELECT id, company, title, location, canonical_url, message_id FROM canonical_jobs "
+                "WHERE channel_id=? AND state='sent' AND message_id IS NOT NULL",
+                (str(channel_id),),
             ).fetchall()
 
     async def get_canonical_jobs(self, canonical_ids: Iterable[int]) -> List[CanonicalJob]:
@@ -1079,14 +1097,36 @@ class Database:
                 "total_posted": int(row["posted"])}
 
 
+    @staticmethod
+    def _row_evidence(row: DbRow) -> PostingEvidence:
+        return PostingEvidence.build(row["company"], row["title"], row["location"].split("|"), row["canonical_url"])
+
+    def _matching_canonical_ids(self, evidence: PostingEvidence) -> set[int]:
+        sql, params = "SELECT * FROM canonical_jobs", ()
+        if evidence.company:
+            sql += " WHERE normalized_company IN (?, '', 'unknown', 'n a', 'none', 'not specified')"
+            params = (evidence.company,)
+        matches = []
+        for row in self._connection.execute(sql, params).fetchall():
+            previous = self._row_evidence(row)
+            urls = [row["canonical_url"], *json.loads(row["known_urls"])]
+            if any(compare_postings(evidence, replace(previous, url=url)) == "duplicate" for url in urls):
+                matches.append((int(row["id"]), previous))
+        # Missing fields must not bridge two incompatible historical jobs.
+        if any(not metadata_agrees(a[1], b[1]) for i, a in enumerate(matches) for b in matches[i + 1:]):
+            return set()
+        return {job_id for job_id, _ in matches}
+
     def _canonical_ids_for_url(self, application_url: str) -> set[int]:
-        # Only historical URLs occupy known_urls; fresh jobs use the indexed URL.
-        alias_match = ("known_urls::jsonb @> ?::jsonb" if self.backend == "postgres" else
-                       "EXISTS (SELECT 1 FROM json_each(known_urls) WHERE value=?)")
-        alias_param = _json_dump([application_url]) if self.backend == "postgres" else application_url
+        # Match legacy rows/aliases without rewriting stored links or old hashes.
+        # Fresh URLs use an expression index, including existing mixed-case rows.
+        alias_values = ("jsonb_array_elements_text(known_urls::jsonb) AS aliases(value)"
+                        if self.backend == "postgres" else "json_each(known_urls)")
+        alias_match = f"EXISTS (SELECT 1 FROM {alias_values} WHERE lower(value)=?)"
+        url_key = application_url.lower()
         rows = self._connection.execute(
-            "SELECT id FROM canonical_jobs WHERE canonical_url=? UNION SELECT id FROM canonical_jobs "
-            "WHERE known_urls <> '[]' AND " + alias_match, (application_url, alias_param),
+            "SELECT id FROM canonical_jobs WHERE lower(canonical_url)=? UNION SELECT id FROM canonical_jobs "
+            "WHERE known_urls <> '[]' AND " + alias_match, (url_key, url_key),
         ).fetchall()
         return {int(row["id"]) for row in rows}
 
