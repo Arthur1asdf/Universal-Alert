@@ -82,8 +82,13 @@ Tests should cover real-format fixtures, schema drift, location handling, condit
 delivery retries, process restarts, and migration compatibility as applicable.
 Posting-match changes must cover conflicting and missing company/title/city fields,
 scoped URL job IDs, capitalization variants, and sparse records that could bridge
-incompatible jobs. Warning tests must verify same-channel sent receipts, restart
-recovery, and direct-copy embeds; database tests must exercise concurrent inserts
+incompatible jobs. Company acronym coverage includes validated initials, preserved
+qualifiers, both observation orders, and legacy stored keys after restart; exercise
+the key refresh against SQLite and disposable PostgreSQL. Employer verification tests
+cover scoped structured data, missing/conflicting results, cache expiry/restart,
+bounded public fetches, and preserved sent receipts. Warning tests must verify reasons,
+destination-thread links, unavailable/deleted local receipts, restart recovery, and
+direct/archive copies without mutating primary embeds; database tests must exercise concurrent inserts
 against a disposable PostgreSQL database.
 For category changes, also cover ordered startup setup without listings, concurrent
 setup and posting, interrupted creation, recovery of permanent cards and archived threads after

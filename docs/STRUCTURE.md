@@ -24,6 +24,7 @@ Core application code.
 - `database.py` -- three-table persistence: metadata-aware posting dedupe, source state, checkpoints, and direct-copy receipts
 - `direct_scraper_archive.py` -- 24-hour direct-channel cleanup into one old jobs thread with copy-before-delete recovery
 - `direct_scraper_mirror.py` -- persistent per-track direct-source job copies with Discord marker recovery and retryable failures
+- `employer_metadata.py` -- conflict-only job-page employer verification with bounded public fetches and persistent cache
 - `environment.py` -- selects production/development destinations and prevents database fallback
 - `error_alerts.py` -- captures runtime errors and HTTP recovery warnings, and retries queued Discord operator alerts
 - `feed_health.py` -- feed recovery announcements and operator pings for every failed attempt
@@ -34,6 +35,7 @@ Core application code.
 - `log_threads.py` -- permanent Core feeds and Direct scrapers threads, source-routed alerts, and Jobright notifications
 - `models.py` -- shared data models (AppConfig, JobPosting)
 - `mvp_runtime.py` -- Discord client, poll loops, startup; leaves application commands untouched
+- `posting_warnings.py` -- short similarity reasons and destination-local links for copied job cards
 - `scrape_diagnostics.py` -- per-source outcomes, failure details, and scrape context manager
 - `scrape_status.py` -- poll summaries with quiet recovery warnings, complete error attachments, and pings on failed runs
 - `source_codes.py`
@@ -67,7 +69,7 @@ Core application code.
 - `feed_normalization.py` -- application URL sanitization and advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
 - `http.py` -- HTTP clients, retry warnings, proxy support, and shared Jobright Retry-After cooldowns
-- `normalization.py` -- URL and job-field normalization, season/term detection
+- `normalization.py` -- URL and job-field normalization, verified company acronyms, season/term detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
 - `posting_identity.py` -- scoped posting IDs and available-field comparisons for dedupe and similarity warnings
@@ -100,6 +102,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_dev_smoke.py`
 - `test_direct_scraper_archive.py` -- archive age boundaries, thread recovery, failure safety, and independent worker lifecycle
 - `test_docs.py`
+- `test_employer_metadata.py` -- structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries
 - `test_environment.py`
 - `test_epic_company_source.py` -- Epic hydration, published state, details, U.S. requirements, and missing dates
 - `test_error_alerts.py`
@@ -124,7 +127,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_pinterest_company_source.py` -- Pinterest inventory validation, eligibility, date boundaries, and two-pass SQLite dedupe
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
-- `test_posting_identity.py` -- posting-ID parsing, missing/conflicting metadata, ambiguous numbers, and warning evidence
+- `test_posting_identity.py` -- posting-ID parsing, verified company acronyms, conflicting metadata, and warning evidence
+- `test_posting_warnings.py` -- warning reasons, local message links, deleted targets, and unavailable history
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
 - `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
