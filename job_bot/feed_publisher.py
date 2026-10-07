@@ -16,6 +16,7 @@ from job_bot.database import Database, DbRow
 from job_bot.direct_scraper_mirror import DirectScraperMirror
 from job_bot.direct_scraper_archive import DirectScraperArchive
 from job_bot.models import AppConfig, CanonicalJob
+from job_bot.posting_warnings import warning_reason
 from job_bot.source_codes import source_codes
 from job_bot.utils.feed_normalization import (
     has_explicit_foreign_role_location,
@@ -27,7 +28,7 @@ from job_bot.utils.feed_normalization import (
 from job_bot.utils.http import AsyncHttpClient
 from job_bot.utils.normalization import normalize_company_name
 from job_bot.utils.posting_dates import is_publishable_date, parse_posting_date
-from job_bot.utils.posting_identity import PostingEvidence, compare_postings
+from job_bot.utils.posting_identity import PostingEvidence
 from consolidated import ConsolidatedMirror
 
 
@@ -411,14 +412,14 @@ class TrackChannelPublisher:
                 metadata=metadata,
                 http_client=http_client,
             )
+            similar = self._similar_post(previous_posts, evidence, canonical_id, channel)
             embed = self.build_embed(
                 job,
                 marker=marker,
                 metadata=metadata,
                 logo_url=logo_url,
-                similar_post_url=self._similar_post_url(
-                    previous_posts, evidence, canonical_id, channel,
-                ),
+                similar_post_url=similar[0] if similar else None,
+                similar_post_reason=similar[1] if similar else None,
             )
             # Logo lookups and earlier deliveries can cross local midnight.
             if await self._suppress_if_ineligible(delivery, metadata):
@@ -486,20 +487,20 @@ class TrackChannelPublisher:
         return sent, reconciled
 
     @staticmethod
-    def _similar_post_url(
+    def _similar_post(
         posts: dict[str, list[tuple[int, int, PostingEvidence]]],
         evidence: PostingEvidence,
         canonical_id: int,
         channel: Any,
-    ) -> str | None:
+    ) -> tuple[str, str] | None:
         guild_id = getattr(getattr(channel, "guild", None), "id", None)
-        candidates = (posts.get(evidence.company, []) + posts.get("", []) if evidence.company
-                      else [post for company_posts in posts.values() for post in company_posts])
-        matches = [message_id for job_id, message_id, previous in candidates
-                   if job_id != canonical_id and compare_postings(evidence, previous) is not None]
+        candidates = [post for company_posts in posts.values() for post in company_posts]
+        matches = [(message_id, reason) for job_id, message_id, previous in candidates
+                   if job_id != canonical_id and (reason := warning_reason(evidence, previous))]
         if not matches or guild_id is None:
             return None
-        return f"https://discord.com/channels/{guild_id}/{channel.id}/{min(matches)}"
+        message_id, reason = min(matches)
+        return f"https://discord.com/channels/{guild_id}/{channel.id}/{message_id}", reason
 
     def _direct_copy_channel(self, job: CanonicalJob) -> int | None:
         if "DS-1" in source_codes(job.source_names):
@@ -533,6 +534,7 @@ class TrackChannelPublisher:
         metadata: dict[str, Any],
         logo_url: str | None = None,
         similar_post_url: str | None = None,
+        similar_post_reason: str | None = None,
     ) -> discord.Embed:
         highlights = _job_highlights(job.title, job.season_term, job.remote_status)
         description_prefix = "🛰️ **REMOTE**\n" if job.remote_status.casefold() == "remote" else ""
@@ -585,7 +587,7 @@ class TrackChannelPublisher:
         if similar_post_url:
             embed.add_field(
                 name="⚠️ Similar posting",
-                value=f"This looks like a similar posting: [View previous posting]({similar_post_url}).",
+                value=f"{similar_post_reason or 'Matching job details.'} [View previous posting]({similar_post_url}).",
                 inline=False,
             )
         codes = source_codes(job.source_names)

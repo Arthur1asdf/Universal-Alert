@@ -139,6 +139,21 @@ def canonicalize_url(url: str) -> str:
 
 def normalize_company_name(company: str) -> str:
     company = collapse_whitespace(company).lower()
+    # Providers often append a redundant acronym to the employer's full name.
+    # Keep other parenthetical qualifiers (divisions, countries, acquisitions).
+    acronym = re.fullmatch(r"(.+?)\s*\(([a-z][a-z.\s]+)\)\s*([a-z.,\s]*)", company)
+    if acronym:
+        words = re.findall(r"[a-z0-9&]+", acronym[1])
+        words = [word for word in words if word not in COMPANY_SUFFIXES]
+        tail = re.findall(r"[a-z0-9]+", acronym[3])
+        initials = {
+            "".join(word[0] for word in words),
+            "".join(word[0] for word in words if word not in {"and", "&", "of", "the"}),
+        }
+        abbreviation = re.sub(r"[.\s]", "", acronym[2])
+        if (len(abbreviation) >= 2 and abbreviation in initials
+                and all(word in COMPANY_SUFFIXES for word in tail)):
+            company = acronym[1]
     company = re.sub(r"[^a-z0-9\s&]+", " ", company)
     tokens = [token for token in company.split() if token not in COMPANY_SUFFIXES]
     return " ".join(tokens)

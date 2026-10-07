@@ -17,9 +17,9 @@ from job_bot.utils.feed_normalization import (
     is_aggregator_application_url,
     sanitize_application_url,
 )
-from job_bot.utils.normalization import canonicalize_url
+from job_bot.utils.normalization import canonicalize_url, normalize_company_name
 from job_bot.utils.posting_dates import parse_posting_date
-from job_bot.utils.posting_identity import PostingEvidence, compare_postings, metadata_agrees
+from job_bot.utils.posting_identity import PostingEvidence, compare_postings, metadata_agrees, same_posting_url
 
 try:
     import psycopg
@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS app_state (
 CREATE INDEX IF NOT EXISTS idx_canonical_application_url ON canonical_jobs(canonical_url);
 CREATE INDEX IF NOT EXISTS idx_canonical_application_url_lower ON canonical_jobs(lower(canonical_url));
 CREATE INDEX IF NOT EXISTS idx_canonical_match_company ON canonical_jobs(normalized_company);
+CREATE INDEX IF NOT EXISTS idx_canonical_match_title ON canonical_jobs(normalized_title);
 """
 
 
@@ -226,6 +227,18 @@ class Database:
                 self._connection.execute("BEGIN IMMEDIATE")
             try:
                 consolidate(self._connection)
+                # Refresh legacy acronym keys before the indexed candidate lookup.
+                # Display names, delivery receipts, and job identities stay intact.
+                for row in self._connection.execute(
+                    "SELECT id, company, normalized_company FROM canonical_jobs "
+                    "WHERE company LIKE ?", ("%(%)%",),
+                ).fetchall():
+                    company_key = normalize_company_name(row["company"])
+                    if company_key != row["normalized_company"]:
+                        self._connection.execute(
+                            "UPDATE canonical_jobs SET normalized_company=? WHERE id=?",
+                            (company_key, row["id"]),
+                        )
                 self._connection.execute(
                     "CREATE INDEX IF NOT EXISTS idx_historical_job_urls ON canonical_jobs(id) WHERE known_urls <> '[]'"
                 )
@@ -436,6 +449,7 @@ class Database:
         channel_id: Optional[int],
         suppress_delivery: bool,
         delivery_not_before: Optional[str] = None,
+        verified_employers: Mapping[str, str] | None = None,
     ) -> FeedIngestResult:
         application_url = canonicalize_url(job.canonical_url or job.url)
         evidence = PostingEvidence.build(job.company, job.title, job.locations, application_url)
@@ -449,7 +463,7 @@ class Database:
                     self._connection.execute("SELECT pg_advisory_xact_lock(594224801424000118)")
                 else:
                     self._connection.begin_write()
-                candidate_ids = self._matching_canonical_ids(evidence)
+                candidate_ids = self._matching_canonical_ids(evidence, verified_employers)
 
                 merged_ids: List[int] = []
                 if candidate_ids:
@@ -547,6 +561,8 @@ class Database:
                     "source_id": source_id, "external_id": external_id,
                     "source_label": source_label, "source_url": source_url, "source_ref": source_ref,
                     "posted_date": posted_date,
+                    "company": job.company,
+                    "verified_employer": (verified_employers or {}).get(application_url),
                     "company_logo_url": job.raw_data.get("company_logo_url"),
                     "jobright_fallback_url": job.raw_data.get("jobright_fallback_url"),
                 })
@@ -1101,17 +1117,64 @@ class Database:
     def _row_evidence(row: DbRow) -> PostingEvidence:
         return PostingEvidence.build(row["company"], row["title"], row["location"].split("|"), row["canonical_url"])
 
-    def _matching_canonical_ids(self, evidence: PostingEvidence) -> set[int]:
+    async def company_conflict_urls(self, evidence: PostingEvidence) -> list[str]:
+        """Only fetch employer metadata for conflicting labels on the same job."""
+        if not evidence.company or not evidence.title or not evidence.locations:
+            return []
+        async with self._lock:
+            rows = self._connection.execute(
+                "SELECT * FROM canonical_jobs WHERE normalized_title=?", (evidence.title,),
+            ).fetchall()
+        urls = set()
+        for row in rows:
+            previous = self._row_evidence(row)
+            if (previous.company and previous.company != evidence.company
+                    and previous.title == evidence.title and previous.locations == evidence.locations):
+                urls.update(url for url in [row['canonical_url'], *json.loads(row['known_urls'])]
+                            if same_posting_url(evidence.url, url))
+        return sorted(urls)
+
+    async def get_employer_metadata_cache(self, key: str) -> dict | None:
+        async with self._lock:
+            row = self._connection.execute(
+                "SELECT value FROM app_state WHERE key=?", (f"employer_metadata:{key}",),
+            ).fetchone()
+        return json.loads(row['value']) if row else None
+
+    async def set_employer_metadata_cache(self, key: str, value: dict) -> None:
+        async with self._lock:
+            self._connection.execute(
+                "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+                (f"employer_metadata:{key}", _json_dump(value), _utc_now()),
+            )
+            self._connection.commit()
+
+    def _matching_canonical_ids(
+        self, evidence: PostingEvidence, verified_employers: Mapping[str, str] | None = None,
+    ) -> set[int]:
+        verified_employers = verified_employers or {}
+        source_company = evidence.company
+        if employer := verified_employers.get(evidence.url):
+            evidence = replace(evidence, company=normalize_company_name(employer))
         sql, params = "SELECT * FROM canonical_jobs", ()
-        if evidence.company:
+        if evidence.company and not verified_employers:
             sql += " WHERE normalized_company IN (?, '', 'unknown', 'n a', 'none', 'not specified')"
             params = (evidence.company,)
         matches = []
         for row in self._connection.execute(sql, params).fetchall():
             previous = self._row_evidence(row)
             urls = [row["canonical_url"], *json.loads(row["known_urls"])]
-            if any(compare_postings(evidence, replace(previous, url=url)) == "duplicate" for url in urls):
-                matches.append((int(row["id"]), previous))
+            for url in urls:
+                if (source_company and previous.company and source_company != previous.company
+                        and not (verified_employers.get(evidence.url) and verified_employers.get(url))):
+                    continue
+                candidate = replace(previous, url=url)
+                if employer := verified_employers.get(url):
+                    candidate = replace(candidate, company=normalize_company_name(employer))
+                if compare_postings(evidence, candidate) == "duplicate":
+                    matches.append((int(row["id"]), candidate))
+                    break
         # Missing fields must not bridge two incompatible historical jobs.
         if any(not metadata_agrees(a[1], b[1]) for i, a in enumerate(matches) for b in matches[i + 1:]):
             return set()

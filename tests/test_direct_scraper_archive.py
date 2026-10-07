@@ -11,6 +11,7 @@ import pytest
 from job_bot.direct_scraper_archive import DirectScraperArchive
 from job_bot.feed_publisher import TrackChannelPublisher
 from job_bot.mvp_runtime import FeedDiscordClient
+from test_posting_warnings import job_embed
 
 
 NOW = datetime(2026, 10, 5, 15, tzinfo=UTC)
@@ -37,11 +38,17 @@ class Channel:
             "view_channel", "send_messages", "embed_links", "read_message_history",
             "create_public_threads", "send_messages_in_threads",
         ], True))
-        self.guild = SimpleNamespace(me=object(), active_threads=AsyncMock(side_effect=self.active_threads))
+        self.guild = SimpleNamespace(id=123, me=object(), active_threads=AsyncMock(side_effect=self.active_threads))
         client.channels[self.id] = self
 
     async def active_threads(self):
         return [c for c in self.client.channels.values() if c.parent_id and not c.archived]
+
+    async def fetch_message(self, message_id):
+        for message in self.messages:
+            if message.id == message_id:
+                return message
+        raise not_found()
 
     def permissions_for(self, member):
         return self.permissions
@@ -140,6 +147,22 @@ async def test_moves_only_bot_jobs_older_than_24h_and_keeps_exact_copy(setup_arc
     assert copied["allowed_mentions"].to_dict() == discord.AllowedMentions.none().to_dict()
     assert len(grad.client.channels[1444].sent) == 1
     old.delete.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_archived_warning_links_to_previous_listing_in_archive(setup_archive):
+    build, intern, _, _ = setup_archive
+    first = intern.add(age_hours=27)
+    first.embeds = [job_embed(1)]
+    second = intern.add(age_hours=26)
+    second.embeds = [job_embed(2, warning=True)]
+    await build().run()
+    thread = intern.client.channels[1333]
+    warning = thread.sent[-1]['embeds'][0].fields[-1].value
+    assert '/123/1333/1' in warning
+    assert '/111/' not in warning
+    assert '/111/' in second.embeds[0].fields[-1].value
+    assert intern.messages == []
 
 
 @pytest.mark.asyncio

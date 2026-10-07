@@ -1405,6 +1405,49 @@ LEIDOS_WORKDAY = 'https://leidos.wd5.myworkdayjobs.com/External/job/Arlington-VA
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('restart', [False, True])
+@pytest.mark.parametrize('historical_duplicate', [False, True])
+async def test_company_acronym_warning_uses_prior_receipt(config_factory, restart, historical_duplicate):
+    config = replace(config_factory(), direct_scraper_intern_channel=333)
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary, mirror = FakeChannel([]), FakeChannel([], channel_id=333)
+    client = FakeClient({111: primary, 333: mirror})
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(client)
+    url = 'https://jobs.ea.com/en_US/careers/JobDetail/Software-Engineering-Intern/216240'
+    try:
+        await _create_pending_delivery(database, company='Electronic Arts (EA)',
+                                       application_url=url, source_id='company_api_example')
+        assert await publisher.publish_pending() == (1, 0)
+        await _create_pending_delivery(database, company='Electronic Arts', external_id='second',
+                                       application_url=url + '-different', source_id='company_api_example')
+        if historical_duplicate:
+            # A duplicate already queued by the old matcher must receive a warning.
+            database._connection.execute(
+                "UPDATE canonical_jobs SET canonical_url=? WHERE state='pending'", (url,),
+            )
+            database._connection.commit()
+        if restart:
+            await database.close()
+            database = Database(config.sqlite_db_path)
+            await database.initialize()
+            publisher = TrackChannelPublisher(config, database)
+            publisher._resolve_logo_url = AsyncMock(return_value=None)
+            publisher.bind_client(client)
+        assert await publisher.publish_pending() == (1, 0)
+        assert len(primary.sent) == len(mirror.sent) == 2
+        warning = primary.sent[-1].fields[-1]
+        assert warning.name == '⚠️ Similar posting'
+        assert 'https://discord.com/channels/123/111/1000' in warning.value
+        assert 'https://discord.com/channels/123/333/1000' in mirror.sent[-1].fields[-1].value
+        assert '/111/' not in mirror.sent[-1].fields[-1].value
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('restart', [False, True])
 async def test_leidos_warning_keeps_uncertain_matches_and_survives_restart(config_factory, restart):
     config = replace(config_factory(), direct_scraper_intern_channel=333)
     database = Database(config.sqlite_db_path)
@@ -1433,7 +1476,9 @@ async def test_leidos_warning_keeps_uncertain_matches_and_survives_restart(confi
         assert warning.name == '⚠️ Similar posting'
         assert 'https://discord.com/channels/123/111/1000' in warning.value
         assert warning.inline is False
-        assert mirror.sent[1].to_dict() == primary.sent[1].to_dict()
+        assert 'Same company, title and location; different application links.' in warning.value
+        assert 'https://discord.com/channels/123/333/1000' in mirror.sent[1].fields[-1].value
+        assert '/111/' not in mirror.sent[1].fields[-1].value
         assert primary.sent[0].footer.text != primary.sent[1].footer.text
         assert await publisher.publish_pending() == (0, 0)
     finally:

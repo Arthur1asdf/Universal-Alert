@@ -17,6 +17,13 @@ from job_bot.utils.normalization import (
 _MISSING = {"", "unknown", "n/a", "none", "not specified"}
 
 
+def same_posting_url(left: str, right: str) -> bool:
+    if left and right and left.lower() == right.lower():
+        return True
+    identity = posting_url_identity(left)
+    return bool(identity and identity == posting_url_identity(right))
+
+
 def posting_url_identity(url: str) -> tuple[str, str, str] | None:
     """Read IDs from job-specific positions, never collect arbitrary URL digits."""
     greenhouse = greenhouse_posting_identity(url)

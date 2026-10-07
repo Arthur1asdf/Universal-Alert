@@ -3,6 +3,37 @@ import pytest
 from job_bot.utils.posting_identity import (
     PostingEvidence, compare_postings, greenhouse_posting_identity, posting_url_identity,
 )
+from job_bot.utils.normalization import normalize_company_name
+
+
+@pytest.mark.parametrize('full_name, variant', [
+    ('Electronic Arts', 'Electronic Arts (EA)'),
+    ('Electronic Arts', 'Electronic Arts (E.A.), Inc.'),
+    ('International Business Machines', 'International Business Machines (IBM)'),
+    ('Hewlett Packard Enterprise', 'Hewlett Packard Enterprise (HPE)'),
+    ('Bank of America', 'Bank of America (BOA)'),
+    ('Bank of America', 'Bank of America (BA)'),
+    ('Research and Development', 'Research and Development (RD)'),
+    ('Example Technologies', 'Example Technologies Inc. (ET)'),
+])
+def test_company_acronyms_match_full_names(full_name, variant):
+    assert normalize_company_name(variant) == normalize_company_name(full_name)
+    fields = dict(title='Software Engineer Intern', locations=['Austin, TX'],
+                  url='https://example.com/jobs/12345')
+    assert compare_postings(PostingEvidence.build(full_name, **fields),
+                            PostingEvidence.build(variant, **fields)) == 'duplicate'
+
+
+@pytest.mark.parametrize('variant', [
+    'Electronic Arts (US)', 'Electronic Arts (Europe)', 'Electronic Arts (EA Sports)',
+    'Electronic Arts (EA) Studios', 'Electronic Arts (formerly Other)',
+    'Electronic Arts Games', 'EA',
+])
+def test_company_qualifiers_and_unproven_aliases_remain_distinct(variant):
+    fields = dict(title='Software Engineer Intern', locations=['Austin, TX'],
+                  url='https://example.com/jobs/12345')
+    assert compare_postings(PostingEvidence.build('Electronic Arts', **fields),
+                            PostingEvidence.build(variant, **fields)) is None
 
 
 @pytest.mark.parametrize('url', [
