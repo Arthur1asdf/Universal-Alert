@@ -677,3 +677,105 @@ explicit track and destination policy rather than relabeling experienced jobs as
 This reference covers registered **direct company scrapers** and explicitly labeled investigations. GitHub feed URLs
 and Jobright's separate authentication/aggregation flow remain documented in
 [SOURCES.md](SOURCES.md).
+
+## Leidos
+
+**Registered:** `leidos` / `company_api_leidos`. Verified 2026-10-06. Official
+[intern/new-graduate hub](https://careers.leidos.com/pages/intern-and-new-graduate-jobs),
+[internships](https://careers.leidos.com/pages/intern-jobs), and
+[new graduates](https://careers.leidos.com/pages/new-graduate-jobs). Their scripts
+load Talemetry Intern/College searches. The Software Engineer Intern Apply button
+links [Leidos Workday External](https://leidos.wd5.myworkdayjobs.com/External),
+confirming this alternative public inventory. Workday's public JavaScript establishes
+the POST body below; full browser network request capture was unavailable. Requests
+were reproduced without session cookies, authentication headers, or CSRF tokens.
+
+**U.S. Internship category — 19 candidate postings:**
+
+```bash
+curl --request POST 'https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/jobs' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"],"jobFamilyGroup":["628672aa96cf106cf05cd4c3de06246b"]},"limit":20,"offset":0,"searchText":""}'
+```
+
+**U.S. graduate candidate search — 50 postings:**
+
+```bash
+curl --request POST 'https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/jobs' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"]},"limit":20,"offset":0,"searchText":"graduate"}'
+```
+
+The adapter also sends the second request with `searchText` set separately to
+`internship` (18), `entry level` (86), and `college` (125). These are candidate
+queries, not career-level filters. `intern` and `co-op`, even quoted, matched the
+whole U.S. inventory (1,963 at verification); do not use them as narrow filters.
+The unrelated keyword `codexnonexistentrolexyz` returned zero. The unfiltered global
+search reported a capped 2,000; the country-only query returned 1,963. Country and
+Internship category are combined with AND; no multiple-value OR semantics are
+relied upon. The category excludes overseas and experienced search examples, while
+local detail checks independently verify country, scope, and qualifications.
+
+**Page two:**
+
+```bash
+curl --request POST 'https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/jobs' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"]},"limit":20,"offset":20,"searchText":"graduate"}'
+```
+
+Rows are `jobPostings[]`; first-page `total` controls pagination. Later pages
+return `total: 0` and `facets: []` despite containing jobs. The graduate search's
+three pages contain 20, 20, and 10 distinct rows. Increment `offset` by 20 until
+the first total is reached; do not stop at the continuation-page zero. Reject
+missing/repeated rows and changes to a nonzero total. Limits: 15 pages per query,
+120 candidate details. Search fields include title, externalPath, bulletFields
+(requisition ID), locationsText, and relative postedOn. Use details for dates and
+multi-location country validation.
+
+**Candidate detail (GET):**
+
+```bash
+curl 'https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/job/Arlington-VA/Software-Engineer-Intern_R-00193933' \
+  --header 'Accept: application/json'
+```
+
+Read `jobPostingInfo`: jobReqId, jobPostingId, title, externalUrl, country,
+jobRequisitionLocation.country, location/additionalLocations, posted, canApply,
+and jobDescription. The public application link is externalUrl on the External
+board. The description's **Original Posting** date controls eligibility; startDate
+and postedOn can reflect a later refresh. Match list/detail identity and discard
+questionnaire/session fields from saved evidence.
+
+**Results:** 282 unique candidates across the five queries; 17 search requests
+plus 78 candidate details. Local checks accepted **14 internships and four new
+grads**; 264 rejected. Six internships had October 6 original dates; all other
+accepted records were historical and remain subject to shared suppression.
+Technical student co-ops are included. Senior, foreign, nontechnical, talent-pool,
+and experience-incompatible roles are rejected. New-grad acceptance requires
+explicit title evidence or a degree with explicit zero-experience qualifications;
+a degree alone is insufficient.
+
+**Coverage:** the marketing pages displayed 27 Intern and 25 College postings,
+including location variants and roles outside our scope. Workday combines some
+locations, and keyword discovery does not duplicate the marketing site's College
+facet. Do not claim complete coverage of unlabelled graduate positions.
+
+**For experienced roles later:** change the bounded search scope and local career/
+qualification checks in [leidos.py](../job_bot/company_sources/companies/leidos.py).
+Retain country, technical scope, active state, complete pagination, and original-date
+validation. Broad queries can exceed current safety limits and Workday's 2,000-result
+cap; do not silently accept a partial inventory.
+
+**Failing diagnostic requests — not production collection paths:**
+
+```bash
+curl --include 'https://careers.leidos.com/pages/intern-jobs'
+curl --include 'https://careers.leidos.com/search/jobs.json'
+curl --include 'https://careers.leidos.com/search/job-level/intern/jobs?ns_landing_page=1'
+```
+
+All returned HTTP 403/Cloudflare challenge HTML to direct requests. The JSON route
+was found in the page's public path configuration, but its method/filter contract
+was not established; it is not a verified working API. No challenge bypass or copied
+browser session is needed for the separately linked Workday API above.

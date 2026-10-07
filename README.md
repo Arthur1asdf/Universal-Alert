@@ -1,10 +1,10 @@
 # CS Job Poster
 
 A Discord bot for U.S. CS internships and new-grad jobs. It reads GitHub job lists,
-Jobright, Internship Engine, and registered company careers APIs (Abbott, Adobe, Apple, Capital One, Epic Systems, HRT, IBM, Lockheed Martin, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, and Robinhood),
-deduplicates by application URL, and publishes to separate Discord channels.
-Different Greenhouse links identifying the same posting still publish, with a warning
-linking to the earlier Discord post when one exists in the same track channel.
+Jobright, Internship Engine, and registered company careers APIs (Abbott, Adobe, Apple, Capital One, Epic Systems, HRT, IBM, Leidos, Lockheed Martin, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, and Robinhood),
+deduplicates using available company, title, location, and application-link evidence,
+and publishes to separate Discord channels. Uncertain matches still publish with a
+warning linking to an earlier post in the same track channel.
 
 One Python process runs the collectors and publisher with `asyncio`. PostgreSQL stores
 jobs and progress. There is no Celery, Redis, separate worker, or employer-board matching
@@ -15,7 +15,7 @@ service.
 | Folder | Status | Purpose |
 | --- | --- | --- |
 | `job_bot/` | Active application | Feed collection, URL dedupe, database, Discord publishing, and configuration. |
-| `job_bot/company_sources/` | Active application | Abbott, Adobe, Apple, Capital One, Epic Systems, HRT, IBM, Lockheed Martin, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, and Robinhood adapters plus their shared runner and registry. |
+| `job_bot/company_sources/` | Active application | Abbott, Adobe, Apple, Capital One, Epic Systems, HRT, IBM, Leidos, Lockheed Martin, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, and Robinhood adapters plus their shared runner and registry. |
 | `job_bot/utils/` | Active application | HTTP requests, URL cleanup, date/location parsing, and notifications. |
 | `consolidated/` | Active optional feature | Mirrors published jobs into nine role-category threads when configured. |
 | `data/` | Used by the publisher | The company CSV supplies priority-company flair in daily digests; it is not used to crawl ATS boards. |
@@ -48,9 +48,10 @@ See [the generated file map](docs/STRUCTURE.md) for individual modules.
 1. Core feeds poll on their own schedules: Jobright every minute and GitHub lists every
    five minutes. Company APIs run independently, hourly by default.
 2. Every source produces `JobObservation` records that pass through `FeedPipeline`.
-3. Only the normalized application URL determines duplicate identity. Jobright's detail
-   resolver supplies the employer URL when available. Company, title, location, source
-   IDs, and ATS requisition IDs do not merge jobs.
+3. Every available company, title, and city must agree for a duplicate. Missing fields
+   are neutral; a matching URL (ignoring capitalization) or supported job ID confirms
+   identity. Matching metadata without confirmed link identity produces a warning.
+   Jobright's detail resolver supplies the employer URL when available.
 4. New eligible jobs are queued on their job rows. `TrackChannelPublisher` sends them and
    records the Discord receipt. Message markers allow recovery after interrupted sends.
 5. Optional category mirrors organize successful posts into permanent threads. Daily
