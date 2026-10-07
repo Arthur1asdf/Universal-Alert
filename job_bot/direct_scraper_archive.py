@@ -11,6 +11,7 @@ import discord
 
 from job_bot.database import Database
 from job_bot.models import AppConfig
+from job_bot.posting_warnings import LocalPostingWarnings
 
 
 class DirectScraperArchive:
@@ -20,6 +21,7 @@ class DirectScraperArchive:
         self.client: discord.Client | None = None
         self.logger = logging.getLogger(self.__class__.__name__)
         self._threads: dict[int, int] = {}
+        self._warnings = LocalPostingWarnings()
 
     @staticmethod
     def _now() -> datetime:
@@ -132,11 +134,15 @@ class DirectScraperArchive:
         for message, marker in candidates:
             try:
                 if marker not in archived:
-                    await thread.send(
+                    embeds = [await self._warnings.localize(embed, thread, self.client.user.id)
+                              for embed in message.embeds]
+                    copied = await thread.send(
                         content=message.content or None,
-                        embeds=[discord.Embed.from_dict(embed.to_dict()) for embed in message.embeds],
+                        embeds=embeds,
                         allowed_mentions=discord.AllowedMentions.none(),
                     )
+                    for embed in embeds:
+                        self._warnings.remember(thread.id, int(copied.id), embed)
                     archived.add(marker)
                 # Never delete before a confirmed copy (or recovered marker).
                 try:

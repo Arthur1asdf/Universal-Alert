@@ -6,6 +6,7 @@ import logging
 import discord
 
 from job_bot.models import AppConfig, CanonicalJob
+from job_bot.posting_warnings import LocalPostingWarnings
 from consolidated.categories import CATEGORIES, CATEGORY_ORDER, Category, classify_role
 
 
@@ -24,6 +25,7 @@ class ConsolidatedMirror:
         self._lock = asyncio.Lock()
         self._cards: dict[tuple[int, str], discord.Message] = {}
         self._prepared: set[tuple[int, str]] = set()
+        self._warnings = LocalPostingWarnings()
 
     def bind_client(self, client: discord.Client) -> None:
         self.client = client
@@ -72,11 +74,13 @@ class ConsolidatedMirror:
             category = classify_role(job.title, job.summary) if job else classify_role(embed.title or "")
             async with self._lock:
                 thread = await self._category_thread(channel, category, track)
+                local_embed = await self._warnings.localize(embed, thread, self.client.user.id)
                 copied = await thread.send(
                     content=content,
-                    embed=discord.Embed.from_dict(embed.to_dict()),
+                    embed=local_embed,
                     allowed_mentions=discord.AllowedMentions.none(),
                 )
+                self._warnings.remember(thread.id, int(copied.id), local_embed)
         except (RuntimeError, discord.HTTPException, asyncio.TimeoutError) as exc:
             async with self._lock:
                 self._cards.clear()

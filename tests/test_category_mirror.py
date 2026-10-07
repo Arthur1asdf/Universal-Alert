@@ -7,6 +7,7 @@ import pytest
 
 from consolidated.mirror import ConsolidatedMirror
 from test_feed_publisher_mvp import FakeChannel, FakeClient, FakeMessage
+from test_posting_warnings import job_embed
 
 EXPECTED_CATEGORIES = [
     "SWE", "DATA / AI", "PM", "IT / SECURITY", "QUANT", "ANALYST", "HARDWARE", "DESIGN", "OTHER",
@@ -61,6 +62,24 @@ async def test_restart_reuses_old_archived_thread_without_a_date_cutoff(config_f
     assert len(first_thread.sent) == 3
     assert first_thread.name == channel.sent[0].title == "SWE"
     assert channel.history_kwargs == {"limit": None, "oldest_first": True}
+
+
+@pytest.mark.asyncio
+async def test_warning_stays_in_category_thread_after_restart(config_factory):
+    mirror, channel = setup_mirror(config_factory)
+    first = job_embed(1)
+    await mirror.copy_message(track='internship', source_channel_id=111, source_message_id=456,
+                              content=None, embed=first)
+    thread = channel.messages[0].thread
+    thread.id = 777  # A thread is its own Discord channel, distinct from its parent.
+    restarted = ConsolidatedMirror(mirror.config)
+    restarted.bind_client(mirror.client)
+    incoming = job_embed(2, warning=True)
+    await restarted.copy_message(track='internship', source_channel_id=111, source_message_id=457,
+                                 content=None, embed=incoming)
+    assert '/123/777/1000' in thread.sent[-1].fields[-1].value
+    assert '/111/' not in thread.sent[-1].fields[-1].value
+    assert '/111/' in incoming.fields[-1].value
 
 
 @pytest.mark.asyncio

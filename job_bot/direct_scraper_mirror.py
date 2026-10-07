@@ -10,6 +10,7 @@ import discord
 
 from job_bot.database import Database
 from job_bot.models import AppConfig
+from job_bot.posting_warnings import LocalPostingWarnings
 
 
 class DirectScraperMirror:
@@ -19,6 +20,7 @@ class DirectScraperMirror:
         self.client: discord.Client | None = None
         self.logger = logging.getLogger(self.__class__.__name__)
         self._ready_destinations: set[int] = set()
+        self._warnings = LocalPostingWarnings()
 
     async def publish_pending(self) -> None:
         if self.client is None or self.client.user is None:
@@ -81,11 +83,15 @@ class DirectScraperMirror:
                     original = await source.fetch_message(item["source_message_id"])
                     if original.author.id != self.client.user.id or not original.embeds:
                         raise RuntimeError("Direct scraper source message is not a bot job post")
+                    embeds = [await self._warnings.localize(embed, destination, self.client.user.id)
+                              for embed in original.embeds]
                     copied = await destination.send(
                         content=original.content or None,
-                        embeds=[discord.Embed.from_dict(embed.to_dict()) for embed in original.embeds],
+                        embeds=embeds,
                         allowed_mentions=discord.AllowedMentions.none(),
                     )
+                    for embed in embeds:
+                        self._warnings.remember(destination.id, int(copied.id), embed)
                     message_id = int(copied.id)
                     existing[item["marker"]] = message_id
                     if self.config.publish_delay_seconds > 0:

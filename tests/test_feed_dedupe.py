@@ -283,6 +283,47 @@ async def test_same_job_identity_and_metadata_dedupes_different_urls(config_fact
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('alias_first', [False, True])
+@pytest.mark.parametrize('second_url', [
+    'https://example.com/jobs/12345', 'https://example.com/details/12345',
+])
+async def test_company_acronym_matches_legacy_sent_job_after_restart(config_factory, alias_first, second_url):
+    path = config_factory().sqlite_db_path
+    database = Database(path)
+    await database.initialize()
+    full, alias = 'Electronic Arts', 'Electronic Arts (EA)'
+    first_company, next_company = (alias, full) if alias_first else (full, alias)
+    try:
+        first = await _ingest(database, _observation(
+            'a', '1', 'https://example.com/jobs/12345', company=first_company,
+        ))
+        await database.mark_delivery_sent(
+            delivery_id=first.canonical_id, canonical_id=first.canonical_id,
+            track='internship', channel_id=111, message_id=999,
+        )
+        # Reproduce a key written before parenthesized acronyms were normalized.
+        database._connection.execute(
+            'UPDATE canonical_jobs SET normalized_company=? WHERE id=?',
+            ('electronic arts ea' if alias_first else 'electronic arts', first.canonical_id),
+        )
+        database._connection.commit()
+        await database.close()
+        database = Database(path)
+        await database.initialize()
+        await database.initialize()  # Key refresh is safe to repeat.
+        again = await _ingest(database, _observation('b', '2', second_url, company=next_company))
+        assert again.duplicate and again.canonical_id == first.canonical_id
+        assert await database.get_delivery_counts() == {'sent': 1}
+        assert await database.list_deliveries_for_send(111) == []
+        stored = (await database.get_canonical_jobs([first.canonical_id]))[0]
+        assert stored.company == first_company
+        assert stored.normalized_company == 'electronic arts'
+        assert (await database.list_sent_postings(111))[0]['message_id'] == '999'
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('missing', [{'company': ''}, {'title': 'Unknown'}, {'locations': []}])
 @pytest.mark.parametrize('sparse_first', [True, False])
 async def test_missing_metadata_uses_available_fields_and_enriches_record(config_factory, missing, sparse_first):

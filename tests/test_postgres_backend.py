@@ -3,11 +3,15 @@ from __future__ import annotations
 
 import psycopg
 import pytest
+from dataclasses import replace
+from unittest.mock import AsyncMock
 
 from job_bot.database import Database
 import os
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.normalization import normalize_job_posting
+from job_bot.employer_metadata import EmployerMetadataResolver
+from job_bot.feed_pipeline import FeedPipeline
 
 
 TEST_DATABASE_URL = os.getenv("POSTGRES_TEST_DATABASE_URL", "")
@@ -99,5 +103,87 @@ async def test_postgres_backend_can_initialize_and_persist() -> None:
             assert await second_database.acquire_primary_runtime_lock() is False
         finally:
             await second_database.close()
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_postgres_refreshes_legacy_company_acronym_keys() -> None:
+    if not _postgres_available():
+        pytest.skip("Postgres is not available for integration testing.")
+    _reset_public_schema()
+    database = Database(TEST_DATABASE_URL)
+    await database.initialize()
+    observation = JobObservation(
+        source_id='first', source_label='First', source_url='https://example.com/feed',
+        external_id='1', company='International Business Machines (IBM)',
+        title='Software Engineer Intern', locations=['Austin, TX'],
+        application_url='https://example.com/jobs/12345', track='internship',
+    )
+
+    async def ingest(item):
+        return await database.ingest_feed_job(
+            job=normalize_job_posting(item.to_job_posting()), source_id=item.source_id,
+            external_id=item.external_id, source_label=item.source_label,
+            source_url=item.source_url, source_ref='', posted_date=None,
+            channel_id=111, suppress_delivery=False,
+        )
+
+    try:
+        first = await ingest(observation)
+        await database.mark_delivery_sent(
+            delivery_id=first.canonical_id, canonical_id=first.canonical_id,
+            track='internship', channel_id=111, message_id=999,
+        )
+        database._connection.execute(
+            'UPDATE canonical_jobs SET normalized_company=? WHERE id=?',
+            ('international business machines ibm', first.canonical_id),
+        )
+        database._connection.commit()
+        await database.close()
+        database = Database(TEST_DATABASE_URL)
+        await database.initialize()
+        again = await ingest(replace(observation, company='International Business Machines', source_id='second'))
+        assert again.duplicate and again.canonical_id == first.canonical_id
+        assert await database.get_delivery_counts() == {'sent': 1}
+        assert (await database.list_sent_postings(111))[0]['message_id'] == '999'
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_postgres_verified_employer_preserves_delivery_and_cache(config_factory) -> None:
+    if not _postgres_available():
+        pytest.skip("Postgres is not available for integration testing.")
+    _reset_public_schema()
+    database = Database(TEST_DATABASE_URL)
+    await database.initialize()
+    resolver = EmployerMetadataResolver(database, 'test')
+    resolver._fetch = AsyncMock(return_value='''<script type="application/ld+json">
+        {"@type":"JobPosting","title":"Software Engineer Intern",
+         "hiringOrganization":{"name":"International Business Machines"}}
+        </script>''')
+    pipeline = FeedPipeline(config=config_factory(), database=database, publisher=AsyncMock(), employer_resolver=resolver)
+    item = JobObservation(source_id='a', source_label='A', source_url='https://example.com/feed',
+                          external_id='1', company='IBM', title='Software Engineer Intern',
+                          locations=['Austin, TX'], application_url='https://example.com/jobs/12345', track='internship')
+    try:
+        await pipeline.ingest_observations([item], suppress_delivery=False)
+        await database.mark_delivery_sent(delivery_id=1, canonical_id=1, track='internship', channel_id=111, message_id=999)
+        second = await pipeline.ingest_observations(
+            [replace(item, company='International Business Machines', source_id='b')], suppress_delivery=False,
+        )
+        assert second.duplicates == 1 and not second.errors
+        assert await database.get_delivery_counts() == {'sent': 1}
+        resolver._fetch.assert_awaited_once()
+        await database.close()
+        database = Database(TEST_DATABASE_URL)
+        await database.initialize()
+        restarted = EmployerMetadataResolver(database, 'test')
+        restarted._fetch = AsyncMock(side_effect=AssertionError('persisted cache expected'))
+        names = await restarted.for_conflicts(normalize_job_posting(replace(item, company='IBM Global').to_job_posting()))
+        assert names == {item.application_url: 'International Business Machines'}
+        restarted._fetch.assert_not_awaited()
+        assert (await database.list_sent_postings(111))[0]['message_id'] == '999'
     finally:
         await database.close()

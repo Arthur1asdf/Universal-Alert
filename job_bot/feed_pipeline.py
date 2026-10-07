@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
 from job_bot.database import Database
+from job_bot.employer_metadata import EmployerMetadataResolver
 from job_bot.github_feeds import (
     FEEDS,
     FeedDefinition,
@@ -86,6 +87,7 @@ class FeedPipeline:
         feeds: Iterable[FeedDefinition] = FEEDS,
         fetcher: GitHubFeedFetcher | None = None,
         http_client_factory: HttpClientFactory = AsyncHttpClient,
+        employer_resolver: EmployerMetadataResolver | None = None,
     ) -> None:
         self.config = config
         self.database = database
@@ -93,6 +95,7 @@ class FeedPipeline:
         self.feeds = tuple(feeds)
         self.fetcher = fetcher or GitHubFeedFetcher()
         self.http_client_factory = http_client_factory
+        self.employer_resolver = employer_resolver or EmployerMetadataResolver(database, config.user_agent)
         self.logger = logging.getLogger(self.__class__.__name__)
         self._lock = asyncio.Lock()
 
@@ -391,6 +394,7 @@ class FeedPipeline:
                 channel_id = None
             delivery_suppressed = suppress_delivery or channel_id is None
             try:
+                verified_employers = await self.employer_resolver.for_conflicts(job)
                 ingest = await self.database.ingest_feed_job(
                     job=job,
                     source_id=observation.source_id,
@@ -401,6 +405,7 @@ class FeedPipeline:
                     posted_date=observation.posted_date,
                     channel_id=channel_id,
                     suppress_delivery=delivery_suppressed,
+                    verified_employers=verified_employers,
                 )
                 direct_copy_channel = self.config.direct_scraper_channel_id_for_track(job.track)
                 if (
