@@ -20,6 +20,30 @@ class LeidosResponseError(ValueError):
     pass
 
 
+class LeidosDetailResponseError(LeidosResponseError):
+    """Public request evidence and impact, without an inferred upstream cause."""
+
+    def __init__(self, reason: str, *, url: str, requisition: str, status: int,
+                 content_type: str, kind: str, body_chars: int) -> None:
+        self.details = {
+            'method': 'GET', 'url': url, 'requisition': requisition,
+            'status': status, 'content_type': content_type,
+            'body_kind': kind, 'body_chars': body_chars,
+        }
+        self.scrape_summary = f'Leidos detail {requisition}: {reason} (HTTP {status}).'
+        self.scrape_explanation = '\n'.join([
+            f'Expected: HTTP 200 with a JSON object containing jobPostingInfo for {requisition}.',
+            f'Received: HTTP {status}; content type {content_type}; {kind} body, {body_chars} characters.',
+            'Impact: This Leidos fetch stopped before ingestion; no partial inventory emitted.',
+            'Cause: The upstream reason is unknown from this response.',
+            'Next: Check the public GET request in the attached diagnostics. The next scheduled poll will try again.',
+        ])
+        super().__init__(
+            f'Leidos detail {reason}: requisition={requisition} path={urlsplit(url).path} '
+            f'status={status} content_type={content_type!r} body_kind={kind} body_chars={body_chars}\n'
+            + self.scrape_explanation + '\nDiagnostics: ' + json.dumps(self.details, sort_keys=True))
+
+
 class LeidosSource:
     """Public Workday inventory linked by Leidos's official application buttons."""
 
@@ -115,9 +139,8 @@ class LeidosSource:
             details += 1
             if details > self.max_details:
                 raise LeidosResponseError('Leidos detail request limit exceeded')
-            data, _, _ = await self.http_client.get_json(self.api_url + row['externalPath'])
+            detail = await self.fetch_detail(row)
             requests += 1
-            detail = self.read_detail(data)
             evidence.append(detail)
             observation = self.to_observation(row, detail)
             if observation is None:
@@ -127,6 +150,31 @@ class LeidosSource:
         return CompanySourceResult(source_id=self.source_id, observations=observations,
             rejected=rejected, pages_checked=requests,
             content_sha=hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest())
+
+    async def fetch_detail(self, row: Mapping) -> dict:
+        path = row['externalPath']
+        body, headers, status = await self.http_client.get_text(
+            self.api_url + path, headers={'Accept': 'application/json'})
+        # Inspect before decoding so an empty/HTML response identifies the
+        # affected public posting without storing or logging response bodies.
+        content_type = next((value for key, value in headers.items()
+                             if key.lower() == 'content-type'), 'missing')
+        kind = 'empty' if not body.strip() else 'html' if body.lstrip().startswith('<') else 'other'
+        context = dict(url=self.api_url + path, requisition=row['bulletFields'][0],
+                       status=status, content_type=str(content_type)[:160], kind=kind, body_chars=len(body))
+        if status != 200:
+            raise LeidosDetailResponseError('returned unexpected status', **context)
+        try:
+            data = json.loads(body)
+        except json.JSONDecodeError as exc:
+            raise LeidosDetailResponseError('returned invalid JSON', **context) from exc
+        try:
+            return self.read_detail(data)
+        except LeidosResponseError as exc:
+            info = data.get('jobPostingInfo') if isinstance(data, Mapping) else None
+            reason = (f'returned invalid detail schema (root_type={type(data).__name__}, '
+                      f'jobPostingInfo_type={type(info).__name__})')
+            raise LeidosDetailResponseError(reason, **(context | {'kind': 'json'})) from exc
 
     @staticmethod
     def read_detail(data: object) -> dict:

@@ -191,6 +191,25 @@ An adapter must:
 The shared pipeline, not the adapter, owns database insertion, cross-source dedupe,
 delivery state, and Discord publishing.
 
+### Mandatory actionable API errors
+
+Every new adapter and every modified API/error path must follow this contract. A bare parser exception or messages such as “API failed,” “contract changed,” or “invalid response” are insufficient without the evidence below. Existing adapters must meet it when their affected paths are changed; this rule does not claim all historical errors have already been migrated.
+
+| Required evidence | What the error must reveal |
+| --- | --- |
+| Source and operation | Employer/source ID and stage: search, pagination, detail, parse, or validation |
+| Failing request | Method, public endpoint, safe query/facet context and page/offset; job/requisition ID and title when available |
+| Expected vs received | Exact failed condition: field path/type, expected/actual count, repeated ID, conflicting identity, or offending ordering pair |
+| HTTP/body evidence | Status, content type, empty/HTML/JSON classification and size for decode failures; safe provider error code/request ID or Retry-After when present |
+| Impact | Whether this source returned any observations or queued anything; distinguish one failed source from the whole run and do not imply rollback of already completed work |
+| Cause and next behavior | Confirmed reason from evidence, otherwise explicitly unknown; actual configured retry/cooldown/next-poll behavior and a concrete verification step |
+
+- Capture response evidence before JSON decoding discards it. If no response arrived, identify timeout/connection failure and mark HTTP/body fields unavailable. Do not present a parser error as proof of blocking, an expired token, a changed API contract, or deleted jobs.
+- Keep safe technical details in the attached error report and a concise explanation in Discord. Use the existing exception attributes `scrape_summary` and `scrape_explanation`, preserved by `ScrapeFailure`, for **Why** and **What happened**. Include complete evidence in the exception message as well so logs and attachments remain useful. Preserve the underlying exception and code location where practical.
+- Allowlist public request/filter fields and provider diagnostics. Never attach whole request headers, response bodies, cookies, credentials, authorization/CSRF tokens, applicant information, or internal form metadata. Strip credentials and sensitive query values from URLs; bound diagnostic values. Body previews require explicit redaction and a demonstrated need, not automatic dumping.
+- Malformed or incomplete inventory must still fail without a partial successful result. Better reporting does not authorize extra retries, challenge bypasses, skipped candidates, or relaxed validation.
+- Test empty/HTML/malformed responses, relevant HTTP/transport failures, schema/count/identity failures, and failure after an earlier valid record. Verify expected/actual evidence, request identity, impact, and next behavior survive into `ScrapeFailure`, Discord, and attachments without leaking secrets. Test useful outcomes rather than exact prose.
+
 ## 5. Finding and reproducing a company careers API
 
 Follow [JOB_API_DISCOVERY.md](JOB_API_DISCOVERY.md) before writing code. It covers
@@ -537,7 +556,7 @@ Discord. Add an equivalent generic/temporary smoke path when implementing a sour
 but never make the regular unit suite call the live API.
 
 - Ramp's equivalent is `.venv/bin/python -m scripts.smoke_ramp_source --show 10`; it does not load local credentials or connect to the database/Discord.
-- Abbott, Robinhood, Epic, Leidos, and Waymo use `.venv/bin/python -m scripts.smoke_company_source <registry_key> --show 10`, which fetches public data without loading account secrets, writing a database, or sending Discord messages. Their sanitized fixtures cover real public responses; added date/new-grad/pagination variants are synthetic. Adapter tests verify scope and malformed/incomplete inventories; `test_new_company_source_workflow.py` checks two-pass SQLite ingestion, historical suppression, normal publishing, and direct copies. Epic explicitly tests undated No time behavior. Leidos tests Workday continuation pages with zero totals, original publication dates that differ from refresh dates, and explicit zero-experience graduate qualifications. Provider-specific limits and evidence are in [SOURCES.md](SOURCES.md).
+- Abbott, Robinhood, Epic, Leidos, and Waymo use `.venv/bin/python -m scripts.smoke_company_source <registry_key> --show 10`, which fetches public data without loading account secrets, writing a database, or sending Discord messages. Their sanitized fixtures cover real public responses; added date/new-grad/pagination variants are synthetic. Adapter tests verify scope and malformed/incomplete inventories; `test_new_company_source_workflow.py` checks two-pass SQLite ingestion, historical suppression, normal publishing, and direct copies. Epic explicitly tests undated No time behavior. Leidos tests Workday continuation pages with zero totals, original publication dates that differ from refresh dates, and explicit zero-experience graduate qualifications. Detail-response tests cover empty/HTML/malformed bodies, missing cached bodies, transport failures, safe request diagnostics, and failure after a valid candidate without partial results. Provider-specific limits and evidence are in [SOURCES.md](SOURCES.md).
 - Waymo tests a sanitized full-board sample, complete totals, duplicate IDs, metadata drift, technical duties, original dates, safe application identity, and optional/academic versus mandatory experience. The live New Grad title is ineligible; positive graduate examples are explicitly synthetic. Its two-pass workflow verifies both tracks, historical suppression, category copies, and All Jobs copies.
 - Lockheed Martin's equivalent is `.venv/bin/python -m scripts.smoke_lockheed_source --show 10`. Tests cover structured experience tags plus local title evidence, U.S. countries, seniority exclusions, timestamps, imperfect sort order, bounded pagination, malformed responses, and two-pass SQLite ingestion. Sanitized fixtures preserve observed college and internship responses; pagination/count variants in tests are synthetic. Provider details are in [SOURCES.md](SOURCES.md#lockheed-martin-public-eightfold-search).
 - HRT's equivalent is `.venv/bin/python -m scripts.smoke_hrt_source --show 15`. Sanitized fixtures cover both tracks, overseas alternatives, experienced rejections, and verified technical winter programs. Tests check structured tag consistency, original publication dates, URL identity, malformed inventories, and two-pass SQLite ingestion. Provider details are in [SOURCES.md](SOURCES.md#hrt-public-greenhouse-inventory).

@@ -31,6 +31,25 @@ class FakeClient(BaseFakeClient):
         super().__init__({channel_id: channel.parent})
 
 
+def test_multiple_long_explanations_fit_discord_embed_limits(config_factory):
+    failures = [ScrapeFailure(
+        source=f"source_{index}" + "x" * 200, stage="fetch", error_type="Error",
+        message="raw diagnostic " * 500,
+        summary="Readable reason. " * 50,
+        explanation="First: [upstream](https://example.com) **title**\n" * 100,
+    ) for index in range(6)]
+    embed = ScrapeStatusReporter(config_factory())._build_embed(
+        feed_group="company_sources", elapsed_seconds=1, stats=None,
+        failures=failures, failed=True,
+    )
+    assert len(embed) <= 6000
+    assert len(embed.description) <= 4096
+    assert all(len(field.value) <= 1024 for field in embed.fields)
+    assert "raw diagnostic" not in str(embed.to_dict())
+    assert "\\*\\*title\\*\\*" in embed.fields[0].value
+    assert "1 more errors" in embed.description
+
+
 @pytest.mark.asyncio
 async def test_successful_scrape_sends_a_quiet_status_embed(config_factory) -> None:
     config = config_factory()

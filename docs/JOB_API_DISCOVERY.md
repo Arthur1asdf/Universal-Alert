@@ -111,11 +111,15 @@ The adapter applies these checks even when the API has filters.
 - Compare at least one internship, one actual new-grad example when available, a foreign role, an experienced role, and an unrelated role. Mark synthetic examples clearly when no live new-grad role exists.
 - During implementation, add sanitized fixtures, parser/filter tests, a read-only live smoke check, and two-pass database ingestion. Confirm neither the investigation nor smoke checks send Discord messages.
 
+### Plan failure diagnostics during discovery
+
+For every search/detail endpoint, identify how to capture safe request context and response metadata before decoding, and record the failure conditions alongside its successful contract. Follow the mandatory [actionable API error contract](COMPANY_SOURCE_GUIDE.md#mandatory-actionable-api-errors). Observe provider error codes/request IDs when available; distinguish a confirmed response condition from an inferred upstream cause. Turn missing bodies, HTML, malformed JSON, schema drift, conflicting identities, and pagination failures into regression cases with expected/actual evidence and clear impact. Do not require triggering production failures or collecting secret-bearing response dumps to build these cases.
+
 ## 7. Handoff checklist
 
 - Official pages and alternate inventories checked; coverage gaps and unsupported filters named.
 - Reproducible cURLs and response/count/date evidence saved in the request reference.
-- Required fields, eligibility rules, detail-fetch plan, missing-date behavior, pagination, and failure handling specified.
+- Required fields, eligibility rules, detail-fetch plan, missing-date behavior, pagination, and actionable error evidence/impact/next behavior specified.
 - Source status clearly marked **investigated only**, **implemented**, or **registered**; successful discovery is not deployment.
 - Implementation follows the adapter guide and shared primary/consolidated/direct-copy/archive paths; no manual external posts during API discovery.
 - Relevant source/workflow docs updated; run `make docs` and `make docs-check`, review links, and preserve unrelated work.

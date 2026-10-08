@@ -41,10 +41,11 @@ def client(records=None):
                 'facets': [] if start else [{'facetParameter': 'locationCountry'}],
                 'jobPostings': deepcopy(rows[start:start + size])}, {}, 200
 
-    async def get(url):
-        return deepcopy(details[url.removeprefix(LeidosSource.api_url)]), {}, 200
+    async def get(url, *, headers):
+        assert headers == {'Accept': 'application/json'}
+        return json.dumps(details[url.removeprefix(LeidosSource.api_url)]), {'Content-Type': 'application/json'}, 200
 
-    return SimpleNamespace(post_json=AsyncMock(side_effect=post), get_json=AsyncMock(side_effect=get))
+    return SimpleNamespace(post_json=AsyncMock(side_effect=post), get_text=AsyncMock(side_effect=get))
 
 
 @pytest.mark.asyncio
@@ -71,7 +72,7 @@ async def test_page_two_zero_total_does_not_stop_collection(monkeypatch):
     result = await LeidosSource(http).fetch()
     assert len(result.observations) == 7
     assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 3, 6, 9] * 5
-    assert http.get_json.await_count == 9
+    assert http.get_text.await_count == 9
 
 
 @pytest.mark.asyncio
@@ -152,7 +153,7 @@ async def test_fetch_rejects_broken_snapshots(failure, monkeypatch):
     elif failure == 'cap': data['total'] = 2000
     elif failure == 'duplicate': data.update(total=2, jobPostings=[row, row])
     elif failure == 'path': row['externalPath'] = '/job/../../account'
-    elif failure == 'detail': http.get_json = AsyncMock(return_value=({}, {}, 200))
+    elif failure == 'detail': http.get_text = AsyncMock(return_value=('{}', {}, 200))
     elif failure == 'count':
         monkeypatch.setattr(LeidosSource, 'page_size', 1)
         http.post_json = AsyncMock(side_effect=[({'total': 2, 'jobPostings': [row], 'facets': []}, {}, 200),
@@ -167,3 +168,105 @@ async def test_detail_limit_is_not_successful_partial_inventory(monkeypatch):
     monkeypatch.setattr(LeidosSource, 'max_details', 1)
     with pytest.raises(LeidosResponseError, match='detail request limit'):
         await LeidosSource(client()).fetch()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('body,content_type,kind', [
+    ('', 'application/json', 'empty'),
+    ('  \n', 'application/json', 'empty'),
+    ('<!doctype html><p>Private challenge value</p>', 'text/html', 'html'),
+    ('upstream unavailable: private-value', 'text/plain', 'other'),
+    ('{"jobPostingInfo":', 'application/json', 'other'),
+])
+async def test_non_json_detail_names_posting_without_exposing_body(body, content_type, kind):
+    row, _ = record()
+    http = client()
+    http.get_text.return_value = (body, {'cOnTeNt-TyPe': content_type, 'Set-Cookie': 'private-cookie'}, 200)
+    http.get_text.side_effect = None
+    with pytest.raises(LeidosResponseError) as error:
+        await LeidosSource(http).fetch()
+    message = str(error.value)
+    assert 'detail returned invalid JSON' in message
+    assert 'requisition=R-00193933' in message
+    assert row['externalPath'] in message
+    assert f'body_kind={kind}' in message and f'body_chars={len(body)}' in message
+    assert 'status=200' in message and content_type in message
+    assert 'no partial inventory' in message
+    assert 'private' not in message.lower()
+    assert http.get_text.await_count == 1  # No blind retry or skipped candidate.
+
+
+@pytest.mark.asyncio
+async def test_non_json_later_detail_does_not_return_partial_success():
+    first, second = record(), record('R-00190248')
+    http = client([first, second])
+    http.get_text.side_effect = [
+        (json.dumps({'jobPostingInfo': first[1]}), {'Content-Type': 'application/json'}, 200),
+        ('<html>Service unavailable</html>', {'Content-Type': 'text/html'}, 200),
+    ]
+    with pytest.raises(LeidosResponseError, match='requisition=R-00190248'):
+        await LeidosSource(http).fetch()
+    assert http.get_text.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_detail_304_without_cached_body_fails_explicitly():
+    http = client()
+    http.get_text.side_effect = None
+    http.get_text.return_value = ('', {}, 304)
+    with pytest.raises(LeidosResponseError, match='unexpected status:.*status=304'):
+        await LeidosSource(http).fetch()
+
+
+@pytest.mark.asyncio
+async def test_detail_transport_error_is_not_treated_as_missing_job():
+    http = client()
+    http.get_text.side_effect = TimeoutError('upstream timed out')
+    with pytest.raises(TimeoutError):
+        await LeidosSource(http).fetch()
+    assert http.get_text.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_detail_failure_reaches_discord_as_evidence_impact_and_unknown_cause(config_factory):
+    from job_bot.scrape_diagnostics import ScrapeFailure
+    from job_bot.scrape_status import ScrapeStatusReporter
+
+    row, _ = record()
+    http = client()
+    http.get_text.side_effect = None
+    http.get_text.return_value = ('<html>private-token</html>', {'Content-Type': 'text/html'}, 200)
+    with pytest.raises(LeidosResponseError) as error:
+        await LeidosSource(http).fetch()
+    failure = ScrapeFailure.from_exception(error.value, source='company_api_leidos', stage='fetch company source')
+    embed = ScrapeStatusReporter(config_factory())._build_embed(
+        feed_group='company_sources', elapsed_seconds=1, stats=None,
+        failures=[failure], failed=True,
+    )
+    rendered = str(embed.to_dict())
+    assert 'R-00193933' in embed.description
+    assert 'What happened' in rendered
+    assert 'Expected:' in rendered and 'Received:' in rendered
+    assert 'text/html' in rendered and 'HTTP 200' in rendered
+    assert 'stopped before ingestion' in rendered
+    assert 'upstream reason is unknown' in rendered
+    assert 'next scheduled poll' in rendered
+    assert LeidosSource.api_url + row['externalPath'] in failure.describe()
+    assert 'private-token' not in rendered + failure.describe()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('data,root_type,field_type', [
+    ({}, 'dict', 'NoneType'), ([], 'list', 'NoneType'),
+    ({'jobPostingInfo': []}, 'dict', 'list'),
+])
+async def test_detail_schema_failure_records_actual_types(data, root_type, field_type):
+    http = client()
+    http.get_text.side_effect = None
+    http.get_text.return_value = (json.dumps(data), {'Content-Type': 'application/json'}, 200)
+    with pytest.raises(LeidosResponseError) as error:
+        await LeidosSource(http).fetch()
+    assert f'root_type={root_type}' in str(error.value)
+    assert f'jobPostingInfo_type={field_type}' in str(error.value)
+    assert 'body_kind=json' in str(error.value)
+    assert 'Expected: HTTP 200 with a JSON object containing jobPostingInfo' in str(error.value)

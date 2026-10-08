@@ -30,6 +30,8 @@ class ScrapeFailure:
     error_type: str
     message: str
     location: str = ""
+    summary: str = ""
+    explanation: str = ""
 
     @classmethod
     def from_exception(
@@ -54,6 +56,8 @@ class ScrapeFailure:
             error_type=type(error).__name__,
             message=str(error) or "No error message supplied",
             location=" → ".join(locations[-2:]),
+            summary=getattr(error, "scrape_summary", ""),
+            explanation=getattr(error, "scrape_explanation", ""),
         )
 
     def describe(self) -> str:

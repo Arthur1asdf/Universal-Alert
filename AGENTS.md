@@ -19,6 +19,13 @@ CS-Job-Poster is a Discord bot that aggregates U.S. CS internship and new-grad j
 - All job observations flow through `JobObservation` -> `FeedPipeline` -> `TrackChannelPublisher`
 - U.S. jobs only -- every adapter must filter to U.S. locations
 
+## MANDATORY: Actionable Scraper Errors
+
+- Every new scraper and modified API/error path must follow [the actionable API error contract](docs/COMPANY_SOURCE_GUIDE.md#mandatory-actionable-api-errors).
+- Errors must identify the source, operation, safe request/page/job context, expected versus observed result, impact, and actual retry/next-step behavior. Capture safe HTTP/body evidence before parsing loses it; bare JSONDecodeError or generic “contract changed” messages are not enough.
+- State an upstream cause only when supported by evidence; otherwise report it as unknown. Never log credentials, cookies, tokens, whole response bodies, or private metadata.
+- Include regression coverage proving useful diagnostics reach the operator without partial successful snapshots or sensitive-data exposure.
+
 ## MANDATORY: Session Documentation Updates
 
 **Every session that changes project files must update the relevant Markdown in `docs/` before the final handoff, even when no commit or push is requested. Do not postpone documentation until a commit.**
