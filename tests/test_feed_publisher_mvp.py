@@ -70,6 +70,10 @@ class FakeChannel:
         return generate()
 
 
+def direct_posts(channel):
+    return [embed for card in channel.messages if card.thread is not None for embed in card.thread.sent]
+
+
 class FakeClient:
     def __init__(self, channel):
         self.user = SimpleNamespace(id=42)
@@ -1208,15 +1212,15 @@ async def test_direct_scraper_copy_preserves_primary_and_filters_by_source(
         await _create_pending_delivery(database, track=track, channel_id=channel_id, source_id=source_id)
         assert await publisher.publish_pending() == (1, 0)
         assert len(primary.sent) == 1
-        assert len(destination.sent) == expected
-        assert other.sent == []
+        assert len(direct_posts(destination)) == expected
+        assert direct_posts(other) == []
         if expected:
-            assert destination.sent[0].to_dict() == primary.sent[0].to_dict()
-            assert destination.allowed_mentions[0].to_dict() == discord.AllowedMentions.none().to_dict()
+            assert direct_posts(destination)[0].to_dict() == primary.sent[0].to_dict()
+            assert destination.messages[0].thread.allowed_mentions[0].to_dict() == discord.AllowedMentions.none().to_dict()
         assert await database.list_pending_direct_copies(destination_id) == []
         assert await publisher.publish_pending() == (0, 0)
-        assert len(destination.sent) == expected
-        assert other.sent == []
+        assert len(direct_posts(destination)) == expected
+        assert direct_posts(other) == []
     finally:
         await database.close()
 
@@ -1231,18 +1235,20 @@ async def test_direct_copy_retries_after_restart_without_reposting_primary(
     await database.initialize()
     primary = FakeChannel([])
     destination = FakeChannel([], channel_id=333)
-    real_send = destination.send
 
     async def timeout_send(**kwargs):
         if accepted_before_timeout:
             await real_send(**kwargs)
         raise asyncio.TimeoutError()
 
-    destination.send = timeout_send
     client = FakeClient({111: primary, 333: destination})
     publisher = TrackChannelPublisher(config, database)
     publisher._resolve_logo_url = AsyncMock(return_value=None)
     publisher.bind_client(client)
+    await publisher.direct_scraper_mirror.ensure_categories()
+    thread = destination.messages[0].thread
+    real_send = thread.send
+    thread.send = timeout_send
     await _create_pending_delivery(database, source_id='company_api_ramp')
     assert await publisher.publish_pending() == (1, 0)
     assert await database.get_delivery_counts() == {'sent': 1}
@@ -1252,14 +1258,14 @@ async def test_direct_copy_retries_after_restart_without_reposting_primary(
     database = Database(config.sqlite_db_path)
     await database.initialize()
     try:
-        destination.send = real_send
+        thread.send = real_send
         restarted = TrackChannelPublisher(config, database)
         restarted.bind_client(client)
         assert await restarted.publish_pending() == (0, 0)
-        assert len(primary.sent) == len(destination.sent) == 1
+        assert len(primary.sent) == len(direct_posts(destination)) == 1
         assert await database.list_pending_direct_copies(333) == []
         await restarted.publish_pending()
-        assert len(destination.sent) == 1
+        assert len(direct_posts(destination)) == 1
     finally:
         await database.close()
 
@@ -1280,8 +1286,8 @@ async def test_reconciled_primary_delivery_also_queues_direct_copy(config_factor
         await primary.send(embed=embed)
         await database.mark_delivery_sending(delivery['id'])
         assert await publisher.publish_pending() == (0, 1)
-        assert len(primary.sent) == len(destination.sent) == 1
-        assert destination.sent[0].to_dict() == embed.to_dict()
+        assert len(primary.sent) == len(direct_posts(destination)) == 1
+        assert direct_posts(destination)[0].to_dict() == embed.to_dict()
     finally:
         await database.close()
 
@@ -1320,7 +1326,7 @@ async def test_later_direct_observation_copies_an_already_published_job_once(con
     try:
         await _create_pending_delivery(database, source_id='jobright_internships', track=track, channel_id=primary_id)
         assert await publisher.publish_pending() == (1, 0)
-        assert destination.sent == []
+        assert direct_posts(destination) == []
         observation = JobObservation(
             source_id='company_api_ramp', source_label='Ramp Careers',
             source_url='https://ramp.com/careers', external_id='job-1',
@@ -1336,7 +1342,7 @@ async def test_later_direct_observation_copies_an_already_published_job_once(con
             result = await pipeline.ingest_observations([observation], suppress_delivery=False)
             assert result.duplicates == 1
             await publisher.publish_pending()
-        assert len(primary.sent) == len(destination.sent) == 1
+        assert len(primary.sent) == len(direct_posts(destination)) == 1
         assert await database.list_pending_direct_copies(destination_id) == []
     finally:
         await database.close()
@@ -1363,12 +1369,12 @@ async def test_direct_copies_drain_both_tracks_and_isolate_channel_failure(confi
         assert await publisher.publish_pending() == (2, 0)
         assert len(intern.sent) == len(grad.sent) == 1
         if shared_destination:
-            assert len(first.sent) == 2
-            assert second.sent == []
+            assert len(direct_posts(first)) == 2
+            assert direct_posts(second) == []
         else:
             assert len(await database.list_pending_direct_copies(333)) == 1
-            assert len(second.sent) == 1
-            assert second.sent[0].to_dict() == grad.sent[0].to_dict()
+            assert len(direct_posts(second)) == 1
+            assert direct_posts(second)[0].to_dict() == grad.sent[0].to_dict()
         assert await database.list_pending_direct_copies(444) == []
     finally:
         await database.close()
@@ -1393,7 +1399,7 @@ async def test_old_combined_channel_queue_does_not_cross_tracks(config_factory):
                                           track="new_grad", channel_id=222, message_id=original.id,
                                           copy_channel_id=333)
         assert await publisher.publish_pending() == (0, 0)
-        assert destination.sent == []
+        assert direct_posts(destination) == []
         assert len(await database.list_pending_direct_copies(333)) == 1
     finally:
         await database.close()
@@ -1436,12 +1442,12 @@ async def test_company_acronym_warning_uses_prior_receipt(config_factory, restar
             publisher._resolve_logo_url = AsyncMock(return_value=None)
             publisher.bind_client(client)
         assert await publisher.publish_pending() == (1, 0)
-        assert len(primary.sent) == len(mirror.sent) == 2
+        assert len(primary.sent) == len(direct_posts(mirror)) == 2
         warning = primary.sent[-1].fields[-1]
         assert warning.name == '⚠️ Similar posting'
         assert 'https://discord.com/channels/123/111/1000' in warning.value
-        assert 'https://discord.com/channels/123/333/1000' in mirror.sent[-1].fields[-1].value
-        assert '/111/' not in mirror.sent[-1].fields[-1].value
+        assert 'https://discord.com/channels/123/1000/1000' in direct_posts(mirror)[-1].fields[-1].value
+        assert '/111/' not in direct_posts(mirror)[-1].fields[-1].value
     finally:
         await database.close()
 
@@ -1470,15 +1476,15 @@ async def test_leidos_warning_keeps_uncertain_matches_and_survives_restart(confi
         await _create_pending_delivery(database, application_url=LEIDOS_WORKDAY, external_id='alias', source_id='company_api_leidos', company='Leidos')
         assert await publisher.publish_pending() == (1 if restart else 2, 0)
         assert await database.get_delivery_counts() == {'sent': 2}
-        assert len(primary.sent) == len(mirror.sent) == 2
+        assert len(primary.sent) == len(direct_posts(mirror)) == 2
         assert not any(field.name == '⚠️ Similar posting' for field in primary.sent[0].fields)
         warning = primary.sent[1].fields[-1]
         assert warning.name == '⚠️ Similar posting'
         assert 'https://discord.com/channels/123/111/1000' in warning.value
         assert warning.inline is False
         assert 'Same company, title and location; different application links.' in warning.value
-        assert 'https://discord.com/channels/123/333/1000' in mirror.sent[1].fields[-1].value
-        assert '/111/' not in mirror.sent[1].fields[-1].value
+        assert 'https://discord.com/channels/123/1000/1000' in direct_posts(mirror)[1].fields[-1].value
+        assert '/111/' not in direct_posts(mirror)[1].fields[-1].value
         assert primary.sent[0].footer.text != primary.sent[1].footer.text
         assert await publisher.publish_pending() == (0, 0)
     finally:

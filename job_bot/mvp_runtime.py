@@ -91,7 +91,7 @@ class FeedDiscordClient(discord.Client):
             ),
         )
         self._ensure_category_task()
-        self._ensure_direct_archive_task()
+        self._ensure_direct_categories_task()
         self._ensure_log_thread_task()
         self._ensure_poll_task(
             name="core",
@@ -120,20 +120,20 @@ class FeedDiscordClient(discord.Client):
         await self.error_alerts.stop()
         await super().close()
 
-    def _ensure_direct_archive_task(self) -> None:
-        task = self._poll_tasks.get("direct_archive")
+    def _ensure_direct_categories_task(self) -> None:
+        task = self._poll_tasks.get("direct_categories")
         if task is None or task.done():
-            self._poll_tasks["direct_archive"] = asyncio.create_task(
-                self._direct_archive_loop(), name="direct-job-archive",
+            self._poll_tasks["direct_categories"] = asyncio.create_task(
+                self._direct_categories_loop(), name="direct-job-categories",
             )
-            self._poll_tasks["direct_archive"].add_done_callback(_log_background_failure)
+            self._poll_tasks["direct_categories"].add_done_callback(_log_background_failure)
 
-    async def _direct_archive_loop(self) -> None:
+    async def _direct_categories_loop(self) -> None:
         while not self.is_closed() and not self._shutdown.is_set():
             try:
-                await self.publisher.archive_direct_posts()
+                await self.publisher.organize_direct_posts()
             except Exception:
-                self.logger.exception("direct_archive_sweep_failed")
+                self.logger.exception("direct_categories_sweep_failed")
             try:
                 await asyncio.wait_for(self._shutdown.wait(), timeout=60)
             except asyncio.TimeoutError:
