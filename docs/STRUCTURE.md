@@ -35,8 +35,8 @@ Core application code.
 - `models.py` -- shared data models (AppConfig, JobPosting)
 - `mvp_runtime.py` -- Discord client, poll loops, startup; leaves application commands untouched
 - `posting_warnings.py` -- short similarity reasons and destination-local links for copied job cards
-- `scrape_diagnostics.py` -- per-source outcomes, failure details, and scrape context manager
-- `scrape_status.py` -- poll summaries with quiet recovery warnings, complete error attachments, and pings on failed runs
+- `scrape_diagnostics.py` -- per-source outcomes with new-job titles, failure details, and scrape context manager
+- `scrape_status.py` -- poll summaries with new-job titles, complete title/error attachments, and pings on failed runs
 - `source_codes.py`
 - `track_classification.py` -- internship/new-grad classification from title and employment type
 

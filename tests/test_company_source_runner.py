@@ -105,9 +105,11 @@ async def test_company_pipeline_reports_company_name_and_jobs_read(config_factor
             ("company_api_test_corp", "Test Corp", "fetched", 1)
         ]
         assert stats.source_results[0].new_jobs == stats.canonical_created == 1
+        assert stats.source_results[0].new_job_titles == (_observation("one").title,)
         assert stats.source_results[0].duplicates == stats.duplicates == 0
         repeated = await pipeline.run()
         assert repeated.source_results[0].new_jobs == repeated.canonical_created == 0
+        assert repeated.source_results[0].new_job_titles == ()
         assert repeated.source_results[0].duplicates == repeated.duplicates == 1
     finally:
         await database.close()
@@ -184,6 +186,7 @@ async def test_company_source_first_snapshot_queues_today_future_and_undated_rol
         first = await runner.run("test_corp", DummyHttpClient())  # type: ignore[arg-type]
         assert first.baseline_completed
         assert first.canonical_created == 4
+        assert sorted(first.new_job_titles) == sorted(o.title for o in MutableCompanySource.observations)
         assert first.deliveries_queued == 3
         assert first.deliveries_suppressed == 1
         assert await database.get_delivery_counts() == {"pending": 3, "suppressed": 1}
@@ -312,6 +315,7 @@ async def test_company_ingest_error_keeps_healthy_rows_without_completing_snapsh
         partial_source = CompanySourcePipeline._source_result("test_corp", caught.value)
         assert partial_source.status == "failed"
         assert partial_source.new_jobs == 1
+        assert partial_source.new_job_titles == ("Platform Engineering Intern",)
 
         state = await database.get_feed_state(MutableCompanySource.source_id)
         assert state is not None

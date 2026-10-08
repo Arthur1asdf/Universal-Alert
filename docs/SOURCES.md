@@ -49,6 +49,8 @@ Transport: every Jobright request -- window, listing fallback, and link resoluti
 
 ## Company API Sources
 
+- Company-source run diagnostics carry the titles of newly created canonical jobs from ingestion into the Direct scrapers log. Counts and titles include first-seen historical jobs even when delivery is suppressed; they do not imply a new Discord posting.
+
 Copyable requests and filter-editing notes for every registered company adapter are in
 [the direct scraper curl reference](DIRECT_SCRAPER_CURLS.md).
 

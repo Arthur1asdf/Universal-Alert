@@ -582,3 +582,50 @@ def test_company_countdown_uses_the_running_pollers_interval(config_factory):
         failures=[], failed=False, poll_interval_seconds=1800,
     )
     assert "next run in: **29m 55s**" in embed.fields[-2].value
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failed', [False, True])
+async def test_company_new_titles_are_visible_and_full_list_attached(config_factory, failed):
+    from unittest.mock import AsyncMock
+    config = config_factory()
+    config.discord_log_channel_id = 123
+    reporter = ScrapeStatusReporter(config)
+    reporter.client = SimpleNamespace()
+    captured = {}
+    async def send(**kwargs):
+        captured.update(kwargs)
+        captured['attachments'] = {f.filename: f.fp.read().decode() for f in kwargs['files']}
+        return SimpleNamespace(id=7)
+    reporter.log_threads.thread_for = AsyncMock(return_value=SimpleNamespace(id=456, send=send))
+    titles = ('Backend **Intern** @everyone', 'Data Intern', 'Backend Intern', 'Fourth title ' + 'x' * 500)
+    stats = SimpleNamespace(source_results=[ScrapeSourceResult(
+        'company_api_example', 'Example', 'failed' if failed else 'fetched',
+        new_jobs=4, new_job_titles=titles,
+    )], failure_details=[ScrapeFailure('company_api_example', 'ingest', 'Error', 'one row failed')] if failed else [])
+    assert await reporter.report(feed_group='company_sources', elapsed_seconds=1, stats=stats) == 7
+    embed = captured['embed']
+    field = next(f for f in embed.fields if f.name.endswith('Example:'))
+    assert '**Newly found (4):**' in field.value
+    assert 'Backend \\*\\*Intern\\*\\* @everyone' in field.value
+    assert '+ 1 more; see new-jobs.txt.' in field.value
+    assert 'not necessarily posted' in embed.description
+    assert all(title in captured['attachments']['new-jobs.txt'] for title in titles)
+    assert ('scrape-errors.txt' in captured['attachments']) == failed
+    assert not captured['allowed_mentions'].everyone
+    assert all(f.fp.closed for f in captured['files'])
+
+
+def test_large_company_new_title_roster_fits_discord_limits(config_factory):
+    sources = [ScrapeSourceResult(f'company_{i}', 'Company ' + str(i), 'fetched',
+               new_jobs=50, new_job_titles=tuple(('Long [job] **title** ' * 100) + str(j) for j in range(50)))
+               for i in range(30)]
+    embed = ScrapeStatusReporter(config_factory())._build_embed(
+        feed_group='company_sources', elapsed_seconds=1,
+        stats=SimpleNamespace(source_results=sources), failures=[], failed=False)
+    assert len(embed) <= 6000
+    assert len(embed.fields) <= 25
+    assert all(len(field.value) <= 1024 for field in embed.fields)
+    assert any(field.name == 'Additional sources' for field in embed.fields)
+    assert 'new-jobs.txt' in embed.description
+    assert embed.fields[-1].name == 'Run summary'
