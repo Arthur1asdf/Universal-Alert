@@ -431,6 +431,7 @@ async def test_consolidated_failure_does_not_fail_a_successful_production_post(
 async def test_restart_only_suppresses_older_dates_and_reports_unknown_dates(
     config_factory, posted_date, state, track, channel_id, caplog
 ) -> None:
+    caplog.set_level("INFO", logger="TrackChannelPublisher")
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
@@ -458,13 +459,14 @@ async def test_restart_only_suppresses_older_dates_and_reports_unknown_dates(
         eligible = undated or posted_date == "2026-09-14"
         assert await publisher.publish_pending() == (int(eligible), 0)
         assert await publisher.publish_pending() == (0, 0)
-        errors = [record for record in caplog.records if record.message.startswith("delivery_no_time ")]
-        assert len(errors) == int(undated)
+        date_logs = [record for record in caplog.records if record.message.startswith("delivery_no_time ")]
+        assert len(date_logs) == int(undated)
+        assert not any(record.levelname in ("ERROR", "CRITICAL") for record in caplog.records)
         if eligible:
             posted_field = {f.name: f.value for f in channel.sent[0].fields}["Posted"]
             if undated:
-                assert errors[0].levelname == "ERROR"
-                assert "No time" in errors[0].message
+                assert date_logs[0].levelname == "INFO"
+                assert "No time" in date_logs[0].message
                 assert "No time" in posted_field
             else:
                 assert posted_field == posted_date

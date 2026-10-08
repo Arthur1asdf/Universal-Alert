@@ -453,7 +453,7 @@ class TrackChannelPublisher:
             existing_markers[marker] = int(message.id)
             previous_posts.setdefault(evidence.company, []).append((canonical_id, int(message.id), evidence))
             if parse_posting_date(metadata.get("posted_date")) is None:
-                self.logger.error(
+                self.logger.info(
                     "delivery_no_time delivery=%s canonical=%s channel=%s message=%s "
                     "company=%r title=%r sources=%s: No time — source did not provide "
                     "a valid posting date; job published",

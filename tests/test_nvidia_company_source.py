@@ -17,6 +17,8 @@ from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.source_codes import source_codes
+from job_bot.scrape_diagnostics import ScrapeFailure
+from job_bot.scrape_status import ScrapeStatusReporter
 from job_bot.utils.posting_dates import is_publishable_date
 
 FIXTURES = Path(__file__).parent / "fixtures" / "company_sources"
@@ -299,11 +301,58 @@ async def test_repeated_page_is_failure(fixed_today):
 
 
 @pytest.mark.asyncio
-async def test_unsorted_results_are_failure(fixed_today):
+@pytest.mark.parametrize("page_boundary", [False, True])
+async def test_unsorted_results_report_exact_positions(fixed_today, page_boundary, config_factory):
     old = _fixture("nvidia_page_2.json")["data"]["positions"][0]
     new = _fixture()["data"]["positions"][0]
-    with pytest.raises(NvidiaResponseError, match="newest first"):
-        await NvidiaSource(FakeHttpClient([_page([old, new])])).fetch()
+    old["postedTs"] = datetime(2026, 10, 1, tzinfo=UTC).timestamp()
+    new["postedTs"] = datetime(2026, 10, 2, tzinfo=UTC).timestamp()
+    # An undated record must not replace the last valid ordering context.
+    undated = {**old, "id": "123456789", "postedTs": None}
+    pages = (
+        [_page([old, undated], count=3), _page([new], count=3)]
+        if page_boundary else [_page([old, undated, new])]
+    )
+    with pytest.raises(NvidiaResponseError, match="newest-first") as error:
+        await NvidiaSource(FakeHttpClient(pages)).fetch()
+    details = json.loads(str(error.value).split("\nDiagnostics: ", 1)[1])
+    assert details == {
+        "sort_by": "timestamp",
+        "count": 3,
+        "page_boundary": page_boundary,
+        "previous": {
+            "id": str(old["id"]), "start": 0, "index": 0,
+            "title": old["name"], "page": 1,
+            "postedTs": old["postedTs"], "posted_date": "2026-10-01T00:00:00+00:00",
+        },
+        "current": {
+            "id": str(new["id"]), "start": 2 if page_boundary else 0,
+            "title": new["name"], "page": 2 if page_boundary else 1,
+            "index": 0 if page_boundary else 2,
+            "postedTs": new["postedTs"], "posted_date": "2026-10-02T00:00:00+00:00",
+        },
+    }
+    failure = ScrapeFailure.from_exception(
+        error.value, source="nvidia (company_api_nvidia)", stage="fetch company source"
+    )
+    embed = ScrapeStatusReporter(config_factory())._build_embed(
+        feed_group="company_sources", elapsed_seconds=1, stats=None,
+        failures=[failure], failed=True,
+    )
+    assert "newer-dated listing after an older one" in embed.description
+    assert "stopped before ingestion" in embed.description
+    explanation = embed.fields[0]
+    assert explanation.name == "What happened"
+    assert ("Across two pages" if page_boundary else "Within one page") in explanation.value
+    for position in (old, new):
+        assert str(position["id"]) in explanation.value
+    assert "2026-10-01T00:00:00+00:00" in explanation.value
+    assert "2026-10-02T00:00:00+00:00" in explanation.value
+    assert "No jobs from this NVIDIA fetch were ingested or queued" in explanation.value
+    assert "Next:" in explanation.value
+    assert "cannot confirm a date change" in explanation.value
+    assert "Diagnostics:" not in explanation.value
+    assert "Diagnostics:" in failure.describe()
 
 
 @pytest.mark.asyncio

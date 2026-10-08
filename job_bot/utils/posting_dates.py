@@ -25,7 +25,7 @@ def is_publishable_date(
 
     Date-only and naive values retain the source's calendar date. Timestamps
     with an offset are converted to the configured timezone. Missing or invalid
-    dates publish with a No time error; discovery time never becomes a posting date.
+    dates publish with a No time embed note; discovery time never becomes a posting date.
     """
     posted_at = parse_posting_date(posted_date)
     if posted_at is None:

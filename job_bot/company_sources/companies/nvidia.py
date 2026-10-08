@@ -22,6 +22,36 @@ class NvidiaResponseError(ValueError):
     """Raised when NVIDIA returns an incomplete or unexpected search payload."""
 
 
+class NvidiaOrderingError(NvidiaResponseError):
+    """Explain the observed ordering failure without guessing its cause."""
+
+    def __init__(self, details: dict[str, Any]) -> None:
+        self.details = details
+        previous, current = details["previous"], details["current"]
+        self.scrape_summary = (
+            "NVIDIA returned a newer-dated listing after an older one despite "
+            "newest-first sorting. This NVIDIA fetch stopped before ingestion."
+        )
+        where = "Across two pages" if details["page_boundary"] else "Within one page"
+        listings = []
+        for label, position in (("First", previous), ("Then", current)):
+            listings.append(
+                f"{label}: {position['title']} (ID {position['id']}), "
+                f"posted {position['posted_date']}; page {position['page']}, "
+                f"item {position['index'] + 1}."
+            )
+        self.scrape_explanation = (
+            f"{where}:\n" + "\n".join(listings)
+            + "\nImpact: No jobs from this NVIDIA fetch were ingested or queued."
+            + "\nNext: The bot will retry NVIDIA on its normal schedule. "
+            "This response alone cannot confirm a date change."
+        )
+        super().__init__(
+            self.scrape_summary + "\n" + self.scrape_explanation
+            + "\nDiagnostics: " + json.dumps(details, sort_keys=True)
+        )
+
+
 # A technical employer or an Intern department alone is not role evidence.
 # Include the consolidated channel's technical families, including hardware
 # and research, without using OTHER as a catch-all eligibility rule.
@@ -91,7 +121,7 @@ class NvidiaSource:
         pages: list[object] = []
         seen_ids: set[str] = set()
         start = 0
-        previous_date: str | None = None
+        previous_position: dict[str, Any] | None = None
         # The runner owns SCHEDULE_TIMEZONE. Retain yesterday UTC as well so
         # pagination cannot miss today's calendar date in any supported zone.
         oldest_day = (datetime.now(UTC).date() - timedelta(days=1)).isoformat()
@@ -106,11 +136,27 @@ class NvidiaSource:
                 raise NvidiaResponseError("NVIDIA returned an empty page before its count")
 
             page_dates = [self._posted_date(position.get("postedTs")) for position in positions]
-            for posted_date in page_dates:
+            for index, (position, posted_date) in enumerate(zip(positions, page_dates)):
                 if posted_date is not None:
-                    if previous_date is not None and posted_date > previous_date:
-                        raise NvidiaResponseError("NVIDIA positions are not sorted newest first")
-                    previous_date = posted_date
+                    current_position = {
+                        "id": clean_feed_text(position.get("id"))[:80],
+                        "title": clean_feed_text(position.get("name"))[:100],
+                        "page": len(pages),
+                        "start": start,
+                        "index": index,
+                        "postedTs": position.get("postedTs"),
+                        "posted_date": posted_date,
+                    }
+                    if previous_position is not None and posted_date > previous_position["posted_date"]:
+                        details = {
+                            "sort_by": "timestamp",
+                            "count": total,
+                            "page_boundary": previous_position["start"] != start,
+                            "previous": previous_position,
+                            "current": current_position,
+                        }
+                        raise NvidiaOrderingError(details)
+                    previous_position = current_position
 
             new_ids = {
                 clean_feed_text(position.get("id")) for position in positions
