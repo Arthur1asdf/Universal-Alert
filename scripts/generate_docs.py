@@ -40,6 +40,9 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/companies/waymo.py": "Waymo complete public Greenhouse board with local technical early-career and original-date checks",
+    "tests/test_waymo_company_source.py": "Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts",
+    "tests/fixtures/company_sources/waymo_jobs.json": "sanitized Waymo public Greenhouse jobs and eligibility metadata",
     "job_bot/company_sources/companies/leidos.py": "Leidos public Workday search, technical early-career eligibility, and original posting dates",
     "tests/test_leidos_company_source.py": "Leidos real-format records, scope exclusions, Workday pagination, and failure contracts",
     "tests/fixtures/company_sources/leidos_jobs.json": "sanitized Leidos public Workday search rows and candidate details",
@@ -125,8 +128,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/capitalone_campus.json": "minimal Capital One U.S. campus result HTML with overlapping candidates",
     "tests/fixtures/company_sources/capitalone_detail.html": "Capital One internship JobPosting JSON-LD and original date",
     "tests/fixtures/company_sources/notion_jobs.json": "Notion internship, graduate, and explicitly ineligible Early Career public rows",
-    "job_bot/company_sources/companies/apple.py": "Apple filtered internship JSON, graduate phrase searches, strict pagination, and qualified details",
-    "tests/test_apple_company_source.py": "Apple JSON request context, immediate pagination failures, location joins, and eligibility validation",
+    "job_bot/company_sources/companies/apple.py": "Apple session-initialized internship/graduate JSON searches, strict pagination, and qualified details",
+    "tests/test_apple_company_source.py": "Apple rotating CSRF/cookie sessions, pagination failures, location joins, and eligibility validation",
     "tests/fixtures/company_sources/apple_jobs.json": "sanitized Apple technical early-career search rows and rejection examples",
     "tests/fixtures/company_sources/apple_details.json": "allowlisted Apple internship and early-career qualifications, locations, and source dates",
     "job_bot/company_sources/companies/abbott.py": "Phenom U.S. inventory and candidate details with technical early-career eligibility",

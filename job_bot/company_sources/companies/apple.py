@@ -25,6 +25,7 @@ class AppleSource:
     company_name = "Apple"
     source_url = "https://jobs.apple.com/en-us/search"
     api_url = "https://jobs.apple.com/api/v1/search"
+    csrf_url = "https://jobs.apple.com/api/v1/CSRFToken"
     detail_url = "https://jobs.apple.com/api/v1/jobDetails/"
     graduate_queries = (
         '"new grad"', '"new graduate"', '"new college graduate"',
@@ -88,7 +89,16 @@ class AppleSource:
         for page in range(1, self.max_pages + 1):
             payload = (self.internship_payload(page) if query is None
                        else self.graduate_payload(query, page))
-            headers = self.internship_headers if query is None else self.headers
+            headers = dict(self.internship_headers if query is None else self.headers)
+            # Apple's browser refreshes the anonymous token before every search.
+            # The shared client retains its matching cookies in the same session.
+            _, response_headers, status = await self.http_client.get_text(self.csrf_url, headers=headers)
+            requests += 1
+            token = next((value for key, value in response_headers.items()
+                          if key.lower() == "x-apple-csrf-token"), None)
+            if status != 200 or not isinstance(token, str) or not token.strip():
+                raise AppleResponseError(f"Apple CSRF initialization failed: query={label!r} page={page}")
+            headers["X-Apple-CSRF-Token"] = token
             data, _, _ = await self.http_client.post_json(self.api_url, headers=headers, json=payload)
             requests += 1
             rows, count = self.read_page(data.get("res") if isinstance(data, Mapping) else None)
