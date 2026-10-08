@@ -544,7 +544,7 @@ curl --get 'https://jobs.apple.com/api/v1/jobDetails/200664785-3810' \
 
 Live JSON-adapter check on 2026-10-07: **16 internships + three early-career roles accepted**, 39 other unique candidates rejected, 32 requests. These are eligible inventory counts; shared date rules still determine delivery.
 
-Verified graduate-candidate JSON request (global candidates; the adapter applies U.S. and eligibility checks):
+Graduate-candidate JSON payload (global candidates; the adapter applies U.S. and eligibility checks). Initialize the anonymous session before each page as described below; this earlier minimal request alone does not reproduce the current adapter:
 
 ```bash
 curl 'https://jobs.apple.com/api/v1/search' \
@@ -557,7 +557,7 @@ curl 'https://jobs.apple.com/api/v1/search' \
 - Detail IDs remain location-specific (`200676168-0157` for the Frontend Early Career role). Detail `positionId` identifies the base role; join search `postLocationId` to detail location `id` to retain that posting's U.S. location. Search city/state can be blank even for Austin; use the matched detail location.
 - Header comparison on 2026-10-07: all seven existing graduate searches returned identical job-ID sets with current adapter headers/default User-Agent and the browser-style headers below. Totals in query order were 0, 2, 1, 1, 0, 21, and 8; `early career` paginated as 20 + 1 with stable totals. Three early-career rows passed the list-level U.S./technical/title gate; this check did not re-fetch details or establish final eligibility. No graduate payload/header change is required by this observation, and it does not resolve intermittent production total mismatches.
 
-Verified filtered JSON request (2026-10-07; ready to import into Postman):
+Filtered JSON payload and public headers (2026-10-07 baseline). For the current adapter, also use the anonymous session initialization below before every page:
 
 ```bash
 curl --request POST 'https://jobs.apple.com/api/v1/search' \
@@ -574,7 +574,15 @@ curl --request POST 'https://jobs.apple.com/api/v1/search' \
 
 - Verified with fresh standalone curl requests, without cookies or CSRF tokens: page one returned 20 rows, page two five, both reporting `totalRecords: 25`. The two pages contained 25 distinct location-specific IDs and U.S. country metadata. Set `page` to `2` for the second page; unrelated internship categories still need local technical-role checks.
 - The original minimal request and a User-Agent-only request returned zero on page one. Adding `browserlocale: en-us` together with a browser User-Agent returned 25; the complete header set above also returned both pages successfully. Other header variations also worked in the Python client, so this does not establish one universally required header or explain Apple's internal behavior. Do not copy expiring browser cookies or assume HTTP 200 guarantees a complete inventory.
-- The registered adapter now uses this exact payload/header set for internships, preserving the seven graduate queries and their existing headers. A total mismatch fails immediately with query/page/expected/actual counts. There is no pagination restart or partial result; normal shared HTTP transport retries remain unchanged. The precise trigger of the intermittent production mismatch remains unconfirmed; the new diagnostics will distinguish queries and counts.
+- These payloads and public headers are retained. As of 2026-10-08, the adapter additionally initializes anonymous CSRF/session context before every internship and graduate search page. A total mismatch still fails immediately with query/page/expected/actual counts. There is no pagination restart or partial result; shared HTTP transport retries remain unchanged.
+
+**Current anonymous session flow (2026-10-08):**
+
+- In browser Network inspection, every search POST was preceded by `GET https://jobs.apple.com/api/v1/CSRFToken`. The GET returns an empty body, an `X-Apple-CSRF-Token` response header, and session cookies. Page two used the same payload as the adapter and returned five jobs with `totalRecords: 25`.
+- In Postman, send that GET with the same public headers as the intended search. Keep Postman’s cookie jar enabled. Copy its fresh response header into an `X-Apple-CSRF-Token` request header on the search POST, then send the existing payload. Repeat the GET before changing `page` or graduate query. Do not export session values into this repository.
+- In cURL, run the token GET with `--cookie-jar` and `--dump-header` pointing to private temporary files. Read the fresh token from those response headers; add it as `X-Apple-CSRF-Token` to the search command and use `--cookie` plus `--cookie-jar` with the same jar for both requests. Delete the temporary files afterward. No account login or permanent token is needed.
+- The patched adapter completed a live run on 2026-10-08 with transport retries disabled: 16 eligible internships, three new-grad roles, 39 rejected candidates, and 42 requests including token initialization. No Discord publishing was performed.
+- Direct baseline requests intermittently returned zero even with public headers; a careers-page warmup alone also failed. Two CSRF-only checks and three full-browser-sequence checks each returned 20 + 5 jobs. This supports reproducing the observed token/session flow but does not prove Apple's internal cause or guarantee every future response. The adapter requires a successful token response before search, retains all inventory validation, and stores no token/cookie values in job evidence.
 
 For the verified unfiltered baseline, replace `filters` with `{}` and set `page` to `1`. Results are at `res.searchResults`; the match count is `res.totalRecords`. This global inventory is not eligible for direct publishing without country, track, and technical-role validation.
 

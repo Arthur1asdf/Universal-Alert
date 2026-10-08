@@ -48,7 +48,7 @@ Core application code.
 - `runner.py` -- company ingestion, independent proxy routes, and persisted rate-limit retry budgets
 - `companies/abbott.py` -- Phenom U.S. inventory and candidate details with technical early-career eligibility
 - `companies/adobe.py` -- Adobe university facets, complete Phenom pagination, and qualified technical candidate details
-- `companies/apple.py` -- Apple filtered internship JSON, graduate phrase searches, strict pagination, and qualified details
+- `companies/apple.py` -- Apple session-initialized internship/graduate JSON searches, strict pagination, and qualified details
 - `companies/capitalone.py` -- Capital One TalentBrew filtered HTML fragments and original-date JobPosting details
 - `companies/epic.py` -- Epic Systems ID inventory, published page metadata, and U.S. Avature candidate details
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
@@ -89,7 +89,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_abbott_company_source.py` -- Abbott country filters, candidate details, dates, complete pagination, and scope rejection
 - `test_added_company_sources.py` -- Capital One, Adobe, and Notion schema, pagination, eligibility, date, and failure regressions
 - `test_alembic_feed_migration.py`
-- `test_apple_company_source.py` -- Apple JSON request context, immediate pagination failures, location joins, and eligibility validation
+- `test_apple_company_source.py` -- Apple rotating CSRF/cookie sessions, pagination failures, location joins, and eligibility validation
 - `test_branding.py`
 - `test_categories.py`
 - `test_category_mirror.py`
