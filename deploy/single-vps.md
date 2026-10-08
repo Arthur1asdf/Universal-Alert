@@ -57,6 +57,23 @@ home is not enough. Verify before enabling updates:
 sudo -H -u jobbot git -C /opt/job-bot/app fetch origin main
 ```
 
+## Saved production SSH connection
+
+| Setting | Value |
+| --- | --- |
+| Provider / region | AWS Lightsail / `us-east-1` (Virginia) |
+| Public IPv4 | `44.199.227.214` |
+| Public IPv6 | `2600:1f18:edd:300:92a2:139e:baea:4c79` |
+| SSH user / port | `ubuntu` / `22` |
+| Local private-key path | `/Users/arthurteng/Downloads/LightsailDefaultKey-us-east-1.pem` |
+| Production checkout | `/opt/job-bot/app` (owned by `jobbot`) |
+| Production environment | `/etc/job-bot/job-bot.env` |
+| Runtime / updater units | `job-bot.service` / `job-bot-auto-update.service` |
+
+- Connection details supplied by Arthur on 2026-10-07. Use the named local key with SSH's `-i` and `IdentitiesOnly=yes`; retain host-key verification. Never copy the key contents into this repository or logs.
+- Before an authorized update, verify the host, active service, checkout revision/cleanliness, and effective configuration. Back up any environment file before editing, preserving ownership and permissions. Avoid printing tokens, passwords, or the complete process environment.
+- Use the normal updater for code changes so the checkout stays on `main` and future deployments remain possible. Restart the runtime after environment-only changes; verify readiness and the relevant destination logs. An environment edit alone does not deploy local code changes.
+
 ## 2. Configure production
 
 Edit `/etc/job-bot/job-bot.env` with `sudoedit`. Bootstrap preserves an existing copy,
@@ -68,6 +85,7 @@ Required values:
 - `DISCORD_TOKEN`, primary channel IDs, and the log channel/operator IDs.
 - `POSTGRES_PASSWORD` and a matching `DATABASE_URL` pointing to the local production database.
 - Optional category-channel IDs, digest roles, and Jobright credentials as described in the [README](../README.md#configuration).
+- Optional `direct_scraper_intern_channel` and `direct_scraper_new_grad_channel` select direct-source copy destinations. Use these exact underscore names in the production environment file; systemd rejects the legacy hyphenated new-grad name. Set the desired channel IDs and restart `job-bot.service` after deploying code that supports the underscore name. Confirm `direct_scraper_copy_ready` for each destination in the journal. Missing/blank values disable copies; enabling a destination does not replay historical inventory.
 
 Use a URL-encoded password in `DATABASE_URL` if the raw password has reserved URL
 characters. Keep `POSTGRES_BIND_HOST=127.0.0.1` and the URL's port/database consistent

@@ -117,7 +117,7 @@ production, and the development database must differ from production.
 | `DISCORD_INTERNSHIP_ALERT_ROLE_ID` | `DISCORD_INTERNSHIP_ALERT_ROLE_ID_DEV` | Optional internship digest role. |
 | `DISCORD_NEW_GRAD_ALERT_ROLE_ID` | `DISCORD_NEW_GRAD_ALERT_ROLE_ID_DEV` | Optional new-grad digest role. |
 | `direct_scraper_intern_channel` | `direct_scraper_intern_channel_DEV` | Optional internship copies; posts move to an `old jobs` thread after 24 hours. Blank disables this track. |
-| `direct_scraper_new-grad_channel` | `direct_scraper_new-grad_channel_DEV` | Optional new-grad copies with the same 24-hour archive. Blank disables this track. Keep the hyphen in the variable name. |
+| `direct_scraper_new_grad_channel` | `direct_scraper_new_grad_channel_DEV` | Optional new-grad copies with the same 24-hour archive. Blank disables this track. Use underscores for systemd compatibility. |
 
 Direct-scraper destinations also need **Create Public Threads** and **Send Messages in Threads**. The bot creates/reuses `old jobs` on startup and checks for expired posts every minute; it deletes an original only after its archive copy succeeds. Restart the bot to activate these changes.
 
