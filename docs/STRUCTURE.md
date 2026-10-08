@@ -53,7 +53,7 @@ Core application code.
 - `companies/epic.py` -- Epic Systems ID inventory, published page metadata, and U.S. Avature candidate details
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/ibm.py` -- IBM careers API adapter
-- `companies/leidos.py` -- Leidos public Workday search, technical early-career eligibility, and original posting dates
+- `companies/leidos.py` -- Leidos Workday search, safe detail-response diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
@@ -116,7 +116,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_http.py`
 - `test_ibm_company_source.py`
 - `test_jobright_links.py`
-- `test_leidos_company_source.py` -- Leidos real-format records, scope exclusions, Workday pagination, and failure contracts
+- `test_leidos_company_source.py` -- Leidos records, scope exclusions, Workday pagination, and safe non-JSON detail failures
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
 - `test_microsoft_company_source.py`

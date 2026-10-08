@@ -767,6 +767,8 @@ board. The description's **Original Posting** date controls eligibility; startDa
 and postedOn can reflect a later refresh. Match list/detail identity and discard
 questionnaire/session fields from saved evidence.
 
+The adapter explicitly sends `Accept: application/json` on details. If a detail body is empty or invalid JSON, the run fails with its requisition/path, HTTP status, content type, body kind, and character count; it does not log the response body or skip the posting. On 2026-10-08, a direct diagnostic run completed 98 requests and accepted 17 internships plus three new grads (275 rejected). The production JSONDecodeError was not reproduced; missing headers, expiry, or an upstream block cannot be established from that error alone.
+
 **Results:** 282 unique candidates across the five queries; 17 search requests
 plus 78 candidate details. Local checks accepted **14 internships and four new
 grads**; 264 rejected. Six internships had October 6 original dates; all other
