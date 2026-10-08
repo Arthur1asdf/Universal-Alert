@@ -15,6 +15,7 @@ from test_robinhood_company_source import client as robinhood_client, payload as
 from test_epic_company_source import client as epic_client
 from test_leidos_company_source import client as leidos_client, record as leidos_record
 from test_apple_company_source import client as apple_client, details as apple_details
+from test_waymo_company_source import client as waymo_client, job as waymo_job, graduate as waymo_graduate
 from test_added_company_sources import (
     adobe_client, adobe_job, capital_client, capital_detail, capital_row, notion_client,
     load as added_load,
@@ -23,7 +24,7 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos'])
+@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
@@ -78,6 +79,13 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
             records.append((row, detail))
         http = leidos_client(records)
         expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'waymo':
+        # Real internship and synthetic eligible graduate, with controlled dates.
+        intern = waymo_job(first_published=today)
+        grad = waymo_graduate(first_published=today)
+        old = waymo_job(8234553, first_published=yesterday)
+        http = waymo_client({'jobs': [intern, grad, old], 'meta': {'total': 3}})
+        expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'notion':
         data = added_load('notion_jobs.json')
         for row in data['jobs']:
@@ -112,6 +120,11 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         for primary, mirror in [(111, 333), (222, 444)]:
             assert {e.footer.text: e.to_dict() for e in channels[primary].sent} == {e.footer.text: e.to_dict() for e in direct_posts(channels[mirror])}
             assert all('DS-1' in e.footer.text for e in channels[primary].sent)
+            if source_key == 'waymo':
+                all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
+                assert {e.footer.text: e.to_dict() for e in all_jobs} == {
+                    e.footer.text: e.to_dict() for e in channels[primary].sent}
+                assert len(all_jobs) == len(channels[primary].sent)
         assert await publisher.publish_pending() == (0, 0)
     finally:
         await database.close()

@@ -17,6 +17,7 @@ from job_bot.company_sources.companies.nvidia import NvidiaSource
 from job_bot.company_sources.companies.netflix import NetflixSource
 from job_bot.company_sources.companies.pinterest import PinterestSource
 from job_bot.company_sources.companies.ramp import RampSource
+from job_bot.company_sources.companies.waymo import WaymoSource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
@@ -36,6 +37,7 @@ COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "netflix": NetflixSource,
     "pinterest": PinterestSource,
     "ramp": RampSource,
+    "waymo": WaymoSource,
 }
 
 
