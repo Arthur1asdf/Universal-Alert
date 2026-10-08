@@ -19,7 +19,7 @@ from test_added_company_sources import (
     adobe_client, adobe_job, capital_client, capital_detail, capital_row, notion_client,
     load as added_load,
 )
-from test_feed_publisher_mvp import FakeChannel, FakeClient
+from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
@@ -107,10 +107,10 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         assert state['baseline_complete'] and not state['last_error']
         assert all(not c.sent for c in channels.values())
         assert await publisher.publish_pending() == (interns + grads, 0)
-        assert len(channels[111].sent) == len(channels[333].sent) == interns
-        assert len(channels[222].sent) == len(channels[444].sent) == grads
+        assert len(channels[111].sent) == len(direct_posts(channels[333])) == interns
+        assert len(channels[222].sent) == len(direct_posts(channels[444])) == grads
         for primary, mirror in [(111, 333), (222, 444)]:
-            assert [e.to_dict() for e in channels[primary].sent] == [e.to_dict() for e in channels[mirror].sent]
+            assert {e.footer.text: e.to_dict() for e in channels[primary].sent} == {e.footer.text: e.to_dict() for e in direct_posts(channels[mirror])}
             assert all('DS-1' in e.footer.text for e in channels[primary].sent)
         assert await publisher.publish_pending() == (0, 0)
     finally:

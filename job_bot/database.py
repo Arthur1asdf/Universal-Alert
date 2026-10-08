@@ -1005,6 +1005,26 @@ class Database:
                 self._connection.rollback()
                 raise
 
+    async def get_canonical_job_by_marker(self, marker: str) -> CanonicalJob | None:
+        async with self._lock:
+            row = self._connection.execute("SELECT * FROM canonical_jobs WHERE marker=?", (marker,)).fetchone()
+        return self._row_to_canonical(row) if row else None
+
+    async def relocate_direct_copy(self, *, channel_id: int, marker: str, message_id: int) -> None:
+        """Update an existing receipt without queuing or replaying historical jobs."""
+        async with self._lock:
+            try:
+                row = self._connection.execute("SELECT id FROM canonical_jobs WHERE marker=?", (marker,)).fetchone()
+                if row:
+                    self._connection.execute(
+                        "UPDATE app_state SET value=?, updated_at=? WHERE key=?",
+                        (str(message_id), _utc_now(), f"direct_scraper_copy:{channel_id}:{row['id']}:sent"),
+                    )
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+
     async def get_feed_observation_metadata(self, canonical_id: int) -> Dict[str, Any]:
         async with self._lock:
             row = self._connection.execute(

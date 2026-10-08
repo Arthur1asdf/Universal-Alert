@@ -1,0 +1,275 @@
+import asyncio
+from dataclasses import replace
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+import logging
+
+import discord
+import pytest
+
+from consolidated.categories import CATEGORY_ORDER
+from job_bot.direct_scraper_mirror import DirectScraperMirror
+from job_bot.feed_publisher import TrackChannelPublisher
+from job_bot.mvp_runtime import FeedDiscordClient
+from test_posting_warnings import job_embed
+
+
+def not_found():
+    return discord.NotFound(SimpleNamespace(status=404, reason='Not Found'), 'missing')
+
+
+class Channel:
+    def __init__(self, client, channel_id, *, parent_id=None, name='direct'):
+        self.client, self.id, self.parent_id, self.name = client, channel_id, parent_id, name
+        self.messages, self.sent = [], []
+        self.locked = self.archived = False
+        self.fail_send = None
+        self.permissions = SimpleNamespace(**dict.fromkeys([
+            'view_channel', 'send_messages', 'embed_links', 'read_message_history',
+            'create_public_threads', 'send_messages_in_threads'], True))
+        self.guild = SimpleNamespace(id=123, me=object(), active_threads=self.active_threads)
+        client.channels[self.id] = self
+
+    async def active_threads(self):
+        return [c for c in self.client.channels.values() if c.parent_id and not c.archived]
+
+    def archived_threads(self, **kwargs):
+        async def generate():
+            for c in list(self.client.channels.values()):
+                if c.parent_id == self.id and c.archived:
+                    yield c
+        return generate()
+
+    def permissions_for(self, member):
+        return self.permissions
+
+    def history(self, **kwargs):
+        async def generate():
+            for m in list(self.messages):
+                yield m
+        return generate()
+
+    async def fetch_message(self, message_id):
+        for m in self.messages:
+            if m.id == message_id:
+                return m
+        raise not_found()
+
+    def add(self, embed, author=42):
+        self.client.next_id += 1
+        m = SimpleNamespace(id=self.client.next_id, embeds=[embed], content='Original',
+                            author=SimpleNamespace(id=author), channel=self, thread=None)
+        async def delete():
+            self.messages.remove(m)
+        async def fetch_thread():
+            if m.thread is None:
+                raise not_found()
+            return m.thread
+        async def create_thread(**kwargs):
+            m.thread = Channel(self.client, m.id, parent_id=self.id, name=kwargs['name'])
+            return m.thread
+        m.delete = AsyncMock(side_effect=delete)
+        m.fetch_thread, m.create_thread = fetch_thread, create_thread
+        self.messages.append(m)
+        return m
+
+    async def send(self, **kwargs):
+        if self.fail_send == 'before':
+            raise asyncio.TimeoutError()
+        m = self.add(kwargs.get('embed') or kwargs['embeds'][0])
+        m.content = kwargs.get('content') or ''
+        self.sent.append(kwargs)
+        if self.fail_send == 'after':
+            raise asyncio.TimeoutError()
+        return m
+
+
+@pytest.fixture
+def setup_categories(config_factory):
+    config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
+    client = SimpleNamespace(user=SimpleNamespace(id=42), channels={}, next_id=10000)
+    client.get_channel = lambda key: client.channels.get(key)
+    client.fetch_channel = AsyncMock(side_effect=lambda key: client.channels[key])
+    intern, grad = Channel(client, 333), Channel(client, 444)
+    database = SimpleNamespace(list_pending_direct_copies=AsyncMock(return_value=[]),
+                               get_canonical_job_by_marker=AsyncMock(return_value=None),
+                               relocate_direct_copy=AsyncMock())
+    def build():
+        mirror = DirectScraperMirror(config, database)
+        mirror.bind_client(client)
+        return mirror
+    return build, intern, grad, database
+
+
+def category(channel, key='swe'):
+    return next(m.thread for m in channel.messages if m.embeds[0].footer.text.endswith(':'+key))
+
+
+@pytest.mark.asyncio
+async def test_migrates_parent_and_old_jobs_preserving_human_messages_and_local_warnings(setup_categories):
+    build, intern, grad, db = setup_categories
+    first = intern.add(job_embed(1))
+    second = intern.add(job_embed(2, warning=True))
+    human = intern.add(job_embed(3), author=7)
+    digest_embed = job_embed(4); digest_embed.set_footer(text='jobbot:digest:333:today')
+    digest = intern.add(digest_embed)
+    old = Channel(intern.client, 777, parent_id=333, name='old jobs'); old.archived = True
+    data_embed = job_embed(5); data_embed.title = 'Data Scientist Intern'
+    old_job = old.add(data_embed)
+    grad_job = grad.add(job_embed(6))
+    await build().organize_existing()
+    assert len(intern.messages) == len(CATEGORY_ORDER) + 2
+    assert human in intern.messages and digest in intern.messages
+    assert old.messages == []
+    thread = category(intern)
+    assert len(thread.messages) == 2
+    assert thread.messages[0].embeds[0].to_dict() == first.embeds[0].to_dict()
+    assert f'/123/{thread.id}/{thread.messages[0].id}' in thread.messages[1].embeds[0].fields[-1].value
+    assert len(category(intern, 'data_ai').messages) == 1
+    assert len(category(grad).messages) == 1
+    for original in (first, second, old_job, grad_job):
+        original.delete.assert_awaited_once()
+    assert all(payload['allowed_mentions'].to_dict() == discord.AllowedMentions.none().to_dict() for payload in thread.sent)
+    await build().organize_existing()
+    assert len(thread.messages) == 2  # restart reuses cards, no replay
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['before', 'after', 'delete', 'receipt'])
+async def test_migration_restart_recovers_ambiguous_failures(setup_categories, failure):
+    build, intern, _, db = setup_categories
+    await build().ensure_categories()
+    original = intern.add(job_embed(1))
+    thread = category(intern)
+    if failure == 'delete':
+        original.delete.side_effect = asyncio.TimeoutError()
+    elif failure == 'receipt':
+        db.relocate_direct_copy.side_effect = RuntimeError('database unavailable')
+    else:
+        thread.fail_send = failure
+    await build().organize_existing()
+    assert original in intern.messages
+    thread.fail_send = None
+    db.relocate_direct_copy.side_effect = None
+    original.delete.side_effect = lambda: intern.messages.remove(original)
+    await build().organize_existing()
+    assert original not in intern.messages
+    assert len(thread.messages) == 1
+
+
+@pytest.mark.asyncio
+async def test_unresolved_outbox_is_not_moved_until_receipt_committed(setup_categories):
+    build, intern, _, db = setup_categories
+    original = intern.add(job_embed(1))
+    db.list_pending_direct_copies.return_value = [{'marker': f'jobbot:{1:020x}'}]
+    mirror = build()
+    await mirror.organize_existing()
+    original.delete.assert_not_awaited()
+    assert not category(intern).messages
+    db.list_pending_direct_copies.return_value = []
+    await mirror.organize_existing()
+    original.delete.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['permissions', 'locked', 'primary_alias', 'consolidated_alias'])
+async def test_blocked_destination_preserves_original_and_other_track_runs(setup_categories, failure):
+    build, intern, grad, _ = setup_categories
+    mirror = build()
+    await mirror.ensure_categories()
+    original = intern.add(job_embed(1))
+    grad.add(job_embed(2))
+    if failure == 'permissions':
+        intern.permissions.send_messages_in_threads = False
+    elif failure == 'locked':
+        category(intern).locked = True
+    else:
+        field = 'discord_channel_id' if failure == 'primary_alias' else 'consolidated_internship_channel_id'
+        mirror.config = replace(mirror.config, **{field:333})
+    await mirror.organize_existing()
+    original.delete.assert_not_awaited()
+    assert len(category(grad).messages) == 1
+
+
+@pytest.mark.asyncio
+async def test_one_category_set_when_tracks_share_destination(setup_categories):
+    build, intern, _, _ = setup_categories
+    mirror = build()
+    mirror.config = replace(mirror.config, direct_scraper_new_grad_channel=333)
+    await mirror.ensure_categories()
+    await mirror.ensure_categories()
+    assert len(intern.messages) == len(CATEGORY_ORDER)
+
+
+@pytest.mark.asyncio
+async def test_migration_uses_publisher_lock(config_factory):
+    publisher = TrackChannelPublisher(config_factory(), SimpleNamespace())
+    publisher.direct_scraper_mirror.organize_existing = AsyncMock()
+    async with publisher._publish_lock:
+        task = asyncio.create_task(publisher.organize_direct_posts())
+        await asyncio.sleep(0)
+        publisher.direct_scraper_mirror.organize_existing.assert_not_awaited()
+    await task
+    publisher.direct_scraper_mirror.organize_existing.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_reconnect_does_not_duplicate_worker():
+    release = asyncio.Event()
+    harness = SimpleNamespace(_poll_tasks={}, _direct_categories_loop=release.wait)
+    FeedDiscordClient._ensure_direct_categories_task(harness)
+    first = harness._poll_tasks['direct_categories']
+    FeedDiscordClient._ensure_direct_categories_task(harness)
+    assert harness._poll_tasks['direct_categories'] is first
+    release.set()
+    await first
+
+
+@pytest.mark.asyncio
+async def test_migration_runs_without_scraping_and_stops_on_shutdown():
+    shutdown = asyncio.Event()
+    async def sweep():
+        shutdown.set()
+    harness = SimpleNamespace(_shutdown=shutdown, is_closed=lambda:False,
+        publisher=SimpleNamespace(organize_direct_posts=AsyncMock(side_effect=sweep)), logger=logging.getLogger('test'))
+    await FeedDiscordClient._direct_categories_loop(harness)
+    harness.publisher.organize_direct_posts.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('backend', ['sqlite', 'postgres'])
+async def test_relocated_receipt_survives_restart_without_requeue(config_factory, backend):
+    from job_bot.database import Database
+    from test_feed_publisher_mvp import _create_pending_delivery
+    from test_postgres_backend import TEST_DATABASE_URL, _postgres_available, _reset_public_schema
+    if backend == 'postgres':
+        if not _postgres_available():
+            pytest.skip('Postgres unavailable')
+        _reset_public_schema()
+    path = TEST_DATABASE_URL if backend == 'postgres' else config_factory().sqlite_db_path
+    db = Database(path)
+    await db.initialize()
+    try:
+        await _create_pending_delivery(db, source_id='company_api_ramp')
+        delivery = (await db.list_deliveries_for_send(111))[0]
+        job = await db.get_canonical_job_by_marker(delivery['marker'])
+        assert job.id == delivery['canonical_id']
+        await db.mark_delivery_sent(delivery_id=delivery['id'], canonical_id=job.id,
+                                    track='internship', channel_id=111, message_id=100, copy_channel_id=333)
+        await db.complete_direct_copy(channel_id=333, canonical_id=job.id, message_id=200)
+        await db.relocate_direct_copy(channel_id=333, marker=delivery['marker'], message_id=300)
+        # A different destination or missing marker must not manufacture receipts.
+        await db.relocate_direct_copy(channel_id=444, marker=delivery['marker'], message_id=400)
+        await db.relocate_direct_copy(channel_id=333, marker='missing', message_id=500)
+        await db.close()
+        db = Database(path)
+        await db.initialize()
+        await db.queue_direct_copy_for_sent_job(job.id, 333)
+        assert await db.list_pending_direct_copies(333) == []
+        row = db._connection.execute('SELECT value FROM app_state WHERE key=?',
+            (f'direct_scraper_copy:333:{job.id}:sent',)).fetchone()
+        assert row['value'] == '300'
+        assert db._connection.execute('SELECT value FROM app_state WHERE key=?',
+            (f'direct_scraper_copy:444:{job.id}:sent',)).fetchone() is None
+    finally:
+        await db.close()

@@ -26,7 +26,7 @@ async def test_startup_and_reconnect_leave_shared_application_commands_untouched
     client.http.request = AsyncMock(side_effect=AssertionError("Unexpected Discord REST mutation"))
     client.change_presence = AsyncMock()
     client._ensure_category_task = Mock()
-    client._ensure_direct_archive_task = Mock()
+    client._ensure_direct_categories_task = Mock()
     client._ensure_log_thread_task = Mock()
     client._ensure_poll_task = Mock()
     try:
@@ -48,14 +48,14 @@ async def test_ready_starts_category_setup_and_both_feed_pollers(config_factory)
         user=SimpleNamespace(id=42),
         change_presence=AsyncMock(),
         _ensure_category_task=lambda: started.append("categories"),
-        _ensure_direct_archive_task=lambda: started.append("direct_archive"),
+        _ensure_direct_categories_task=lambda: started.append("direct_categories"),
         _ensure_log_thread_task=lambda: started.append("log_threads"),
         _ensure_poll_task=lambda **kwargs: started.append(kwargs["name"]),
         pipeline=object(),
         company_source_pipeline=object(),
     )
     await FeedDiscordClient.on_ready(harness)
-    assert started == ["categories", "direct_archive", "log_threads", "core", "company_sources"]
+    assert started == ["categories", "direct_categories", "log_threads", "core", "company_sources"]
 
 
 @pytest.mark.asyncio

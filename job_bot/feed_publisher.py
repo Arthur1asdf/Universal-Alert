@@ -14,7 +14,6 @@ import discord
 from job_bot.branding import BrandingResolver
 from job_bot.database import Database, DbRow
 from job_bot.direct_scraper_mirror import DirectScraperMirror
-from job_bot.direct_scraper_archive import DirectScraperArchive
 from job_bot.models import AppConfig, CanonicalJob
 from job_bot.posting_warnings import warning_reason
 from job_bot.source_codes import source_codes
@@ -116,7 +115,6 @@ class TrackChannelPublisher:
         self._priority_companies = _priority_companies(config.company_seed_path)
         self.consolidated_mirror = consolidated_mirror or ConsolidatedMirror(config)
         self.direct_scraper_mirror = DirectScraperMirror(config, database)
-        self.direct_scraper_archive = DirectScraperArchive(config, database)
         # The core feeds and company source polling run independently. Keep
         # the stateful pending-delivery claim/send flow single-file so concurrent
         # collectors cannot read the same pending delivery and post it twice.
@@ -126,11 +124,10 @@ class TrackChannelPublisher:
         self.client = client
         self.consolidated_mirror.bind_client(client)
         self.direct_scraper_mirror.client = client
-        self.direct_scraper_archive.client = client
 
-    async def archive_direct_posts(self) -> None:
+    async def organize_direct_posts(self) -> None:
         async with self._publish_lock:
-            await self.direct_scraper_archive.run()
+            await self.direct_scraper_mirror.organize_existing()
 
     async def publish_pending(self) -> tuple[int, int]:
         async with self._publish_lock:
