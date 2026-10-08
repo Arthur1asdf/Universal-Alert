@@ -22,7 +22,7 @@ Core application code.
 - `config.py` -- loads environment variables into AppConfig
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
 - `database.py` -- three-table persistence: metadata-aware posting dedupe, source state, checkpoints, and direct-copy receipts
-- `direct_scraper_mirror.py` -- direct-source category threads with durable outbox recovery and safe legacy-card migration
+- `direct_scraper_mirror.py` -- direct-source category and All Jobs copies with durable recovery and safe legacy-card migration
 - `employer_metadata.py` -- conflict-only job-page employer verification with bounded public fetches and persistent cache
 - `environment.py` -- selects production/development destinations and prevents database fallback
 - `error_alerts.py` -- captures runtime errors and HTTP recovery warnings, and retries queued Discord operator alerts
@@ -99,7 +99,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_core_tables.py` -- core-schema conversion, delivery recovery, URL history, and checkpoint preservation
 - `test_deploy.py` -- deployment order, failure handling, readiness, and unit rendering
 - `test_dev_smoke.py`
-- `test_direct_categories.py` -- direct category migration, warning locality, receipt recovery, and independent worker lifecycle
+- `test_direct_categories.py` -- direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle
 - `test_docs.py`
 - `test_employer_metadata.py` -- structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries
 - `test_environment.py`

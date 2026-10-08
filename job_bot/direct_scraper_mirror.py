@@ -1,4 +1,4 @@
-"""Retryable direct-source copies and legacy-card migration into category threads."""
+"""Retryable category and All Jobs copies with safe legacy-card migration."""
 from __future__ import annotations
 
 import asyncio
@@ -23,6 +23,7 @@ class DirectScraperMirror(ConsolidatedMirror):
         self.logger = logging.getLogger(self.__class__.__name__)
         self._ready_destinations: set[int] = set()
         self._organized: set[int] = set()
+        self._all_threads: dict[int, int] = {}
 
     def _destinations(self) -> list[int]:
         return list(dict.fromkeys(value for value in (
@@ -44,12 +45,64 @@ class DirectScraperMirror(ConsolidatedMirror):
         await self._ensure_category_set(channel, "direct")
         return channel
 
+    async def _card_thread(self, card, category):
+        thread = await super()._card_thread(card, category)
+        if not thread.locked and (thread.archived or thread.auto_archive_duration != 10080):
+            thread = await thread.edit(archived=False, auto_archive_duration=10080)
+        return thread
+
+    async def _all_jobs_thread(self, channel):
+        thread = None
+        if thread_id := self._all_threads.get(channel.id):
+            try:
+                thread = await self.client.fetch_channel(thread_id)
+            except discord.NotFound:
+                self._all_threads.pop(channel.id, None)
+        if thread is None:
+            matches = []
+            for item in await channel.guild.active_threads():
+                if item.parent_id == channel.id and item.owner_id == self.client.user.id and item.name.casefold() in {"all jobs", "old jobs"}:
+                    matches.append(item)
+            async for item in channel.archived_threads(limit=None):
+                if item.owner_id == self.client.user.id and item.name.casefold() in {"all jobs", "old jobs"}:
+                    matches.append(item)
+            if matches:
+                # Prefer an already-renamed feed, then the oldest legacy thread.
+                thread = min(matches, key=lambda t: (t.name.casefold() != "all jobs", t.id))
+            else:
+                thread = await channel.create_thread(name="All Jobs", type=discord.ChannelType.public_thread,
+                                                     auto_archive_duration=10080)
+        if thread.parent_id != channel.id or thread.owner_id != self.client.user.id:
+            raise RuntimeError("All Jobs thread does not belong to this bot and destination")
+        if thread.locked:
+            raise RuntimeError(f"All Jobs thread {thread.id} is locked")
+        if thread.name != "All Jobs" or thread.archived or thread.auto_archive_duration != 10080:
+            thread = await thread.edit(name="All Jobs", archived=False, auto_archive_duration=10080)
+        self._all_threads[channel.id] = thread.id
+        return thread
+
+    async def _sync_all_jobs(self, destination, all_jobs) -> None:
+        existing = await self._existing(all_jobs)
+        messages = []
+        for key in CATEGORY_ORDER:
+            thread = await self._category_thread(destination, CATEGORIES[key], "direct")
+            async for message in thread.history(limit=None, oldest_first=True):
+                if marker := self._marker(message):
+                    messages.append((message, marker))
+        # Interleave categories by Discord publication order, not category order.
+        for message, marker in sorted(messages, key=lambda pair: pair[0].id):
+            if marker not in existing:
+                existing[marker] = await self._send_copy(message, all_jobs)
+                self.logger.info("direct_all_jobs_copied destination=%s source=%s message=%s thread=%s copy=%s",
+                                 destination.id, message.channel.id, message.id, all_jobs.id, existing[marker])
+
     async def ensure_categories(self) -> None:
         if self.client is None or self.client.user is None:
             return
         for channel_id in self._destinations():
             try:
-                await self._destination(channel_id)
+                channel = await self._destination(channel_id)
+                await self._all_jobs_thread(channel)
             except (RuntimeError, discord.HTTPException, asyncio.TimeoutError):
                 self._reset_categories()
                 self.logger.exception("direct_category_setup_failed destination=%s", channel_id)
@@ -112,23 +165,37 @@ class DirectScraperMirror(ConsolidatedMirror):
         # Recover copies accepted under either the legacy parent layout or the
         # new threads before a timeout/restart prevented their receipt commit.
         existing = await self._existing(destination, after=after)
+        locations = {marker: destination for marker in existing}
+        all_jobs = await self._all_jobs_thread(destination)
+        all_existing = await self._existing(all_jobs)
         threads = {}
         for key in CATEGORY_ORDER:
             thread = await self._category_thread(destination, CATEGORIES[key], "direct")
             threads[key] = thread
-            existing.update(await self._existing(thread, after=after))
+            recovered = await self._existing(thread, after=after)
+            existing.update(recovered)
+            locations.update({marker: thread for marker in recovered})
         for item in pending:
             try:
                 job = eligible[item["canonical_id"]]
                 thread = threads[classify_role(job.title, job.summary).key]
                 message_id = existing.get(item["marker"])
-                if message_id is None:
-                    source = await self._channel(item["source_channel_id"])
-                    original = await source.fetch_message(item["source_message_id"])
+                original = None
+                if message_id is None or item["marker"] not in all_existing:
+                    source = locations.get(item["marker"])
+                    if source is not None:
+                        original = await source.fetch_message(message_id)
+                    else:
+                        source = await self._channel(item["source_channel_id"])
+                        original = await source.fetch_message(item["source_message_id"])
                     if self._marker(original) != item["marker"]:
                         raise RuntimeError("Direct copy source is not the expected bot job card")
+                if message_id is None:
                     message_id = await self._send_copy(original, thread)
                     existing[item["marker"]] = message_id
+                    locations[item["marker"]] = thread
+                if item["marker"] not in all_existing:
+                    all_existing[item["marker"]] = await self._send_copy(original, all_jobs)
                 await self.database.complete_direct_copy(channel_id=destination_id,
                     canonical_id=item["canonical_id"], message_id=message_id)
                 self.logger.info("direct_scraper_copy_sent canonical=%s destination=%s thread=%s message=%s",
@@ -141,7 +208,7 @@ class DirectScraperMirror(ConsolidatedMirror):
                 break
 
     async def organize_existing(self) -> None:
-        """Move legacy parent/old-jobs cards only after a confirmed thread copy.
+        """Recover legacy cards and maintain an additive All Jobs feed.
 
         Called under the publisher lock, independently of scraper success.
         Human messages and all non-job cards remain untouched.
@@ -149,18 +216,20 @@ class DirectScraperMirror(ConsolidatedMirror):
         if self.client is None or self.client.user is None:
             return
         for destination_id in self._destinations():
-            if destination_id in self._organized:
-                continue
             try:
                 destination = await self._destination(destination_id)
+                all_jobs = await self._all_jobs_thread(destination)
+                if destination_id in self._organized:
+                    await self._sync_all_jobs(destination, all_jobs)
+                    continue
                 pending = await self.database.list_pending_direct_copies(destination_id)
                 unresolved = {item["marker"] for item in pending}
-                sources = {destination.id: destination}
+                sources = {destination.id: destination, all_jobs.id: all_jobs}
                 for thread in await destination.guild.active_threads():
-                    if thread.parent_id == destination.id and thread.name == "old jobs":
+                    if thread.parent_id == destination.id and thread.name.casefold() == "old jobs" and thread.owner_id == self.client.user.id:
                         sources[thread.id] = thread
                 async for thread in destination.archived_threads(limit=None):
-                    if thread.name == "old jobs":
+                    if thread.name.casefold() == "old jobs" and thread.owner_id == self.client.user.id:
                         sources[thread.id] = thread
                 candidates = []
                 for source in sources.values():
@@ -185,12 +254,16 @@ class DirectScraperMirror(ConsolidatedMirror):
                         message_id = await self._send_copy(message, thread)
                         existing[marker] = message_id
                     await self.database.relocate_direct_copy(channel_id=destination_id, marker=marker, message_id=message_id)
-                    try:
-                        await message.delete()
-                    except discord.NotFound:
-                        pass
-                    self.logger.info("direct_category_moved destination=%s source=%s message=%s thread=%s copy=%s",
+                    # Legacy parent cleanup is a one-time layout migration.
+                    # Category and All Jobs cards are never aged out or deleted.
+                    if message.channel.id == destination.id:
+                        try:
+                            await message.delete()
+                        except discord.NotFound:
+                            pass
+                    self.logger.info("direct_category_migrated destination=%s source=%s message=%s thread=%s copy=%s",
                                      destination_id, message.channel.id, message.id, thread.id, message_id)
+                await self._sync_all_jobs(destination, all_jobs)
                 if not unresolved:
                     self._organized.add(destination_id)
             except (RuntimeError, discord.HTTPException, asyncio.TimeoutError):

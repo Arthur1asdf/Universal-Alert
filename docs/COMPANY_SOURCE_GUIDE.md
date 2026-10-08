@@ -408,7 +408,7 @@ The adapter does not send Discord messages directly. The publisher sends only qu
 outbox rows. The bot token must belong to a bot that can view and send messages in
 the configured channels. Never commit or screenshot `.env` or a bot token.
 
-- The optional `direct_scraper_intern_channel` and `direct_scraper_new_grad_channel` settings add destinations for individual direct-source posts by track; non-production uses their `_DEV` variants without production fallback. Blank settings disable only the corresponding track. Adapters do not send copies or move posts themselves. The publisher uses the same permanent categories as consolidated and safely migrates existing parent/legacy archive cards. Retry and deduplication behavior is documented in [ARCHITECTURE.md](ARCHITECTURE.md#publishing).
+- The optional `direct_scraper_intern_channel` and `direct_scraper_new_grad_channel` settings add destinations for individual direct-source posts by track; non-production uses their `_DEV` variants without production fallback. Blank settings disable only the corresponding track. Adapters do not send copies or move posts themselves. The publisher uses the same permanent categories as consolidated, mirrors each posting into All Jobs, and reuses the legacy `old jobs` thread without age-based card deletion. Retry and deduplication behavior is documented in [ARCHITECTURE.md](ARCHITECTURE.md#publishing).
 
 ## 9. Scheduling, concurrency, and failure behavior
 

@@ -116,10 +116,10 @@ production, and the development database must differ from production.
 | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID` | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID_DEV` | Optional new-grad category threads. |
 | `DISCORD_INTERNSHIP_ALERT_ROLE_ID` | `DISCORD_INTERNSHIP_ALERT_ROLE_ID_DEV` | Optional internship digest role. |
 | `DISCORD_NEW_GRAD_ALERT_ROLE_ID` | `DISCORD_NEW_GRAD_ALERT_ROLE_ID_DEV` | Optional new-grad digest role. |
-| `direct_scraper_intern_channel` | `direct_scraper_intern_channel_DEV` | Optional internship copies in permanent role-category threads. Blank disables this track. |
-| `direct_scraper_new_grad_channel` | `direct_scraper_new_grad_channel_DEV` | Optional new-grad copies in the same category-thread layout. Blank disables this track. Use underscores for systemd compatibility. |
+| `direct_scraper_intern_channel` | `direct_scraper_intern_channel_DEV` | Optional internship copies in permanent role-category threads and All Jobs. Blank disables this track. |
+| `direct_scraper_new_grad_channel` | `direct_scraper_new_grad_channel_DEV` | Optional new-grad copies in category threads and All Jobs. Blank disables this track. Use underscores for systemd compatibility. |
 
-Direct-scraper destinations also need **Create Public Threads** and **Send Messages in Threads**. The bot creates/reuses the same nine category cards and threads as consolidated. Existing bot job cards in the parent and legacy `old jobs` threads move to their categories only after a confirmed copy. Restart the bot to activate these changes.
+Direct-scraper destinations also need **Create Public Threads** and **Send Messages in Threads**. The bot creates/reuses the same nine category cards and threads as consolidated. The legacy `old jobs` thread is reused as **All Jobs**, combining copies from every category in publication order. Existing category cards are backfilled; future jobs appear in both places. There is no 24-hour job archival or age-based deletion. Restart the bot to activate these changes.
 
 `DISCORD_TOKEN` is shared unless `DISCORD_TOKEN_DEV` is supplied. Make targets use
 `POSTGRES_*_DEV` for development database/container settings. Collection settings,

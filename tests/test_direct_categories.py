@@ -23,7 +23,10 @@ class Channel:
         self.client, self.id, self.parent_id, self.name = client, channel_id, parent_id, name
         self.messages, self.sent = [], []
         self.locked = self.archived = False
+        self.auto_archive_duration = 1440
         self.fail_send = None
+        self.owner_id = 42
+        self.fail_create_after_accept = False
         self.permissions = SimpleNamespace(**dict.fromkeys([
             'view_channel', 'send_messages', 'embed_links', 'read_message_history',
             'create_public_threads', 'send_messages_in_threads'], True))
@@ -39,6 +42,18 @@ class Channel:
                 if c.parent_id == self.id and c.archived:
                     yield c
         return generate()
+
+    async def create_thread(self, **kwargs):
+        self.client.next_id += 1
+        thread = Channel(self.client, self.client.next_id, parent_id=self.id, name=kwargs['name'])
+        if self.fail_create_after_accept:
+            raise asyncio.TimeoutError()
+        return thread
+
+    async def edit(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
+        return self
 
     def permissions_for(self, member):
         return self.permissions
@@ -120,14 +135,16 @@ async def test_migrates_parent_and_old_jobs_preserving_human_messages_and_local_
     await build().organize_existing()
     assert len(intern.messages) == len(CATEGORY_ORDER) + 2
     assert human in intern.messages and digest in intern.messages
-    assert old.messages == []
+    assert old.name == "All Jobs" and not old.archived
+    assert len(old.messages) == 3
     thread = category(intern)
     assert len(thread.messages) == 2
     assert thread.messages[0].embeds[0].to_dict() == first.embeds[0].to_dict()
     assert f'/123/{thread.id}/{thread.messages[0].id}' in thread.messages[1].embeds[0].fields[-1].value
     assert len(category(intern, 'data_ai').messages) == 1
     assert len(category(grad).messages) == 1
-    for original in (first, second, old_job, grad_job):
+    old_job.delete.assert_not_awaited()
+    for original in (first, second, grad_job):
         original.delete.assert_awaited_once()
     assert all(payload['allowed_mentions'].to_dict() == discord.AllowedMentions.none().to_dict() for payload in thread.sent)
     await build().organize_existing()
@@ -273,3 +290,98 @@ async def test_relocated_receipt_survives_restart_without_requeue(config_factory
             (f'direct_scraper_copy:444:{job.id}:sent',)).fetchone() is None
     finally:
         await db.close()
+
+
+def all_jobs(channel):
+    return next(t for t in channel.client.channels.values() if t.parent_id == channel.id and t.name == 'All Jobs')
+
+
+@pytest.mark.asyncio
+async def test_all_jobs_reuses_legacy_thread_and_continues_sync_without_removing_categories(setup_categories):
+    build, intern, _, _ = setup_categories
+    legacy = Channel(intern.client, 777, parent_id=intern.id, name='old jobs')
+    legacy.archived = True
+    mirror = build()
+    await mirror.organize_existing()
+    assert all_jobs(intern).id == 777
+    data = job_embed(1); data.title = 'Data Scientist Intern'
+    first = category(intern, 'data_ai').add(data)
+    second = category(intern).add(job_embed(2))
+    human = category(intern).add(job_embed(3), author=7)
+    digest = job_embed(4); digest.set_footer(text='jobbot:digest:333:today')
+    category(intern).add(digest)
+    await mirror.organize_existing()
+    assert [m.embeds[0].title for m in legacy.messages] == ['Data Scientist Intern', 'Software Engineer Intern']
+    assert first in category(intern, 'data_ai').messages
+    assert second in category(intern).messages and human in category(intern).messages
+    first.delete.assert_not_awaited(); second.delete.assert_not_awaited()
+    await mirror.organize_existing()
+    await build().organize_existing()
+    assert len(legacy.messages) == 2
+    assert legacy.id == 777
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('accepted', [False, True])
+async def test_all_jobs_backfill_recovers_timeout_without_deleting_category_posts(setup_categories, accepted):
+    build, intern, _, _ = setup_categories
+    mirror = build()
+    await mirror.organize_existing()
+    original = category(intern).add(job_embed(1))
+    feed = all_jobs(intern)
+    feed.fail_send = 'after' if accepted else 'before'
+    await mirror.organize_existing()
+    original.delete.assert_not_awaited()
+    feed.fail_send = None
+    await build().organize_existing()
+    assert len(feed.messages) == 1
+    assert original in category(intern).messages
+
+
+@pytest.mark.asyncio
+async def test_all_jobs_warning_links_stay_inside_combined_feed(setup_categories):
+    build, intern, _, _ = setup_categories
+    mirror = build()
+    await mirror.organize_existing()
+    category(intern).add(job_embed(1))
+    category(intern).add(job_embed(2, warning=True))
+    await mirror.organize_existing()
+    feed = all_jobs(intern)
+    assert f'/123/{feed.id}/{feed.messages[0].id}' in feed.messages[1].embeds[0].fields[-1].value
+    assert '/111/' not in feed.messages[1].embeds[0].fields[-1].value
+
+
+@pytest.mark.asyncio
+async def test_all_jobs_creation_timeout_and_archival_recover_existing_thread(setup_categories):
+    build, intern, _, _ = setup_categories
+    intern.fail_create_after_accept = True
+    await build().ensure_categories()
+    feed = all_jobs(intern)
+    feed.archived = True
+    intern.fail_create_after_accept = False
+    await build().ensure_categories()
+    assert all_jobs(intern) is feed and not feed.archived
+    assert len([t for t in intern.client.channels.values() if t.parent_id == intern.id and t.name == 'All Jobs']) == 1
+
+
+@pytest.mark.asyncio
+async def test_does_not_repurpose_human_owned_old_jobs_thread(setup_categories):
+    build, intern, _, _ = setup_categories
+    legacy = Channel(intern.client, 777, parent_id=intern.id, name='old jobs')
+    legacy.owner_id = 7
+    await build().ensure_categories()
+    assert legacy.name == 'old jobs'
+    assert all_jobs(intern).id != legacy.id
+
+
+@pytest.mark.asyncio
+async def test_direct_threads_remove_daily_idle_archive_and_reopen_during_maintenance(setup_categories):
+    build, intern, grad, db = setup_categories
+    mirror = build()
+    await mirror.organize_existing()
+    threads = [category(intern, key) for key in CATEGORY_ORDER] + [all_jobs(intern)]
+    assert all(thread.auto_archive_duration == 10080 for thread in threads)
+    for thread in threads:
+        thread.archived = True
+    await mirror.organize_existing()
+    assert all(not thread.archived for thread in threads)
