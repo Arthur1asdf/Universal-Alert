@@ -20,6 +20,51 @@ class EpicResponseError(ValueError):
     pass
 
 
+class EpicInventoryError(EpicResponseError):
+    """Report the concrete inventory difference and preserve cache evidence."""
+
+    def __init__(self, ids: list[str], page_ids: list[str], positions: Mapping,
+                 api_headers: Mapping, page_headers: Mapping) -> None:
+        def listings(job_ids: set[str]) -> list[dict[str, str]]:
+            rows = []
+            for job_id in sorted(job_ids):
+                position = positions.get(job_id)
+                title = clean_feed_text(position.get("externalName")) if isinstance(position, Mapping) else ""
+                rows.append({"id": job_id, "title": title[:100]})
+            return rows
+
+        def cache_headers(headers: Mapping) -> dict[str, str]:
+            allowed = {"date", "age", "cache-control", "etag", "last-modified", "x-cache", "cf-cache-status"}
+            return {str(k).lower(): str(v)[:200] for k, v in headers.items() if str(k).lower() in allowed}
+
+        api_only = listings(set(ids) - set(page_ids))
+        page_only = listings(set(page_ids) - set(ids))
+        self.details = {
+            "api_count": len(ids), "page_count": len(page_ids),
+            "api_only": api_only, "page_only": page_only,
+            "api_cache_headers": cache_headers(api_headers),
+            "page_cache_headers": cache_headers(page_headers),
+        }
+        self.scrape_summary = (
+            f"Epic's job lists disagree: API {len(ids)} jobs, careers page {len(page_ids)} jobs; "
+            f"{len(api_only)} API-only and {len(page_only)} page-only IDs. This fetch stopped before ingestion."
+        )
+
+        def describe(label: str, rows: list[dict[str, str]]) -> str:
+            examples = [f"{row['title'] or 'Title unavailable'} (ID {row['id']})" for row in rows[:2]]
+            extra = f"; +{len(rows) - 2} more in diagnostics" if len(rows) > 2 else ""
+            return label + ("; ".join(examples) or "none") + extra
+
+        self.scrape_explanation = "\n".join([
+            describe("Only in API (absent from page list): ", api_only),
+            describe("Only on page (absent from API): ", page_only),
+            "Impact: No jobs from this Epic fetch were ingested or queued; the two lists cannot be joined consistently.",
+            "Next: The bot will retry Epic on its normal schedule. Out-of-sync caches or a listing update may explain the mismatch; neither is confirmed.",
+        ])
+        super().__init__(self.scrape_summary + "\n" + self.scrape_explanation
+                         + "\nDiagnostics: " + json.dumps(self.details, sort_keys=True))
+
+
 class EpicSource:
     """Join public search IDs to published hydration metadata and Avature details."""
     source_id = "company_api_epic"
@@ -67,12 +112,12 @@ class EpicSource:
         return ids, positions
 
     async def fetch(self) -> CompanySourceResult:
-        data, _, _ = await self.http_client.get_json(self.api_url, headers={"Accept": "application/json"})
+        data, api_headers, _ = await self.http_client.get_json(self.api_url, headers={"Accept": "application/json"})
         ids = self.read_ids(data)
-        html, _, _ = await self.http_client.get_text(self.source_url, headers={"Accept": "text/html"})
+        html, page_headers, _ = await self.http_client.get_text(self.source_url, headers={"Accept": "text/html"})
         page_ids, positions = self.read_metadata(html)
         if set(ids) != set(page_ids):
-            raise EpicResponseError("Epic API and page inventory disagree; retry a consistent snapshot")
+            raise EpicInventoryError(ids, page_ids, positions, api_headers, page_headers)
         observations, rejected, details = [], 0, 0
         evidence = [data, {i: positions[i] for i in ids}]
         for job_id in ids:

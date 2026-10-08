@@ -8,8 +8,10 @@ from unittest.mock import AsyncMock
 import pytest
 
 from consolidated.categories import classify_role
-from job_bot.company_sources.companies.epic import EpicResponseError, EpicSource
+from job_bot.company_sources.companies.epic import EpicInventoryError, EpicResponseError, EpicSource
 from job_bot.company_sources.registry import create_company_source
+from job_bot.scrape_diagnostics import ScrapeFailure
+from job_bot.scrape_status import ScrapeStatusReporter
 
 
 ROOT = Path('tests/fixtures/company_sources')
@@ -123,6 +125,53 @@ async def test_inventory_disagreement_and_detail_cap_fail():
     source.max_details = 1
     with pytest.raises(EpicResponseError, match='limit'):
         await source.fetch()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('difference', ['api_only', 'page_only', 'equal_counts'])
+async def test_inventory_alert_explains_missing_jobs_and_impact(difference, config_factory):
+    page_ids, positions = metadata()
+    ids = list(page_ids)
+    if difference != 'page_only':
+        ids.append('99999')
+    if difference != 'api_only':
+        ids.remove('30318')
+    http = client()
+    http.get_json.return_value = ([{'id': i} for i in ids], {
+        'X-Cache': 'TCP_HIT', 'Cache-Control': 'public, s-maxage=3600',
+        'Set-Cookie': 'must-not-be-logged',
+    }, 200)
+    with pytest.raises(EpicInventoryError) as error:
+        await EpicSource(http).fetch()
+    # Reject the inconsistent join before any candidate detail requests.
+    http.get_text.assert_awaited_once_with(EpicSource.source_url, headers={'Accept': 'text/html'})
+    failure = ScrapeFailure.from_exception(error.value, source='epic', stage='fetch company source')
+    embed = ScrapeStatusReporter(config_factory())._build_embed(
+        feed_group='company_sources', elapsed_seconds=1, stats=None,
+        failures=[failure], failed=True,
+    )
+    assert f'API {len(ids)} jobs, careers page {len(page_ids)} jobs' in embed.description
+    assert 'stopped before ingestion' in embed.description
+    explanation = embed.fields[0].value
+    assert embed.fields[0].name == 'What happened'
+    assert 'No jobs from this Epic fetch were ingested or queued' in explanation
+    assert 'retry Epic on its normal schedule' in explanation
+    assert 'neither is confirmed' in explanation
+    if difference != 'page_only':
+        assert 'Title unavailable (ID 99999)' in explanation
+    if difference != 'api_only':
+        assert positions['30318']['externalName'] in explanation
+        assert 'ID 30318' in explanation
+    assert 'must-not-be-logged' not in str(error.value)
+    assert error.value.details['api_cache_headers']['x-cache'] == 'TCP_HIT'
+    assert 'Diagnostics:' in failure.describe()
+
+
+def test_inventory_diagnostics_keep_all_ids_but_bound_display_examples():
+    error = EpicInventoryError(['1', '2', '3'], ['4', '5', '6'], {'1': None}, {}, {})
+    assert len(error.details['api_only']) == len(error.details['page_only']) == 3
+    assert error.scrape_explanation.count('+1 more in diagnostics') == 2
+    assert 'Title unavailable (ID 1)' in error.scrape_explanation
 
 
 @pytest.mark.asyncio
