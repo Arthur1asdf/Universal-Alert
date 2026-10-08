@@ -20,7 +20,7 @@ DESTINATIONS = {
     "CONSOLIDATED_INTERNSHIP_CHANNEL_ID": "consolidated_internship_channel_id",
     "CONSOLIDATED_NEW_GRAD_CHANNEL_ID": "consolidated_new_grad_channel_id",
     "direct_scraper_intern_channel": "direct_scraper_intern_channel",
-    "direct_scraper_new-grad_channel": "direct_scraper_new_grad_channel",
+    "direct_scraper_new_grad_channel": "direct_scraper_new_grad_channel",
     "DISCORD_INTERNSHIP_ALERT_ROLE_ID": "discord_internship_alert_role_id",
     "DISCORD_NEW_GRAD_ALERT_ROLE_ID": "discord_new_grad_alert_role_id",
 }

@@ -33,6 +33,8 @@ def isolate_jobright_credentials(monkeypatch):
         "direct_scraper_new-grad_channel", "direct_scraper_new-grad_channel_DEV",
     ):
         monkeypatch.setenv(key, "")
+    for key in ("direct_scraper_new_grad_channel", "direct_scraper_new_grad_channel_DEV"):
+        monkeypatch.delenv(key, raising=False)
 
 
 @pytest.fixture

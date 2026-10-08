@@ -42,7 +42,11 @@ def load_config() -> AppConfig:
     consolidated_internship_channel_id = environment_value("CONSOLIDATED_INTERNSHIP_CHANNEL_ID")
     consolidated_new_grad_channel_id = environment_value("CONSOLIDATED_NEW_GRAD_CHANNEL_ID")
     direct_scraper_intern_channel = environment_value("direct_scraper_intern_channel")
-    direct_scraper_new_grad_channel = environment_value("direct_scraper_new-grad_channel")
+    # systemd EnvironmentFile rejects hyphens in variable names. Retain the
+    # old dotenv name only when the canonical key is absent (blank disables).
+    direct_scraper_new_grad_channel = environment_value(
+        "direct_scraper_new_grad_channel", environment_value("direct_scraper_new-grad_channel")
+    )
     enable_new_grad_source = _parse_bool(
         os.getenv("ENABLE_NEW_GRAD_SOURCE"),
         default=bool(new_grad_channel_id),

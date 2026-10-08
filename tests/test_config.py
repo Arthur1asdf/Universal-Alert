@@ -203,6 +203,18 @@ def test_blank_direct_scraper_channel_disables_only_that_track(monkeypatch, tmp_
     assert config.direct_scraper_channel_id_for_track("new_grad") == 444
 
 
+@pytest.mark.parametrize("environment,suffix", [("prod", ""), ("dev", "_DEV")])
+@pytest.mark.parametrize("canonical,expected", [(None, 444), ("555", 555), ("", None)])
+def test_systemd_safe_direct_channel_alias_precedence(monkeypatch, tmp_path, environment, suffix, canonical, expected):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("BOT_ENV", environment)
+    monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
+    monkeypatch.setenv(f"direct_scraper_new-grad_channel{suffix}", "444")
+    if canonical is not None:
+        monkeypatch.setenv(f"direct_scraper_new_grad_channel{suffix}", canonical)
+    assert load_config().direct_scraper_new_grad_channel == expected
+
+
 def test_company_source_poll_interval_has_safe_minimum(monkeypatch, tmp_path) -> None:
     monkeypatch.chdir(tmp_path)
     Path("config").mkdir()
