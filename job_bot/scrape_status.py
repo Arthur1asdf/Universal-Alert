@@ -44,6 +44,8 @@ def _source_label(failure: ScrapeFailure, group_label: str) -> str:
 
 
 def _reason(failure: ScrapeFailure) -> str:
+    if failure.summary:
+        return failure.summary
     message = " ".join(failure.message.split())
     if "timeout" in failure.error_type.lower() or "timed out" in message.lower():
         duration = re.search(
@@ -399,6 +401,16 @@ class ScrapeStatusReporter:
             timestamp=now,
         )
         for failure in shown:
+            if failure.explanation:
+                # Keep the explanation readable in Discord; full diagnostics
+                # remain in the attached report. Bound multi-failure embeds.
+                limit = 900 if len(shown) == 1 else 500
+                embed.add_field(
+                    name="What happened" if len(failures) == 1 else f"{_truncate(_source_label(failure, group_label), 100)} — what happened",
+                    value=_truncate(discord.utils.escape_markdown(failure.explanation), limit),
+                    inline=False,
+                )
+                continue
             details = []
             if failure.source:
                 details.append(f"**Source:** {_code(failure.source, 80)}")
