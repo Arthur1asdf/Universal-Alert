@@ -65,6 +65,7 @@ class ObservationIngestStats:
     deliveries_suppressed: int = 0
     errors: list[str] = field(default_factory=list)
     failure_details: list[ScrapeFailure] = field(default_factory=list)
+    new_job_titles: list[str] = field(default_factory=list)
 
 
 HttpClientFactory = Callable[..., AsyncHttpClient]
@@ -435,6 +436,7 @@ class FeedPipeline:
                 continue
             if ingest.created:
                 stats.canonical_created += 1
+                stats.new_job_titles.append(job.title)
             else:
                 stats.duplicates += 1
             if ingest.delivery_state == "pending":

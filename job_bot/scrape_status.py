@@ -170,11 +170,20 @@ def _add_source_fields(
             (source.next_due_at or now) if company_sources else source.next_due_at,
             now=now, elapsed_seconds=elapsed_seconds, poll_interval_seconds=poll_interval_seconds,
         )
+        new_titles = ""
+        if company_sources and source.new_job_titles:
+            titles = [
+                "• " + _truncate(discord.utils.escape_markdown(" ".join(title.split())), 180)
+                for title in source.new_job_titles[:3]
+            ]
+            if len(source.new_job_titles) > 3:
+                titles.append(f"+ {len(source.new_job_titles) - 3} more; see new-jobs.txt.")
+            new_titles = f"\n**Newly found ({source.new_jobs}):**\n" + "\n".join(titles)
         # Field names are already bold. The zero-width prefix prevents trimming
         # the hanging indent at the beginning of the field value.
         rows.append((
             order[status], f"{icon} {label}:",
-            f"\u200b{detail_indent}— {detail} · next run in: **{countdown}**",
+            f"\u200b{detail_indent}— {detail} · next run in: **{countdown}**" + new_titles,
         ))
     rows.sort(key=lambda item: item[0])
     for index, (_, name, value) in enumerate(rows):
@@ -251,13 +260,25 @@ class ScrapeStatusReporter:
             )
             if failures else None
         )
+        new_sources = [
+            source for source in getattr(stats, "source_results", [])
+            if feed_group == "company_sources" and source.new_job_titles
+        ]
+        files = [error_file] if error_file else []
+        if new_sources:
+            report = ["Newly found jobs (first seen; not necessarily posted)"]
+            for source in new_sources:
+                report.append(f"\n{' '.join(source.label.split())}: {source.new_jobs} new")
+                report.extend(f"{index}. {' '.join(title.split())}" for index, title in enumerate(source.new_job_titles, 1))
+                self.logger.info("company_source_new_jobs source=%s titles=%r", source.source_id, source.new_job_titles)
+            files.append(discord.File(io.BytesIO("\n".join(report).encode("utf-8")), filename="new-jobs.txt"))
         try:
             channel = await self.log_threads.thread_for(feed_group)
             message = await channel.send(
                 content=content,
                 embed=embed,
                 allowed_mentions=allowed_mentions,
-                **({"file": error_file} if error_file else {}),
+                **({"files": files} if new_sources else {"file": error_file} if error_file else {}),
             )
         except (RuntimeError, discord.HTTPException, asyncio.TimeoutError) as exc:
             await self.log_threads.invalidate()
@@ -271,8 +292,9 @@ class ScrapeStatusReporter:
             )
             return None
         finally:
-            if error_file:
-                error_file.close()
+            for attachment in files:
+                attachment.close()
+                attachment.fp.close()
 
         self.logger.info(
             "scrape_status_sent environment=%s feed_group=%s failed=%s alert=%s errors=%s channel=%s thread=%s message=%s",
@@ -361,6 +383,10 @@ class ScrapeStatusReporter:
             title = f"✅ [{environment}] {group_label} scrape successful"
             description = "The scrape cycle completed without errors."
 
+        if feed_group == "company_sources" and any(
+            source.new_job_titles for source in getattr(stats, "source_results", [])
+        ):
+            description += "\n\nNew = first seen, not necessarily posted. Titles below; full list in **new-jobs.txt**."
         now = datetime.now(UTC)
         embed = discord.Embed(
             title=title,

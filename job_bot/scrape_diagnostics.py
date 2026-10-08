@@ -20,6 +20,7 @@ class ScrapeSourceResult:
     new_jobs: int = 0
     provider_label: str = ""
     duplicates: int = 0
+    new_job_titles: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

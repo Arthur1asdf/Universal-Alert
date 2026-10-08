@@ -77,8 +77,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/posting_warnings.py": "short similarity reasons and destination-local links for copied job cards",
     "tests/test_employer_metadata.py": "structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries",
     "tests/test_posting_warnings.py": "warning reasons, local message links, deleted targets, and unavailable history",
-    "job_bot/scrape_diagnostics.py": "per-source outcomes, failure details, and scrape context manager",
-    "job_bot/scrape_status.py": "poll summaries with quiet recovery warnings, complete error attachments, and pings on failed runs",
+    "job_bot/scrape_diagnostics.py": "per-source outcomes with new-job titles, failure details, and scrape context manager",
+    "job_bot/scrape_status.py": "poll summaries with new-job titles, complete title/error attachments, and pings on failed runs",
     # company sources
     "job_bot/company_sources/base.py": "CompanySource protocol and CompanySourceResult dataclass",
     "job_bot/company_sources/registry.py": "COMPANY_SOURCE_REGISTRY mapping",

@@ -42,11 +42,13 @@ class CompanySourceRunStats:
     next_due_at: datetime | None = None
     warning_details: list[ScrapeFailure] = field(default_factory=list)
     failure_details: list[ScrapeFailure] = field(default_factory=list)
+    new_job_titles: list[str] = field(default_factory=list)
 
     def add_ingest(self, ingest: ObservationIngestStats) -> None:
         self.observations += ingest.observations
         self.rejected += ingest.rejected
         self.canonical_created += ingest.canonical_created
+        self.new_job_titles.extend(ingest.new_job_titles)
         self.duplicates += ingest.duplicates
         self.canonicals_merged += ingest.canonicals_merged
         self.deliveries_queued += ingest.deliveries_queued
@@ -436,6 +438,7 @@ class CompanySourcePipeline:
             ),
             observations=getattr(partial, "observations", 0),
             new_jobs=getattr(partial, "canonical_created", 0),
+            new_job_titles=tuple(getattr(partial, "new_job_titles", ())),
             duplicates=getattr(partial, "duplicates", 0),
             skip_reason=getattr(partial, "skip_reason", "already running"),
             next_due_at=getattr(partial, "next_due_at", None),
