@@ -84,6 +84,7 @@ Both loops feed into shared processing:
 
 - `LogThreads` creates or recovers two permanent bot-authored starter cards and threads in `DISCORD_LOG_CHANNEL_ID` at startup.
 - `ScrapeStatusReporter` routes core summaries to **Core feeds** and company-source summaries to **Direct scrapers**.
+- Direct-scraper results show up to three newly discovered job titles per company, with a complete `new-jobs.txt` attachment and application-log title list whenever new jobs are found. Titles follow the same canonical-created counter, including historical/suppressed jobs; “new” means first seen, not necessarily posted. Duplicates and failed ingests are excluded, and successful titles survive partial source failures. Large source rosters and long titles are bounded in the embed without losing the full attachment. Error reports can include both title and error attachments.
 - Provider totals include fetched, degraded, and failed sources with zero new jobs and duplicates; skipped and unchanged sources remain in the source roster.
 - `CoreLogNotifier` sends Jobright health transitions and session alerts through the same core thread, using the bot and an environment label; standalone tools retain optional webhook notifications.
 - A shared setup lock prevents overlapping startup, poll, and notification calls from creating extra threads. Marker recovery has no date cutoff and reuses archived threads and interrupted setup across restarts.
