@@ -28,7 +28,10 @@ class FakeChannel:
         self.allowed_mentions = []
         self.files = []
         self.id = channel_id
-        self.guild = SimpleNamespace(id=123, me=object())
+        self.extra_threads = []
+        self.archived = False
+        self.auto_archive_duration = 1440
+        self.guild = SimpleNamespace(id=123, me=object(), active_threads=self.active_threads)
         self.type = discord.ChannelType.text
         self.permissions = permissions or SimpleNamespace(
             view_channel=True,
@@ -40,6 +43,28 @@ class FakeChannel:
             send_messages_in_threads=True,
         )
         self.send_error = send_error
+
+    async def active_threads(self):
+        return [thread for thread in self.extra_threads if not thread.archived]
+
+    def archived_threads(self, **kwargs):
+        async def generate():
+            for thread in self.extra_threads:
+                if thread.archived:
+                    yield thread
+        return generate()
+
+    async def create_thread(self, *, name, type, auto_archive_duration):
+        thread = FakeChannel([], channel_id=self.id + 10000 + len(self.extra_threads))
+        thread.parent_id, thread.owner_id = self.id, 42
+        thread.name, thread.archived, thread.locked = name, False, False
+        self.extra_threads.append(thread)
+        return thread
+
+    async def edit(self, **kwargs):
+        for key, value in kwargs.items():
+            setattr(self, key, value)
+        return self
 
     def permissions_for(self, _member):
         return self.permissions
@@ -1537,5 +1562,45 @@ async def test_similarity_warning_requires_agreeing_metadata_and_same_channel_re
         assert bool(warning) == (prior_kind == 'reconciled')
         if warning:
             assert 'https://discord.com/channels/123/111/1000' in warning[0].value
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('accepted_before_timeout', [False, True])
+async def test_all_jobs_outbox_retry_keeps_category_copy_and_finishes_without_primary(config_factory, accepted_before_timeout):
+    config = replace(config_factory(), direct_scraper_intern_channel=333)
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary, destination = FakeChannel([]), FakeChannel([], channel_id=333)
+    client = FakeClient({111:primary, 333:destination})
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(client)
+    await publisher.direct_scraper_mirror.ensure_categories()
+    feed = destination.extra_threads[0]
+    real_send = feed.send
+    async def fail(**kwargs):
+        if accepted_before_timeout:
+            await real_send(**kwargs)
+        raise asyncio.TimeoutError()
+    feed.send = fail
+    try:
+        await _create_pending_delivery(database, source_id='company_api_ramp')
+        assert await publisher.publish_pending() == (1, 0)
+        assert len(direct_posts(destination)) == 1
+        assert len(await database.list_pending_direct_copies(333)) == 1
+        # The category card is enough to complete the combined feed even if
+        # the original primary card is subsequently removed.
+        primary.messages.clear()
+        await database.close()
+        database = Database(config.sqlite_db_path)
+        await database.initialize()
+        feed.send = real_send
+        restarted = TrackChannelPublisher(config, database)
+        restarted.bind_client(client)
+        assert await restarted.publish_pending() == (0, 0)
+        assert len(direct_posts(destination)) == len(feed.sent) == 1
+        assert await database.list_pending_direct_copies(333) == []
     finally:
         await database.close()
