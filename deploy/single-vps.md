@@ -69,10 +69,20 @@ sudo -H -u jobbot git -C /opt/job-bot/app fetch origin main
 | Production checkout | `/opt/job-bot/app` (owned by `jobbot`) |
 | Production environment | `/etc/job-bot/job-bot.env` |
 | Runtime / updater units | `job-bot.service` / `job-bot-auto-update.service` |
+| Production direct internships | `1556666276083007518` (`ds-1-intern`) |
+| Production direct new-grad | `1556745529604706454` (`ds-1-newgrad`) |
+| Development direct internships | `1556745649515528254` (`ds-1-intern-dev`) |
+| Development direct new-grad | `1556678145891893360` (`ds-1-newgrad-dev`) |
 
 - Connection details supplied by Arthur on 2026-10-07. Use the named local key with SSH's `-i` and `IdentitiesOnly=yes`; retain host-key verification. Never copy the key contents into this repository or logs.
 - Before an authorized update, verify the host, active service, checkout revision/cleanliness, and effective configuration. Back up any environment file before editing, preserving ownership and permissions. Avoid printing tokens, passwords, or the complete process environment.
 - Use the normal updater for code changes so the checkout stays on `main` and future deployments remain possible. Restart the runtime after environment-only changes; verify readiness and the relevant destination logs. An environment edit alone does not deploy local code changes.
+- Verified 2026-10-07, 11:35 p.m. America/New_York: PR #7 deployed as `bfd50c0`; runtime active and checkout clean. Both direct settings were previously absent and are now present in the service process. Both channels passed permission/readiness checks; 12 internship and five new-grad copies were observed with no direct-copy errors. Environment backup: `/var/backups/job-bot/before-direct-channels-20261008T033108Z.env` (UTC filename, root-only). NVIDIA/Epic diagnostic edits remain local and were not part of this deployment.
+- Verified 2026-10-08, shortly after midnight America/New_York: PR #8 deployed as `2a8d0b8`. Each of the four prod/dev direct destinations has nine permanent category threads and no job cards left in the parent. Production migrated 13 internship cards (including one legacy archive card) and five new-grad cards; development migrated four internship and seven new-grad cards. The dev database was offline, so its Discord-only migration used disposable state without starting feed polling; existing job markers were preserved for later runtime reconciliation. Dev card backup: `/tmp/dev-direct-cards-before-categories.json`. Production logged readiness for both category destinations without migration errors.
+
+- Verified 2026-10-08, 12:35 a.m. America/New_York: PR #9 deployed as `0840554`; runtime active with both direct destinations ready and no direct-copy errors. Existing `old jobs` threads were renamed to All Jobs in all four prod/dev destinations, retaining thread IDs. All Jobs received copies of 13 production internship, five production new-grad, four development internship, and seven development new-grad cards; category cards remain in place. Direct threads use seven-day Discord idle settings and maintenance reopens unlocked archived threads. No 24-hour job archival remains. Before/after rollout audits are stored locally under `/tmp/direct-all-jobs-*.json`; development used the same Discord-only approach while its database was offline.
+
+- Verified 2026-10-08, 12:51 a.m. America/New_York: PR #10 deployed as `cbb7ca0`; runtime active with a clean checkout. Both company-source and core scrape summaries were sent after restart with no status-send errors. Future company-source discoveries include title previews and a complete `new-jobs.txt` attachment; controlled tests verified new-title and partial-failure payloads without synthetic production posts.
 
 ## 2. Configure production
 

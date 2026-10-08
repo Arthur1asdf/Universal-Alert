@@ -50,7 +50,7 @@ Core application code.
 - `companies/adobe.py` -- Adobe university facets, complete Phenom pagination, and qualified technical candidate details
 - `companies/apple.py` -- Apple session-initialized internship/graduate JSON searches, strict pagination, and qualified details
 - `companies/capitalone.py` -- Capital One TalentBrew filtered HTML fragments and original-date JobPosting details
-- `companies/epic.py` -- Epic Systems ID inventory, published page metadata, and U.S. Avature candidate details
+- `companies/epic.py` -- Epic Systems inventory joins, mismatch/cache diagnostics, and U.S. Avature candidate details
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/ibm.py` -- IBM careers API adapter
 - `companies/leidos.py` -- Leidos Workday search, safe detail-response diagnostics, early-career eligibility, and original dates
@@ -58,7 +58,7 @@ Core application code.
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
 - `companies/notion.py` -- Notion Ashby board with U.S. technical tracks and explicit not-new-grad exclusions
-- `companies/nvidia.py` -- NVIDIA Eightfold API adapter with bounded U.S. technical intern/new-grad discovery
+- `companies/nvidia.py` -- NVIDIA bounded U.S. early-career discovery and offending-pair ordering diagnostics
 - `companies/pinterest.py` -- Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
@@ -104,7 +104,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_docs.py`
 - `test_employer_metadata.py` -- structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries
 - `test_environment.py`
-- `test_epic_company_source.py` -- Epic hydration, published state, details, U.S. requirements, and missing dates
+- `test_epic_company_source.py` -- Epic hydration, inventory-mismatch alerts, U.S. requirements, and missing dates
 - `test_error_alerts.py`
 - `test_feed_dedupe.py`
 - `test_feed_health.py`
@@ -123,7 +123,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_mvp_runtime.py`
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
 - `test_new_company_source_workflow.py` -- Abbott, Robinhood, and Epic two-pass persistence, date suppression, publishing, and direct copies
-- `test_nvidia_company_source.py` -- NVIDIA eligibility, pagination, date boundaries, and shared SQLite workflow
+- `test_nvidia_company_source.py` -- NVIDIA eligibility, pagination, ordering alerts, date boundaries, and SQLite workflow
 - `test_pinterest_company_source.py` -- Pinterest inventory validation, eligibility, date boundaries, and two-pass SQLite dedupe
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
