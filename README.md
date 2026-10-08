@@ -1,7 +1,7 @@
 # CS Job Poster
 
 A Discord bot for U.S. CS internships and new-grad jobs. It reads GitHub job lists,
-Jobright, Internship Engine, and registered company careers APIs (Abbott, Adobe, Apple, Capital One, Epic Systems, HRT, IBM, Leidos, Lockheed Martin, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, and Robinhood),
+Jobright, Internship Engine, and registered company careers APIs (Abbott, Adobe, Apple, Capital One, Epic Systems, HRT, IBM, Leidos, Lockheed Martin, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, Robinhood, and Waymo),
 deduplicates using available company, title, location, and application-link evidence,
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.
@@ -15,7 +15,7 @@ service.
 | Folder | Status | Purpose |
 | --- | --- | --- |
 | `job_bot/` | Active application | Feed collection, URL dedupe, database, Discord publishing, and configuration. |
-| `job_bot/company_sources/` | Active application | Abbott, Adobe, Apple, Capital One, Epic Systems, HRT, IBM, Leidos, Lockheed Martin, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, and Robinhood adapters plus their shared runner and registry. |
+| `job_bot/company_sources/` | Active application | Abbott, Adobe, Apple, Capital One, Epic Systems, HRT, IBM, Leidos, Lockheed Martin, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, Robinhood, and Waymo adapters plus their shared runner and registry. |
 | `job_bot/utils/` | Active application | HTTP requests, URL cleanup, date/location parsing, and notifications. |
 | `consolidated/` | Active optional feature | Mirrors published jobs into nine role-category threads when configured. |
 | `data/` | Used by the publisher | The company CSV supplies priority-company flair in daily digests; it is not used to crawl ATS boards. |

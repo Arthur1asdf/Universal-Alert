@@ -62,6 +62,7 @@ Core application code.
 - `companies/pinterest.py` -- Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
+- `companies/waymo.py` -- Waymo complete public Greenhouse board with local technical early-career and original-date checks
 
 ### job_bot/utils/
 
@@ -134,6 +135,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
 - `test_track_classification.py`
+- `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
 
 ### tests/fixtures/
 
@@ -180,6 +182,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/pinterest_jobs.json` -- sanitized Pinterest university jobs including U.S. and foreign alternatives
 - `company_sources/ramp_jobs.json` -- sanitized Ramp public internship inventory
 - `company_sources/robinhood_jobs.json` -- sanitized Robinhood early-talent jobs and rejection examples
+- `company_sources/waymo_jobs.json` -- sanitized Waymo public Greenhouse jobs and eligibility metadata
 
 ## scripts/
 

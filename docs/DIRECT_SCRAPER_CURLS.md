@@ -1,9 +1,9 @@
 # Direct Scraper curl Reference
 
-Request examples for all fifteen adapters currently registered in
+Request examples for all adapters currently registered in
 [the company registry](../job_bot/company_sources/registry.py), matched to the local
-implementation on 2026-10-06. These commands fetch public job data only; they do not
-write to the database or send Discord messages. No API keys or session cookies are needed for the registered adapters.
+implementation on 2026-10-08. These commands fetch public job data only; they do not
+write to the database or send Discord messages. No account API keys are needed. Apple initializes anonymous session cookies and CSRF tokens as documented in its request section.
 The [five-source investigation](#investigated-sources--capital-one-apple-adobe-tesla-notion)
 also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved requests clearly labeled.
 
@@ -34,6 +34,7 @@ also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved reque
 | [NVIDIA](#nvidia) | U.S.; job types and technical categories | Rechecks filters, technical/early-career title and U.S. location | `data.positions` / `data.count` |
 | [Netflix](#netflix) | U.S.; six teams; separate intern and new grad keywords | Explicit early-career technical title; U.S. location; eligible job details | `positions` / `count` |
 | [Pinterest](#pinterest) | Full board; `content=true` | Employment type, technical team/title, U.S. location | `jobs` / `meta.total` |
+| [Waymo](#waymo) | Full board; `content=true` | U.S., technical duties/title, explicit early-career track, Job Level and qualifications | `jobs` / `meta.total` |
 | [Ramp](#ramp) | Full board; compensation included | Listed status, employment type, technical title, U.S. country | `jobs` / length of `jobs` |
 
 Date validation, URL validation, and shared delivery rules also apply. Full provider
@@ -798,3 +799,53 @@ All returned HTTP 403/Cloudflare challenge HTML to direct requests. The JSON rou
 was found in the page's public path configuration, but its method/filter contract
 was not established; it is not a verified working API. No challenge bypass or copied
 browser session is needed for the separately linked Workday API above.
+
+
+## Waymo
+
+**Registered:** `waymo` / `company_api_waymo`. Verified 2026-10-08 against the
+[official search](https://careers.withwaymo.com/jobs/search) and
+[early-careers page](https://careers.withwaymo.com/early-careers).
+[Adapter](../job_bot/company_sources/companies/waymo.py).
+
+### Complete public inventory
+
+```bash
+curl --get 'https://boards-api.greenhouse.io/v1/boards/waymo/jobs' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'content=true'
+```
+
+- HTTP 200 without cookies, tokens, browser headers, or login. The exact curl and a fresh async client both succeeded. `jobs` contains every published board posting; `meta.total` was **373**, matching the official browser's total, with 373 unique IDs. `content=true` includes description HTML and Job Group/Job Level metadata. Descriptions are HTML-entity encoded; decode them before parsing text.
+- This endpoint is a complete inventory, not a paginated search. Baseline, `country_codes[]=US`, `dropdown_field_2_uids[]=65a4cb376477e9564a00c9a1535a5a17` (the site's internship experience facet), their combination, and `page=2` each returned the same 373 IDs. These parameters do **not** implement country, career-stage, or pagination filters. The adapter sends only `content=true`, filters locally, and fails rather than truncating above 2,000 rows.
+- The site showed 52 internships worldwide and one Early Career result. Local U.S. checking leaves 49 internships; technical scope leaves **46 internships and 0 new grads**. Three U.S. business internships are excluded. The Early Career result is in Hyderabad, India; an ML role titled New Grad instead sits in numeric levels 4/5 and requires five years' experience. Neither is eligible.
+- Original publication dates among accepted jobs span August 28–October 7, 2026. **Zero** were date-eligible on October 8 in America/New_York. Existing listings are recorded for deduplication, without historical Discord backfill.
+
+- Later integration recheck on 2026-10-08: the exact cURL returned HTTP 200 with 369 rows; the adapter accepted 45 U.S. technical internships and no new grads, rejecting 324 rows in one request. No Discord messages were sent.
+
+### Candidate detail
+
+```bash
+curl 'https://boards-api.greenhouse.io/v1/boards/waymo/jobs/8202801' \
+  --header 'Accept: application/json'
+```
+
+- HTTP 200; top-level job object. ID, employer, title, location, application URL, original date, and description matched the complete-board row. Detail requests are for diagnosis; the scheduled adapter already receives these fields in the full inventory.
+- Candidate: 2027 Summer Intern, MS/PhD, Machine Learning, Simulator Evaluation. `id=8202801`, `internal_job_id=3550160`, `company_name=Waymo`, `Job Level=[Intern]`, `Job Group=Software Engineering`.
+- Official application URL: `https://careers.withwaymo.com/jobs?gh_jid=8202801`. The corresponding custom job page displays matching title/location/description and an available public application form. Reading it did not submit an application.
+- Use `first_published=2026-09-16T12:16:26-04:00`. The custom page's JSON-LD `datePosted=2026-09-16T16:29:53Z` is later; `updated_at` can also move. Neither replaces the original publication timestamp. Custom-page JSON-LD says FULL_TIME even for internships, so it does not establish career stage.
+- Public responses include unnecessary internal intake-document metadata. Retain only Job Group/Job Level metadata and required public job fields in fixtures and observations; do not copy whole response metadata into logs or the repository.
+
+### Discovery limits and future scope changes
+
+- Full browser network-response capture was unavailable. Evidence came from the rendered official UI, public HTML/JSON-LD, application-link inspection, and credential-free HTTP comparisons. The following **diagnostic request failed** with HTTP 202, an empty body, and `x-amzn-waf-action: challenge`; it is not used by the adapter and is not a valid empty inventory:
+
+```bash
+curl --include --get 'https://careers.withwaymo.com/jobs/search' \
+  --data-urlencode 'page=1' \
+  --data-urlencode 'dropdown_field_2_uids[]=d1b102fa5c97f1b68e971f54f137ffdc' \
+  --data-urlencode 'query='
+```
+
+- The same Early Career filter in the browser produced one India result. No challenge bypass, cookie transfer, or token discovery was attempted; the independent public Greenhouse board supplies the verified inventory.
+- To widen scope, keep the full-board request and update `WaymoSource.to_observation` and its tests. Numeric Job Level values are not documented career stages and must not be translated into new-grad eligibility without new evidence. Preserve U.S. alternatives, technical duties, contradictory-experience checks, original dates, and matching application IDs. No server-side date ordering or cutoff is assumed.
