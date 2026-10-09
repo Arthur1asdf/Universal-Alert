@@ -6,6 +6,7 @@ import logging
 import discord
 
 from job_bot.models import AppConfig, CanonicalJob
+from job_bot.company_logo_cards import logo_attachments
 from job_bot.posting_warnings import LocalPostingWarnings
 from consolidated.categories import CATEGORIES, CATEGORY_ORDER, Category, classify_role
 
@@ -75,11 +76,13 @@ class ConsolidatedMirror:
             async with self._lock:
                 thread = await self._category_thread(channel, category, track)
                 local_embed = await self._warnings.localize(embed, thread, self.client.user.id)
-                copied = await thread.send(
-                    content=content,
-                    embed=local_embed,
-                    allowed_mentions=discord.AllowedMentions.none(),
-                )
+                with logo_attachments([local_embed]) as uploads:
+                    copied = await thread.send(
+                        content=content,
+                        embed=local_embed,
+                        allowed_mentions=discord.AllowedMentions.none(),
+                        **uploads,
+                    )
                 self._warnings.remember(thread.id, int(copied.id), local_embed)
         except (RuntimeError, discord.HTTPException, asyncio.TimeoutError) as exc:
             async with self._lock:

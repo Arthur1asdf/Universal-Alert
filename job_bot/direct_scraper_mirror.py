@@ -11,6 +11,7 @@ import discord
 from consolidated.categories import CATEGORY_ORDER, CATEGORIES, classify_role
 from consolidated.mirror import ConsolidatedMirror
 from job_bot.database import Database
+from job_bot.company_logo_cards import logo_attachments
 from job_bot.models import AppConfig
 
 
@@ -129,8 +130,9 @@ class DirectScraperMirror(ConsolidatedMirror):
 
     async def _send_copy(self, original, thread) -> int:
         embeds = [await self._warnings.localize(embed, thread, self.client.user.id) for embed in original.embeds]
-        copied = await thread.send(content=original.content or None, embeds=embeds,
-                                   allowed_mentions=discord.AllowedMentions.none())
+        with logo_attachments(embeds, direct_destination=True) as uploads:
+            copied = await thread.send(content=original.content or None, embeds=embeds,
+                                       allowed_mentions=discord.AllowedMentions.none(), **uploads)
         for embed in embeds:
             self._warnings.remember(thread.id, int(copied.id), embed)
         if self.config.publish_delay_seconds > 0:

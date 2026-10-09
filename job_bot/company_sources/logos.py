@@ -1,0 +1,147 @@
+"""Verified direct-source company logos. See docs/COMPANY_LOGOS.md for provenance.
+
+Use raster company marks, never an ATS favicon or an arbitrary image from a page.
+Keep this catalog complete when adding a registered company source.
+"""
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from job_bot.utils.normalization import normalize_company_name
+
+
+@dataclass(frozen=True)
+class CompanyLogo:
+    company_name: str
+    url: str
+    evidence_url: str
+    verified_on: str
+
+
+COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_abbott': CompanyLogo(
+        'Abbott',
+        'https://cdn.phenompeople.com/CareerConnectResources/ABLAUS/images/abbott-Logo-1664276039945.png',
+        'https://www.jobs.abbott/us/en/search-results',
+        "2026-10-08",
+    ),
+    'company_api_adobe': CompanyLogo(
+        'Adobe',
+        'https://cdn.phenompeople.com/CareerConnectResources/ADOBUS/images/Header-1649064948136.png',
+        'https://careers.adobe.com/us/en/search-results',
+        "2026-10-08",
+    ),
+    'company_api_apple': CompanyLogo(
+        'Apple',
+        'https://www.apple.com/ac/structured-data/images/knowledge_graph_logo.png',
+        'https://www.apple.com/',
+        "2026-10-08",
+    ),
+    'company_api_capitalone': CompanyLogo(
+        'Capital One',
+        'https://www.capitalone.com/assets/shell/apple-touch-icon.png',
+        'https://www.capitalone.com/',
+        "2026-10-08",
+    ),
+    'company_api_dropbox': CompanyLogo(
+        'Dropbox',
+        'https://www.dropbox.jobs/images/favicon.png',
+        'https://www.dropbox.jobs/en/jobs/',
+        "2026-10-08",
+    ),
+    'company_api_epic': CompanyLogo(
+        'Epic Systems',
+        'https://media.epic.com/careers/site/images/header/site-logo.png',
+        'https://careers.epic.com/jobs/',
+        "2026-10-08",
+    ),
+    'company_api_hrt': CompanyLogo(
+        'Hudson River Trading',
+        'https://upload.wikimedia.org/wikipedia/commons/3/3b/HRT_Primary_Logo_-_Full_Color.png',
+        'https://commons.wikimedia.org/wiki/File:HRT_Primary_Logo_-_Full_Color.png',
+        "2026-10-08",
+    ),
+    'company_api_ibm': CompanyLogo(
+        'IBM',
+        'https://public.dhe.ibm.com/software/data/sw-library/analytics/infographics/cognitive-business/cog-bus.hyperesources/IBM-logo.png',
+        'https://public.dhe.ibm.com/software/data/sw-library/analytics/infographics/cognitive-business/cog-bus.hyperesources/',
+        "2026-10-08",
+    ),
+    'company_api_leidos': CompanyLogo(
+        'Leidos',
+        'https://www.leidos.com/themes/custom/lp/apple-touch-icon.png',
+        'https://www.leidos.com/',
+        "2026-10-08",
+    ),
+    'company_api_lockheed': CompanyLogo(
+        'Lockheed Martin',
+        'https://static.vscdn.net/images/careers/demo/lockheedmartin-sandbox/1730745402::LM-logo-Blue.png',
+        'https://lockheedmartin.eightfold.ai/careers',
+        "2026-10-08",
+    ),
+    'company_api_microsoft': CompanyLogo(
+        'Microsoft',
+        'https://careers.microsoft.com/content/dam/microsoftcareersvnext/en/images/system-icons-do-not-delete-/fav-icon.png',
+        'https://careers.microsoft.com',
+        "2026-10-08",
+    ),
+    'company_api_netflix': CompanyLogo(
+        'Netflix',
+        'https://static.vscdn.net/images/careers/demo/netflix/1696343898::favicon-transparentbckgrnd.png',
+        'https://explore.jobs.netflix.net/careers',
+        "2026-10-08",
+    ),
+    'company_api_notion': CompanyLogo(
+        'Notion',
+        'https://www.notion.com/front-static/logo-ios.png',
+        'https://www.notion.com/',
+        "2026-10-08",
+    ),
+    'company_api_nvidia': CompanyLogo(
+        'NVIDIA',
+        'https://static.vscdn.net/images/careers/demo/nvidia-sandbox/1702300182::Fav+Icon',
+        'https://jobs.nvidia.com/careers',
+        "2026-10-08",
+    ),
+    'company_api_pinterest': CompanyLogo(
+        'Pinterest',
+        'https://s.pinimg.com/webapp/logo_transparent_144x144-3da7a67b.png',
+        'https://www.pinterest.com/',
+        "2026-10-08",
+    ),
+    'company_api_ramp': CompanyLogo(
+        'Ramp',
+        'https://ramp.com/apple-touch-icon.png',
+        'https://ramp.com/careers',
+        "2026-10-08",
+    ),
+    'company_api_robinhood': CompanyLogo(
+        'Robinhood',
+        'https://v.fastcdn.co/u/62ba1c13/65631118-0-RH-Favicon---Neon.jpg',
+        'https://careers.robinhood.com/',
+        "2026-10-08",
+    ),
+    'company_api_waymo': CompanyLogo(
+        'Waymo',
+        'https://d25wby5c7p9100.cloudfront.net/public/uploads/7aa1560c45e6a24542622ddbbcda96ee/companies/logos/7aa1560c45e6a24542622ddbbcda96ee/thumb/waymo_logo.png?1705403769',
+        'https://careers.withwaymo.com/jobs/search',
+        "2026-10-08",
+    ),
+}
+
+
+def company_logo_for_sources(company: str, source_ids: Iterable[str]) -> str | None:
+    """Match explicit direct provenance AND the employer; never guess from URLs."""
+    sources = set(source_ids)
+    normalized = normalize_company_name(company)
+    matches = {
+        logo.url for source_id, logo in COMPANY_LOGOS.items()
+        if source_id in sources and normalize_company_name(logo.company_name) == normalized
+    }
+    # Historical direct ATS observations have hashed board keys. A known employer
+    # name is sufficient only after confirming that direct-source provenance exists.
+    if not matches and any(source.startswith('direct_') for source in sources):
+        matches = {logo.url for logo in COMPANY_LOGOS.values()
+                   if normalize_company_name(logo.company_name) == normalized}
+    return next(iter(matches)) if len(matches) == 1 else None
