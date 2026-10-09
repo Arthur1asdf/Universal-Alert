@@ -8,6 +8,8 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
+from consolidated.categories import classify_role
+
 from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_sources.registry import (
     COMPANY_SOURCE_REGISTRY,
@@ -184,6 +186,12 @@ class CompanySourceRunner:
                         else historical_observations
                     )
                     target.append(observation)
+
+                # Stable priority within each complete company snapshot: SWE first,
+                # every other eligible family retained in provider order. Keep
+                # publishable rows ahead of historical rows regardless of category.
+                for batch in (eligible_observations, historical_observations):
+                    batch.sort(key=lambda observation: classify_role(observation.title).key != "swe")
 
                 context.stage = "ingest observations"
                 ingest_errors: list[str] = []

@@ -32,6 +32,12 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://careers.adobe.com/us/en/search-results',
         "2026-10-08",
     ),
+    'company_api_amd': CompanyLogo(
+        'AMD',
+        'https://cms.jibecdn.com/prod/amd/assets/PORTAL-LOGOS-AMD-en-us-1667879205202.jpg',
+        'https://careers.amd.com/students/',
+        '2026-10-08',
+    ),
     'company_api_apple': CompanyLogo(
         'Apple',
         'https://www.apple.com/ac/structured-data/images/knowledge_graph_logo.png',
