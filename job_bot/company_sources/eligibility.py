@@ -19,7 +19,8 @@ TECHNICAL = re.compile(
     r"security (?:engineer\w*|analyst|risk management)|systems? administrat\w*|technical support|"
     r"quant(?:itative)? (?:research\w*|trad\w*|develop\w*)|"
     r"(?:business|business systems|financial|product|risk) analyst|"
-    r"hardware|electrical|electronics|fpga|asic|rtl|robotics|"
+    r"hardware|electrical|electronics|fpga|asic|rtl|vlsi|silicon|semiconductor|"
+    r"chip design|logic design|design verification|robotics|"
     r"ux|ui|user experience|user interface|interaction design)\b", re.I,
 )
 EXCLUDED = re.compile(

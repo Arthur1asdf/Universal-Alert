@@ -9,7 +9,7 @@ The short version is:
 1. Discover and reproduce the company's public careers API request.
 2. Add one adapter under `job_bot/company_sources/companies/`.
 3. Convert the company's JSON into `JobObservation` objects.
-4. Register the adapter in `job_bot/company_sources/registry.py`.
+4. Add a verified company logo to `job_bot/company_sources/logos.py`, then register the adapter in `job_bot/company_sources/registry.py`.
 5. Add fixture-based unit tests and run the shared workflow tests.
 6. Run a live smoke test, then a database-only workflow test.
 7. Run the long-lived bot to poll hourly and publish genuinely new jobs.
@@ -176,7 +176,7 @@ The adapter owns company-specific interpretation. For example, IBM maps API valu
 An adapter must:
 
 - construct the correct endpoint, method, headers, body, filters, sort, and pagination;
-- request relevant technical role families and early-career tracks where the API supports it without losing consolidated-category coverage;
+- prioritize SWE across every employer while requesting all supported technical role families and early-career tracks, including hardware/chip/electrical roles; never lose these through SWE-only API filters;
 - defensively re-check important categories in the returned records;
 - generate a stable external ID from a requisition ID or equivalent;
 - produce direct, sanitized company application URLs;
@@ -190,6 +190,8 @@ An adapter must:
 
 The shared pipeline, not the adapter, owns database insertion, cross-source dedupe,
 delivery state, and Discord publishing.
+
+Adapters that raise `RateLimitError` without a proxy must set `defers_rate_limits = True` to use the existing durable company cooldown/retry handling. Test cooldown skips across a fresh runner, retry-budget exhaustion, and successful reset; merely raising the exception does not opt in.
 
 ### Mandatory actionable API errors
 
@@ -218,6 +220,8 @@ filter validation, required fields, pagination, publication-date evidence, and t
 research handoff. Save company-specific cURLs and findings in the request reference.
 
 Apple uses verified public request headers for filtered internship JSON and preserves quoted graduate JSON searches, then validates local title, country, and qualification evidence. Both search paths refresh the anonymous CSRF token before every page using the same cookie-preserving client. Test rotating tokens/cookies across pages, missing-token and transport failures before search, and initialization request accounting; never persist session values. Follow the request-context checks in [JOB_API_DISCOVERY.md](JOB_API_DISCOVERY.md) before treating an empty HTTP 200 as a broken filter. Test that changing totals fail immediately with diagnostic counts and no partial observations; retain strict schema, repeated-ID, and truncation failures.
+
+AMD provides a fixture-backed example of separate student-category and graduate-tag queries on a Jibe/iCIMS board. Validate every page and multi-location country, distinguish optional experience headings from explicit mandatory requirements, and reject senior/nontechnical records even when graduate-tagged. Its bundled logo is registered with the adapter.
 
 For university-tagged sources, inspect required qualifications before accepting the tag: explicit not-new-grad text wins, zero-inclusive experience ranges are permitted, and a graduate degree offered as an alternative to industry tenure is not a mandatory work-history requirement. Preserve these distinctions in fixture regressions.
 
@@ -348,6 +352,16 @@ class ExampleSource:
 
 This is a template, not a drop-in adapter. Match the real API's response shape and
 use its stable fields. Some sources require POST JSON or pagination rather than GET.
+
+### Mandatory company logo
+
+Select and verify the logo while building the scraper, then store its provenance URL and bundled white tile in code. Every registered direct scraper must have an entry in `job_bot/company_sources/logos.py` before handoff. Follow [COMPANY_LOGOS.md](COMPANY_LOGOS.md) for the current catalog, provenance and verification checklist. This is required even when the employer currently has no eligible jobs.
+
+- Find an actual company mark on the official site or verified ATS tenant; validate the exact anonymous image URL, raster format, visual identity, evidence page and checked date. Use a documented verified mirror only when first-party assets are inaccessible. Never use an ATS favicon, banner, tracking pixel, guessed domain or SVG thumbnail.
+- Store the reviewed original in `job_bot/company_sources/logo_assets/originals/`, run `python -m scripts.build_company_logo_tiles`, and visually check its generated 256px tile on white. Artwork must be centered with proportional scaling and 32px padding; white wordmarks need an official dark variant. Commit both the source and final PNG with the scraper. Runtime publishing uploads the bundled file separately for each card/copy.
+- The shared runner adds the catalog's `company_logo_url` to each accepted observation before ingestion. The URL is persisted in observation metadata in the database. Adapters must not discover or fetch logos during collection or posting, or duplicate the catalog. Direct jobs without a catalog or stored logo use the default thumbnail without a network lookup. The publisher uses the same verified catalog for pending direct jobs, and normal category/direct/All Jobs copies retain the thumbnail.
+- `tests/test_company_logos.py` requires catalog coverage for every registered company and exercises both tracks through persistence and mocked publishing. Also run `tests/test_company_logo_tiles.py` for coverage, geometry and attachment behavior. Run the read-only `python -m scripts.smoke_company_logos --source <registry_key>` before finishing a new source. Document any inaccessible asset and resolve it before claiming logo coverage.
+- Remote image availability is external; recheck and replace a broken catalog URL using the recorded evidence. Existing sent cards are not automatically rewritten.
 
 ## 7. Registering the source
 
@@ -557,6 +571,8 @@ but never make the regular unit suite call the live API.
 
 - Ramp's equivalent is `.venv/bin/python -m scripts.smoke_ramp_source --show 10`; it does not load local credentials or connect to the database/Discord.
 - Abbott, Robinhood, Epic, Leidos, and Waymo use `.venv/bin/python -m scripts.smoke_company_source <registry_key> --show 10`, which fetches public data without loading account secrets, writing a database, or sending Discord messages. Their sanitized fixtures cover real public responses; added date/new-grad/pagination variants are synthetic. Adapter tests verify scope and malformed/incomplete inventories; `test_new_company_source_workflow.py` checks two-pass SQLite ingestion, historical suppression, normal publishing, and direct copies. Epic explicitly tests undated No time behavior. Leidos tests Workday continuation pages with zero totals, original publication dates that differ from refresh dates, and explicit zero-experience graduate qualifications. Detail-response tests cover empty/HTML/malformed bodies, missing cached bodies, transport failures, safe request diagnostics, and failure after a valid candidate without partial results. Provider-specific limits and evidence are in [SOURCES.md](SOURCES.md).
+- Dropbox uses `.venv/bin/python -m scripts.smoke_company_source dropbox --show 10`. Its live sample contains only ineligible records; both positive tracks are explicitly synthetic. Tests verify complete inventory/identity checks, original dates, optional versus required experience, safe HTTP/decode/transport diagnostics through the Discord reporter, 429 cooldowns, and two-pass SQLite publishing with primary/category/All Jobs copies. No live application or Discord submission is required.
+- Cross-company priority regressions exercise both tracks for every registered adapter through the shared runner: SWE precedes hardware and other technical families, all accepted jobs remain present, historical dates stay suppressed, and a second pass queues no duplicates. AMD additionally tests live-format student/graduate records, multi-location countries, strict pagination and operator diagnostics.
 - Waymo tests a sanitized full-board sample, complete totals, duplicate IDs, metadata drift, technical duties, original dates, safe application identity, and optional/academic versus mandatory experience. The live New Grad title is ineligible; positive graduate examples are explicitly synthetic. Its two-pass workflow verifies both tracks, historical suppression, category copies, and All Jobs copies.
 - Lockheed Martin's equivalent is `.venv/bin/python -m scripts.smoke_lockheed_source --show 10`. Tests cover structured experience tags plus local title evidence, U.S. countries, seniority exclusions, timestamps, imperfect sort order, bounded pagination, malformed responses, and two-pass SQLite ingestion. Sanitized fixtures preserve observed college and internship responses; pagination/count variants in tests are synthetic. Provider details are in [SOURCES.md](SOURCES.md#lockheed-martin-public-eightfold-search).
 - HRT's equivalent is `.venv/bin/python -m scripts.smoke_hrt_source --show 15`. Sanitized fixtures cover both tracks, overseas alternatives, experienced rejections, and verified technical winter programs. Tests check structured tag consistency, original publication dates, URL identity, malformed inventories, and two-pass SQLite ingestion. Provider details are in [SOURCES.md](SOURCES.md#hrt-public-greenhouse-inventory).

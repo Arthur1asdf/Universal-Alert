@@ -378,3 +378,74 @@ async def test_company_source_failure_is_recorded_without_completing_baseline(
     finally:
         MutableCompanySource.error = None
         await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('source_key', sorted(COMPANY_SOURCE_REGISTRY))
+@pytest.mark.parametrize('track', ['internship', 'new_grad'])
+async def test_every_company_prioritizes_swe_without_losing_other_families(
+    config_factory, monkeypatch, source_key, track,
+):
+    from dataclasses import replace
+
+    source = COMPANY_SOURCE_REGISTRY[source_key]
+    config = config_factory()
+    today = datetime.now(ZoneInfo(config.schedule_timezone)).date()
+    titles = [
+        'Hardware Engineer Intern', 'Software Engineer Intern', 'Data Science Intern',
+        'Firmware Engineer Intern', 'Electrical Engineer Intern', 'Product Manager Intern',
+        'IT Support Intern', 'Quantitative Research Intern', 'Business Analyst Intern',
+        'UX Design Intern',
+    ]
+    if track == 'new_grad':
+        titles = [title.replace('Intern', 'New Grad') for title in titles]
+    observations = [replace(
+        _observation(f'{age}-{i}', source_id=source.source_id, source_label=source.company_name,
+                     source_url=source.source_url, title=title,
+                     posted_date=(today - timedelta(days=age)).isoformat()),
+        company=source.company_name, track=track,
+    ) for age in (1, 0) for i, title in enumerate(titles)]
+    monkeypatch.setattr(source, 'fetch', AsyncMock(return_value=CompanySourceResult(
+        source_id=source.source_id, observations=observations, pages_checked=1)))
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database, publisher=StubPublisher(), feeds=())
+    pipeline.ingest_observations = AsyncMock(wraps=pipeline.ingest_observations)
+    runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    try:
+        first = await runner.run(source_key, DummyHttpClient())
+        assert first.canonical_created == 20
+        assert first.deliveries_queued == first.deliveries_suppressed == 10
+        calls = pipeline.ingest_observations.call_args_list
+        assert len(calls) == 2
+        expected = [titles[i] for i in [1, 3, 0, 2, 4, 5, 6, 7, 8, 9]]
+        for call, historical in zip(calls, [False, True]):
+            assert call.kwargs['suppress_delivery'] is historical
+            assert [o.title for o in call.args[0]] == expected
+            assert len({o.external_id for o in call.args[0]}) == 10
+        # Sorting copies into the ingestion batches must not mutate source snapshots.
+        assert [o.title for o in observations[:10]] == titles
+        second = await runner.run(source_key, DummyHttpClient())
+        assert second.duplicates == 20 and second.deliveries_queued == 0
+    finally:
+        await database.close()
+
+
+@pytest.mark.parametrize('title', [
+    'Software Engineer Intern', 'Firmware Engineer Intern', 'Hardware Engineer Intern',
+    'Electrical Engineer New Grad', 'VLSI Intern', 'Silicon Design Intern',
+    'Semiconductor Engineer New Grad', 'Chip Design Intern', 'Logic Design Intern',
+    'Design Verification Intern', 'FPGA Intern', 'ASIC Intern', 'RTL Intern',
+])
+def test_shared_technical_scope_includes_swe_and_chip_engineering(title):
+    from job_bot.company_sources.eligibility import technical_title
+    assert technical_title(title)
+
+
+@pytest.mark.parametrize('title', [
+    'Senior Silicon Design Engineer', 'Semiconductor Sales Intern', 'Chip Marketing Intern',
+    'Hardware Recruiting Intern', 'Finance Intern',
+])
+def test_shared_chip_terms_do_not_admit_unrelated_or_senior_roles(title):
+    from job_bot.company_sources.eligibility import technical_title
+    assert not technical_title(title)

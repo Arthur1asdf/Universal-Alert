@@ -8,6 +8,9 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
+from consolidated.categories import classify_role
+
+from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_sources.registry import (
     COMPANY_SOURCE_REGISTRY,
     create_company_source,
@@ -130,14 +133,16 @@ class CompanySourceRunner:
             )
             rate_limit_attempts = 0
             retry_limit = max(0, self.config.request_retries)
+            deferred_rate_limits = proxy_route is not None or getattr(source, "defers_rate_limits", False)
             try:
-                if proxy_route is not None:
+                if deferred_rate_limits:
                     context.stage = "read rate-limit retry state"
                     previous = await self.database.get_latest_source_run(source.source_id)
                     rate_limit_attempts, deadline = self._rate_limit_state(previous)
-                    if deadline is not None:
-                        proxy_route.defer_for((deadline - datetime.now(UTC)).total_seconds())
-                    remaining = proxy_route.seconds_until_retry
+                    remaining = max(0, (deadline - datetime.now(UTC)).total_seconds()) if deadline else 0
+                    if proxy_route is not None:
+                        proxy_route.defer_for(remaining)
+                        remaining = proxy_route.seconds_until_retry
                     if remaining > 0:
                         stats.skipped = True
                         stats.next_due_at = datetime.now(UTC) + timedelta(seconds=remaining)
@@ -167,6 +172,11 @@ class CompanySourceRunner:
                 eligible_observations = []
                 historical_observations = []
                 for observation in result.observations:
+                    logo_url = company_logo_for_sources(observation.company, [observation.source_id])
+                    if logo_url:
+                        observation = replace(observation, raw_data={
+                            **observation.raw_data, "company_logo_url": logo_url,
+                        })
                     target = (
                         eligible_observations
                         if is_publishable_date(
@@ -176,6 +186,12 @@ class CompanySourceRunner:
                         else historical_observations
                     )
                     target.append(observation)
+
+                # Stable priority within each complete company snapshot: SWE first,
+                # every other eligible family retained in provider order. Keep
+                # publishable rows ahead of historical rows regardless of category.
+                for batch in (eligible_observations, historical_observations):
+                    batch.sort(key=lambda observation: classify_role(observation.title).key != "swe")
 
                 context.stage = "ingest observations"
                 ingest_errors: list[str] = []
@@ -245,7 +261,7 @@ class CompanySourceRunner:
             except Exception as exc:
                 exc.scrape_stats = stats
                 metadata = {"source_key": source_key, "pages_checked": stats.pages_checked}
-                if isinstance(exc, RateLimitError) and proxy_route is not None:
+                if isinstance(exc, RateLimitError) and deferred_rate_limits:
                     rate_limit_attempts += 1
                     stats.next_due_at = datetime.now(UTC) + timedelta(seconds=exc.retry_after_seconds)
                     metadata.update(rate_limit_attempts=rate_limit_attempts, retry_at=stats.next_due_at.isoformat())

@@ -1,0 +1,72 @@
+# Direct-scraper company logos
+
+The maintained catalog is [company_sources/logos.py](../job_bot/company_sources/logos.py).
+Logo selection and verification happen when building a scraper. Store the verified provenance URL in this code catalog and bundle the artwork in `job_bot/company_sources/logo_assets/`; ingestion also persists the source URL in the database. Cards use prebuilt white tile attachments. Direct-source collection and posting never scrape for logos.
+
+All 19 currently registered companies have a verified raster logo. On 2026-10-08,
+each selected URL returned HTTP 200 without credentials; its decoded image format,
+dimensions and visual employer identity were checked. Remote hosts can change or
+remove assets, so the check date is evidence, not an uptime guarantee.
+
+## Catalog
+
+| Company | Source ID | Image | Provenance | Verified image |
+| --- | --- | --- | --- | --- |
+| Abbott | `company_api_abbott` | [Logo](https://cdn.phenompeople.com/CareerConnectResources/ABLAUS/images/abbott-Logo-1664276039945.png) | [Evidence](https://www.jobs.abbott/us/en/search-results) | PNG, 120 × 30 |
+| Adobe | `company_api_adobe` | [Logo](https://cdn.phenompeople.com/CareerConnectResources/ADOBUS/images/Header-1649064948136.png) | [Evidence](https://careers.adobe.com/us/en/search-results) | PNG, 178 × 50 |
+| AMD | `company_api_amd` | [Logo](https://cms.jibecdn.com/prod/amd/assets/PORTAL-LOGOS-AMD-en-us-1667879205202.jpg) | [Evidence](https://careers.amd.com/students/) | JPEG, 261 × 63 |
+| Apple | `company_api_apple` | [Logo](https://www.apple.com/ac/structured-data/images/knowledge_graph_logo.png) | [Evidence](https://www.apple.com/) | PNG, 302 × 302 |
+| Capital One | `company_api_capitalone` | [Logo](https://www.capitalone.com/assets/shell/apple-touch-icon.png) | [Evidence](https://www.capitalone.com/) | PNG, 180 × 180 |
+| Dropbox | `company_api_dropbox` | [Logo](https://www.dropbox.jobs/images/favicon.png) | [Evidence](https://www.dropbox.jobs/en/jobs/) | PNG, 96 × 96 |
+| Epic Systems | `company_api_epic` | [Logo](https://media.epic.com/careers/site/images/header/site-logo.png) | [Evidence](https://careers.epic.com/jobs/) | PNG, 200 × 79 |
+| Hudson River Trading | `company_api_hrt` | [Logo](https://upload.wikimedia.org/wikipedia/commons/3/3b/HRT_Primary_Logo_-_Full_Color.png) | [Evidence](https://commons.wikimedia.org/wiki/File:HRT_Primary_Logo_-_Full_Color.png) | PNG, 721 × 420 |
+| IBM | `company_api_ibm` | [Logo](https://public.dhe.ibm.com/software/data/sw-library/analytics/infographics/cognitive-business/cog-bus.hyperesources/IBM-logo.png) | [Evidence](https://public.dhe.ibm.com/software/data/sw-library/analytics/infographics/cognitive-business/cog-bus.hyperesources/) | PNG, 180 × 67 |
+| Leidos | `company_api_leidos` | [Logo](https://www.leidos.com/themes/custom/lp/apple-touch-icon.png) | [Evidence](https://www.leidos.com/) | PNG, 180 × 180 |
+| Lockheed Martin | `company_api_lockheed` | [Logo](https://static.vscdn.net/images/careers/demo/lockheedmartin-sandbox/1730745402::LM-logo-Blue.png) | [Evidence](https://lockheedmartin.eightfold.ai/careers) | PNG, 1924 × 343 |
+| Microsoft | `company_api_microsoft` | [Logo](https://careers.microsoft.com/content/dam/microsoftcareersvnext/en/images/system-icons-do-not-delete-/fav-icon.png) | [Evidence](https://careers.microsoft.com) | PNG, 329 × 333 |
+| Netflix | `company_api_netflix` | [Logo](https://static.vscdn.net/images/careers/demo/netflix/1696343898::favicon-transparentbckgrnd.png) | [Evidence](https://explore.jobs.netflix.net/careers) | PNG, 2084 × 2084 |
+| Notion | `company_api_notion` | [Logo](https://www.notion.com/front-static/logo-ios.png) | [Evidence](https://www.notion.com/) | PNG, 512 × 512 |
+| NVIDIA | `company_api_nvidia` | [Logo](https://static.vscdn.net/images/careers/demo/nvidia-sandbox/1702300182::Fav+Icon) | [Evidence](https://jobs.nvidia.com/careers) | PNG, 512 × 512 |
+| Pinterest | `company_api_pinterest` | [Logo](https://s.pinimg.com/webapp/logo_transparent_144x144-3da7a67b.png) | [Evidence](https://www.pinterest.com/) | PNG, 144 × 144 |
+| Ramp | `company_api_ramp` | [Logo](https://ramp.com/apple-touch-icon.png) | [Evidence](https://ramp.com/careers) | PNG, 180 × 180 |
+| Robinhood | `company_api_robinhood` | [Logo](https://v.fastcdn.co/u/62ba1c13/65631118-0-RH-Favicon---Neon.jpg) | [Evidence](https://careers.robinhood.com/) | JPEG, 500 × 500 |
+| Waymo | `company_api_waymo` | [Logo](https://d25wby5c7p9100.cloudfront.net/public/uploads/7aa1560c45e6a24542622ddbbcda96ee/companies/logos/7aa1560c45e6a24542622ddbbcda96ee/thumb/waymo_logo.png?1705403769) | [Evidence](https://careers.withwaymo.com/jobs/search) | PNG, 117 × 100 |
+
+- HRT's first-party site displays its current mark in the browser, but its image requests returned HTTP 403 to anonymous clients. The selected [Wikimedia copy](https://commons.wikimedia.org/wiki/File:HRT_Primary_Logo_-_Full_Color.png) matches that mark. Credit: Hudson River Trading; [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the tile is resized and padded with white; the mark is unchanged. All other selected assets are hosted by the employer or the CDN used by its official website/careers page.
+- AMD uses the official black portal wordmark, bundled as `originals/amd.jpg` and a centered white `amd.png` tile. The site header variant is white on transparent and unsuitable for white cards.
+- IBM uses its official eight-bar wordmark rather than the site's bee icon. Epic is Epic Systems, not Epic Games. Generic Ashby/Greenhouse favicons, product artwork, social-network badges and tracking pixels are not employer logos.
+
+## White tile assets
+
+- All 19 employers have a bundled 256×256 opaque RGB PNG. The visible mark is centered both horizontally and vertically, scaled proportionally to fit within 192×192px, leaving at least 32px of white padding. No stretching, cropping of artwork, runtime image processing or external image hosting is required. Discord still places the square thumbnail at the card’s upper right.
+- Original artwork lives under `job_bot/company_sources/logo_assets/originals/`; final files live directly under `logo_assets/`. `python -m scripts.build_company_logo_tiles` uses Pillow only during development to flatten transparency, trim empty outer whitespace and build the tiles offline. Visually inspect every new asset and run `tests/test_company_logo_tiles.py`.
+- IBM uses the official black positive 8-bar mark from [IBM’s SVG source](https://github.com/IBM/bamoe-docs/blob/main/images/ibm-8-bar-logo.svg), retained locally alongside its raster export. Abbott uses the dark-lettering [official horizontal JPEG](https://www.nutritionnews.abbott/content/dam/an/newsroom/us/en/images/assetlibrary/logo/Abbott%20Logo%20horizontal.jpg) from its [asset library](https://www.nutritionnews.abbott/media-center/asset-library/). These replace the white wordmarks in the historical URL catalog for tile rendering; other originals use the table’s assets.
+- `company_logo_cards.py` uploads a separate PNG for each primary, consolidated, direct-category and All Jobs card. Filenames include a content hash so repairs can detect changed artwork. Discord may omit embed-only uploads from `Message.attachments`; verification accepts the expected official CDN/channel/hash filename and 256px dimensions, as well as explicit matching attachments. Source URLs remain provenance metadata, not expiring Discord CDN URLs.
+
+## Adding or refreshing a logo
+
+- Before registering a source, find its logo on the official company/careers page or its confirmed ATS tenant. Prefer a readable PNG/JPEG company mark or branded app icon. Discord thumbnails need an image response, not SVG, ICO, an HTML page, or a search-result URL.
+- Fetch the exact public URL without cookies/tokens. Verify HTTP 200, image MIME/signature, sensible dimensions and visual company identity. Document the exact asset, evidence page, verification date and any third-party provenance here; update the catalog together. Do not manufacture CDN paths or infer an employer from the ATS hostname.
+- During development or explicit maintenance, run the read-only `python -m scripts.smoke_company_logos` check (never scheduled or invoked by collection/posting); it checks every catalog URL with bounded requests and no database or Discord access. `--source dropbox` checks one source. Inspect new/replaced images visually as well: byte signatures cannot identify the employer or detect a generic placeholder.
+- Run `python -m pytest tests/test_company_logos.py tests/test_new_company_source_workflow.py`. Catalog coverage must match the registry; an adapter without a verified logo fails the coverage test. The shared workflow verifies persistence and thumbnails in primary, category and All Jobs copies.
+- Keep logo lookups out of adapters' job requests. The shared runner attaches `company_logo_url` before ingestion; the publisher also consults the catalog for queued/merged direct jobs that lack persisted logo metadata. Resolution requires direct-source provenance and a matching normalized company name. Bundled catalog tiles take precedence over saved source logos. Any job with `company_api_*` or `direct_*` provenance and no catalog/saved logo gets the default thumbnail; it never uses automatic discovery or its cache.
+- Existing sent cards are not automatically edited. Deployment/restart activates these choices for subsequent sends; unrelated aggregator-only jobs keep the existing automatic branding behavior. Runtime routing and fallback details belong in [ARCHITECTURE.md](ARCHITECTURE.md#publishing).
+
+## Existing-card repair
+
+- `python -m scripts.repair_direct_logos --environment prod` scans configured primary, consolidated and direct channels plus active and archived public threads. Use `--environment dev` for development. The default is read-only; it reports already-correct cards, proposed updates and unmatched employers.
+- After reviewing the scan, add `--apply --audit <new-jsonl-path>` for an explicitly requested repair. The repair uploads bundled tiles, retains existing attachments and authenticates through REST without starting the bot, accessing the database or collecting jobs. It uses only the stored logo catalog.
+- Eligibility requires the authenticated bot as author, a job marker, and either DS footer attribution or a configured direct destination. Company fields must match a catalog employer. Other authors, category menus, digests and aggregator-only cards are excluded; unmatched employers are reported and cause a nonzero exit.
+- Up to three independent channels are processed concurrently, honoring Discord client rate limits. Every edit re-fetches the message, records its original embeds in the audit, changes only logo thumbnails and adds their image attachments, and fetches again to verify. Content, links, warnings, fields and markers are preserved; no new messages are posted. Archived threads are temporarily reopened only when needed and restored afterward. HTTP 500/502/503/504 failures retry the affected channel up to twice after 5/10 seconds, rescanning to skip successful edits; safe diagnostics retain channel/status/impact without response bodies. Other or exhausted Discord failures stop the operation, cancel outstanding channel tasks and restore reopened threads; inspect the audit and rerun the dry-run to resume safely. Already-correct thumbnails are skipped.
+
+### Verified repair: 2026-10-08
+
+- Updated 275 production and 50 development cards, covering primary/consolidated DS postings, direct category threads and All Jobs copies. Logos came exclusively from the maintained catalog; no runtime logo discovery, database writes, deployment or bot restart was used.
+- Final read-only scans found all 275 production and 50 development cards already correct, with zero pending updates or unmatched companies. Every target received explicit read-back verification. Two HTTP 503 interruptions were recovered by rescanning and skipping completed edits.
+- Original embeds and edit receipts are saved locally under `/tmp/direct-logo-{dev,prod,prod-resume,prod-retry2}-audit-20261008.jsonl`; the interrupted edit's confirmation is in `/tmp/direct-logo-prod-recovered-verification-20261008.json`. Final scan logs are `/tmp/direct-logo-{prod,dev}-final-20261008.log`. These temporary audit files are not checked into Git.
+
+### Centered white tiles: 2026-10-08
+
+- Replaced remote thumbnails on the same 275 production and 50 development cards with bundled, centered 256px white PNG uploads, including primary/consolidated cards, DS categories and All Jobs. Card content and existing attachments were retained. All 18 company tiles passed visual and geometry checks; the package build includes every tile.
+- Discord’s returned IBM PNG matched the bundled bytes exactly. The first three development uploads succeeded but exposed Discord’s omission of embed-only files from `Message.attachments`; verification was corrected and the resumed pass skipped those completed cards. Production verified all 275 edits without interruption. Final read-only scans confirmed 275 production and 50 development tiles already correct, with zero remaining changes or unmatched employers.
+- White-tile audit files are `/tmp/direct-logo-white-{dev,dev-resume,prod}-audit-20261008.jsonl`; scan logs are `/tmp/direct-logo-white-{dev,prod}-final-20261008.log`. The future-publishing code is prepared locally; this repair did not deploy or restart the service.

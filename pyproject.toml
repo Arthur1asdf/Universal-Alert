@@ -10,3 +10,6 @@ requires-python = ">=3.11"
 
 [tool.setuptools.packages.find]
 include = ["job_bot*", "consolidated*"]
+
+[tool.setuptools.package-data]
+"job_bot.company_sources" = ["logo_assets/*.png", "logo_assets/originals/*"]

@@ -12,6 +12,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import discord
 
 from job_bot.branding import BrandingResolver
+from job_bot.company_sources.logos import company_logo_for_sources
+from job_bot.company_logo_cards import logo_attachments
 from job_bot.database import Database, DbRow
 from job_bot.direct_scraper_mirror import DirectScraperMirror
 from job_bot.models import AppConfig, CanonicalJob
@@ -423,11 +425,13 @@ class TrackChannelPublisher:
                 continue
             await self.database.mark_delivery_sending(int(delivery["id"]))
             try:
-                message = await channel.send(
-                    content=None,
-                    embed=embed,
-                    allowed_mentions=discord.AllowedMentions.none(),
-                )
+                with logo_attachments([embed]) as uploads:
+                    message = await channel.send(
+                        content=None,
+                        embed=embed,
+                        allowed_mentions=discord.AllowedMentions.none(),
+                        **uploads,
+                    )
             except (discord.HTTPException, asyncio.TimeoutError) as exc:
                 await self.database.mark_delivery_uncertain(int(delivery["id"]), str(exc))
                 self.logger.error(
@@ -599,10 +603,19 @@ class TrackChannelPublisher:
         metadata: dict[str, Any],
         http_client: AsyncHttpClient,
     ) -> str:
-        """Prefer the logo supplied by a source, then automatic career-page branding."""
+        """Use stored direct-source branding; discovery is for aggregators only."""
+        direct_logo = company_logo_for_sources(job.company, job.source_names)
+        if direct_logo:
+            return direct_logo
+
         source_logo = self._safe_thumbnail_url(metadata.get("company_logo_url"))
         if source_logo:
             return source_logo
+
+        # Direct scrapers must ship with a logo. Historical/unknown direct
+        # sources use the default instead of discovering branding at runtime.
+        if any(source.startswith(("company_api_", "direct_")) for source in job.source_names):
+            return FALLBACK_COMPANY_THUMBNAIL_URL
 
         cache_key = job.normalized_company or job.company.casefold()
         cached = self._logo_cache.get(cache_key)
