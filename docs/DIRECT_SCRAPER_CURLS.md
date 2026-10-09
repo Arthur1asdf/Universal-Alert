@@ -851,3 +851,39 @@ curl --include --get 'https://careers.withwaymo.com/jobs/search' \
 
 - The same Early Career filter in the browser produced one India result. No challenge bypass, cookie transfer, or token discovery was attempted; the independent public Greenhouse board supplies the verified inventory.
 - To widen scope, keep the full-board request and update `WaymoSource.to_observation` and its tests. Numeric Job Level values are not documented career stages and must not be translated into new-grad eligibility without new evidence. Preserve U.S. alternatives, technical duties, contradictory-experience checks, original dates, and matching application IDs. No server-side date ordering or cutoff is assumed.
+
+## Dropbox
+
+[Official jobs](https://www.dropbox.jobs/en/jobs/) · [Emerging Talent](https://www.dropbox.jobs/en/emerging-talent/) · [Greenhouse API contract](https://docs.greenhouse.io/job-board.html#list-jobs)
+
+### Complete published inventory
+
+```bash
+curl --get 'https://boards-api.greenhouse.io/v1/boards/dropbox/jobs' \
+  --data-urlencode 'content=true' \
+  --header 'Accept: application/json'
+```
+
+### Representative live detail
+
+```bash
+curl 'https://boards-api.greenhouse.io/v1/boards/dropbox/jobs/8261911' \
+  --header 'Accept: application/json'
+```
+
+- **Checked 2026-10-08; registered.** Exact requests ran in fresh curl clients with no cookies, credentials, locale overrides or browser impersonation. Inventory: HTTP 200, `jobs` array length 32, `meta.total=32`, 32 unique post IDs. Local eligibility: **0 internships, 0 new grads**, hence 0 date-eligible deliveries. Shared adapter smoke reproduced one request, 32 rejected, zero observations. These are current counts, not a promise of future inventory size.
+- Official browser search pages contained 20 and 12 jobs, together matching the same 32 IDs. The official Principal Software Engineer detail/apply form identifies Greenhouse; indexed Greenhouse embeds explicitly identify board `dropbox`, and current API company/title/ID/location agree with the official site. Detail `8261911` agrees with list content, ID, title, URL, and `first_published=2026-10-08T13:21:53-04:00`; the site's JSON-LD date is 2026-10-08.
+- Verified controls: baseline, `location=Remote - US: All locations`, `search=intern`, their combination, and `page=2` all returned the identical 32 IDs. These are ignored diagnostic parameters, **not usable server filters**. The complete-board endpoint has no documented country/career/date/pagination facets; OR/AND facet semantics are inapplicable. Runtime uses only `content=true` and validates the complete total plus a 2,000-row safety cap. Website pagination does not apply to the API.
+- All eligibility filters are local: explicit U.S. locations (including `Remote - US: All locations` and `Remote - US: Select locations`), technical intern/new-grad titles, and compatible requirements. Generic Remote, foreign alternatives, seniority, unrelated roles and required experienced tenure are excluded. No Engineering-only department filter hides other technical families. Missing/invalid publication dates are rejected; `updated_at` never substitutes for `first_published`.
+- Live rejected controls include U.S. Principal Software Engineer `8261911`, Canada counterpart `8261916`, Poland Infrastructure Software Engineer `6330377`, and U.S. Account Executive `8159652`. API post IDs remain distinct across countries. `absolute_url` uses `https://jobs.dropbox.com/listing/{id}?gh_jid={id}`; the checked legacy link resolves in the browser to the active official detail/apply page. Sanitize all other query parameters. A positive `internal_job_id` distinguishes a real requisition from a prospect post.
+- The Emerging Talent page currently has no separate open-job links and describes graduate hiring primarily through intern conversion, with external graduate roles posted if available. Search-index internship `8106224` is stale: official detail shows Page Not Found and the public API detail returns HTTP 404. No live positive examples exist in the checked board; both positive test tracks are labeled synthetic. The adapter is ready for future explicitly eligible postings, not evidence that Dropbox is currently recruiting those tracks.
+- **Discovery limitations:** Browser DOM and official application form were inspected; the available browser tools did not expose network request/response capture. Standalone custom-site detail requests returned HTTP 403; that observation does not establish the upstream cause. No bypass was attempted. Postman UI was not exercised; the exact saved cURLs are importable. The independent public Greenhouse API is the verified collection path.
+- **Failure behavior:** Capture HTTP status, allowlisted content type and body shape/size before decoding. Missing/HTML/malformed JSON, invalid schema/identity, duplicate IDs or incomplete totals fail the entire snapshot. Reports contain no body/header dumps or internal recruitment metadata. HTTP failures are not retried within the adapter; HTTP 429 defers through the existing scheduler with at least the shared minimum cooldown, extended by Retry-After. Shared configured retries still apply to transport failures. Other failures retry at the next scheduled poll.
+- **Future scope edits:** Keep this complete-board request; change local career/technical gates only with evidence. If Dropbox changes URL format, metadata or provider, reverify identities and original dates before expanding validation. No `.env` settings or new scheduler are required; registration is not runtime deployment.
+
+Closed-job diagnostic only (not part of scheduled collection):
+
+```bash
+curl --include 'https://boards-api.greenhouse.io/v1/boards/dropbox/jobs/8106224' \
+  --header 'Accept: application/json'
+```

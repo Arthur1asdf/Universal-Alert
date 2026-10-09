@@ -91,7 +91,8 @@ The adapter applies these checks even when the API has filters.
 | Role details | Description, responsibilities, requirements, departments/categories, and employment metadata needed for filtering and classification |
 | Posting date | Original publication date when verifiable; preserve offsets and distinguish update/import dates |
 | Lifecycle | Open/listed/published status, closing date when supplied, and exclusion of talent pools or withdrawn records |
-| Optional card data | Cycle/season, remote status, compensation/currency, and public logo if provided |
+| Company logo | Required for registered direct sources: verified company raster image, bundled centered white tile, exact public URL, evidence page and check date in the shared [logo catalog](COMPANY_LOGOS.md) |
+| Optional card data | Cycle/season, remote status, and compensation/currency |
 | Raw evidence | Minimal sanitized source fields needed to debug decisions; no account, applicant, or unnecessary internal metadata |
 
 - Map accepted rows into the existing `JobObservation` contract; do not invent new database tables for discovery data.
@@ -120,6 +121,7 @@ For every search/detail endpoint, identify how to capture safe request context a
 - Official pages and alternate inventories checked; coverage gaps and unsupported filters named.
 - Reproducible cURLs and response/count/date evidence saved in the request reference.
 - Required fields, eligibility rules, detail-fetch plan, missing-date behavior, pagination, and actionable error evidence/impact/next behavior specified.
+- Company logo verified, recorded in the shared catalog and bundled as a centered white tile; registry coverage and read-only logo checks pass before integration is marked complete.
 - Source status clearly marked **investigated only**, **implemented**, or **registered**; successful discovery is not deployment.
 - Implementation follows the adapter guide and shared primary/consolidated/direct-copy/archive paths; no manual external posts during API discovery.
 - Relevant source/workflow docs updated; run `make docs` and `make docs-check`, review links, and preserve unrelated work.

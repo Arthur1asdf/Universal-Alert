@@ -166,6 +166,7 @@ has started. See the [deployment guide](deploy/single-vps.md) before enabling th
 - [Structure](docs/STRUCTURE.md): generated file map and module descriptions.
 - [Contributing](docs/CONTRIBUTING.md): development and verification workflow.
 - [Job API discovery](docs/JOB_API_DISCOVERY.md): finding inventories, verifying filters, and validating job data before implementation.
-- [Company adapter guide](docs/COMPANY_SOURCE_GUIDE.md): adding a first-party source.
+- [Company adapter guide](docs/COMPANY_SOURCE_GUIDE.md): adding a first-party source, including mandatory company-logo coverage.
+- [Company logos](docs/COMPANY_LOGOS.md): verified direct-scraper image URLs, provenance and read-only checks.
 - [Direct scraper curl reference](docs/DIRECT_SCRAPER_CURLS.md): Postman-ready requests and filters to change for future career levels.
 - [Source codes](docs/SOURCE_CODES.md): Discord footer attribution.
