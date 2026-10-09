@@ -18,6 +18,7 @@ CS-Job-Poster is a Discord bot that aggregates U.S. CS internship and new-grad j
 - New company source adapters follow the pattern in `docs/COMPANY_SOURCE_GUIDE.md` and `job_bot/company_sources/companies/ibm.py`
 - All job observations flow through `JobObservation` -> `FeedPipeline` -> `TrackChannelPublisher`
 - U.S. jobs only -- every adapter must filter to U.S. locations
+- Across all company APIs, prioritize SWE while retaining eligible hardware/chip/electrical, data/AI, and other supported technical families. Never use SWE-only discovery filters that discard those roles. See `docs/JOB_API_DISCOVERY.md`; the shared runner processes SWE first within each company/date batch.
 
 ## MANDATORY: Actionable Scraper Errors
 

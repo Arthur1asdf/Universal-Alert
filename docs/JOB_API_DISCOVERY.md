@@ -58,6 +58,9 @@ It follows this discovery process through integration by default; an explicitly 
 All three gates must pass: **U.S. role + internship/new-grad evidence + relevant role duties**.
 The adapter applies these checks even when the API has filters.
 
+- **All employers: SWE first, broad technical coverage.** Prioritize software, firmware and related SWE opportunities while retaining eligible hardware/chip/electrical, data/AI and the other families below. Do not narrow discovery to a SWE-only keyword or department when that loses supported roles.
+- Verify a SWE positive and a hardware/other technical positive when the employer has them; label synthetic examples when live positives are unavailable. Collection priority must never truncate or discard the other eligible families. The shared company runner processes SWE first within each publishable or historical batch; existing category cards also put SWE first.
+
 | Consolidated category | Positive role evidence |
 | --- | --- |
 | SWE | Software, firmware, platform, SRE/DevOps, or software test automation |

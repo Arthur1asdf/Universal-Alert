@@ -44,12 +44,13 @@ Core application code.
 ### job_bot/company_sources/
 
 - `base.py` -- CompanySource protocol and CompanySourceResult dataclass
-- `eligibility.py` -- Shared technical titles, tracks, and required-experience checks for company adapters
+- `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
 - `runner.py` -- company ingestion, independent proxy routes, and persisted rate-limit retry budgets
 - `companies/abbott.py` -- Phenom U.S. inventory and candidate details with technical early-career eligibility
 - `companies/adobe.py` -- Adobe university facets, complete Phenom pagination, and qualified technical candidate details
+- `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/apple.py` -- Apple session-initialized internship/graduate JSON searches, strict pagination, and qualified details
 - `companies/capitalone.py` -- Capital One TalentBrew filtered HTML fragments and original-date JobPosting details
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
@@ -68,6 +69,7 @@ Core application code.
 - `companies/waymo.py` -- Waymo complete public Greenhouse board with local technical early-career and original-date checks
 - `logo_assets/abbott.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/adobe.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/amd.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/apple.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/capitalone.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/dropbox.png` -- bundled 256px centered logo on opaque white
@@ -86,6 +88,7 @@ Core application code.
 - `logo_assets/waymo.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/originals/abbott.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/adobe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/amd.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/apple.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/capitalone.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/dropbox.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -130,6 +133,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_abbott_company_source.py` -- Abbott country filters, candidate details, dates, complete pagination, and scope rejection
 - `test_added_company_sources.py` -- Capital One, Adobe, and Notion schema, pagination, eligibility, date, and failure regressions
 - `test_alembic_feed_migration.py`
+- `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
 - `test_apple_company_source.py` -- Apple rotating CSRF/cookie sessions, pagination failures, location joins, and eligibility validation
 - `test_branding.py`
 - `test_categories.py`
@@ -196,6 +200,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/abbott_search.json` -- sanitized Abbott search candidates with string locations
 - `company_sources/adobe_details.json` -- Adobe public qualifications, career metadata, locations, and original dates
 - `company_sources/adobe_search.json` -- sanitized Adobe U.S. university search response and exact facets
+- `company_sources/amd_jobs.json` -- sanitized real AMD student and graduate records with foreign and ineligible controls
 - `company_sources/apple_details.json` -- allowlisted Apple internship and early-career qualifications, locations, and source dates
 - `company_sources/apple_jobs.json` -- sanitized Apple technical early-career search rows and rejection examples
 - `company_sources/capitalone_campus.json` -- minimal Capital One U.S. campus result HTML with overlapping candidates

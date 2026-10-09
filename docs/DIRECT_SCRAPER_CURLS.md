@@ -887,3 +887,47 @@ Closed-job diagnostic only (not part of scheduled collection):
 curl --include 'https://boards-api.greenhouse.io/v1/boards/dropbox/jobs/8106224' \
   --header 'Accept: application/json'
 ```
+
+## AMD
+
+[Official student programs](https://careers.amd.com/students/) · [U.S. internships](https://careers.amd.com/careers-home/jobs?page=1&country=United%20States&categories=Student%20%2F%20Intern%20%2F%20Temp) · [U.S. recent graduates](https://careers.amd.com/careers-home/jobs?page=1&country=United%20States&tags1=Yes)
+
+Checked **2026-10-08**. Public Jibe/iCIMS JSON, no credentials, cookies or session initialization. Internship search (change `page=1` to `page=2` for the verified second page):
+
+```bash
+curl --get 'https://careers.amd.com/api/jobs' \
+  --data-urlencode 'page=1' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'internal=false' \
+  --data-urlencode 'country=United States' \
+  --data-urlencode 'categories=Student / Intern / Temp' \
+  --header 'Accept: application/json'
+```
+
+Graduate search, paginated independently:
+
+```bash
+curl --get 'https://careers.amd.com/api/jobs' \
+  --data-urlencode 'page=1' \
+  --data-urlencode 'limit=10' \
+  --data-urlencode 'internal=false' \
+  --data-urlencode 'country=United States' \
+  --data-urlencode 'tags1=Yes' \
+  --header 'Accept: application/json'
+```
+
+Verified public details (HTML with JobPosting JSON-LD; runtime search already includes descriptions, locations, application links and dates):
+
+```bash
+curl 'https://careers.amd.com/careers-home/jobs/90719?lang=en-us'
+curl 'https://careers.amd.com/careers-home/jobs/93175?lang=en-us'
+```
+
+- **Discovery evidence:** the official student page links separate student-category and graduate-tag searches. Browser graduate results showed 47 global matches, then 11 after choosing United States; page two contained only Staff Research Engineer `86514`. The deployed search JavaScript (`app.jibecdn.com/prod/search/4.11.223/main.js`) constructs GET `/api/jobs` with search parameters and `internal=false`. Browser network-response capture was unavailable; method/parameters were established from that public request builder, visible filter/pagination behavior and independent anonymous requests, not a captured XHR trace.
+- **Filter controls:** no facets returned 1,300 jobs; country alone 658; student category alone 111; graduate tag alone 47. Country plus student returned 68; country plus graduate returned 11. These are intersection filters. Each query uses one value per facet; multi-value OR semantics were not needed or verified. Do not combine student and graduate facets: run both inventories and deduplicate overlapping IDs.
+- **Pagination:** `jobs[].data` contains records and `totalCount` is the query total, not page length. Ten-row student pages 1/2 started at IDs `90719`/`90950`; the seventh page had eight rows. Graduate pages contained ten and one rows, starting at `93175` and `86514`. Final curls were checked in fresh clients on both pages. Default UI sort is Relevance; no reliable publication-date filter/order was established, so collect the complete bounded candidate inventories rather than stopping at the first historical row. Cap each query at 100 pages; fail changing totals, short/oversized pages, repeated IDs or inconsistent overlap without partial ingestion.
+- **Local gates:** require matching AMD `client_code`, `slug`/`req_id`, public-search/apply flags, and validated iCIMS application IDs. `country_code=US` and `country=United States` must agree for each retained primary/additional location. Student records need an explicit internship/co-op title plus the student category; graduates require `tags1=["Yes"]` and compatible career/title/qualification evidence. The tag also includes senior, mechanical and sales roles, so it never overrides exclusions. Technical scope includes the shared consolidated families and verified chip, compiler, photonics, LLM, networking and validation roles. Generic product-development/reliability titles require role-specific hardware evidence. Mechanical/thermal, sales/field-application, finance, supply chain and generic program management are excluded.
+- **Dates and identity:** preserve offset-bearing `posted_date`, never `create_date`/`update_date`. Official detail JSON-LD matches internship `90719` (`2026-10-08T23:32:00+0000`) and graduate `93175` (`2026-10-05T19:49:00+0000`). Cards link to the public detail with its Apply action; iCIMS login URLs are validated, stripped of tracking and retained only as public evidence. Location-specific IDs remain separate. `additional_locations` is checked individually; street/geocode, salary tags and provider/internal metadata are omitted from observations.
+- **Read-only result:** nine requests, 79 unique candidates, **60 internships + 6 new grads accepted**, 13 rejected. One accepted internship had an October 8 America/New_York date; 65 accepted records were historical and remain subject to shared no-backfill suppression. Inventory counts are not delivery counts. Real positive fixtures cover both tracks; foreign `93409`, staff `86514`, sales `89554`, mechanical `86176`, and thermal `88520` are negative controls.
+- **Detail limitation:** GET `/api/jobs/93175` returned HTTP 404 despite the active HTML detail. Do not use that unverified JSON detail route; the search response is complete and HTML details provide independent verification.
+- **Future scope edits:** recheck the official student links and facets before changing the two queries. Expand local title families only with role-specific evidence; an Engineering category or AMD boilerplate alone is insufficient. Keep mandatory versus preferred experience distinctions, original dates, multi-location checks and complete-snapshot validation. AMD uses the shared deferred 429 cooldown and bundled [white logo](COMPANY_LOGOS.md); registration does not deploy or restart the bot.
