@@ -22,13 +22,13 @@ Core application code.
 - `company_logo_cards.py` -- bundled white logo attachments, content-versioned filenames and Discord thumbnail verification
 - `config.py` -- loads environment variables into AppConfig
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
-- `database.py` -- three-table persistence: metadata-aware posting dedupe, source state, checkpoints, and direct-copy receipts
+- `database.py` -- three-table persistence, posting dedupe, transactional unchanged-observation batches and delivery receipts
 - `direct_scraper_mirror.py` -- direct-source category and All Jobs copies with durable recovery and safe legacy-card migration
 - `employer_metadata.py` -- conflict-only job-page employer verification with bounded public fetches and persistent cache
 - `environment.py` -- selects production/development destinations and prevents database fallback
 - `error_alerts.py` -- captures runtime errors and HTTP recovery warnings, and retries queued Discord operator alerts
 - `feed_health.py` -- feed recovery announcements and operator pings for every failed attempt
-- `feed_pipeline.py` -- FeedPipeline ingests observations regardless of age and retains degraded fallback errors
+- `feed_pipeline.py` -- bounded unchanged-observation ingestion, ordered fallback, poll stage metrics and degraded source errors
 - `feed_publisher.py` -- TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies
 - `github_feeds.py` -- feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, README application-column and absolute/relative posting-date parsing
 - `jobright_links.py` -- resolves paced Jobright API links and verifies/renews account sessions
@@ -51,13 +51,13 @@ Core application code.
 - `companies/abbott.py` -- Phenom U.S. inventory and candidate details with technical early-career eligibility
 - `companies/adobe.py` -- Adobe university facets, complete Phenom pagination, and qualified technical candidate details
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
-- `companies/apple.py` -- Apple session-initialized internship/graduate JSON searches, strict pagination, and qualified details
+- `companies/apple.py` -- Apple token-initialized JSON searches, bounded inventory recovery, HTML zero confirmation, and qualified details
 - `companies/capitalone.py` -- Capital One TalentBrew filtered HTML fragments and original-date JobPosting details
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
 - `companies/epic.py` -- Epic Systems inventory joins, mismatch/cache diagnostics, and U.S. Avature candidate details
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/ibm.py` -- IBM careers API adapter
-- `companies/leidos.py` -- Leidos Workday search, safe detail-response diagnostics, early-career eligibility, and original dates
+- `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
@@ -134,7 +134,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_added_company_sources.py` -- Capital One, Adobe, and Notion schema, pagination, eligibility, date, and failure regressions
 - `test_alembic_feed_migration.py`
 - `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
-- `test_apple_company_source.py` -- Apple rotating CSRF/cookie sessions, pagination failures, location joins, and eligibility validation
+- `test_apple_company_source.py` -- Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation
 - `test_branding.py`
 - `test_categories.py`
 - `test_category_mirror.py`
@@ -155,6 +155,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_error_alerts.py`
 - `test_feed_dedupe.py`
 - `test_feed_health.py`
+- `test_feed_ingest_fastpath.py` -- unchanged-batch identity, delivery, restart, rollback, ordering and database-call regressions
 - `test_feed_normalization.py`
 - `test_feed_pipeline_mvp.py`
 - `test_feed_publisher_mvp.py`
@@ -163,7 +164,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_http.py`
 - `test_ibm_company_source.py`
 - `test_jobright_links.py`
-- `test_leidos_company_source.py` -- Leidos records, scope exclusions, Workday pagination, and safe non-JSON detail failures
+- `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
 - `test_microsoft_company_source.py`
@@ -238,6 +239,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 
 Utility and smoke-test scripts.
 
+- `benchmark_feed_ingestion.py` -- isolated SQLite ingestion benchmark comparing identical normal and batched workloads
 - `build_company_logo_tiles.py` -- offline generation of centered opaque white logo tiles from reviewed originals
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging
 - `import_sqlite_to_postgres.py`
