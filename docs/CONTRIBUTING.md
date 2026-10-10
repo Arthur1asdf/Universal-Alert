@@ -114,3 +114,19 @@ Destructive PostgreSQL tests use `POSTGRES_TEST_DATABASE_URL` (database name sta
 - Feature branches with slash-separated names are supported by the unit renderer for isolated VPS testing.
 - Keep bootstrap and the updater on the shared renderer. Preserve explicit production selection, current Python entry points, and the readiness check; a successful Git update is not proof of a running publisher.
 - Full setup and the 2026-10-05 Lightsail verification record (698 tests, restored-schema migration, live source polls, and dev Discord delivery) are documented in [the VPS guide](../deploy/single-vps.md). The temporary bot was stopped after verification. Production configuration and units are now prepared; the VPS guide records the remaining activation steps.
+
+
+### Diagnosing long polls and source outages
+
+- Check deployed revision, active service and allowlisted effective settings before attributing failures to configuration. Never print entire environment files, cookies, passwords or process environments.
+- Compare core and company-source `feed_poll_scheduled` durations separately. Use `feed_stage_finished` to distinguish HTTP collection, per-source ingestion and publishing; increasing request timeouts does not fix malformed inventory or upstream HTTP 500s.
+- Jobright cooldown tests must yield during notifier delivery and verify that queued workers stop at the configured failure threshold while cached/fallback links survive. Test behavior without contacting Discord or the authenticated upstream.
+
+### Ingestion performance regression checks
+
+- Run `tests/test_feed_ingest_fastpath.py` with the deduplication/pipeline suites. Cover restart warmup, changed input and delivery settings, historical suppression, all delivery states, aliases, employer conflicts, rollback, ordered fallback, last-seen refresh and direct-copy recovery.
+- Run `tests/test_postgres_backend.py` against a disposable UTF-8 PostgreSQL database to verify that batch revalidation follows a survivor merged by another connection. Never use the application database for these tests.
+- `python scripts/benchmark_feed_ingestion.py --jobs 1000 --new 8 --companies 100` compares normal and batched ingestion against identical temporary SQLite snapshots and reports elapsed time, statements, commits and outcome counts. It uses synthetic U.S. listings, loads no environment credentials and contacts no services. Results measure ingestion only; production fetch/publish time and database latency require deployed stage metrics.
+- Version the observation fingerprint when its interpretation changes; missing or obsolete fingerprints must warm through normal ingestion. Do not include unconsumed raw payloads or use cached canonical IDs without transactional revalidation.
+
+- Verified 2026-10-10: the 1,000-listing benchmark (992 unchanged, eight new, 100 employers) reduced SQLite ingestion from 2.042s to 0.431s, statements from 7,016 to 102, and commits from 1,000 to 18 with identical job/delivery counts. The full suite passed 2,047 tests with 21 skipped, including the disposable PostgreSQL checks; these timings are not a production scrape-duration estimate.

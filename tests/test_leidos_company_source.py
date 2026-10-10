@@ -45,7 +45,25 @@ def client(records=None):
         assert headers == {'Accept': 'application/json'}
         return json.dumps(details[url.removeprefix(LeidosSource.api_url)]), {'Content-Type': 'application/json'}, 200
 
-    return SimpleNamespace(post_json=AsyncMock(side_effect=post), get_text=AsyncMock(side_effect=get))
+    http = SimpleNamespace(post_json=AsyncMock(side_effect=post), get_text=AsyncMock(side_effect=get))
+    async def request(method, url, **kwargs):
+        assert method == 'POST'
+        payload, headers, status = await http.post_json(url, json=kwargs['json'])
+        return search_response(json.dumps(payload), status, headers)
+    http.request = AsyncMock(side_effect=request)
+    return http
+
+
+def search_response(body, status=200, headers=None):
+    class Response:
+        def __init__(self):
+            self.status = status
+            self.headers = headers or {'Content-Type': 'application/json'}
+        async def text(self): return body
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): pass
+    return Response()
+
 
 
 @pytest.mark.asyncio
@@ -270,3 +288,106 @@ async def test_detail_schema_failure_records_actual_types(data, root_type, field
     assert f'jobPostingInfo_type={field_type}' in str(error.value)
     assert 'body_kind=json' in str(error.value)
     assert 'Expected: HTTP 200 with a JSON object containing jobPostingInfo' in str(error.value)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('missing', [('title',), ('externalPath',), ('title', 'externalPath')])
+async def test_null_rows_are_skipped_without_losing_later_pages_or_tracks(monkeypatch, caplog, missing):
+    monkeypatch.setattr(LeidosSource, 'page_size', 1)
+    first, last = record(), record('R-00186934')
+    bad, _ = record('R-00190248')
+    for key in missing:
+        bad[key] = None
+    bad['private'] = 'private-token'
+    http = client([first, (bad, {}), last])
+    result = await LeidosSource(http).fetch()
+    assert len(result.observations) == 2
+    assert {o.track for o in result.observations} == {'internship', 'new_grad'}
+    assert result.rejected == 1  # Count the affected requisition once across queries.
+    assert result.pages_checked == 17
+    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 1, 2] * 5
+    assert http.get_text.await_count == 2
+    for value in ['R-00190248', 'offset=1', 'observed_null=', 'row-skipped', 'cause=unknown', 'recheck-next-poll']:
+        assert value in caplog.text
+    assert 'private-token' not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_all_null_rows_terminate_with_rejection_count():
+    bad = {'title': None, 'externalPath': None, 'bulletFields': ['R-00183979']}
+    http = client([(bad, {})])
+    result = await LeidosSource(http).fetch()
+    assert not result.observations and result.rejected == 1 and result.pages_checked == 5
+    http.get_text.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_later_query_valid_record_is_not_suppressed_by_earlier_null():
+    row, detail = record()
+    http = client([(row, detail)])
+    original = http.post_json.side_effect
+    async def post(url, **kwargs):
+        data, headers, status = await original(url, **kwargs)
+        if not kwargs['json']['searchText']:
+            data['jobPostings'][0]['title'] = None
+        return data, headers, status
+    http.post_json.side_effect = post
+    result = await LeidosSource(http).fetch()
+    assert len(result.observations) == 1 and result.rejected == 1
+    assert http.get_text.await_count == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('change', [{'bulletFields': []}, {'externalPath': '/job/../../private'}, {'title': 42}])
+async def test_null_exception_does_not_hide_other_corruption(change):
+    bad = {'title': None, 'externalPath': None, 'bulletFields': ['R-00183979']} | change
+    http = client([(bad, {})])
+    with pytest.raises(LeidosResponseError):
+        await LeidosSource(http).fetch()
+    http.get_text.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('body,status,mime', [('', 200, 'application/json'),
+    ('<html>private-token</html>', 200, 'text/html'), ('{"secret":"private-token",', 200, 'application/json'),
+    ('private-token', 403, 'text/plain'), ('private-token', 503, 'text/plain')])
+async def test_search_failure_diagnostics_reach_operator(config_factory, body, status, mime):
+    from job_bot.scrape_diagnostics import ScrapeFailure
+    from job_bot.scrape_status import ScrapeStatusReporter
+    http = client()
+    http.request.side_effect = None
+    http.request.return_value = search_response(body, status, {'Content-Type': mime, 'Set-Cookie': 'private-token'})
+    with pytest.raises(LeidosResponseError) as error:
+        await LeidosSource(http).fetch()
+    failure = ScrapeFailure.from_exception(error.value, source='company_api_leidos', stage='fetch company source')
+    embed = ScrapeStatusReporter(config_factory())._build_embed(
+        feed_group='company_sources', elapsed_seconds=1, stats=None, failures=[failure], failed=True)
+    report = failure.describe() + str(embed.to_dict())
+    for value in ['POST ', 'offset=0', 'Expected:', 'Received:', 'No partial', 'Unknown',
+                  'next scheduled poll', 'body_chars', mime, str(status), 'What happened']:
+        assert value in report
+    assert 'private-token' not in report
+    http.get_text.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_search_rate_limit_defers_without_skipping_inventory():
+    from job_bot.utils.http import RateLimitError
+    http = client()
+    http.request.side_effect = None
+    http.request.return_value = search_response('', 429, {'Retry-After': '7200'})
+    with pytest.raises(RateLimitError) as error:
+        await LeidosSource(http).fetch()
+    assert error.value.retry_after_seconds == 7200
+    assert http.request.await_count == 1
+    http.get_text.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_repeated_null_identity_still_fails_after_valid_row():
+    row, detail = record()
+    bad = {'title': None, 'externalPath': None, 'bulletFields': ['R-00183979']}
+    http = client([(row, detail), (bad, {}), (bad, {})])
+    with pytest.raises(LeidosResponseError, match='repeated posting'):
+        await LeidosSource(http).fetch()
+    http.get_text.assert_not_called()

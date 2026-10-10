@@ -1252,3 +1252,23 @@ async def test_baseline_epoch_never_replays_a_sent_delivery(config_factory) -> N
         assert (await database.get_delivery_counts()).get("sent", 0) == sent_before
     finally:
         await database.close()
+
+
+@pytest.mark.asyncio
+async def test_completed_stage_timings_identify_fetch_ingest_and_publish(config_factory, caplog):
+    import logging
+    import re
+    feed = _feed('timing_source')
+    database = Database(config_factory().sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config_factory(), database=database, publisher=StubPublisher(),
+                            feeds=(feed,), fetcher=StubFetcher({feed.source_id: []}))
+    try:
+        with caplog.at_level(logging.INFO, logger='FeedPipeline'):
+            await pipeline.run()
+        messages = [r.message for r in caplog.records if r.message.startswith('feed_stage_finished')]
+        assert [re.search(r'stage=(\w+)', m)[1] for m in messages] == ['fetch', 'ingest', 'publish']
+        assert 'source=timing_source observations=0' in messages[1]
+        assert all(float(re.search(r'elapsed_seconds=([0-9.]+)', m)[1]) >= 0 for m in messages)
+    finally:
+        await database.close()

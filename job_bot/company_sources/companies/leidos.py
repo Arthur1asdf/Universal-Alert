@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from collections.abc import Mapping
 from datetime import datetime
@@ -13,11 +14,26 @@ from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, incompatible_requirements, technical_title, words
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
-from job_bot.utils.http import AsyncHttpClient
+from job_bot.utils.http import (
+    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, retry_after_seconds,
+)
 
 
 class LeidosResponseError(ValueError):
     pass
+
+
+class LeidosSearchResponseError(LeidosResponseError):
+    def __init__(self, expected: str, observed: str, evidence: Mapping, context: str):
+        self.scrape_summary = 'Leidos search inventory could not be validated.'
+        self.scrape_explanation = (
+            f'Expected: {expected}. Received: {observed}. '
+            'Impact: No partial Leidos observations emitted; only identifiable rows with null title/URL may be skipped. '
+            'Cause: Unknown. Next: Check the public search query/page; the next scheduled poll will try again. '
+            'No adapter retry; configured shared transport retries still apply.')
+        super().__init__('company_api_leidos search POST ' + LeidosSource.api_url + '/jobs '
+                         + context + '\n' + self.scrape_explanation
+                         + '\nHTTP/body evidence: ' + json.dumps(dict(evidence), sort_keys=True))
 
 
 class LeidosDetailResponseError(LeidosResponseError):
@@ -58,6 +74,7 @@ class LeidosSource:
     page_size = 20
     max_pages = 15
     max_details = 120
+    defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
         self.http_client = http_client
@@ -90,14 +107,19 @@ class LeidosSource:
             raise LeidosResponseError('Leidos search total changed during pagination')
         if total > cls.page_size * cls.max_pages or len(rows) != min(cls.page_size, total - offset):
             raise LeidosResponseError('Leidos search is truncated or exceeds its page limit')
-        for row in rows:
-            if (not isinstance(row, dict) or not cls.valid_path(row.get('externalPath'))
-                    or not isinstance(row.get('title'), str) or not row['title'].strip()
-                    or not isinstance(row.get('bulletFields'), list) or len(row['bulletFields']) != 1
-                    or not isinstance(row['bulletFields'][0], str)
-                    or not re.fullmatch(r'R-[0-9]+', row['bulletFields'][0])
-                    or not re.search('_' + re.escape(row['bulletFields'][0]) + r'(?:-[0-9]+)?$', row['externalPath'])):
-                raise LeidosResponseError('Leidos search posting identity is malformed')
+        for index, row in enumerate(rows):
+            if (not isinstance(row, dict) or not isinstance(row.get('bulletFields'), list)
+                    or len(row['bulletFields']) != 1 or not isinstance(row['bulletFields'][0], str)
+                    or not re.fullmatch(r'R-[0-9]+', row['bulletFields'][0])):
+                raise LeidosResponseError(f'jobPostings[{index}] requires one valid requisition ID')
+            path, title = row.get('externalPath'), row.get('title')
+            # Null/missing display fields occur on stale Workday search rows.
+            # Validate every present value before allowing the row to be skipped.
+            if path is not None and (not cls.valid_path(path) or not re.search(
+                    '_' + re.escape(row['bulletFields'][0]) + r'(?:-[0-9]+)?$', path)):
+                raise LeidosResponseError(f'jobPostings[{index}].externalPath is invalid or conflicts with requisition')
+            if title is not None and (not isinstance(title, str) or not title.strip()):
+                raise LeidosResponseError(f'jobPostings[{index}].title must be nonempty text or null')
         return rows, total
 
     @staticmethod
@@ -108,30 +130,98 @@ class LeidosSource:
         return technical_title(title) or bool(re.search(
             r'\b(?:computer scientist|radar (?:engineer|modeling|signal)|rf engineer|controls engineer|technical intern)\b', text))
 
+    async def fetch_page(self, query: str, offset: int, total: int | None):
+        context = f'query={query!r} offset={offset} limit={self.page_size}'
+        evidence = dict(status='unavailable', content_type='unavailable',
+                        body_kind='unavailable', body_chars='unavailable')
+        try:
+            response = await self.http_client.request(
+                'POST', self.api_url + '/jobs', json=self.body(query, offset),
+                expected_status=tuple(range(100, 600)))
+            async with response:
+                evidence['status'] = response.status
+                mime = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
+                evidence['content_type'] = mime if mime in {'application/json', 'text/html', 'text/plain'} else 'other/missing'
+                body = await response.text()
+                evidence['body_chars'] = len(body)
+                evidence['body_kind'] = 'empty' if not body.strip() else 'HTML' if body.lstrip().startswith('<') else 'non-HTML'
+                if response.status == 429:
+                    delay = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS,
+                                retry_after_seconds(response.headers.get('Retry-After')))
+                    error = RateLimitError(self.api_url + '/jobs', delay)
+                    error.scrape_summary = 'Leidos search returned HTTP 429 (rate limited).'
+                    error.scrape_explanation = (
+                        f'Expected HTTP 200; received HTTP 429; cooldown={delay:g}s. '
+                        'No partial observations emitted. No immediate adapter retry; '
+                        'the scheduler honors the cooldown and deferred retry limit.')
+                    error.args = (f'company_api_leidos POST {self.api_url}/jobs {context} '
+                                  + error.scrape_explanation + ' HTTP/body evidence: ' + json.dumps(evidence),)
+                    raise error
+        except RateLimitError:
+            raise
+        except Exception as exc:
+            raise LeidosSearchResponseError('HTTP 200 readable JSON inventory',
+                f'request/read failure ({type(exc).__name__})', evidence, context) from None
+        if evidence['status'] != 200:
+            raise LeidosSearchResponseError('HTTP 200', f'HTTP {evidence["status"]}', evidence, context)
+        try:
+            data = json.loads(body)
+        except (ValueError, RecursionError):
+            raise LeidosSearchResponseError('JSON jobPostings/total/facets',
+                'response could not be decoded as JSON', evidence, context) from None
+        evidence['body_kind'] = 'JSON'
+        try:
+            rows, total = self.read_page(data, offset, total)
+        except LeidosResponseError as exc:
+            rows = data.get('jobPostings') if isinstance(data, Mapping) else None
+            count = data.get('total') if isinstance(data, Mapping) else None
+            raise LeidosSearchResponseError(
+                f'complete page, stable total={total}, valid identities; cap={self.page_size * self.max_pages}',
+                f'{exc}; rows={len(rows) if isinstance(rows, list) else type(rows).__name__} '
+                f'total={count if type(count) is int else type(count).__name__}', evidence, context) from None
+        return rows, total, evidence, context
+
     async def fetch(self) -> CompanySourceResult:
         unique: dict[str, dict] = {}
         requests = 0
+        skipped: dict[str, set[str]] = {}
         for query in self.queries:
             seen, total = set(), None
             for page in range(self.max_pages):
                 offset = page * self.page_size
-                data, _, _ = await self.http_client.post_json(self.api_url + '/jobs', json=self.body(query, offset))
+                rows, total, page_evidence, context = await self.fetch_page(query, offset, total)
                 requests += 1
-                rows, total = self.read_page(data, offset, total)
-                for row in rows:
-                    path = row['externalPath']
-                    if path in seen:
-                        raise LeidosResponseError('Leidos pagination repeated a posting')
-                    seen.add(path)
+                for index, row in enumerate(rows):
+                    path = row.get('externalPath')
+                    req = row['bulletFields'][0]
+                    identity = path or 'missing-path:' + req
+                    if identity in seen:
+                        raise LeidosSearchResponseError('unique posting identities across pages',
+                            f'repeated posting requisition={req}', page_evidence, context)
+                    seen.add(identity)
+                    missing = [k for k in ('title', 'externalPath') if row.get(k) is None]
+                    if missing:
+                        skipped.setdefault(req, set()).update(missing)
+                        logging.getLogger(__name__).warning(
+                            'leidos_search_row_skipped source=company_api_leidos POST %s/jobs %s row=%s '
+                            'requisition=%s expected=non-null-title-and-URL observed_null=%s '
+                            'impact=row-skipped-remaining-jobs-continue cause=unknown '
+                            'next=no-row-retry-recheck-next-poll HTTP/body=%s',
+                            self.api_url, context, index, req, ','.join(missing), json.dumps(page_evidence))
+                        continue
                     record = {k: row[k] for k in ('externalPath', 'title', 'bulletFields')}
                     if path in unique and unique[path] != record:
-                        raise LeidosResponseError('Leidos searches disagree on posting identity')
+                        raise LeidosSearchResponseError('consistent identity across queries',
+                            f'conflicting posting requisition={req}', page_evidence, context)
                     unique[path] = record
-                if len(seen) == total:
+                if offset + len(rows) == total:
                     break
             else:
-                raise LeidosResponseError('Leidos page limit exceeded')
-        observations, evidence, rejected, details = [], list(unique.values()), 0, 0
+                raise LeidosSearchResponseError('complete inventory within page limit',
+                    'page limit exceeded', page_evidence, context)
+        observations, evidence, rejected, details = [], list(unique.values()), len(skipped), 0
+        evidence.extend({'skipped_requisition': req, 'null_fields': sorted(fields)}
+                        for req, fields in sorted(skipped.items()))
         for row in unique.values():
             if not self.candidate(row['title']):
                 rejected += 1

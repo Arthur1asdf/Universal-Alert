@@ -575,7 +575,7 @@ curl --request POST 'https://jobs.apple.com/api/v1/search' \
 
 - Verified with fresh standalone curl requests, without cookies or CSRF tokens: page one returned 20 rows, page two five, both reporting `totalRecords: 25`. The two pages contained 25 distinct location-specific IDs and U.S. country metadata. Set `page` to `2` for the second page; unrelated internship categories still need local technical-role checks.
 - The original minimal request and a User-Agent-only request returned zero on page one. Adding `browserlocale: en-us` together with a browser User-Agent returned 25; the complete header set above also returned both pages successfully. Other header variations also worked in the Python client, so this does not establish one universally required header or explain Apple's internal behavior. Do not copy expiring browser cookies or assume HTTP 200 guarantees a complete inventory.
-- These payloads and public headers are retained. As of 2026-10-08, the adapter additionally initializes anonymous CSRF/session context before every internship and graduate search page. A total mismatch still fails immediately with query/page/expected/actual counts. There is no pagination restart or partial result; shared HTTP transport retries remain unchanged.
+- These payloads and public headers are retained. As of 2026-10-08, the adapter additionally initializes anonymous CSRF/session context before every internship and graduate search page. That initial implementation failed immediately on mismatches; the 2026-10-09 recovery update below supersedes this behavior.
 
 **Current anonymous session flow (2026-10-08):**
 
@@ -584,6 +584,28 @@ curl --request POST 'https://jobs.apple.com/api/v1/search' \
 - In cURL, run the token GET with `--cookie-jar` and `--dump-header` pointing to private temporary files. Read the fresh token from those response headers; add it as `X-Apple-CSRF-Token` to the search command and use `--cookie` plus `--cookie-jar` with the same jar for both requests. Delete the temporary files afterward. No account login or permanent token is needed.
 - The patched adapter completed a live run on 2026-10-08 with transport retries disabled: 16 eligible internships, three new-grad roles, 39 rejected candidates, and 42 requests including token initialization. No Discord publishing was performed.
 - Direct baseline requests intermittently returned zero even with public headers; a careers-page warmup alone also failed. Two CSRF-only checks and three full-browser-sequence checks each returned 20 + 5 jobs. This supports reproducing the observed token/session flow but does not prove Apple's internal cause or guarantee every future response. The adapter requires a successful token response before search, retains all inventory validation, and stores no token/cookie values in job evidence.
+
+**Repeated live failure verification (2026-10-09):**
+
+| Probe | Search responses | Incorrect empty responses |
+| --- | --- | --- |
+| Local shared aiohttp client, six fresh sessions, pages 1 and 2 | 12 | 2: one on each page |
+| Production-host shared aiohttp client, six fresh sessions, pages 1 and 2 | 12 | 5: two on page 1, three on page 2 |
+| Local standard curl, three fresh sessions, pages 1 and 2 | 6 | 1 on page 2 |
+| Local repeated page 2, four token refreshes with three searches per token | 12 | 3, including empty-to-five recovery without refreshing the token |
+
+- Use the adapter's exact internship payload/public headers, 20-second request timeout and no transport retries. For pagination probes, obtain a fresh anonymous token before every page and preserve that session's cookies. Space searches by one second; do not publish or access application data. Record only statuses, totals, row counts, durations, response byte counts/field names and token/cookie change booleans; never record session values.
+- All 30 pagination search responses were HTTP 200. Successful pages reported 25 total, returning 20 then five distinct IDs. Eight responses incorrectly returned zero. The shared-client empty bodies were 45-byte JSON objects containing only `res.searchResults` and `res.totalRecords`; they arrived within 0.5 seconds including initialization. The curl failure arrived in 0.31 seconds for the search alone. Apple’s official search UI independently displayed 25 results and five jobs on page two.
+- Identical page-two requests with the same token returned five, zero, then five jobs. This reproduces the problem outside the bot and with two HTTP clients; neither missing per-page initialization nor the overall poll duration explains these failures. Apple's internal reason remains unknown. No 403/429 response or explicit session-expiry error was observed in these completed probes. A separate sort comparison stopped on a CSRF GET timeout before testing the alternative, so it establishes nothing about sorting.
+- The original validation caught changed totals after page one, but accepted an initial zero as an empty inventory. Recovery requirements established by this probe: bounded complete-query retries with fresh tokens, stable totals, unique IDs and exact page counts, plus independent confirmation of an initially empty query. Never merge conflicting attempts or relax completeness checks. These findings motivated the recovery implementation below.
+- Existing Apple regression tests: 45 passed, including rotating token/cookie integration tests. This investigation changed documentation only; no production service, configuration or adapter changes were made.
+
+**Recovery implementation (2026-10-09):**
+
+- Changed totals and API/HTML empty-result disagreements now restart the entire query, with at most four attempts and 1/2/4-second delays. Every page gets a fresh token; failed attempts contribute no rows. Structural failures still stop immediately.
+- Before accepting an API zero on page one, fetch the official search HTML with the same scope: internships use `location=united-states-USA&team=internships-STDNT-INTRN&page=1`; graduate phrases use the URL-encoded `search` value and `page=1`. Decode the JSON string in `window.__staticRouterHydrationData = JSON.parse(...)`, then require matching `loaderData.search` query, filters, page, total and rows. No scripts are executed, and HTML rows never replace the API inventory. Earlier positive API or HTML evidence forbids a later empty success in the same query call.
+- Search/token/confirmation diagnostics expose status, content type, body kind/size, operation, query/page/attempt, expected/actual values, impact and retry behavior. Session values and body contents remain private. HTTP 429 uses the existing scheduler cooldown; other HTTP failures stop immediately and transport retries use the shared client setting.
+- Five patched live smoke checks succeeded: the initial local smoke, three additional local runs with transport retries disabled, and one isolated process on the production host with transport retries disabled. Each returned 16 internships and three new-grad roles, rejected 39 candidates and made 44 requests, including two HTML zero confirmations. The four timed runs took 39.7–47.7 seconds. Those live runs did not encounter a false zero; simulated failures prove bounded recovery, discarded prior pages and rotating tokens/cookies across restarts. No database writes, Discord messages or deployment changes were made.
 
 For the verified unfiltered baseline, replace `filters` with `{}` and set `page` to `1`. Results are at `res.searchResults`; the match count is `res.totalRecords`. This global inventory is not eligible for direct publishing without country, track, and technical-role validation.
 
@@ -709,6 +731,14 @@ links [Leidos Workday External](https://leidos.wd5.myworkdayjobs.com/External),
 confirming this alternative public inventory. Workday's public JavaScript establishes
 the POST body below; full browser network request capture was unavailable. Requests
 were reproduced without session cookies, authentication headers, or CSRF tokens.
+
+**Null-row follow-up (2026-10-09):**
+
+- The previously observed null-title/null-path record `R-00183979` is absent from the current public inventory. Three repeated checks of `entry level` offsets 0 and 20 returned HTTP 200 with complete row identities; a separate complete scan returned 91 rows with no malformed identities or matching requisition. Exact searches for `R-00183979` and `00183979` returned zero. The broader `ICAM Federation` search returned 24 complete rows, also without this requisition.
+- Indexed official listings identify the historical role as **Senior ICAM Federation and App Integration Engineer**. Its [historical Workday page](https://leidos.wd5.myworkdayjobs.com/external/job/reston-va/senior-icam-federation-and-app-integration-engineer_r-00183979) now displays a nonexistent-page message; the corresponding public CXS detail request returns HTTP 404 / `HTTP_404`. An active requisition (`R-00188825`) returned HTTP 200 with both original-case and lowercase paths, ruling out casing as the explanation for this control comparison.
+- The evidence is consistent with an unavailable posting temporarily remaining in search as an incomplete row during removal or index synchronization. Workday exposes no explanation establishing that internal mechanism, so treat it as an inference, not a confirmed cause. The senior role itself would be excluded by local eligibility once its title was available; the original failure happened before that gate. No Leidos recovery behavior or runtime configuration changed during this read-only investigation.
+
+**Null-row handling update (2026-10-09):** The adapter now skips and logs identifiable rows with null/missing title or URL, counting affected requisitions once in rejected totals. Pagination still consumes their raw row positions. A later valid occurrence can be processed; schema, identity, page completeness and detail failures remain errors. No endpoint or request-body changes were needed. Verification: the patched live adapter completed 91 requests with 13 internships, three new-grad roles and 270 rejections. Fixture regressions exercised null fields between valid pages, overlapping queries, all-null inventories and later valid versions; the full suite passed 2,014 tests with 26 skipped. No publishing or deployment occurred.
 
 **U.S. Internship category — 19 candidate postings:**
 
