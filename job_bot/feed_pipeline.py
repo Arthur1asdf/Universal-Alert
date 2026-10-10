@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
+from itertools import islice
 from typing import Protocol
 
-from job_bot.database import Database
+from job_bot.database import Database, FEED_INGEST_BATCH_SIZE, FeedIngestInput
 from job_bot.employer_metadata import EmployerMetadataResolver
 from job_bot.github_feeds import (
     FEEDS,
@@ -66,6 +68,7 @@ class ObservationIngestStats:
     errors: list[str] = field(default_factory=list)
     failure_details: list[ScrapeFailure] = field(default_factory=list)
     new_job_titles: list[str] = field(default_factory=list)
+    unchanged: int = 0
 
 
 HttpClientFactory = Callable[..., AsyncHttpClient]
@@ -124,6 +127,7 @@ class FeedPipeline:
                 ",".join(feed.source_id for feed in self.feeds),
             )
             context.stage = "initialize HTTP client"
+            fetch_started = time.monotonic()
             async with self.http_client_factory(
                 timeout_seconds=self.config.request_timeout_seconds,
                 retries=self.config.request_retries,
@@ -135,6 +139,8 @@ class FeedPipeline:
                     for feed in self.feeds
                 ]
                 results = await asyncio.gather(*tasks, return_exceptions=True)
+                self.logger.info("feed_stage_finished stage=fetch feeds=%s elapsed_seconds=%.2f",
+                                 len(results), time.monotonic() - fetch_started)
                 stats.feeds_checked = len(results)
                 stats.source_results = [
                     ScrapeSourceResult(
@@ -222,10 +228,14 @@ class FeedPipeline:
                 )
                 suppress_delivery = not initial_baseline_complete or not feed_baselined
                 context.stage = "ingest observations"
+                ingest_started = time.monotonic()
                 ingest_stats = await self.ingest_observations(
                     result.observations,
                     suppress_delivery=suppress_delivery,
                 )
+                self.logger.info("feed_stage_finished stage=ingest source=%s observations=%s unchanged=%s elapsed_seconds=%.2f",
+                                 feed.source_id, ingest_stats.observations, ingest_stats.unchanged,
+                                 time.monotonic() - ingest_started)
                 stats.observations += ingest_stats.observations
                 stats.rejected += ingest_stats.rejected
                 stats.canonical_created += ingest_stats.canonical_created
@@ -327,7 +337,10 @@ class FeedPipeline:
                     )
 
             context.stage = "publish pending deliveries"
+            publish_started = time.monotonic()
             sent, reconciled = await self.publisher.publish_pending()
+            self.logger.info("feed_stage_finished stage=publish sent=%s reconciled=%s elapsed_seconds=%.2f",
+                             sent, reconciled, time.monotonic() - publish_started)
             stats.deliveries_sent = sent
             stats.deliveries_reconciled = reconciled
             self.logger.info(
@@ -347,17 +360,11 @@ class FeedPipeline:
             )
             return stats
 
-    async def ingest_observations(
-        self,
-        observations: Iterable[JobObservation],
-        *,
-        suppress_delivery: bool,
-    ) -> ObservationIngestStats:
-        """Normalize and persist observations through the shared dedupe boundary."""
-
-        batch = tuple(observations)
-        stats = ObservationIngestStats(observations=len(batch))
-        for observation in batch:
+    def _prepare_ingest(
+        self, observations: Iterable[JobObservation], suppress_delivery: bool,
+        stats: ObservationIngestStats,
+    ) -> Iterable[tuple[JobObservation, FeedIngestInput]]:
+        for observation in observations:
             if (
                 has_explicit_foreign_role_location(observation.title)
                 or not observation.locations
@@ -394,61 +401,106 @@ class FeedPipeline:
             if job.track == "new_grad" and channel_id == self.config.discord_channel_id:
                 channel_id = None
             delivery_suppressed = suppress_delivery or channel_id is None
-            try:
-                verified_employers = await self.employer_resolver.for_conflicts(job)
-                ingest = await self.database.ingest_feed_job(
-                    job=job,
-                    source_id=observation.source_id,
-                    external_id=observation.external_id,
-                    source_label=observation.source_label,
-                    source_url=observation.source_url,
-                    source_ref=observation.source_ref,
-                    posted_date=observation.posted_date,
-                    channel_id=channel_id,
-                    suppress_delivery=delivery_suppressed,
-                    verified_employers=verified_employers,
-                )
-                direct_copy_channel = self.config.direct_scraper_channel_id_for_track(job.track)
-                if (
-                    direct_copy_channel is not None
-                    and not delivery_suppressed
-                    and observation.source_id.startswith(("company_api_", "direct_"))
-                    and is_publishable_date(observation.posted_date, self.config.schedule_timezone)
-                ):
-                    await self.database.queue_direct_copy_for_sent_job(
-                        ingest.canonical_id, direct_copy_channel,
-                    )
-            except Exception as exc:
-                stats.errors.append(f"external_id={observation.external_id}: {exc}")
-                stats.failure_details.append(ScrapeFailure.from_exception(
-                    exc,
-                    source=observation.source_id,
-                    stage=f"ingest observation {observation.external_id}",
-                ))
-                self.logger.exception(
-                    "observation_ingest_failed source=%s external_id=%s",
-                    observation.source_id,
-                    observation.external_id,
-                )
-                # The transaction was rolled back. Keep processing other rows,
-                # but let callers record a failed snapshot rather than baseline it.
-                await asyncio.sleep(0)
-                continue
-            if ingest.created:
-                stats.canonical_created += 1
-                stats.new_job_titles.append(job.title)
-            else:
-                stats.duplicates += 1
-            if ingest.delivery_state == "pending":
-                stats.deliveries_queued += 1
-            elif ingest.delivery_state == "suppressed":
-                stats.deliveries_suppressed += 1
-            stats.canonicals_merged += len(ingest.merged_canonical_ids)
+            yield observation, FeedIngestInput(
+                job=job, source_id=observation.source_id, external_id=observation.external_id,
+                source_label=observation.source_label, source_url=observation.source_url,
+                source_ref=observation.source_ref, posted_date=observation.posted_date,
+                channel_id=channel_id, suppress_delivery=delivery_suppressed,
+            )
 
-            # The database adapter is intentionally synchronous inside its
-            # transaction boundary. Yield between rows so large snapshots cannot
-            # starve Discord's gateway heartbeat.
-            await asyncio.sleep(0)
+    async def ingest_observations(
+        self,
+        observations: Iterable[JobObservation],
+        *,
+        suppress_delivery: bool,
+    ) -> ObservationIngestStats:
+        """Normalize and persist observations through the shared dedupe boundary."""
+
+        batch = tuple(observations)
+        stats = ObservationIngestStats(observations=len(batch))
+        prepared = iter(self._prepare_ingest(batch, suppress_delivery, stats))
+        while entries := list(islice(prepared, FEED_INGEST_BATCH_SIZE)):
+            requests = [entry for _, entry in entries]
+            try:
+                hints = await self.database.unchanged_feed_hints(requests)
+            except Exception as exc:
+                # Optimization failure is recoverable; the normal row transaction
+                # provides the existing operator diagnostics if it also fails.
+                self.logger.warning(
+                    "feed_batch_lookup_failed source=%s rows=%s error_type=%s cause=unknown action=normal_ingestion",
+                    entries[0][0].source_id, len(entries), type(exc).__name__,
+                )
+                hints = [False] * len(entries)
+            fast_results = {}
+            for index, (observation, request) in enumerate(entries):
+                job = request.job
+                delivery_suppressed = request.suppress_delivery
+                try:
+                    if hints[index] and index not in fast_results:
+                        stop = index + 1
+                        while stop < len(entries) and hints[stop]:
+                            stop += 1
+                        try:
+                            results = await self.database.touch_unchanged_feed_prefix(requests[index:stop])
+                        except Exception as exc:
+                            self.logger.warning(
+                                "feed_batch_touch_failed source=%s rows=%s error_type=%s cause=unknown action=normal_ingestion",
+                                observation.source_id, stop - index, type(exc).__name__,
+                            )
+                            results = []
+                        fast_results.update((index + offset, result) for offset, result in enumerate(results))
+                        # A stale hint or failed batch falls back to normal ingestion.
+                        for offset in range(index + len(results), stop):
+                            hints[offset] = False
+                    ingest = fast_results.pop(index, None)
+                    if ingest is None:
+                        verified_employers = await self.employer_resolver.for_conflicts(job)
+                        ingest = await self.database.ingest_feed_job(
+                            **vars(request), verified_employers=verified_employers,
+                        )
+                    else:
+                        stats.unchanged += 1
+                    direct_copy_channel = self.config.direct_scraper_channel_id_for_track(job.track)
+                    if (
+                        direct_copy_channel is not None
+                        and not delivery_suppressed
+                        and observation.source_id.startswith(("company_api_", "direct_"))
+                        and is_publishable_date(observation.posted_date, self.config.schedule_timezone)
+                    ):
+                        await self.database.queue_direct_copy_for_sent_job(
+                            ingest.canonical_id, direct_copy_channel,
+                        )
+                except Exception as exc:
+                    stats.errors.append(f"external_id={observation.external_id}: {exc}")
+                    stats.failure_details.append(ScrapeFailure.from_exception(
+                        exc,
+                        source=observation.source_id,
+                        stage=f"ingest observation {observation.external_id}",
+                    ))
+                    self.logger.exception(
+                        "observation_ingest_failed source=%s external_id=%s",
+                        observation.source_id,
+                        observation.external_id,
+                    )
+                    # The transaction was rolled back. Keep processing other rows,
+                    # but let callers record a failed snapshot rather than baseline it.
+                    await asyncio.sleep(0)
+                    continue
+                if ingest.created:
+                    stats.canonical_created += 1
+                    stats.new_job_titles.append(job.title)
+                else:
+                    stats.duplicates += 1
+                if ingest.delivery_state == "pending":
+                    stats.deliveries_queued += 1
+                elif ingest.delivery_state == "suppressed":
+                    stats.deliveries_suppressed += 1
+                stats.canonicals_merged += len(ingest.merged_canonical_ids)
+
+                # The database adapter is intentionally synchronous inside its
+                # transaction boundary. Yield between rows so large snapshots cannot
+                # starve Discord's gateway heartbeat.
+                await asyncio.sleep(0)
         return stats
 
 

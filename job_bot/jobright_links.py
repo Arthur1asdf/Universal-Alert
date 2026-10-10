@@ -518,13 +518,15 @@ class JobrightLinkResolver:
                         if attempt.reason == "session_rejected":
                             attempt = replace(attempt, reason="detail_session_mismatch",
                                               detail=f"Job {job_id}: detail stayed signed out after session verification; retrying this job later")
-                await self._record_attempt(attempt)
-                if attempt.verdict == "authenticated":
-                    # Only successful original URLs enter the cache. A missing link
-                    # stays retryable, so a later API response can repair it.
-                    self._remember(job_id, attempt.url)
-                elif attempt.reason in {"detail_session_mismatch", "missing_employer_url"}:
-                    self._job_retry_after[job_id] = time.monotonic() + JOB_RETRY_SECONDS
+                    # Finish accounting before releasing the worker slot; notifying
+                    # Discord can yield while the cooldown is being established.
+                    await self._record_attempt(attempt)
+                    if attempt.verdict == "authenticated":
+                        # Only successful original URLs enter the cache. A missing link
+                        # stays retryable, so a later API response can repair it.
+                        self._remember(job_id, attempt.url)
+                    elif attempt.reason in {"detail_session_mismatch", "missing_employer_url"}:
+                        self._job_retry_after[job_id] = time.monotonic() + JOB_RETRY_SECONDS
 
             await asyncio.gather(*(worker(job_id) for job_id in pending))
 

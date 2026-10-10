@@ -382,3 +382,30 @@ async def test_requests_are_spaced_even_when_multiple_jobs_are_pending(monkeypat
     jobs = await links.resolve(Client(), [observation(str(i)) for i in range(3)])
     assert all(job.application_url == EMPLOYER for job in jobs)
     assert [delay for delay in waits if delay > 0] == [1, 1]
+
+
+@pytest.mark.asyncio
+async def test_failure_limit_stops_queued_requests_before_notifying_pause(monkeypatch):
+    from job_bot.jobright_links import FAILURE_STREAK_LIMIT
+    real_sleep = asyncio.sleep
+
+    async def immediate_sleep(delay):
+        await real_sleep(0)
+
+    class SlowNotices(Notices):
+        async def send(self, message):
+            # Discord notifications yield; queued workers must not start while
+            # the final failure is being recorded and the cooldown is set.
+            await real_sleep(0)
+            return await super().send(message)
+
+    monkeypatch.setattr('job_bot.jobright_links.asyncio.sleep', immediate_sleep)
+    jobs = [observation(f'job-{i:02}') for i in range(12)]
+    http = Client(details={j.external_id: [RuntimeError('GET detail returned 500')] for j in jobs})
+    links = resolver(notifier=SlowNotices())
+    assert await links.resolve(http, jobs) == jobs
+    assert links.suspended
+    assert len(http.detail_calls) == FAILURE_STREAK_LIMIT
+    assert sum('paused for an hour' in m for m in links._notifier.messages) == 1
+    assert await links.resolve(http, jobs) == jobs
+    assert len(http.detail_calls) == FAILURE_STREAK_LIMIT

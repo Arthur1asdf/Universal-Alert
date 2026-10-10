@@ -5,7 +5,7 @@ import hashlib
 import json
 import re
 import sqlite3
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -19,7 +19,7 @@ from job_bot.utils.feed_normalization import (
 )
 from job_bot.utils.normalization import canonicalize_url, normalize_company_name
 from job_bot.utils.posting_dates import parse_posting_date
-from job_bot.utils.posting_identity import PostingEvidence, compare_postings, metadata_agrees, same_posting_url
+from job_bot.utils.posting_identity import PostingEvidence, compare_postings, metadata_agrees, posting_url_identity, same_posting_url
 
 try:
     import psycopg
@@ -41,6 +41,33 @@ def _utc_now() -> str:
 
 def _json_dump(value: Any) -> str:
     return json.dumps(value if value is not None else {}, sort_keys=True)
+
+
+# Bound synchronous database work so polling continues to yield to Discord.
+FEED_INGEST_BATCH_SIZE = 100
+
+
+@dataclass(frozen=True)
+class FeedIngestInput:
+    job: JobPosting
+    source_id: str
+    external_id: str
+    source_label: str
+    source_url: str
+    source_ref: str
+    posted_date: Optional[str]
+    channel_id: Optional[int]
+    suppress_delivery: bool
+    delivery_not_before: Optional[str] = None
+
+    def fingerprint(self) -> str:
+        # Only ingestion-relevant raw fields participate; never persist raw payloads.
+        job = {key: value for key, value in vars(self.job).items() if key != "raw_data"}
+        job["raw_data"] = {key: self.job.raw_data.get(key) for key in (
+            "company_logo_url", "jobright_fallback_url",
+        )}
+        value = {**vars(self), "job": job}
+        return "ingest-v1:" + hashlib.sha256(_json_dump(value).encode()).hexdigest()
 
 
 SQLITE_SCHEMA = """
@@ -436,6 +463,107 @@ class Database:
             self._connection.commit()
             return True
 
+    def _feed_batch_rows_locked(self, entries: list[FeedIngestInput]) -> list[DbRow]:
+        # Company candidates include sparse records; titles also find conflicting
+        # employer labels that must still pass through metadata verification.
+        companies = sorted({entry.job.normalized_company for entry in entries})
+        titles = sorted({entry.job.normalized_title for entry in entries})
+        company_params = ",".join("?" for _ in companies)
+        title_params = ",".join("?" for _ in titles)
+        return self._connection.execute(
+            "SELECT * FROM canonical_jobs WHERE normalized_company IN "
+            f"({company_params}, '', 'unknown', 'n a', 'none', 'not specified') "
+            f"OR normalized_title IN ({title_params})", (*companies, *titles),
+        ).fetchall()
+
+    def _unchanged_feed_ids_locked(self, entries: list[FeedIngestInput]) -> list[int | None]:
+        # Index exact URLs and provider-scoped identities once per batch, including
+        # aliases. Hints are never authoritative across transaction boundaries.
+        rows = self._feed_batch_rows_locked(entries)
+        by_url: dict[object, set[int]] = {}
+        by_id = {int(row["id"]): row for row in rows}
+        evidence_by_id: dict[int, PostingEvidence] = {}
+        for key, row in by_id.items():
+            for url in [row["canonical_url"], *json.loads(row["known_urls"])]:
+                by_url.setdefault(url.lower(), set()).add(key)
+                if identity := posting_url_identity(url):
+                    by_url.setdefault(identity, set()).add(key)
+        result = []
+        for entry in entries:
+            job = entry.job
+            evidence = PostingEvidence.build(job.company, job.title, job.locations, job.canonical_url or job.url)
+            canonical_id = None
+            if evidence.company and evidence.title and evidence.locations and evidence.url:
+                ids = by_url.get(evidence.url.lower(), set()) | by_url.get(posting_url_identity(evidence.url), set())
+                for key in ids:
+                    if key not in evidence_by_id:
+                        evidence_by_id[key] = self._row_evidence(by_id[key])
+                matches = {key for key in ids if metadata_agrees(evidence, evidence_by_id[key])}
+                conflicts = any(
+                    previous.company and previous.company != evidence.company
+                    and previous.title == evidence.title and previous.locations == evidence.locations
+                    for key in ids for previous in [evidence_by_id[key]]
+                )
+                if len(matches) == 1 and not conflicts:
+                    key = next(iter(matches))
+                    row, previous = by_id[key], evidence_by_id[key]
+                    # Filling sparse fields, switching URLs, and merging metadata
+                    # still require normal ingestion, even with a matching hash.
+                    if (row["state"] is not None
+                            and previous == evidence
+                            and (row["summary"] or not job.summary)
+                            and entry.source_id in json.loads(row["source_names"])
+                            and set(job.provenance_tags) <= set(json.loads(row["provenance_tags"]))):
+                        prior = next((item for item in json.loads(row["observations"])
+                                      if (item["source_id"], item["external_id"]) == (entry.source_id, entry.external_id)), None)
+                        if prior and prior.get("ingest_fingerprint") == entry.fingerprint():
+                            canonical_id = key
+            result.append(canonical_id)
+        return result
+
+    async def unchanged_feed_hints(self, entries: list[FeedIngestInput]) -> list[bool]:
+        """Read at most one bounded batch; callers must revalidate before touching."""
+        if not entries:
+            return []
+        if len(entries) > FEED_INGEST_BATCH_SIZE:
+            raise ValueError("Feed ingestion batch exceeds limit")
+        async with self._lock:
+            try:
+                return [value is not None for value in self._unchanged_feed_ids_locked(entries)]
+            except Exception:
+                self._connection.rollback()
+                raise
+
+    async def touch_unchanged_feed_prefix(self, entries: list[FeedIngestInput]) -> list[FeedIngestResult]:
+        """Touch only the verified unchanged prefix, preserving ordered ingestion."""
+        if not entries:
+            return []
+        if len(entries) > FEED_INGEST_BATCH_SIZE:
+            raise ValueError("Feed ingestion batch exceeds limit")
+        async with self._lock:
+            try:
+                if self.backend == "postgres":
+                    self._connection.execute("SELECT pg_advisory_xact_lock(594224801424000118)")
+                else:
+                    self._connection.begin_write()
+                ids = []
+                for key in self._unchanged_feed_ids_locked(entries):
+                    if key is None:
+                        break
+                    ids.append(key)
+                if ids:
+                    unique_ids = sorted(set(ids))
+                    placeholders = ",".join("?" for _ in unique_ids)
+                    self._connection.execute(
+                        f"UPDATE canonical_jobs SET last_seen=?, status='active' WHERE id IN ({placeholders})",
+                        (_utc_now(), *unique_ids),
+                    )
+                self._connection.commit()
+                return [FeedIngestResult(canonical_id=key, created=False, duplicate=True) for key in ids]
+            except Exception:
+                self._connection.rollback()
+                raise
+
     async def ingest_feed_job(
         self,
         *,
@@ -565,6 +693,10 @@ class Database:
                     "verified_employer": (verified_employers or {}).get(application_url),
                     "company_logo_url": job.raw_data.get("company_logo_url"),
                     "jobright_fallback_url": job.raw_data.get("jobright_fallback_url"),
+                    "ingest_fingerprint": None if verified_employers else FeedIngestInput(
+                        job, source_id, external_id, source_label, source_url, source_ref,
+                        posted_date, channel_id, suppress_delivery, delivery_not_before,
+                    ).fingerprint(),
                 })
                 delivery_state: Optional[str] = None
                 row = self._connection.execute(

@@ -187,3 +187,50 @@ async def test_postgres_verified_employer_preserves_delivery_and_cache(config_fa
         assert (await database.list_sent_postings(111))[0]['message_id'] == '999'
     finally:
         await database.close()
+
+
+@pytest.mark.asyncio
+async def test_postgres_unchanged_batch_revalidates_after_other_connection_merge(config_factory):
+    if not _postgres_available():
+        pytest.skip("Postgres is not available for integration testing.")
+    from job_bot.database import FeedIngestInput
+
+    _reset_public_schema()
+    database = Database(TEST_DATABASE_URL)
+    await database.initialize()
+    other = Database(TEST_DATABASE_URL)
+    await other.initialize()
+    pipeline = FeedPipeline(config=config_factory(), database=database, publisher=AsyncMock())
+    item = JobObservation(
+        source_id="batch", source_label="Batch", source_url="https://example.com/feed",
+        external_id="1", company="Example", title="Software Engineer Intern",
+        locations=["Austin, TX"], application_url="https://example.com/jobs/12345", track="internship",
+    )
+    entry = FeedIngestInput(
+        job=normalize_job_posting(item.to_job_posting()), source_id=item.source_id,
+        external_id=item.external_id, source_label=item.source_label, source_url=item.source_url,
+        source_ref=item.source_ref, posted_date=item.posted_date, channel_id=111, suppress_delivery=False,
+    )
+    try:
+        # A second historical row is initially a distinct identity. Merge from
+        # another connection after hints were read; the warm path must use survivor.
+        older = replace(entry, external_id="older", job=replace(entry.job, canonical_url="https://example.com/jobs/67890"))
+        survivor = await other.ingest_feed_job(**vars(older))
+        original = await database.ingest_feed_job(**vars(entry))
+        assert await database.unchanged_feed_hints([entry]) == [True]
+        other._connection.execute("SELECT pg_advisory_xact_lock(594224801424000118)")
+        other._merge_feed_canonicals_locked([survivor.canonical_id, original.canonical_id])
+        other._connection.execute(
+            "UPDATE canonical_jobs SET canonical_url=?, last_seen='2000-01-01' WHERE id=?",
+            (item.application_url, survivor.canonical_id),
+        )
+        other._connection.commit()
+        touched = await database.touch_unchanged_feed_prefix([entry])
+        assert [result.canonical_id for result in touched] == [survivor.canonical_id]
+        stats = await pipeline.ingest_observations([item], suppress_delivery=False)
+        assert stats.unchanged == 1 and stats.duplicates == 1 and not stats.errors
+        assert (await database.get_stats())["total_canonical_jobs"] == 1
+        assert await database.get_delivery_counts() == {"pending": 1}
+    finally:
+        await other.close()
+        await database.close()
