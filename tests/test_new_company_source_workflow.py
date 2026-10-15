@@ -16,6 +16,7 @@ from test_epic_company_source import client as epic_client
 from test_leidos_company_source import client as leidos_client, record as leidos_record
 from test_apple_company_source import client as apple_client, details as apple_details
 from test_amd_company_source import client as amd_client, job as amd_job
+from test_doordash_company_source import client as doordash_client, job as doordash_job, board as doordash_board
 from test_dropbox_company_source import client as dropbox_client, job as dropbox_job, board as dropbox_board
 from test_micron_company_source import client as micron_client, job as micron_job
 from test_uber_company_source import client as uber_client, job as uber_job, intern as uber_intern
@@ -28,7 +29,7 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'dropbox', 'amd', 'uber', 'micron'])
+@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'dropbox', 'amd', 'uber', 'micron'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
@@ -104,6 +105,13 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         old = uber_job('301355', ExternalPostedStartDate=yesterday)
         http = uber_client([intern, grad, old])
         expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'doordash':
+        # Real postings; only dates change to exercise delivery boundaries.
+        intern = doordash_job(first_published=today)
+        grad = doordash_job(8163709, first_published=today)
+        old = doordash_job(8263774, first_published=yesterday)
+        http = doordash_client(doordash_board(intern, grad, old))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'dropbox':
         # Both positive tracks are synthetic; live inventory has no eligible roles.
         intern = dropbox_job(first_published=today)
@@ -154,7 +162,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         for primary, mirror in [(111, 333), (222, 444)]:
             assert {e.footer.text: e.to_dict() for e in channels[primary].sent} == {e.footer.text: e.to_dict() for e in direct_posts(channels[mirror])}
             assert all('DS-1' in e.footer.text for e in channels[primary].sent)
-            if source_key in {'waymo', 'dropbox', 'amd', 'uber', 'micron'}:
+            if source_key in {'waymo', 'doordash', 'dropbox', 'amd', 'uber', 'micron'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}

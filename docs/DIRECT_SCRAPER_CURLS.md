@@ -10,6 +10,7 @@ also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved reque
 ## Using this reference
 
 - In Postman, select **Import**, paste one complete curl block, and import it. Each block is a separate request.
+- For GET examples supplied for Postman, put query parameters directly in the quoted URL and leave the request body empty. Avoid `--data-urlencode`: the user reports HTTP 403 with that import format. Existing examples using it remain historical CLI evidence until individually reverified; this does not establish the cause of the Postman response.
 - In a terminal, paste the same block. `--get` keeps query parameters on a GET request; IBM uses POST JSON.
 - Supply plain values such as `United States` to `--data-urlencode`; curl encodes them once. Do not replace spaces with `%20` first. Preserve repeated parameter rows in Postman.
 - Search commands show the first page. Follow each source's pagination notes to inspect additional results. An API total counts upstream matches, not jobs accepted by our adapter or queued for Discord.
@@ -1051,3 +1052,53 @@ curl --get 'https://careers.micron.com/api/pcsx/position_details' \
 - No saved cookies, credentials, applicant profile or internal form data are needed. A diagnostic Python urllib request returned HTTP 403; curl and the normal bot client worked anonymously. This does not establish the cause of the urllib response.
 - Read-only verification commands: `.venv/bin/python -m scripts.smoke_company_source micron --show 10` and `.venv/bin/python -m scripts.smoke_company_logos --source micron`. Local registration does not restart or deploy the bot.
 - Successful live adapter smoke: **811 raw U.S. records → 66 internships + 49 new grads**, with 696 rejected. Requests: 82 searches plus 288 details (370 total). Most accepted records are historical and do not imply new Discord delivery. The official logo GET and visual check passed.
+
+## DoorDash
+
+**Registered:** `doordash` / `company_api_doordash`; verified 2026-10-15.
+[Official search](https://careersatdoordash.com/job-search/) ·
+[University careers](https://careersatdoordash.com/university-careers/) ·
+[Adapter](../job_bot/company_sources/companies/doordash.py) ·
+[Greenhouse API contract](https://docs.greenhouse.io/job-board.html#list-jobs).
+
+Complete published USA board, with descriptions:
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/doordashusa/jobs?content=true' \
+  -H 'Accept: application/json'
+```
+
+- Exact curl verified in fresh clients without cookies, credentials or browser-specific headers. `jobs` contains the records; integer `meta.total` must equal their count. Initial integration check: **454 rows, 454 unique post IDs, five eligible internships, two eligible new grads, 447 rejected**. A follow-up on October 15 verified the literal `?content=true` URL above: **455 rows and unique IDs**, with the same five internships and two new grads. Use GET with an empty body in Postman; its UI has not been retested. All seven accepted dates were historical on October 15 in America/New_York; zero current-day deliveries. Registration does not deploy or restart the bot.
+- This documented endpoint returns the full board in one response. Separate controls adding `intern=1`, adding `page=2&per_page=1`, and combining them returned the same 454-ID set. These are ignored parameters, not usable filters or pagination. There is no verified date filter or publication sort; the adapter validates the entire response against a 2,000-row bound and filters locally. An earlier request had 455 rows; the subsequent removal was experienced posting `7996727`, with all seven eligible IDs unchanged. No query-restart mechanism is needed for a single-response inventory.
+- The university page and main site's `intern=1` toggle both show nine jobs, including two Toronto postings on the separately confirmed `doordashcanada` board. The seven U.S. IDs exactly match local API eligibility: internships **8263774, 8233953, 8204111, 8171041, 8176863**; graduates **8188161, 8163709**. Keyword `Intern` alone returns 12 results including Internal/International false positives; `Entry-Level` returns three, including Toronto. Combining `intern=1` with `location=San Francisco` returns exactly the seven U.S. IDs. No department filter is applied, preserving product design and other technical families.
+- Browser network inspection identified GET `https://careersatdoordash.com/wp-content/themes/external-job-board/theme/get-jobs.php` with `ajax=1`, `keyword`, `location`, `function`, `department`, `level`, `intern`, and one-based `spage`. Its JSON contains HTML `postings`, `showing`, and `pagination`. All 33 unfiltered pages were read: 32 × 25 rows plus nine final rows, stable total 809, 809 unique IDs. Every one of the 454 API IDs was present. Of the 355 website-only rows, none had an eligible U.S. early-career title; the only two early-career titles were Toronto roles. This establishes current eligible-ID parity, not equality of the entire global/custom-site inventory.
+- The additional site inventory includes foreign boards, Fountain operational hiring and posts absent from the current Greenhouse board. Sample `8145689` links to a Fountain operations-associate application. Experienced `8279322` still appears on the custom site but its linked USA API detail returns 404. The precise reason/timing of that mismatch is unknown. This adapter does not collect Fountain, other regional tenants, Wolt, Deliveroo or SevenRooms inventories; broader future scope requires separate verification.
+
+Separate detail request used for discovery validation (runtime list data already contains these fields):
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/doordashusa/jobs/8263774' \
+  -H 'Accept: application/json'
+```
+
+- The official Labs internship page links directly to this tenant/post's hosted application; the anonymous application page exposes an active form. List/detail ID, title, location, URL, content and original date agree. Replacing the ID with **8163709** verifies the live U.S. graduate; its list/detail public fields also agree. The Canadian internship control is `GET https://boards-api.greenhouse.io/v1/boards/doordashcanada/jobs/8170944`, confirmed from its official Apply link; its Toronto location is ineligible.
+- Greenhouse `id` is the public post ID; the site's displayed Job ID is `internal_job_id`. ML Masters `8204111` and PhD `8233953` share internal ID `3550778` but remain distinct posts. Validate exact `https://job-boards.greenhouse.io/doordashusa/jobs/{id}` identity, positive internal IDs, `company_name=DoorDash USA`, structured `Job Location` country token `USA`, and each displayed U.S. alternative. Store canonical company `DoorDash`; discard unrelated recruiting-manager, compensation-band and application-form metadata.
+- Dates come only from offset-bearing Greenhouse `first_published`, spanning September 3–October 8 among accepted posts. For Labs `8263774`, list and detail both say `2026-10-08T02:50:12-04:00`, while custom-site JSON-LD says October 1. The adapter uses the verified ATS publication timestamp, not the custom site's differing date or `updated_at`; the origin of the discrepancy is unknown. Both are historical at verification.
+- Future scope edits belong in the adapter's local career/technical/country/qualification gates. Preserve broad technical discovery, explicit early-career evidence, original dates, exact post identity, full-count validation and safe errors. The live SWE phrase “no more than two years” is a ceiling, not a required minimum; additional mandatory tenure still rejects a record. Full-time metadata alone is not career-stage evidence.
+- Read-only smoke commands: `.venv/bin/python -m scripts.smoke_company_source doordash --show 10` and `.venv/bin/python -m scripts.smoke_company_logos --source doordash`. Both passed. Sanitized fixtures include actual positives for both tracks; additional hardware, modified-date and failure cases are synthetic. Two-pass isolated SQLite/fake-Discord tests verify no reposts, historical suppression and both primary/direct/category/All Jobs paths. Release validation on the isolated DoorDash branch: the complete repository suite passed with **2,327 tests and 27 skips**. Localhost socket access was required for existing Apple HTTP-session tests. Unrelated in-progress Micron and shared HTTP changes are excluded from this branch.
+- Postman UI was not exercised; the tested curls above are importable. Anonymous requests to the custom university HTML and its custom-site logo returned HTTP 403, so neither is a runtime dependency. Browser inspection worked normally; no access-control bypass or credential transfer was attempted. The verified company logo instead comes from the officially linked Greenhouse application page; see [logo provenance](COMPANY_LOGOS.md).
+
+Failing diagnostic requests, **not collection paths**:
+
+```bash
+curl --include 'https://careersatdoordash.com/university-careers/'
+```
+
+Observed HTTP 403; upstream cause unknown.
+
+```bash
+curl --include 'https://boards-api.greenhouse.io/v1/boards/doordashusa/jobs/8279322' \
+  -H 'Accept: application/json'
+```
+
+Observed HTTP 404 for the experienced custom-site-only posting; no observations are derived from it.

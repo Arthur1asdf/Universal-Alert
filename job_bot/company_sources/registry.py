@@ -8,6 +8,7 @@ from job_bot.company_sources.companies.adobe import AdobeSource
 from job_bot.company_sources.companies.capitalone import CapitalOneSource
 from job_bot.company_sources.companies.notion import NotionSource
 from job_bot.company_sources.companies.epic import EpicSource
+from job_bot.company_sources.companies.doordash import DoorDashSource
 from job_bot.company_sources.companies.dropbox import DropboxSource
 from job_bot.company_sources.companies.robinhood import RobinhoodSource
 from job_bot.company_sources.companies.hrt import HRTSource
@@ -32,6 +33,7 @@ COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "capitalone": CapitalOneSource,
     "notion": NotionSource,
     "epic": EpicSource,
+    "doordash": DoorDashSource,
     "dropbox": DropboxSource,
     "robinhood": RobinhoodSource,
     "hrt": HRTSource,

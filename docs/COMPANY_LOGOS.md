@@ -3,7 +3,7 @@
 The maintained catalog is [company_sources/logos.py](../job_bot/company_sources/logos.py).
 Logo selection and verification happen when building a scraper. Store the verified provenance URL in this code catalog and bundle the artwork in `job_bot/company_sources/logo_assets/`; ingestion also persists the source URL in the database. Cards use prebuilt white tile attachments. Direct-source collection and posting never scrape for logos.
 
-All 21 currently registered companies have a verified raster logo. The original 19 were checked on 2026-10-08; Uber and Micron were added on 2026-10-15.
+All 22 currently registered companies have a verified raster logo. The original 19 were checked on 2026-10-08; Uber, Micron and DoorDash were added on 2026-10-15.
 Each selected URL returned HTTP 200 without credentials; its decoded image format,
 dimensions and visual employer identity were checked. Remote hosts can change or
 remove assets, so the check date is evidence, not an uptime guarantee.
@@ -17,6 +17,7 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 | AMD | `company_api_amd` | [Logo](https://cms.jibecdn.com/prod/amd/assets/PORTAL-LOGOS-AMD-en-us-1667879205202.jpg) | [Evidence](https://careers.amd.com/students/) | JPEG, 261 × 63 |
 | Apple | `company_api_apple` | [Logo](https://www.apple.com/ac/structured-data/images/knowledge_graph_logo.png) | [Evidence](https://www.apple.com/) | PNG, 302 × 302 |
 | Capital One | `company_api_capitalone` | [Logo](https://www.capitalone.com/assets/shell/apple-touch-icon.png) | [Evidence](https://www.capitalone.com/) | PNG, 180 × 180 |
+| DoorDash | `company_api_doordash` | [Logo](https://recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/000/016/513/original/DoorDash_icon_RGB.png?1713287029) | [Official application page](https://job-boards.greenhouse.io/doordashusa/jobs/8263774) | PNG, 132 × 75; checked 2026-10-15 |
 | Dropbox | `company_api_dropbox` | [Logo](https://www.dropbox.jobs/images/favicon.png) | [Evidence](https://www.dropbox.jobs/en/jobs/) | PNG, 96 × 96 |
 | Epic Systems | `company_api_epic` | [Logo](https://media.epic.com/careers/site/images/header/site-logo.png) | [Evidence](https://careers.epic.com/jobs/) | PNG, 200 × 79 |
 | Hudson River Trading | `company_api_hrt` | [Logo](https://upload.wikimedia.org/wikipedia/commons/3/3b/HRT_Primary_Logo_-_Full_Color.png) | [Evidence](https://commons.wikimedia.org/wiki/File:HRT_Primary_Logo_-_Full_Color.png) | PNG, 721 × 420 |
@@ -35,6 +36,7 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 | Waymo | `company_api_waymo` | [Logo](https://d25wby5c7p9100.cloudfront.net/public/uploads/7aa1560c45e6a24542622ddbbcda96ee/companies/logos/7aa1560c45e6a24542622ddbbcda96ee/thumb/waymo_logo.png?1705403769) | [Evidence](https://careers.withwaymo.com/jobs/search) | PNG, 117 × 100 |
 
 - HRT's first-party site displays its current mark in the browser, but its image requests returned HTTP 403 to anonymous clients. The selected [Wikimedia copy](https://commons.wikimedia.org/wiki/File:HRT_Primary_Logo_-_Full_Color.png) matches that mark. Credit: Hudson River Trading; [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the tile is resized and padded with white; the mark is unchanged. All other selected assets are hosted by the employer or the CDN used by its official website/careers page.
+- DoorDash uses the orange company mark from its officially linked Greenhouse application page. The anonymous CDN image request, original artwork and centered opaque white tile were verified; the custom career-site image returned HTTP 403 and is not used.
 - Micron uses the official corporate black m mark from its university page’s Apple touch icon, not an Eightfold favicon. Its transparent original and centered opaque white tile were visually checked; the anonymous image GET passed.
 - Uber uses the black-backed Uber wordmark explicitly linked in its official Oracle page’s `og:image`, hosted on Dropbox. The exact public share URL works without account credentials; the original and centered white tile were visually checked. Its Oracle favicon was a featureless black image and was rejected.
 - AMD uses the official black portal wordmark, bundled as `originals/amd.jpg` and a centered white `amd.png` tile. The site header variant is white on transparent and unsuitable for white cards.
@@ -42,7 +44,7 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 
 ## White tile assets
 
-- All 21 employers have a bundled 256×256 opaque RGB PNG. The visible mark is centered both horizontally and vertically, scaled proportionally to fit within 192×192px, leaving at least 32px of white padding. No stretching, cropping of artwork, runtime image processing or external image hosting is required. Discord still places the square thumbnail at the card’s upper right.
+- All 22 employers have a bundled 256×256 opaque RGB PNG. The visible mark is centered both horizontally and vertically, scaled proportionally to fit within 192×192px, leaving at least 32px of white padding. No stretching, cropping of artwork, runtime image processing or external image hosting is required. Discord still places the square thumbnail at the card’s upper right.
 - Original artwork lives under `job_bot/company_sources/logo_assets/originals/`; final files live directly under `logo_assets/`. `python -m scripts.build_company_logo_tiles` uses Pillow only during development to flatten transparency, trim empty outer whitespace and build the tiles offline. Visually inspect every new asset and run `tests/test_company_logo_tiles.py`.
 - IBM uses the official black positive 8-bar mark from [IBM’s SVG source](https://github.com/IBM/bamoe-docs/blob/main/images/ibm-8-bar-logo.svg), retained locally alongside its raster export. Abbott uses the dark-lettering [official horizontal JPEG](https://www.nutritionnews.abbott/content/dam/an/newsroom/us/en/images/assetlibrary/logo/Abbott%20Logo%20horizontal.jpg) from its [asset library](https://www.nutritionnews.abbott/media-center/asset-library/). These replace the white wordmarks in the historical URL catalog for tile rendering; other originals use the table’s assets.
 - `company_logo_cards.py` uploads a separate PNG for each primary, consolidated, direct-category and All Jobs card. Filenames include a content hash so repairs can detect changed artwork. Discord may omit embed-only uploads from `Message.attachments`; verification accepts the expected official CDN/channel/hash filename and 256px dimensions, as well as explicit matching attachments. Source URLs remain provenance metadata, not expiring Discord CDN URLs.
