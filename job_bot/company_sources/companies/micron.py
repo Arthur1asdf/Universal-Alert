@@ -45,7 +45,7 @@ class MicronResponseError(ValueError):
 
 
 class MicronInventoryChanged(MicronResponseError):
-    """A valid count changed; discard this attempt before bounded recovery."""
+    """Valid pages disagree on count or overlap; discard before bounded recovery."""
 
 
 class MicronSource:
@@ -145,12 +145,12 @@ class MicronSource:
             f'attempt {attempt + 1}/{self.inventory_attempts}. No details or ingestion before a complete inventory.'
             if attempt < self.inventory_attempts else
             f'Inventory recovery exhausted after {self.inventory_attempts} attempts; '
-            'the next scheduled poll will try again. Check the public search count across pages.'
+            'the next scheduled poll will try again. Check public search counts and overlapping IDs across pages.'
         )
         return MicronInventoryChanged(expected, observed, evidence, context, SEARCH_URL, next_step=next_step)
 
     async def fetch_inventory(self) -> tuple[list[Mapping], int]:
-        """Retry count drift only; each attempt owns a fresh inventory."""
+        """Retry count drift or cross-page overlap; each attempt owns a fresh inventory."""
         self._search_requests = 0
         self._saw_positive = False
         for attempt in range(1, self.inventory_attempts + 1):
@@ -174,7 +174,8 @@ class MicronSource:
         raise AssertionError('unreachable inventory attempt limit')
 
     async def _fetch_inventory_once(self, attempt: int) -> list[Mapping]:
-        rows, seen, total = [], set(), None
+        rows, seen, total = [], {}, None
+        rows_received = 0
         starts = [0]  # Establish the validated total before scheduling other offsets.
         while starts:
             tasks = [asyncio.create_task(self._fetch_search_page(start, attempt, total)) for start in starts]
@@ -186,7 +187,7 @@ class MicronSource:
                 outcomes = await asyncio.gather(*tasks, return_exceptions=True)
                 if isinstance(error, asyncio.CancelledError):
                     raise
-                # Never let a count retry hide a sibling's observed cooldown or
+                # Never let an inventory retry hide a sibling's observed cooldown or
                 # malformed response. All siblings are drained before leaving.
                 limits = [result for result in outcomes if isinstance(result, RateLimitError)]
                 if limits:
@@ -196,14 +197,30 @@ class MicronSource:
                         raise result
                 raise
             # gather preserves offset order even when responses finish out of order.
-            for count, batch, evidence, context in pages:
+            overlap = None
+            duplicate_rows = 0
+            for start, (count, batch, evidence, context) in zip(starts, pages, strict=True):
                 total = count
+                rows_received += len(batch)
+                page_number = start // self.page_size + 1
                 for index, row in enumerate(batch):
-                    row_context = context + f' row={index}'
                     if row['id'] in seen:
-                        raise MicronResponseError('unique IDs across all pages', f'repeated job_id={row["id"]}', evidence, row_context, SEARCH_URL)
-                    seen.add(row['id'])
-                    rows.append(row)
+                        duplicate_rows += 1
+                        if overlap is None:
+                            first_page, first_row = seen[row['id']]
+                            overlap = (f'repeated job_id={row["id"]}; first_page={first_page} first_row={first_row}',
+                                       evidence, context + f' row={index}')
+                    else:
+                        seen[row['id']] = (page_number, index)
+                        rows.append(row)
+            if overlap is not None:
+                observed, evidence, context = overlap
+                raise self._inventory_changed(
+                    f'unique IDs across all pages; count={total}',
+                    f'cross-page overlap; {observed}; rows_received={rows_received}; unique_ids={len(seen)}; '
+                    f'duplicate_rows={duplicate_rows}; search_requests={self._search_requests}',
+                    evidence, context, attempt,
+                )
             starts = list(range(len(rows), min(total, len(rows) + self.page_size * self.search_concurrency), self.page_size))
         return rows
 
@@ -227,6 +244,15 @@ class MicronSource:
                                      evidence, context, SEARCH_URL)
         for index, row in enumerate(batch):
             self._validate_row(row, evidence, context + f' row={index}', SEARCH_URL)
+        page_ids = {}
+        for index, row in enumerate(batch):
+            if row['id'] in page_ids:
+                raise MicronResponseError(
+                    'unique IDs within each page',
+                    f'repeated job_id={row["id"]}; first_row={page_ids[row["id"]]}; page_rows={len(batch)}',
+                    evidence, context + f' row={index}', SEARCH_URL,
+                )
+            page_ids[row['id']] = index
         if total is not None and count != total:
             raise self._inventory_changed(f'stable count={total}', f'count={count}', evidence, context, attempt)
         if count == 0 and self._saw_positive:
