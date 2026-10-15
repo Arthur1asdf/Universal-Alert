@@ -367,3 +367,19 @@ async def test_a_direct_transport_failure_is_not_blamed_on_a_proxy() -> None:
 
     assert "cannot connect to proxy" not in str(raised.value)
     assert "HTTP request failed for https://jobright.ai/feed" in str(raised.value)
+
+
+@pytest.mark.asyncio
+async def test_http_attempt_counters_include_failed_requests_and_reset_per_client(monkeypatch):
+    client = AsyncHttpClient(timeout_seconds=5, retries=1, user_agent='test')
+    client._session = SimpleNamespace(request=AsyncMock(side_effect=[TimeoutError(), FakeResponse(200), TimeoutError(), TimeoutError()]))
+    monkeypatch.setattr('job_bot.utils.http.asyncio.sleep', AsyncMock())
+    await client.request('GET', 'https://example.com/one')
+    assert (client.request_count, client.request_attempts) == (1, 2)
+    assert client.retry_attempts == 1
+    with pytest.raises(RuntimeError):
+        await client.request('GET', 'https://example.com/two')
+    assert (client.request_count, client.request_attempts) == (2, 4)
+    assert client.retry_attempts == 2
+    fresh = AsyncHttpClient(timeout_seconds=5, retries=1, user_agent='test')
+    assert (fresh.request_count, fresh.request_attempts) == (0, 0)

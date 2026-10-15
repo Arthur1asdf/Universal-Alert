@@ -173,6 +173,14 @@ def _add_source_fields(
             now=now, elapsed_seconds=elapsed_seconds, poll_interval_seconds=poll_interval_seconds,
         )
         new_titles = ""
+        timing = ""
+        if company_sources and source.timing is not None:
+            metrics = source.timing
+            timing = (
+                f"\nFetch {metrics['fetch_seconds']:.1f}s · ingest {metrics['ingest_seconds']:.1f}s"
+                f" · queue {metrics['queue_wait_seconds']:.1f}s"
+                f" · {metrics['request_attempts']} HTTP attempts ({metrics['retry_attempts']} retries)"
+            )
         if company_sources and source.new_job_titles:
             titles = [
                 "• " + _truncate(discord.utils.escape_markdown(" ".join(title.split())), 180)
@@ -185,7 +193,7 @@ def _add_source_fields(
         # the hanging indent at the beginning of the field value.
         rows.append((
             order[status], f"{icon} {label}:",
-            f"\u200b{detail_indent}— {detail} · next run in: **{countdown}**" + new_titles,
+            f"\u200b{detail_indent}— {detail} · next run in: **{countdown}**" + timing + new_titles,
         ))
     rows.sort(key=lambda item: item[0])
     for index, (_, name, value) in enumerate(rows):
@@ -456,6 +464,8 @@ class ScrapeStatusReporter:
             f"{getattr(stats, 'duplicates', 0)} {'dupe' if getattr(stats, 'duplicates', 0) == 1 else 'dupes'} · "
             f"{getattr(stats, 'deliveries_queued', 0)} queued · "
             f"{getattr(stats, 'deliveries_sent', 0)} posted"
+            + (f"\nCollection {stats.collection_seconds:.1f}s · publishing {stats.publish_seconds:.1f}s"
+               if hasattr(stats, "collection_seconds") else "")
         ), inline=False)
         embed.set_footer(text=f"{group_label} • {_truncate(self.instance, 160)}")
         _add_source_counts_to_summary(embed, sources)

@@ -21,6 +21,7 @@ class ScrapeSourceResult:
     provider_label: str = ""
     duplicates: int = 0
     new_job_titles: tuple[str, ...] = ()
+    timing: dict[str, float | int] | None = None
 
 
 @dataclass(frozen=True)

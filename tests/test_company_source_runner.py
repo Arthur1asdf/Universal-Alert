@@ -449,3 +449,87 @@ def test_shared_technical_scope_includes_swe_and_chip_engineering(title):
 def test_shared_chip_terms_do_not_admit_unrelated_or_senior_roles(title):
     from job_bot.company_sources.eligibility import technical_title
     assert not technical_title(title)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('fail_stage', [None, 'fetch', 'ingest'])
+async def test_source_timings_include_failure_time_and_persist_safe_metrics(config_factory, monkeypatch, caplog, fail_stage):
+    import json
+    import logging
+    from job_bot.feed_pipeline import ObservationIngestStats
+
+    clock = [10.0]
+    monkeypatch.setattr('job_bot.company_sources.runner.time', SimpleNamespace(monotonic=lambda: clock[0]))
+
+    class TimedSource(MutableCompanySource):
+        async def fetch(self):
+            clock[0] += 5
+            self.http_client.request_count += 2
+            self.http_client.request_attempts += 3
+            self.http_client.retry_attempts += 1
+            if fail_stage == 'fetch':
+                raise ValueError('fixture failure')
+            return CompanySourceResult(self.source_id, [_observation('timed')], 2)
+
+    async def ingest(*args, **kwargs):
+        clock[0] += 3
+        if fail_stage == 'ingest':
+            raise ValueError('fixture failure')
+        return ObservationIngestStats(observations=1)
+
+    monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, 'test_corp', TimedSource)
+    database = SimpleNamespace(get_feed_state=AsyncMock(return_value=None), record_feed_success=AsyncMock(),
+        record_feed_error=AsyncMock(), record_source_run=AsyncMock())
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock(side_effect=ingest))
+    runner = CompanySourceRunner(config=config_factory(), database=database, pipeline=pipeline)
+    client = SimpleNamespace(request_count=0, request_attempts=0, retry_attempts=0)
+    with caplog.at_level(logging.INFO):
+        if fail_stage:
+            with pytest.raises(ValueError) as caught:
+                await runner.run('test_corp', client, queue_wait_seconds=7)
+            stats = caught.value.scrape_stats
+        else:
+            stats = await runner.run('test_corp', client, queue_wait_seconds=7)
+    expected_ingest = 0 if fail_stage == 'fetch' else 3
+    assert stats.fetch_seconds == 5
+    assert stats.ingest_seconds == expected_ingest
+    assert stats.elapsed_seconds == 5 + expected_ingest
+    metadata = database.record_source_run.call_args.kwargs['metadata']
+    assert metadata['queue_wait_seconds'] == 7
+    assert metadata['fetch_seconds'] == 5 and metadata['ingest_seconds'] == expected_ingest
+    assert metadata['request_count'] == 2 and metadata['request_attempts'] == 3
+    assert metadata['retry_attempts'] == 1
+    assert 'company_source_timing' in caplog.text
+    assert 'request_attempts' in json.dumps(metadata)
+
+
+@pytest.mark.asyncio
+async def test_pipeline_measures_semaphore_wait_separately_from_publish(config_factory, monkeypatch):
+    import asyncio
+
+    clock = [0.0]
+    monkeypatch.setattr('job_bot.company_sources.runner.time', SimpleNamespace(monotonic=lambda: clock[0]))
+    config = config_factory()
+    config.source_concurrency = 1
+    database = SimpleNamespace(get_feed_state=AsyncMock(return_value=None), record_feed_success=AsyncMock(), record_source_run=AsyncMock())
+
+    class TimedSource(MutableCompanySource):
+        async def fetch(self):
+            # Let the other company reach its semaphore before advancing time.
+            await asyncio.sleep(0)
+            clock[0] += 5
+            return CompanySourceResult(self.source_id, [], 1)
+
+    async def publish():
+        clock[0] += 11
+        return 0, 0
+
+    monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, 'first', TimedSource)
+    monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, 'second', TimedSource)
+    pipeline = CompanySourcePipeline(config=config, database=database,
+        feed_pipeline=SimpleNamespace(publisher=SimpleNamespace(publish_pending=publish)),
+        source_keys=('first', 'second'))
+    stats = await pipeline.run()
+    assert stats.collection_seconds == 10 and stats.publish_seconds == 11
+    assert [s.timing['queue_wait_seconds'] for s in stats.source_results] == [0, 5]
+    assert [s.timing['fetch_seconds'] for s in stats.source_results] == [5, 5]

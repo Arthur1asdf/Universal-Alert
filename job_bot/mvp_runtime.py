@@ -73,6 +73,7 @@ class FeedDiscordClient(discord.Client):
         self.error_alerts.start()
 
     async def on_ready(self) -> None:
+        self.error_alerts.gateway_recovered()
         posting_guild_id = await self.publisher.configured_guild_id()
         self.logger.info(
             "posting_runtime_ready user=%s guild=%s internship_channel=%s "
@@ -103,6 +104,9 @@ class FeedDiscordClient(discord.Client):
             pipeline=self.company_source_pipeline,
             interval_seconds=self.config.company_source_poll_interval_seconds,
         )
+
+    async def on_resumed(self) -> None:
+        self.error_alerts.gateway_recovered()
 
     async def close(self) -> None:
         self._shutdown.set()

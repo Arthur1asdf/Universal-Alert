@@ -1,0 +1,319 @@
+"""Real Micron PCS samples; mutations and pagination/error scenarios are synthetic."""
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+
+from job_bot.company_sources.companies.micron import DETAIL_URL, SEARCH_URL, MicronResponseError, MicronSource
+from job_bot.company_sources.registry import create_company_source
+from job_bot.utils.http import RateLimitError
+
+
+def fixture():
+    return json.loads(Path('tests/fixtures/company_sources/micron_jobs.json').read_text())
+
+
+def job(job_id='44138859', **changes):
+    row = fixture()['details'][str(job_id)]
+    if 'id' in changes:
+        row.update(positionUrl=f'/careers/job/{changes["id"]}', publicUrl=f'https://careers.micron.com/careers/job/{changes["id"]}')
+    row.update(changes)
+    return row
+
+
+def envelope(data):
+    return {'status': 200, 'error': {'message': '', 'body': ''}, 'data': data, 'metadata': None}
+
+
+def page(rows, total=None):
+    return envelope({'count': len(rows) if total is None else total, 'positions': rows,
+        'sortBy': 'timestamp', 'appliedFilters': {'includeRemote': ['1'], 'includeRelocation': ['0']},
+        'resultsMetaData': {'usedFuzzSearch': False}})
+
+
+def response(data=None, *, body=None, status=200, headers=None):
+    value = SimpleNamespace(status=status, headers=headers or {'Content-Type': 'application/json'},
+                            text=AsyncMock(return_value=json.dumps(data) if body is None else body))
+    class Response:
+        async def __aenter__(self): return value
+        async def __aexit__(self, *args): pass
+        def __getattr__(self, name): return getattr(value, name)
+    return Response()
+
+
+def client(records=None, *, pages=None, details=None):
+    data = fixture()
+    rows = data['rows'] if records is None else records
+    details = details if details is not None else data['details'] if records is None else {str(j['id']): j for j in rows}
+    async def request(method, endpoint, **kwargs):
+        assert method == 'GET' and kwargs['expected_status'] == tuple(range(100, 600))
+        params = kwargs['params']
+        if endpoint == SEARCH_URL:
+            start = int(params['start'])
+            return response(pages[start] if pages is not None else page(rows[start:start+10], total=len(rows)))
+        assert endpoint == DETAIL_URL
+        detail = details[params['position_id']]
+        if isinstance(detail, Exception): raise detail
+        return response(envelope(detail))
+    return SimpleNamespace(request=AsyncMock(side_effect=request))
+
+
+@pytest.mark.asyncio
+async def test_real_samples_both_tracks_and_missing_seniority_graduates():
+    http = client()
+    result = await create_company_source('micron', http).fetch()
+    assert {o.external_id for o in result.observations} == {'44449242','44138859','40981489','44064555','44666814','44920531'}
+    assert sum(o.track == 'internship' for o in result.observations) == 2
+    assert sum(o.track == 'new_grad' for o in result.observations) == 4
+    assert result.pages_checked == 8 and result.rejected == 4
+    params = http.request.call_args_list[0].kwargs['params']
+    assert params == {'domain': 'micron.com', 'query': '', 'location': 'United States', 'start': '0',
+        'sort_by': 'timestamp', 'filter_include_remote': '1', 'filter_include_relocation': '0'}
+    obs = next(o for o in result.observations if o.external_id == '44138859')
+    assert obs.posted_date == '2026-10-15'  # Displayed postedTs, not earlier creationTs.
+    assert obs.application_url == 'https://careers.micron.com/careers/job/44138859'
+    assert obs.source_ref == 'micron/44138859' and obs.company == 'Micron'
+    assert obs.locations == ['Boise, Idaho, United States of America']
+    assert result.content_sha == (await MicronSource(client()).fetch()).content_sha
+
+
+@pytest.mark.asyncio
+async def test_full_pagination_final_short_page_and_empty():
+    controls = [job(id=1000+i, name='Senior Electrical Engineer') for i in range(19)]
+    records = [job('44449242'), *controls, job()]
+    http = client(records)
+    result = await MicronSource(http).fetch()
+    assert result.pages_checked == 5 and result.rejected == 19
+    assert {o.external_id for o in result.observations} == {'44449242','44138859'}
+    assert [c.kwargs['params']['start'] for c in http.request.call_args_list[:3]] == ['0','10','20']
+    empty = await MicronSource(client([])).fetch()
+    assert empty.pages_checked == 1 and not empty.observations and empty.rejected == 0
+
+
+@pytest.mark.parametrize('changes', [
+    {'name': 'Senior Software Engineer Intern'}, {'name': 'Software Engineering Manager Intern'},
+    {'name': 'Sales Intern'}, {'name': 'Physical Security Intern'}, {'name': 'Software Engineer'},
+    {'name': 'Software Engineer Intern / New Grad'}, {'name': 'International Software Engineer'},
+    {'name': 'Equipment Maintenance Technician Intern'}, {'name': 'Government Affairs Intern'},
+    {'locations': ['Toronto, Canada'], 'standardizedLocations': ['Toronto, ON, CA']},
+    {'locations': ['Remote']}, {'standardizedLocations': ['Boise, ID, CA']},
+    {'id': True}, {'id': -1}, {'jobDescription': ''}, {'postedTs': None}, {'postedTs': True},
+    {'postedTs': 10**100}, {'postedTs': '1792022400'},
+    {'publicUrl': 'https://careers.micron.com.evil.example/careers/job/44449242'},
+    {'publicUrl': 'https://user:secret@careers.micron.com/careers/job/44449242'},
+    {'positionUserActions': {'applyAction': {'status': 'blocked'}}},
+    {'jobDescription': '<p>Requires 5 years of professional experience.</p>'},
+    {'jobDescription': '<p>Requires 3 or more years of professional experience.</p>'},
+    {'jobDescription': '<p>This is not an internship.</p>'},
+    {'jobDescription': '<h3>Preferred Qualifications</h3><p>This is not a new-grad role.</p>'},
+    {'jobDescription': '<p>High school students.</p>'},
+])
+def test_exclusions(changes):
+    assert MicronSource(None).to_observation(job('44449242', **changes)) is None
+
+
+@pytest.mark.parametrize('title', ['Firmware Intern','Electrical Engineering Intern','Data Science Intern',
+    'Product Management Intern','IT Intern','Quantitative Research Intern','Business Analyst Intern',
+    'UX Design Intern','Intern - HBM Architecture','New College Grad - Design Engineer, Circuit Design',
+    'New College Grad - Engineer - HBM Design for Test (DFT)'])
+def test_supported_technical_families(title):
+    assert MicronSource(None).to_observation(job(name=title)) is not None
+
+
+@pytest.mark.parametrize('requirement', ['0-2 years of professional experience.',
+    'A graduate degree or 3 years of industry experience.', '3 years of industry experience preferred.',
+    '2 years of academic experience.', '<h3>Preferred Qualifications</h3><p>5 years of professional experience.</p>'])
+def test_optional_academic_and_zero_inclusive_requirements(requirement):
+    assert MicronSource(None).to_observation(job(jobDescription=requirement)).track == 'new_grad'
+
+
+def test_explicit_graduate_alternative_and_boilerplate_are_distinct():
+    assert MicronSource(None).to_observation(job('44666814')).track == 'new_grad'
+    row = job(name='Electrical Engineer', jobDescription='<p>You will mentor recent graduates.</p>')
+    assert MicronSource(None).to_observation(row) is None
+    row = job(name='New College Grad - Operations Engineer', jobDescription='<p>Micron Technology is a world leader in memory and semiconductor products that help the world advance faster than ever.</p><p>Handle shipping paperwork.</p>')
+    assert MicronSource(None).to_observation(row) is None
+    row = job(locations=['Toronto, Canada','Boise, Idaho, United States of America'], standardizedLocations=['Toronto, ON, CA','Boise, ID, US'])
+    assert MicronSource(None).to_observation(row).locations == ['Boise, Idaho, United States of America']
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('bad', [None, [], {'status': 500, 'data': {}},
+    dict(page([]), metadata={'isFallback': True}), dict(page([]), error={'message': 'private-token'}),
+    page([],total=-1), page([],total=True), page([],total=2001), page([],total=10),
+    envelope(dict(page([])['data'], sortBy='distance')),
+    envelope(dict(page([])['data'], appliedFilters={'seniority': ['0']})),
+    envelope(dict(page([])['data'], resultsMetaData={'usedFuzzSearch': True})),
+    page([job(id=True)]), page([job(atsJobId='private-token')]), page([job(positionUrl='//evil.example')]),
+    page([job(locations=None)]), page([job(standardizedLocations=[])]), page([job(postedTs=None)]),
+    page([job(name=None)]), page([job(),job()]),
+])
+async def test_schema_failures_are_safe_and_actionable(bad):
+    with pytest.raises(MicronResponseError) as error:
+        await MicronSource(client(pages={0:bad})).fetch()
+    message=str(error.value)
+    assert all(s in message for s in ['company_api_micron','page=1','start=0','Expected:','Received:','Impact:','Next:','HTTP/body evidence'])
+    assert 'private-token' not in message
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('changed_total,duplicate', [(12,False),(11,True)])
+async def test_mid_pagination_drift_never_returns_partial(changed_total,duplicate):
+    first=[job(id=1000+i,name='Senior Electrical Engineer') for i in range(10)]
+    last=first[0] if duplicate else job()
+    http=client(pages={0:page(first,total=11),10:page([last],total=changed_total)})
+    with pytest.raises(MicronResponseError,match='start=10'):
+        await MicronSource(http).fetch()
+    assert http.request.await_count==2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('changes', [{'id':99},{'name':'Other'},{'postedTs':1791936000},
+    {'locations':['New York, New York, United States of America']},{'jobDescription':None},
+    {'publicUrl':'https://evil.example'},{'positionUserActions':None}])
+async def test_detail_failure_after_valid_candidate_has_no_partial_result(changes):
+    records=[job(),job('44449242')]
+    http=client(records,details={'44138859':job(),'44449242':job('44449242',**changes)})
+    with pytest.raises(MicronResponseError,match='job_id=44449242'):
+        await MicronSource(http).fetch()
+    assert http.request.await_count==3
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('stage', ['search', 'detail'])
+@pytest.mark.parametrize('body,status,mime,kind', [
+    ('', 200, 'application/json', 'empty'), ('<html>private-token</html>', 200, 'text/html', 'HTML'),
+    ('{"secret":"private-token",', 200, 'application/json', 'non-HTML'),
+    ('private-token', 403, 'text/plain', 'non-HTML'), ('private-token', 503, 'text/plain', 'non-HTML'),
+])
+async def test_http_failures_reach_operator_without_secrets(config_factory, stage, body, status, mime, kind):
+    from job_bot.scrape_diagnostics import ScrapeFailure
+    from job_bot.scrape_status import ScrapeStatusReporter
+    failure_response = response(body=body, status=status, headers={'Content-Type': mime, 'Set-Cookie': 'private-token'})
+    replies = [failure_response] if stage == 'search' else [response(page([job()])), failure_response]
+    http = SimpleNamespace(request=AsyncMock(side_effect=replies))
+    with pytest.raises(MicronResponseError) as error:
+        await MicronSource(http).fetch()
+    failure = ScrapeFailure.from_exception(error.value, source='company_api_micron', stage='fetch company source')
+    embed = ScrapeStatusReporter(config_factory())._build_embed(feed_group='company_sources', elapsed_seconds=1,
+        stats=None, failures=[failure], failed=True)
+    details = failure.describe()
+    assert 'What happened' in str(embed.to_dict()) and 'no partial' in str(embed.to_dict())
+    for value in [mime, kind, str(status), 'body_chars', 'GET ', 'next scheduled poll', stage]: assert value in details
+    assert 'private-token' not in details + str(embed.to_dict())
+
+
+@pytest.mark.asyncio
+async def test_transport_failure_and_rate_limit_diagnostics():
+    http = SimpleNamespace(request=AsyncMock(side_effect=TimeoutError('https://user:private-token@proxy.example')))
+    with pytest.raises(MicronResponseError) as error: await MicronSource(http).fetch()
+    assert 'TimeoutError' in str(error.value) and 'unavailable' in str(error.value)
+    assert 'private-token' not in str(error.value)
+    http = SimpleNamespace(request=AsyncMock(return_value=response(status=429, body='private-token', headers={'Retry-After': '7200'})))
+    with pytest.raises(RateLimitError) as error: await MicronSource(http).fetch()
+    assert error.value.retry_after_seconds == 7200 and http.request.await_count == 1
+    assert 'page=1' in str(error.value) and 'private-token' not in str(error.value)
+
+
+
+
+@pytest.mark.asyncio
+async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(config_factory):
+    from datetime import UTC, datetime, timedelta
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+
+    config = config_factory()
+    config.request_retries = 1
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+                            publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    def runner():
+        return CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    http = SimpleNamespace(request=AsyncMock(return_value=response(status=429, body='private-token', headers={'Retry-After': '7200'})))
+    try:
+        first = await runner().run('micron', http)
+        assert first.retry_pending and not first.baseline_completed
+        row = await database.get_latest_source_run(MicronSource.source_id)
+        metadata = json.loads(row['metadata'])
+        assert metadata['rate_limit_attempts'] == 1
+        assert (datetime.fromisoformat(metadata['retry_at']) - datetime.now(UTC)).total_seconds() > 7100
+        assert 'private-token' not in row['error']
+        skipped = await runner().run('micron', http)
+        assert skipped.skipped and skipped.retry_pending and http.request.await_count == 1
+        assert await database.get_latest_source_run(MicronSource.source_id) == row
+        # Advance the persisted deadline without a wall-clock sleep.
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=MicronSource.source_id, track='company_api',
+            status='retry_pending', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+        with pytest.raises(RateLimitError) as error:
+            await runner().run('micron', http)
+        assert 'allowance exhausted' in error.value.scrape_failure.message
+        assert (await runner().run('micron', http)).skipped
+        assert http.request.await_count == 2
+        row = await database.get_latest_source_run(MicronSource.source_id)
+        metadata = json.loads(row['metadata'])
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=MicronSource.source_id, track='company_api',
+            status='error', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+        recovered = await runner().run('micron', client([]))
+        assert recovered.baseline_completed and not recovered.retry_pending
+        assert (await database.get_latest_source_run(MicronSource.source_id))['status'] == 'success'
+        again = await runner().run('micron', http)
+        assert again.retry_pending
+        assert json.loads((await database.get_latest_source_run(MicronSource.source_id))['metadata'])['rate_limit_attempts'] == 1
+        assert await database.get_delivery_counts() == {}
+    finally:
+        await database.close()
+
+
+
+
+@pytest.mark.asyncio
+async def test_private_fields_are_not_retained_or_hashed():
+    row=job(); original=await MicronSource(client([row])).fetch()
+    row.update(internalNotes='private-token', positionExtraDetails={'secret':'private-token'})
+    row['positionUserActions']['profile']='private-token'
+    after=await MicronSource(client([row])).fetch()
+    assert after.content_sha==original.content_sha
+    assert 'private-token' not in json.dumps(after.observations[0].raw_data)
+
+
+@pytest.mark.asyncio
+async def test_closing_applications_changes_the_snapshot():
+    row = job()
+    before = await MicronSource(client([row])).fetch()
+    row['positionUserActions']['applyAction']['status'] = 'blocked'
+    after = await MicronSource(client([row])).fetch()
+    assert not after.observations and after.rejected == 1
+    assert before.content_sha != after.content_sha
+
+
+@pytest.mark.asyncio
+async def test_runner_failure_does_not_ingest_or_complete_baseline(config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    from job_bot.scrape_status import ScrapeStatusReporter
+    config=config_factory(); database=Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline=FeedPipeline(config=config,database=database,
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0,0))),feeds=())
+    runner=CompanySourceRunner(config=config,database=database,pipeline=pipeline)
+    try:
+        http=client([job(),job('44449242')],details={'44138859':job(),'44449242':job('44449242',name='private-token')})
+        with pytest.raises(MicronResponseError) as error: await runner.run('micron',http)
+        state=await database.get_feed_state(MicronSource.source_id)
+        assert not state['baseline_complete'] and await database.get_delivery_counts()=={}
+        assert error.value.scrape_stats.observations==error.value.scrape_stats.canonical_created==0
+        failure=error.value.scrape_failure
+        embed=ScrapeStatusReporter(config)._build_embed(feed_group='company_sources',elapsed_seconds=1,stats=None,failures=[failure],failed=True)
+        assert 'no partial' in str(embed.to_dict()) and 'job_id=44449242' in failure.describe()
+        assert 'private-token' not in failure.describe()+state['last_error']
+    finally: await database.close()
