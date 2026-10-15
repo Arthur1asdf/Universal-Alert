@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, call
 
 import pytest
 
-from job_bot.company_sources.companies.micron import DETAIL_URL, SEARCH_URL, MicronResponseError, MicronSource
+from job_bot.company_sources.companies.micron import DETAIL_URL, SEARCH_URL, MicronInventoryChanged, MicronResponseError, MicronSource
 from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import RateLimitError
 
@@ -166,10 +166,47 @@ async def test_mid_pagination_drift_never_returns_partial(changed_total,duplicat
     first=[job(id=1000+i,name='Senior Electrical Engineer') for i in range(10)]
     last=first[0] if duplicate else job()
     http=client(pages={0:page(first,total=11),10:page([last],total=changed_total)})
-    with pytest.raises(MicronResponseError,match='start=10'):
+    with pytest.raises(MicronInventoryChanged,match='start=10'):
         await MicronSource(http).fetch()
-    assert http.request.await_count == (2 if duplicate else 8)
-    assert [c.args[0] for c in sleep.await_args_list] == ([] if duplicate else [1, 2, 4])
+    assert http.request.await_count == 8
+    assert [c.args[0] for c in sleep.await_args_list] == [1, 2, 4]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('duplicate_start', [0, 10])
+async def test_same_page_duplicates_fail_without_inventory_retry(duplicate_start, monkeypatch):
+    sleep = AsyncMock()
+    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
+    records = [job(id=1000+i) for i in range(21)]
+    records[duplicate_start+1] = records[duplicate_start]
+    http = client(records)
+    with pytest.raises(MicronResponseError, match='unique IDs within each page') as caught:
+        await MicronSource(http).fetch()
+    assert not isinstance(caught.value, MicronInventoryChanged)
+    assert f'start={duplicate_start}' in str(caught.value)
+    assert 'first_row=0' in str(caught.value) and 'row=1' in str(caught.value)
+    assert http.request.await_count == (1 if duplicate_start == 0 else 3)
+    sleep.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('first_start,repeat_start', [(0, 10), (10, 20), (40, 50)])
+async def test_overlap_diagnostics_account_for_entire_received_batch(first_start, repeat_start):
+    records = [job(id=1000+i) for i in range(61)]
+    records[repeat_start+1:repeat_start+3] = records[first_start+1:first_start+3]
+    http = client(records)
+    source = MicronSource(http)
+    source.inventory_attempts = 1
+    with pytest.raises(MicronInventoryChanged) as caught:
+        await source.fetch()
+    received, requests = (50, 5) if repeat_start < 50 else (61, 7)
+    for expected in (f'repeated job_id={1001+first_start}', f'first_page={first_start//10+1}',
+                     'first_row=1', f'page={repeat_start//10+1}', 'row=1', 'count=61',
+                     f'rows_received={received}', f'unique_ids={received-2}', 'duplicate_rows=2',
+                     f'search_requests={requests}', 'exhausted after 1 attempts'):
+        assert expected in str(caught.value)
+    assert http.request.await_count == requests
+    assert all(c.args[1] == SEARCH_URL for c in http.request.call_args_list)
 
 
 @pytest.mark.asyncio
@@ -324,7 +361,8 @@ async def test_runner_failure_does_not_ingest_or_complete_baseline(config_factor
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('seed', range(100))
-async def test_inventory_recovery_stress_randomized_page_drift(seed, monkeypatch):
+@pytest.mark.parametrize('drift', ['count', 'overlap'])
+async def test_inventory_recovery_stress_randomized_page_drift(seed, drift, monkeypatch):
     import math
     import random
     from job_bot.company_sources.companies.micron import MicronInventoryChanged
@@ -352,7 +390,9 @@ async def test_inventory_recovery_stress_randomized_page_drift(seed, monkeypatch
         rows = stable[start:start+10]
         if attempts[0] <= failed_attempts:
             rows = [dict(row, id=row['id'] + 10000, positionUrl=f'/careers/job/{row["id"] + 10000}') for row in rows]
-        return response(page(rows, total=count + delta if changed else count))
+        if changed and drift == 'overlap':
+            rows[0] = dict(template, id=30000, positionUrl='/careers/job/30000')
+        return response(page(rows, total=count + delta if changed and drift == 'count' else count))
 
     source = MicronSource(SimpleNamespace(request=AsyncMock(side_effect=request)))
     # Every scheduled page in the failed batch is accounted for, even when its
@@ -371,7 +411,8 @@ async def test_inventory_recovery_stress_randomized_page_drift(seed, monkeypatch
 
 
 @pytest.mark.asyncio
-async def test_recovery_preserves_complete_snapshot_hash_and_never_fetches_discarded_details(monkeypatch, caplog):
+@pytest.mark.parametrize('drift', ['count', 'overlap'])
+async def test_recovery_preserves_complete_snapshot_hash_and_never_fetches_discarded_details(drift, monkeypatch, caplog):
     import logging
 
     sleep = AsyncMock()
@@ -380,7 +421,8 @@ async def test_recovery_preserves_complete_snapshot_hash_and_never_fetches_disca
     stable = [job(), job('44449242')]
     http = client(stable)
     normal = http.request.side_effect
-    prefix = [response(page(stale, total=11)), response(page([job()], total=12))]
+    prefix = [response(page(stale, total=11)),
+              response(page([job()] if drift == 'count' else [stale[2]], total=12 if drift == 'count' else 11))]
 
     async def request(*args, **kwargs):
         return prefix.pop(0) if prefix else await normal(*args, **kwargs)
@@ -455,15 +497,17 @@ async def test_non_inventory_failure_after_restart_is_not_retried(failure, monke
 
 
 @pytest.mark.asyncio
-async def test_exhausted_inventory_recovery_reaches_operator_without_partial_ingestion(config_factory, monkeypatch):
+@pytest.mark.parametrize('drift', ['count', 'overlap'])
+async def test_exhausted_inventory_recovery_reaches_operator_without_partial_ingestion(drift, config_factory, monkeypatch):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
     from job_bot.scrape_status import ScrapeStatusReporter
 
     monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', AsyncMock())
-    first = [job(id=1000+i) for i in range(10)]
-    http = client(pages={0: page(first, total=11), 10: page([job()], total=12)})
+    first = [job(id=1000+i, name='private-token') for i in range(10)]
+    http = client(pages={0: page(first, total=11),
+                         10: page([job()] if drift == 'count' else [first[2]], total=12 if drift == 'count' else 11)})
     config = config_factory()
     config.discord_log_channel_id = 123
     database = Database(config.sqlite_db_path)
@@ -492,16 +536,23 @@ async def test_exhausted_inventory_recovery_reaches_operator_without_partial_ing
         assert run['status'] == 'error' and 'exhausted after 4 attempts' in run['error']
         await reporter.report(feed_group='company_sources', elapsed_seconds=1,
                               stats=caught.value.scrape_stats, unexpected_error=caught.value)
-        for text in ('attempt=4/4', 'stable count=11', 'count=12', 'no partial',
+        specifics = ('stable count=11', 'count=12') if drift == 'count' else (
+            'repeated job_id=1002', 'first_page=1', 'first_row=2', 'page=2', 'row=0',
+            'count=11', 'rows_received=11', 'unique_ids=10', 'duplicate_rows=1', 'search_requests=8')
+        for text in ('attempt=4/4', *specifics, 'no partial',
                      'exhausted after 4 attempts', 'HTTP/body evidence', 'next scheduled poll'):
             assert text in sent['attachment']
         assert 'exhausted after 4 attempts' in sent['embed']
+        assert 'private-token' not in sent['attachment'] + sent['embed'] + run['error']
+        assert 'No adapter retry is performed' not in sent['attachment']
+        assert http.request.await_count == 8
+        assert all(c.args[1] == SEARCH_URL for c in http.request.call_args_list)
     finally:
         await database.close()
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('bad_rows', [None, [None], [job(id=True)]])
+@pytest.mark.parametrize('bad_rows', [None, [None], [job(id=True)], [job(), job()]])
 async def test_count_change_does_not_mask_malformed_rows(bad_rows, monkeypatch):
     sleep = AsyncMock()
     monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
@@ -635,8 +686,9 @@ async def test_search_batch_failure_or_cancellation_drains_siblings(failure):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['schema', 'rate_limit'])
-async def test_count_drift_cannot_hide_an_observed_sibling_failure(failure, monkeypatch):
+@pytest.mark.parametrize('failure', ['http', 'schema', 'same_page_duplicates', 'rate_limit'])
+@pytest.mark.parametrize('drift', ['count', 'overlap'])
+async def test_inventory_drift_cannot_hide_an_observed_sibling_failure(drift, failure, monkeypatch):
     sleep = AsyncMock()
     monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
     records = [job(id=20000+i) for i in range(51)]
@@ -646,10 +698,15 @@ async def test_count_drift_cannot_hide_an_observed_sibling_failure(failure, monk
     async def request(method, endpoint, **kwargs):
         start = int(kwargs['params']['start'])
         if start == 10:
-            return response(page(records[10:20], total=52))
+            rows = records[10:20] if drift == 'count' else records[:1] + records[11:20]
+            return response(page(rows, total=52 if drift == 'count' else 51))
         if start == 20:
-            return (response(status=429, body='private-token', headers={'Retry-After': '7200'})
-                    if failure == 'rate_limit' else response(page([], total=True)))
+            return {
+                'http': response(status=503, body='private-token'),
+                'schema': response(page([], total=True)),
+                'same_page_duplicates': response(page([records[20], records[20], *records[22:30]], total=51)),
+                'rate_limit': response(status=429, body='private-token', headers={'Retry-After': '7200'}),
+            }[failure]
         return await normal(method, endpoint, **kwargs)
 
     http.request.side_effect = request
