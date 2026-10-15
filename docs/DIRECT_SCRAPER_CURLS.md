@@ -30,11 +30,13 @@ also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved reque
 | [HRT](#hrt) | Full board; `content=true` | Structured job type + employment type, technical categories/title, U.S. location | `jobs` / `meta.total` |
 | [IBM](#ibm) | Career areas; Internship + Entry Level | Rechecks career area, experience, U.S. country/location | `hits.hits` / `hits.total` (integer or `.value`) |
 | [Lockheed Martin](#lockheed-martin) | U.S.; internship and college experience tags | Technical role, explicit career evidence, U.S. country; E2+/senior exclusions | `data.positions` / `data.count` |
+| [Micron](#micron) | Complete U.S. search; remote included, relocation excluded | Technical duties/title, explicit early-career evidence, qualifications, active matching details | `data.positions` / `data.count` |
 | [Microsoft](#microsoft) | U.S.; separate Intern and Recent Graduate searches | U.S. location; track comes from the requested seniority; no adapter technical-title allowlist currently | `data.positions` / `data.count` |
 | [NVIDIA](#nvidia) | U.S.; job types and technical categories | Rechecks filters, technical/early-career title and U.S. location | `data.positions` / `data.count` |
 | [Netflix](#netflix) | U.S.; six teams; separate intern and new grad keywords | Explicit early-career technical title; U.S. location; eligible job details | `positions` / `count` |
 | [Pinterest](#pinterest) | Full board; `content=true` | Employment type, technical team/title, U.S. location | `jobs` / `meta.total` |
 | [Waymo](#waymo) | Full board; `content=true` | U.S., technical duties/title, explicit early-career track, Job Level and qualifications | `jobs` / `meta.total` |
+| [Uber](#uber) | U.S. Oracle country facet, complete pagination | Local technical/early-career qualifications and candidate details | `items[0].requisitionList` / `items[0].TotalJobsCount` |
 | [Ramp](#ramp) | Full board; compensation included | Listed status, employment type, technical title, U.S. country | `jobs` / length of `jobs` |
 
 Date validation, URL validation, and shared delivery rules also apply. Full provider
@@ -961,3 +963,91 @@ curl 'https://careers.amd.com/careers-home/jobs/93175?lang=en-us'
 - **Read-only result:** nine requests, 79 unique candidates, **60 internships + 6 new grads accepted**, 13 rejected. One accepted internship had an October 8 America/New_York date; 65 accepted records were historical and remain subject to shared no-backfill suppression. Inventory counts are not delivery counts. Real positive fixtures cover both tracks; foreign `93409`, staff `86514`, sales `89554`, mechanical `86176`, and thermal `88520` are negative controls.
 - **Detail limitation:** GET `/api/jobs/93175` returned HTTP 404 despite the active HTML detail. Do not use that unverified JSON detail route; the search response is complete and HTML details provide independent verification.
 - **Future scope edits:** recheck the official student links and facets before changing the two queries. Expand local title families only with role-specific evidence; an Engineering category or AMD boilerplate alone is insufficient. Keep mandatory versus preferred experience distinctions, original dates, multi-location checks and complete-snapshot validation. AMD uses the shared deferred 429 cooldown and bundled [white logo](COMPANY_LOGOS.md); registration does not deploy or restart the bot.
+
+## Uber
+
+Checked **2026-10-15**. Registered as `uber` / `company_api_uber`.
+
+- Official [careers search](https://jobs.uber.com/en/jobs/) and [Emerging Talent](https://jobs.uber.com/en/teams/emerging-talent/) both lead to the same inventory. The student page links `?radius=50&team=University`; its eight displayed rows included graduate `300813`, but graduate `301355` appeared under Engineer. Do not restrict discovery to University or Engineering.
+- The official Apply link for `300813` identifies Oracle tenant `iaziqy.fa.ocs.oraclecloud.com`, alias `UberCareers`. Its public HTML declares `data-sitenumber="CX_1"`. Oracle's linked `main-minimal.js` supplies the GET search/detail contract. Browser DOM and public scripts were inspected; full browser network request/Response capture and an interactive Postman import were unavailable. The exact curls below succeeded in fresh cookie-free clients, including page two.
+- Unfiltered search: **673 total / 673 unique IDs**, seven pages of 100/100/100/100/100/100/73. U.S. country facet: **337 total / 337 unique**, four pages of 100/100/100/37; the IDs exactly matched locally identified U.S. alternatives in the worldwide inventory. No multi-value facet is used or claimed verified.
+- Single keyword controls are fuzzy/full-description matches: `keyword="intern"` returned **303**, `keyword="graduate"` **23**, and U.S. + graduate **6**. Those totals include experienced/unrelated roles. Production uses only the verified country facet, with local technical, career-stage and qualification checks. Details were checked for **26** U.S. technical candidates, yielding **0 internships / 2 new grads**. Both accepted dates are historical, so neither backfills Discord.
+
+### Search (production request)
+
+```bash
+curl --get 'https://iaziqy.fa.ocs.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'onlyData=true' \
+  --data-urlencode 'expand=requisitionList.secondaryLocations' \
+  --data-urlencode 'finder=findReqs;siteNumber=CX_1,limit=200,offset=0,sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000484560'
+```
+
+- Rows: `items[0].requisitionList`; integer total: `items[0].TotalJobsCount`; validate `Offset`, `Limit`, `SiteNumber`, complete row counts and unique `Id` strings. The adapter requests 200 rows per page. Replace `offset=0` with `offset=200`, then `400`, `600`; this is a row offset, not a page number. The adapter caps total inventory at 2,000 and fails on changing totals or incomplete pages without partial results.
+- Postman pagination recheck later on 2026-10-15: `limit=200,offset=0` returned 200 rows and `limit=200,offset=200` returned 138, totaling 338 unique U.S. IDs with no overlap. All five jobs on [website page 34](https://jobs.uber.com/en/jobs/?countries=United%20States&page=34&pagesize=10) (`302880`, `303162`, `156640`, `302469`, `302628`) were in the first API batch, at positions 65, 90, 127, 158 and 99 respectively. Website pagination/order does not map to this API's posting-date order; Ctrl+F searches only the current Postman response. `limit=500,offset=0` still returned only 200 rows despite echoing `Limit=500`, so do not assume a larger echoed limit covers the inventory. The adapter now uses the verified page size of 200 and advances offsets by the actual returned row count. This verifies the five page-34 records, not complete website/API inventory equality.
+- Country comes from `PrimaryLocationCountry` and `secondaryLocations[].CountryCode`; keep only explicit `US` alternatives and validate location text. `Language="US"` is not location evidence.
+- For a baseline, remove `,selectedLocationsFacet=300000000484560`. For the diagnostic keyword controls, append `,keyword="intern"` or `,keyword="graduate"` inside the single-quoted finder. They must not replace local eligibility gates.
+- Sorting is requested but never used for early termination. Search `PostedDate` is date-only; original offset-bearing detail dates determine delivery. No publication-day filter is relied on because the required detail date is the authority.
+
+### Detail
+
+```bash
+curl --get 'https://iaziqy.fa.ocs.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'onlyData=true' \
+  --data-urlencode 'expand=all' \
+  --data-urlencode 'finder=ById;Id="300813",siteNumber=CX_1'
+```
+
+- Replace `300813` with `301355` for the second verified graduate. `items[0]` must match search identity, title and U.S. locations. Public landing links are `https://jobs.uber.com/en/jobs/<Id>/`, with a matching Oracle Apply link verified in the browser.
+- Original dates: `ExternalPostedStartDate` = `2026-09-11T19:55:16+00:00` for `300813`, `2026-09-24T21:30:29+00:00` for `301355`. `ExternalPostedEndDate`, when supplied, must be valid and unexpired; require `RequisitionType="Hiring"`. `ApplyWhenNotPostedFlag` is an application setting, not proof that a currently listed job is closed; `301355` is publicly listed despite `true`.
+- Qualifications come from `ExternalDescriptionStr`; both live graduate roles explicitly accept completing/recent PhDs. Preferred experience does not imply mandatory professional tenure. Only allowlisted public job fields enter fixtures, hashes and observations; contact/internal recruiting fields are discarded.
+
+### Limitations and scope changes
+
+- The legacy `https://www.uber.com/us/en/careers/` diagnostic GET returned HTTP **406** (14-byte body). Current `https://jobs.uber.com/en/` diagnostic GET returned HTTP **403** with a Cloudflare HTML challenge (5,381 bytes). Neither is a successful empty inventory. No challenge bypass or browser cookies were used; the officially linked Oracle public endpoints worked anonymously.
+- Credential-free diagnostic curls: `curl -i 'https://www.uber.com/us/en/careers/'` and `curl -i 'https://jobs.uber.com/en/'`. These are **failing diagnostic requests**, not collection requests.
+- Future scope changes belong in `UberSource.track`, `technical_title`, and the qualification gates. The source fetches details for ambiguous technical titles, accepts explicit internship/new-grad titles and the verified completing/recent-degree phrase, and rejects unresolved career stages. Broader degree wording requires fresh evidence and tests. Both tracks are supported; positive internship and hardware examples are explicitly synthetic.
+- Read-only checks: `.venv/bin/python -m scripts.smoke_company_source uber --show 10` and `.venv/bin/python -m scripts.smoke_company_logos --source uber`. The live smoke after switching to 200-row pages collected 338 postings with 28 requests: two search pages plus 26 candidate details, yielding two historical new grads and no eligible internships. The smoke counts both kinds of request. Local registration does not deploy or restart the hosted bot.
+
+## Micron
+
+Checked **2026-10-15**. Registered as `micron` / `company_api_micron`.
+
+- Official [careers search](https://careers.micron.com/careers) and [university page](https://www.micron.com/about/careers/university-recruiting). Both lead to Eightfold; university links use `Intern` and `Graduate` keywords. The adapter intentionally collects the broader [U.S. search](https://careers.micron.com/careers?location=United%20States) because keyword/seniority searches miss eligible jobs.
+- Public `pcsxPwa` JavaScript established GET `/api/pcsx/search` and `/api/pcsx/position_details`, `domain=micron.com`, query/location/start/sort parameters, repeated facet keys and detail `position_id`. Full browser network Response capture and interactive Postman import were unavailable; DOM, public scripts, cookie-free curl and the injected bot client were checked.
+
+### Search for Postman
+
+```bash
+curl --get 'https://careers.micron.com/api/pcsx/search' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'domain=micron.com' \
+  --data-urlencode 'query=' \
+  --data-urlencode 'location=United States' \
+  --data-urlencode 'sort_by=timestamp' \
+  --data-urlencode 'filter_include_remote=1' \
+  --data-urlencode 'filter_include_relocation=0' \
+  --data-urlencode 'start=0'
+```
+
+- Rows: `data.positions`; total: `data.count`. Increase `start` to `10`, `20`, etc., until the complete unique-ID count equals the stable total. The effective size is **10**, including when `num=200` is supplied. The final 811-row inventory used 82 pages (81 × 10 + 1). Do not confuse a page with the whole inventory or assume a larger requested limit works.
+- The baseline global search returned 3,041 jobs; initial U.S. inventory returned 810. U.S. `filter_seniority=0` returned 97 and `filter_seniority=1` returned 194; repeated keys returned their 291-row union (OR). The adapter omits those facets: `40981489` (Circuit Design), `44064555` (HBM DFT), and `41751375` (Process Integration) are explicitly new-grad yet absent from that union. No SWE-only department restriction is used.
+- Complete browser/API ID-set comparisons passed for U.S. `query=Intern`: **100 unique IDs across ten pages**, and `query=Graduate`: **39 unique IDs across four pages**. Both comparisons had zero missing or extra IDs, independent of ordering. Keyword results include unrelated/experienced jobs and do not equal locally eligible counts.
+- Full U.S. website equality remains **unverified**: browser pagination changed from 810 to 811 and back during inspection. Standalone runs also encountered moving totals and a repeated ID (`44480048`, start 40). The scraper failed with context and emitted no partial result. A fresh complete API run using the exact request form above returned 811 unique records: compared with the initial 810, IDs `44996163` and `44988472` appeared and `44443864` disappeared. Parameter order/locale variants produced inconsistent snapshots; their underlying cause is unknown. Preserve exact reproducible requests and strict validation; do not infer an access block or silently deduplicate an incomplete snapshot.
+
+### Job detail for Postman
+
+```bash
+curl --get 'https://careers.micron.com/api/pcsx/position_details' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'domain=micron.com' \
+  --data-urlencode 'position_id=44138859'
+```
+
+- `data` is the job; `data.positionUserActions.applyAction.status=allowed` confirms application availability. The API and [official graduate page](https://careers.micron.com/careers/job/44138859) agree on title, Boise location, requisition `JR109492`, public URL, and the `/careers/apply?pid=44138859` link. The page's JobPosting date is `2026-10-15T00:00:00`, matching `postedTs`, not the earlier `creationTs`.
+- Replace the ID with `44449242` for the verified Data Center SSD Firmware internship. Its website title, Longmont location, requisition `JR111461`, application link and role qualifications match the API. The actual internship accepts zero-to-two years including academic work and requires returning to school.
+- Keep country, role duties, career stage, experience, URL, detail consistency and application checks when widening scope. Generic engineering titles require actual semiconductor duties after removing corporate boilerplate. A degree alone or an Entry facet is insufficient; the Associate Field Applications posting explicitly permits recent graduates as an alternative to tenure. All observations retain source posting dates and use shared historical suppression.
+- No saved cookies, credentials, applicant profile or internal form data are needed. A diagnostic Python urllib request returned HTTP 403; curl and the normal bot client worked anonymously. This does not establish the cause of the urllib response.
+- Read-only verification commands: `.venv/bin/python -m scripts.smoke_company_source micron --show 10` and `.venv/bin/python -m scripts.smoke_company_logos --source micron`. Local registration does not restart or deploy the bot.
+- Successful live adapter smoke: **811 raw U.S. records → 66 internships + 49 new grads**, with 696 rejected. Requests: 82 searches plus 288 details (370 total). Most accepted records are historical and do not imply new Discord delivery. The official logo GET and visual check passed.

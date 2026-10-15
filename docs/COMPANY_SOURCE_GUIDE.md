@@ -21,6 +21,8 @@ needed for each company.
 
 - Use the repository's [add-direct-scraper skill](../skills/add-direct-scraper/SKILL.md) to discover and integrate a company from its name. Invoke `$add-direct-scraper Spotify`, or name a company in an established direct-scraper conversation. A bare company name without that context does not request code changes.
 - The skill discovers official careers and early-career pages, verifies public collection paths, applies this guide's eligibility/publishing contracts, implements and registers the adapter, tests it, and saves cURLs and documentation. Research-only and curl-only requests stop at that narrower scope.
+- The final handoff includes copyable, tested curl requests for Postman directly in the response, including separate search/detail requests when used and pagination instructions; the saved curl reference supplements those requests.
+- Before claiming complete coverage, follow the [website/API parity checks](JOB_API_DISCOVERY.md#3-prove-filters-work): reconcile complete job-ID sets under equivalent filters, verify actual pagination limits and distinguish ordering differences from missing jobs. Explicitly report any unverified coverage.
 - The maintained source is `skills/add-direct-scraper/`; this local installation links `~/.codex/skills/add-direct-scraper` to that folder. Other developers must install/link the skill into their supported Codex skills location. Moving the checkout requires updating the local link. The skill resolves project guides against the active checkout, not a hardcoded checkout path.
 - Blocked endpoints remain documented and unregistered unless a verified alternative works. Genuine employer-name ambiguity may require clarification; users do not need to supply careers URLs or API details. No skill can guarantee access to every employer.
 - Integration does not imply runtime restart, deployment, commit/push, `.env` changes, or real Discord messages. Those actions require separate user scope and applicable repository authorization.
@@ -222,6 +224,8 @@ research handoff. Save company-specific cURLs and findings in the request refere
 Apple uses verified public request headers for filtered internship JSON and preserves quoted graduate JSON searches, then validates local title, country, and qualification evidence. Both search paths refresh the anonymous CSRF token before every page using the same cookie-preserving client. Test rotating tokens/cookies across pages, missing-token and transport failures before search, and initialization request accounting; never persist session values. Follow the request-context checks in [JOB_API_DISCOVERY.md](JOB_API_DISCOVERY.md) before treating an empty HTTP 200 as a broken filter. Apple now has evidence-backed bounded query recovery: test that changed totals restart from page one without mixing attempts, and that exhaustion emits no partial observations. First-page zeros require matching public HTML hydration confirmation; decode JSON without executing scripts and reject query/filter mismatches. An earlier positive result from either path must prevent a later zero from being accepted in the same call. Retain immediate schema, repeated-ID and truncation failures, sanitized pre-decode HTTP evidence, and scheduler-controlled 429 cooldowns.
 
 AMD provides a fixture-backed example of separate student-category and graduate-tag queries on a Jibe/iCIMS board. Validate every page and multi-location country, distinguish optional experience headings from explicit mandatory requirements, and reject senior/nontechnical records even when graduate-tagged. Its bundled logo is registered with the adapter.
+
+Micron demonstrates complete country-scoped PCS pagination when university keywords and seniority facets omit eligible graduate titles. Its real internship/graduate fixtures cover detail eligibility and dates; tests exercise moving totals, repeated IDs, safe operator diagnostics, durable 429 state, and two-pass SQLite ingestion with mocked primary/direct/All Jobs publishing. Do not claim full site/API parity from equal counts; its comparison evidence distinguishes complete keyword scopes from an unstable broader inventory.
 
 For university-tagged sources, inspect required qualifications before accepting the tag: explicit not-new-grad text wins, zero-inclusive experience ranges are permitted, and a graduate degree offered as an alternative to industry tenure is not a mandatory work-history requirement. Preserve these distinctions in fixture regressions.
 
@@ -477,6 +481,13 @@ One source failure is logged and its latest result stored in `feed_state.last_ru
 other registered sources from completing. The process-level company run lock also
 prevents overlapping company polling cycles.
 
+### Performance diagnosis
+
+- Compare per-source queue, fetch and ingestion timings with the collection/publishing totals before increasing concurrency. Definitions and counter boundaries are in [ARCHITECTURE.md](ARCHITECTURE.md#poll-timing-diagnostics). Inspect successful and failed runs; timeouts and retries can dominate the tail.
+- High queue time across otherwise fast sources is a reason to benchmark a modest increase in `SOURCE_CONCURRENCY`; it also affects core collection. A single slow fetch calls for adapter-specific work instead. Keep the default at six until deployment measurements justify a change.
+- Adobe independently validates details in batches of three. Apply detail concurrency only where request/session dependencies allow it; preserve ordering, complete-snapshot validation, provider cooldowns and cancellation cleanup. Apple CSRF initialization/search requests remain sequential.
+- Concurrency tests must demonstrate overlapping requests and the bound, identical ordered snapshots/hashes, failure after a valid detail without ingestion, and drained sibling tasks on failure or cancellation. Use controlled delays to benchmark; synthetic gains are not production latency guarantees.
+
 ### Mandatory logging
 
 Logging is part of the company-source contract, not an optional debugging aid. Every
@@ -581,6 +592,8 @@ but never make the regular unit suite call the live API.
 - NVIDIA's equivalent is `.venv/bin/python -m scripts.smoke_nvidia_source --show 10`. Its fixture tests cover repeated query filters, bounded pagination, technical and explicit early-career eligibility, local date boundaries, and two-pass SQLite ingestion with cross-source posting deduplication. Ordering-failure tests verify the offending pair within/across pages and the rendered Discord explanation, including impact and next behavior. Fixtures mix sanitized API records with synthetic rejection cases.
 - `tests/test_ramp_company_source.py` exercises the real adapter through the shared runner with a temporary SQLite database, including two-pass deduplication, cross-source URL identity, source state, current-day queuing, historical suppression, and invalid-date rejection. New-grad fixture variants are synthetic and do not claim current live openings.
 - For full-inventory APIs such as Ramp, filter structured seniority and country metadata locally and require positive role evidence. Do not treat OTHER, a technical department, or description boilerplate as eligibility. Preserve timestamp offsets for local-day comparisons. Provider details belong in [SOURCES.md](SOURCES.md).
+
+- Uber uses `.venv/bin/python -m scripts.smoke_company_source uber --show 10`. Real Oracle fixtures verify two graduate roles and exclusion controls; synthetic internships/hardware verify broader coverage. Tests cover complete pagination, detail identity, original dates, safe failures through the reporter, durable rate-limit recovery, and two-pass SQLite primary/direct/category/All Jobs publishing. See [Uber request evidence](DIRECT_SCRAPER_CURLS.md#uber).
 
 ### Database-only workflow test
 
