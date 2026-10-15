@@ -50,6 +50,12 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://www.capitalone.com/',
         "2026-10-08",
     ),
+    'company_api_doordash': CompanyLogo(
+        'DoorDash',
+        'https://recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/000/016/513/original/DoorDash_icon_RGB.png?1713287029',
+        'https://job-boards.greenhouse.io/doordashusa/jobs/8263774',
+        '2026-10-15',
+    ),
     'company_api_dropbox': CompanyLogo(
         'Dropbox',
         'https://www.dropbox.jobs/images/favicon.png',
