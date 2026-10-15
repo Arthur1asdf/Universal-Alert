@@ -12,6 +12,7 @@ from typing import Any
 
 import discord
 
+from job_bot.alert_details import monitor_operation
 from job_bot.log_threads import LogThreads
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult
@@ -226,6 +227,7 @@ class ScrapeStatusReporter:
         self.client = client
         self.log_threads.bind_client(client)
 
+    @monitor_operation("scrape_status.report")
     async def report(
         self,
         *,
@@ -408,29 +410,18 @@ class ScrapeStatusReporter:
             ),
             timestamp=now,
         )
-        for failure in shown:
-            if failure.explanation:
-                # Keep the explanation readable in Discord; full diagnostics
-                # remain in the attached report. Bound multi-failure embeds.
-                limit = 900 if len(shown) == 1 else 500
-                embed.add_field(
-                    name="What happened" if len(failures) == 1 else f"{_truncate(_source_label(failure, group_label), 100)} — what happened",
-                    value=_truncate(discord.utils.escape_markdown(failure.explanation), limit),
-                    inline=False,
-                )
-                continue
-            details = []
-            if failure.source:
-                details.append(f"**Source:** {_code(failure.source, 80)}")
-            if failure.stage:
-                details.append(f"**Stage:** {_truncate(discord.utils.escape_markdown(failure.stage), 60)}")
-            error = f"{failure.error_type}: {failure.message}" if failure.error_type else failure.message
-            details.append(f"**Error:**\n{_code(error, 200)}")
-            if failure.location:
-                details.append(f"**Code:** {_code(failure.location, 120)}")
+        for index, failure in enumerate(shown):
+            if len(failures) == 1 and failure.explanation:
+                # Preserve adapter-specific comparisons (IDs/counts/dates) as
+                # well as the shared timing/impact/recovery contract below.
+                embed.add_field(name="What happened",
+                    value=_truncate(discord.utils.escape_markdown(failure.explanation, as_needed=True), 950), inline=False)
+            limit = min(950, max(400, (5100 - len(embed)) // (len(shown) - index) - 120))
+            details = failure.operator_details(limit=limit, escape_markdown=True)
             embed.add_field(
-                name="Technical details" if len(failures) == 1 else f"{_truncate(_source_label(failure, group_label), 100)} — details",
-                value="\n".join(details), inline=False,
+                name=("Metrics and recovery" if failure.explanation else "What happened") if len(failures) == 1
+                else f"{_truncate(_source_label(failure, group_label), 100)} — what happened",
+                value=details, inline=False,
             )
         if warnings:
             shown_warnings = warnings[:3]

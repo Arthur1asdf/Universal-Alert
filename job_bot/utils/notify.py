@@ -6,6 +6,7 @@ import os
 from typing import Mapping, Optional, Protocol
 
 import aiohttp
+from job_bot.alert_details import safe_alert_text
 
 # Operational alerts are worth waiting a moment for, but never worth stalling a poll.
 WEBHOOK_TIMEOUT_SECONDS = 5
@@ -14,6 +15,14 @@ WEBHOOK_CONTENT_LIMIT = 1900
 
 # Discord renders "<@123>" as a mention, but only pings when the id is also allowed.
 MENTION_PATTERN = re.compile(r"<@!?(\d{5,25})>")
+
+
+def notification_parts(message: str) -> list[str]:
+    """Retain full safe evidence; only the first part may mention the operator."""
+    message = safe_alert_text(message)
+    size = WEBHOOK_CONTENT_LIMIT - 80
+    return [message[:size], *("Details continued:\n" + message[index:index + size]
+                              for index in range(size, len(message), size))]
 
 
 def configured_alert_user_id(environ: Mapping[str, str] | None = None) -> str:
@@ -61,29 +70,21 @@ class WebhookNotifier:
         self._logger = logging.getLogger(self.__class__.__name__)
 
     async def send(self, message: str) -> bool:
-        content = message[:WEBHOOK_CONTENT_LIMIT]
-        payload = {
-            "content": content,
-            # Status lines quote upstream error text. An empty parse list forbids
-            # every mention type, so no quoted string can ping @everyone or @here.
-            # Only the configured operator is allowed back in.
-            "allowed_mentions": {"parse": [], "users": _mentioned_user_ids(content)},
-        }
         timeout = aiohttp.ClientTimeout(total=self._timeout_seconds)
         try:
             async with aiohttp.ClientSession(timeout=timeout) as session:
-                async with session.post(self._url, json=payload) as response:
-                    if response.status >= 400:
-                        self._logger.warning(
-                            "webhook_rejected status=%s host=%s",
-                            response.status,
-                            _webhook_host(self._url),
-                        )
-                        return False
+                for index, content in enumerate(notification_parts(message)):
+                    payload = {"content": content, "allowed_mentions": {
+                        "parse": [], "users": _mentioned_user_ids(content) if index == 0 else [],
+                    }}
+                    async with session.post(self._url, json=payload) as response:
+                        if response.status >= 400:
+                            self._logger.warning("webhook_rejected status=%s host=%s", response.status, _webhook_host(self._url))
+                            return False
             return True
         except (aiohttp.ClientError, TimeoutError, OSError) as exc:
             self._logger.warning(
-                "webhook_unreachable host=%s error=%s", _webhook_host(self._url), exc
+                "webhook_unreachable host=%s timeout_seconds=%s error_type=%s", _webhook_host(self._url), self._timeout_seconds, type(exc).__name__
             )
             return False
 

@@ -261,7 +261,7 @@ async def test_status_identifies_environment_source_stage_and_process(
     assert "jobright_internships" in embed.fields[0].value
     assert "fetch feed" in embed.fields[0].value
     assert "TimeoutError: request timed out" in embed.fields[0].value
-    assert failure.location in embed.fields[0].value
+    assert failure.location.encode() in channel.parent.messages[0].thread.files[-1]
     assert reporter.instance in embed.footer.text
     assert "1 error\n" in embed.fields[-1].value
     assert content is None
@@ -390,7 +390,7 @@ def test_source_rows_distinguish_unchanged_failed_and_not_run(config_factory):
         feed_group="core", elapsed_seconds=3,
         stats=SimpleNamespace(source_results=sources), failures=failures, failed=False,
     )
-    assert "**Error:**\n`ValueError: invalid row`" in embed.fields[0].value
+    assert "Observed: ValueError: invalid row" in embed.fields[0].value
     source_fields = embed.fields[1:-1]
     assert [field.name for field in source_fields] == [
         "❌ Broken feed:", "✅ IBM:", "↔️ Unchanged feed:", "⏹️ Pending feed:",
@@ -516,8 +516,8 @@ def test_new_jobs_and_dupes_remain_visible_when_a_company_source_partially_fails
     embed = ScrapeStatusReporter(config_factory())._build_embed(
         feed_group="company_sources", elapsed_seconds=3, stats=stats, failures=[failure], failed=True,
     )
-    assert embed.fields[0].name == "Technical details"
-    assert "**Error:**\n`RuntimeError: database write failed`" in embed.fields[0].value
+    assert embed.fields[0].name == "What happened"
+    assert "Observed: RuntimeError: database write failed" in embed.fields[0].value
     assert "failed: see error details · next run in:" in embed.fields[1].value
     assert embed.fields[-1].name == "Run summary"
     assert "**IBM:** **2 new** · **40 dupes**" in embed.fields[-1].value

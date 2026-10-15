@@ -5,6 +5,7 @@ import re
 from typing import Optional
 from urllib.parse import urljoin, urlparse
 
+from job_bot.alert_details import monitor_operation
 from job_bot.models import AppConfig, CanonicalJob
 from job_bot.utils.http import AsyncHttpClient
 from job_bot.utils.normalization import canonicalize_url
@@ -128,6 +129,7 @@ class BrandingResolver:
             return None
         return self._extract_provider_logo(provider, html, url)
 
+    @monitor_operation("branding._fetch_html")
     async def _fetch_html(
         self,
         url: str,

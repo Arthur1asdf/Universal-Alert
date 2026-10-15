@@ -395,7 +395,9 @@ async def test_direct_error_retry_never_falls_back_to_core(alerts):
     await alerts.flush_pending()
     assert not alerts.pending
     assert len(direct.contents) > 1 and not core.contents
-    assert all("<@261567689770795009>" in content for content in direct.contents)
+    assert "<@261567689770795009>" in direct.contents[0]
+    assert all("<@261567689770795009>" not in content for content in direct.contents[1:])
+    assert all(not mention.users and not mention.everyone and not mention.roles for mention in direct.allowed_mentions[1:])
 
 
 @pytest.mark.asyncio

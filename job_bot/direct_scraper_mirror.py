@@ -10,6 +10,7 @@ import discord
 
 from consolidated.categories import CATEGORY_ORDER, CATEGORIES, classify_role
 from consolidated.mirror import ConsolidatedMirror
+from job_bot.alert_details import monitor_operation
 from job_bot.database import Database
 from job_bot.company_logo_cards import logo_attachments
 from job_bot.models import AppConfig
@@ -97,6 +98,7 @@ class DirectScraperMirror(ConsolidatedMirror):
                 self.logger.info("direct_all_jobs_copied destination=%s source=%s message=%s thread=%s copy=%s",
                                  destination.id, message.channel.id, message.id, all_jobs.id, existing[marker])
 
+    @monitor_operation("direct_scraper_mirror.ensure_categories")
     async def ensure_categories(self) -> None:
         if self.client is None or self.client.user is None:
             return
@@ -139,6 +141,7 @@ class DirectScraperMirror(ConsolidatedMirror):
             await asyncio.sleep(self.config.publish_delay_seconds)
         return int(copied.id)
 
+    @monitor_operation("direct_scraper_mirror.publish_pending")
     async def publish_pending(self) -> None:
         if self.client is None or self.client.user is None:
             return
@@ -150,6 +153,7 @@ class DirectScraperMirror(ConsolidatedMirror):
                 self._ready_destinations.discard(destination_id)
                 self.logger.exception("direct_scraper_copy_failed destination=%s", destination_id)
 
+    @monitor_operation("direct_scraper_mirror._publish_destination")
     async def _publish_destination(self, destination_id: int) -> None:
         pending = await self.database.list_pending_direct_copies(destination_id)
         jobs = await self.database.get_canonical_jobs(item["canonical_id"] for item in pending) if pending else []
@@ -209,6 +213,7 @@ class DirectScraperMirror(ConsolidatedMirror):
                                       item["canonical_id"], destination_id)
                 break
 
+    @monitor_operation("direct_scraper_mirror.organize_existing")
     async def organize_existing(self) -> None:
         """Recover legacy cards and maintain an additive All Jobs feed.
 

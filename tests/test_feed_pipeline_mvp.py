@@ -73,7 +73,7 @@ async def test_source_errors_and_partial_counts_survive_later_publisher_failure(
         details = ScrapeStatusReporter._errors(stats, caught.value)
         assert len(details) == 3
         errors = "\n".join(details)
-        assert "TimeoutError: No error message supplied" in errors
+        assert "TimeoutError: TimeoutError raised without additional exception text" in errors
         assert "ValueError: invalid response" in errors
         assert "Shared pipeline (no individual scraper) • publish pending deliveries" in errors
         assert "RuntimeError: publisher unavailable" in errors

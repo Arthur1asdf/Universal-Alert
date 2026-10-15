@@ -616,7 +616,8 @@ async def test_jobright_fallback_parser_failure_is_also_announced(monkeypatch):
     http = SimpleNamespace(post_json=AsyncMock(side_effect=ValueError("primary JSON")),
                            get_text=AsyncMock(return_value=("not a listing", {}, 200)))
     fetcher = GitHubFeedFetcher(jobright_http_client=http, jobright_notifier=notifier, jobright_proxies=())
-    with pytest.raises(ValueError):
+    from job_bot.utils.http import HttpResponseError
+    with pytest.raises(HttpResponseError):
         await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
     assert fetcher.jobright_seconds_until_retry() > 0
     assert len(notifier.messages) == 2
@@ -988,7 +989,7 @@ async def test_jobright_fetcher_treats_an_empty_window_as_unavailable() -> None:
     )
 
     # An empty window is a failed source, not evidence that every role disappeared.
-    assert result.degraded_reason == "unavailable"
+    assert result.degraded_reason == "malformed"
     assert [job.external_id for job in result.observations] == ["intern-1"]
 
 

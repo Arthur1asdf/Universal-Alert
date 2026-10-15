@@ -24,7 +24,7 @@ import asyncio
 import logging
 import time
 from collections import Counter
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, replace, field
 from http.cookies import SimpleCookie
 from typing import TYPE_CHECKING, Any, Callable, Mapping, Sequence
 from urllib.parse import quote, urlsplit
@@ -34,6 +34,7 @@ from job_bot.environment import environment_key
 from job_bot.utils.feed_normalization import sanitize_application_url
 from job_bot.utils.http import classify_jobright_failure, extract_http_status
 from job_bot.utils.notify import Notifier
+from job_bot.alert_details import render_operator_details
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle only matters for type checkers
     from job_bot.github_feeds import JobObservation
@@ -76,7 +77,7 @@ FAILURE_HEADLINES = {
     "blocked": "Jobright refused the job-detail request",
     "throttled": "Jobright is rate-limiting requests",
     "proxy_error": "the configured proxy failed",
-    "timeout": "Jobright timed out",
+    "timeout": "our HTTP client timed out waiting for Jobright",
     "upstream_error": "Jobright returned a server error",
     "unreadable_payload": "Jobright returned malformed job data",
 }
@@ -96,6 +97,9 @@ class _Attempt:
     reason: str = ""
     detail: str = ""
     status: int | None = None
+    metrics: dict = field(default_factory=dict)
+    operation: str = "resolve Jobright employer URL"
+    next_step: str = ""
 
 
 def _detail_url(job_id: str) -> str:
@@ -221,6 +225,7 @@ class JobrightLinkResolver:
             self._last_auth_attempt = now
             stage = "configuration"
             status = None
+            started = time.monotonic()
             try:
                 if not self._can_login:
                     raise ValueError(f"Set both {environment_key(JOBRIGHT_EMAIL_ENV)} and {environment_key(JOBRIGHT_PASSWORD_ENV)}")
@@ -285,6 +290,10 @@ class JobrightLinkResolver:
                 await self._record_attempt(_Attempt(
                     reason="authentication_failed", detail=detail,
                     status=failure_status,
+                    operation=f"Jobright {stage}",
+                    metrics={**getattr(exc, "http_diagnostics", {}), "operation_elapsed_seconds": round(time.monotonic() - started, 3),
+                             "cooldown_seconds": delay},
+                    next_step=f"Authentication retries after {delay:g}s; check the selected environment's account configuration and password sign-in.",
                 ))
                 return False
             self._session_id = cookie_value
@@ -302,7 +311,7 @@ class JobrightLinkResolver:
         the pair separately.
         """
         proxy = str(self._request_kwargs().get("proxy") or "")
-        return urlsplit(proxy).netloc or "direct"
+        return urlsplit(proxy).netloc.rsplit("@", 1)[-1] or "direct"
 
     async def _check_and_recover_session(
         self, http_client: "ImpersonatingHttpClient", rejected_version: int
@@ -317,6 +326,8 @@ class JobrightLinkResolver:
             if (self._checked_version == rejected_version
                     and now - self._checked_at < SESSION_CHECK_CACHE_SECONDS):
                 return True
+            started = time.monotonic()
+            status = None
             try:
                 response = await http_client.request(
                     "GET", SESSION_CHECK_URL, headers=self._headers(),
@@ -324,6 +335,7 @@ class JobrightLinkResolver:
                     allow_redirects=False, discard_cookies=True,
                     **self._request_kwargs(),
                 )
+                status = response.status_code
                 payload = response.json()
                 result = payload.get("result") if isinstance(payload, Mapping) else None
                 if (not isinstance(result, Mapping) or payload.get("success") is not True
@@ -338,8 +350,12 @@ class JobrightLinkResolver:
                                 getattr(error, "retry_after_seconds", 0))
                     self._auth_retry_after = time.monotonic() + delay
                     await self._record_attempt(_Attempt(
-                        reason="session_check_failed", status=extract_http_status(error),
+                        reason="session_check_failed", status=extract_http_status(error) or status,
                         detail=f"Session verification failed ({type(error).__name__}); retry in {delay:g}s",
+                        operation=f"verify Jobright session GET {SESSION_CHECK_URL}",
+                        metrics={**getattr(error, "http_diagnostics", {}), "operation_elapsed_seconds": round(time.monotonic() - started, 3),
+                                 "cooldown_seconds": delay},
+                        next_step=f"Wait {delay:g}s before verification is retried; this failure alone does not prove session expiration.",
                     ))
                     return False
             if authenticated:
@@ -354,6 +370,8 @@ class JobrightLinkResolver:
     async def _resolve_one(
         self, http_client: "ImpersonatingHttpClient", job_id: str
     ) -> _Attempt:
+        started = time.monotonic()
+        wait = 0.0
         try:
             async with self._request_lock:
                 wait = self._request_interval - (time.monotonic() - self._last_detail_at)
@@ -377,17 +395,25 @@ class JobrightLinkResolver:
                     AUTH_RETRY_COOLDOWN_SECONDS, getattr(error, "retry_after_seconds", 0)
                 )
             return _Attempt(reason=reason, status=status,
-                            detail=f"Job {job_id}: {type(error).__name__} ({format_status(status)})")
+                            detail=f"Job {job_id}: {type(error).__name__} ({format_status(status)}). " + getattr(error, "scrape_explanation", ""),
+                            operation=f"resolve employer URL GET {_detail_url(job_id)}",
+                            metrics={**getattr(error, "http_diagnostics", {}), "operation_elapsed_seconds": round(time.monotonic() - started, 3),
+                                     "pacing_wait_seconds": round(max(0, wait), 3)},
+                            next_step="No additional retry in this batch; later polls retry unless a shared cooldown is active.")
+        metrics = {"operation_elapsed_seconds": round(time.monotonic() - started, 3),
+                   "pacing_wait_seconds": round(max(0, wait), 3), "status": status}
         url, verdict = _extract_original_url(payload)
         if verdict == "anonymous":
             return _Attempt(verdict=verdict, reason="session_rejected", status=status,
-                            detail=f"Job-detail API reported logined=false for job {job_id}; verifying session")
+                            detail=f"Job-detail API reported logined=false for job {job_id}; verifying session", metrics=metrics,
+                            next_step="Verify the session before renewing it; keep the Jobright URL until resolution succeeds.")
         if verdict == "unknown":
             return _Attempt(reason="unreadable_payload", status=status,
-                            detail=f"Job {job_id}: malformed job-detail API response")
+                            detail=f"Job {job_id}: malformed job-detail API response", metrics=metrics)
         if not url:
             return _Attempt(reason="missing_employer_url", status=status,
-                            detail=f"Job {job_id}: authenticated response has no usable originalUrl or applyLink")
+                            detail=f"Job {job_id}: authenticated response has no usable originalUrl or applyLink", metrics=metrics,
+                            next_step=f"Retry this job after {JOB_RETRY_SECONDS}s; a missing URL does not invalidate the account session.")
         return _Attempt(url=url, verdict="authenticated")
 
     async def _record_attempt(self, attempt: _Attempt) -> None:
@@ -400,12 +426,26 @@ class JobrightLinkResolver:
         self._failure_streak += 1
         self._failure_reasons[attempt.reason or "unavailable"] += 1
         self._last_failure = attempt
+        pauses = (self._failure_streak >= FAILURE_STREAK_LIMIT and not self.suspended
+                  and attempt.reason not in {"authentication_failed", "detail_session_mismatch", "missing_employer_url"}
+                  and not (attempt.reason == "session_rejected" and self._can_login))
+        next_step = (f"Pause unresolved-link requests for {AUTH_RETRY_COOLDOWN_SECONDS}s, then retry automatically."
+                     if pauses else attempt.next_step or "No additional retry in this batch; later polls retry unless a cooldown is active.")
+        details = render_operator_details(
+            stage=attempt.operation, observed=attempt.detail,
+            metrics={**attempt.metrics, "status": attempt.status if attempt.status is not None else "unavailable",
+                     "consecutive_failures": self._failure_streak, "failure_limit": FAILURE_STREAK_LIMIT,
+                     "cached_links": len(self._links)},
+            expected="A verified account response containing a usable employer URL.",
+            impact="Unresolved jobs keep their Jobright application links; cached employer links remain available.",
+            next_step=next_step, limit=1400,
+        )
         if self._notifier is not None:
             await self._notifier.send(
                 f"🔴 {self._alert_mention} Jobright employer-link error — "
                 f"{attempt.reason or 'unavailable'} via {self._egress_label()} "
                 f"(attempt {self._failure_streak}, {format_status(attempt.status)})\n"
-                f"{attempt.detail}"
+                f"{details}\nTechnical evidence: {attempt.detail}"
             )
         # Login failures recover on a timed retry instead of requiring a restart.
         if attempt.reason == "authentication_failed" or (
@@ -424,7 +464,7 @@ class JobrightLinkResolver:
         )
         headline = FAILURE_HEADLINES.get(reason, f"employer links are failing ({reason})")
         egress = self._egress_label()
-        status = f"HTTP {attempt.status}" if attempt.status is not None else "no response"
+        status = format_status(attempt.status)
         self._logger.error(
             "jobright_links_paused reason=%s status=%s egress=%s "
             "consecutive_failures=%s breakdown=%s detail=%s",
@@ -434,15 +474,17 @@ class JobrightLinkResolver:
             self._failure_streak,
             breakdown,
             attempt.detail,
+            extra={"alert_metrics": {"consecutive_failures": self._failure_streak,
+                                     "cooldown_seconds": AUTH_RETRY_COOLDOWN_SECONDS, "cached_links": len(self._links)}},
         )
         if self._notifier is None:
             return
         mention = f" {self._alert_mention}" if self._alert_mention else ""
         await self._notifier.send(
-            f"🔴 Jobright employer links paused for an hour — {headline} "
+            f"🔴{mention} Jobright employer links paused for an hour — {headline} "
             f"({status}, egress {egress}) after {self._failure_streak} attempts. "
             f"Links have fallen back to Jobright links.\n"
-            f"Reasons: {breakdown}\nLast failure: {attempt.detail}\nAutomatic retry follows the cooldown.{mention}"
+            f"Reasons: {breakdown}\n{details}\nAutomatic retry follows the cooldown."
         )
 
     def _remember(self, job_id: str, url: str) -> None:
@@ -504,13 +546,13 @@ class JobrightLinkResolver:
                     version = self._session_version
                     attempt = await self._resolve_one(http_client, job_id)
                     if attempt.reason in {"upstream_error", "timeout", "unavailable"}:
-                        await self._record_attempt(attempt)
+                        await self._record_attempt(replace(attempt, next_step="Retry this detail once after 5s unless the failure threshold pauses resolution."))
                         if self.suspended:
                             return
                         await asyncio.sleep(5)
                         attempt = await self._resolve_one(http_client, job_id)
                     if attempt.reason == "session_rejected":
-                        await self._record_attempt(attempt)
+                        await self._record_attempt(replace(attempt, next_step="Verify the session, renew only if needed, then retry this detail once."))
                         if not await self._check_and_recover_session(http_client, version):
                             self._job_retry_after[job_id] = time.monotonic() + JOB_RETRY_SECONDS
                             return

@@ -34,6 +34,7 @@ from job_bot.utils.feed_normalization import (
 from job_bot.utils.http import (
     AsyncHttpClient,
     ImpersonatingHttpClient,
+    HttpResponseError,
     ProxyEndpoint,
     RateLimitError,
     classify_jobright_failure,
@@ -1167,6 +1168,8 @@ class GitHubFeedFetcher:
         The validated listing snapshot remains a fallback, but reaching it is recorded
         as a degraded poll rather than a healthy one.
         """
+        started = time.monotonic()
+        cards = None
         try:
             cards = await self._jobright_taxonomy_window()
             if cards is not None:
@@ -1177,10 +1180,14 @@ class GitHubFeedFetcher:
             # Decode errors, parser bugs, and link-resolution failures need the
             # same cooldown and operator alert as an HTTP failure. Cancellation
             # inherits BaseException and must still stop the task immediately.
+            if cards is not None and not getattr(exc, "http_diagnostics", None):
+                exc.http_diagnostics = {"status": self._jobright_window_status or "unavailable",
+                                        "cards_received": len(cards)}
             return await self._fetch_jobright_listing_snapshot(
                 definition,
                 degraded_reason=classify_jobright_failure(exc),
                 error=exc,
+                primary_elapsed=time.monotonic() - started,
             )
 
         if cards is None:
@@ -1245,6 +1252,7 @@ class GitHubFeedFetcher:
             last_error: BaseException | None = None
             for attempt in range(attempts):
                 egress = self.jobright_egress_label()
+                attempt_started = time.monotonic()
                 try:
                     collected, status = await self._jobright_window_request(query)
                 except (RuntimeError, TimeoutError) as exc:
@@ -1258,6 +1266,9 @@ class GitHubFeedFetcher:
                         egress,
                         reason,
                         exc,
+                        exc_info=True,
+                        extra={"alert_metrics": {"operation_elapsed_seconds": round(time.monotonic() - attempt_started, 3),
+                                                 "egress_attempt": attempt + 1, "egress_attempt_limit": attempts}},
                     )
                     # On the final attempt the pool is exhausted: rotating here would
                     # announce a retry that never happens and leave the reported egress
@@ -1272,6 +1283,8 @@ class GitHubFeedFetcher:
                         reason=reason,
                         error=exc,
                         status=status,
+                        metrics={"operation_elapsed_seconds": round(time.monotonic() - attempt_started, 3),
+                                 "egress_attempt": attempt + 1, "egress_attempt_limit": attempts},
                     )
                     continue
 
@@ -1298,15 +1311,20 @@ class GitHubFeedFetcher:
                 f"?sortCondition={sort_condition}&count={JOBRIGHT_PUBLIC_WINDOW_SIZE}"
                 "&position=0&useLegacySearch=true"
             )
+            request_started = time.monotonic()
             response, _, last_status = await self._jobright_http.post_json(
                 url, json=query, **request_kwargs
             )
             result = response.get("result") if isinstance(response, Mapping) else None
             cards = result.get("jobList") if isinstance(result, Mapping) else None
-            if not isinstance(response, Mapping) or not response.get("success"):
-                raise RuntimeError("visitor API returned an invalid payload")
-            if not isinstance(cards, list) or not cards:
-                raise RuntimeError("visitor API returned an empty result window")
+            if not isinstance(response, Mapping) or not response.get("success") or not isinstance(cards, list) or not cards:
+                invalid = not isinstance(response, Mapping) or not response.get("success")
+                raise HttpResponseError("POST", url, phase="visitor payload validation",
+                    observed="visitor API returned an invalid payload" if invalid else "visitor API returned an empty result window",
+                    elapsed=time.monotonic() - request_started, attempts=None,
+                    timeout=getattr(self._jobright_http, "_timeout_seconds", None), status=last_status,
+                    content_type="application/json", failure_reason="malformed",
+                    next_step="No partial visitor window; try the public listing fallback and honor its recorded cooldown.")
             collected.extend(cards)
         return collected, last_status
 
@@ -1316,28 +1334,47 @@ class GitHubFeedFetcher:
         *,
         degraded_reason: str,
         error: Exception,
+        primary_elapsed: float | None = None,
     ) -> FeedFetchResult:
         """Fall back to the server-rendered listing and record the poll as degraded.
 
         The listing is a smaller snapshot, so it stays degraded even if it loads.
         Rate-limited requests never try the fallback route during the cooldown.
         """
-        await self._record_jobright_failure(definition, error=error, stage="primary feed")
+        await self._record_jobright_failure(
+            definition, error=error, stage="primary feed", elapsed=primary_elapsed,
+            next_step=("HTTP 429: no fallback or egress rotation; wait for the shared cooldown."
+                       if degraded_reason == "throttled" else
+                       "Try the public listing fallback now; future visitor requests wait for the recorded cooldown."),
+        )
 
         if degraded_reason == "throttled":
             raise error
 
         # The snapshot leaves through the same address as the window it replaces.
+        fallback_started = time.monotonic()
         try:
-            text, response_headers, _ = await self._jobright_http.get_text(
+            text, response_headers, status = await self._jobright_http.get_text(
                 definition.raw_url,
                 headers={},
                 **self._jobright_request_kwargs(),
             )
-            observations, rejected = parse_jobright_next_data(text, definition)
+            try:
+                observations, rejected = parse_jobright_next_data(text, definition)
+            except (ValueError, TypeError, KeyError) as parse_error:
+                challenge = "Security check | Jobright" in text or "/_jr/security/challenge" in text
+                raise HttpResponseError(
+                    "GET", definition.raw_url, phase="fallback listing parse",
+                    observed=("Security-check page received instead of job data" if challenge else type(parse_error).__name__ + ": missing or invalid job-list payload"),
+                    elapsed=time.monotonic() - fallback_started, attempts=None,
+                    timeout=getattr(self._jobright_http, "_timeout_seconds", None), status=status,
+                    content_type=response_headers.get("Content-Type", ""), body=text, failure_reason="malformed",
+                    next_step="No parser retry or partial snapshot; inspect the listing page. The next source attempt follows the shared cooldown.",
+                ) from None
         except Exception as fallback_error:
             await self._record_jobright_failure(
-                definition, error=fallback_error, stage="fallback listing"
+                definition, error=fallback_error, stage="fallback listing", elapsed=time.monotonic() - fallback_started,
+                next_step="Both primary and fallback failed; no snapshot is ingested. Wait for the recorded cooldown, then the scheduler retries.",
             )
             raise
         self._logger.warning(
@@ -1355,6 +1392,7 @@ class GitHubFeedFetcher:
 
     async def _record_jobright_failure(
         self, definition: FeedDefinition, *, error: Exception, stage: str,
+        elapsed: float | None = None, next_step: str = "",
     ) -> None:
         self._jobright_consecutive_failures += 1
         self._jobright_window_cards = None
@@ -1373,11 +1411,17 @@ class GitHubFeedFetcher:
             self._jobright_consecutive_failures,
             backoff_seconds,
             error,
+            exc_info=(type(error), error, error.__traceback__),
+            extra={"alert_metrics": {"operation_elapsed_seconds": elapsed,
+                                     "consecutive_failures": self._jobright_consecutive_failures,
+                                     "cooldown_seconds": backoff_seconds}},
         )
         await self._jobright_health.record_failure(
             egress=self.jobright_egress_label(),
             reason=classify_jobright_failure(error),
-            error=f"{definition.source_id} • {stage} • {type(error).__name__}: {error}",
+            error=error, context=f"{definition.source_id} • {stage}",
+            metrics={"operation_elapsed_seconds": round(elapsed, 3) if elapsed is not None else "unavailable",
+                     "cooldown_seconds": round(backoff_seconds, 3)}, next_step=next_step,
             consecutive_failures=self._jobright_consecutive_failures,
             next_attempt_seconds=backoff_seconds,
             status=extract_http_status(error),

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
+from collections import Counter
 from collections import deque
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -12,7 +14,8 @@ from types import SimpleNamespace
 from typing import Iterator
 
 from job_bot.log_threads import LogNotifier, LogThreads
-from job_bot.scrape_diagnostics import ScrapeFailure
+from job_bot.scrape_diagnostics import ScrapeFailure, active_scrape_context
+from job_bot.alert_details import RUNTIME_ALERT_POLICIES, active_operation, safe_alert_text
 
 
 GATEWAY_RECONNECT_GRACE_SECONDS = 60
@@ -89,6 +92,8 @@ class DiscordErrorAlerts(logging.Handler):
         self._gateway_timer: asyncio.TimerHandle | None = None
         self._gateway_error: ScrapeFailure | None = None
         self._gateway_attempts = 0
+        self._started = time.monotonic()
+        self._event_counts: Counter[tuple[str, str]] = Counter()
 
     def start(self) -> None:
         if self._worker is not None:
@@ -140,6 +145,11 @@ class DiscordErrorAlerts(logging.Handler):
         self.enqueue([replace(
             self._gateway_error,
             stage="gateway reconnect unresolved",
+            metrics={**self._gateway_error.metrics, "reconnect_grace_seconds": GATEWAY_RECONNECT_GRACE_SECONDS,
+                     "reconnect_attempts": self._gateway_attempts},
+            expected="Discord confirms READY or RESUMED within the reconnect grace period.",
+            impact="Gateway events may be unavailable until the session reconnects.",
+            next_step="discord.py continues reconnect attempts; one alert per outage, cleared by READY/RESUMED.",
             message=(
                 f"No READY/RESUMED recovery confirmed within {GATEWAY_RECONNECT_GRACE_SECONDS}s "
                 f"of the first retry ({self._gateway_attempts} logged attempts). "
@@ -173,6 +183,28 @@ class DiscordErrorAlerts(logging.Handler):
                 source=record.name, stage="runtime error", error_type=record.levelname,
                 message=record.getMessage(), location=f"{record.filename}:{record.lineno}",
             )
+        event = str(record.msg).split()[0] if record.msg else "unknown"
+        key = (record.name, event)
+        self._event_counts[key] += 1
+        metrics = {"logged_occurrences": self._event_counts[key],
+                   "monitor_seconds": round(time.monotonic() - self._started, 3), **error.metrics}
+        metrics.update({key: value for key, value in getattr(record, "alert_metrics", {}).items()
+                        if isinstance(value, (int, float))})
+        if operation := active_operation.get():
+            metrics.setdefault("operation_elapsed_seconds", round(time.monotonic() - operation[1], 3))
+            metrics["measured_operation"] = operation[0]
+        context = active_scrape_context.get()
+        if context is not None:
+            metrics["scope_elapsed_seconds"] = round(time.monotonic() - context.started, 3)
+            if error.stage == "runtime error":
+                error = replace(error, stage=context.stage, source=context.source or error.source)
+        policy = RUNTIME_ALERT_POLICIES.get(event)
+        if policy:
+            operation, expected, impact, next_step = policy
+            error = replace(error, stage=error.stage if error.stage != "runtime error" else operation,
+                            expected=error.expected or expected, impact=error.impact or impact,
+                            next_step=error.next_step or next_step)
+        error = replace(error, message=safe_alert_text(error.message), metrics=metrics)
         # Match only discord.py's handled Gateway retry, never generic connection
         # errors or failed message deliveries. Other handlers retain the traceback.
         if (record.name == "discord.client"
@@ -192,12 +224,15 @@ class DiscordErrorAlerts(logging.Handler):
     def enqueue(self, errors: list[ScrapeFailure], feed_group: str | None = None) -> None:
         for error in errors:
             detail = error.describe()
-            # Split instead of dropping long errors. Every part includes the ID at
-            # the front so truncation cannot silently remove the actual mention.
-            self.pending.extend(
-                (feed_group or _source_feed_group(error), detail[i:i + 1600])
-                for i in range(0, len(detail), 1600)
-            )
+            group = feed_group or _source_feed_group(error)
+            if len(detail) <= 1600:
+                self.pending.append((group, detail))
+            else:
+                heading = safe_alert_text(f"{error.source or 'Shared runtime'} • {error.stage}")[:200]
+                self.pending.append((group, f"{heading}\n"
+                                     + error.operator_details(limit=1350)))
+                self.pending.extend((group, f"Details continued ({error.source or 'Shared runtime'}):\n{detail[i:i + 1450]}")
+                                    for i in range(0, len(detail), 1450))
         self._wake.set()
 
     async def flush_pending(self) -> None:
@@ -206,9 +241,12 @@ class DiscordErrorAlerts(logging.Handler):
             while self.pending:
                 feed_group, detail = self.pending[0]
                 user_id = self.log_threads.config.discord_alert_user_id
-                mention = f"<@{user_id}> " if user_id else ""
+                mention = f"<@{user_id}> " if user_id and not detail.startswith("Details continued (") else ""
                 try:
-                    sent = await self.notifier.send(f"🚨 {mention}{detail}", feed_group=feed_group)
+                    options = {"feed_group": feed_group}
+                    if detail.startswith("Details continued ("):
+                        options["allow_operator_mention"] = False
+                    sent = await self.notifier.send(f"🚨 {mention}{detail}", **options)
                 except Exception:
                     logging.getLogger(__name__).exception("error_alert_send_failed")
                     return

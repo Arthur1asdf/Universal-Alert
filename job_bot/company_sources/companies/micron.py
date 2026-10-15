@@ -1,8 +1,10 @@
 """Micron's public Eightfold inventory; country, technical and career gates are local."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
+import logging
 import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
@@ -27,17 +29,23 @@ _GRAD_QUALIFIES = re.compile(r'\b(?:recent|new(?: college)?) graduates?\s+(?:wit
 class MicronResponseError(ValueError):
     """Only fixed labels, validated IDs, types and counts enter diagnostics."""
 
-    def __init__(self, expected: str, observed: str, evidence: Mapping, context: str, endpoint: str) -> None:
+    def __init__(self, expected: str, observed: str, evidence: Mapping, context: str, endpoint: str,
+                 *, next_step: str | None = None) -> None:
         self.scrape_summary = 'Micron public inventory could not be validated.'
         self.scrape_explanation = (
             f'Expected: {expected}. Received: {observed}. '
             'Impact: Micron stopped before ingestion; no partial observations or deliveries emitted. '
             'Cause: Unknown unless established by the HTTP status. '
-            'Next: Check this public GET request and response schema; the next scheduled poll will try again. '
-            'No adapter retry is performed; configured shared transport retries still apply.'
+            'Next: ' + (next_step or
+            'Check this public GET request and response schema; the next scheduled poll will try again. '
+            'No adapter retry is performed; configured shared transport retries still apply.')
         )
         super().__init__(f'company_api_micron {context} GET {endpoint}\n{self.scrape_explanation}'
                          + '\nHTTP/body evidence: ' + json.dumps(dict(evidence), sort_keys=True))
+
+
+class MicronInventoryChanged(MicronResponseError):
+    """A valid count changed; discard this attempt before bounded recovery."""
 
 
 class MicronSource:
@@ -45,7 +53,9 @@ class MicronSource:
     company_name = 'Micron'
     source_url = 'https://careers.micron.com/careers'
     page_size = 10
+    search_concurrency = 4
     max_jobs = 2000
+    inventory_attempts = 4
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
@@ -128,36 +138,108 @@ class MicronSource:
         if MicronSource.posted_date(job) is None:
             raise MicronResponseError('valid positive postedTs Unix timestamp', 'missing/invalid postedTs', evidence, context, endpoint)
 
-    async def fetch(self) -> CompanySourceResult:
-        rows, seen, total = [], set(), None
-        pages = 0
-        while total is None or len(rows) < total:
-            start = len(rows)
-            context = f'search/validation page={pages + 1} start={start} domain=micron.com location=United_States sort=timestamp'
-            data, evidence = await self._get(SEARCH_URL, self.search_params(start), context)
-            page = self._envelope(data, evidence, context, SEARCH_URL)
-            count = page.get('count')
-            if type(count) is not int or not 0 <= count <= self.max_jobs:
-                raise MicronResponseError(f'integer data.count in 0..{self.max_jobs}', f'count={count if type(count) is int else type(count).__name__}', evidence, context, SEARCH_URL)
-            if total is not None and count != total:
-                raise MicronResponseError(f'stable count={total}', f'count={count}', evidence, context, SEARCH_URL)
-            total = count
-            if (page.get('sortBy') != 'timestamp' or page.get('appliedFilters') != {'includeRemote': ['1'], 'includeRelocation': ['0']}
-                    or not isinstance(page.get('resultsMetaData'), Mapping)
-                    or page['resultsMetaData'].get('usedFuzzSearch') is not False):
-                raise MicronResponseError('timestamp sort, remote=1/relocation=0 only, and usedFuzzSearch=false', 'sort/filter/fuzzy metadata mismatch', evidence, context, SEARCH_URL)
-            batch, expected = page.get('positions'), min(self.page_size, total - start)
-            if not isinstance(batch, list) or len(batch) != expected:
-                raise MicronResponseError(f'positions array with {expected} rows', f'rows={len(batch) if isinstance(batch, list) else type(batch).__name__}', evidence, context, SEARCH_URL)
-            for index, row in enumerate(batch):
-                row_context = context + f' row={index}'
-                self._validate_row(row, evidence, row_context, SEARCH_URL)
-                if row['id'] in seen:
-                    raise MicronResponseError('unique IDs across all pages', f'repeated job_id={row["id"]}', evidence, row_context, SEARCH_URL)
-                seen.add(row['id'])
-                rows.append(row)
-            pages += 1
+    def _inventory_changed(self, expected: str, observed: str, evidence: Mapping,
+                           context: str, attempt: int) -> MicronInventoryChanged:
+        next_step = (
+            f'Discard this search attempt and restart from start=0 after {2 ** (attempt - 1)}s; '
+            f'attempt {attempt + 1}/{self.inventory_attempts}. No details or ingestion before a complete inventory.'
+            if attempt < self.inventory_attempts else
+            f'Inventory recovery exhausted after {self.inventory_attempts} attempts; '
+            'the next scheduled poll will try again. Check the public search count across pages.'
+        )
+        return MicronInventoryChanged(expected, observed, evidence, context, SEARCH_URL, next_step=next_step)
 
+    async def fetch_inventory(self) -> tuple[list[Mapping], int]:
+        """Retry count drift only; each attempt owns a fresh inventory."""
+        self._search_requests = 0
+        self._saw_positive = False
+        for attempt in range(1, self.inventory_attempts + 1):
+            try:
+                rows = await self._fetch_inventory_once(attempt)
+            except MicronInventoryChanged as error:
+                if attempt == self.inventory_attempts:
+                    raise
+                logging.getLogger(__name__).warning(
+                    'micron_inventory_retry attempt=%s next_attempt=%s delay_seconds=%s; %s',
+                    attempt, attempt + 1, 2 ** (attempt - 1), error,
+                )
+                await asyncio.sleep(2 ** (attempt - 1))
+            else:
+                if attempt > 1:
+                    logging.getLogger(__name__).info(
+                        'micron_inventory_recovered attempt=%s total=%s search_requests=%s',
+                        attempt, len(rows), self._search_requests,
+                    )
+                return rows, self._search_requests
+        raise AssertionError('unreachable inventory attempt limit')
+
+    async def _fetch_inventory_once(self, attempt: int) -> list[Mapping]:
+        rows, seen, total = [], set(), None
+        starts = [0]  # Establish the validated total before scheduling other offsets.
+        while starts:
+            tasks = [asyncio.create_task(self._fetch_search_page(start, attempt, total)) for start in starts]
+            try:
+                pages = await asyncio.gather(*tasks)
+            except BaseException as error:
+                for task in tasks:
+                    task.cancel()
+                outcomes = await asyncio.gather(*tasks, return_exceptions=True)
+                if isinstance(error, asyncio.CancelledError):
+                    raise
+                # Never let a count retry hide a sibling's observed cooldown or
+                # malformed response. All siblings are drained before leaving.
+                limits = [result for result in outcomes if isinstance(result, RateLimitError)]
+                if limits:
+                    raise max(limits, key=lambda result: result.retry_after_seconds)
+                for result in outcomes:
+                    if isinstance(result, Exception) and not isinstance(result, MicronInventoryChanged):
+                        raise result
+                raise
+            # gather preserves offset order even when responses finish out of order.
+            for count, batch, evidence, context in pages:
+                total = count
+                for index, row in enumerate(batch):
+                    row_context = context + f' row={index}'
+                    if row['id'] in seen:
+                        raise MicronResponseError('unique IDs across all pages', f'repeated job_id={row["id"]}', evidence, row_context, SEARCH_URL)
+                    seen.add(row['id'])
+                    rows.append(row)
+            starts = list(range(len(rows), min(total, len(rows) + self.page_size * self.search_concurrency), self.page_size))
+        return rows
+
+    async def _fetch_search_page(self, start: int, attempt: int, total: int | None) -> tuple[int, list, dict, str]:
+        context = (f'search/validation page={start // self.page_size + 1} start={start} '
+                   f'attempt={attempt}/{self.inventory_attempts} domain=micron.com location=United_States sort=timestamp')
+        self._search_requests += 1
+        data, evidence = await self._get(SEARCH_URL, self.search_params(start), context)
+        page = self._envelope(data, evidence, context, SEARCH_URL)
+        count = page.get('count')
+        if type(count) is not int or not 0 <= count <= self.max_jobs:
+            raise MicronResponseError(f'integer data.count in 0..{self.max_jobs}', f'count={count if type(count) is int else type(count).__name__}', evidence, context, SEARCH_URL)
+        if (page.get('sortBy') != 'timestamp' or page.get('appliedFilters') != {'includeRemote': ['1'], 'includeRelocation': ['0']}
+                or not isinstance(page.get('resultsMetaData'), Mapping)
+                or page['resultsMetaData'].get('usedFuzzSearch') is not False):
+            raise MicronResponseError('timestamp sort, remote=1/relocation=0 only, and usedFuzzSearch=false', 'sort/filter/fuzzy metadata mismatch', evidence, context, SEARCH_URL)
+        batch = page.get('positions')
+        if not isinstance(batch, list) or len(batch) > self.page_size:
+            raise MicronResponseError(f'positions array with at most {self.page_size} rows',
+                                     f'rows={len(batch) if isinstance(batch, list) else type(batch).__name__}',
+                                     evidence, context, SEARCH_URL)
+        for index, row in enumerate(batch):
+            self._validate_row(row, evidence, context + f' row={index}', SEARCH_URL)
+        if total is not None and count != total:
+            raise self._inventory_changed(f'stable count={total}', f'count={count}', evidence, context, attempt)
+        if count == 0 and self._saw_positive:
+            raise self._inventory_changed('nonempty inventory after an earlier positive count',
+                                          'count=0 after a positive earlier attempt', evidence, context, attempt)
+        self._saw_positive = self._saw_positive or count > 0
+        expected = min(self.page_size, count - start)
+        if len(batch) != expected:
+            raise MicronResponseError(f'positions array with {expected} rows', f'rows={len(batch)}', evidence, context, SEARCH_URL)
+        return count, batch, evidence, context
+
+    async def fetch(self) -> CompanySourceResult:
+        rows, pages = await self.fetch_inventory()
         observations, records = [], [self.public_record(row) for row in rows]
         for row in rows:
             if not self.candidate(row['name']) or not self.us_locations(row):
