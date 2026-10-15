@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
@@ -10,7 +11,7 @@ from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title, words, EXCLUDED
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
-from job_bot.utils.http import AsyncHttpClient
+from job_bot.utils.http import AsyncHttpClient, RateLimitError, retry_after_seconds, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS
 from job_bot.utils.posting_dates import parse_posting_date
 
 
@@ -26,6 +27,8 @@ class AdobeSource:
     page_size = 100
     max_pages = 30
     max_details = 100
+    detail_concurrency = 3
+    defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
         self.http_client = http_client
@@ -76,26 +79,33 @@ class AdobeSource:
         else:
             raise AdobeResponseError("Adobe inventory exceeds the page limit; snapshot incomplete")
 
-        observations, rejected, details = [], 0, 0
-        for row in rows:
-            if not self.candidate(row):
-                rejected += 1
-                continue
-            details += 1
-            if details > self.max_details:
-                raise AdobeResponseError("Adobe candidate detail limit exceeded")
-            data, _, _ = await self.http_client.post_json(
-                self.api_url,
-                json={**self.context(), "pageName": "job", "ddoKey": "jobDetail", "jobId": row["jobId"]},
-                headers={"Accept": "application/json"},
+        candidates = [row for row in rows if self.candidate(row)]
+        observations, rejected = [], len(rows) - len(candidates)
+        if len(candidates) > self.max_details:
+            raise self._detail_error(
+                "candidate selection", f"at most {self.max_details} candidate details",
+                f"{len(candidates)} candidates; no detail requests started", {},
             )
-            result = self._result(data, "jobDetail")
-            job = result["data"].get("job")
-            if not isinstance(job, Mapping) or job.get("jobId") != row["jobId"]:
-                raise AdobeResponseError("Adobe detail does not match its search result")
-            if (job.get("title") != row.get("title")
-                    or job.get("experienceLevel") != row.get("experienceLevel")):
-                raise AdobeResponseError("Adobe search/detail title or career level disagree")
+        # Bounded batches preserve inventory order and deterministic hashes. Do
+        # not leave sibling requests running after failure or cancellation.
+        jobs = []
+        limit = max(1, self.detail_concurrency)
+        for start in range(0, len(candidates), limit):
+            tasks = [asyncio.create_task(self._fetch_detail(row))
+                     for row in candidates[start:start + limit]]
+            try:
+                jobs.extend(await asyncio.gather(*tasks))
+            except BaseException as error:
+                for task in tasks:
+                    task.cancel()
+                outcomes = await asyncio.gather(*tasks, return_exceptions=True)
+                # A simultaneous schema/HTTP failure must not hide a sibling's
+                # observed 429 and allow the next poll to ignore its cooldown.
+                cooldowns = [outcome for outcome in outcomes if isinstance(outcome, RateLimitError)]
+                if isinstance(error, Exception) and cooldowns:
+                    raise max(cooldowns, key=lambda item: item.retry_after_seconds) from None
+                raise
+        for job in jobs:
             observation = self.to_observation(job)
             # Hash/persist only useful public job fields, not provider session metadata.
             responses.append(self.public_fields(job))
@@ -107,6 +117,82 @@ class AdobeSource:
             source_id=self.source_id, observations=observations, pages_checked=len(responses), rejected=rejected,
             content_sha=hashlib.sha256(json.dumps(responses, sort_keys=True).encode()).hexdigest(),
         )
+
+    @classmethod
+    def _detail_error(cls, context: str, expected: str, observed: str, evidence: Mapping) -> AdobeResponseError:
+        error = AdobeResponseError(
+            f"company_api_adobe detail POST {cls.api_url} {context}\n"
+            f"Expected: {expected}. Received: {observed}.\n"
+            "Impact: Adobe stopped before ingestion; no partial observations or deliveries emitted.\n"
+            "Cause: Unknown unless established by HTTP status.\n"
+            "Next: Check the public jobDetail request/schema; next scheduled poll tries again. "
+            "No immediate adapter retry; transport retries use the shared client.\n"
+            "HTTP/body evidence: " + json.dumps(dict(evidence), sort_keys=True)
+        )
+        error.scrape_summary = "Adobe candidate details could not be validated."
+        error.scrape_explanation = str(error).split("\n", 1)[1]
+        return error
+
+    async def _fetch_detail(self, row: Mapping) -> Mapping:
+        context = f"job_id={row['jobId']}"
+        evidence = dict(status="unavailable", content_type="unavailable",
+                        body_kind="unavailable", body_chars="unavailable")
+        try:
+            response = await self.http_client.request(
+                "POST", self.api_url,
+                json={**self.context(), "pageName": "job", "ddoKey": "jobDetail", "jobId": row["jobId"]},
+                headers={"Accept": "application/json"}, expected_status=tuple(range(100, 600)),
+            )
+            async with response:
+                evidence["status"] = response.status
+                mime = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+                evidence["content_type"] = mime if mime in {"application/json", "text/html", "text/plain"} else "other/missing"
+                body = await response.text()
+                evidence["body_chars"] = len(body)
+                evidence["body_kind"] = "empty" if not body.strip() else "HTML" if body.lstrip().startswith("<") else "non-HTML"
+                if response.status == 429:
+                    delay = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, retry_after_seconds(response.headers.get("Retry-After")))
+                    raise RateLimitError(self.api_url, delay)
+        except RateLimitError as error:
+            # Includes proxy cooldowns raised before a response is available.
+            error.scrape_summary = "Adobe detail request was rate limited."
+            error.scrape_explanation = (
+                "Expected: HTTP 200 jobDetail JSON. Received: HTTP 429 or active rate-limit cooldown. "
+                "Impact: No observations emitted; remaining detail tasks are cancelled. "
+                "Next: Shared scheduler honors the cooldown and deferred retry budget; no immediate adapter retry."
+            )
+            error.args = (f"Request to {self.api_url} returned 429; retry after {error.retry_after_seconds:g} seconds\n"
+                          f"POST {self.api_url} {context}\n{error.scrape_explanation}\nHTTP/body evidence: {json.dumps(evidence)}",)
+            raise error from None
+        except Exception as error:
+            raise self._detail_error(context, "HTTP 200 jobDetail JSON",
+                                     f"request/read failure ({type(error).__name__})", evidence) from None
+        if evidence["status"] != 200:
+            raise self._detail_error(context, "HTTP 200", f"HTTP {evidence['status']}", evidence)
+        try:
+            data = json.loads(body)
+        except (ValueError, RecursionError):
+            raise self._detail_error(context, "JSON object containing jobDetail.data.job",
+                                     f"{evidence['body_kind']} body cannot be decoded as JSON", evidence) from None
+        evidence["body_kind"] = "JSON"
+        try:
+            result = self._result(data, "jobDetail")
+        except AdobeResponseError:
+            envelope = data.get("jobDetail") if isinstance(data, Mapping) else None
+            status = envelope.get("status") if isinstance(envelope, Mapping) else None
+            payload = envelope.get("data") if isinstance(envelope, Mapping) else None
+            raise self._detail_error(context, "jobDetail.status=200 and object jobDetail.data",
+                                     f"invalid envelope: jobDetail_type={type(envelope).__name__}; "
+                                     f"status={status if type(status) is int else type(status).__name__}; "
+                                     f"data_type={type(payload).__name__}", evidence) from None
+        job = result["data"].get("job")
+        if not isinstance(job, Mapping) or job.get("jobId") != row["jobId"]:
+            raise self._detail_error(context, "object job with matching jobId", "missing/invalid job or mismatched ID", evidence)
+        mismatches = [key for key in ("title", "experienceLevel") if job.get(key) != row.get(key)]
+        if mismatches:
+            raise self._detail_error(context, "matching search/detail title and experienceLevel",
+                                     "mismatched fields: " + ", ".join(mismatches), evidence)
+        return job
 
     @staticmethod
     def _result(data: object, key: str) -> Mapping:

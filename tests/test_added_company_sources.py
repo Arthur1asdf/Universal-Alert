@@ -25,6 +25,23 @@ def adobe_job(job_id='R172064', **changes):
     return load('adobe_details.json')[job_id] | changes
 
 
+class AdobeResponse:
+    def __init__(self, data=None, *, status=200, body=None, headers=None):
+        self.status = status
+        self.headers = headers or {'Content-Type': 'application/json'}
+        self.body = json.dumps(data) if body is None else body
+        self.closed = False
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        self.closed = True
+
+    async def text(self):
+        return self.body
+
+
 def adobe_client(rows=None):
     rows = rows if rows is not None else [adobe_job(), adobe_job('R172085')]
     async def post(url, *, json, **kwargs):
@@ -38,7 +55,11 @@ def adobe_client(rows=None):
         else:
             result = {'jobDetail': {'status':200,'data':{'job':next(r for r in rows if r['jobId']==json['jobId'])}}}
         return result, {}, 200
-    return SimpleNamespace(post_json=AsyncMock(side_effect=post))
+    async def request(method, url, **kwargs):
+        assert method == 'POST'
+        data, _, _ = await post(url, **kwargs)
+        return AdobeResponse(data)
+    return SimpleNamespace(post_json=AsyncMock(side_effect=post), request=AsyncMock(side_effect=request))
 
 
 def capital_detail(**changes):
@@ -128,7 +149,7 @@ async def test_adobe_contract_failures(failure):
         if failure=='total':data['refineSearch']['totalHits']=0
         if failure=='repeat':data['refineSearch']['totalHits']=3
         source.http_client.post_json=AsyncMock(return_value=(data,{},200))
-        if failure=='detail':source.http_client.post_json=AsyncMock(side_effect=[good,({'jobDetail':{'status':200,'data':{'job':adobe_job(jobId='R42')}}},{},200)])
+        if failure=='detail':source.http_client.request=AsyncMock(return_value=AdobeResponse({'jobDetail':{'status':200,'data':{'job':adobe_job(jobId='R42')}}}))
     with pytest.raises(AdobeResponseError):await source.fetch()
 
 
@@ -230,7 +251,8 @@ async def test_adobe_complete_pagination_and_no_duplicate_details(monkeypatch):
     result=await AdobeSource(http).fetch()
     assert result.pages_checked==4 and len(result.observations)==2
     calls=http.post_json.await_args_list
-    assert [c.kwargs['json'].get('from') for c in calls]==[0,1,None,None]
+    assert [c.kwargs['json'].get('from') for c in calls]==[0,1]
+    assert [c.kwargs['json']['jobId'] for c in http.request.await_args_list]==['R172064','R172085']
 
 
 @pytest.mark.asyncio
@@ -249,3 +271,217 @@ async def test_notion_duplicate_ids_fail():
     data=load('notion_jobs.json')
     data['jobs'].append(deepcopy(data['jobs'][0]))
     with pytest.raises(NotionResponseError):await NotionSource(notion_client(data)).fetch()
+
+
+@pytest.mark.asyncio
+async def test_adobe_bounded_details_overlap_and_preserve_snapshot_order():
+    import asyncio
+
+    rows = [adobe_job(jobId=f'R{100 + i}', applyUrl=f'https://adobe.wd5.myworkdayjobs.com/external_experienced/job/US/Intern_R{100 + i}') for i in range(7)]
+    serial = AdobeSource(adobe_client(rows))
+    serial.detail_concurrency = 1
+    expected = await serial.fetch()
+    http = adobe_client(rows)
+    original = http.request.side_effect
+    active = maximum = 0
+    batch_ready = asyncio.Event()
+    completed = []
+
+    async def request(method, url, **kwargs):
+        nonlocal active, maximum
+        job_id = kwargs['json']['jobId']
+        active += 1
+        maximum = max(maximum, active)
+        if active == 3:
+            batch_ready.set()
+        try:
+            if int(job_id[1:]) < 106:
+                await asyncio.wait_for(batch_ready.wait(), 1)
+            # Make the first response finish last within each batch.
+            if job_id in {'R100', 'R103'}:
+                await asyncio.sleep(0.01)
+            completed.append(job_id)
+            return await original(method, url, **kwargs)
+        finally:
+            active -= 1
+            if active == 0:
+                batch_ready.clear()
+
+    http.request.side_effect = request
+    result = await AdobeSource(http).fetch()
+    assert maximum == 3 and active == 0
+    assert completed[0] != 'R100'
+    assert result == expected
+    assert [o.external_id for o in result.observations] == [row['jobId'] for row in rows]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('cancel_parent', [False, True])
+async def test_adobe_failure_or_cancellation_drains_siblings_and_stops_later_batches(cancel_parent):
+    import asyncio
+
+    rows = [adobe_job(jobId=f'R{100 + i}', applyUrl=f'https://adobe.wd5.myworkdayjobs.com/external_experienced/job/US/Intern_R{100 + i}') for i in range(7)]
+    http = adobe_client(rows)
+    started, cancelled = [], []
+    ready = asyncio.Event()
+    responses = []
+
+    async def request(method, url, **kwargs):
+        job_id = kwargs['json']['jobId']
+        started.append(job_id)
+        if len(started) == 3:
+            ready.set()
+        if not cancel_parent and job_id == 'R100':
+            await ready.wait()
+            response = AdobeResponse(body='<html>private-token</html>', headers={'Content-Type': 'text/html'})
+            responses.append(response)
+            return response
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            cancelled.append(job_id)
+            raise
+
+    http.request.side_effect = request
+    task = asyncio.create_task(AdobeSource(http).fetch())
+    await asyncio.wait_for(ready.wait(), 1)
+    if cancel_parent:
+        task.cancel()
+    with pytest.raises(asyncio.CancelledError if cancel_parent else AdobeResponseError):
+        await asyncio.wait_for(task, 1)
+    assert started == ['R100', 'R101', 'R102']
+    assert len(cancelled) == (3 if cancel_parent else 2)
+    assert all(response.closed for response in responses)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('response,expected', [
+    (AdobeResponse(body=''), 'empty body'),
+    (AdobeResponse(body='<html>private-token</html>', headers={'Content-Type': 'text/html', 'Set-Cookie': 'private-token'}), 'HTML body'),
+    (AdobeResponse(body='{private-token'), 'cannot be decoded'),
+    (AdobeResponse(body='private-token', status=503), 'HTTP 503'),
+    (AdobeResponse({'jobDetail': {'status': 200, 'data': {'job': {'jobId': 'private-token'}}}}), 'mismatched ID'),
+    (AdobeResponse({'jobDetail': {'status': 200, 'data': {'job': adobe_job('R172085', title='private-token')}}}), 'mismatched fields: title'),
+    (AdobeResponse({'jobDetail': {'status': 'private-token'}}), 'invalid envelope'),
+    (TimeoutError('private-token'), 'request/read failure (TimeoutError)'),
+])
+async def test_adobe_detail_errors_reach_operator_without_partial_ingestion_or_secrets(response, expected, config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.scrape_diagnostics import ScrapeFailure
+    from job_bot.scrape_status import ScrapeStatusReporter
+
+    http = adobe_client()
+    good = AdobeResponse({'jobDetail': {'status': 200, 'data': {'job': adobe_job()}}})
+    # One detail succeeds before the second fails.
+    http.request.side_effect = [good, response]
+    database = SimpleNamespace(get_latest_source_run=AsyncMock(return_value=None),
+        get_feed_state=AsyncMock(return_value=None), record_feed_error=AsyncMock(), record_source_run=AsyncMock())
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    runner = CompanySourceRunner(config=config_factory(), database=database, pipeline=pipeline)
+    with pytest.raises(AdobeResponseError) as caught:
+        await runner.run('adobe', http)
+    pipeline.ingest_observations.assert_not_awaited()
+    failure = ScrapeFailure.from_exception(caught.value)
+    message = failure.describe()
+    for text in (expected, 'company_api_adobe', 'POST https://careers.adobe.com/widgets', 'job_id=R172085',
+                 'Expected:', 'Received:', 'Impact:', 'Cause:', 'Next:', 'HTTP/body evidence', 'no partial'):
+        assert text in message
+    assert 'private-token' not in message
+    assert failure.summary and failure.explanation
+    assert database.record_source_run.call_args.kwargs['status'] == 'error'
+    embed = ScrapeStatusReporter(config_factory())._build_embed(feed_group='company_sources',
+        elapsed_seconds=1, stats=None, failures=[failure], failed=True)
+    rendered = json.dumps(embed.to_dict())
+    assert 'private-token' not in rendered
+    assert 'Adobe candidate details could not be validated' in rendered
+    config = config_factory()
+    config.discord_log_channel_id = 123
+    sent = {}
+
+    async def send(**kwargs):
+        sent['attachment'] = kwargs['file'].fp.read().decode()
+        sent['embed'] = json.dumps(kwargs['embed'].to_dict())
+        return SimpleNamespace(id=1)
+
+    reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
+    reporter.client = object()
+    await reporter.report(feed_group='company_sources', elapsed_seconds=1,
+                          stats=caught.value.scrape_stats, unexpected_error=caught.value)
+    assert expected in sent['attachment'] and 'job_id=R172085' in sent['attachment']
+    assert 'private-token' not in sent['attachment'] + sent['embed']
+
+
+@pytest.mark.asyncio
+async def test_adobe_detail_cooldown_survives_restart_exhausts_and_resets(config_factory):
+    from datetime import UTC, datetime, timedelta
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    from job_bot.utils.http import RateLimitError
+
+    config = config_factory()
+    config.request_retries = 1
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+
+    def runner():
+        return CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+
+    async def expire():
+        row = await database.get_latest_source_run(AdobeSource.source_id)
+        metadata = json.loads(row['metadata'])
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=AdobeSource.source_id, track='company_api',
+            status=row['status'], jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+
+    http = adobe_client([adobe_job()])
+    http.request.side_effect = None
+    http.request.return_value = AdobeResponse(status=429, body='private-token', headers={'Retry-After': '7200'})
+    try:
+        first = await runner().run('adobe', http)
+        assert first.retry_pending and not first.baseline_completed
+        row = await database.get_latest_source_run(AdobeSource.source_id)
+        metadata = json.loads(row['metadata'])
+        assert metadata['rate_limit_attempts'] == 1
+        assert (datetime.fromisoformat(metadata['retry_at']) - datetime.now(UTC)).total_seconds() > 7100
+        assert 'private-token' not in row['error']
+        assert 'job_id=R172064' in row['error'] and 'HTTP/body evidence' in row['error']
+        skipped = await runner().run('adobe', http)
+        assert skipped.skipped and skipped.retry_pending and http.request.await_count == 1
+        assert skipped.request_attempts == skipped.fetch_seconds == 0
+        assert await database.get_latest_source_run(AdobeSource.source_id) == row
+        await expire()
+        with pytest.raises(RateLimitError) as caught:
+            await runner().run('adobe', http)
+        assert 'allowance exhausted' in caught.value.scrape_failure.message
+        assert (await runner().run('adobe', http)).skipped
+        await expire()
+        recovered = await runner().run('adobe', adobe_client([]))
+        assert recovered.baseline_completed and not recovered.retry_pending
+        assert (await database.get_latest_source_run(AdobeSource.source_id))['status'] == 'success'
+        again = await runner().run('adobe', http)
+        assert again.retry_pending
+        assert json.loads((await database.get_latest_source_run(AdobeSource.source_id))['metadata'])['rate_limit_attempts'] == 1
+        assert await database.get_delivery_counts() == {}
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_adobe_simultaneous_failures_preserve_longest_observed_cooldown():
+    from job_bot.utils.http import RateLimitError
+
+    rows = [adobe_job(jobId=f'R{100 + i}', applyUrl=f'https://adobe.wd5.myworkdayjobs.com/external_experienced/job/US/Intern_R{100 + i}') for i in range(3)]
+    http = adobe_client(rows)
+    http.request.side_effect = [
+        AdobeResponse(body='broken JSON'),
+        AdobeResponse(status=429, headers={'Retry-After': '3600'}),
+        AdobeResponse(status=429, headers={'Retry-After': '7200'}),
+    ]
+    with pytest.raises(RateLimitError) as caught:
+        await AdobeSource(http).fetch()
+    assert caught.value.retry_after_seconds == 7200

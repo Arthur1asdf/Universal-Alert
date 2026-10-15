@@ -4,7 +4,9 @@ import asyncio
 import json
 import logging
 import re
+import time
 from collections.abc import Callable, Iterable
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
@@ -24,6 +26,15 @@ from job_bot.utils.proxy_routing import SourceProxyRoute
 from job_bot.utils.posting_dates import is_publishable_date
 
 HttpClientFactory = Callable[..., AsyncHttpClient]
+
+
+@contextmanager
+def _measure(stats, field: str):
+    started = time.monotonic()
+    try:
+        yield
+    finally:
+        setattr(stats, field, getattr(stats, field) + time.monotonic() - started)
 
 
 @dataclass
@@ -46,6 +57,23 @@ class CompanySourceRunStats:
     warning_details: list[ScrapeFailure] = field(default_factory=list)
     failure_details: list[ScrapeFailure] = field(default_factory=list)
     new_job_titles: list[str] = field(default_factory=list)
+    queue_wait_seconds: float = 0.0
+    fetch_seconds: float = 0.0
+    ingest_seconds: float = 0.0
+    elapsed_seconds: float = 0.0
+    request_count: int = 0
+    request_attempts: int = 0
+    retry_attempts: int = 0
+
+    def timing_metadata(self) -> dict:
+        return {
+            "queue_wait_seconds": round(self.queue_wait_seconds, 3),
+            "fetch_seconds": round(self.fetch_seconds, 3),
+            "ingest_seconds": round(self.ingest_seconds, 3),
+            "request_count": self.request_count,
+            "request_attempts": self.request_attempts,
+            "retry_attempts": self.retry_attempts,
+        }
 
     def add_ingest(self, ingest: ObservationIngestStats) -> None:
         self.observations += ingest.observations
@@ -61,6 +89,8 @@ class CompanySourceRunStats:
 
 @dataclass
 class CompanySourcePipelineStats:
+    collection_seconds: float = 0.0
+    publish_seconds: float = 0.0
     sources_checked: int = 0
     sources_skipped: int = 0
     observations: int = 0
@@ -115,6 +145,7 @@ class CompanySourceRunner:
         http_client: AsyncHttpClient,
         *,
         proxy_route: SourceProxyRoute | None = None,
+        queue_wait_seconds: float = 0.0,
     ) -> CompanySourceRunStats:
         lock = self._source_locks.setdefault(source_key, asyncio.Lock())
         if lock.locked():
@@ -129,8 +160,10 @@ class CompanySourceRunner:
             source_repository = f"company-api/{source_key}"
             source_path = source.source_url
             stats = CompanySourceRunStats(
-                source_key=source_key, source_id=source.source_id
+                source_key=source_key, source_id=source.source_id,
+                queue_wait_seconds=queue_wait_seconds,
             )
+            started = time.monotonic()
             rate_limit_attempts = 0
             retry_limit = max(0, self.config.request_retries)
             deferred_rate_limits = proxy_route is not None or getattr(source, "defers_rate_limits", False)
@@ -162,7 +195,14 @@ class CompanySourceRunner:
                     and state["path"] == source_path
                 )
                 context.stage = "fetch company source"
-                result = await source.fetch()
+                counters = {key: getattr(http_client, key, 0)
+                            for key in ("request_count", "request_attempts", "retry_attempts")}
+                try:
+                    with _measure(stats, "fetch_seconds"):
+                        result = await source.fetch()
+                finally:
+                    for key, before in counters.items():
+                        setattr(stats, key, getattr(http_client, key, 0) - before)
                 stats.pages_checked = result.pages_checked
                 stats.rejected += result.rejected
 
@@ -201,10 +241,11 @@ class CompanySourceRunner:
                 ):
                     if not observations:
                         continue
-                    ingest = await self.pipeline.ingest_observations(
-                        observations,
-                        suppress_delivery=suppress_delivery,
-                    )
+                    with _measure(stats, "ingest_seconds"):
+                        ingest = await self.pipeline.ingest_observations(
+                            observations,
+                            suppress_delivery=suppress_delivery,
+                        )
                     stats.add_ingest(ingest)
                     ingest_errors.extend(ingest.errors)
 
@@ -233,6 +274,7 @@ class CompanySourceRunner:
                     jobs_duplicates=stats.duplicates,
                     metadata={
                         "source_key": source_key,
+                        **stats.timing_metadata(),
                         "pages_checked": stats.pages_checked,
                         "canonicals_merged": stats.canonicals_merged,
                         "deliveries_queued": stats.deliveries_queued,
@@ -260,7 +302,8 @@ class CompanySourceRunner:
                 return stats
             except Exception as exc:
                 exc.scrape_stats = stats
-                metadata = {"source_key": source_key, "pages_checked": stats.pages_checked}
+                metadata = {"source_key": source_key, "pages_checked": stats.pages_checked,
+                            **stats.timing_metadata()}
                 if isinstance(exc, RateLimitError) and deferred_rate_limits:
                     rate_limit_attempts += 1
                     stats.next_due_at = datetime.now(UTC) + timedelta(seconds=exc.retry_after_seconds)
@@ -311,6 +354,13 @@ class CompanySourceRunner:
                 if stats.retry_pending:
                     return stats
                 raise
+            finally:
+                stats.elapsed_seconds = time.monotonic() - started
+                self.logger.info(
+                    "company_source_timing source=%s elapsed_seconds=%.3f metrics=%s",
+                    source.source_id, stats.elapsed_seconds,
+                    json.dumps(stats.timing_metadata(), sort_keys=True),
+                )
 
     @staticmethod
     def _rate_limit_state(previous) -> tuple[int, datetime | None]:
@@ -380,7 +430,9 @@ class CompanySourcePipeline:
         async with self._lock, scrape_context("initialize HTTP client", stats=stats) as context:
             semaphore = asyncio.Semaphore(max(1, self.config.source_concurrency))
             async def run_one(source_key: str) -> CompanySourceRunStats:
+                queued = time.monotonic()
                 async with semaphore:
+                    queue_wait_seconds = time.monotonic() - queued
                     route = self._proxy_routes[source_key]
                     options = dict(
                         timeout_seconds=self.config.request_timeout_seconds,
@@ -392,13 +444,17 @@ class CompanySourcePipeline:
                     # Each source owns its HTTP session/cookies; the route lives
                     # across polls, independently of Jobright and other sources.
                     async with self.http_client_factory(**options) as http_client:
-                        return await self.runner.run(source_key, http_client, proxy_route=route)
+                        return await self.runner.run(
+                            source_key, http_client, proxy_route=route,
+                            queue_wait_seconds=queue_wait_seconds,
+                        )
 
             context.stage = "collect company sources"
-            results = await asyncio.gather(
-                *(run_one(source_key) for source_key in self.source_keys),
-                return_exceptions=True,
-            )
+            with _measure(stats, "collection_seconds"):
+                results = await asyncio.gather(
+                    *(run_one(source_key) for source_key in self.source_keys),
+                    return_exceptions=True,
+                )
             stats.source_results = [
                 self._source_result(source_key, result)
                 for source_key, result in zip(self.source_keys, results)
@@ -421,7 +477,14 @@ class CompanySourcePipeline:
                 stats.add_run(result)
 
             context.stage = "publish pending deliveries"
-            sent, reconciled = await self.feed_pipeline.publisher.publish_pending()
+            try:
+                with _measure(stats, "publish_seconds"):
+                    sent, reconciled = await self.feed_pipeline.publisher.publish_pending()
+            finally:
+                self.logger.info(
+                    "company_pipeline_timing collection_seconds=%.3f publish_seconds=%.3f",
+                    stats.collection_seconds, stats.publish_seconds,
+                )
             stats.deliveries_sent = sent
             stats.deliveries_reconciled = reconciled
             self.logger.info(
@@ -455,6 +518,7 @@ class CompanySourcePipeline:
             observations=getattr(partial, "observations", 0),
             new_jobs=getattr(partial, "canonical_created", 0),
             new_job_titles=tuple(getattr(partial, "new_job_titles", ())),
+            timing=partial.timing_metadata() if isinstance(partial, CompanySourceRunStats) else None,
             duplicates=getattr(partial, "duplicates", 0),
             skip_reason=getattr(partial, "skip_reason", "already running"),
             next_due_at=getattr(partial, "next_due_at", None),

@@ -39,16 +39,18 @@ It follows this discovery process through integration by default; an explicitly 
 | Test | Required evidence |
 | --- | --- |
 | Baseline | Valid response, row path, total path, stable IDs, and visible website examples |
+| Website/API parity | Equivalent filters and complete paginated job-ID sets, compared independently of ordering; matching counts or sampled jobs alone do not prove complete coverage |
 | One filter at a time | Compare result IDs and record values, not only the HTTP status or echoed input |
 | Multiple values | Confirm OR within a facet and AND across facets; preserve repeated query keys when required |
 | Country | Confirm explicit U.S. locations in returned rows; website locale, citizenship requirements, and an office address in the footer are not job-location filters |
 | Early career | Confirm internship/new-grad semantics using job metadata or actual requirements; full-time, temporary, academic, junior, and entry-level are not universally equivalent |
 | Technical family | Compare allowed roles across departments; employer categories may hide IT under Business Support or UX outside Technical |
 | Negative case | A known nonmatching facet/keyword should exclude a known record; document ignored parameters and fuzzy search results |
-| Pagination | Verify page two changes IDs, the last page terminates, and combined unique IDs agree with a stable total |
+| Pagination | Verify effective page-size caps from row counts, offset semantics, page two's distinct IDs, final-page termination, and combined unique IDs against a stable total; echoed limits may exceed actual caps |
 | Ordering/date | Compare source publication dates across pages; created, updated, relevance, and distance sorts do not establish publication order |
 
 - Do not convert website query parameters into API filters without checking their effect. A dropdown count may be computed in the browser.
+- Reconcile missing/extra website and API IDs with fresh requests and the actual website data source. Compare representative matching titles, locations, application links and dates; record verified scope/timing differences. Resolve unexplained omissions before claiming complete coverage. When full comparison is unavailable, report the checked sample and remaining uncertainty explicitly. A website page and a single Postman response may contain different jobs because ordering and page sizes differ.
 - Request a broad candidate inventory if a narrower server filter loses allowed categories. Fetching candidates does not authorize publishing them.
 - Record the verification date, response status, total matches, returned page length, and locally eligible count separately. Never call an API total the number that will post to Discord.
 - For 400/403/429 responses, distinguish malformed requests, access refusal, and rate limiting. Honor cooldowns and stop on persistent restrictions; do not manufacture a working cURL by adding copied authentication secrets.

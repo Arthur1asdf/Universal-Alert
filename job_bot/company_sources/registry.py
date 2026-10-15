@@ -15,10 +15,12 @@ from job_bot.company_sources.companies.ibm import IBMSource
 from job_bot.company_sources.companies.lockheed import LockheedSource
 from job_bot.company_sources.companies.leidos import LeidosSource
 from job_bot.company_sources.companies.microsoft import MicrosoftSource
+from job_bot.company_sources.companies.micron import MicronSource
 from job_bot.company_sources.companies.nvidia import NvidiaSource
 from job_bot.company_sources.companies.netflix import NetflixSource
 from job_bot.company_sources.companies.pinterest import PinterestSource
 from job_bot.company_sources.companies.ramp import RampSource
+from job_bot.company_sources.companies.uber import UberSource
 from job_bot.company_sources.companies.waymo import WaymoSource
 from job_bot.utils.http import AsyncHttpClient
 
@@ -37,10 +39,12 @@ COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "lockheed": LockheedSource,
     "leidos": LeidosSource,
     "microsoft": MicrosoftSource,
+    "micron": MicronSource,
     "nvidia": NvidiaSource,
     "netflix": NetflixSource,
     "pinterest": PinterestSource,
     "ramp": RampSource,
+    "uber": UberSource,
     "waymo": WaymoSource,
 }
 

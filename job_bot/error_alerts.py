@@ -15,6 +15,9 @@ from job_bot.log_threads import LogNotifier, LogThreads
 from job_bot.scrape_diagnostics import ScrapeFailure
 
 
+GATEWAY_RECONNECT_GRACE_SECONDS = 60
+
+
 class PollLogDiagnostics(list[ScrapeFailure]):
     """Poll errors plus recovered HTTP requests that only need a warning."""
 
@@ -83,6 +86,9 @@ class DiscordErrorAlerts(logging.Handler):
         self._wake = asyncio.Event()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._worker: asyncio.Task | None = None
+        self._gateway_timer: asyncio.TimerHandle | None = None
+        self._gateway_error: ScrapeFailure | None = None
+        self._gateway_attempts = 0
 
     def start(self) -> None:
         if self._worker is not None:
@@ -93,6 +99,8 @@ class DiscordErrorAlerts(logging.Handler):
 
     async def stop(self) -> None:
         logging.getLogger().removeHandler(self)
+        self._loop = None
+        self._clear_gateway_reconnect()
         if self._worker is not None:
             self._worker.cancel()
             try:
@@ -100,6 +108,46 @@ class DiscordErrorAlerts(logging.Handler):
             except asyncio.CancelledError:
                 pass
             self._worker = None
+
+    def gateway_recovered(self) -> None:
+        """READY and RESUMED both confirm recovery; queue after any logged retry."""
+        if self._loop is not None and not self._loop.is_closed():
+            self._loop.call_soon_threadsafe(self._clear_gateway_reconnect)
+
+    def _clear_gateway_reconnect(self) -> None:
+        if self._gateway_timer is not None:
+            self._gateway_timer.cancel()
+            self._gateway_timer = None
+        self._gateway_error = None
+        self._gateway_attempts = 0
+
+    def _defer_gateway_reconnect(self, error: ScrapeFailure) -> None:
+        if self._loop is None or self._loop.is_closed():
+            return
+        self._gateway_attempts += 1
+        if self._gateway_error is not None:
+            # Repeated attempts neither extend the deadline nor repeat the ping.
+            return
+        self._gateway_error = error
+        self._gateway_timer = self._loop.call_later(
+            GATEWAY_RECONNECT_GRACE_SECONDS, self._alert_gateway_outage,
+        )
+
+    def _alert_gateway_outage(self) -> None:
+        self._gateway_timer = None
+        if self._gateway_error is None:
+            return
+        self.enqueue([replace(
+            self._gateway_error,
+            stage="gateway reconnect unresolved",
+            message=(
+                f"No READY/RESUMED recovery confirmed within {GATEWAY_RECONNECT_GRACE_SECONDS}s "
+                f"of the first retry ({self._gateway_attempts} logged attempts). "
+                "Gateway events may be unavailable; upstream cause unknown. "
+                "discord.py manages further retries; one alert is queued for this outage.\n"
+                f"First failure: {self._gateway_error.message}"
+            ),
+        )], feed_group="core")
 
     def emit(self, record: logging.LogRecord) -> None:
         if _sending_alert.get():
@@ -125,6 +173,14 @@ class DiscordErrorAlerts(logging.Handler):
                 source=record.name, stage="runtime error", error_type=record.levelname,
                 message=record.getMessage(), location=f"{record.filename}:{record.lineno}",
             )
+        # Match only discord.py's handled Gateway retry, never generic connection
+        # errors or failed message deliveries. Other handlers retain the traceback.
+        if (record.name == "discord.client"
+                and record.msg == "Attempting a reconnect in %.2fs"
+                and record.exc_info and record.exc_info[1] is not None
+                and self._loop is not None and not self._loop.is_closed()):
+            self._loop.call_soon_threadsafe(self._defer_gateway_reconnect, error)
+            return
         collected = _poll_errors.get()
         if collected is not None:
             collected.append(error)

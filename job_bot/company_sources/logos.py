@@ -86,6 +86,12 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://lockheedmartin.eightfold.ai/careers',
         "2026-10-08",
     ),
+    'company_api_micron': CompanyLogo(
+        'Micron',
+        'https://www.micron.com/content/dam/micron/global/favicon/apple-icon-180x180.png',
+        'https://www.micron.com/about/careers/university-recruiting',
+        '2026-10-15',
+    ),
     'company_api_microsoft': CompanyLogo(
         'Microsoft',
         'https://careers.microsoft.com/content/dam/microsoftcareersvnext/en/images/system-icons-do-not-delete-/fav-icon.png',
@@ -127,6 +133,12 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://v.fastcdn.co/u/62ba1c13/65631118-0-RH-Favicon---Neon.jpg',
         'https://careers.robinhood.com/',
         "2026-10-08",
+    ),
+    'company_api_uber': CompanyLogo(
+        'Uber',
+        'https://www.dropbox.com/scl/fi/4bz0iticgwbgt4tj1qsdf/UberCareerSiteLogo.png?rlkey=439e0w9pthmda64eqtglty90p&st=g5psxwym&dl=0&raw=1',
+        'https://iaziqy.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/UberCareers/',
+        '2026-10-15',
     ),
     'company_api_waymo': CompanyLogo(
         'Waymo',

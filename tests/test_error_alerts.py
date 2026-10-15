@@ -31,6 +31,105 @@ def test_logging_shutdown_flush_remains_synchronous(alerts):
     assert DiscordErrorAlerts.flush is logging.Handler.flush
 
 
+def log_gateway_retry():
+    try:
+        raise aiohttp.ClientConnectionResetError("Cannot write to closing transport")
+    except aiohttp.ClientConnectionResetError:
+        logging.getLogger("discord.client").exception("Attempting a reconnect in %.2fs", 0.82)
+
+
+@pytest.mark.asyncio
+async def test_gateway_recovery_cancels_ping_but_preserves_log(alerts, caplog):
+    alerts._loop = asyncio.get_running_loop()
+    with capture_error_logs() as errors:
+        log_gateway_retry()
+    await asyncio.sleep(0)
+    timer = alerts._gateway_timer
+    assert timer is not None
+    assert not errors
+    assert "Cannot write to closing transport" in caplog.text
+    # Recovery can be queued immediately after a retry, before its callback runs.
+    log_gateway_retry()
+    alerts.gateway_recovered()
+    await asyncio.sleep(0)
+    assert timer.cancelled()
+    assert alerts._gateway_error is None
+    assert not alerts.pending
+    await alerts.flush_pending()
+    thread = await alerts.log_threads.thread_for("core")
+    assert not thread.contents
+
+
+@pytest.mark.asyncio
+async def test_unresolved_gateway_retries_alert_once_and_rearm_after_recovery(alerts, monkeypatch):
+    monkeypatch.setattr("job_bot.error_alerts.GATEWAY_RECONNECT_GRACE_SECONDS", 0.01)
+    alerts._loop = asyncio.get_running_loop()
+    log_gateway_retry()
+    await asyncio.sleep(0)
+    first_deadline = alerts._gateway_timer.when()
+    log_gateway_retry()
+    await asyncio.sleep(0)
+    assert alerts._gateway_timer.when() == first_deadline
+    await asyncio.sleep(0.02)
+    assert len(alerts.pending) == 1
+    log_gateway_retry()
+    await asyncio.sleep(0)
+    assert len(alerts.pending) == 1
+    # Once an outage exceeds the grace period, retain its alert after recovery.
+    alerts.gateway_recovered()
+    await asyncio.sleep(0)
+    alerts.notifier.send = AsyncMock(return_value=False)
+    await alerts.flush_pending()
+    assert len(alerts.pending) == 1
+    alerts.notifier.send = AsyncMock(return_value=True)
+    await alerts.flush_pending()
+    message = alerts.notifier.send.call_args.args[0]
+    assert "<@261567689770795009>" in message
+    assert "gateway reconnect unresolved" in message
+    assert "2 logged attempts" in message
+    assert "upstream cause unknown" in message
+    assert "Cannot write to closing transport" in message
+    assert alerts.notifier.send.call_args.kwargs == {"feed_group": "core"}
+    log_gateway_retry()
+    await asyncio.sleep(0.02)
+    assert len(alerts.pending) == 1
+    await alerts.stop()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("logger_name, message", [
+    ("discord.client", "background callback failed"),
+    ("TrackChannelPublisher", "Attempting a reconnect in %.2fs"),
+])
+async def test_other_errors_still_ping_during_gateway_recovery(alerts, logger_name, message):
+    alerts._loop = asyncio.get_running_loop()
+    log_gateway_retry()
+    try:
+        raise aiohttp.ClientConnectionResetError("Cannot write to closing transport")
+    except aiohttp.ClientConnectionResetError:
+        logging.getLogger(logger_name).exception(message, *([0.82] if "%" in message else []))
+    alerts.gateway_recovered()
+    await asyncio.sleep(0)
+    await alerts.flush_pending()
+    thread = await alerts.log_threads.thread_for("core")
+    assert len(thread.contents) == 1
+    assert "<@261567689770795009>" in thread.contents[0]
+
+
+@pytest.mark.asyncio
+async def test_stop_cancels_gateway_timer_and_ignores_already_queued_retry(alerts):
+    alerts._loop = asyncio.get_running_loop()
+    log_gateway_retry()
+    await asyncio.sleep(0)
+    timer = alerts._gateway_timer
+    log_gateway_retry()
+    await alerts.stop()
+    await asyncio.sleep(0)
+    assert timer.cancelled()
+    assert alerts._gateway_timer is None
+    assert not alerts.pending
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("recovers", [True, False], ids=["recovered", "exhausted"])
 @pytest.mark.parametrize("client_type, failure", [

@@ -29,9 +29,12 @@ async def test_startup_and_reconnect_leave_shared_application_commands_untouched
     client._ensure_direct_categories_task = Mock()
     client._ensure_log_thread_task = Mock()
     client._ensure_poll_task = Mock()
+    client.error_alerts.gateway_recovered = Mock()
     try:
         await client.on_ready()
         await client.on_ready()
+        await client.on_resumed()
+        assert client.error_alerts.gateway_recovered.call_count == 3
         client.http.request.assert_not_awaited()
         assert client._ensure_poll_task.call_count == 4
     finally:
@@ -45,6 +48,7 @@ async def test_ready_starts_category_setup_and_both_feed_pollers(config_factory)
         config=config_factory(),
         publisher=SimpleNamespace(configured_guild_id=AsyncMock(return_value=123)),
         logger=logging.getLogger("test_ready"),
+        error_alerts=SimpleNamespace(gateway_recovered=Mock()),
         user=SimpleNamespace(id=42),
         change_presence=AsyncMock(),
         _ensure_category_task=lambda: started.append("categories"),

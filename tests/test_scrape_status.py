@@ -648,3 +648,22 @@ def test_large_company_new_title_roster_fits_discord_limits(config_factory):
     assert any(field.name == 'Additional sources' for field in embed.fields)
     assert 'new-jobs.txt' in embed.description
     assert embed.fields[-1].name == 'Run summary'
+
+
+def test_company_status_displays_phase_timings_and_obeys_embed_limits(config_factory):
+    from job_bot.company_sources.runner import CompanySourcePipelineStats
+
+    stats = CompanySourcePipelineStats(collection_seconds=100, publish_seconds=15, source_results=[
+        ScrapeSourceResult(source_id=f'company_api_{i}', label=f'Company {i}', status='fetched', timing={
+            'fetch_seconds': 30, 'ingest_seconds': 2, 'queue_wait_seconds': 5,
+            'request_attempts': 9, 'retry_attempts': 1,
+        }) for i in range(25)
+    ])
+    embed = ScrapeStatusReporter(config_factory())._build_embed(feed_group='company_sources',
+        elapsed_seconds=115, stats=stats, failures=[], failed=False)
+    text = '\n'.join(field.value for field in embed.fields)
+    assert 'Fetch 30.0s · ingest 2.0s · queue 5.0s' in text
+    assert '9 HTTP attempts (1 retries)' in text
+    assert 'Collection 100.0s · publishing 15.0s' in text
+    assert len(embed) <= 6000 and len(embed.fields) <= 25
+    assert all(len(field.value) <= 1024 for field in embed.fields)

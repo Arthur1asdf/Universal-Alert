@@ -297,6 +297,10 @@ class AsyncHttpClient:
         self._session: Optional[aiohttp.ClientSession] = None
         self._logger = logging.getLogger(self.__class__.__name__)
         self._proxy_route = proxy_route
+        # Per-session counters: no URLs, headers, bodies, or credentials retained.
+        self.request_count = 0
+        self.request_attempts = 0
+        self.retry_attempts = 0
 
     async def __aenter__(self) -> "AsyncHttpClient":
         timeout = aiohttp.ClientTimeout(total=self._timeout_seconds)
@@ -324,6 +328,7 @@ class AsyncHttpClient:
         expected_status: tuple[int, ...] = (200,),
         **kwargs: Any,
     ) -> aiohttp.ClientResponse:
+        self.request_count += 1
         if self._proxy_route is not None:
             return await self._proxy_route.request(
                 self._request, method, url, expected_status=expected_status, **kwargs
@@ -343,6 +348,8 @@ class AsyncHttpClient:
         last_error: Optional[Exception] = None
         while attempt <= self._retries:
             try:
+                self.request_attempts += 1
+                self.retry_attempts += int(attempt > 0)
                 response = await self.session.request(method, url, **kwargs)
                 if response.status in expected_status:
                     if attempt:
