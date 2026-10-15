@@ -22,6 +22,8 @@ CS-Job-Poster is a Discord bot that aggregates U.S. CS internship and new-grad j
 
 ## MANDATORY: Actionable Scraper Errors
 
+- **Every alert or error that can mention the operator must satisfy [the operator alert contract](docs/ALERTS.md).** This applies to scraper, HTTP, authentication, publishing, database, startup, background-task, and Discord errors. Include what happened, available measured timings/counts/limits, impact, and actual next behavior; explicitly identify unavailable evidence. Never ship a bare exception or truncate away these fields. Add regression coverage at the operator-facing output, not just the exception constructor.
+
 - Every new scraper and modified API/error path must follow [the actionable API error contract](docs/COMPANY_SOURCE_GUIDE.md#mandatory-actionable-api-errors).
 - Errors must identify the source, operation, safe request/page/job context, expected versus observed result, impact, and actual retry/next-step behavior. Capture safe HTTP/body evidence before parsing loses it; bare JSONDecodeError or generic “contract changed” messages are not enough.
 - State an upstream cause only when supported by evidence; otherwise report it as unknown. Never log credentials, cookies, tokens, whole response bodies, or private metadata.

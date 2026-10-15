@@ -199,6 +199,8 @@ Adapters that raise `RateLimitError` without a proxy must set `defers_rate_limit
 
 Every new adapter and every modified API/error path must follow this contract. A bare parser exception or messages such as “API failed,” “contract changed,” or “invalid response” are insufficient without the evidence below. Existing adapters must meet it when their affected paths are changed; this rule does not claim all historical errors have already been migrated.
 
+Every operator ping also follows the project-wide [Operator Alert Contract](ALERTS.md), including runtime and publishing failures outside adapters.
+
 | Required evidence | What the error must reveal |
 | --- | --- |
 | Source and operation | Employer/source ID and stage: search, pagination, detail, parse, or validation |
@@ -209,6 +211,7 @@ Every new adapter and every modified API/error path must follow this contract. A
 | Cause and next behavior | Confirmed reason from evidence, otherwise explicitly unknown; actual configured retry/cooldown/next-poll behavior and a concrete verification step |
 
 - Capture response evidence before JSON decoding discards it. If no response arrived, identify timeout/connection failure and mark HTTP/body fields unavailable. Do not present a parser error as proof of blocking, an expired token, a changed API contract, or deleted jobs.
+- Timeout reports must distinguish a local client deadline from an upstream HTTP error and include source runtime, request/last-attempt elapsed time, effective timeout limits, attempt count, and the phase that stalled. Preserve received status/content type even when the body never completes; do not call that “no response.” Treat request timeout limits as per-attempt limits, not total source runtime, and state whether a body-read retry actually occurs.
 - Keep safe technical details in the attached error report and a concise explanation in Discord. Use the existing exception attributes `scrape_summary` and `scrape_explanation`, preserved by `ScrapeFailure`, for **Why** and **What happened**. Include complete evidence in the exception message as well so logs and attachments remain useful. Preserve the underlying exception and code location where practical.
 - Allowlist public request/filter fields and provider diagnostics. Never attach whole request headers, response bodies, cookies, credentials, authorization/CSRF tokens, applicant information, or internal form metadata. Strip credentials and sensitive query values from URLs; bound diagnostic values. Body previews require explicit redaction and a demonstrated need, not automatic dumping.
 - Malformed or incomplete inventory must still fail without a partial successful result. Leidos has a user-authorized exception for individually identifiable search rows with null/missing title or URL: reject and log those rows, count them in raw pagination, and continue validating every remaining page. Do not generalize this exception to invalid identities, HTTP/JSON errors or other adapters. Better reporting does not authorize extra retries, challenge bypasses, skipped candidates, or relaxed validation.
@@ -487,6 +490,8 @@ prevents overlapping company polling cycles.
 - High queue time across otherwise fast sources is a reason to benchmark a modest increase in `SOURCE_CONCURRENCY`; it also affects core collection. A single slow fetch calls for adapter-specific work instead. Keep the default at six until deployment measurements justify a change.
 - Adobe independently validates details in batches of three. Apply detail concurrency only where request/session dependencies allow it; preserve ordering, complete-snapshot validation, provider cooldowns and cancellation cleanup. Apple CSRF initialization/search requests remain sequential.
 - Concurrency tests must demonstrate overlapping requests and the bound, identical ordered snapshots/hashes, failure after a valid detail without ingestion, and drained sibling tasks on failure or cancellation. Use controlled delays to benchmark; synthetic gains are not production latency guarantees.
+- Micron recovery stress tests exercise 100 seeded inventory histories through the 2,000-row cap, count growth/shrinkage, final-page drift, exhaustion and discarded rows. Controlled four-page overlap tests verify reversed completion preserves serial results/hashes, first-page gating, cancellation cleanup and precedence of observed 429/schema failures over count retries. Keep these deterministic; high request-volume scenarios belong in fake-client tests.
+- Run the paced live Micron check with `.venv/bin/python -m scripts.stress_micron_source`. Defaults: two complete inventory rounds, five candidate-detail samples, at most 220 requests, four-page search concurrency and four-request bursts spaced at least one second apart. `--concurrency` accepts 1–4; `--interval` is the minimum interval between request bursts, not individual starts. The concurrency-safe gate reserves the budget before dispatch; the report includes actual peak in-flight requests, counts and latency without job bodies. It stops on exhausted recovery, HTTP/validation failure or the budget and never loads credentials or writes to the bot database/Discord. A failed inventory prevents detail sampling; a few sampled details do not validate all candidate eligibility or constitute a complete adapter smoke. Pacing can limit measured throughput, so report settings with timings.
 
 ### Mandatory logging
 
@@ -501,9 +506,9 @@ production company-source cycle must produce:
 - one Discord scrape-status embed in the configured log channel.
 
 Production deployments must configure `DISCORD_LOG_CHANNEL_ID` and grant the bot View
-Channel, Send Messages, Embed Links, and Mention Everyone in that channel. Successful
-runs should not ping anyone; company-source failures must include useful error details
-and alert `@here`. Never log tokens, authenticated URLs, proxy credentials, or raw
+Channel, Send Messages, Embed Links, and thread permissions in that channel. Successful
+runs should not ping anyone; company-source failures must include the evidence and
+metrics required by [ALERTS.md](ALERTS.md) and mention only the configured operator. Never log tokens, authenticated URLs, proxy credentials, or raw
 payload fields that may contain secrets.
 
 ## 10. Environment configuration

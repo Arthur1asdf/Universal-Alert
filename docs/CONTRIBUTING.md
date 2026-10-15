@@ -30,6 +30,7 @@ virtualenv launcher paths after a checkout moves.
 
 ## Working agreement
 
+- Every operator ping must follow [the alert contract](ALERTS.md), including caught runtime errors. New error events need an explicit recovery policy and rendered-alert coverage in `tests/test_operator_alert_contract.py`; changed HTTP paths must retain safe timing and response evidence.
 - Keep source-specific parsing in `job_bot/github_feeds.py` and use typed
   `JobObservation` values at the shared boundary.
 - Treat application URLs as the only duplicate identity. Cover both repeated URLs and distinct URLs with otherwise identical metadata.
