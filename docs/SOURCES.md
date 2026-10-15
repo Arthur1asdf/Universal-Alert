@@ -78,11 +78,21 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Ramp | `company_api_ramp` | `https://api.ashbyhq.com/posting-api/job-board/ramp` | Local filtering: Intern or explicit new/recent/university/college grad title | internship, new_grad |
 | Pinterest | `company_api_pinterest` | `https://boards-api.greenhouse.io/v1/boards/pinterest/jobs` | Local filtering: Intern or Regular with explicit new-grad title; technical teams | internship, new_grad |
 | Dropbox | `company_api_dropbox` | `https://boards-api.greenhouse.io/v1/boards/dropbox/jobs` | Complete board; local U.S., technical intern/new-grad title and qualification checks | internship, new_grad |
+| DoorDash | `company_api_doordash` | `https://boards-api.greenhouse.io/v1/boards/doordashusa/jobs` | Complete USA board; local country metadata, U.S. alternatives, technical early-career titles and qualifications | internship, new_grad |
 | Waymo | `company_api_waymo` | `https://boards-api.greenhouse.io/v1/boards/waymo/jobs` | Complete board; local U.S., technical intern/new-grad title, Job Level metadata, and required qualifications | internship, new_grad |
 
 IBM uses a POST JSON search API with career area filters (Software Engineering, Infrastructure & Technology, Data & Analytics, Cloud).
 
 Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page, up to 200 results per seniority level), sorted by timestamp.
+
+### DoorDash (public Greenhouse USA inventory)
+
+- One anonymous GET with `content=true` returns the complete published `doordashusa` board. Validate `meta.total` against all rows, a 2,000-post bound, unique post IDs, required fields, matching employer/application identity and country metadata before returning observations. No site keyword, department, date or pagination parameters are used; collection includes every technical family.
+- Requires the provider employer `DoorDash USA`, `Job Location` metadata containing the exact country token `USA`, individually verified U.S. display locations, a technical internship/new-grad title and compatible requirements. Observations use canonical company `DoorDash`. Generic remote, foreign countries, senior/business roles, prospect posts and contradictory eligibility are excluded. Full-time alone does not establish career stage.
+- DoorDash's live SWE requirements set a maximum of two years' experience. Only that ceiling phrase is removed before checking mandatory tenure; other required minima still reject the job. Optional and academic experience remain distinct from professional requirements. Hardware/other-family acceptance tests are synthetic where no live early-career example exists.
+- Post IDs, rather than shared internal requisition IDs, identify records and exact Greenhouse application URLs. The two ML internship posts stay distinct. Require original offset-bearing Greenhouse `first_published`; never use `updated_at` or the custom site's differing JSON-LD date. Missing/invalid dates and expired deadlines are rejected. Full records make runtime detail requests unnecessary.
+- HTTP/decode/schema errors include safe status, MIME, body shape/length, expected/received evidence, request/job context, impact and next behavior. No bodies, recruiting-manager or compensation-band metadata are exported. HTTP 429, including a client/proxy rate limit before a response is available, uses durable shared cooldowns; other HTTP failures wait for the next poll, with transport retries owned by the shared client. A failed snapshot emits no observations.
+- The read-only check on 2026-10-15 accepted **five internships and two new grads** from 454 postings; all were historical. The complete 809-post custom-site scan and its nine-result university filter had exactly the same seven U.S. early-career IDs. The other early-career results were Canadian. The site also links Fountain operational hiring and retains some posts absent from Greenhouse; this source covers the confirmed USA board, not every subsidiary or regional provider. Detailed comparisons and date differences are in [the request evidence](DIRECT_SCRAPER_CURLS.md#doordash).
 
 ### Ramp (public Ashby inventory)
 

@@ -595,6 +595,8 @@ but never make the regular unit suite call the live API.
 
 - Uber uses `.venv/bin/python -m scripts.smoke_company_source uber --show 10`. Real Oracle fixtures verify two graduate roles and exclusion controls; synthetic internships/hardware verify broader coverage. Tests cover complete pagination, detail identity, original dates, safe failures through the reporter, durable rate-limit recovery, and two-pass SQLite primary/direct/category/All Jobs publishing. See [Uber request evidence](DIRECT_SCRAPER_CURLS.md#uber).
 
+- DoorDash uses `.venv/bin/python -m scripts.smoke_company_source doordash --show 10` and the shared logo checker with `--source doordash`. Live-format fixtures cover five internships, two new grads and rejection controls; altered dates/identities, hardware roles and failures are synthetic. Tests distinguish experience ceilings from required tenure, keep shared-requisition ML posts distinct, reject incomplete inventories safely through the Discord reporter, and verify persistent cooldowns plus two-pass SQLite primary/direct/category/All Jobs delivery. Discovery evidence is in [the DoorDash reference](DIRECT_SCRAPER_CURLS.md#doordash).
+
 ### Database-only workflow test
 
 Start and migrate local Postgres:
