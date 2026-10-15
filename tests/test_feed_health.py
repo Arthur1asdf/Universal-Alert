@@ -149,7 +149,7 @@ async def test_rotation_names_both_addresses() -> None:
 
     message = notifier.messages[-1]
     assert "rotated egress" in message
-    assert "blocked (no response) on isp-a.example.com:8080" in message
+    assert "blocked (HTTP status unavailable) on isp-a.example.com:8080" in message
     assert message.startswith("🟠")
     assert "retrying via isp-b.example.com:8080" in message
 
@@ -210,7 +210,8 @@ async def test_webhook_notifier_posts_the_message_and_caps_its_length(monkeypatc
     url, payload = _FakeSession.posted[-1]
     assert url == "https://discord.com/api/webhooks/secret"
     # Discord rejects a body over 2000 characters outright.
-    assert len(payload["content"]) == 1900
+    assert all(len(item["content"]) <= 1900 for _, item in _FakeSession.posted)
+    assert "".join(item["content"].removeprefix("Details continued:\n") for _, item in _FakeSession.posted) == "x" * 5000
 
 
 @pytest.mark.asyncio
@@ -277,7 +278,7 @@ async def test_only_failures_mention_the_operator() -> None:
     assert "<@424242424242424242>" not in online
     assert "<@424242424242424242>" in rotated
     assert "<@424242424242424242>" not in recovered
-    assert degraded.endswith("<@424242424242424242>")
+    assert degraded.startswith("🔴 <@424242424242424242>")
 
 
 @pytest.mark.asyncio

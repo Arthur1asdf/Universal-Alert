@@ -370,10 +370,11 @@ async def test_company_source_failure_is_recorded_without_completing_baseline(
         state = await database.get_feed_state(MutableCompanySource.source_id)
         assert state is not None
         assert not state["baseline_complete"]
-        assert state["last_error"] == "company API unavailable"
+        assert state["last_error"].startswith("company API unavailable\nSource ran ")
+        assert "before failure" in state["last_error"]
         run = await database.get_latest_source_run(MutableCompanySource.source_id)
         assert run["status"] == "error"
-        assert run["error"] == "company API unavailable"
+        assert run["error"] == state["last_error"]
         assert await database.get_delivery_counts() == {}
     finally:
         MutableCompanySource.error = None

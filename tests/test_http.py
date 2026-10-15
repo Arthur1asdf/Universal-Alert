@@ -5,11 +5,13 @@ from datetime import datetime, timezone
 from unittest.mock import AsyncMock
 
 import pytest
+import aiohttp
 
 from curl_cffi import CurlError
 
 from job_bot.utils.http import (
     AsyncHttpClient,
+    HttpTimeoutError,
     CHROME_IMPERSONATION,
     ImpersonatingHttpClient,
     RateLimitError,
@@ -31,6 +33,156 @@ class FakeResponse:
 
     async def text(self) -> str:
         return self.body
+
+
+class TimedBodyResponse(FakeResponse):
+    def __init__(self, clock, error):
+        super().__init__(200)
+        self.headers = {"Content-Type": "application/json", "Set-Cookie": "private-token"}
+        self.clock, self.error = clock, error
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        self.release()
+
+    async def text(self):
+        self.clock[0] += 18
+        raise self.error
+
+    async def json(self, **kwargs):
+        return await self.text()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["get_json", "get_text", "post_json"])
+async def test_body_timeout_identifies_client_deadline_and_retains_headers_without_retry(monkeypatch, method):
+    clock = [100.0]
+    monkeypatch.setattr("job_bot.utils.http.time", SimpleNamespace(monotonic=lambda: clock[0]))
+    response = TimedBodyResponse(clock, TimeoutError("private-token"))
+
+    async def send(*args, **kwargs):
+        clock[0] += 2
+        return response
+
+    client = AsyncHttpClient(timeout_seconds=20, retries=3, user_agent="test")
+    client._session = SimpleNamespace(request=AsyncMock(side_effect=send))
+    with pytest.raises(HttpTimeoutError) as caught:
+        await getattr(client, method)("https://user:private-token@example.com/jobs?token=private-token")
+    error = caught.value
+    assert error.http_diagnostics["request_elapsed_seconds"] == 20
+    assert error.http_diagnostics["attempt_elapsed_seconds"] == 20
+    assert error.http_diagnostics["timeout_total_seconds"] == 20
+    assert error.http_diagnostics["status"] == 200
+    assert "reading response body" in error.scrape_summary
+    assert "Client-side timeout" in str(error) and "No body-read retry" in str(error)
+    assert "private-token" not in str(error)
+    assert response.released
+    assert client._session.request.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_header_timeout_reports_attempt_budget_elapsed_override_and_no_api_response(monkeypatch, caplog):
+    clock = [100.0]
+    monkeypatch.setattr("job_bot.utils.http.time", SimpleNamespace(monotonic=lambda: clock[0]))
+
+    async def send(*args, **kwargs):
+        clock[0] += 5
+        raise TimeoutError("private-token")
+
+    async def sleep(delay):
+        clock[0] += delay
+
+    monkeypatch.setattr("job_bot.utils.http.asyncio.sleep", sleep)
+    client = AsyncHttpClient(timeout_seconds=20, retries=1, user_agent="test")
+    client._session = SimpleNamespace(request=AsyncMock(side_effect=send))
+    with pytest.raises(HttpTimeoutError) as caught:
+        await client.get_json("https://example.com/jobs", timeout=aiohttp.ClientTimeout(total=5, sock_read=3))
+    error = caught.value
+    assert error.http_diagnostics["request_elapsed_seconds"] == 11
+    assert error.http_diagnostics["attempt_elapsed_seconds"] == 5
+    assert error.http_diagnostics["timeout_total_seconds"] == 5
+    assert error.http_diagnostics["timeout_sock_read_seconds"] == 3
+    assert error.http_diagnostics["attempts"] == 2
+    assert error.http_diagnostics["status"] == "unavailable"
+    assert "No HTTP response headers received" in str(error)
+    assert "retries exhausted after 2" in str(error)
+    assert "private-token" not in str(error) + caplog.text
+
+
+@pytest.mark.asyncio
+async def test_body_timeout_separates_retry_time_from_last_attempt(monkeypatch, caplog):
+    clock = [100.0]
+    monkeypatch.setattr("job_bot.utils.http.time", SimpleNamespace(monotonic=lambda: clock[0]))
+    response = TimedBodyResponse(clock, TimeoutError("private-token"))
+    calls = 0
+
+    async def send(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            clock[0] += 5
+            raise TimeoutError("private-token")
+        clock[0] += 2
+        return response
+
+    async def sleep(delay):
+        clock[0] += delay
+
+    monkeypatch.setattr("job_bot.utils.http.asyncio.sleep", sleep)
+    client = AsyncHttpClient(timeout_seconds=20, retries=1, user_agent="test")
+    client._session = SimpleNamespace(request=AsyncMock(side_effect=send))
+    with pytest.raises(HttpTimeoutError) as caught:
+        await client.get_json("https://user:private-token@example.com/jobs?token=private-token")
+    evidence = caught.value.http_diagnostics
+    assert evidence["request_elapsed_seconds"] == 26
+    assert evidence["attempt_elapsed_seconds"] == 20 and evidence["attempts"] == 2
+    assert "private-token" not in caplog.text + str(caught.value)
+
+
+@pytest.mark.asyncio
+async def test_concurrent_requests_do_not_inflate_each_others_attempt_counts():
+    import asyncio
+    both_started = asyncio.Event()
+    calls = 0
+
+    async def send(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            both_started.set()
+        await both_started.wait()
+        return TimedBodyResponse([0], TimeoutError())
+
+    client = AsyncHttpClient(timeout_seconds=20, retries=0, user_agent="test")
+    client._session = SimpleNamespace(request=AsyncMock(side_effect=send))
+    outcomes = await asyncio.gather(
+        client.get_json("https://example.com/one"), client.get_json("https://example.com/two"),
+        return_exceptions=True,
+    )
+    assert all(isinstance(error, HttpTimeoutError) for error in outcomes)
+    assert [error.http_diagnostics["attempts"] for error in outcomes] == [1, 1]
+
+
+@pytest.mark.asyncio
+async def test_upstream_gateway_timeout_remains_http_error_not_local_timeout():
+    client = AsyncHttpClient(timeout_seconds=20, retries=0, user_agent="test")
+    client._session = SimpleNamespace(request=AsyncMock(return_value=FakeResponse(504)))
+    with pytest.raises(RuntimeError, match="returned 504") as caught:
+        await client.get_json("https://example.com/jobs")
+    assert not isinstance(caught.value, HttpTimeoutError)
+
+
+@pytest.mark.asyncio
+async def test_cancellation_during_body_read_propagates_and_releases_response():
+    import asyncio
+    response = TimedBodyResponse([0], asyncio.CancelledError())
+    client = AsyncHttpClient(timeout_seconds=20, retries=3, user_agent="test")
+    client._session = SimpleNamespace(request=AsyncMock(return_value=response))
+    with pytest.raises(asyncio.CancelledError):
+        await client.get_json("https://example.com/jobs")
+    assert response.released and client._session.request.await_count == 1
 
 
 @pytest.mark.asyncio
@@ -68,7 +220,7 @@ async def test_non_retryable_response_fails_immediately() -> None:
     client = AsyncHttpClient(timeout_seconds=5, retries=3, user_agent="test")
     client._session = SimpleNamespace(request=request)  # type: ignore[assignment]
 
-    with pytest.raises(RuntimeError, match="returned 404: missing"):
+    with pytest.raises(RuntimeError, match="returned 404"):
         await client.request("GET", "https://example.com/feed")
 
     assert calls == 1
@@ -266,7 +418,7 @@ async def test_impersonating_client_reports_a_refused_status_the_way_callers_rea
     client, _ = _impersonating([FakeCurlResponse(403, text="Access denied")])
 
     # Jobright's failure classifier reads these strings, so their shape is load-bearing.
-    with pytest.raises(RuntimeError, match="returned 403: Access denied"):
+    with pytest.raises(RuntimeError, match="returned 403"):
         await client.get_text("https://jobright.ai/feed")
 
 

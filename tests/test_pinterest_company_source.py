@@ -18,6 +18,7 @@ from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.source_codes import source_codes
 from job_bot.utils.posting_dates import is_publishable_date
+from job_bot.utils.http import AsyncHttpClient, HttpTimeoutError
 
 
 def fixture():
@@ -176,6 +177,77 @@ async def test_valid_empty_inventory():
     assert result.observations == []
     assert result.rejected == 0
     assert result.pages_checked == 1
+
+
+@pytest.mark.asyncio
+async def test_timeout_timings_reach_operator_and_database_without_partial_ingestion(config_factory, monkeypatch):
+    from job_bot.scrape_diagnostics import ScrapeFailure
+    from job_bot.scrape_status import ScrapeStatusReporter
+    clock = [100.0]
+    timer = SimpleNamespace(monotonic=lambda: clock[0])
+    monkeypatch.setattr("job_bot.utils.http.time", timer)
+    monkeypatch.setattr("job_bot.company_sources.runner.time", timer)
+
+    class Response:
+        status = 200
+        headers = {"Content-Type": "application/json", "Set-Cookie": "private-token"}
+        closed = False
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            self.closed = True
+
+        async def json(self, **kwargs):
+            clock[0] += 18
+            raise TimeoutError("private-token")
+
+    response = Response()
+
+    async def send(*args, **kwargs):
+        clock[0] += 2
+        return response
+
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    read_state = database.get_feed_state
+
+    async def delayed_state(*args, **kwargs):
+        clock[0] += 3
+        return await read_state(*args, **kwargs)
+
+    monkeypatch.setattr(database, "get_feed_state", delayed_state)
+    publisher = SimpleNamespace(publish_pending=AsyncMock())
+    pipeline = FeedPipeline(config=config, database=database, publisher=publisher, feeds=())
+    runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    http = AsyncHttpClient(timeout_seconds=20, retries=2, user_agent="test")
+    http._session = SimpleNamespace(request=AsyncMock(side_effect=send))
+    try:
+        with pytest.raises(HttpTimeoutError) as caught:
+            await runner.run("pinterest", http, queue_wait_seconds=7)
+        error = caught.value
+        failure = error.scrape_failure
+        assert "Source ran 23.00s" in failure.timing and "fetch 20.00s" in failure.timing
+        assert "queue wait 7.00s excluded" in failure.timing
+        state = await read_state(PinterestSource.source_id)
+        assert not state["baseline_complete"] and await database.get_delivery_counts() == {}
+        assert error.scrape_stats.observations == error.scrape_stats.canonical_created == 0
+        assert response.closed and http._session.request.await_count == 1
+        assert "Source ran 23.00s" in state["last_error"] and "total=20s" in state["last_error"]
+        for failures in ([failure], [failure, ScrapeFailure("micron", "fetch", "ValueError", "count drift")]):
+            embed = ScrapeStatusReporter(config)._build_embed(
+                feed_group="company_sources", elapsed_seconds=23, stats=None, failures=failures, failed=True)
+            rendered = json.dumps(embed.to_dict())
+            for text in ("23.00s", "20.00s", "total=20s", "HTTP 200", "Client-side timeout"):
+                assert text in rendered
+            assert len(embed) <= 6000
+            assert "private-token" not in rendered + failure.describe() + state["last_error"]
+        assert "no partial" in failure.explanation
+        publisher.publish_pending.assert_not_awaited()
+    finally:
+        await database.close()
 
 
 @pytest.mark.asyncio

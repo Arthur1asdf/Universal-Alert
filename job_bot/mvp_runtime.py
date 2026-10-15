@@ -33,7 +33,9 @@ def _log_background_failure(task: asyncio.Task, *, feed_group: str | None = None
         logging.getLogger("FeedDiscordClient").error(
             "background_task_failed task=%s", task.get_name(),
             exc_info=(type(error), error, error.__traceback__),
-            extra={"feed_group": feed_group},
+            extra={"feed_group": feed_group, "alert_metrics": {
+                "task_lifetime_seconds": round(time.monotonic() - task.alert_started_at, 3)
+                if hasattr(task, "alert_started_at") else None}},
         )
 
 
@@ -130,14 +132,17 @@ class FeedDiscordClient(discord.Client):
             self._poll_tasks["direct_categories"] = asyncio.create_task(
                 self._direct_categories_loop(), name="direct-job-categories",
             )
+            self._poll_tasks["direct_categories"].alert_started_at = time.monotonic()
             self._poll_tasks["direct_categories"].add_done_callback(_log_background_failure)
 
     async def _direct_categories_loop(self) -> None:
         while not self.is_closed() and not self._shutdown.is_set():
+            started = time.monotonic()
             try:
                 await self.publisher.organize_direct_posts()
             except Exception:
-                self.logger.exception("direct_categories_sweep_failed")
+                self.logger.exception("direct_categories_sweep_failed", extra={"alert_metrics": {
+                    "operation_elapsed_seconds": round(time.monotonic() - started, 3), "retry_delay_seconds": 60}})
             try:
                 await asyncio.wait_for(self._shutdown.wait(), timeout=60)
             except asyncio.TimeoutError:
@@ -149,6 +154,7 @@ class FeedDiscordClient(discord.Client):
             self._poll_tasks["log_threads"] = asyncio.create_task(
                 self.log_threads.ensure_threads(), name="log-thread-setup",
             )
+            self._poll_tasks["log_threads"].alert_started_at = time.monotonic()
             self._poll_tasks["log_threads"].add_done_callback(_log_background_failure)
 
     def _ensure_category_task(self) -> None:
@@ -158,6 +164,7 @@ class FeedDiscordClient(discord.Client):
                 self.publisher.consolidated_mirror.ensure_categories(),
                 name="consolidated-category-setup",
             )
+            self._poll_tasks["categories"].alert_started_at = time.monotonic()
             self._poll_tasks["categories"].add_done_callback(_log_background_failure)
 
     def _ensure_poll_task(
@@ -177,6 +184,7 @@ class FeedDiscordClient(discord.Client):
                 ),
                 name=f"{name}-feed-poller",
             )
+            self._poll_tasks[name].alert_started_at = time.monotonic()
             self._poll_tasks[name].add_done_callback(
                 lambda task: _log_background_failure(task, feed_group=name)
             )
@@ -205,12 +213,15 @@ class FeedDiscordClient(discord.Client):
                         failure.stage,
                         failure.error_type,
                         failure.message,
+                        extra={"alert_metrics": {"poll_elapsed_seconds": round(time.monotonic() - started, 3),
+                                                 "poll_interval_seconds": interval_seconds}},
                     )
                     stats = getattr(exc, "scrape_stats", None)
                     unexpected_error = exc
             stats = include_logged_errors(stats, logged_errors, unexpected_error)
             elapsed = time.monotonic() - started
             reported = None
+            report_started = time.monotonic()
             try:
                 reported = await self.scrape_status_reporter.report(
                     feed_group=feed_group,
@@ -223,7 +234,9 @@ class FeedDiscordClient(discord.Client):
                 self.logger.exception(
                     "scrape_status_report_failed feed_group=%s",
                     feed_group,
-                    extra={"feed_group": feed_group},
+                    extra={"feed_group": feed_group, "alert_metrics": {
+                        "operation_elapsed_seconds": round(time.monotonic() - report_started, 3),
+                        "poll_elapsed_seconds": elapsed, "poll_interval_seconds": interval_seconds}},
                 )
             if reported is None and (alerts := getattr(self, "error_alerts", None)) is not None:
                 alerts.enqueue(ScrapeStatusReporter._failures(stats, unexpected_error), feed_group=feed_group)

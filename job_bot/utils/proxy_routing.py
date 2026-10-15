@@ -74,6 +74,7 @@ class SourceProxyRoute:
                 return status == 403
             if isinstance(current, aiohttp.ClientSSLError):
                 return False
+            connection_failure |= bool(getattr(current, "egress_retryable", False))
             connection_failure |= isinstance(current, (aiohttp.ClientConnectionError, TimeoutError))
             current = current.__cause__ or current.__context__
         return connection_failure

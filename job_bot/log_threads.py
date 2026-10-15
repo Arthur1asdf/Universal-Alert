@@ -7,8 +7,10 @@ import logging
 
 import discord
 
+from job_bot.alert_details import monitor_operation
 from job_bot.models import AppConfig
-from job_bot.utils.notify import WEBHOOK_CONTENT_LIMIT, _mentioned_user_ids
+from job_bot.utils.notify import notification_parts, _mentioned_user_ids
+from job_bot.alert_details import safe_alert_text
 
 
 LOG_THREADS = {
@@ -43,6 +45,7 @@ class LogThreads:
             self._cards.clear()
             self._prepared.clear()
 
+    @monitor_operation("log_threads.ensure_threads")
     async def ensure_threads(self) -> None:
         if self.config.discord_log_channel_id is None or self.client is None:
             return
@@ -127,25 +130,25 @@ class LogNotifier:
         self.log_threads = log_threads
         self.logger = logging.getLogger(self.__class__.__name__)
 
-    async def send(self, message: str, *, feed_group: str = "core") -> bool:
+    @monitor_operation("log_threads.send")
+    async def send(self, message: str, *, feed_group: str = "core", allow_operator_mention: bool = True) -> bool:
         environment = self.log_threads.config.bot_environment.upper()
+        message = safe_alert_text(message)
         self.logger.info("notification environment=%s feed_group=%s %s", environment, feed_group, message)
         if self.log_threads.config.discord_log_channel_id is None:
             return True
-        content = f"[{environment}] {message}"[:WEBHOOK_CONTENT_LIMIT]
         alert_user_id = self.log_threads.config.discord_alert_user_id
-        mentioned_ids = _mentioned_user_ids(
-            content, str(alert_user_id) if alert_user_id is not None else None
-        )
         try:
             thread = await self.log_threads.thread_for(feed_group)
-            await thread.send(
-                content=content,
-                allowed_mentions=discord.AllowedMentions(
-                    everyone=False, roles=False, replied_user=False,
-                    users=[discord.Object(id=int(user_id)) for user_id in mentioned_ids],
-                ),
-            )
+            for index, part in enumerate(notification_parts(message)):
+                mentioned_ids = _mentioned_user_ids(part, str(alert_user_id) if alert_user_id is not None else None) if index == 0 and allow_operator_mention else []
+                await thread.send(
+                    content=f"[{environment}] {part}",
+                    allowed_mentions=discord.AllowedMentions(
+                        everyone=False, roles=False, replied_user=False,
+                        users=[discord.Object(id=int(user_id)) for user_id in mentioned_ids],
+                    ),
+                )
         except (RuntimeError, discord.HTTPException, asyncio.TimeoutError):
             await self.log_threads.invalidate()
             self.logger.exception(
@@ -159,5 +162,6 @@ class LogNotifier:
 class CoreLogNotifier(LogNotifier):
     """Keep Jobright transitions and session alerts in the core log thread."""
 
+    @monitor_operation("log_threads.send")
     async def send(self, message: str) -> bool:
         return await super().send(message, feed_group="core")

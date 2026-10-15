@@ -6,6 +6,7 @@ import logging
 import discord
 
 from job_bot.models import AppConfig, CanonicalJob
+from job_bot.alert_details import monitor_operation
 from job_bot.company_logo_cards import logo_attachments
 from job_bot.posting_warnings import LocalPostingWarnings
 from consolidated.categories import CATEGORIES, CATEGORY_ORDER, Category, classify_role
@@ -31,6 +32,7 @@ class ConsolidatedMirror:
     def bind_client(self, client: discord.Client) -> None:
         self.client = client
 
+    @monitor_operation("consolidated.copy_message")
     async def copy_message(
         self,
         *,
@@ -96,6 +98,7 @@ class ConsolidatedMirror:
                 source_message_id,
                 destination_channel_id,
                 exc,
+                exc_info=True,
             )
             return None
 
@@ -110,6 +113,7 @@ class ConsolidatedMirror:
         )
         return int(copied.id)
 
+    @monitor_operation("consolidated.ensure_categories")
     async def ensure_categories(self) -> None:
         """Create or recover the full permanent set in each consolidated channel."""
         if self.client is None or self.client.user is None:

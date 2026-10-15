@@ -301,8 +301,29 @@ class CompanySourceRunner:
                 )
                 return stats
             except Exception as exc:
+                stats.elapsed_seconds = time.monotonic() - started
                 exc.scrape_stats = stats
+                failure = ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage)
+                timing = (f"Source ran {stats.elapsed_seconds:.2f}s before failure "
+                          f"(fetch {stats.fetch_seconds:.2f}s, ingestion {stats.ingest_seconds:.2f}s; "
+                          f"queue wait {queue_wait_seconds:.2f}s excluded).")
+                explanation = failure.explanation
+                if context.stage == "fetch company source" and getattr(exc, "http_diagnostics", None):
+                    explanation += (" Impact: This source stopped before ingestion; no partial observations or deliveries. "
+                                    "The scheduler will try this source again when it is next due.")
+                exc.scrape_failure = replace(
+                    failure, timing=timing, explanation=explanation,
+                    metrics={**failure.metrics, "source_elapsed_seconds": round(stats.elapsed_seconds, 3),
+                             "requests": stats.request_count, "network_attempts": stats.request_attempts,
+                             "transport_retries": stats.retry_attempts, "observations": stats.observations,
+                             "queued_deliveries": stats.deliveries_queued},
+                    impact=("This source stopped before ingestion; no partial observations or deliveries."
+                            if context.stage == "fetch company source" else failure.impact),
+                    next_step=("The source scheduler retries when next due, respecting any recorded cooldown; "
+                               "inspect the request and response evidence." if context.stage == "fetch company source" else failure.next_step),
+                )
                 metadata = {"source_key": source_key, "pages_checked": stats.pages_checked,
+                            "elapsed_seconds": stats.elapsed_seconds,
                             **stats.timing_metadata()}
                 if isinstance(exc, RateLimitError) and deferred_rate_limits:
                     rate_limit_attempts += 1
@@ -313,7 +334,7 @@ class CompanySourceRunner:
                         stats.warning_details.append(self._retry_warning(source_key, rate_limit_attempts, retry_limit))
                     else:
                         exc.scrape_failure = replace(
-                            ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage),
+                            exc.scrape_failure,
                             message=f"{exc}; retry allowance exhausted ({retry_limit} retries, {rate_limit_attempts} failed attempts).",
                         )
                 if stats.retry_pending:
@@ -324,7 +345,7 @@ class CompanySourceRunner:
                 else:
                     self.logger.exception(
                         "company_source_failed source=%s stage=%s error_type=%s error=%s",
-                        source.source_id, context.stage, type(exc).__name__, exc,
+                        source.source_id, context.stage, type(exc).__name__, f"{exc}\n{timing}",
                     )
                 # A closed database must not hide the scraper's original error.
                 try:
@@ -332,7 +353,7 @@ class CompanySourceRunner:
                         source_id=source.source_id,
                         repository=source_repository,
                         path=source_path,
-                        error=str(exc),
+                        error=f"{exc}\n{timing}",
                     )
                     await self.database.record_source_run(
                         source_name=source.source_id,
@@ -343,7 +364,7 @@ class CompanySourceRunner:
                         jobs_new=stats.canonical_created,
                         jobs_duplicates=stats.duplicates,
                         metadata=metadata,
-                        error=str(exc),
+                        error=f"{exc}\n{timing}",
                     )
                 except Exception as record_error:
                     stats.retry_pending = False

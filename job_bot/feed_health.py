@@ -4,11 +4,10 @@ import logging
 import time
 from dataclasses import dataclass
 from typing import Callable, Optional
+from collections.abc import Mapping
 
 from job_bot.utils.notify import Notifier
-
-# Truncated so one upstream error cannot crowd out the rest of an alert.
-ERROR_DETAIL_LIMIT = 300
+from job_bot.alert_details import render_operator_details, safe_alert_text
 
 
 # Every failed attempt earns a ping, including failures recovered by a proxy retry.
@@ -39,23 +38,12 @@ class HealthEvent:
 
 
 def format_status(status: Optional[int]) -> str:
-    """Render an HTTP status, or say plainly that the request never got one.
-
-    Not every failure has a status. A timeout or a TLS error is refused before any
-    response exists, and reporting a number there would be a guess.
-    """
-    return f"HTTP {status}" if status is not None else "no response"
+    """Missing status is unavailable evidence, not proof no response existed."""
+    return f"HTTP {status}" if status is not None else "HTTP status unavailable"
 
 
 class SourceHealthReporter:
-    """Announce a source's transitions -- not its every poll.
-
-    A healthy feed that keeps working, and a blocked feed that keeps failing for the
-    same reason, both say nothing: an alert channel that repeats itself every 45
-    minutes stops being read. What gets announced is the first success after startup,
-    a move into failure, a change in *why* it is failing, each egress rotation, and
-    the recovery.
-    """
+    """Announce every failed attempt, each egress change, startup and recovery."""
 
     def __init__(
         self,
@@ -140,6 +128,10 @@ class SourceHealthReporter:
         consecutive_failures: int,
         next_attempt_seconds: Optional[float] = None,
         status: Optional[int] = None,
+        context: str = "fetch feed",
+        metrics: Mapping | None = None,
+        impact: str = "This feed stage failed; no validated snapshot was produced by this stage.",
+        next_step: str = "",
     ) -> Optional[HealthEvent]:
         """Announce every failed attempt, including repeats of the same cause."""
         if self._failing_since is None:
@@ -161,7 +153,16 @@ class SourceHealthReporter:
                     f"{self.source} degraded — {reason} ({format_status(status)}) "
                     f"via egress {egress} (attempt {consecutive_failures})"
                     f"{retry_line}\n"
-                    f"error: {str(error)[:ERROR_DETAIL_LIMIT]}"
+                    + render_operator_details(
+                        stage=context, observed=getattr(error, "scrape_explanation", str(error)),
+                        metrics={**getattr(error, "http_diagnostics", {}), **(metrics or {}),
+                                 "status": status if status is not None else "unavailable",
+                                 "consecutive_failures": consecutive_failures,
+                                 "downtime_seconds": round(self._clock() - self._failing_since, 3)},
+                        expected="A complete valid feed response.", impact=impact,
+                        next_step=next_step or f"Scheduler retry in {_format_duration(next_attempt_seconds)}; inspect this stage's request evidence.",
+                        limit=1400,
+                    ) + f"\nTechnical evidence: {type(error).__name__}: {safe_alert_text(error)}"
                 ),
                 egress=egress,
                 status=status,
@@ -178,6 +179,7 @@ class SourceHealthReporter:
         reason: str,
         error: BaseException | str,
         status: Optional[int] = None,
+        metrics: Mapping | None = None,
     ) -> HealthEvent:
         """Announce a move to the next egress address within one attempt."""
         return await self._emit(
@@ -187,7 +189,14 @@ class SourceHealthReporter:
                 message=(
                     f"{self.source} rotated egress — {reason} ({format_status(status)}) "
                     f"on {from_egress}, retrying via {to_egress}\n"
-                    f"error: {str(error)[:ERROR_DETAIL_LIMIT]}"
+                    + render_operator_details(
+                        stage="fetch visitor window / rotate egress", observed=getattr(error, "scrape_explanation", str(error)),
+                        metrics={**getattr(error, "http_diagnostics", {}), **(metrics or {}),
+                                 "status": status if status is not None else "unavailable"},
+                        expected="The current route returns a complete visitor window.",
+                        impact="The failed route produced no validated window; this fetch is continuing.",
+                        next_step=f"Retry via {to_egress} within the bounded egress attempt limit.", limit=1400,
+                    ) + f"\nTechnical evidence: {type(error).__name__}: {safe_alert_text(error)}"
                 ),
                 egress=to_egress,
                 status=status,
@@ -210,7 +219,7 @@ class SourceHealthReporter:
             if self._alert_mention and event.kind in ALERTING_KINDS
             else ""
         )
-        await self._notifier.send(f"{badge} {event.message}{mention}".strip())
+        await self._notifier.send(f"{badge}{mention} {event.message}".strip())
         return event
 
 

@@ -4,6 +4,7 @@ import asyncio
 import csv
 import hashlib
 import logging
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import discord
 
+from job_bot.alert_details import monitor_operation
 from job_bot.branding import BrandingResolver
 from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_logo_cards import logo_attachments
@@ -135,6 +137,7 @@ class TrackChannelPublisher:
         async with self._publish_lock:
             return await self._publish_pending()
 
+    @monitor_operation("feed_publisher._publish_pending")
     async def _publish_pending(self) -> tuple[int, int]:
         if self.client is None or self.client.user is None:
             return 0, 0
@@ -165,6 +168,7 @@ class TrackChannelPublisher:
                         "delivery_channel_blocked channel=%s error=%s",
                         channel_id,
                         exc,
+                        exc_info=True,
                     )
                     blocked_channels.append((channel_id, str(exc)))
                     continue
@@ -322,6 +326,7 @@ class TrackChannelPublisher:
             microsecond=0,
         ).astimezone(UTC)
 
+    @monitor_operation("feed_publisher._publish_channel")
     async def _publish_channel(
         self,
         channel_id: int,
@@ -424,6 +429,7 @@ class TrackChannelPublisher:
             if await self._suppress_if_ineligible(delivery, metadata):
                 continue
             await self.database.mark_delivery_sending(int(delivery["id"]))
+            send_started = time.monotonic()
             try:
                 with logo_attachments([embed]) as uploads:
                     message = await channel.send(
@@ -443,6 +449,9 @@ class TrackChannelPublisher:
                     job.company,
                     job.title,
                     exc,
+                    exc_info=True,
+                    extra={"alert_metrics": {"send_elapsed_seconds": round(time.monotonic() - send_started, 3),
+                                             "delivery_id": int(delivery["id"]), "channel_id": channel_id}},
                 )
                 continue
 
@@ -596,6 +605,7 @@ class TrackChannelPublisher:
         embed.set_footer(text=f"Job Bot • {marker}{source_suffix}")
         return embed
 
+    @monitor_operation("feed_publisher._resolve_logo_url")
     async def _resolve_logo_url(
         self,
         job: CanonicalJob,
