@@ -28,12 +28,12 @@ and stay the same when its repository moves to a new recruiting year.
 | `GH-9` | `applyguy_internships` | ApplyGuy internships | `ApplyGuy/2027-Internships` · `main/data/internships.json` |
 | `GH-10` | `applyguy_new_grad` | ApplyGuy new grad | `ApplyGuy/2027-New-Grad-Jobs` · `main/data/new-grad-jobs.json` |
 | `JB-13` | `jobright_internships`, `jobright_new_grad` | Jobright, both tracks | Anonymous visitor API, including the SSR listing fallback |
-| `DS-1` | `direct_*`, `company_api_*` | Direct employer scrapers, both tracks | Registered Abbott, Adobe, AMD, Apple, Capital One, DoorDash, Dropbox, Epic Systems, HRT, IBM, Leidos, Lockheed Martin, Micron, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, Robinhood, Uber, and Waymo company APIs; historical direct ATS observations |
+| `DS-1` | `direct_*`, `company_api_*` | Direct employer scrapers, both tracks | Registered Abbott, Adobe, AMD, Apple, Capital One, DoorDash, Dropbox, Epic Systems, Google, HRT, IBM, Leidos, Lockheed Martin, Micron, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, Robinhood, Uber, and Waymo company APIs; historical direct ATS observations |
 
 `DS-1` groups all direct scrapers. Historical ATS source IDs use
 `direct_<provider>_<board hash>` for Greenhouse, Lever, Ashby, SmartRecruiters,
 Workday, Oracle, Optiver, ByteDance, Rippling, and Amazon. First-party company
-adapters use `company_api_<company>`; Abbott, Adobe, AMD, Apple, Capital One, DoorDash, Dropbox, Epic Systems, HRT, IBM, Leidos, Lockheed Martin, Micron, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, Robinhood, Uber, and Waymo are registered.
+adapters use `company_api_<company>`; Abbott, Adobe, AMD, Apple, Capital One, DoorDash, Dropbox, Epic Systems, Google, HRT, IBM, Leidos, Lockheed Martin, Micron, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, Robinhood, Uber, and Waymo are registered.
 
 ## Posting behavior
 

@@ -80,11 +80,21 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Pinterest | `company_api_pinterest` | `https://boards-api.greenhouse.io/v1/boards/pinterest/jobs` | Local filtering: Intern or Regular with explicit new-grad title; technical teams | internship, new_grad |
 | Dropbox | `company_api_dropbox` | `https://boards-api.greenhouse.io/v1/boards/dropbox/jobs` | Complete board; local U.S., technical intern/new-grad title and qualification checks | internship, new_grad |
 | DoorDash | `company_api_doordash` | `https://boards-api.greenhouse.io/v1/boards/doordashusa/jobs` | Complete USA board; local country metadata, U.S. alternatives, technical early-career titles and qualifications | internship, new_grad |
+| Google | `company_api_google` | Google Careers `HiringCportalFrontendUi/data/batchexecute`, public `r06xKb` RPC | U.S. Early/Intern facet plus graduate keyword searches without a seniority restriction; local country, technical, title/level and qualification gates | internship, new_grad |
 | Waymo | `company_api_waymo` | `https://boards-api.greenhouse.io/v1/boards/waymo/jobs` | Complete board; local U.S., technical intern/new-grad title, Job Level metadata, and required qualifications | internship, new_grad |
 
 IBM uses a POST JSON search API with career area filters (Software Engineering, Infrastructure & Technology, Data & Analytics, Cloud).
 
 Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page, up to 200 results per seniority level), sorted by timestamp.
+
+### Google
+
+- Registry key `google`; the anonymous public search RPC supplies full descriptions, minimum qualifications, application availability and structured country/experience evidence. Request 20 rows per page, bounded to 25 pages per query. Validate exact totals, lengths, unique IDs and matching country/level scope before accepting a snapshot; overlapping queries must agree on public fields. No automatic inventory restart is added.
+- Combine U.S. Early/Intern levels with unrestricted-level searches for `"early career"`, `graduate` and `"entry level"`. Google marks three verified PhD early-career software roles and a university-graduate silicon role as Mid; do not remove these supplemental searches or narrow to software departments. Only explicit graduate titles can qualify outside Early/Intern levels. Other organizations on the board are excluded.
+- Local gates retain technical internships (including student research), entry-level data-center IT and eligible graduate roles. They reject senior/nontechnical roles, mandatory tenure including one year, explicit negative eligibility, expired notices, and nullable-application CapitalG opportunity pools. Academic/project experience, optional qualifications and explicit graduate-degree alternatives remain distinct from required industry tenure.
+- Numeric public detail URLs preserve each posting ID without storing opaque apply values. No verified original date was found in list/detail HTML or RPC; unlabeled timestamps at indices 12–14 are intentionally ignored. The shared **No time** path can publish existing undated inventory on activation; these counts do not mean jobs posted today.
+- On 2026-10-15, ten search requests produced 160 unique candidates and **15 internships / 52 new-grad-track roles** (47 data-center IT, one UX research, three PhD software, one PhD silicon). Every main-filter ID matched all seven browser pages; supplemental-query ID sets matched their complete browser results. An initial HTML scan changed totals and repeated an ID; a fresh complete RPC scan was stable. Full controls, limitations and exact requests: [Google cURLs](DIRECT_SCRAPER_CURLS.md#google).
+- Failures preserve request/page/query context, expected/observed counts, safe HTTP/body evidence and measured timings, then emit no partial observations. Unknown causes remain unknown; body/schema failures wait for the next poll, transport retries remain with the shared client, and 429 enters the durable cooldown/retry budget. Real fixtures cover both tracks, Mid-labeled graduates and controls; fake Discord/SQLite tests verify deduplication, No time delivery, synthetic historical suppression and primary/category/direct/All Jobs paths.
 
 ### DoorDash (public Greenhouse USA inventory)
 
