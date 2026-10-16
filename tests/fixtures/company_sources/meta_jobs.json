@@ -1,0 +1,498 @@
+{
+  "1952991802037374": {
+    "@type": "JobPosting",
+    "title": "Software Engineering Intern",
+    "description": "Want to build new features and improve existing products that more than a billion people around the world use? Are you interested in working on highly impactful technical challenges to help the world be more open and connected? Want to solve unique, large-scale, highly complex technical problems? Our development cycle is extremely fast, and we've built tools to keep it that way. It's common to write code and have it running live on the site just hours later. We push code to the site continuously and have small teams that build products that are touched by millions of people around the world. If you work for us, you will be able to make an impact immediately.\n \nMeta is seeking Software Engineer Interns  to join our engineering team. As a Software Engineer at Meta, you’ll drive the development of the systems behind Meta's products, create web applications that reach billions of people, build high volume servers and be a part of a team that’s working to help people connect with each other around the globe.\n \nThis internship/co-op has a minimum twelve (12) week duration.\n",
+    "qualifications": "Currently enrolled in a full-time, degree-seeking program and in the process of obtaining a Bachelors or Masters degree in computer science or a related field&nbsp;Experience coding in an industry-standard language (e.g. Java, Python, C++, Objective-C, JavaScript)&nbsp;Must obtain work authorization in country of employment at the time of hire, and maintain ongoing work authorization during employment Demonstrated software engineering experience from a previous internship, work experience, coding competitions, or publications&nbsp;Intent to return to degree-program after the completion of the internship/co-op",
+    "responsibilities": "Develop and push production-ready code by quickly ramping on assigned codebase, product area, and/or system&nbsp;Complete assigned tasks efficiently with few iterations&nbsp;Identify problem statements, outline optimal solutions, account for tradeoffs and edge cases&nbsp;Communicate effectively across multiple stakeholders",
+    "datePosted": "2026-09-08T14:04:43-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Bellevue, WA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Menlo Park, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Seattle, WA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "New York, NY",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  },
+  "1084023187741651": {
+    "@type": "JobPosting",
+    "title": "ASIC Engineer, Design (University Grad)",
+    "description": "Meta is hiring ASIC Design Engineers within our Infrastructure organization to build cutting edge ASICs in fields such as machine learning, video transcoding and network acceleration.",
+    "qualifications": "Currently has, or is in the process of obtaining a Bachelor's degree in Computer Science, Computer Engineering, relevant technical field, or equivalent practical experience. Degree must be completed prior to joining Meta&nbsp;Currently has, or is in the process of obtaining a PhD degree in computer science, computer engineering, a relevant technical field, and/or equivalent practical experience&nbsp;Experience in micro-architecture and RTL development for complex control and data path IPs or experience in SoC micro-architecture, design and integration&nbsp;RTL development using Verilog, SystemVerilog and HLS Experience in data path development&nbsp;Experience in CPU, NOC, Memory and Peripheral Subsystems&nbsp;Experience with Synthesis, Timing Closure and Formal Verification Methodology",
+    "responsibilities": "Architecture exploration&nbsp;Micro-architecture development&nbsp;Soft and hard IP identification, selection and integration. Collaboration with verification and emulation teams in test plan development and debug&nbsp;Collaboration with implementation team to close the design on timing and power",
+    "datePosted": "2026-10-09T10:51:52-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Austin, TX",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  },
+  "28245852058411164": {
+    "@type": "JobPosting",
+    "title": "Network Production Engineer (University Grad)",
+    "description": "This will be your network and it is constantly growing. Your primary function will be to ensure that the network is reliable, robust and can scale to meet the challenges that serving over a billion users presents. Automation and continuous improvement are the keys to meeting our demands; you will be responsible for developing and deploying network designs, automation systems and network performance improvements into our production network.\n\nDo you feel that you can do more than what your network's growth allows? Do you want to solve problems that can only be seen in large scale environments? Do you want to work on one of the most dynamic, fast-paced networks in the world? Do you want to help in our mission to make the world more open and connected? Then this is the role for you!",
+    "qualifications": "Experience learning new concepts around network design and management&nbsp;Experience with UNIX, TCP/IP, network fundamentals, or similar&nbsp;Must obtain work authorization in the country of employment at the time of hire, and maintain ongoing work authorization during employment&nbsp;Experience with computer networks&nbsp;Experience coding in at least one language (Python/Golang/Rust/C++ are all in use)&nbsp;Currently has, or is in the process of obtaining a Bachelor's degree in Computer Science, Computer Engineering, relevant technical field, or equivalent practical experience. Degree must be completed prior to joining Meta Knowledge of Switching and Routing concepts and implementation&nbsp;Knowledge of routing protocols BGP, OSPF and ISIS&nbsp;Knowledge of tunneling protocols MPLS, GRE, IPnIP&nbsp;Demonstrated ability to integrate AI tools to optimize/redesign workflows and drive measurable impact (e.g., efficiency gains, quality improvements)&nbsp;Experience adhering to and implementing responsible, ethical AI practices (e.g., risk assessment, bias mitigation, quality and accuracy reviews)&nbsp;Demonstrated ongoing AI skill development (e.g., prompt/context engineering, agent orchestration) and staying current with emerging AI technologies",
+    "responsibilities": "Build experience with Backbone, Data Center, and Network Infrastructure Engineering teams through rotational experiences during your first year&nbsp;Build, manage and maintain multi-vendor, multi-protocol data center and backbone networks&nbsp;Develop optimized network monitoring systems&nbsp;Design, and deploy new network architectures&nbsp;Develop automated methods to mitigate and remediate network events&nbsp;Analyze data to diagnose and identify root causes to network issues&nbsp;Be an active participant in deep technical discussions&nbsp;Develop and maintain consistency within the network infrastructure",
+    "datePosted": "2026-09-12T17:24:51-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Menlo Park, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  },
+  "1609178343953401": {
+    "@type": "JobPosting",
+    "title": "Production Engineer Intern",
+    "description": "Production Engineers (PEs) at Meta are specialized software engineers who develop the underlying infrastructure for all of Meta's products and services, forming the backbone of every major engineering effort that keeps our platforms running smoothly and scaling efficiently.\n\nPEs work across Meta’s product and infrastructure teams to ensure our services are reliable, performant, and capable of supporting billions of users. This means writing high‑quality code, solving complex problems in live production, and tackling challenges that impact over 2 billion people worldwide.\n\nOur PEs are embedded in teams across the spectrum, from products like Instagram, WhatsApp, Oculus, and Videos to critical backend services such as Storage, Cache, and Networking. The team brings together diverse levels of experience and backgrounds. \n\nWorking alongside some of the best engineers in the industry, you’ll contribute to code and systems that go into production and are used by millions every day. In Production Engineering at Meta, we navigate uncharted waters daily — solving problems at a scale few others face.",
+    "qualifications": "Currently enrolled in a full-time, degree-seeking program and in the process of obtaining a Bachelors or Masters degree in computer science or a related field&nbsp;Experience in a *nix (Linux, BSDs, Solaris, or another UNIX-like OS) or Windows OS&nbsp;Experience coding in at least one language&nbsp;1 or more years with new development languages (Python, Hack/PHP, C++, Java, Rust, and GoLang)&nbsp;Must obtain work authorization in the country of employment at the time of hire and maintain ongoing work authorization during employment&nbsp;Intent to return to full-time degree program after completion of the internship Understanding of TCP/IP networking fundamentals&nbsp;Knowledge of internet service architectures (such as load balancing, LAMP, CDN's)",
+    "responsibilities": "Own back-end services which handle fleet management, front-end services such as WhatsApp / Instagram / Facebook / Meta Ads, infrastructure components that drive Meta’s advances in AI, core services which are used by every team at Meta, the world’s largest MySQL deployments, networking systems and everything in between&nbsp;Write and review code, develop documentation and capacity plans, and debug the hardest problems, live, on some of the largest and most complex systems in the world&nbsp;Partner alongside the best engineers in the industry working on the coolest stuff around, the code and systems you work on will be in production and used by billions of people all around the world",
+    "datePosted": "2026-09-21T11:36:47-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Bellevue, WA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Menlo Park, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "New York, NY",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  },
+  "1412139847020398": {
+    "@type": "JobPosting",
+    "title": "Network Production Engineer Intern",
+    "description": "Meta is looking for talented, highly motivated university students for our Network Engineering team. As a member of the team, you will work alongside experienced Backbone, Data Center, Production Engineers (Network) on a large-scale global network.\n\nThis will be your network and it is constantly growing. Your primary function will be to ensure that the network and its related services are reliable, robust and can scale to meet the challenges that serving over a billion users presents. Automation and continuous improvement are the keys to meeting our demands; you will be responsible for developing and deploying network designs, automation systems and network performance improvements into our production network.\n\nDo you feel that you can do more than what your network's growth allows? Do you want to solve problems that can only be seen in large scale environments? Do you want to work on one of the most dynamic, fast-paced networks in the world? Do you want to develop innovative solutions to our challenges and ship them into production? Then this is the role for you!",
+    "qualifications": "Currently enrolled in a full-time, degree-seeking program and in the process of obtaining a Bachelors, Masters or PhD degree in Computer Science, Computer Engineering, or a related technical discipline&nbsp;Experience with computer networks&nbsp;Experience in UNIX, TCP/IP, network fundamentals, or similar&nbsp;Experience coding in at least one language (Python and C++ are all in heavy use)&nbsp;Ability to learn new concepts around network design and management&nbsp;Must obtain work authorization in the country of employment at the time of hire, and maintain ongoing work authorization during employment Knowledge of routing protocols such as BGP, and ISIS&nbsp;Intent to return to full-time degree program after completion of the internship&nbsp;Experience working cross-functionally",
+    "responsibilities": "Manage and maintain multi-vendor, multi-protocol datacenter and backbone networks&nbsp;Define, and develop optimized network monitoring and automation systems&nbsp;Partner alongside the best engineers in the industry on the coolest stuff around, the code and systems you work on will be in production and used to support billions of users all around the world",
+    "datePosted": "2026-09-23T07:51:26-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Menlo Park, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  },
+  "1406976394946562": {
+    "@type": "JobPosting",
+    "title": "ASIC Design Engineer Intern",
+    "description": "Meta is seeking an ASIC Design Engineer Intern to join our Infrastructure organization. Our servers and data centers are the foundation upon which our rapidly scaling infrastructure efficiently operates and upon which our innovative services are delivered. By holding this role, you will be an integral member of an ASIC team to build accelerators for some of our top workloads enabling our data centers to scale efficiently. You will have an opportunity to participate in design and verification of advanced IPs using state of the art tools. Come work and learn alongside our expert ASIC engineers to build “Green” data center accelerators.\n\nThis is a 12 week internship. ",
+    "qualifications": "Currently has, or is in the process of obtaining, a Bachelor's degree in Electrical Engineering, Computer Engineering or related engineering fields&nbsp;Knowledge of Verilog or System Verilog or HLS&nbsp;Knowledge of Computer Architecture and Logic Design fundamentals&nbsp;Must obtain work authorization in country of employment at the time of hire, and maintain ongoing work authorization during employment&nbsp;Intent to return to full-time degree program after completion of the internship Currently has, or is in the process of obtaining, a Masters or PhD degree in Electrical Engineering, Computer Engineering or related engineering fields&nbsp;Experience with Lint, Synthesis, Formal or Physical Design tools&nbsp;Scripting capability with Python or Perl&nbsp;Experience with High Performance Computing&nbsp;Experience with Digital Signal Processing Techniques&nbsp;Creativity and problem solving capabilities",
+    "responsibilities": "Participate in Micro-architecture, Design, and Verification reviews and provide feedback&nbsp;Design and develop RTL or HLS code for some of the IPs&nbsp;Analyze designs and enhance PPA (Power, Performance, Area)&nbsp;Support and develop Verification Infrastructure, analyze and improve Verification Coverage&nbsp;Support Simulation accelerators and post-Silicon validation",
+    "datePosted": "2026-10-14T08:32:42-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Sunnyvale, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  },
+  "1373603594867455": {
+    "@type": "JobPosting",
+    "title": "Data Engineer Intern, Product Analytics (Summer 2027)",
+    "description": "Data Engineers at Meta shape the future of people-facing and business-facing products we build across our entire family of applications (Facebook, Instagram, Messenger, WhatsApp, Reality Labs, Threads). Your technical skills and analytical mindset will be utilized designing and building some of the world's most extensive data sets, helping to craft experiences for billions of people and hundreds of millions of businesses worldwide.\n\nIn this role, you will collaborate with software engineering, data science, and product management teams to design/build scalable data solutions across Meta to optimize growth, strategy, and user experience for our 3 billion plus users, as well as our internal employee community.\n\nAs a Data Engineer Intern, you will see a direct correlation between your work, company growth, and user satisfaction. Beyond this, you will work with some of the brightest minds in the industry, and you'll have a unique opportunity to solve some of the most interesting data challenges with efficiency and integrity, at a scale few companies can match. As we continue to expand and create, we have a lot of exciting work ahead of us!",
+    "qualifications": "Currently has, or is in the process of obtaining, a Bachelors, or Masters degree in Computer Science, Information Science, Mathematics, or related technical field&nbsp;Knowledge of SQL, data modeling and at least one programming language(e.g., Python, C++, C#, Scala)&nbsp;Must obtain work authorization in country of employment at the time of hire, and maintain ongoing work authorization during employment Intent to return to degree-program after the completion of the internship&nbsp;Curious, self-driven, analytical and excited to play with data&nbsp;Ability to thrive in a fast paced work environment&nbsp;Experience in collaborating with individuals and organizations",
+    "responsibilities": "Architect, implement and deploy new data models and data processes in production&nbsp;Perform data analysis to generate business insights&nbsp;Interface with Engineers, Product Managers and Data Scientists to understand product goals and data needs&nbsp;Build data expertise and own data quality for allocated areas of ownership&nbsp;Manage data warehouse plans for a product or a group of products&nbsp;Support critical data processes running in production",
+    "datePosted": "2026-07-31T07:03:41-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Menlo Park, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Seattle, WA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "New York, NY",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  },
+  "2211974449401350": {
+    "@type": "JobPosting",
+    "title": "Research Scientist Intern, Audio, Machine Learning and Computer Vision (PhD)",
+    "description": "The Meta Reality Labs Research Team brings together a world-class team of researchers, developers, and engineers to create the future of virtual and augmented reality, which together will become as universal and essential as smartphones and personal computers are today. And just as personal computers have done over the past 45 years, AR, VR and MR will ultimately change everything about how we work, play, and connect. We are developing all the technologies needed to enable breakthrough AR glasses and VR headsets, including optics and displays, computer vision, audio, graphics, brain-computer interfaces, haptic interaction, eye/hand/face/body tracking, perception science, and true telepresence. Some of those will advance much faster than others, but they all need to happen to enable AR, VR and MR that are so compelling that they become an integral part of our lives.\n\nIn particular, the Meta Reality Labs Research audio team is focused on two goals; creating virtual sounds that are perceptually indistinguishable from reality, and redefining human hearing. See more about our work here: https://tech.facebook.com/reality-labs. These two initiatives will allow us to connect people by allowing them to feel together despite being physically apart, and allow them to converse in even the most difficult listening environments.\n\nMeta Reality Labs Research is looking for experienced interns who are passionate about ground breaking research in audio signal processing, machine learning and audio visual learning to solve important audio-driven problems for AR/VR applications. We currently have open positions for a range of projects in multimodal representation learning, audio visual scene analysis, egocentric audio visual learning, multi-sensory speech enhancement and acoustic activity localization. \n\nOur internships are twelve (12) to twenty four (24) weeks long and we have various start dates throughout the year. ",
+    "qualifications": "Currently has, or is in the process of obtaining, a PhD degree in the field of Computer Science, Artificial Intelligence, Signal Processing, Machine Learning, Computer Vision, Electrical Engineering, Applied Math, Acoustics Engineering, Biomedical Engineering, or a related STEM field&nbsp;3+ years experience with Python, Matlab, or similar&nbsp;3+ years experience with machine learning software platforms such as PyTorch, TensorFlow, etc&nbsp;2+ years experience building novel computational models in audio or audio-visual or speech application domains using machine learning or signal processing&nbsp;Must obtain work authorization in the country of employment at the time of hire, and maintain ongoing work authorization during employment Demonstrated software engineer experience via an internship, work experience, coding competitions, or widely used contributions in open source repositories (e.g. Github)&nbsp;Strong background in statistical modeling techniques, and/or signal processing&nbsp;Proven track record of achieving results as demonstrated in accepted papers at top computer vision and machine learning related conferences such as CVPR, ECCV, NIPS, ICASSP, InterSpeech etc&nbsp;Experience working and communicating cross functionally in a team environment&nbsp;Intent to return to a degree-program after the completion of the internship/co-op",
+    "responsibilities": "Research, model, design, develop, and test novel audio and speech processing algorithms using machine learning, signal processing, and computer vision.&nbsp;Collaborate with researchers and engineers across diverse disciplines.&nbsp;Design and implementation of novel algorithms to solve audio research problems.&nbsp;Experimental design, implementation, and execution to evaluate new audio technologies.&nbsp;Collaboration with other researchers across audio and acoustic engineering disciplines.&nbsp;Communication of research agenda, progress, and results.",
+    "datePosted": "2026-10-05T11:43:15-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Redmond, WA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Burlingame, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  },
+  "1796691991338568": {
+    "@type": "JobPosting",
+    "title": "Research Scientist Intern, Optical System Design (PhD)",
+    "description": "Meta Reality Labs brings together a team of researchers, developers, and engineers to create the future of virtual and augmented reality, which together will become as universal and essential as smartphones and personal computers are today. And just as personal computers have done over the past 45 years, AR and VR will ultimately change everything about how we work, play, and connect. We are developing all the technologies needed to enable breakthrough AR glasses and VR headsets, including optics and displays, computer vision, audio, graphics, brain-computer interface, haptic interaction, eye/hand/face/body tracking, perception science, and true telepresence. Some of those will advance much faster than others, but they all need to happen to enable AR and VR that are so compelling that they become an integral part of our lives.\nOur internships are twelve to twenty-four weeks long and we have various start dates throughout the year.",
+    "qualifications": "Currently has or is in the process of obtaining a Ph.D. degree in Optical Science, Optical Engineering, Opto-Mechanics, Electrical Engineering, Physics, Computational Imaging or relevant technical field&nbsp;Must obtain work authorization in the country of employment at the time of hire and maintain ongoing work authorization during employment&nbsp;2+ years of experience in at least one of the following areas of optical research: physical optics, geometric optics, aberration theory, optical system prototyping&nbsp;2+ years of experience with optical design programs such as Zemax OpticStudio, Code V, LightTools, FRED, or similar&nbsp;2+ years of experience with scientific programming languages (e.g., MATLAB, Python, and Mathematica) Proven track record of achieving significant results as demonstrated by grants, fellowships, patents, as well as first-authored publications at leading workshops or conferences&nbsp;Intent to return to the degree program after the completion of the internship/co-op&nbsp;2+ years of experience in system-level prototyping work, including hands-on prototyping of benchtop optical components&nbsp;Experience working and communicating cross-functionally in a team environment&nbsp;Proven track record of achieving significant results as demonstrated by grants, fellowships, patents, as well as first-authored publications at leading workshops or conferences such as JOSA, SPIE, OSA, IEEE, CLEO, or similar",
+    "responsibilities": "Collaborate with researchers and cross-functional partners, including communicating research plans, progress, and results&nbsp;Publish research results and contribute to research that can be applied to Meta product development&nbsp;Develop next-generation AR/VR displays with an emphasis on advanced simulations and prototyping to prove new concepts and understand the perceptual impact of those concepts&nbsp;Collaborate with larger Meta Reality Labs Research team to explore novel solution space for AR/VR devices&nbsp;Explore the application of at least one of the following: geometrical optics, diffraction optics, polarization optics, illumination, optical system design&nbsp;This position will have an emphasis on advanced simulations and prototyping to prove new concepts and the perceptual impact of those concepts",
+    "datePosted": "2026-08-19T18:59:17-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Redmond, WA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Menlo Park, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  },
+  "2185283202380208": {
+    "@type": "JobPosting",
+    "title": "Data Center Technician, Intern",
+    "description": "As part of the Fleet Operations, Reliability and Central Engineering (FORCE) team at Meta, the Data Center Technician Intern works alongside our technicians and engineers to support the health and reliability of Meta's global server fleet. This is a hands-on role in a live data center environment where interns learn by doing real work on real hardware, under close supervision and with structured mentorship.\n\nThe internship is a 12-week program designed for students who want to apply their coursework in a production environment at scale. Meta operates one of the largest server fleets in the world, which means the problems you work on, and the volume you see, are not something a classroom or a typical IT support role can replicate. A working familiarity with Linux, a basic understanding of server hardware, and an interest in networking fundamentals are central to this role.\n\nInterns follow the same learning path as our full-time technicians, building proficiency in data center fundamentals, procedure execution, and hardware troubleshooting, with exposure to the diagnostic and systemic process work performed by our Production Operations engineering teams. You will have the chance to connect what you are learning in the data hall to the systems concepts behind it, and to contribute to the documentation our global teams rely on. You will work in a fast-paced environment where adaptability, attention to detail, and a safety-first mindset are key to success.\n\nSummer 2027 Program Dates: June 7 – August 27, 2027 (12 weeks)",
+    "qualifications": "Currently enrolled in a full-time, degree-seeking program and in the process of obtaining an Associate's, Bachelor's or Master’s degree program in a technology-related field&nbsp;Intent to return to the degree program after completion of the internship&nbsp;Experience with Linux fundamentals, including basic command line navigation&nbsp;Foundational understanding of computer hardware including familiarity with common components and basic troubleshooting concepts&nbsp;Ability to follow detailed procedures and work under close supervision, with tasks and tickets assigned and reviewed by a Manager or Team Lead&nbsp;Effective verbal and written communication skills&nbsp;Ability to safely lift, push, pull, and move at least 50 pounds (22 kg), walk long distances, and stand for extended periods in a data center environment with temperatures ranging from 79°F to 105°F (26°C to 40°C), as required to move repair carts, transport equipment and supplies, and install or replace server hardware components&nbsp;Must obtain work authorization in the country of employment at the time of hire, and maintain ongoing work authorization during employment Coursework or certifications in IT, networking, computer science, or related fields (for example CompTIA A+, CompTIA Network+, fiber or optical cabling)&nbsp;Server hardware repair experience&nbsp;Conceptual knowledge of networking technologies such as DNS and DHCP, and storage concepts such as RAID&nbsp;Experience modifying or developing in Python, SQL, or shell scripting&nbsp;Experience in data center environments or IT support roles, including school, volunteer, or hobbyist experience&nbsp;Foundational understanding of networking concepts such as IP addressing and the role of common network devices",
+    "responsibilities": "Work within Meta's ticketing system in support of the health of Meta's server fleet, responding promptly to assigned tickets.&nbsp;Follow documented procedures (MOPs) to support server hardware replacements, network hardware reseats and swaps, and repairs.&nbsp;Perform routine physical inspections of server and network hardware in data halls, including cabling, serial number, and power verification.&nbsp;Perform physical cabling tasks, including fiber and copper connections, optic (transceiver) reseats and swaps, and cable cleaning, as directed.&nbsp;Assist with ticket resolution by gathering requested information, conducting initial triage on hardware and Linux OS related issues with guidance, and communicating clearly with the team to escalate issues outside your scope or expertise.&nbsp;Assist with projects, including new capacity and retrofits, and repairs throughout the data center.&nbsp;Maintain accurate records of work performed, help create and improve documentation for the global data center knowledge base, and accurately pull and manage inventory (optics, cables, server spares) according to established processes.&nbsp;Operate hand and power tools (such as drills, screwdrivers, safety cutters, and lifts) safely and in accordance with site safety and security protocols, to support installation and maintenance tasks.",
+    "datePosted": "2026-10-07T11:02:32-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Los Lunas, NM",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Rayville, LA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Fort Worth, TX",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "New Albany, OH",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Huntsville, AL",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  },
+  "1395718268613427": {
+    "@type": "JobPosting",
+    "title": "Research Engineer, AI (University Grad) | Ingénieur de recherche en IA (diplômé universitaire)",
+    "description": "Meta is building the next generation of AI systems that power products used by billions of people worldwide. As a Research Engineer on our AI team, you will work at the intersection of applied research and production engineering, translating cutting-edge machine learning advances into scalable systems and real-world impact. In this role, you will implement and optimize AI models, run experiments to validate research hypotheses, and collaborate closely with research scientists to bring novel AI capabilities from prototype to deployment across Meta's family of products.\n\n-------\n\nMeta développe la prochaine génération de systèmes d’IA qui alimentent des produits utilisés par des milliards de personnes dans le monde entier. En tant qu’ingénieur de recherche au sein de notre équipe d’IA, vous travaillerez à l’intersection de la recherche appliquée et de l’ingénierie de production, en transposant les avancées de pointe de l’apprentissage automatique en systèmes évolutifs générant un impact concret. À ce titre, vous mettrez en œuvre et optimiserez des modèles d’IA, mènerez des expériences pour valider les hypothèses de recherche et collaborerez étroitement avec des chercheurs afin de faire passer de nouvelles capacités d’IA du prototype au déploiement dans l’ensemble des produits de Meta.",
+    "qualifications": "Currently has, or is in the process of obtaining a Bachelor's degree in Computer Science, Computer Engineering, relevant technical field, or equivalent practical experience. Degree must be completed prior to joining Meta | Titulaire (ou en voie d’obtention) d’un baccalauréat en informatique, en génie informatique ou dans un domaine technique connexe, ou expérience pratique équivalente Le diplôme doit être obtenu avant l’entrée en fonction chez Meta&nbsp;Experience implementing machine learning models or AI systems in Python using frameworks such as PyTorch or TensorFlow | Expérience de la mise en œuvre de modèles d’apprentissage automatique ou de systèmes d’IA en Python à l’aide de frameworks tels que PyTorch ou TensorFlow&nbsp;Experience writing automated tests, debugging model or pipeline issues, and ensuring reliability of AI systems | Expérience en rédaction de tests automatisés, en débogage de problèmes de modèles ou de pipelines, et en garantie de la fiabilité des systèmes d’IA&nbsp;Experience with data analysis and experimentation, including designing and interpreting A/B tests or model evaluation experiments | Expérience en analyse de données et en expérimentation, notamment dans la conception et l’interprétation de tests A/B ou d’expériences d’évaluation de modèles&nbsp;Experience building and maintaining production-quality code, including code review participation and adherence to software engineering best practices | Expérience en matière de développement et de maintenance de code de qualité production, incluant la participation aux revues de code et le respect des meilleures pratiques d’ingénierie logicielle Experience with large-scale model training, distributed computing frameworks, or inference optimization techniques such as quantization or distillation | Expérience en matière d’entraînement de modèles à grande échelle, de frameworks de calcul distribué ou de techniques d’optimisation de l’inférence telles que la quantification ou la distillation&nbsp;Familiarity with ML infrastructure tooling including experiment tracking, model registries, or feature stores | Connaissance des outils d’infrastructure d’apprentissage automatique, notamment le suivi des expériences, les registres de modèles ou les magasins de caractéristiques&nbsp;Experience applying AI or machine learning to a specific product domain such as ranking, recommendation, natural language processing, or computer vision | Expérience en application de l’IA ou de l’apprentissage automatique à un domaine de produit spécifique tel que le classement, la recommandation, le traitement du langage naturel ou la vision par ordinateur&nbsp;Graduate degree in computer science related to machine learning / artificial intelligence | Diplôme d’études supérieures en informatique dans un domaine lié à l’apprentissage automatique ou à l’intelligence artificielle&nbsp;Exposure to responsible AI principles, including fairness evaluation, model interpretability, or privacy-preserving machine learning techniques | Sensibilisation aux principes de l’IA responsable, notamment l’évaluation de l’équité, l’interprétabilité des modèles ou les techniques d’apprentissage automatique préservant la vie privée",
+    "responsibilities": "Implement and optimize machine learning models and AI systems, translating research prototypes into production-quality code | Mettre en œuvre et optimiser des modèles d’apprentissage automatique et des systèmes d’IA, en transposant les prototypes de recherche en code de qualité production.&nbsp;Design and run controlled experiments to evaluate model performance, validate hypotheses, and inform data-driven decisions in collaboration with research scientists | Concevoir et mener des expériences contrôlées pour évaluer la performance du modèle, valider les hypothèses et éclairer les décisions fondées sur les données, en collaboration avec les chercheurs.&nbsp;Write clean, well-tested, and maintainable code for AI pipelines, including data preprocessing, model training, evaluation, and inference | Écrire du code propre, bien testé et maintenable pour les pipelines d’IA, incluant le prétraitement des données, l’entraînement des modèles, l’évaluation et l’inférence.&nbsp;Instrument AI systems with logging, monitoring, and alerting to track model behavior and detect regressions in production | Doter les systèmes d’IA de mécanismes de journalisation, de surveillance et d’alerte afin de suivre le comportement des modèles et de détecter les régressions en production.&nbsp;Participate in code reviews to improve code quality and share knowledge of AI engineering best practices with peers | Participer aux revues de code afin d’améliorer la qualité du code et de transmettre aux pairs les connaissances sur les pratiques exemplaires d’ingénierie de l’IA.&nbsp;Collaborate with cross-functional partners including research scientists, product engineers, and data scientists to define requirements and deliver AI-powered features | Collaborer avec des partenaires interfonctionnels, notamment des chercheurs, des ingénieurs de produits et des scientifiques des données, pour définir les exigences et fournir des fonctionnalités fondées sur l’IA.&nbsp;Identify and resolve performance bottlenecks in model training and inference pipelines to improve latency and computational efficiency | Identifier et résoudre les goulots d’étranglement des performances dans les pipelines d’entraînement et d’inférence des modèles afin d’améliorer la latence et l’efficacité de calcul.&nbsp;Contribute to technical documentation for new AI features, experimental findings, and system design decisions | Contribuer à la documentation technique relative aux nouvelles fonctionnalités d’IA, aux résultats expérimentaux et aux décisions de conception du système&nbsp;Follow privacy, security, and responsible AI practices throughout the model development and deployment lifecycle | Respecter les pratiques en matière de protection de la vie privée, de sécurité et d’IA responsable tout au long du cycle de vie du développement et du déploiement du modèle.&nbsp;Support safe rollout of AI model updates using feature flagging and staged deployment frameworks, monitoring key metrics during rollout | Assurer le déploiement sécurisé des mises à jour des modèles d’IA grâce à l’utilisation du marquage des fonctionnalités et des cadres de déploiement par étapes, en surveillant les indicateurs clés pendant le déploiement.",
+    "datePosted": "2026-09-08T11:17:59-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Montreal, Canada",
+        "address": {
+          "addressCountry": "CA"
+        }
+      }
+    ]
+  },
+  "1050177734644029": {
+    "@type": "JobPosting",
+    "title": "Research Scientist Intern, Muse RL and Agents Team (PhD)",
+    "description": "Meta was built to help people connect and share, and over the last decade our tools have played a critical part in changing how people around the world communicate with one another. With over a billion people using the service and more than fifty offices around the globe, a career at Meta offers countless ways to make an impact in a fast growing organization.\n\nMeta is seeking Research Interns to join our Meta Superintelligence Lab in one of the post-training modeling teams, with a focus on Agentic AI, Muse and personal superintelligence. We are committed to advancing the field of artificial intelligence by making fundamental advances in technologies that help interact with and understand our world. We are seeking individuals passionate about agentic AI, including but not limited to LLM agentic tool use, personalized AI agents, LLM agentic post-training, LLM reasoning/coding, and related areas. Our interns have an opportunity to make core algorithmic advances, prototype agentic features for Meta products, and apply their ideas at an unprecedented scale.\n\nOur internships are twelve (12) to twenty-four (24) weeks long and we have various start dates throughout the year.",
+    "qualifications": "Currently has or is in the process of obtaining a Ph.D. degree in Computer Science, Artificial Intelligence, Generative AI, or a relevant technical field&nbsp;Must obtain work authorization in the country of employment at the time of hire and maintain ongoing work authorization during employment&nbsp;Experience with Python&nbsp;Experience building systems based on machine learning and/or deep learning methods Intent to return to the degree program after the completion of the internship/co-op&nbsp;Proven track record of achieving significant results as demonstrated by grants, fellowships, patents, as well as first-authored publications at leading workshops or conferences such as NeurIPS, ICML, ICLR, ACL, EMNLP, CVPR, ICCV, ECCV, or similar&nbsp;Experience working and communicating cross functionally in a team environment&nbsp;Experience in advancing agentic AI techniques, including core contributions to open source libraries and frameworks in agentic LLMs or RL environments&nbsp;Publications or experience in agentic AI, LLMs, reinforcement learning, reasoning/coding, optimization, computer science, statistics, applied mathematics, or data science&nbsp;Experience solving analytical problems using quantitative approaches&nbsp;Experience setting up ML experiments and analyzing their results&nbsp;Experience manipulating and analyzing complex, large scale, high-dimensionality data from varying sources&nbsp;Experience in utilizing theoretical and empirical research to solve problems&nbsp;Experience with deep learning frameworks",
+    "responsibilities": "Develop novel state-of-the-art agentic AI algorithms and corresponding systems, leveraging machine learning and reinforcement learning techniques.&nbsp;Conduct research on agentic LLMs, agentic RL environments, LLM post-training, and related topics.&nbsp;Analyze and improve the efficiency, scalability, and stability of agentic AI algorithms and deployed systems.&nbsp;Advance the science and technology of intelligent, agentic machines capable of reasoning, tool use, and personalized interactions.&nbsp;Collaborate with researchers and cross-functional partners, including communicating research plans, progress, and results.&nbsp;Disseminate research results through publications, presentations, and open source contributions.&nbsp;When applicable, contribute to research that can be applied to Meta product development.",
+    "datePosted": "2026-10-15T12:37:38-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Paris, France",
+        "address": {
+          "addressCountry": "FR"
+        }
+      }
+    ]
+  },
+  "733224206480023": {
+    "@type": "JobPosting",
+    "title": "Construction Manager | Gestionnaire de construction",
+    "description": "Meta is seeking an experienced Construction Manager to join our Data Center Design, Engineering & Construction team. Our data centers are the foundation upon which our rapidly scaling infrastructure efficiently operates and upon which our innovative services are delivered. Building and operating data centers the \"right\" way is synonymous with ensuring high uptime, capacity availability and capital conservation. The data center engineering team thinks from chip to chiller (or electrical substation), determining configurations and ensuring maximum efficiency of our compute infrastructure.\n\n-------\n\nMeta recherche un gestionnaire de construction expérimenté pour rejoindre son équipe de conception, d’ingénierie et de construction de centres de données. Nos centres de données constituent le socle sur lequel repose notre infrastructure en pleine expansion et sur lequel sont fournis nos services innovants. Construire et exploiter des centres de données de la « bonne » manière revient à garantir une disponibilité élevée, une capacité disponible et la préservation du capital. L’équipe d’ingénierie du centre de données raisonne de la puce au refroidisseur (ou à la sous-station électrique), déterminant les configurations et assurant une efficacité maximale de notre infrastructure informatique.",
+    "qualifications": "Bachelors in engineering or construction management or equivalent work experience | Baccalauréat en ingénierie ou en gestion de la construction ou expérience professionnelle équivalente&nbsp;General knowledge of civil, structural, electrical, and mechanical systems | Connaissances générales des systèmes civils, structuraux, électriques et mécaniques&nbsp;12+ years of work experience in the construction management industry | 12 ans ou plus d’expérience professionnelle dans le secteur de la gestion de la construction&nbsp;Negotiation skills and experience providing solutions to problems | Compétences en négociation et expérience dans la résolution de problèmes&nbsp;Knowledge of capital budget management and contract administration | Connaissance de la gestion des budgets d’investissement et de l’administration des contrats&nbsp;Multi-Project experience in large scale construction management, mission critical, infrastructure, and or data center construction | Expérience multi-projets en gestion de construction à grande échelle, projets à mission critique, construction d’infrastructures et/ou de centres de données LEAN Construction knowledge and application of those tools | Connaissance de la construction Lean et application de ses outils&nbsp;Familiar with P6 | Maîtrise de P6&nbsp;Demonstrated ongoing AI skill development (e.g., prompt/context engineering, agent orchestration) and staying current with emerging AI technologies | Perfectionnement continu et démontré des compétences en IA (par exemple, ingénierie des invites et du contexte, orchestration d'agents) et veille active sur les technologies d'IA émergentes&nbsp;Knowledge of industry standards, building codes and safety standards including fire protection regulations | Connaissance des normes industrielles, des codes du bâtiment et des normes de sécurité, y compris la réglementation en matière de protection contre l’incendie&nbsp;Experience in building datacenters or large commercial type projects preferred | Expérience dans la construction de centres de données ou de grands projets de type commercial est un atout&nbsp;Demonstrated ability to integrate AI tools to optimize/redesign workflows and drive measurable impact (e.g., efficiency gains, quality improvements) | Capacité avérée à intégrer des outils d'IA afin d'optimiser ou de repenser les flux de travail et de produire des retombées mesurables (par exemple, gains d'efficacité, amélioration de la qualité)&nbsp;Experience adhering to and implementing responsible, ethical AI practices (e.g., risk assessment, bias mitigation, quality and accuracy reviews) | Expérience en matière de respect et de mise en œuvre de pratiques d’IA responsables et éthiques (par exemple, évaluation des risques, atténuation des biais, contrôles de qualité et d’exactitude)&nbsp;Bachelor’s degree strongly preferred, may consider equivalent experience | Baccalauréat fortement souhaité, une expérience équivalente pouvant être considérée&nbsp;Demonstrated ability to integrate AI tools to optimize/redesign workflows and drive measurable impact (e.g., efficiency gains, quality improvements)&nbsp;Experience adhering to and implementing responsible, ethical AI practices (e.g., risk assessment, bias mitigation, quality and accuracy reviews)&nbsp;Demonstrated ongoing AI skill development (e.g., prompt/context engineering, agent orchestration) and staying current with emerging AI technologies",
+    "responsibilities": "Manage the construction, commissioning, and turnover of a Data Center within a campus program | Gérer la construction, la mise en service et la remise d’un centre de données au sein d’un programme de campus&nbsp;Manage the budget associated with the project | Gérer le budget associé au projet&nbsp;Manage the cost change process and negotiate best pricing | Gérer le processus de modification des coûts et négocier les meilleurs prix&nbsp;Manage the schedule and associated risks to ensure reliable and predictable turnover dates | Gérer le calendrier et les risques associés afin de garantir des dates de remise fiables et prévisibles.&nbsp;Manage warranty and tenant improvement work in the live environment when/as necessary | Gérer les travaux de garantie et d’amélioration locative dans l’environnement opérationnel lorsque cela est nécessaire.&nbsp;Communicate upward regarding the status and risks of the project | Communiquer à la haute direction l'état d'avancement et les risques du projet&nbsp;Negotiate vendor and contractor contracts and purchase orders as needed | Négocier les contrats et les bons de commande des fournisseurs et des entrepreneurs selon les besoins&nbsp;Mitigate risk for the project through pre-planning, innovative planning, and partnership | Atténuer les risques du projet grâce à une planification préalable, à une planification novatrice et à des partenariats&nbsp;Develop cost savings solutions and identify project savings/underruns early | Élaborer des solutions de réduction des coûts et repérer rapidement les économies et les sous-utilisations budgétaires du projet&nbsp;Partner with the General Contractor and other Vendors to build collaborative relationships | Collaborer avec l’entrepreneur général et les autres fournisseurs pour établir des relations de travail collaboratives&nbsp;Partner with Internal Cross Functional Partners to build collaborative relationships | Travailler en partenariat avec les partenaires internes interfonctionnels pour établir des relations de collaboration&nbsp;Coordinate needs and asks with the Procurement/Sourcing group(s) to support the needs of the Project | Coordonner les besoins et les demandes avec le ou les groupes d'approvisionnement et d'acquisition afin de soutenir les besoins du projet&nbsp;Support the pre-construction efforts for upcoming projects | Soutenir les efforts préalables à la construction des projets à venir&nbsp;Promote prefabrication strategies | Promouvoir les stratégies de préfabrication&nbsp;Support the development of Capital Project Budgets and Constructions ROMs | Appuyer l’élaboration des budgets des projets d’investissement et des estimations préliminaires des coûts de construction&nbsp;Support the Campus Construction Manager with the campus-wide book of work including contractor, designer, and vendor management | Appuyer le gestionnaire de la construction du campus dans la gestion du portefeuille de travaux à l’échelle du campus, y compris la gestion des entrepreneurs, des concepteurs et des fournisseurs&nbsp;Support the on-site inspection process to ensure a zero punch-list and an expeditious turnover to FacOps | Appuyer le processus d’inspection sur site afin de garantir une liste de déficiences vide et une remise rapide aux opérations des installations FacOps&nbsp;10% travel to headquarters and other Meta sites | 10 % de déplacements au siège social et sur d’autres sites Meta&nbsp;Respond on an as-needed basis to emergencies | Intervenir en cas d’urgence selon les besoins",
+    "datePosted": "2026-04-24T13:20:46-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Sturgeon County, Canada",
+        "address": {}
+      }
+    ]
+  },
+  "1123001263407222": {
+    "@type": "JobPosting",
+    "title": "Product Design Engineering Intern",
+    "description": "As an engineering intern on the AR Product Design Engineering team, you will help design solutions for next generation consumer augmented reality products. You will explore and refine a range of designs through iterative prototyping and collaboration, developing a thorough understanding of the product design process, manufacturing, and validation.\n\nOur internships are twelve (12) to sixteen (16) weeks long.",
+    "qualifications": "Currently has, or is in the process of obtaining, a Bachelors or Masters in mechanical engineering, mechatronics, aero/astro engineering, product design engineering, or related field&nbsp;Experience using 3D CAD software such as solidworks, Creo, NX, CATIA&nbsp;Proficiency in testing & evaluating mechanical designs&nbsp;Knowledge of various rapid prototyping methods (3D printing, CNC, laser cutting)&nbsp;Familiarity with mass production manufacturing methods such as injection molding, die casting, sheet metal, and CNC&nbsp;Fundamental knowledge of material properties for plastics and metals&nbsp;Must obtain work authorization in country of employment at the time of hire, and maintain ongoing work authorization during employment&nbsp;Intent to return to full-time degree program after completion of the internship Experience with rack mounted computer equipment&nbsp;Understanding of mechanism, sheet metal, and plastic part design as well as design for manufacturing, serviceability, and/or assembly&nbsp;Familiarity with Tolerance Analysis, Structural Analysis (FEA), or thermal analysis",
+    "responsibilities": "Brainstorming innovative ideas and defining requirements balancing performance, comfort, and aesthetics.&nbsp;Design mechanical modules and systems including but not limited to enclosures, thermal solutions, dynamic components, etc.&nbsp;Detail 3D models and 2D drawings using CAD software.&nbsp;Perform engineering analysis of design functionality including but not limited to free body diagrams, weight analysis, tolerance analysis, and statistical analysis.&nbsp;Rapidly prototype designs using 3D printing, CNC, and other fabrication techniques.&nbsp;Identify and resolve issues by troubleshooting and iterating on design.&nbsp;Validate design intent and functional requirements through data driven testing and analysis.&nbsp;Collaborate with electrical engineers, optical engineers, manufacturing engineers, reliability engineers, industrial engineers, and more to integrate hardware systems.&nbsp;Partner with suppliers to ensure design is manufacturable at scale.",
+    "datePosted": "2026-10-13T14:46:36-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Sunnyvale, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Redmond, WA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Seattle, WA",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  },
+  "954380870617862": {
+    "@type": "JobPosting",
+    "title": "Manufacturing Test Engineering Intern, AI",
+    "description": "Reality Labs builds wearable devices that make it easier for people to connect with the ones they love. These devices are manufactured and tested at scale in factories worldwide. The Manufacturing Test Engineering (MTE) team develops the test strategies, test systems, and test coverage that ensure every device we ship is functional and meets product requirements.\n\nWe are looking for a Manufacturing Test Engineering Intern to learn how manufacturing tests work end-to-end, then help build AI tools and agents that make it more efficient and more reliable. Your work will focus on two outcomes: automating manual, repetitive steps in our workflow, and using data mining to help validate our work by proactively identifying risks of test failures and unusual behaviors. This is a hands-on build role, with the goal of delivering a working tool the team can use by the end of the internship.\n\nThis is a 12-week internship.",
+    "qualifications": "Currently has, or is in the process of obtaining, a Bachelors or Masters in Electrical Engineering, Computer Engineering, Computer Science or related field&nbsp;Proficiency in a programming language such as Python, including scripting and data handling&nbsp;Hands-on experience using AI tools, and experience building with AI such as agents, LLM-based automations, or AI-integrated applications&nbsp;Experience with data analysis (Pandas, SQL or equivalent) and drawing conclusions from noisy, real-world data&nbsp;Must obtain work authorization in country of employment at the time of hire, and maintain ongoing work authorization during employment&nbsp;Intent to return to full-time degree program after completion of the internship Experience in EE or computer engineering fundamentals, and coursework or project experience in hardware test, instrumentation, measurement, or embedded systems&nbsp;Exposure to manufacturing or quality engineering concepts: statistical process control, Cpk, GRR, yield and retest analysis, design of experiments&nbsp;Experience with agentic frameworks, retrieval-augmented generation, tool-calling architectures, or model evaluation&nbsp;Experience with anomaly detection, time-series analysis, or applied machine learning on engineering or sensor data",
+    "responsibilities": "Learn the MTE role and responsibilities end-to-end: supply chain test strategy, test coverage design and validation, tester hardware and software, bring-up and qualification, and continual improvement in mass production.&nbsp;Learn the MTE workflow end-to-end, from test requirements through test development to tester qualification, and identify where automation would have the most impact.&nbsp;Design, build, and deploy AI tools and agents, including prompt and agent design, tool and data integration, evaluation, and iteration based on engineer feedback.&nbsp;Build data pipelines and analysis on manufacturing test data, and develop anomaly detection that surfaces test risks and unusual behaviors early.&nbsp;Validate your tool's output against real test data; manufacturing test results are quality-critical, so accuracy needs to be demonstrated, not assumed.&nbsp;Define what success looks like for your project (costs saved, test time reduced, risks caught earlier) and measure your results against it.&nbsp;Partner with cross-functional engineering teams and present your findings, demos, and recommendations to the team.",
+    "datePosted": "2026-10-14T07:50:14-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Sunnyvale, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  },
+  "2486789151677735": {
+    "@type": "JobPosting",
+    "title": "Software Engineer, Infrastructure",
+    "description": "Meta is seeking talented experienced engineers to join our teams in building cutting-edge products that connect billions of people around the world. As a member of our team, you will have the opportunity to work on complex technical problems, build new features, and improve existing products across various platforms, including mobile devices and web applications. Our teams are constantly pushing the boundaries of user experience, and we're looking for passionate individuals who can help us advance the way people connect globally. If you're interested in joining a world-class team of engineers and researchers to work on exciting projects that have significant impact, we encourage you to apply.",
+    "qualifications": "Experience utilizing data and analysis to explain technical problems and provide detailed feedback and solutions&nbsp;Bachelor's degree in Computer Science, Computer Engineering, relevant technical field, or equivalent practical experience&nbsp;Demonstrated experience driving change within an organization and leading complex technical projects&nbsp;8+ years of programming experience in a relevant language OR 4+ years experience with a PhD 6+ years relevant experience building large-scale infrastructure applications or similar experience&nbsp;Experience improving quality through thoughtful code reviews, appropriate testing, proper rollout, monitoring, and proactive changes&nbsp;Experience in programming languages such as C, C++, or Java, and scripting languages such as Python, Javascript, or Hack&nbsp;Demonstrated ability to integrate AI tools to optimize/redesign workflows and drive measurable impact (e.g., efficiency gains, quality improvements)&nbsp;Experience adhering to and implementing responsible, ethical AI practices (e.g., risk assessment, bias mitigation, quality and accuracy reviews)&nbsp;Demonstrated ongoing AI skill development (e.g., prompt/context engineering, agent orchestration) and staying current with emerging AI technologies",
+    "responsibilities": "Collaborate with cross-functional teams (product, design, operations, infrastructure) to build innovative application experiences&nbsp;Implement custom user interfaces using latest programming techniques and technologies&nbsp;Analyze and optimize code for quality, efficiency, and performance, and provide feedback to peers during code reviews&nbsp;Set direction and goals for teams, lead major initiatives, provide technical guidance and mentorship to peers, and help onboard new team members&nbsp;Architect efficient and scalable systems that drive complex applications&nbsp;Identify and resolve performance and scalability issues, and drive large efforts to reduce technical debt&nbsp;Work on a variety of coding languages and technologies&nbsp;Establish ownership of components, features, or systems with expert end-to-end understanding",
+    "datePosted": "2025-06-10T13:24:53-07:00",
+    "directApply": true,
+    "validThrough": null,
+    "hiringOrganization": {
+      "name": "Meta"
+    },
+    "jobLocation": [
+      {
+        "name": "Sunnyvale, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Los Angeles, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Bellevue, WA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Redmond, WA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Menlo Park, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Seattle, WA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Burlingame, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "San Diego, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Washington, DC",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Boston, MA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "New York, NY",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "San Francisco, CA",
+        "address": {
+          "addressCountry": "US"
+        }
+      },
+      {
+        "name": "Remote, US",
+        "address": {
+          "addressCountry": "US"
+        }
+      }
+    ]
+  }
+}

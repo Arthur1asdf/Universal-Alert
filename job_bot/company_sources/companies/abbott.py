@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 from collections.abc import Mapping
 from urllib.parse import urlsplit, urlunsplit
 
@@ -10,12 +11,26 @@ from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, requires_experience, technical_title, words
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
-from job_bot.utils.http import AsyncHttpClient
+from job_bot.utils.http import AsyncHttpClient, HttpResponseError, HttpTimeoutError, RateLimitError
 from job_bot.utils.posting_dates import parse_posting_date
 
 
 class AbbottResponseError(ValueError):
-    pass
+    """Public request context and allowlisted response evidence; never body previews."""
+
+    def __init__(self, context: str, expected: str, observed: str, evidence: Mapping,
+                 metrics: Mapping | None = None) -> None:
+        self.scrape_summary = "Abbott public inventory could not be validated."
+        self.scrape_explanation = (
+            f"{context}. Expected: {expected}. Received: {observed}. "
+            "Impact: Abbott stopped before ingestion; no partial observations or deliveries emitted. "
+            "Cause: Unknown beyond the recorded response and validation evidence. "
+            "Next: No adapter retry; the next scheduled poll tries again. "
+            "Check the recorded public request, page/ID and response schema; shared transport retries remain configured separately."
+        )
+        self.alert_metrics = {**dict(evidence), **dict(metrics or {})}
+        super().__init__(f"company_api_abbott POST {AbbottSource.api_url}\n{self.scrape_explanation}\n"
+                         "HTTP/body and pagination evidence: " + json.dumps(self.alert_metrics, sort_keys=True))
 
 
 class AbbottSource:
@@ -41,56 +56,157 @@ class AbbottSource:
                 "sort": {"field": "postedDate", "order": "desc"},
                 "selected_fields": {"country": ["United States"]}}
 
-    async def fetch(self) -> CompanySourceResult:
-        rows, seen, responses = [], set(), []
-        total = None
-        for _ in range(self.max_pages):
-            data, _, _ = await self.http_client.post_json(
-                self.api_url, json=self.search_body(len(rows)), headers={"Accept": "application/json"},
+    @staticmethod
+    def _unavailable_evidence() -> dict:
+        return dict(status="unavailable", content_type="unavailable", body_kind="unavailable", body_chars="unavailable")
+
+    async def _post(self, payload: dict, context: str, metrics: Mapping) -> tuple[object, dict]:
+        started = time.monotonic()
+        counters = {key: getattr(self.http_client, key, None) for key in ("request_attempts", "retry_attempts")}
+        evidence = self._unavailable_evidence()
+
+        def record_timing():
+            evidence["request_elapsed_seconds"] = round(time.monotonic() - started, 3)
+            timeout = getattr(self.http_client, "_timeout_seconds", None)
+            evidence["timeout_total_seconds"] = timeout if isinstance(timeout, (int, float)) else "unavailable"
+            for field, key in (("request_network_attempts", "request_attempts"), ("request_transport_retries", "retry_attempts")):
+                after = getattr(self.http_client, key, None)
+                before = counters[key]
+                evidence[field] = after - before if type(before) is int and type(after) is int else "unavailable"
+
+        try:
+            # Match post_json's accepted statuses so shared HTTP retry behavior
+            # remains unchanged. Read the body before decoding loses its evidence.
+            response = await self.http_client.request(
+                "POST", self.api_url, json=payload, headers={"Accept": "application/json"},
+                expected_status=(200, 201, 304),
             )
-            result = self._result(data, "refineSearch")
-            jobs, count = result["data"].get("jobs"), result.get("totalHits")
+            async with response:
+                evidence["status"] = response.status
+                mime = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+                evidence["content_type"] = mime if mime in {"application/json", "text/html", "text/plain"} else "other/missing"
+                body = await response.text()
+                evidence["body_chars"] = len(body)
+                evidence["body_kind"] = "empty" if not body.strip() else "HTML" if body.lstrip().startswith("<") else "non-HTML"
+        except (HttpTimeoutError, HttpResponseError, RateLimitError) as error:
+            # Preserve the shared client's timeout ownership, attempts, phase and
+            # HTTP retry policy. Only add safe Abbott operation/page context.
+            record_timing()
+            error.alert_metrics = {**metrics, **evidence, **error.http_diagnostics}
+            error.scrape_explanation = (f"{context}. " + error.scrape_explanation
+                + " Impact: Abbott stopped before ingestion; no partial observations or deliveries. "
+                  "No adapter retry; the next scheduled source poll controls resumption.")
+            error.args = (f"company_api_abbott {context} POST {self.api_url}\n{error}\n"
+                          "Abbott request evidence: " + json.dumps(error.alert_metrics, sort_keys=True),)
+            raise
+        except Exception as error:
+            record_timing()
+            observed = ("client-side TimeoutError; configured attempt duration/phase unavailable"
+                        if isinstance(error, TimeoutError) else f"request/read failure ({type(error).__name__})")
+            raise AbbottResponseError(context, "complete HTTP 200 JSON response", observed, evidence, metrics) from None
+        record_timing()
+        if evidence["status"] != 200:
+            raise AbbottResponseError(context, "HTTP 200 with response body", f"HTTP {evidence['status']}", evidence, metrics)
+        try:
+            data = json.loads(body)
+        except (ValueError, RecursionError):
+            raise AbbottResponseError(context, "JSON object response", f"{evidence['body_kind']} body could not be decoded as JSON", evidence, metrics) from None
+        evidence["body_kind"] = "JSON"
+        return data, evidence
+
+    async def fetch(self) -> CompanySourceResult:
+        rows, seen, responses = [], {}, []
+        total = None
+        evidence = self._unavailable_evidence()
+        metrics = dict(search_requests=0, detail_requests=0, rows_before_page=0, unique_ids=0,
+                       expected_total="unavailable", page_limit=self.max_pages, detail_limit=self.max_details)
+        context = "search/pagination before first page"
+        for page_number in range(1, self.max_pages + 1):
+            offset = len(rows)
+            context = (f"search/pagination ddoKey=refineSearch page={page_number} from={offset} "
+                       f"size={self.page_size} country=United_States sort=postedDate:desc")
+            metrics.update(search_requests=page_number, rows_before_page=offset, unique_ids=len(seen),
+                           expected_total=total if total is not None else "unavailable",
+                           page_rows="unavailable", reported_total="unavailable", reported_hits="unavailable")
+            data, evidence = await self._post(self.search_body(offset), context, metrics)
+            result = self._result(data, "refineSearch", context, evidence, metrics)
+            jobs, count, hits = result["data"].get("jobs"), result.get("totalHits"), result.get("hits")
+            metrics.update(page_rows=len(jobs) if isinstance(jobs, list) else "unavailable",
+                           reported_total=count if type(count) is int else type(count).__name__,
+                           reported_hits=hits if type(hits) is int else type(hits).__name__)
             if (not isinstance(jobs, list) or not all(isinstance(j, Mapping) for j in jobs)
-                    or type(count) is not int or count < 0 or type(result.get("hits")) is not int
-                    or result["hits"] != len(jobs) or len(jobs) > self.page_size):
-                raise AbbottResponseError("Abbott search count/rows are invalid")
+                    or type(count) is not int or count < 0 or type(hits) is not int
+                    or hits != len(jobs) or len(jobs) > self.page_size):
+                raise AbbottResponseError(context, f"object jobs array of at most {self.page_size} rows; nonnegative integer totalHits; hits equal page rows",
+                    f"jobs_type={type(jobs).__name__}; page_rows={metrics['page_rows']}; "
+                    f"totalHits={metrics['reported_total']}; hits={metrics['reported_hits']}; "
+                    f"invalid_rows={sum(not isinstance(j, Mapping) for j in jobs) if isinstance(jobs, list) else 'unavailable'}", evidence, metrics)
             selections = result["data"].get("ui_selections")
             if not isinstance(selections, Mapping) or selections.get("country") != ["United States"]:
-                raise AbbottResponseError("Abbott did not confirm the U.S. filter")
+                raise AbbottResponseError(context, "ui_selections.country=['United States']", "U.S. country filter not confirmed", evidence, metrics)
             if total is not None and total != count:
-                raise AbbottResponseError("Abbott inventory total changed during pagination")
+                raise AbbottResponseError(context, f"stable totalHits={total}", f"totalHits={count}", evidence, metrics)
             total = count
+            metrics["expected_total"] = total
             ids = [j.get("jobId") for j in jobs]
-            if (any(not self.valid_id(i) for i in ids) or len(set(ids)) != len(ids)
-                    or seen.intersection(ids) or (not jobs and len(rows) < total)):
-                raise AbbottResponseError("Abbott pagination has invalid IDs or did not advance")
-            seen.update(ids)
+            invalid = [i for i, job_id in enumerate(ids) if not self.valid_id(job_id)]
+            if invalid:
+                index = invalid[0]
+                raise AbbottResponseError(context + f" row={index}", "positive numeric-string jobId (1..20 digits)",
+                    f"invalid_id_count={len(invalid)}; first_invalid_id_type={type(ids[index]).__name__}", evidence, metrics)
+            page_seen = {}
+            for index, job_id in enumerate(ids):
+                if job_id in page_seen:
+                    raise AbbottResponseError(context + f" row={index}", "unique jobId within each page",
+                        f"same-page duplicate job_id={job_id}; first_row={page_seen[job_id]}; "
+                        f"duplicate_rows={len(ids)-len(set(ids))}", evidence, metrics)
+                page_seen[job_id] = index
+            overlaps = seen.keys() & page_seen.keys()
+            if overlaps:
+                job_id = next(job_id for job_id in ids if job_id in overlaps)
+                first_page, first_row = seen[job_id]
+                raise AbbottResponseError(context + f" row={page_seen[job_id]}", "unique jobId across pages",
+                    f"cross-page overlap job_id={job_id}; first_page={first_page}; first_row={first_row}; "
+                    f"overlap_ids={len(overlaps)}; new_ids={len(ids)-len(overlaps)}; "
+                    f"unique_ids_with_page={len(seen)+len(ids)-len(overlaps)}", evidence, metrics)
+            if not jobs and offset < total:
+                raise AbbottResponseError(context, f"nonempty page until {total} rows collected",
+                    f"empty page; rows_collected={offset}; missing_rows={total-offset}", evidence, metrics)
+            if offset + len(jobs) > total:
+                raise AbbottResponseError(context, f"at most totalHits={total} rows", f"rows_with_page={offset+len(jobs)}", evidence, metrics)
+            seen.update({job_id: (page_number, index) for index, job_id in enumerate(ids)})
             rows.extend(jobs)
             responses.append(jobs)
-            if len(rows) > total:
-                raise AbbottResponseError("Abbott inventory exceeds its reported total")
             if len(rows) == total:
                 break
         else:
-            raise AbbottResponseError("Abbott inventory exceeds the page limit; snapshot incomplete")
+            metrics.update(rows_collected=len(rows), unique_ids=len(seen))
+            raise AbbottResponseError(context, f"complete inventory within page_limit={self.max_pages}",
+                f"page limit exhausted; rows_collected={len(rows)}; totalHits={total if total is not None else 'unavailable'}", evidence, metrics)
 
         observations, rejected, details = [], 0, 0
+        metrics = dict(search_requests=len(responses), detail_requests=0, inventory_total=total,
+                       rows_collected=len(rows), unique_ids=len(seen), detail_limit=self.max_details)
         for row in rows:
             if not self.candidate(row):
                 rejected += 1
                 continue
+            context = f"detail/validation ddoKey=jobDetail job_id={row['jobId']}"
+            metrics.update(rows_collected=len(rows), unique_ids=len(seen), candidates_considered=details+1, detail_requests=details)
+            if details >= self.max_details:
+                raise AbbottResponseError(context, f"candidate detail limit={self.max_details}",
+                    f"candidate {details+1} exceeds detail limit; no request sent for this ID", self._unavailable_evidence(), metrics)
             details += 1
-            if details > self.max_details:
-                raise AbbottResponseError("Abbott candidate detail limit exceeded")
-            data, _, _ = await self.http_client.post_json(
-                self.api_url,
-                json={**self.context(), "pageName": "job", "ddoKey": "jobDetail", "jobId": row["jobId"]},
-                headers={"Accept": "application/json"},
+            metrics["detail_requests"] = details
+            data, evidence = await self._post(
+                {**self.context(), "pageName": "job", "ddoKey": "jobDetail", "jobId": row["jobId"]}, context, metrics,
             )
-            result = self._result(data, "jobDetail")
+            result = self._result(data, "jobDetail", context, evidence, metrics)
             job = result["data"].get("job")
             if not isinstance(job, Mapping) or job.get("jobId") != row["jobId"]:
-                raise AbbottResponseError("Abbott detail does not match its search result")
+                observed_id = job.get("jobId") if isinstance(job, Mapping) else None
+                raise AbbottResponseError(context, f"object job with jobId={row['jobId']}",
+                    f"job_type={type(job).__name__}; received_id={observed_id if self.valid_id(observed_id) else 'invalid/missing'}", evidence, metrics)
             observation = self.to_observation(job)
             # Hash/persist only useful public job fields, not provider session metadata.
             responses.append(self.public_fields(job))
@@ -104,15 +220,19 @@ class AbbottSource:
         )
 
     @staticmethod
-    def _result(data: object, key: str) -> Mapping:
+    def _result(data: object, key: str, context: str, evidence: Mapping, metrics: Mapping) -> Mapping:
         result = data.get(key) if isinstance(data, Mapping) else None
         if not isinstance(result, Mapping) or result.get("status") != 200 or not isinstance(result.get("data"), Mapping):
-            raise AbbottResponseError(f"Abbott {key} returned an invalid response")
+            status = result.get("status") if isinstance(result, Mapping) else None
+            payload = result.get("data") if isinstance(result, Mapping) else None
+            raise AbbottResponseError(context, f"{key}.status=200 and object {key}.data",
+                f"envelope_type={type(result).__name__}; status={status if type(status) is int else type(status).__name__}; "
+                f"data_type={type(payload).__name__}", evidence, metrics)
         return result
 
     @staticmethod
     def valid_id(value: object) -> bool:
-        return isinstance(value, str) and bool(re.fullmatch(r"[1-9][0-9]*", value))
+        return isinstance(value, str) and bool(re.fullmatch(r"[1-9][0-9]{0,19}", value))
 
     @staticmethod
     def broad_engineering(title: str) -> bool:
@@ -172,7 +292,11 @@ class AbbottSource:
     def to_observation(self, job: Mapping) -> JobObservation | None:
         if not self.candidate(job):
             return None
-        if job.get("isPrivate") is not False or job.get("confidentialJob") not in (False, "No"):
+        # Current public details omit isPrivate. External visibility and an
+        # explicit non-confidential marker remain required below; a supplied
+        # private flag must still be exactly False (not null or a string).
+        if ("isPrivate" in job and job["isPrivate"] is not False) or (
+                job.get("confidentialJob") is not False and job.get("confidentialJob") != "No"):
             return None
         if not isinstance(job.get("jobVisibility"), list) or "external" not in job["jobVisibility"]:
             return None

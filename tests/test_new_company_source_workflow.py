@@ -17,9 +17,12 @@ from test_leidos_company_source import client as leidos_client, record as leidos
 from test_apple_company_source import client as apple_client, details as apple_details
 from test_amd_company_source import client as amd_client, job as amd_job
 from test_doordash_company_source import client as doordash_client, job as doordash_job, board as doordash_board
+from test_riot_company_source import client as riot_client, job as riot_job, board as riot_board
 from test_google_company_source import client as google_client, job as google_job
 from test_dropbox_company_source import client as dropbox_client, job as dropbox_job, board as dropbox_board
+from test_twilio_company_source import client as twilio_client, job as twilio_job
 from test_micron_company_source import client as micron_client, job as micron_job
+from test_meta_company_source import client as meta_client, job as meta_job, INTERN as META_INTERN, GRAD as META_GRAD, MISSING as META_MISSING
 from test_uber_company_source import client as uber_client, job as uber_job, intern as uber_intern
 from test_waymo_company_source import client as waymo_client, job as waymo_job, graduate as waymo_graduate
 from test_added_company_sources import (
@@ -30,7 +33,7 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'google', 'dropbox', 'amd', 'uber', 'micron'])
+@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'meta'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
@@ -91,6 +94,19 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         old = amd_job('91767', posted_date=yesterday)
         http = amd_client([intern, grad, old])
         expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'twilio':
+        # Both positive tracks are synthetic; current live roles require experience.
+        intern = twilio_job(efcustomTextPostDate=[today[:10]])
+        grad = twilio_job(id=42, name='Software Engineer New Grad', efcustomTextPostDate=[today[:10]])
+        old = twilio_job(id=43, efcustomTextPostDate=[yesterday[:10]])
+        http = twilio_client([intern, grad, old])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'meta':
+        # Real roles with controlled dates; one missing page between valid jobs.
+        http = meta_client({META_INTERN: meta_job(datePosted=today), META_MISSING: None,
+            META_GRAD: meta_job(META_GRAD, datePosted=today),
+            '999999': meta_job(datePosted=yesterday)})
+        expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'micron':
         # Real intern/graduate records; dates/third identity controlled for delivery.
         now_stamp = int(datetime.fromisoformat(today).timestamp())
@@ -112,6 +128,16 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         grad = doordash_job(8163709, first_published=today)
         old = doordash_job(8263774, first_published=yesterday)
         http = doordash_client(doordash_board(intern, grad, old))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'riot':
+        # Live internship; graduate and old identity/date variants are synthetic.
+        intern = riot_job(first_published=today)
+        grad = riot_job(id=42, title='Software Engineer New Grad', first_published=today,
+            content='<p>New graduates welcome. 0-2 years of professional experience.</p>',
+            absolute_url='https://www.riotgames.com/en/work-with-us/job/42?gh_jid=42')
+        old = riot_job(id=43, first_published=yesterday,
+            absolute_url='https://www.riotgames.com/en/work-with-us/job/43?gh_jid=43')
+        http = riot_client(riot_board(intern, grad, old))
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'google':
         from job_bot.company_sources.companies.google import GoogleSource
@@ -178,7 +204,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         for primary, mirror in [(111, 333), (222, 444)]:
             assert {e.footer.text: e.to_dict() for e in channels[primary].sent} == {e.footer.text: e.to_dict() for e in direct_posts(channels[mirror])}
             assert all('DS-1' in e.footer.text for e in channels[primary].sent)
-            if source_key in {'waymo', 'doordash', 'dropbox', 'amd', 'uber', 'micron'}:
+            if source_key in {'waymo', 'doordash', 'riot', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'meta'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}
