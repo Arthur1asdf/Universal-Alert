@@ -1,0 +1,997 @@
+{
+  "_note": "Sanitized live U.S. inventory and candidate details checked 2026-10-16. No eligible live internship/new-grad jobs; positive cases in tests are synthetic.",
+  "positions": [
+    {
+      "id": 1099556514015,
+      "atsJobId": "3577009",
+      "name": "Developer Success Engineer",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556514015",
+      "postedTs": 0,
+      "creationTs": 1791548295
+    },
+    {
+      "id": 1099556507235,
+      "atsJobId": "3576578",
+      "name": "Sales Operations Planning Analyst",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556507235",
+      "postedTs": 0,
+      "creationTs": 1791507798
+    },
+    {
+      "id": 1099556479456,
+      "atsJobId": "3574918",
+      "name": "Sr. Program Manager, Talent Development",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556479456",
+      "postedTs": 0,
+      "creationTs": 1791394406
+    },
+    {
+      "id": 1099556477832,
+      "atsJobId": "3574778",
+      "name": "Strategic Account Executive 4 - Regverts",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556477832",
+      "postedTs": 0,
+      "creationTs": 1791388995
+    },
+    {
+      "id": 1099556473763,
+      "atsJobId": "3574679",
+      "name": "Senior Learning Experience Designer",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556473763",
+      "postedTs": 0,
+      "creationTs": 1791384483
+    },
+    {
+      "id": 1099556437765,
+      "atsJobId": "3573198",
+      "name": "Senior Executive Business Partner, Strategy & Operations",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556437765",
+      "postedTs": 0,
+      "creationTs": 1791242278
+    },
+    {
+      "id": 1099556432066,
+      "atsJobId": "3572757",
+      "name": "Senior Internal Auditor",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556432066",
+      "postedTs": 0,
+      "creationTs": 1791216271
+    },
+    {
+      "id": 1099556425537,
+      "atsJobId": "3572633",
+      "name": "Senior Financial Manager, Partnerships",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556425537",
+      "postedTs": 0,
+      "creationTs": 1791209114
+    },
+    {
+      "id": 1099556391620,
+      "atsJobId": "3568313",
+      "name": "Senior Product Manager",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556391620",
+      "postedTs": 0,
+      "creationTs": 1790875106
+    },
+    {
+      "id": 1099556391617,
+      "atsJobId": "3568312",
+      "name": "Software Engineer (L2) Messaging Channels Team ",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556391617",
+      "postedTs": 0,
+      "creationTs": 1790875090
+    },
+    {
+      "id": 1099556389724,
+      "atsJobId": "3567718",
+      "name": "Senior Partner Marketing Manager",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556389724",
+      "postedTs": 0,
+      "creationTs": 1790864859
+    },
+    {
+      "id": 1099556358193,
+      "atsJobId": "3566007",
+      "name": "Senior Presales Engineer",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556358193",
+      "postedTs": 0,
+      "creationTs": 1790715766
+    },
+    {
+      "id": 1099556357551,
+      "atsJobId": "3565951",
+      "name": "Strategic Account Executive 5",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556357551",
+      "postedTs": 0,
+      "creationTs": 1790713949
+    },
+    {
+      "id": 1099556356916,
+      "atsJobId": "3565780",
+      "name": "Carrier Deal Desk Manager",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556356916",
+      "postedTs": 0,
+      "creationTs": 1790709521
+    },
+    {
+      "id": 1099556327375,
+      "atsJobId": "3564659",
+      "name": "Principal Presales Engineer",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556327375",
+      "postedTs": 0,
+      "creationTs": 1790618626
+    },
+    {
+      "id": 1099556319942,
+      "atsJobId": "3564366",
+      "name": "Principal Product Manager",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556319942",
+      "postedTs": 0,
+      "creationTs": 1790604223
+    },
+    {
+      "id": 1099556157911,
+      "atsJobId": "3552803",
+      "name": "GTM Innovation Account Executive",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556157911",
+      "postedTs": 0,
+      "creationTs": 1789584505
+    },
+    {
+      "id": 1099556156529,
+      "atsJobId": "3552608",
+      "name": "Executive Communications Director, Chief Product & Technology Officer",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556156529",
+      "postedTs": 0,
+      "creationTs": 1789577274
+    },
+    {
+      "id": 1099556138460,
+      "atsJobId": "3551238",
+      "name": "Digital Sales Representative - Activate",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556138460",
+      "postedTs": 0,
+      "creationTs": 1789505257
+    },
+    {
+      "id": 1099556132224,
+      "atsJobId": "3550790",
+      "name": "Emerging Fraud Researcher",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556132224",
+      "postedTs": 0,
+      "creationTs": 1789482292
+    },
+    {
+      "id": 1099556117478,
+      "atsJobId": "3549878",
+      "name": "Senior People Technology Analyst - Talent Acquisition",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556117478",
+      "postedTs": 0,
+      "creationTs": 1789414414
+    },
+    {
+      "id": 1099556093504,
+      "atsJobId": "3547818",
+      "name": "Principal PR Manager",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556093504",
+      "postedTs": 0,
+      "creationTs": 1789157854
+    },
+    {
+      "id": 1099556061737,
+      "atsJobId": "3543961",
+      "name": "Sr. Marketing Strategy and Analytics Manager",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556061737",
+      "postedTs": 0,
+      "creationTs": 1788988674
+    },
+    {
+      "id": 1099556043612,
+      "atsJobId": "3542342",
+      "name": "Vendor Operations & Governance Specialist",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556043612",
+      "postedTs": 0,
+      "creationTs": 1788879813
+    },
+    {
+      "id": 1099556003542,
+      "atsJobId": "3539886",
+      "name": "Principal Presales Product Specialist",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556003542",
+      "postedTs": 0,
+      "creationTs": 1788538683
+    },
+    {
+      "id": 1099555988751,
+      "atsJobId": "3539011",
+      "name": "Account Executive 3",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099555988751",
+      "postedTs": 0,
+      "creationTs": 1788456806
+    },
+    {
+      "id": 1099555967206,
+      "atsJobId": "3537442",
+      "name": "Marketing Financial Manager",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099555967206",
+      "postedTs": 0,
+      "creationTs": 1788356867
+    },
+    {
+      "id": 1099555958567,
+      "atsJobId": "3536957",
+      "name": "Staff, Technical Account Manager",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099555958567",
+      "postedTs": 0,
+      "creationTs": 1788303806
+    },
+    {
+      "id": 1099555958576,
+      "atsJobId": "3536955",
+      "name": "Senior Manager, Escalation Management",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099555958576",
+      "postedTs": 0,
+      "creationTs": 1788303795
+    },
+    {
+      "id": 1099555953145,
+      "atsJobId": "3536386",
+      "name": "Principal Presales Engineer, ISV HLS",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099555953145",
+      "postedTs": 0,
+      "creationTs": 1788280408
+    },
+    {
+      "id": 1099555948553,
+      "atsJobId": "3536155",
+      "name": "Partner Marketing Specialist",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099555948553",
+      "postedTs": 0,
+      "creationTs": 1788270484
+    },
+    {
+      "id": 1099555798068,
+      "atsJobId": "3531749",
+      "name": "Staff Enterprise Security Engineer, AI Security",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099555798068",
+      "postedTs": 0,
+      "creationTs": 1787770059
+    },
+    {
+      "id": 1099555765786,
+      "atsJobId": "3530573",
+      "name": "Staff Security Engineer, Threat Hunting",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099555765786",
+      "postedTs": 0,
+      "creationTs": 1787684644
+    },
+    {
+      "id": 1099555639502,
+      "atsJobId": "3525140",
+      "name": "Principal Presales Engineer - ISV",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099555639502",
+      "postedTs": 0,
+      "creationTs": 1787258863
+    },
+    {
+      "id": 1099555456787,
+      "atsJobId": "3520885",
+      "name": "Staff Product Manager",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099555456787",
+      "postedTs": 0,
+      "creationTs": 1786740491
+    },
+    {
+      "id": 1099555313679,
+      "atsJobId": "3512727",
+      "name": "Sr. Principal Product Manager",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099555313679",
+      "postedTs": 0,
+      "creationTs": 1785940023
+    },
+    {
+      "id": 1099554971795,
+      "atsJobId": "3501181",
+      "name": "Principal Software Engineer",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099554971795",
+      "postedTs": 0,
+      "creationTs": 1784816870
+    },
+    {
+      "id": 1099554925424,
+      "atsJobId": "3499608",
+      "name": "CEO Communications Director",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099554925424",
+      "postedTs": 0,
+      "creationTs": 1784655168
+    },
+    {
+      "id": 1099554788352,
+      "atsJobId": "3495510",
+      "name": "Staff Mobile Software Engineer (P4)",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099554788352",
+      "postedTs": 0,
+      "creationTs": 1784124182
+    },
+    {
+      "id": 1099554769400,
+      "atsJobId": "3494692",
+      "name": "Senior Software Engineer",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099554769400",
+      "postedTs": 0,
+      "creationTs": 1784052211
+    },
+    {
+      "id": 1099554769404,
+      "atsJobId": "3494698",
+      "name": "Senior Security Engineer, Incident Response",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099554769404",
+      "postedTs": 0,
+      "creationTs": 1784052275
+    },
+    {
+      "id": 1099554700499,
+      "atsJobId": "3491512",
+      "name": "Strategic Account Executive 4",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099554700499",
+      "postedTs": 0,
+      "creationTs": 1783718300
+    },
+    {
+      "id": 1099554230879,
+      "atsJobId": "3479523",
+      "name": "Software Engineer, Platform Access (L2)",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099554230879",
+      "postedTs": 0,
+      "creationTs": 1782315260
+    },
+    {
+      "id": 1099554230886,
+      "atsJobId": "3479521",
+      "name": "Software Engineer, Platform Engineering (L2)",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099554230886",
+      "postedTs": 0,
+      "creationTs": 1782315249
+    },
+    {
+      "id": 1099554087438,
+      "atsJobId": "3472521",
+      "name": "Software Engineer L3",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099554087438",
+      "postedTs": 0,
+      "creationTs": 1781563660
+    },
+    {
+      "id": 1099553893013,
+      "atsJobId": "3465674",
+      "name": "Principal Price Realization Strategy Manager - Enterprise & Account-Led Pricing",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099553893013",
+      "postedTs": 0,
+      "creationTs": 1780707795
+    },
+    {
+      "id": 1099553892962,
+      "atsJobId": "3465672",
+      "name": "Principal Price Realization Strategy Manager - Digital & PLG Pricing",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099553892962",
+      "postedTs": 0,
+      "creationTs": 1780706874
+    },
+    {
+      "id": 1099553845420,
+      "atsJobId": "3463045",
+      "name": "Staff Solutions Architect, Opportunity LifeCycle Management",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099553845420",
+      "postedTs": 0,
+      "creationTs": 1780494504
+    },
+    {
+      "id": 1099553713372,
+      "atsJobId": "3456341",
+      "name": "Sr Architect - Emerging Technologies",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099553713372",
+      "postedTs": 0,
+      "creationTs": 1779893303
+    },
+    {
+      "id": 1099553619896,
+      "atsJobId": "3450908",
+      "name": "Principal Engineer",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099553619896",
+      "postedTs": 0,
+      "creationTs": 1779229956
+    },
+    {
+      "id": 1099553570278,
+      "atsJobId": "3445085",
+      "name": "Sr AI Architect - Conversational AI",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099553570278",
+      "postedTs": 0,
+      "creationTs": 1778783617
+    },
+    {
+      "id": 1099553022421,
+      "atsJobId": "3410813",
+      "name": "Global Security Operations Center Operator",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099553022421",
+      "postedTs": 0,
+      "creationTs": 1775846875
+    },
+    {
+      "id": 1099552857643,
+      "atsJobId": "3406090",
+      "name": "Staff Software Engineer (L4) Data Platform",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099552857643",
+      "postedTs": 0,
+      "creationTs": 1775508454
+    },
+    {
+      "id": 1099552156513,
+      "atsJobId": "3372953",
+      "name": "Software Engineer - Video",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099552156513",
+      "postedTs": 0,
+      "creationTs": 1772200965
+    },
+    {
+      "id": 1099551708857,
+      "atsJobId": "3356905",
+      "name": "Staff Software Engineer, Fraud",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099551708857",
+      "postedTs": 0,
+      "creationTs": 1770411714
+    },
+    {
+      "id": 1099550954674,
+      "atsJobId": "3320256",
+      "name": "Sales Development Representative",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099550954674",
+      "postedTs": 0,
+      "creationTs": 1765996334
+    },
+    {
+      "id": 1099550724703,
+      "atsJobId": "3307480",
+      "name": "Software Engineer L2 - Cloud Infrastructure ",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099550724703",
+      "postedTs": 0,
+      "creationTs": 1764607633
+    }
+  ],
+  "details": {
+    "1099554230886": {
+      "id": 1099554230886,
+      "atsJobId": "3479521",
+      "name": "Software Engineer, Platform Engineering (L2)",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099554230886",
+      "postedTs": 0,
+      "creationTs": 1782315249,
+      "jobDescription": "<div class=\"content-intro\"><p><strong>Who we are\u00a0</strong></p>\n<p>At Twilio, we\u2019re shaping the future of communications, all from the comfort of our homes. We deliver innovative solutions to<a class=\"c-link\" href=\"https://customers.twilio.com/\" target=\"_blank\" rel=\"noopener\">\u00a0hundreds of thousands of businesses\u00a0</a>and empower millions of developers worldwide to craft personalized customer experiences.</p>\n<p>Our dedication to <a class=\"c-link\" href=\"https://www.twilio.com/en-us/blog/open-work\" target=\"_blank\" rel=\"noopener\">remote-first work</a>, and strong culture of connection and global inclusion means that no matter your location, you\u2019re part of a vibrant team with diverse experiences making a global impact each day. As we continue to revolutionize how the world interacts, we\u2019re acquiring new skills and experiences that make work feel truly rewarding. Your career at Twilio is in your hands.<br><span style=\"color: rgb(255, 255, 255);\">.</span></p>\n<p><strong>Hiring and how we work</strong></p>\n<p>We use Artificial Intelligence (AI) to help make our hiring process efficient. That said, every hiring decision is made by real Twilions!\u00a0</p>\n<p>Also, while we are a remote-first company, you may be asked to report in person on an ad-hoc basis for team gatherings, functional off-sites or customer meetings.\u00a0<br><span style=\"color: rgb(255, 255, 255);\">.</span></p></div><p><strong>See yourself at Twilio</strong></p>\n<p>Join the team as Twilio\u2019s next <strong>Software Engineer, Platform Engineering (L2)</strong></p>\n<p>\u00a0</p>\n<p><strong>About the job</strong></p>\n<p>This position is an engineering role within Twilio Platform Engineering, suited to an engineer who is building hands-on experience with highly available, large-scale distributed systems.</p>\n<p><strong>\u00a0</strong></p>\n<p>Our systems regularly process more than 12 billion emails during peak events like Black Friday, and our throughput requirements continue to scale rapidly. As an L2 engineer, you will help build and operate backend services at scale, working alongside more senior engineers on our dual-cloud infrastructure spanning Amazon Web Services (AWS) and Microsoft Azure. You'll get hands-on with Kubernetes, contribute to Terraform-based infrastructure automation, and write production code to help keep distributed systems healthy under real production load, using modern AI-assisted tooling to move faster and ramp up your skills.<br><br></p>\n<p><strong>Responsibilities</strong></p>\n<p><strong>In this role, you\u2019ll:</strong></p>\n<ul>\n<li><strong>WEAR THE CUSTOMER'S SHOES: </strong>Help design, build, and operate services and automations that support Kubernetes clusters at scale, under the guidance of senior engineers. Work with product management and technical leadership to turn well-scoped tasks into working code.</li>\n<li><strong>BE AN OWNER (CODE QUALITY): </strong>Participate in code reviews and follow established patterns and testing standards (unit and integration testing) across the team and platform.</li>\n<li><strong>BE AN OWNER (INFRASTRUCTURE &amp; OBSERVABILITY): </strong>Support cloud configurations across AWS and Azure environments using Infrastructure as Code (Terraform). Help maintain observability coverage, including metrics, alerts, and basic distributed tracing, across core data pipelines.</li>\n<li><strong>CHAMPION ENGINEERING HEALTH: </strong>Build awareness of clean architectural practices. Flag technical debt, bugs, and small-scale system issues to your team as you encounter them.</li>\n<li><strong>GROW AND COLLABORATE: </strong>Actively seek feedback and mentorship from senior engineers, participate in sprint planning, and share what you learn with peers as you grow into a more senior role.</li>\n</ul>\n<p><strong>Qualifications\u00a0</strong></p>\n<p>Twilio values diverse experiences from all kinds of industries, and we encourage everyone who meets the required qualifications to apply. If your career is just starting or hasn't followed a traditional path, don't let that stop you from considering Twilio. We are always looking for people who will bring something new to the table!</p>\n<p><strong>Required:</strong></p>\n<ul>\n<li><strong>Experience: </strong>1-2+ years of professional software engineering experience, including some exposure to building or operating backend services using Kubernetes. Familiarity with basic Kubernetes operations (deployments, pods, services) is expected; deep production-scale cluster-upgrade experience is not required.</li>\n<li><strong>Modern Development Workflow: </strong>Practical experience with, or strong desire to learn, AI-assisted development tools (e.g., Claude Code) to help write code, automate testing, and support debugging workflows.</li>\n<li><strong>Deployment Orchestration: </strong>Some exposure to GitOps workflows (e.g., ArgoCD) and CI/CD pipelines (e.g., Harness or an equivalent platform); willingness to learn our specific tooling on the job.</li>\n<li><strong>Language Proficiency: </strong>Working knowledge of at least one of Shell, Terraform, YAML, or Go (Golang), with a willingness to build proficiency across the rest.</li>\n<li><strong>Cloud Infrastructure: </strong>Some experience with cloud environments, ideally basic exposure to AWS core services (such as EC2, S3, EKS) or their Microsoft Azure equivalents (such as Virtual Machines, Blob Storage, AKS). General familiarity with networking concepts (VPC/VNet basics) is a plus.</li>\n<li><strong>Infrastructure as Code: </strong>Basic familiarity with Terraform or similar IaC tools.</li>\n<li><strong>Distributed Systems: </strong>Foundational understanding of distributed datastores, caching layers, or asynchronous event streaming (e.g., Kafka or similar queuing systems), through coursework, projects, or professional experience.</li>\n<li><strong>Systems Mindset: </strong>Solid computer science fundamentals and data structures knowledge, with an eagerness to learn how to build self-healing cloud architectures.</li>\n</ul>\n<p><strong>Desired:</strong></p>\n<ul>\n<li>Some exposure to containerized infrastructure (Docker, Kubernetes) in coursework, internships, or professional projects.</li>\n<li>Curiosity about advanced deployment strategies (canary, blue/green); prior hands-on experience not required.</li>\n<li>Interest in policy-as-code tools such as OPA/Gatekeeper.</li>\n<li>Interest in OpenTelemetry or distributed tracing concepts.</li>\n<li>Any exposure to network topology, proxy layers, or mail transfer agent (MTA) protocols.</li>\n<li>Coursework or personal projects involving distributed datastores, caching, or event streaming (e.g., Kafka).</li>\n<li>Interest in multi-cloud environments and a desire to build that experience over time.</li>\n</ul>\n<p><strong>\u00a0</strong></p>\n<p><strong>Location</strong></p>\n<p>This role will be remote,<em> </em>but is not eligible to be hired in CA, CT, NJ, NY, PA, WA.</p>\n<p><strong>\u00a0</strong></p>\n<p><strong>Travel\u00a0</strong></p>\n<p>We prioritize connection and opportunities to build relationships with our customers and each other. For this role, you may be required to travel occasionally to participate in project or team in-person meetings.</p>\n<p><strong><br><br></strong></p>\n<p><strong>What We Offer</strong></p>\n<p>Working at Twilio offers many benefits, including competitive pay, generous time off, ample parental and wellness leave, healthcare, a retirement savings program, and much more. Offerings vary by location.</p>\n<p><strong><br><br></strong></p>\n<p><strong>Compensation</strong></p>\n<p>The estimated pay ranges for this role are as follows:</p>\n<ul>\n<li>\n<ul>\n<li>Based in Colorado, Hawaii, Illinois, Maryland, Massachusetts, Minnesota, Vermont or Washington D.C.\u00a0</li>\n<li>\u00a0$116,960.00 to $146,200.00.</li>\n<li>This role may be eligible to participate in Twilio\u2019s equity plan and corporate bonus plan. All roles are generally eligible for the following benefits: health care insurance, 401(k) retirement account, paid sick time, paid personal time off, paid parental leave.</li>\n</ul>\n</li>\n</ul>\n<p>The successful candidate\u2019s starting salary will be determined based on permissible, non-discriminatory factors such as skills, experience, and geographic location.</p>\n<p><strong>\u00a0</strong></p>\n<p>Applications for this role are intended to be accepted until 10/31/2026, but may change based on business needs.\u00a0</p>\n<p>\u00a0</p><div class=\"content-conclusion\"><p><strong>Twilio thinks big. Do you?</strong></p>\n<p>We like to solve problems, take initiative, pitch in when needed, and are always up for trying new things. That's why we seek out colleagues who embody our values \u2014 something we call <a href=\"https://www.twilio.com/company/values\">Twilio Magic</a>. Additionally, we empower employees to build <a href=\"https://twilio.org/support-and-resources/impact-fund\">positive change in their communities</a> by supporting their volunteering and donation efforts.</p>\n<p>So, if you're ready to unleash your full potential, do your best work, and be the best version of yourself, apply now! If this role isn't what you're looking for, <a href=\"https://www.twilio.com/company/jobs#open-positions\">please consider other open positions.</a></p>\n<p><strong><span style=\"color: rgb(255, 255, 255);\">.</span></strong></p>\n<p><strong>Stay alert to recruitment fraud</strong></p>\n<p>We care about your safety. Scammers sometimes impersonate Twilio recruiters through fake job postings, emails, websites, or messages. Please ensure you are engaging with an official @<a href=\"http://twilio.com\">twilio.com</a> email address. We will never ask for payment, gift cards, cryptocurrency, or banking information during the recruiting process. We do not make job offers without a formal interview process or conduct interviews exclusively through text-based messaging apps.<br><br><span style=\"color: rgb(255, 255, 255);\">.</span><strong> </strong></p>\n<p><strong>Twilio is proud to be an equal opportunity employer.</strong> We do not discriminate based upon race, religion, color, national origin, sex (including pregnancy, childbirth, reproductive health decisions, or related medical conditions), sexual orientation, gender identity, gender expression, age, status as a protected veteran, status as an individual with a disability, genetic information, political views or activity, or other applicable legally protected characteristics. We also consider qualified applicants with criminal histories, consistent with applicable federal, state and local law. Qualified applicants with arrest or conviction records will be considered for employment in accordance with the Los Angeles County Fair Chance Ordinance for Employers and the California Fair Chance Act. Additionally, Twilio participates in the E-Verify program in certain locations, as required by law.</p></div>",
+      "publicUrl": "https://jobs.twilio.com/careers/job/1099554230886",
+      "efcustomTextPostDate": [
+        "2026-08-04"
+      ],
+      "positionUserActions": {
+        "applyAction": {
+          "status": "allowed"
+        }
+      }
+    },
+    "1099556514015": {
+      "id": 1099556514015,
+      "atsJobId": "3577009",
+      "name": "Developer Success Engineer",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556514015",
+      "postedTs": 0,
+      "creationTs": 1791548295,
+      "jobDescription": "<div class=\"content-intro\"><p><strong>Who we are\u00a0</strong></p>\n<p>At Twilio, we\u2019re shaping the future of communications, all from the comfort of our homes. We deliver innovative solutions to<a class=\"c-link\" href=\"https://customers.twilio.com/\" target=\"_blank\" rel=\"noopener\">\u00a0hundreds of thousands of businesses\u00a0</a>and empower millions of developers worldwide to craft personalized customer experiences.</p>\n<p>Our dedication to <a class=\"c-link\" href=\"https://www.twilio.com/en-us/blog/open-work\" target=\"_blank\" rel=\"noopener\">remote-first work</a>, and strong culture of connection and global inclusion means that no matter your location, you\u2019re part of a vibrant team with diverse experiences making a global impact each day. As we continue to revolutionize how the world interacts, we\u2019re acquiring new skills and experiences that make work feel truly rewarding. Your career at Twilio is in your hands.<br><span style=\"color: rgb(255, 255, 255);\">.</span></p>\n<p><strong>Hiring and how we work</strong></p>\n<p>We use Artificial Intelligence (AI) to help make our hiring process efficient. That said, every hiring decision is made by real Twilions!\u00a0</p>\n<p>Also, while we are a remote-first company, you may be asked to report in person on an ad-hoc basis for team gatherings, functional off-sites or customer meetings.\u00a0<br><span style=\"color: rgb(255, 255, 255);\">.</span></p></div><p><strong>See yourself at Twilio</strong></p>\n<p>Join the team as Twilio\u2019s next Developer Success Engineer.</p>\n<p>\u00a0</p>\n<p><strong>About the job</strong></p>\n<p>In this hybrid engineering and customer success role, you\u2019ll work directly with developers that want to learn how Stytch works, help them design an implementation, and answer any questions they have along the way. Throughout that path you\u2019ll also be serving as the voice of the customer within Stytch and closing the feedback loop by ensuring their insights make it back to our Product, Design, and Engineering teams - or implementing improvements yourself. As the team grows, you\u2019ll have more opportunities to contribute new features to Stytch and Twilio products through code.</p>\n<p>\u00a0</p>\n<p><strong>Responsibilities</strong></p>\n<p>In this role, you\u2019ll:</p>\n<ul>\n<li>Build new features and fix bugs in Stytch and Twilio products.</li>\n<li>Serve as a technical resource for customers when they have questions about our product.</li>\n<li>Improve documentation and processes for internal and external stakeholders.</li>\n</ul>\n<p><strong>Qualifications\u00a0</strong></p>\n<p>Twilio values diverse experiences from all kinds of industries, and we encourage everyone who meets the required qualifications to apply. If your career is just starting or hasn't followed a traditional path, don't let that stop you from considering Twilio. We are always looking for people who will bring something new to the table!</p>\n<p><br><strong>Required:</strong></p>\n<ul>\n<li>A genuine drive to understand customer needs and concerns.</li>\n<li>Troubleshooting \u2014 Deep curiosity, grit, and tenacity to dig into tough technical issues and track down root causes.</li>\n<li>Hands-on programming experience in a major language, with 2+ years writing code to build, debug, or automate, in a support, solutions, or software engineering role.</li>\n<li>Ability to debug others' code (customer integrations, SDKs, open-source libraries) and ship small, well-tested fixes in an existing codebase.</li>\n<li>Familiarity with modern web services and APIs.\u00a0\u00a0</li>\n<li>Demonstrated ability to communicate credibly and effectively at all levels.</li>\n</ul>\n<p>\u00a0</p>\n<p><strong>Desired:</strong></p>\n<ul>\n<li>Experience with authentication protocols (SAML/OAuth), MFA, IdP.</li>\n<li>Prior experience in a customer-facing technical role, such as technical support, solutions engineering, field engineering, etc.</li>\n<li>Direct experience working on a dedicated software development or product team.</li>\n</ul>\n<p><strong>Location</strong></p>\n<p>This role will be remote and must be willing to work <strong>East Coast </strong>business hours.<strong>\u00a0</strong>It<strong> </strong>is not eligible to be hired in CT, NJ, NY, PA at this time.</p>\n<p><strong><br>Schedule </strong></p>\n<p>Ability to work non-standard, on-call rotation weekend and holiday hours.</p>\n<p><strong><br>Travel\u00a0</strong></p>\n<p>We prioritize connection and opportunities to build relationships with our customers and each other. For this role, you may be required to travel occasionally to participate in project or team in-person meetings.</p>\n<p><strong><br>What We Offer</strong></p>\n<p>Working at Twilio offers many benefits, including competitive pay, generous time off, ample parental and wellness leave, healthcare, a retirement savings program, and much more. Offerings vary by location.</p>\n<p>\u00a0</p>\n<p>\u00a0</p>\n<p><strong>Compensation</strong></p>\n<p>The estimated pay ranges for this role are as follows:</p>\n<ul>\n<li>Based in Colorado, Hawaii, Illinois, Maryland, Massachusetts, Minnesota, Vermont or Washington D.C. : $116,960 - $146,200</li>\n<li>Based in New York, New Jersey, Washington State, or California (outside of the San Francisco Bay area): $123,760 - $154,700.</li>\n<li>Based in the San Francisco Bay area, California: $137,520 - $171,900.</li>\n<li>This role may be eligible to participate in Twilio\u2019s equity plan and corporate bonus plan. All roles are generally eligible for the following benefits: health care insurance, 401(k) retirement account, paid sick time, paid personal time off, paid parental leave.</li>\n</ul>\n<p>The successful candidate\u2019s starting salary will be determined based on permissible, non-discriminatory factors such as skills, experience, and geographic location.</p>\n<p>The successful candidate\u2019s starting salary will be determined based on permissible, non-discriminatory factors such as skills, experience, and geographic location.\u00a0</p>\n<p>Applications for this role are intended to be accepted until January 2nd, but may change based on business needs.</p>\n<p>\u00a0</p>\n<p>\u00a0</p><div class=\"content-conclusion\"><p><strong>Twilio thinks big. Do you?</strong></p>\n<p>We like to solve problems, take initiative, pitch in when needed, and are always up for trying new things. That's why we seek out colleagues who embody our values \u2014 something we call <a href=\"https://www.twilio.com/company/values\">Twilio Magic</a>. Additionally, we empower employees to build <a href=\"https://twilio.org/support-and-resources/impact-fund\">positive change in their communities</a> by supporting their volunteering and donation efforts.</p>\n<p>So, if you're ready to unleash your full potential, do your best work, and be the best version of yourself, apply now! If this role isn't what you're looking for, <a href=\"https://www.twilio.com/company/jobs#open-positions\">please consider other open positions.</a></p>\n<p><strong><span style=\"color: rgb(255, 255, 255);\">.</span></strong></p>\n<p><strong>Stay alert to recruitment fraud</strong></p>\n<p>We care about your safety. Scammers sometimes impersonate Twilio recruiters through fake job postings, emails, websites, or messages. Please ensure you are engaging with an official @<a href=\"http://twilio.com\">twilio.com</a> email address. We will never ask for payment, gift cards, cryptocurrency, or banking information during the recruiting process. We do not make job offers without a formal interview process or conduct interviews exclusively through text-based messaging apps.<br><br><span style=\"color: rgb(255, 255, 255);\">.</span><strong> </strong></p>\n<p><strong>Twilio is proud to be an equal opportunity employer.</strong> We do not discriminate based upon race, religion, color, national origin, sex (including pregnancy, childbirth, reproductive health decisions, or related medical conditions), sexual orientation, gender identity, gender expression, age, status as a protected veteran, status as an individual with a disability, genetic information, political views or activity, or other applicable legally protected characteristics. We also consider qualified applicants with criminal histories, consistent with applicable federal, state and local law. Qualified applicants with arrest or conviction records will be considered for employment in accordance with the Los Angeles County Fair Chance Ordinance for Employers and the California Fair Chance Act. Additionally, Twilio participates in the E-Verify program in certain locations, as required by law.</p></div>",
+      "publicUrl": "https://jobs.twilio.com/careers/job/1099556514015",
+      "efcustomTextPostDate": [
+        "2026-10-09"
+      ],
+      "positionUserActions": {
+        "applyAction": {
+          "status": "allowed"
+        }
+      }
+    },
+    "1099554087438": {
+      "id": 1099554087438,
+      "atsJobId": "3472521",
+      "name": "Software Engineer L3",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099554087438",
+      "postedTs": 0,
+      "creationTs": 1781563660,
+      "jobDescription": "<div class=\"content-intro\"><p><strong>Who we are\u00a0</strong></p>\n<p>At Twilio, we\u2019re shaping the future of communications, all from the comfort of our homes. We deliver innovative solutions to<a class=\"c-link\" href=\"https://customers.twilio.com/\" target=\"_blank\" rel=\"noopener\">\u00a0hundreds of thousands of businesses\u00a0</a>and empower millions of developers worldwide to craft personalized customer experiences.</p>\n<p>Our dedication to <a class=\"c-link\" href=\"https://www.twilio.com/en-us/blog/open-work\" target=\"_blank\" rel=\"noopener\">remote-first work</a>, and strong culture of connection and global inclusion means that no matter your location, you\u2019re part of a vibrant team with diverse experiences making a global impact each day. As we continue to revolutionize how the world interacts, we\u2019re acquiring new skills and experiences that make work feel truly rewarding. Your career at Twilio is in your hands.<br><span style=\"color: rgb(255, 255, 255);\">.</span></p>\n<p><strong>Hiring and how we work</strong></p>\n<p>We use Artificial Intelligence (AI) to help make our hiring process efficient. That said, every hiring decision is made by real Twilions!\u00a0</p>\n<p>Also, while we are a remote-first company, you may be asked to report in person on an ad-hoc basis for team gatherings, functional off-sites or customer meetings.\u00a0<br><span style=\"color: rgb(255, 255, 255);\">.</span></p></div><p><strong>See yourself at Twilio</strong></p>\n<p>Join the team as Twilio\u2019s next <strong>Software Engineer, Email Platform (L3)</strong></p>\n<p>\u00a0</p>\n<p><strong>About the job</strong></p>\n<p>This position is a critical engineering role within Twilio SendGrid, requiring a hands-on engineer capable of developing, deploying, and managing highly available, massive-scale distributed systems.</p>\n<p>Our systems regularly process more than 12 billion emails during peak events like Black Friday, and our throughput requirements continue to scale rapidly. As an L3 engineer, you will act as a key driver of execution within our core services. You will be heavily involved in modernizing our backend systems, optimizing our extensive Go-based microservices, and contributing to the design and reliability of our dual-cloud infrastructure span across Amazon Web Services (AWS) and Microsoft Azure.</p>\n<p><strong>Responsibilities</strong></p>\n<p><strong>In this role, you\u2019ll:</strong></p>\n<ul>\n<li><strong>WEAR THE CUSTOMER\u2019S SHOES: </strong>Architect and ship reliable, high-velocity features that handle critical traffic with low end-to-end latency. Partner closely with product management and technical leadership to break down complex system requirements into manageable, iterative milestones.</li>\n<li><strong>BE AN OWNER (CODE QUALITY): </strong>Drive rigorous code reviews and push for maintainable patterns in our Go codebase, ensuring high testing standards (unit, integration, and component testing) are executed across the team.</li>\n<li><strong>BE AN OWNER (INFRASTRUCTURE &amp; OBSERVABILITY): </strong>Manage and enhance cloud configurations across AWS and Azure environments utilizing Infrastructure as Code (Terraform). Ensure deep observability coverage by standardizing metrics, alerts, and distributed tracing across core data pipelines.</li>\n<li><strong>CHAMPION ENGINEERING HEALTH: </strong>Advocate for a clean architectural foundation. Proactively identify technical debt, system bottlenecks, and single points of failure (SPOF), balancing feature delivery with critical platform refactoring.</li>\n<li><strong>MENTOR AND LEAD: </strong>Foster a collaborative environment by mentoring junior engineers, leading technical sprint planning, and sharing expertise across distributed engineering nodes.</li>\n</ul>\n<p><strong>Qualifications\u00a0</strong></p>\n<p>Twilio values diverse experiences from all kinds of industries, and we encourage everyone who meets the required qualifications to apply. If your career is just starting or hasn't followed a traditional path, don't let that stop you from considering Twilio. We are always looking for people who will bring something new to the table!</p>\n<p>\u00a0</p>\n<h4><strong>Required:</strong></h4>\n<ul>\n<li><strong>Experience:</strong> 4+ years of professional software engineering experience building and operating resilient backend services at scale.</li>\n<li><strong>Modern Development Workflow:</strong> Practical experience leveraging AI-assisted development tools (such as Claude Code) to accelerate code generation, automate testing, and streamline debugging workflows.</li>\n<li><strong>Language Proficiency:</strong> Strong, hands-on production experience writing clean, idiomatic, and highly concurrent <strong>Go (Golang), Java or Python</strong>.</li>\n<li><strong>Cloud Infrastructure:</strong> Solid experience deploying and managing production workloads in cloud environments\u2014ideally with deep exposure to <strong>AWS</strong> core services (such as EC2, S3, Aurora, or DynamoDB) AND <strong>Microsoft Azure</strong> equivalents (such as Virtual Machines, Blob Storage, Azure SQL, or Cosmos DB).</li>\n<li><strong>Infrastructure as Code:</strong> Proficiency with <strong>Terraform</strong> for provision-level automation and maintaining environment parity.</li>\n<li><strong>Distributed Systems:</strong> Strong theoretical and practical understanding of distributed datastores, caching layers, and asynchronous event streaming (e.g., Kafka or similar queuing ecosystems).</li>\n<li><strong>Systems Mindset:</strong> Strong foundational background in computer science fundamentals, data structures, and building self-healing cloud architectures.</li>\n</ul>\n<h4><strong>Desired:</strong></h4>\n<ul>\n<li>Prior experience managing high-throughput applications running inside containerized infrastructure (<strong>Docker, Kubernetes</strong>).</li>\n<li>Familiarity with database migration pathways (e.g., transitioning traditional on-prem/relational datastores to managed instances like <strong>AWS Aurora</strong>).</li>\n<li>Experience implementing <strong>OpenTelemetry</strong> or distributed tracing systems across decoupled microservice platforms.</li>\n<li>Direct experience handling constraints related to network topology, proxy layers, or <strong>mail transfer agent (MTA)</strong> protocols.</li>\n</ul>\n<p>\u00a0</p>\n<p><strong>Location</strong></p>\n<p>This role will be remote,<em> </em>but is not eligible to be hired in CA, CT, NJ, NY, PA, WA.</p>\n<p>\u00a0</p>\n<p><strong>Travel\u00a0</strong></p>\n<p>We prioritize connection and opportunities to build relationships with our customers and each other. For this role, you may be required to travel occasionally to participate in project or team in-person meetings.</p>\n<p>\u00a0</p>\n<p><strong>What We Offer</strong></p>\n<p>Working at Twilio offers many benefits, including competitive pay, generous time off, ample parental and wellness leave, healthcare, a retirement savings program, and much more. Offerings vary by location.</p>\n<p>\u00a0</p>\n<p><strong>Compensation</strong></p>\n<p><em>*Please note the salary range information provided applies only to candidates residing in California, Colorado, Hawaii, Illinois, Maryland, Massachusetts, Minnesota, New Jersey, New York, Vermont, Washington D.C., and Washington State due to local requirements. Compensation for candidates in other locations will be discussed during the hiring process. Please note that hiring for this role is not restricted to the locations listed above.</em></p>\n<p>The estimated pay ranges for this role are as follows:</p>\n<ul>\n<li>Based in Colorado, Hawaii, Illinois, Maryland, Massachusetts, Minnesota, Vermont or Washington D.C. : $138,700 - $173,400</li>\n<li>Based in New York, New Jersey, Washington State, or California (outside of the San Francisco Bay area): $146,800 - $183,600</li>\n<li>Based in the San Francisco Bay area, California: $163,100 - $203,900.</li>\n<li>This role may be eligible to participate in Twilio\u2019s equity plan and corporate bonus plan. All roles are generally eligible for the following benefits: health care insurance, 401(k) retirement account, paid sick time, paid personal time off, paid parental leave.</li>\n</ul>\n<p>The successful candidate\u2019s starting salary will be determined based on permissible, non-discriminatory factors such as skills, experience, and geographic location.</p>\n<p>\u00a0</p>\n<p>Applications for this role are intended to be accepted until 7/28/2026, but may change based on business needs.\u00a0</p><div class=\"content-conclusion\"><p><strong>Twilio thinks big. Do you?</strong></p>\n<p>We like to solve problems, take initiative, pitch in when needed, and are always up for trying new things. That's why we seek out colleagues who embody our values \u2014 something we call <a href=\"https://www.twilio.com/company/values\">Twilio Magic</a>. Additionally, we empower employees to build <a href=\"https://twilio.org/support-and-resources/impact-fund\">positive change in their communities</a> by supporting their volunteering and donation efforts.</p>\n<p>So, if you're ready to unleash your full potential, do your best work, and be the best version of yourself, apply now! If this role isn't what you're looking for, <a href=\"https://www.twilio.com/company/jobs#open-positions\">please consider other open positions.</a></p>\n<p><strong><span style=\"color: rgb(255, 255, 255);\">.</span></strong></p>\n<p><strong>Stay alert to recruitment fraud</strong></p>\n<p>We care about your safety. Scammers sometimes impersonate Twilio recruiters through fake job postings, emails, websites, or messages. Please ensure you are engaging with an official @<a href=\"http://twilio.com\">twilio.com</a> email address. We will never ask for payment, gift cards, cryptocurrency, or banking information during the recruiting process. We do not make job offers without a formal interview process or conduct interviews exclusively through text-based messaging apps.<br><br><span style=\"color: rgb(255, 255, 255);\">.</span><strong> </strong></p>\n<p><strong>Twilio is proud to be an equal opportunity employer.</strong> We do not discriminate based upon race, religion, color, national origin, sex (including pregnancy, childbirth, reproductive health decisions, or related medical conditions), sexual orientation, gender identity, gender expression, age, status as a protected veteran, status as an individual with a disability, genetic information, political views or activity, or other applicable legally protected characteristics. We also consider qualified applicants with criminal histories, consistent with applicable federal, state and local law. Qualified applicants with arrest or conviction records will be considered for employment in accordance with the Los Angeles County Fair Chance Ordinance for Employers and the California Fair Chance Act. Additionally, Twilio participates in the E-Verify program in certain locations, as required by law.</p></div>",
+      "publicUrl": "https://jobs.twilio.com/careers/job/1099554087438",
+      "efcustomTextPostDate": [
+        "2026-06-22"
+      ],
+      "positionUserActions": {
+        "applyAction": {
+          "status": "allowed"
+        }
+      }
+    },
+    "1099554230879": {
+      "id": 1099554230879,
+      "atsJobId": "3479523",
+      "name": "Software Engineer, Platform Access (L2)",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099554230879",
+      "postedTs": 0,
+      "creationTs": 1782315260,
+      "jobDescription": "<div class=\"content-intro\"><p><strong>Who we are\u00a0</strong></p>\n<p>At Twilio, we\u2019re shaping the future of communications, all from the comfort of our homes. We deliver innovative solutions to<a class=\"c-link\" href=\"https://customers.twilio.com/\" target=\"_blank\" rel=\"noopener\">\u00a0hundreds of thousands of businesses\u00a0</a>and empower millions of developers worldwide to craft personalized customer experiences.</p>\n<p>Our dedication to <a class=\"c-link\" href=\"https://www.twilio.com/en-us/blog/open-work\" target=\"_blank\" rel=\"noopener\">remote-first work</a>, and strong culture of connection and global inclusion means that no matter your location, you\u2019re part of a vibrant team with diverse experiences making a global impact each day. As we continue to revolutionize how the world interacts, we\u2019re acquiring new skills and experiences that make work feel truly rewarding. Your career at Twilio is in your hands.<br><span style=\"color: rgb(255, 255, 255);\">.</span></p>\n<p><strong>Hiring and how we work</strong></p>\n<p>We use Artificial Intelligence (AI) to help make our hiring process efficient. That said, every hiring decision is made by real Twilions!\u00a0</p>\n<p>Also, while we are a remote-first company, you may be asked to report in person on an ad-hoc basis for team gatherings, functional off-sites or customer meetings.\u00a0<br><span style=\"color: rgb(255, 255, 255);\">.</span></p></div><p>\u00a0</p>\n<p><strong>See yourself at Twilio</strong></p>\n<p>Join the team as Twilio\u2019s next Software Engineer, Platform Access (L2).</p>\n<p>\u00a0</p>\n<p><strong>About the job</strong></p>\n<p>This position is an engineering role within Twilio\u2019s Cloud Native Foundations Team, suited to an engineer focused on identity, governance, and automated access control across multi-cloud environments.</p>\n<p>Our team manages identity federation, least-privilege access, and automated provisioning for hundreds of accounts across Amazon Web Services (AWS), Microsoft Azure, and Google Cloud Platform (GCP). As an L2 engineer, you will help design, build, and operate access controls and platform security tools at scale. You'll get hands-on with multi-cloud IAM, contribute to Terraform-based infrastructure automation, and write code to ensure secure, seamless developer access\u2014using modern AI-assisted tooling to move faster and ramp up your skills.</p>\n<p><br><br></p>\n<p><strong>Responsibilities</strong></p>\n<p>In this role, you\u2019ll:</p>\n<ul>\n<li><strong>WEAR THE CUSTOMER'S SHOES: </strong>Help design, build, and operate automations and access tools that streamline developer workflows while keeping multi-cloud environments secure. Work with security and technical leadership to turn well-scoped tasks into working code.</li>\n<li><strong>BE AN OWNER (CODE QUALITY): </strong>Participate in code reviews and follow established patterns, testing standards and policy-as-code frameworks across the platform.</li>\n<li><strong>BE AN OWNER (INFRASTRUCTURE &amp; OBSERVABILITY): </strong>Support multi-cloud access infrastructure spanning AWS, Azure, and GCP accounts using Infrastructure as Code (Terraform). Help maintain least-privilege IAM policies, identity federation, role provisioning, and automated lifecycle workflows across hundreds of cloud accounts. Help maintain observability coverage, including metrics, alerts, and basic distributed tracing, across core data pipelines.</li>\n<li><strong>CHAMPION ENGINEERING HEALTH: </strong>Build awareness of secure architectural practices and IAM best practices. Flag access drift, technical debt, security vulnerabilities, and platform issues to your team as you encounter them.</li>\n<li><strong>GROW AND COLLABORATE: </strong>Actively seek feedback and mentorship from senior engineers, participate in sprint planning, and share what you learn with peers as you grow into a more senior role.</li>\n</ul>\n<p>\u00a0</p>\n<p><strong>Qualifications\u00a0</strong></p>\n<ul>\n<li>\n<p>Twilio values diverse experiences from all kinds of industries, and we encourage everyone who meets the required qualifications to apply. If your career is just starting or hasn't followed a traditional path, don't let that stop you from considering Twilio. We are always looking for people who will bring something new to the table!</p>\n<br>\n<ul>\n<li><strong>Experience: </strong>1\u20132+ years of professional software engineering or DevOps/Platform engineering experience, with practical exposure to multi-cloud environments, Identity &amp; Access Management (IAM), or platform automation.</li>\n<li><strong>Modern Development Workflow: </strong>Practical experience with, or a strong desire to learn, AI-assisted development tools (e.g., Claude Code, GitHub Copilot) to help write code, automate testing, and support debugging workflows.</li>\n<li><strong>Infrastructure as Code &amp; Automation:</strong> Practical experience or familiarity with Terraform, Harness, or similar IaC tools to manage cloud resources and access permissions programmatically.</li>\n<li><strong>Multi-Cloud Infrastructure:</strong> Experience with cloud environments, including basic exposure to account management, IAM permissions, or core services in at least one major provider\u2014<strong>AWS</strong> (e.g., IAM, Organizations, SSO/Identity Center), <strong>Microsoft Azure</strong> (e.g., Microsoft Entra ID/Azure AD, RBAC, Subscriptions), or <strong>Google Cloud Platform (GCP)</strong> (e.g., Cloud IAM, Workload Identity, Projects). General familiarity with multi-account/multi-project cloud architecture is a plus.</li>\n<li><strong>Language Proficiency: </strong>Working knowledge of at least one of Shell, Terraform, YAML, or Go (Golang), with a willingness to build proficiency across the rest.</li>\n<li><strong>Security &amp; Governance Mindset:</strong> Solid understanding of core security concepts (authentication, authorization, least-privilege principles, secrets management) and an eagerness to build self-service, developer-friendly platform tooling.</li>\n</ul>\n<p>\u00a0</p>\n<p><strong>Desired:</strong></p>\n<ul>\n<li>Familiarity with centralized identity federation, SAML, OIDC, or Okta integration with cloud service providers.</li>\n<li>Hands-on experience with containerized workloads (<strong>Docker</strong>, <strong>Kubernetes</strong>) or managing access to Kubernetes clusters (EKS/AKS/GKE RBAC).</li>\n<li>Interest in automated cloud governance tools, account vending machines, or identity lifecycle management at scale.</li>\n<li>Coursework or personal projects involving distributed systems, cloud security, or API development.</li>\n<li>Enthusiasm for working across multi-cloud environments and expanding hands-on depth across AWS, Azure, and GCP over time.</li>\n</ul>\n</li>\n</ul>\n<p>\u00a0</p>\n<p><strong>Location</strong></p>\n<ol>\n<li>This role will be remote,<em> </em>but is not eligible to be hired in CA, CT, NJ, NY, PA, WA.</li>\n</ol>\n<p>\u00a0</p>\n<p><strong>Travel\u00a0</strong></p>\n<p>We prioritize connection and opportunities to build relationships with our customers and each other. For this role, you may be required to travel occasionally to participate in project or team in-person meetings.</p>\n<p>\u00a0</p>\n<p><strong>What We Offer</strong></p>\n<p>Working at Twilio offers many benefits, including competitive pay, generous time off, ample parental and wellness leave, healthcare, a retirement savings program, and much more. Offerings vary by location.</p>\n<p><br><br></p>\n<p><strong>Compensation</strong></p>\n<p>The estimated pay ranges for this role are as follows:</p>\n<ul>\n<li>\n<div>Based in Colorado, Hawaii, Illinois, Maryland, Massachusetts, Minnesota, Vermont or Washington D.C. : $116,960.00 - $146,200.00\u00a0\u00a0\n<div>Based in New York, New Jersey, Washington State, or California (outside of the San Francisco Bay area): 123,760.00-154,700.00</div>\n<div>Based in the San Francisco Bay area, California: 137,520.00-171,900.00.</div>\n<div>This role may be eligible to participate in Twilio\u2019s equity plan and corporate bonus plan. All roles are generally eligible for the following benefits: health care insurance, 401(k) retirement account, paid sick time, paid personal time off, paid parental leave.</div>\n</div>\n</li>\n</ul>\n<p>The successful candidate\u2019s starting salary will be determined based on permissible, non-discriminatory factors such as skills, experience, and geographic location.</p>\n<p><br><br></p>\n<p>Applications for this role are intended to be accepted until 10/31/2026\u00a0 but may change based on business needs.\u00a0</p>\n<p>\u00a0</p>\n<p>\u00a0</p><div class=\"content-conclusion\"><p><strong>Twilio thinks big. Do you?</strong></p>\n<p>We like to solve problems, take initiative, pitch in when needed, and are always up for trying new things. That's why we seek out colleagues who embody our values \u2014 something we call <a href=\"https://www.twilio.com/company/values\">Twilio Magic</a>. Additionally, we empower employees to build <a href=\"https://twilio.org/support-and-resources/impact-fund\">positive change in their communities</a> by supporting their volunteering and donation efforts.</p>\n<p>So, if you're ready to unleash your full potential, do your best work, and be the best version of yourself, apply now! If this role isn't what you're looking for, <a href=\"https://www.twilio.com/company/jobs#open-positions\">please consider other open positions.</a></p>\n<p><strong><span style=\"color: rgb(255, 255, 255);\">.</span></strong></p>\n<p><strong>Stay alert to recruitment fraud</strong></p>\n<p>We care about your safety. Scammers sometimes impersonate Twilio recruiters through fake job postings, emails, websites, or messages. Please ensure you are engaging with an official @<a href=\"http://twilio.com\">twilio.com</a> email address. We will never ask for payment, gift cards, cryptocurrency, or banking information during the recruiting process. We do not make job offers without a formal interview process or conduct interviews exclusively through text-based messaging apps.<br><br><span style=\"color: rgb(255, 255, 255);\">.</span><strong> </strong></p>\n<p><strong>Twilio is proud to be an equal opportunity employer.</strong> We do not discriminate based upon race, religion, color, national origin, sex (including pregnancy, childbirth, reproductive health decisions, or related medical conditions), sexual orientation, gender identity, gender expression, age, status as a protected veteran, status as an individual with a disability, genetic information, political views or activity, or other applicable legally protected characteristics. We also consider qualified applicants with criminal histories, consistent with applicable federal, state and local law. Qualified applicants with arrest or conviction records will be considered for employment in accordance with the Los Angeles County Fair Chance Ordinance for Employers and the California Fair Chance Act. Additionally, Twilio participates in the E-Verify program in certain locations, as required by law.</p></div>",
+      "publicUrl": "https://jobs.twilio.com/careers/job/1099554230879",
+      "efcustomTextPostDate": [
+        "2026-10-06"
+      ],
+      "positionUserActions": {
+        "applyAction": {
+          "status": "allowed"
+        }
+      }
+    },
+    "1099552156513": {
+      "id": 1099552156513,
+      "atsJobId": "3372953",
+      "name": "Software Engineer - Video",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099552156513",
+      "postedTs": 0,
+      "creationTs": 1772200965,
+      "jobDescription": "<div class=\"content-intro\"><p><strong>Who we are\u00a0</strong></p>\n<p>At Twilio, we\u2019re shaping the future of communications, all from the comfort of our homes. We deliver innovative solutions to<a class=\"c-link\" href=\"https://customers.twilio.com/\" target=\"_blank\" rel=\"noopener\">\u00a0hundreds of thousands of businesses\u00a0</a>and empower millions of developers worldwide to craft personalized customer experiences.</p>\n<p>Our dedication to <a class=\"c-link\" href=\"https://www.twilio.com/en-us/blog/open-work\" target=\"_blank\" rel=\"noopener\">remote-first work</a>, and strong culture of connection and global inclusion means that no matter your location, you\u2019re part of a vibrant team with diverse experiences making a global impact each day. As we continue to revolutionize how the world interacts, we\u2019re acquiring new skills and experiences that make work feel truly rewarding. Your career at Twilio is in your hands.<br><span style=\"color: rgb(255, 255, 255);\">.</span></p>\n<p><strong>Hiring and how we work</strong></p>\n<p>We use Artificial Intelligence (AI) to help make our hiring process efficient. That said, every hiring decision is made by real Twilions!\u00a0</p>\n<p>Also, while we are a remote-first company, you may be asked to report in person on an ad-hoc basis for team gatherings, functional off-sites or customer meetings.\u00a0<br><span style=\"color: rgb(255, 255, 255);\">.</span></p></div><p><strong>See yourself at Twilio</strong></p>\n<p>Join the team as Twilio\u2019s next Software Engineer (L2) - for Voice Trust: helping ensure Twilio\u2019s Voice customers have reliable voice communication with their customers that ensure their customers will answer their calls.</p>\n<p>\u00a0</p>\n<p><strong>About the job</strong></p>\n<p>This position is needed to add to our Voice Connectivity Trust team in the US\u00a0 to enable Twilio to better support our customers using Voice in their solutions. As a Software Engineer on this team you will participate in all phases of the software development life cycle which includes requirements gathering with Product Managers, technical design, estimations, sprint planning, coding, testing, deployments and on-call support. This engineer will own, operate and maintain their teams\u2019 services in a distributed production environment, employing Agile methodologies to continuously deliver value to customers.</p>\n<p><strong>Responsibilities</strong></p>\n<p>In this role, you\u2019ll:</p>\n<ul>\n<li><strong>Be an owner:</strong> Design and implement real-time services with high throughput and low latency requirements, verify, deploy and operationalize them</li>\n<li><strong>Wear the customer's shoes:</strong> Work closely with stakeholders to understand customer needs and, devise and deliver, simple, robust and scalable solutions</li>\n<li><strong>Write it down:</strong> Be comfortable expressing thoughts and ideas as detailed prose and use it as an effective means to collaborate with leads, architects and cross functional teams</li>\n<li><strong>Be bold:</strong> Embrace the challenge of scaling a complex distributed platform with points of presence globally, each one concerned with high availability, high reliability, high throughput, low latency, and media fidelity</li>\n<li><strong>Draw the owl:</strong> Figure out novel ways of solving customer problems for the Voice channel</li>\n</ul>\n<p><strong>Qualifications\u00a0</strong></p>\n<p>Not all applicants will have skills that match a job description exactly. Twilio values diverse experiences in other industries, and we encourage everyone who meets the required qualifications to apply. While having \u201cdesired\u201d qualifications make for a strong candidate, we encourage applicants with alternative experiences to also apply. If your career is just starting or hasn't followed a traditional path, don't let that stop you from considering Twilio. We are always looking for people who will bring something new to the table!</p>\n<p><strong>Required:</strong></p>\n<ul>\n<li>Minimum 2-3+ years of hands-on experience in a large scale, distributed applications environment on JVM based technologies\u00a0</li>\n<li>Experience building RESTful services, API design and event-driven architectures (Kafka, SQS)</li>\n<li>Understanding of CI/CD pipelines</li>\n<li>Hands on experience with cloud infrastructures such as AWS, GCP, OpenStack or Azure</li>\n<li>Experience with on-call rotations, incident response, monitoring/alerting tools (Prometheus, Datadog, Grafana)</li>\n<li>Excellent written communication skills - essential for effective AI prompting and for creating clear technical documentation (with or without AI assistance)</li>\n<li>Proven ability to critically evaluate AI-generated code for correctness, security, performance, and maintainability</li>\n<li>Strong Java fundamentals with the ability to architect, review, and debug code whether written by you, teammates, or AI agents</li>\n<li>Demonstrated proficiency working with AI coding assistants (Claude, GitHub Copilot, Cursor, or similar) - you should be able to describe your workflows and show examples\u00a0</li>\n<li>Bachelor's degree in Computer Science or a related engineering field</li>\n<li>Strong Computer Science fundamentals not limited to data structures, algorithms, operating systems, and distributed systems</li>\n<li>Able to work well in a team setting and both highly motivated and motivating</li>\n</ul>\n<p><strong>Desired:</strong></p>\n<ul>\n<li>Can demonstrate with metrics how you have used AI to increase productivity</li>\n<li>Experience scaling data tiers employing a variety of SQL/NoSQL database and caching technologies</li>\n<li>Hands on experience scaling production backend systems, with the proven ability to design and develop horizontally-scalable, resilient and performing-under-load systems</li>\n<li>Knowledge\u00a0 and experience working with SIP protocol</li>\n<li>Knowledge and experience working with Stir/Shaken protocol</li>\n</ul>\n<p><span style=\"font-family: arial, helvetica, sans-serif; font-size: 10pt;\"><strong>Location\u00a0</strong></span></p>\n<p><span style=\"font-family: arial, helvetica, sans-serif; font-size: 10pt;\">This role will be Remote in the USA but is <strong>not eligible to be hired in CA, NY, WA, PA, CT.</strong> We prioritize connections and opportunities to build relationships with our customers and each other. For this role, you may be required to travel occasionally to participate in project or team in-person meetings.</span></p>\n<p><strong>Travel\u00a0</strong></p>\n<p>We prioritize connection and opportunities to build relationships with our customers and each other. For this role, you may be required to travel occasionally to participate in project or team in-person meetings.</p>\n<p><strong>What We Offer</strong></p>\n<p>There are many benefits to working at Twilio, including, in addition to competitive pay, things like generous time-off, ample parental and wellness leave, healthcare, a retirement savings program, and much more. Offerings vary by location.</p>\n<p><strong>Compensation</strong></p>\n<p><em>*Please note the salary range information provided applies only to candidates residing in California, Colorado, Hawaii, Illinois, Maryland, Massachusetts, Minnesota, New Jersey, New York, Vermont, Washington D.C., and Washington State due to local requirements. Compensation for candidates in other locations will be discussed during the hiring process. Please note that hiring for this role is not restricted to the locations listed above.</em></p>\n<p>The estimated pay ranges for this role are as follows:</p>\n<ul>\n<li>Based in Colorado, Hawaii, Illinois, Maryland, Massachusetts, Minnesota, Vermont or Washington D.C. : $138,700 - $173,400</li>\n<li>Based in New York, New Jersey, Washington State, or California (outside of the San Francisco Bay area): $146,800 - $183,600</li>\n<li>Based in the San Francisco Bay area, California: $163,100 - $203,900.</li>\n<li>This role may be eligible to participate in Twilio\u2019s equity plan and corporate bonus plan. All roles are generally eligible for the following benefits: health care insurance, 401(k) retirement account, paid sick time, paid personal time off, paid parental leave.</li>\n</ul>\n<p>The successful candidate\u2019s starting salary will be determined based on permissible, non-discriminatory factors such as skills, experience, and geographic location.</p>\n<p>\u00a0</p>\n<p>Applications for this role are intended to be accepted until 12/31/2026, but may change based on business needs.\u00a0</p><div class=\"content-conclusion\"><p><strong>Twilio thinks big. Do you?</strong></p>\n<p>We like to solve problems, take initiative, pitch in when needed, and are always up for trying new things. That's why we seek out colleagues who embody our values \u2014 something we call <a href=\"https://www.twilio.com/company/values\">Twilio Magic</a>. Additionally, we empower employees to build <a href=\"https://twilio.org/support-and-resources/impact-fund\">positive change in their communities</a> by supporting their volunteering and donation efforts.</p>\n<p>So, if you're ready to unleash your full potential, do your best work, and be the best version of yourself, apply now! If this role isn't what you're looking for, <a href=\"https://www.twilio.com/company/jobs#open-positions\">please consider other open positions.</a></p>\n<p><strong><span style=\"color: rgb(255, 255, 255);\">.</span></strong></p>\n<p><strong>Stay alert to recruitment fraud</strong></p>\n<p>We care about your safety. Scammers sometimes impersonate Twilio recruiters through fake job postings, emails, websites, or messages. Please ensure you are engaging with an official @<a href=\"http://twilio.com\">twilio.com</a> email address. We will never ask for payment, gift cards, cryptocurrency, or banking information during the recruiting process. We do not make job offers without a formal interview process or conduct interviews exclusively through text-based messaging apps.<br><br><span style=\"color: rgb(255, 255, 255);\">.</span><strong> </strong></p>\n<p><strong>Twilio is proud to be an equal opportunity employer.</strong> We do not discriminate based upon race, religion, color, national origin, sex (including pregnancy, childbirth, reproductive health decisions, or related medical conditions), sexual orientation, gender identity, gender expression, age, status as a protected veteran, status as an individual with a disability, genetic information, political views or activity, or other applicable legally protected characteristics. We also consider qualified applicants with criminal histories, consistent with applicable federal, state and local law. Qualified applicants with arrest or conviction records will be considered for employment in accordance with the Los Angeles County Fair Chance Ordinance for Employers and the California Fair Chance Act. Additionally, Twilio participates in the E-Verify program in certain locations, as required by law.</p></div>",
+      "publicUrl": "https://jobs.twilio.com/careers/job/1099552156513",
+      "efcustomTextPostDate": [
+        "2026-02-27"
+      ],
+      "positionUserActions": {
+        "applyAction": {
+          "status": "allowed"
+        }
+      }
+    },
+    "1099550724703": {
+      "id": 1099550724703,
+      "atsJobId": "3307480",
+      "name": "Software Engineer L2 - Cloud Infrastructure ",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099550724703",
+      "postedTs": 0,
+      "creationTs": 1764607633,
+      "jobDescription": "<div class=\"content-intro\"><p><strong>Who we are\u00a0</strong></p>\n<p>At Twilio, we\u2019re shaping the future of communications, all from the comfort of our homes. We deliver innovative solutions to<a class=\"c-link\" href=\"https://customers.twilio.com/\" target=\"_blank\" rel=\"noopener\">\u00a0hundreds of thousands of businesses\u00a0</a>and empower millions of developers worldwide to craft personalized customer experiences.</p>\n<p>Our dedication to <a class=\"c-link\" href=\"https://www.twilio.com/en-us/blog/open-work\" target=\"_blank\" rel=\"noopener\">remote-first work</a>, and strong culture of connection and global inclusion means that no matter your location, you\u2019re part of a vibrant team with diverse experiences making a global impact each day. As we continue to revolutionize how the world interacts, we\u2019re acquiring new skills and experiences that make work feel truly rewarding. Your career at Twilio is in your hands.<br><span style=\"color: rgb(255, 255, 255);\">.</span></p>\n<p><strong>Hiring and how we work</strong></p>\n<p>We use Artificial Intelligence (AI) to help make our hiring process efficient. That said, every hiring decision is made by real Twilions!\u00a0</p>\n<p>Also, while we are a remote-first company, you may be asked to report in person on an ad-hoc basis for team gatherings, functional off-sites or customer meetings.\u00a0<br><span style=\"color: rgb(255, 255, 255);\">.</span></p></div><p><strong>See yourself at Twilio</strong></p>\n<p>Join the team as Twilio\u2019s next Software Engineer L2 to work in the Cloud Infrastructure.</p>\n<p><strong>About the job</strong></p>\n<p>This position is needed to evolve\u00a0 and maintain fundamental Compute infrastructure, collaborating with a passionate team to enhance the system capabilities. Key responsibilities include develop scalable cloud-native environments, VM orchestration, AWS-ASG Auto Scaling group of EC2 instances, hardened base AMIs, and secure container images while maintaining critical OS libraries. You'll implement solutions for providing robust legacy platform support and cutting-edge cloud-native technologies, all driven by automation and best practices.\u00a0</p>\n<p>Join us in shaping the future of our Compute infrastructure</p>\n<p><strong>Responsibilities</strong></p>\n<p>In this role, you\u2019ll:</p>\n<ul>\n<li>Collaborate with Tech Leaders, Architects and other Engineers to develop solutions for complex problems in distributed computing and infrastructure management.\u00a0</li>\n<li>Automate solutions for operational issues, such as monitoring, performance, planning, and disaster response.</li>\n<li>Participate in an on-call rotation to support our business-critical infrastructure.</li>\n<li>Ensure a high quality implementation by applying Infrastructure as Code industry standards.</li>\n<li>Demonstrate effective communication by authoring and reviewing design documents, runbooks, and other service documentation, and keeping a good record of changes in the systems.</li>\n<li>Apply Agile methodologies to continuously deliver value to the customers.</li>\n<li>Act as point of contact for legacy/new Compute system components.</li>\n</ul>\n<p><strong>Qualifications\u00a0</strong></p>\n<p>Twilio values diverse experiences from all kinds of industries, and we encourage everyone who meets the required qualifications to apply. If your career is just starting or hasn't followed a traditional path, don't let that stop you from considering Twilio. We are always looking for people who will bring something new to the table!</p>\n<p><strong>Required:</strong></p>\n<ul>\n<li>2+ years of experience in AWS Cloud infrastructure management. (preferably backend/infrastructure-focused like AMI, EC2, IAM policies/roles, etc.).</li>\n<li>Strong ASG (Auto Scaling Groups) knowledge, to design, implement, and support scalable cloud-native environments.</li>\n<li>Experience with hardened base AMIs and AL23.</li>\n<li>Proficiency with one or more programming languages: like <strong>Java</strong> or Python (includes SW Arch patterns, clean code, debugging, etc)</li>\n<li>Proficient in shell scripting to streamline repetitive tasks and enhance efficiency in operations.</li>\n<li>Skills to work independently with multiple global teams, developing, configuring, deploying, and operating the global Twilio Infrastructure Platform, blending operational excellence with development best practices.</li>\n<li>Knowledge of container-based application/services.</li>\n</ul>\n<p><strong>Desired:</strong></p>\n<ul>\n<li>Knowledge on deployment tools and frameworks like infrastructure as a code and continuous deployment processes\u00a0 (ex: Github, Buildkite, Terraform-TFC, ArgoCD, Harness, Cloud network).</li>\n<li>Operational experience in complex distributed systems, including experience with SLO/SLAs towards high availability and reliability goals, including tools like DataDog or Phometheus.</li>\n<li>Exposure to File Integrity Monitoring (FIM) tools, specifically Falco, and awareness of compliance frameworks (PCI, SOX).</li>\n<li>Knowledge in Kubernetes</li>\n<li>Experience with Claude AI or similar.</li>\n</ul>\n<p><strong>Location</strong></p>\n<p>This role will be remote, but is not eligible to be hired in San Francisco, CA, Oakland, CA, San Jose, CA, or the surrounding areas.</p>\n<p><strong>Travel\u00a0</strong></p>\n<p>We prioritize connection and opportunities to build relationships with our customers and each other. For this role, you may be required to travel occasionally to participate in project or team in-person meetings.</p>\n<p><strong>What We Offer</strong></p>\n<p>Working at Twilio offers many benefits, including competitive pay, generous time off, ample parental and wellness leave, healthcare, a retirement savings program, and much more. Offerings vary by location.</p>\n<p><strong>Compensation</strong></p>\n<p>The estimated pay ranges for this role are as follows:</p>\n<ul>\n<li>Based in Colorado, Hawaii, Illinois, Maryland, Massachusetts, Minnesota, Vermont or Washington D.C. : $116,960.00-146,200.00</li>\n<li>Based in New York, New Jersey, Washington State, or California (outside of the San Francisco Bay area): 123,760.00-154,700.00</li>\n<li>Based in the San Francisco Bay area, California:137,520.00-171,900.00</li>\n<li>This role may be eligible to participate in Twilio\u2019s equity plan and corporate bonus plan. All roles are generally eligible for the following benefits: health care insurance, 401(k) retirement account, paid sick time, paid personal time off, paid parental leave.</li>\n</ul>\n<p>The successful candidate\u2019s starting salary will be determined based on permissible, non-discriminatory factors such as skills, experience, and geographic location.</p><div class=\"content-conclusion\"><p><strong>Twilio thinks big. Do you?</strong></p>\n<p>We like to solve problems, take initiative, pitch in when needed, and are always up for trying new things. That's why we seek out colleagues who embody our values \u2014 something we call <a href=\"https://www.twilio.com/company/values\">Twilio Magic</a>. Additionally, we empower employees to build <a href=\"https://twilio.org/support-and-resources/impact-fund\">positive change in their communities</a> by supporting their volunteering and donation efforts.</p>\n<p>So, if you're ready to unleash your full potential, do your best work, and be the best version of yourself, apply now! If this role isn't what you're looking for, <a href=\"https://www.twilio.com/company/jobs#open-positions\">please consider other open positions.</a></p>\n<p><strong><span style=\"color: rgb(255, 255, 255);\">.</span></strong></p>\n<p><strong>Stay alert to recruitment fraud</strong></p>\n<p>We care about your safety. Scammers sometimes impersonate Twilio recruiters through fake job postings, emails, websites, or messages. Please ensure you are engaging with an official @<a href=\"http://twilio.com\">twilio.com</a> email address. We will never ask for payment, gift cards, cryptocurrency, or banking information during the recruiting process. We do not make job offers without a formal interview process or conduct interviews exclusively through text-based messaging apps.<br><br><span style=\"color: rgb(255, 255, 255);\">.</span><strong> </strong></p>\n<p><strong>Twilio is proud to be an equal opportunity employer.</strong> We do not discriminate based upon race, religion, color, national origin, sex (including pregnancy, childbirth, reproductive health decisions, or related medical conditions), sexual orientation, gender identity, gender expression, age, status as a protected veteran, status as an individual with a disability, genetic information, political views or activity, or other applicable legally protected characteristics. We also consider qualified applicants with criminal histories, consistent with applicable federal, state and local law. Qualified applicants with arrest or conviction records will be considered for employment in accordance with the Los Angeles County Fair Chance Ordinance for Employers and the California Fair Chance Act. Additionally, Twilio participates in the E-Verify program in certain locations, as required by law.</p></div>",
+      "publicUrl": "https://jobs.twilio.com/careers/job/1099550724703",
+      "efcustomTextPostDate": [
+        "2025-12-02"
+      ],
+      "positionUserActions": {
+        "applyAction": {
+          "status": "allowed"
+        }
+      }
+    },
+    "1099556132224": {
+      "id": 1099556132224,
+      "atsJobId": "3550790",
+      "name": "Emerging Fraud Researcher",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556132224",
+      "postedTs": 0,
+      "creationTs": 1789482292,
+      "jobDescription": "<div class=\"content-intro\"><p><strong>Who we are\u00a0</strong></p>\n<p>At Twilio, we\u2019re shaping the future of communications, all from the comfort of our homes. We deliver innovative solutions to<a class=\"c-link\" href=\"https://customers.twilio.com/\" target=\"_blank\" rel=\"noopener\">\u00a0hundreds of thousands of businesses\u00a0</a>and empower millions of developers worldwide to craft personalized customer experiences.</p>\n<p>Our dedication to <a class=\"c-link\" href=\"https://www.twilio.com/en-us/blog/open-work\" target=\"_blank\" rel=\"noopener\">remote-first work</a>, and strong culture of connection and global inclusion means that no matter your location, you\u2019re part of a vibrant team with diverse experiences making a global impact each day. As we continue to revolutionize how the world interacts, we\u2019re acquiring new skills and experiences that make work feel truly rewarding. Your career at Twilio is in your hands.<br><span style=\"color: rgb(255, 255, 255);\">.</span></p>\n<p><strong>Hiring and how we work</strong></p>\n<p>We use Artificial Intelligence (AI) to help make our hiring process efficient. That said, every hiring decision is made by real Twilions!\u00a0</p>\n<p>Also, while we are a remote-first company, you may be asked to report in person on an ad-hoc basis for team gatherings, functional off-sites or customer meetings.\u00a0<br><span style=\"color: rgb(255, 255, 255);\">.</span></p></div><p><strong>See yourself at Twilio</strong></p>\n<p>Join the team as Twilio\u2019s next emerging Fraud Researcher.</p>\n<p><strong>About the job</strong></p>\n<p>This position is needed to detect emerging fraud trends and behaviors on Twilio Network, across all channels - voice, messaging and email. You will work on researching new fraud behaviors by analyzing industry trends and analyzing billions of events using AI tools.\u00a0</p>\n<p><strong>Responsibilities</strong></p>\n<p>In this role, you\u2019ll:</p>\n<ul>\n<li>Perform independent research using AI tools to identify novel emerging fraud trends</li>\n<li>Work with data scientists to create ML models to detect fraud behaviors at scale</li>\n<li>Continuously stress test our network for vulnerabilities</li>\n<li>Analyze large-scale messaging and voice traffic to identify novel patterns of fraudulent activity, including AIT and ATO.</li>\n<li>Develop and execute proactive fraud mitigation strategies to protect customers and the network.</li>\n<li>Collaborate with data science and engineering teams to refine detection models and reduce false positives.</li>\n<li>Conduct in-depth investigations into high-impact fraud incidents, providing root cause analysis and actionable recommendations.</li>\n<li>Monitor industry trends in fraud and bot detection to maintain a competitive defense posture.</li>\n</ul>\n<p><strong>Qualifications\u00a0</strong></p>\n<p>Twilio values diverse experiences from all kinds of industries, and we encourage everyone who meets the required qualifications to apply. If your career is just starting or hasn't followed a traditional path, don't let that stop you from considering Twilio. We are always looking for people who will bring something new to the table!</p>\n<p><strong>*Required:</strong></p>\n<ul>\n<li>5+ years of experience in fraud investigations, trust &amp; safety, or security analysis within a high-growth tech environment or large-scale distributed systems.</li>\n<li>Advanced expertise in complex data analysis, SQL, and data visualization tools to query large-scale datasets and uncover novel fraud behaviors or systemic abuses.</li>\n<li>Proven track record of designing and executing proactive fraud mitigation strategies to protect platform integrity and minimize risk exposure.</li>\n<li>Strong cross-functional incident response leadership with the ability to translate complex security risks into clear, actionable business strategies for technical and executive stakeholders.</li>\n</ul>\n<p><strong>Desired:</strong></p>\n<ul>\n<li>Experience in the CPaaS, telecommunications, or payments industry.</li>\n<li>Familiarity with machine learning concepts and their application in fraud detection.</li>\n<li>Relevant certifications such as CFE (Certified Fraud Examiner) or CISSP.</li>\n</ul>\n<p>\u00a0</p>\n<p><strong>Location</strong></p>\n<p>This role will be remote,<em> </em>but is not eligible to be hired in CA, CT, NJ, NY, PA, WA.</p>\n<p><strong>Travel\u00a0</strong></p>\n<p>We prioritize connection and opportunities to build relationships with our customers and each other. For this role, you may be required to travel occasionally to participate in project or team in-person meetings.</p>\n<p><strong>What We Offer</strong></p>\n<p>Working at Twilio offers many benefits, including competitive pay, generous time off, ample parental and wellness leave, healthcare, a retirement savings program, and much more. Offerings vary by location.</p>\n<p>\u00a0</p>\n<p><strong>Compensation</strong></p>\n<p><em>*Please note the salary range information provided applies only to candidates residing in California, Colorado, Hawaii, Illinois, Maryland, Massachusetts, Minnesota, New Jersey, New York, Vermont, Washington D.C., and Washington State due to local requirements. Compensation for candidates in other locations will be discussed during the hiring process. Please note that hiring for this role is not restricted to the locations listed above.</em></p>\n<p>The estimated pay ranges for this role are as follows:</p>\n<ul>\n<li>Based in Colorado, Hawaii, Illinois, Maryland, Massachusetts, Minnesota, Vermont or Washington D.C. : $171,120 (Developing Minimum for Tier 3) - $213,900 (Mid for Tier 3).</li>\n<li>Based in New York, New Jersey, Washington State, or California (outside of the San Francisco Bay area): $181,200 (Developing Minimum for Tier 2) - $226,500 (Mid for Tier 2).</li>\n<li>Based in the San Francisco Bay area, California: $201,280 (Developing Minimum for Tier 1) - $251,600 (Mid for Tier 1).</li>\n<li>This role may be eligible to participate in Twilio\u2019s equity plan and corporate bonus plan. All roles are generally eligible for the following benefits: health care insurance, 401(k) retirement account, paid sick time, paid personal time off, paid parental leave.</li>\n</ul>\n<p>The successful candidate\u2019s starting salary will be determined based on permissible, non-discriminatory factors such as skills, experience, and geographic location.</p>\n<p>Applications for this role are intended to be accepted until October 14, 2026, but may change based on business needs.</p><div class=\"content-conclusion\"><p><strong>Twilio thinks big. Do you?</strong></p>\n<p>We like to solve problems, take initiative, pitch in when needed, and are always up for trying new things. That's why we seek out colleagues who embody our values \u2014 something we call <a href=\"https://www.twilio.com/company/values\">Twilio Magic</a>. Additionally, we empower employees to build <a href=\"https://twilio.org/support-and-resources/impact-fund\">positive change in their communities</a> by supporting their volunteering and donation efforts.</p>\n<p>So, if you're ready to unleash your full potential, do your best work, and be the best version of yourself, apply now! If this role isn't what you're looking for, <a href=\"https://www.twilio.com/company/jobs#open-positions\">please consider other open positions.</a></p>\n<p><strong><span style=\"color: rgb(255, 255, 255);\">.</span></strong></p>\n<p><strong>Stay alert to recruitment fraud</strong></p>\n<p>We care about your safety. Scammers sometimes impersonate Twilio recruiters through fake job postings, emails, websites, or messages. Please ensure you are engaging with an official @<a href=\"http://twilio.com\">twilio.com</a> email address. We will never ask for payment, gift cards, cryptocurrency, or banking information during the recruiting process. We do not make job offers without a formal interview process or conduct interviews exclusively through text-based messaging apps.<br><br><span style=\"color: rgb(255, 255, 255);\">.</span><strong> </strong></p>\n<p><strong>Twilio is proud to be an equal opportunity employer.</strong> We do not discriminate based upon race, religion, color, national origin, sex (including pregnancy, childbirth, reproductive health decisions, or related medical conditions), sexual orientation, gender identity, gender expression, age, status as a protected veteran, status as an individual with a disability, genetic information, political views or activity, or other applicable legally protected characteristics. We also consider qualified applicants with criminal histories, consistent with applicable federal, state and local law. Qualified applicants with arrest or conviction records will be considered for employment in accordance with the Los Angeles County Fair Chance Ordinance for Employers and the California Fair Chance Act. Additionally, Twilio participates in the E-Verify program in certain locations, as required by law.</p></div>",
+      "publicUrl": "https://jobs.twilio.com/careers/job/1099556132224",
+      "efcustomTextPostDate": [
+        "2026-09-16"
+      ],
+      "positionUserActions": {
+        "applyAction": {
+          "status": "allowed"
+        }
+      }
+    },
+    "1099556391617": {
+      "id": 1099556391617,
+      "atsJobId": "3568312",
+      "name": "Software Engineer (L2) Messaging Channels Team ",
+      "locations": [
+        "Remote - US"
+      ],
+      "standardizedLocations": [
+        "US"
+      ],
+      "positionUrl": "/careers/job/1099556391617",
+      "postedTs": 0,
+      "creationTs": 1790875090,
+      "jobDescription": "<div class=\"content-intro\"><p><strong>Who we are\u00a0</strong></p>\n<p>At Twilio, we\u2019re shaping the future of communications, all from the comfort of our homes. We deliver innovative solutions to<a class=\"c-link\" href=\"https://customers.twilio.com/\" target=\"_blank\" rel=\"noopener\">\u00a0hundreds of thousands of businesses\u00a0</a>and empower millions of developers worldwide to craft personalized customer experiences.</p>\n<p>Our dedication to <a class=\"c-link\" href=\"https://www.twilio.com/en-us/blog/open-work\" target=\"_blank\" rel=\"noopener\">remote-first work</a>, and strong culture of connection and global inclusion means that no matter your location, you\u2019re part of a vibrant team with diverse experiences making a global impact each day. As we continue to revolutionize how the world interacts, we\u2019re acquiring new skills and experiences that make work feel truly rewarding. Your career at Twilio is in your hands.<br><span style=\"color: rgb(255, 255, 255);\">.</span></p>\n<p><strong>Hiring and how we work</strong></p>\n<p>We use Artificial Intelligence (AI) to help make our hiring process efficient. That said, every hiring decision is made by real Twilions!\u00a0</p>\n<p>Also, while we are a remote-first company, you may be asked to report in person on an ad-hoc basis for team gatherings, functional off-sites or customer meetings.\u00a0<br><span style=\"color: rgb(255, 255, 255);\">.</span></p></div><p><strong>See yourself at Twilio</strong></p>\n<p>Join the team as Twilio\u2019s next Software Engineer L2 (Messaging Channels).</p>\n<p><strong>About the job</strong></p>\n<p>This position is needed to power the future of communications by developing the connectivity, compliance and rich messaging features required to enable adoption of new messaging channels and drive continued growth of existing channels such as WhatsApp, RCS and Facebook Messenger.\u00a0 Our team navigates the complexities of requirements across many channels to enable Twilio customers to have a unified and seamless experience.\u00a0 We enable startups, non-profits and Fortune 500 companies to send billions of messages a year on our platform.\u00a0 We are looking for candidates passionate about designing, developing, deploying and operating software solutions at scale to help Twilio deliver the best user experience for modern, rich messaging.</p>\n<p><strong>Responsibilities</strong></p>\n<p>In this role, you\u2019ll:</p>\n<ul>\n<li>Build High-Scale APIs: Design, develop, and maintain high-performance REST APIs and backend microservices using Java and Go.</li>\n<li>Power Rich Messaging: Build and enhance rich messaging features, managing high-throughput message routing and delivery pipelines.</li>\n<li>Operate Cloud Systems: Deploy and support backend services in AWS (open to Azure/GCP experience), prioritizing system reliability, low latency, and fault tolerance.</li>\n<li>Leverage Modern AI Tools: Actively integrate AI-assisted development tools (e.g., Claude, Copilot) into your daily workflow to accelerate output and elevate code quality.</li>\n<li>Own System Reliability: Support team on-call rotations to maintain high availability and operational excellence for critical communications services.</li>\n<li>Collaborate Remotely: Partner asynchronously across distributed engineering teams using clear technical written and verbal communication.</li>\n</ul>\n<p><strong>Qualifications\u00a0</strong></p>\n<p>Twilio values diverse experiences from all kinds of industries, and we encourage everyone who meets the required qualifications to apply. If your career is just starting or hasn't followed a traditional path, don't let that stop you from considering Twilio. We are always looking for people who will bring something new to the table!</p>\n<p><strong>Required:</strong></p>\n<ul>\n<li>3+ years of hands-on software development experience building backend services in Java or Go</li>\n<li>Experience designing and building production RESTful APIs as a core part of your day-to-day role</li>\n<li>Experience operating distributed systems on top of cloud infrastructure (AWS preferred, or equivalent experience with Azure/GCP)</li>\n<li>Hands-on use of AI development tools (e.g. Claude, Copilot) to streamline coding, debugging or documentation</li>\n<li>Strong written and verbal technical communication skills</li>\n<li>Ability to participate in on-call rotation (includes weekends and holidays)</li>\n</ul>\n<p><strong>Desired:</strong></p>\n<ul>\n<li>Experience with NoSQL datastores (e.g. DynamoDB)</li>\n<li>Experience with message queuing (e.g. Simple Queue Service)</li>\n<li>Experience deploying and supporting containerized applications in Kubernetes</li>\n<li>Prior experience with telecom or rich messaging platforms (RCS, SMS/MMS, OTT messaging)</li>\n</ul>\n<p><strong>Location</strong></p>\n<p>This role will be remote and based in the USA</p>\n<p><strong>Travel\u00a0</strong></p>\n<p>We prioritize connection and opportunities to build relationships with our customers and each other. For this role, you may be required to travel occasionally to participate in project or team in-person meetings.</p>\n<p><strong>What We Offer</strong></p>\n<p>Working at Twilio offers many benefits, including competitive pay, generous time off, ample parental and wellness leave, healthcare, a retirement savings program, and much more. Offerings vary by location.</p>\n<p><strong>Compensation</strong></p>\n<p><em>[OPTION A: NON OTE ROLES]</em></p>\n<p><em>*Please note the salary range information provided applies only to candidates residing in California, Colorado, Hawaii, Illinois, Maryland, Massachusetts, Minnesota, New Jersey, New York, Vermont, Washington D.C., and Washington State due to local requirements. Compensation for candidates in other locations will be discussed during the hiring process. Please note that hiring for this role is not restricted to the locations listed above.</em></p>\n<p>The estimated pay ranges for this role are as follows:</p>\n<ul>\n<li>Based in Colorado, Hawaii, Illinois, Maryland, Massachusetts, Minnesota, Vermont or Washington D.C. : $116,960.00(Developing Minimum for Tier 3) - $175,440.00 (Mid for Tier 3).</li>\n<li>Based in New York, New Jersey, Washington State, or California (outside of the San Francisco Bay area): $123,760.00 (Developing Minimum for Tier 2) - $185,640.00 (Mid for Tier 2).</li>\n<li>Based in the San Francisco Bay area, California: $137,520 (Developing Minimum for Tier 1) - $171,900.00 (Mid for Tier 1).</li>\n<li>This role may be eligible to participate in Twilio\u2019s equity plan and corporate bonus plan. All roles are generally eligible for the following benefits: health care insurance, 401(k) retirement account, paid sick time, paid personal time off, paid parental leave.</li>\n</ul>\n<p>The successful candidate\u2019s starting salary will be determined based on permissible, non-discriminatory factors such as skills, experience, and geographic location.</p>\n<p><strong>Application deadline information (required for ALL US jobs)</strong></p>\n<p>Applications for this role are intended to be accepted until 12/15/2026, but may change based on business needs.</p><div class=\"content-conclusion\"><p><strong>Twilio thinks big. Do you?</strong></p>\n<p>We like to solve problems, take initiative, pitch in when needed, and are always up for trying new things. That's why we seek out colleagues who embody our values \u2014 something we call <a href=\"https://www.twilio.com/company/values\">Twilio Magic</a>. Additionally, we empower employees to build <a href=\"https://twilio.org/support-and-resources/impact-fund\">positive change in their communities</a> by supporting their volunteering and donation efforts.</p>\n<p>So, if you're ready to unleash your full potential, do your best work, and be the best version of yourself, apply now! If this role isn't what you're looking for, <a href=\"https://www.twilio.com/company/jobs#open-positions\">please consider other open positions.</a></p>\n<p><strong><span style=\"color: rgb(255, 255, 255);\">.</span></strong></p>\n<p><strong>Stay alert to recruitment fraud</strong></p>\n<p>We care about your safety. Scammers sometimes impersonate Twilio recruiters through fake job postings, emails, websites, or messages. Please ensure you are engaging with an official @<a href=\"http://twilio.com\">twilio.com</a> email address. We will never ask for payment, gift cards, cryptocurrency, or banking information during the recruiting process. We do not make job offers without a formal interview process or conduct interviews exclusively through text-based messaging apps.<br><br><span style=\"color: rgb(255, 255, 255);\">.</span><strong> </strong></p>\n<p><strong>Twilio is proud to be an equal opportunity employer.</strong> We do not discriminate based upon race, religion, color, national origin, sex (including pregnancy, childbirth, reproductive health decisions, or related medical conditions), sexual orientation, gender identity, gender expression, age, status as a protected veteran, status as an individual with a disability, genetic information, political views or activity, or other applicable legally protected characteristics. We also consider qualified applicants with criminal histories, consistent with applicable federal, state and local law. Qualified applicants with arrest or conviction records will be considered for employment in accordance with the Los Angeles County Fair Chance Ordinance for Employers and the California Fair Chance Act. Additionally, Twilio participates in the E-Verify program in certain locations, as required by law.</p></div>",
+      "publicUrl": "https://jobs.twilio.com/careers/job/1099556391617",
+      "efcustomTextPostDate": [
+        "2026-10-13"
+      ],
+      "positionUserActions": {
+        "applyAction": {
+          "status": "allowed"
+        }
+      }
+    }
+  }
+}

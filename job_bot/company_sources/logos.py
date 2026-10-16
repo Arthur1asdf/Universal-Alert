@@ -104,6 +104,12 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://www.micron.com/about/careers/university-recruiting',
         '2026-10-15',
     ),
+    'company_api_meta': CompanyLogo(
+        'Meta',
+        'https://static.xx.fbcdn.net/rsrc.php/y3/r/7ngPh_7s-rQ.webp',
+        'https://www.metacareers.com/profile/job_details/1084023187741651/',
+        '2026-10-16',
+    ),
     'company_api_microsoft': CompanyLogo(
         'Microsoft',
         'https://careers.microsoft.com/content/dam/microsoftcareersvnext/en/images/system-icons-do-not-delete-/fav-icon.png',
@@ -140,11 +146,23 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://ramp.com/careers',
         "2026-10-08",
     ),
+    'company_api_riot': CompanyLogo(
+        'Riot Games',
+        'https://www.riotgames.com/assets/img/meta/87021767499a895b42bbe1e6a9edaf27/apple-touch-icon-precomposed-180x180.png',
+        'https://www.riotgames.com/en/work-with-us/jobs',
+        '2026-10-16',
+    ),
     'company_api_robinhood': CompanyLogo(
         'Robinhood',
         'https://v.fastcdn.co/u/62ba1c13/65631118-0-RH-Favicon---Neon.jpg',
         'https://careers.robinhood.com/',
         "2026-10-08",
+    ),
+    'company_api_twilio': CompanyLogo(
+        'Twilio',
+        'https://www.twilio.com/content/dam/twilio-com/core-assets/social/apple-touch-icon.png',
+        'https://www.twilio.com/en-us/careers',
+        '2026-10-16',
     ),
     'company_api_uber': CompanyLogo(
         'Uber',
