@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.axiomspace import AxiomSpaceSource
 from job_bot.company_sources.base import CompanySource
 from job_bot.company_sources.companies.abbott import AbbottSource
 from job_bot.company_sources.companies.blueorigin import BlueOriginSource
@@ -9,6 +10,7 @@ from job_bot.company_sources.companies.adobe import AdobeSource
 from job_bot.company_sources.companies.capitalone import CapitalOneSource
 from job_bot.company_sources.companies.notion import NotionSource
 from job_bot.company_sources.companies.epic import EpicSource
+from job_bot.company_sources.companies.ebay import EbaySource
 from job_bot.company_sources.companies.doordash import DoorDashSource
 from job_bot.company_sources.companies.dropbox import DropboxSource
 from job_bot.company_sources.companies.google import GoogleSource
@@ -31,6 +33,7 @@ from job_bot.company_sources.companies.waymo import WaymoSource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "axiomspace": AxiomSpaceSource,
     "abbott": AbbottSource,
     "blueorigin": BlueOriginSource,
     "apple": AppleSource,
@@ -39,6 +42,7 @@ COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "capitalone": CapitalOneSource,
     "notion": NotionSource,
     "epic": EpicSource,
+    "ebay": EbaySource,
     "doordash": DoorDashSource,
     "dropbox": DropboxSource,
     "google": GoogleSource,

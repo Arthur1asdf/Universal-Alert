@@ -59,7 +59,7 @@ class PacedClient(AsyncHttpClient):
         return response
 
 
-async def run(rounds: int, interval: float, budget: int, detail_samples: int, concurrency: int = 4,
+async def run(rounds: int, interval: float, budget: int, detail_samples: int, concurrency: int = 10,
               verify_independent: bool = False) -> bool:
     started = time.monotonic()
     report = {'rounds': [], 'sample_details': [], 'success': False}
@@ -136,7 +136,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--rounds', type=int, default=2)
     parser.add_argument('--interval', type=float, default=1.0, help='Minimum seconds between request bursts')
-    parser.add_argument('--concurrency', type=int, choices=range(1, 5), default=4)
+    parser.add_argument('--concurrency', type=int, choices=range(1, 11), default=10)
     parser.add_argument('--budget', type=int, default=220)
     parser.add_argument('--detail-samples', type=int, default=5)
     parser.add_argument('--verify-independent', action='store_true',

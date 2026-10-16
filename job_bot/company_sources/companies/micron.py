@@ -6,8 +6,9 @@ import hashlib
 import json
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import Coroutine, Mapping
 from datetime import UTC, datetime
+from typing import Any, TypeVar
 
 from bs4 import BeautifulSoup
 
@@ -19,6 +20,7 @@ from job_bot.utils.http import AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECO
 
 SEARCH_URL = 'https://careers.micron.com/api/pcsx/search'
 DETAIL_URL = 'https://careers.micron.com/api/pcsx/position_details'
+_Result = TypeVar('_Result')
 _CHIP_TITLE = re.compile(r'\b(?:dram|hbm|nand|ssd|memory|circuit|physical design|digital (?:ip )?design|signal integrity|design for test|dft|device engineer|product test)\b', re.I)
 _GENERAL_TECH = re.compile(r'\b(?:engineer\w*|architect\w*|design\w*|research\w*|scientist\w*)\b', re.I)
 _NONTECH = re.compile(r'\b(?:technician|industrial|facilities|procurement|supply chain|supplier|government|communications|ventures|environmental|manufacturing engineer)\b', re.I)
@@ -53,7 +55,8 @@ class MicronSource:
     company_name = 'Micron'
     source_url = 'https://careers.micron.com/careers'
     page_size = 10
-    search_concurrency = 4
+    search_concurrency = 10
+    detail_concurrency = 10
     search_sort = 'timestamp'
     max_jobs = 2000
     inventory_attempts = 4
@@ -263,7 +266,14 @@ class MicronSource:
 
     async def _fetch_search_batch(self, starts: list[int], attempt: int, total: int,
                                   phase: str) -> list[tuple[int, list, dict, str]]:
-        tasks = [asyncio.create_task(self._fetch_search_page(start, attempt, total, phase)) for start in starts]
+        return await self._gather_batch([
+            self._fetch_search_page(start, attempt, total, phase) for start in starts
+        ])
+
+    @staticmethod
+    async def _gather_batch(requests: list[Coroutine[Any, Any, _Result]]) -> list[_Result]:
+        """Preserve input order and drain siblings before propagating a failure."""
+        tasks = [asyncio.create_task(request) for request in requests]
         try:
             return await asyncio.gather(*tasks)
         except BaseException as error:
@@ -325,31 +335,37 @@ class MicronSource:
     async def fetch(self) -> CompanySourceResult:
         rows, pages = await self.fetch_inventory()
         observations, records = [], [self.public_record(row) for row in rows]
-        for row in rows:
-            if not self.candidate(row['name']) or not self.us_locations(row):
-                continue
-            title_context = json.dumps(clean_feed_text(row['name'])[:120], ensure_ascii=True)
-            context = f'detail/validation job_id={row["id"]} title={title_context} domain=micron.com'
-            data, evidence = await self._get(DETAIL_URL, {'domain': 'micron.com', 'position_id': str(row['id'])}, context)
-            pages += 1
-            detail = self._envelope(data, evidence, context, DETAIL_URL)
-            self._validate_row(detail, evidence, context, DETAIL_URL)
-            differing = [key for key in ('id', 'atsJobId', 'name', 'postedTs', 'locations', 'standardizedLocations', 'positionUrl') if detail[key] != row[key]]
-            if differing:
-                raise MicronResponseError('detail identity/title/locations/date equal listed record', f'differing fields={", ".join(differing)}', evidence, context, DETAIL_URL)
-            if (not isinstance(detail.get('jobDescription'), str) or not detail['jobDescription'].strip()
-                    or detail.get('publicUrl') != f'https://careers.micron.com/careers/job/{row["id"]}'
-                    or not isinstance(detail.get('positionUserActions'), Mapping)
-                    or not isinstance(detail['positionUserActions'].get('applyAction'), Mapping)
-                    or not isinstance(detail['positionUserActions']['applyAction'].get('status'), str)):
-                raise MicronResponseError('nonempty jobDescription, matching publicUrl and applyAction.status', 'missing/invalid detail fields', evidence, context, DETAIL_URL)
-            records.append(self.public_record(detail))
-            observation = self.to_observation(detail)
-            if observation:
-                observations.append(observation)
+        candidates = [row for row in rows if self.candidate(row['name']) and self.us_locations(row)]
+        for offset in range(0, len(candidates), self.detail_concurrency):
+            details = await self._gather_batch([
+                self._fetch_detail(row) for row in candidates[offset:offset+self.detail_concurrency]
+            ])
+            pages += len(details)
+            for detail in details:
+                records.append(self.public_record(detail))
+                observation = self.to_observation(detail)
+                if observation:
+                    observations.append(observation)
         return CompanySourceResult(source_id=self.source_id, observations=observations,
             pages_checked=pages, rejected=len(rows) - len(observations),
             content_sha=hashlib.sha256(json.dumps(records, sort_keys=True).encode()).hexdigest())
+
+    async def _fetch_detail(self, row: Mapping) -> Mapping:
+        title_context = json.dumps(clean_feed_text(row['name'])[:120], ensure_ascii=True)
+        context = f'detail/validation job_id={row["id"]} title={title_context} domain=micron.com'
+        data, evidence = await self._get(DETAIL_URL, {'domain': 'micron.com', 'position_id': str(row['id'])}, context)
+        detail = self._envelope(data, evidence, context, DETAIL_URL)
+        self._validate_row(detail, evidence, context, DETAIL_URL)
+        differing = [key for key in ('id', 'atsJobId', 'name', 'postedTs', 'locations', 'standardizedLocations', 'positionUrl') if detail[key] != row[key]]
+        if differing:
+            raise MicronResponseError('detail identity/title/locations/date equal listed record', f'differing fields={", ".join(differing)}', evidence, context, DETAIL_URL)
+        if (not isinstance(detail.get('jobDescription'), str) or not detail['jobDescription'].strip()
+                or detail.get('publicUrl') != f'https://careers.micron.com/careers/job/{row["id"]}'
+                or not isinstance(detail.get('positionUserActions'), Mapping)
+                or not isinstance(detail['positionUserActions'].get('applyAction'), Mapping)
+                or not isinstance(detail['positionUserActions']['applyAction'].get('status'), str)):
+            raise MicronResponseError('nonempty jobDescription, matching publicUrl and applyAction.status', 'missing/invalid detail fields', evidence, context, DETAIL_URL)
+        return detail
 
     @staticmethod
     def candidate(title: str) -> bool:

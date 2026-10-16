@@ -20,6 +20,18 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_ebay': CompanyLogo(
+        'eBay',
+        'https://static.ebayinc.com/static/assets/Uploads/PressRoom/Local/eBay-Logo.png?dl=1',
+        'https://www.ebayinc.com/stories/press-room/',
+        '2026-10-16',
+    ),
+    'company_api_axiomspace': CompanyLogo(
+        'Axiom Space',
+        'https://axiomspace.wd5.myworkdayjobs.com/External_Career_Site/assets/logo',
+        'https://axiomspace.wd5.myworkdayjobs.com/External_Career_Site',
+        '2026-10-16',
+    ),
     'company_api_blueorigin': CompanyLogo(
         'Blue Origin',
         'https://blueorigin.wd5.myworkdayjobs.com/wday/cxs/blueorigin/BlueOrigin/sidebarimage/b6a537a459a91001ed94ec58de490000',

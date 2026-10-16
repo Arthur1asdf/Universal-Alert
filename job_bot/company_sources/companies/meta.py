@@ -1,4 +1,4 @@
-"""Meta's official sitemap and public JobPosting details, with explicit row skips."""
+"""Meta sitemap deltas with durable seen IDs and explicit one-time detail skips."""
 from __future__ import annotations
 
 import asyncio
@@ -55,6 +55,23 @@ class MetaResponseError(ValueError):
                          + '\nHTTP/body evidence: ' + json.dumps(dict(evidence), sort_keys=True))
 
 
+class MetaCheckpointError(ValueError):
+    """Reject corrupt state without exposing persisted values or losing IDs."""
+
+    def __init__(self, observed: str, size: int):
+        self.scrape_summary = 'Meta saved sitemap IDs could not be restored.'
+        self.alert_metrics = {'checkpoint_bytes': size, 'checkpoint_version': 2}
+        self.scrape_explanation = (
+            'Expected: version 2 checkpoint with unique numeric seen_ids, or legacy version 1 completed_ids. '
+            f'Received: {observed}. Metrics: checkpoint_bytes={size}; HTTP=not attempted. '
+            'Impact: no requests or observations emitted; saved state is unchanged. '
+            'Cause: checkpoint format is invalid; origin of the invalid state is unknown. '
+            'Next: no immediate retry. Inspect or reset company_source_checkpoint:company_api_meta; '
+            'the next scheduled poll retries, and resetting the checkpoint triggers a full detail scan.'
+        )
+        super().__init__('company_api_meta restore checkpoint: ' + self.scrape_explanation)
+
+
 class _JobPage(HTMLParser):
     """Extract inert JSON and canonical links without running downloaded code."""
 
@@ -94,6 +111,34 @@ class MetaSource:
     def __init__(self, http_client: AsyncHttpClient):
         self.http_client = http_client
         self.inventory_metrics: dict = {}
+        self._seen_ids: set[str] = set()
+
+    def restore_checkpoint(self, checkpoint: str | None) -> None:
+        """Restore IDs attempted in a successful run; fetch never commits state."""
+        if checkpoint is None:
+            self._seen_ids = set()
+            return
+        size = len(checkpoint.encode())
+        if size > 64_000:
+            raise MetaCheckpointError('checkpoint exceeds 64000 bytes', size)
+        try:
+            state = json.loads(checkpoint)
+        except (ValueError, RecursionError):
+            raise MetaCheckpointError('malformed JSON', size) from None
+        if (not isinstance(state, dict) or type(state.get('version')) is not int
+                or state['version'] not in (1, 2)):
+            raise MetaCheckpointError('unsupported version or object shape', size)
+        # Legacy successful-detail IDs remain seen; its omitted skips are tried
+        # once more before the next successful run writes the complete sitemap.
+        key = 'completed_ids' if state['version'] == 1 else 'seen_ids'
+        if set(state) != {'version', key}:
+            raise MetaCheckpointError('unsupported version or object shape', size)
+        ids = state[key]
+        if (not isinstance(ids, list) or len(ids) > self.max_jobs
+                or any(not isinstance(jid, str) or not re.fullmatch(r'[1-9][0-9]{5,24}', jid) for jid in ids)
+                or len(set(ids)) != len(ids)):
+            raise MetaCheckpointError(f'expected at most {self.max_jobs} unique numeric IDs', size)
+        self._seen_ids = set(ids)
 
     async def _read(self, endpoint: str, context: str, started: float) -> tuple[str, dict]:
         request_started = time.monotonic()
@@ -269,6 +314,11 @@ class MetaSource:
         started = time.monotonic()
         body, evidence = await self._read(SITEMAP, 'sitemap page=1', started)
         ids = self.read_sitemap(body, evidence)
+        # Compare the whole inventory: sitemap order and lastmod are not reliable
+        # publication evidence. Drop absent IDs so returning listings are checked.
+        seen = self._seen_ids.intersection(ids)
+        pending = [jid for jid in ids if jid not in seen]
+        known_count = len(seen)
         records, skipped, observations = [], [], []
         async def detail(job_id):
             endpoint = DETAIL_ROOT + job_id + '/'
@@ -285,13 +335,14 @@ class MetaSource:
                 LOGGER.warning(
                     'meta_detail_skipped source=company_api_meta stage=detail GET %s job_id=%s '
                     'expected=one-complete-JobPosting observed=%s impact=one-row-skipped-other-jobs-continue '
-                    'cause=unknown next=no-row-retry-recheck-next-poll HTTP/body=%s',
+                    'cause=unknown next=no-row-retry-remember-ID-if-run-succeeds-otherwise-retry-next-poll '
+                    'recheck=checkpoint-reset-or-ID-reappearance HTTP/body=%s',
                     endpoint, job_id, reason, json.dumps(response_evidence, sort_keys=True))
             return record, reason
         # Bound both live concurrency and queued work. Finish only the current
         # batch after a fatal failure; never start the rest of the inventory.
-        for offset in range(0, len(ids), self.detail_concurrency):
-            batch = ids[offset:offset + self.detail_concurrency]
+        for offset in range(0, len(pending), self.detail_concurrency):
+            batch = pending[offset:offset + self.detail_concurrency]
             results = await asyncio.gather(*(detail(job_id) for job_id in batch), return_exceptions=True)
             failures = [result for result in results if isinstance(result, BaseException)]
             if failures:
@@ -305,8 +356,9 @@ class MetaSource:
                 if observation is not None:
                     observations.append(observation)
         self.inventory_metrics = dict(sitemap_ids=len(ids), validated_details=len(records),
-                                      skipped_details=len(skipped), requests=1 + len(ids))
-        if ids and not records:
+                                      skipped_details=len(skipped), known_ids=known_count,
+                                      detail_requests=len(pending), requests=1 + len(pending))
+        if ids and not records and not known_count:
             evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
                             body_chars='unavailable', request_elapsed_seconds='unavailable',
                             source_elapsed_seconds=round(time.monotonic() - started, 3),
@@ -316,11 +368,13 @@ class MetaSource:
                                     'detail coverage validation', SITEMAP)
         LOGGER.info('meta_inventory_finished source=company_api_meta metrics=%s elapsed_seconds=%.3f',
                     json.dumps(self.inventory_metrics, sort_keys=True), time.monotonic() - started)
+        # A successful poll remembers the entire sitemap, including explicit
+        # detail skips. Fatal fetch or ingestion failures never commit these IDs.
+        checkpoint = json.dumps({'version': 2, 'seen_ids': sorted(ids)}, sort_keys=True)
         return CompanySourceResult(
-            source_id=self.source_id, observations=observations, pages_checked=1 + len(ids),
-            rejected=len(ids) - len(observations),
-            content_sha=hashlib.sha256(json.dumps({'records': sorted(records, key=lambda r: r['id']),
-                'skipped': sorted(skipped, key=lambda r: r['id'])}, sort_keys=True).encode()).hexdigest(),
+            source_id=self.source_id, observations=observations, pages_checked=1 + len(pending),
+            rejected=len(pending) - len(observations), checkpoint=checkpoint,
+            content_sha=hashlib.sha256(checkpoint.encode()).hexdigest(),
         )
 
     @staticmethod

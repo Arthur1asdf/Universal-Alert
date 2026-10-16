@@ -1,8 +1,10 @@
 """Anonymous Google Careers RPC; complete early-career inventory, local eligibility."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
+import logging
 import re
 import time
 from collections.abc import Mapping
@@ -28,7 +30,8 @@ SEARCH_URL = 'https://www.google.com/about/careers/applications/jobs/results'
 class GoogleResponseError(ValueError):
     """Fixed labels, counts and validated IDs only; never RPC bodies or session values."""
 
-    def __init__(self, expected: str, observed: str, evidence: Mapping, context: str) -> None:
+    def __init__(self, expected: str, observed: str, evidence: Mapping, context: str,
+                 *, next_step: str | None = None) -> None:
         self.scrape_summary = 'Google job collection could not validate a complete inventory.'
         self.scrape_explanation = (
             f'Expected: {expected}. Received: {observed}. '
@@ -37,15 +40,20 @@ class GoogleResponseError(ValueError):
             f'phase={evidence["phase"]}; HTTP={evidence["status"]}. '
             'Impact: No partial Google observations or deliveries emitted; other sources are unaffected. '
             'Cause: Unknown beyond the reported response or client failure. '
-            'Next: No adapter or body-read retry; transport retries use the configured HTTP client. '
+            'Next: ' + (next_step or
+            'No adapter or body-read retry for this failure; transport retries use the configured HTTP client. '
             'This source stops until its next scheduled poll. Compare the same country/experience filters '
-            'on Google Careers and check the reported page/schema or timeout limits.'
+            'on Google Careers and check the reported page/schema or timeout limits.')
         )
         self.http_diagnostics = dict(evidence)
         super().__init__(f'company_api_google search/pagination POST {API_URL}?rpcids=r06xKb '
                          f'country=US {context}\n'
                          + self.scrape_explanation + '\nHTTP/body evidence: '
                          + json.dumps(dict(evidence), sort_keys=True))
+
+
+class GoogleInventoryChanged(GoogleResponseError):
+    """Valid search responses disagree during one collection attempt."""
 
 
 class GoogleSource:
@@ -55,6 +63,7 @@ class GoogleSource:
     api_url = API_URL
     page_size = 20
     max_pages = 25
+    inventory_attempts = 4
     # Google labels several genuine PhD graduate positions as Mid. Keyword
     # searches deliberately omit the experience facet and retain every family.
     graduate_queries = ('"early career"', 'graduate', '"entry level"')
@@ -63,6 +72,9 @@ class GoogleSource:
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
         self.http_client = http_client
+        self._requests_made = 0
+        self._inventory_attempt = 1
+        self._positive_queries: set[str | None] = set()
 
     @staticmethod
     def payload(page: int, keyword: str | None = None) -> dict[str, str]:
@@ -77,10 +89,14 @@ class GoogleSource:
 
     async def _read(self, page: int, started: float, keyword: str | None = None) -> tuple[object, dict]:
         request_started = time.monotonic()
+        self._requests_made += 1
         evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
                         body_chars='unavailable', attempts='unavailable', timeout_total_seconds='unavailable',
-                        phase='waiting for response headers', request_elapsed_seconds=0.0, source_elapsed_seconds=0.0)
-        context = f'page={page} query={keyword or "EARLY,INTERN_AND_APPRENTICE"}'
+                        phase='waiting for response headers', request_elapsed_seconds=0.0, source_elapsed_seconds=0.0,
+                        inventory_attempt=self._inventory_attempt, inventory_attempt_limit=self.inventory_attempts,
+                        search_requests=self._requests_made)
+        context = (f'page={page} query={keyword or "EARLY,INTERN_AND_APPRENTICE"} '
+                   f'inventory_attempt={self._inventory_attempt}/{self.inventory_attempts}')
         try:
             response = await self.http_client.request(
                 'POST', self.api_url, params={'rpcids': 'r06xKb'}, data=self.payload(page, keyword),
@@ -205,60 +221,131 @@ class GoogleSource:
 
     async def fetch(self) -> CompanySourceResult:
         started = time.monotonic()
-        all_rows, requests_made = {}, 0
-        for keyword in (None, *self.graduate_queries):
-            rows, count = await self._collect(keyword, started)
-            requests_made += count
-            for row, evidence, context in rows:
-                previous = all_rows.get(row[0])
-                if previous is not None and self.public_record(previous) != self.public_record(row):
-                    raise GoogleResponseError('identical public fields for overlapping query IDs',
-                                              f'conflicting job_id={row[0]}', evidence, context)
-                all_rows[row[0]] = row
-        records = list(all_rows.values())
+        self._requests_made = 0
+        self._positive_queries = set()
+        for attempt in range(1, self.inventory_attempts + 1):
+            self._inventory_attempt = attempt
+            try:
+                records = await self._fetch_inventory(started)
+            except GoogleInventoryChanged as error:
+                if attempt == self.inventory_attempts:
+                    raise
+                logging.getLogger(__name__).warning(
+                    'google_inventory_retry attempt=%s next_attempt=%s delay_seconds=%s; %s',
+                    attempt, attempt + 1, 2 ** (attempt - 1), error,
+                )
+                await asyncio.sleep(2 ** (attempt - 1))
+            else:
+                if attempt > 1:
+                    logging.getLogger(__name__).info(
+                        'google_inventory_recovered attempt=%s candidates=%s search_requests=%s',
+                        attempt, len(records), self._requests_made,
+                    )
+                break
         observations = [o for row in records if (o := self.to_observation(row)) is not None]
         return CompanySourceResult(
-            source_id=self.source_id, observations=observations, pages_checked=requests_made,
+            source_id=self.source_id, observations=observations, pages_checked=self._requests_made,
             rejected=len(records) - len(observations),
             content_sha=hashlib.sha256(json.dumps([self.public_record(r) for r in records], sort_keys=True).encode()).hexdigest(),
         )
 
-    async def _collect(self, keyword: str | None, started: float) -> tuple[list, int]:
-        rows, seen, expected_total = [], set(), None
+    def _inventory_changed(self, expected: str, observed: str, evidence: dict,
+                           context: str) -> GoogleInventoryChanged:
+        attempt = self._inventory_attempt
+        next_step = (
+            f'Discard all queries from this attempt and restart from page=1 after {2 ** (attempt - 1)}s; '
+            f'inventory attempt {attempt + 1}/{self.inventory_attempts}. No ingestion before all queries validate.'
+            if attempt < self.inventory_attempts else
+            f'Inventory recovery exhausted after {self.inventory_attempts} attempts; '
+            'the next scheduled poll will try again. Compare the same country/experience searches on '
+            'Google Careers and check totals, unique IDs and repeated-record consistency.'
+        )
+        return GoogleInventoryChanged(expected, observed, evidence, context, next_step=next_step)
+
+    async def _fetch_inventory(self, started: float) -> list:
+        # A cross-query conflict also needs fresh earlier queries, not just a
+        # retry of the later query against stale rows from a previous attempt.
+        all_rows = {}
+        for keyword in (None, *self.graduate_queries):
+            rows = await self._collect(keyword, started)
+            for row, evidence, context in rows:
+                previous = all_rows.get(row[0])
+                if previous is not None and self.public_record(previous[0]) != self.public_record(row):
+                    raise self._inventory_changed('identical public fields for overlapping query IDs',
+                        f'conflicting job_id={row[0]}; first occurrence: {previous[1]}',
+                        evidence | {'search_requests': self._requests_made,
+                                    'source_elapsed_seconds': round(time.monotonic() - started, 3)}, context)
+                all_rows[row[0]] = (row, context)
+        # Search ordering is not publication ordering and can change between polls.
+        return [all_rows[job_id][0] for job_id in sorted(all_rows)]
+
+    async def _collect(self, keyword: str | None, started: float) -> list:
+        rows, seen, expected_total = [], {}, None
         for page in range(1, self.max_pages + 1):
-            data, evidence = await self._read(page, started, keyword)
-            context = f'page={page} collected={len(rows)} query={keyword or "EARLY,INTERN_AND_APPRENTICE"}'
-            if (not isinstance(data, list) or len(data) != 4 or type(data[2]) is not int
-                    or data[2] < 0 or type(data[3]) is not int or data[3] != self.page_size
-                    or not (isinstance(data[0], list) or (data[0] is None and data[2] == 0))):
-                shape = f'root_type={type(data).__name__}'
-                if isinstance(data, list):
-                    shape += f'; fields={len(data)}'
-                    if len(data) == 4:
-                        shape += f'; rows_type={type(data[0]).__name__}; total_type={type(data[2]).__name__}'
-                        shape += f'; page_size={data[3] if type(data[3]) is int else type(data[3]).__name__}'
-                raise GoogleResponseError('[jobs, metadata, integer total, page size 20]',
-                                          shape, evidence, context)
-            batch, total = data[0] or [], data[2]
-            if total > self.page_size * self.max_pages:
-                raise GoogleResponseError(f'at most {self.page_size * self.max_pages} candidates',
-                                          f'total={total}', evidence, context)
-            if expected_total is None:
-                expected_total = total
-            if total != expected_total:
-                raise GoogleResponseError(f'stable total={expected_total}', f'total={total}', evidence, context)
-            count = min(self.page_size, total - len(rows))
-            if len(batch) != count:
-                raise GoogleResponseError(f'{count} rows on page', f'rows={len(batch)} total={total}', evidence, context)
+            batch, total, evidence, context = await self._page(
+                page, started, keyword, expected_total, len(rows), 'collection')
+            expected_total = total
             for index, row in enumerate(batch):
-                self._validate_row(row, evidence, context + f' row={index}', filtered=keyword is None)
+                row_context = context + f' row={index}'
                 if row[0] in seen:
-                    raise GoogleResponseError('unique job IDs across pages', f'repeated job_id={row[0]}', evidence, context)
-                seen.add(row[0])
-                rows.append((row, evidence, context))
+                    raise self._inventory_changed('unique job IDs across pages',
+                        f'repeated job_id={row[0]}; first occurrence: {seen[row[0]][1]}; '
+                        f'unique_ids={len(seen)}; total={total}', evidence, row_context)
+                seen[row[0]] = (self.public_record(row), row_context)
+                rows.append((row, evidence, row_context))
             if len(rows) == total:
                 break
-        return rows, page
+        # Verify known first-page membership/fields and the empty end boundary.
+        # This detects observed drift; Google does not provide an atomic snapshot.
+        for check_page in ((1, page + 1) if expected_total else (1,)):
+            batch, _, evidence, context = await self._page(
+                check_page, started, keyword, expected_total, len(rows), 'verification')
+            for index, row in enumerate(batch):
+                previous = seen.get(row[0])
+                if previous is None or previous[0] != self.public_record(row):
+                    raise self._inventory_changed('known unchanged records on first-page verification',
+                        f'{"new" if previous is None else "conflicting"} verification job_id={row[0]}',
+                        evidence, context + f' row={index}')
+        return rows
+
+    async def _page(self, page: int, started: float, keyword: str | None,
+                    expected_total: int | None, collected: int, phase: str) -> tuple[list, int, dict, str]:
+        data, evidence = await self._read(page, started, keyword)
+        context = (f'page={page} collected={collected} query={keyword or "EARLY,INTERN_AND_APPRENTICE"} '
+                   f'inventory_attempt={self._inventory_attempt}/{self.inventory_attempts} scan={phase}')
+        if (not isinstance(data, list) or len(data) != 4 or type(data[2]) is not int
+                or data[2] < 0 or type(data[3]) is not int or data[3] != self.page_size
+                or not (isinstance(data[0], list) or data[0] is None)):
+            shape = f'root_type={type(data).__name__}'
+            if isinstance(data, list):
+                shape += f'; fields={len(data)}'
+                if len(data) == 4:
+                    shape += f'; rows_type={type(data[0]).__name__}; total_type={type(data[2]).__name__}'
+                    shape += f'; page_size={data[3] if type(data[3]) is int else type(data[3]).__name__}'
+            raise GoogleResponseError('[jobs, metadata, integer total, page size 20]', shape, evidence, context)
+        batch, total = data[0] or [], data[2]
+        if total > self.page_size * self.max_pages:
+            raise GoogleResponseError(f'at most {self.page_size * self.max_pages} candidates',
+                                      f'total={total}', evidence, context)
+        page_ids = {}
+        for index, row in enumerate(batch):
+            self._validate_row(row, evidence, context + f' row={index}', filtered=keyword is None)
+            if row[0] in page_ids:
+                raise GoogleResponseError('unique job IDs within each page',
+                    f'repeated job_id={row[0]}; first_row={page_ids[row[0]]}; page_rows={len(batch)}',
+                    evidence, context + f' row={index}')
+            page_ids[row[0]] = index
+        if total:
+            self._positive_queries.add(keyword)
+        if expected_total is not None and total != expected_total:
+            raise self._inventory_changed(f'stable total={expected_total}', f'total={total}', evidence, context)
+        if not total and keyword in self._positive_queries:
+            raise self._inventory_changed('nonempty query after an earlier positive count',
+                'total=0 after a positive earlier attempt', evidence, context)
+        count = max(0, min(self.page_size, total - (page - 1) * self.page_size))
+        if len(batch) != count:
+            raise GoogleResponseError(f'{count} rows on page', f'rows={len(batch)} total={total}', evidence, context)
+        return batch, total, evidence, context
 
     @staticmethod
     def text(value: str) -> str:

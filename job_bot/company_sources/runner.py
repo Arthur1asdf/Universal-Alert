@@ -194,6 +194,10 @@ class CompanySourceRunner:
                     and state["repository"] == source_repository
                     and state["path"] == source_path
                 )
+                restore_checkpoint = getattr(source, "restore_checkpoint", None)
+                if restore_checkpoint is not None:
+                    context.stage = "read company source checkpoint"
+                    restore_checkpoint(await self.database.get_company_source_checkpoint(source.source_id))
                 context.stage = "fetch company source"
                 counters = {key: getattr(http_client, key, 0)
                             for key in ("request_count", "request_attempts", "retry_attempts")}
@@ -281,6 +285,9 @@ class CompanySourceRunner:
                         "deliveries_suppressed": stats.deliveries_suppressed,
                     },
                 )
+                if result.checkpoint is not None:
+                    context.stage = "save company source checkpoint"
+                    await self.database.set_company_source_checkpoint(source.source_id, result.checkpoint)
                 stats.baseline_completed = not source_baselined
                 if rate_limit_attempts:
                     stats.warning_details.append(ScrapeFailure(
@@ -302,8 +309,32 @@ class CompanySourceRunner:
                 return stats
             except Exception as exc:
                 stats.elapsed_seconds = time.monotonic() - started
-                exc.scrape_stats = stats
                 failure = ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage)
+                checkpoint_failure = context.stage in {"read company source checkpoint", "save company source checkpoint"}
+                if checkpoint_failure:
+                    saving = context.stage.startswith("save")
+                    if not getattr(exc, "scrape_explanation", None):
+                        # SQL/state values are not safe operator evidence.
+                        exc = RuntimeError(
+                            f"{source.source_id}: {context.stage} failed ({type(exc).__name__}). "
+                            "Expected readable, valid, durable adapter state; observed checkpoint operation failure. "
+                            "Cause: unknown beyond the failed operation; raw database/state evidence omitted."
+                        )
+                        failure = ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage)
+                    failure = replace(
+                        failure,
+                        expected="A valid adapter checkpoint can be read and durably saved after successful ingestion.",
+                        metrics={**failure.metrics,
+                                 "checkpoint_bytes": (len(result.checkpoint.encode()) if saving
+                                                      else failure.metrics.get("checkpoint_bytes", "unavailable")),
+                                 "http_status": "not applicable", "database_timeout": "unavailable",
+                                 "operation_attempts": 1},
+                        impact=("Observations were ingested; the checkpoint save is unconfirmed. Existing deliveries remain."
+                                if saving else "No source HTTP requests or observations emitted; saved state was not changed."),
+                        next_step="Check database access and checkpoint format. No immediate retry; the next scheduled poll "
+                                  "reads persisted state again. Uncommitted IDs are fetched again and existing jobs deduplicate.",
+                    )
+                exc.scrape_stats = stats
                 timing = (f"Source ran {stats.elapsed_seconds:.2f}s before failure "
                           f"(fetch {stats.fetch_seconds:.2f}s, ingestion {stats.ingest_seconds:.2f}s; "
                           f"queue wait {queue_wait_seconds:.2f}s excluded).")
@@ -346,6 +377,7 @@ class CompanySourceRunner:
                     self.logger.exception(
                         "company_source_failed source=%s stage=%s error_type=%s error=%s",
                         source.source_id, context.stage, type(exc).__name__, f"{exc}\n{timing}",
+                        exc_info=(type(exc), exc, exc.__traceback__),
                     )
                 # A closed database must not hide the scraper's original error.
                 try:
@@ -374,6 +406,8 @@ class CompanySourceRunner:
                     self.logger.exception("company_source_error_record_failed source=%s", source.source_id)
                 if stats.retry_pending:
                     return stats
+                if checkpoint_failure:
+                    raise exc from None
                 raise
             finally:
                 stats.elapsed_seconds = time.monotonic() - started

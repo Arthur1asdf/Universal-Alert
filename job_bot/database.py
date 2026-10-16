@@ -807,6 +807,29 @@ class Database:
     def _digest_cursor_key(channel_id: int) -> str:
         return f"job_digest_cursor:{channel_id}"
 
+    async def get_company_source_checkpoint(self, source_id: str) -> Optional[str]:
+        """Read adapter-owned state independently of transient run/cooldown logs."""
+        async with self._lock:
+            row = self._connection.execute(
+                "SELECT value FROM app_state WHERE key = ?",
+                (f"company_source_checkpoint:{source_id}",),
+            ).fetchone()
+        return str(row["value"]) if row else None
+
+    async def set_company_source_checkpoint(self, source_id: str, checkpoint: str) -> None:
+        """Commit only after the runner has successfully ingested the source delta."""
+        async with self._lock:
+            try:
+                self._connection.execute(
+                    "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+                    (f"company_source_checkpoint:{source_id}", checkpoint, _utc_now()),
+                )
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+
     async def get_digest_cursor(self, channel_id: int) -> Optional[str]:
         async with self._lock:
             row = self._connection.execute(

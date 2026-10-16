@@ -17,7 +17,9 @@ from test_leidos_company_source import client as leidos_client, record as leidos
 from test_apple_company_source import client as apple_client, details as apple_details
 from test_amd_company_source import client as amd_client, job as amd_job
 from test_doordash_company_source import client as doordash_client, job as doordash_job, board as doordash_board
+from test_axiomspace_company_source import client as axiomspace_client, job as axiomspace_job, clone as axiomspace_clone
 from test_blueorigin_company_source import client as blueorigin_client, job as blueorigin_job, clone as blueorigin_clone
+from test_ebay_company_source import client as ebay_client, student as ebay_student
 from test_riot_company_source import client as riot_client, job as riot_job, board as riot_board
 from test_google_company_source import client as google_client, job as google_job
 from test_dropbox_company_source import client as dropbox_client, job as dropbox_job, board as dropbox_board
@@ -34,7 +36,7 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'meta', 'blueorigin'])
+@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'meta', 'blueorigin', 'axiomspace', 'ebay'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
@@ -130,6 +132,14 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         old = doordash_job(8263774, first_published=yesterday)
         http = doordash_client(doordash_board(intern, grad, old))
         expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'axiomspace':
+        # No live graduate opening; dates and graduate record are synthetic.
+        intern = axiomspace_job(startDate=today[:10])
+        grad = axiomspace_clone(42, title='Software Engineer New Grad', startDate=today[:10],
+            jobDescription='New graduates welcome. 0-2 years of professional experience.')
+        old = axiomspace_clone(43, startDate=yesterday[:10])
+        http = axiomspace_client([intern, grad, old])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'blueorigin':
         intern = blueorigin_job(startDate=today[:10])
         grad = blueorigin_job('R71326', startDate=today[:10])
@@ -170,6 +180,15 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
                           absolute_url='https://jobs.dropbox.com/listing/43?gh_jid=43')
         http = dropbox_client(dropbox_board(intern, grad, old))
         expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'ebay':
+        # Both live tracks, with synthetic dates and one older identity.
+        intern = ebay_student()
+        grad = ebay_student('20f54c3a')
+        old = ebay_student(publicId='00000043')
+        for record, date in [(intern, today), (grad, today), (old, yesterday)]:
+            record['overview']['datePosted'] = datetime.fromisoformat(date).strftime('%b %d, %Y')
+        http = ebay_client([intern, grad, old], [])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'waymo':
         # Real internship and synthetic eligible graduate, with controlled dates.
         intern = waymo_job(first_published=today)
@@ -201,7 +220,8 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         assert first.deliveries_suppressed == suppressed
         assert first.deliveries_queued == interns + grads
         second = await runner.run(source_key, http)
-        assert second.duplicates == expected and second.canonical_created == second.deliveries_queued == 0
+        assert second.duplicates == (0 if source_key == 'meta' else expected)
+        assert second.canonical_created == second.deliveries_queued == 0
         state = await database.get_feed_state('company_api_' + source_key)
         assert state['baseline_complete'] and not state['last_error']
         assert all(not c.sent for c in channels.values())
@@ -211,7 +231,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         for primary, mirror in [(111, 333), (222, 444)]:
             assert {e.footer.text: e.to_dict() for e in channels[primary].sent} == {e.footer.text: e.to_dict() for e in direct_posts(channels[mirror])}
             assert all('DS-1' in e.footer.text for e in channels[primary].sent)
-            if source_key in {'waymo', 'doordash', 'riot', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'meta', 'blueorigin'}:
+            if source_key in {'waymo', 'doordash', 'riot', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'meta', 'blueorigin', 'axiomspace', 'ebay'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}
