@@ -6,6 +6,8 @@ implementation on 2026-10-08. These commands fetch public job data only; they do
 write to the database or send Discord messages. No account API keys are needed. Apple initializes anonymous session cookies and CSRF tokens as documented in its request section.
 The [five-source investigation](#investigated-sources--capital-one-apple-adobe-tesla-notion)
 also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved requests clearly labeled.
+The [Meta reference](#meta-investigation) records the registered sitemap/JSON-LD adapter, explicit per-job skips, and the search-API coverage limitation.
+The [Citadel investigation](#citadel-investigation) records browser-visible jobs and challenged anonymous HTTP requests; Citadel is not registered.
 
 ## Using this reference
 
@@ -26,6 +28,7 @@ also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved reque
 | [Notion](#notion-investigation) | Complete board; no unsupported filters | Listed state, U.S. address, technical intern/new-grad title, explicit exclusions | `jobs` / array length |
 | [Apple](#apple-investigation) | U.S. internship JSON; quoted graduate API queries without country facets | U.S., explicit technical early-career title, qualifications, detail identity/date | `res.searchResults` / `res.totalRecords` in both JSON searches |
 | [Abbott](#abbott) | U.S. country; full paginated inventory | Technical early-career title, candidate duties, U.S., public visibility | `refineSearch.data.jobs` / `refineSearch.totalHits` |
+| [Riot Games](#riot-games) | Full board; `content=true` | Explicit technical intern/new-grad title, U.S. office evidence, requirements, original dates | `jobs` / `meta.total` |
 | [Robinhood](#robinhood) | Full board; `content=true` | Early-talent tag, technical early-career title, U.S. | `jobs` / `meta.total` |
 | [Epic Systems](#epic-systems) | All IDs plus page metadata and candidate details | Open/published, technical early-career title, explicit U.S. requirement | ID array / array length |
 | [HRT](#hrt) | Full board; `content=true` | Structured job type + employment type, technical categories/title, U.S. location | `jobs` / `meta.total` |
@@ -33,17 +36,132 @@ also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved reque
 | [IBM](#ibm) | Career areas; Internship + Entry Level | Rechecks career area, experience, U.S. country/location | `hits.hits` / `hits.total` (integer or `.value`) |
 | [Lockheed Martin](#lockheed-martin) | U.S.; internship and college experience tags | Technical role, explicit career evidence, U.S. country; E2+/senior exclusions | `data.positions` / `data.count` |
 | [Micron](#micron) | Complete U.S. search; remote included, relocation excluded | Technical duties/title, explicit early-career evidence, qualifications, active matching details | `data.positions` / `data.count` |
+| [Meta](#meta-investigation) | Complete global sitemap; no search facets | Local U.S., technical early-career title, qualifications, original date and matching public detail | `urlset/url/loc`; detail `JobPosting` JSON-LD |
 | [Microsoft](#microsoft) | U.S.; separate Intern and Recent Graduate searches | U.S. location; track comes from the requested seniority; no adapter technical-title allowlist currently | `data.positions` / `data.count` |
 | [NVIDIA](#nvidia) | U.S.; job types and technical categories | Rechecks filters, technical/early-career title and U.S. location | `data.positions` / `data.count` |
 | [Netflix](#netflix) | U.S.; six teams; separate intern and new grad keywords | Explicit early-career technical title; U.S. location; eligible job details | `positions` / `count` |
 | [Pinterest](#pinterest) | Full board; `content=true` | Employment type, technical team/title, U.S. location | `jobs` / `meta.total` |
 | [Waymo](#waymo) | Full board; `content=true` | U.S., technical duties/title, explicit early-career track, Job Level and qualifications | `jobs` / `meta.total` |
+| [Twilio](#twilio) | Complete U.S. PCS inventory; no career/department filter | Local technical/early-career evidence, qualifications, country and active matching details | `data.positions` / `data.count` |
 | [Uber](#uber) | U.S. Oracle country facet, complete pagination | Local technical/early-career qualifications and candidate details | `items[0].requisitionList` / `items[0].TotalJobsCount` |
 | [Ramp](#ramp) | Full board; compensation included | Listed status, employment type, technical title, U.S. country | `jobs` / length of `jobs` |
 
 Date validation, URL validation, and shared delivery rules also apply. Full provider
 behavior is in [SOURCES.md](SOURCES.md); this file focuses on reproducible requests
 and where to edit discovery scope.
+
+## Citadel investigation
+
+**Checked 2026-10-16; investigated only, not implemented or registered.** Scope is the investment manager at `citadel.com`, not The Citadel military college or a separate Citadel Securities inventory. Anonymous search and detail requests received HTTP 403 HTML challenges. No reproducible collection path was verified, so no Citadel adapter, registry entry, source code, logo entry or runtime activation was added.
+
+| Official surface | Observed evidence / limitation |
+| --- | --- |
+| [Citadel careers](https://www.citadel.com/careers/) | Links to the general job search and internship landing page; the graduate CTA also resolves to the general search |
+| [Open opportunities](https://www.citadel.com/careers/open-opportunities/) | Browser showed 10 of 63 global jobs and seven page links; standalone GET received HTTP 403, 5,480-byte HTML challenge |
+| [Internships](https://www.citadel.com/careers/internships/) | Its job CTA uses the same search with `experience-filter=internships`; no separate hosted ATS board was found in the inspected links |
+| Browser internship filter | First page showed 10 of 28 global jobs, including U.S., European and Asian software internships, quantitative research, data science and trading; no role-type narrowing was applied |
+| Browser graduate filter | First page showed 10 of 15 global jobs, including U.S. software, quantitative research and quantitative trading graduates, plus foreign roles and a generic Sector Data Scientist title needing qualification review |
+| [Software Engineer – Intern (US)](https://www.citadel.com/careers/details/software-engineer-intern-us/) | Browser exposed JobPosting JSON-LD and an on-site Start Application control; no external ATS link in the inspected detail DOM. Standalone GET received HTTP 403, 5,552-byte HTML challenge |
+
+### Search request — failing diagnostic, not a working scraper
+
+```bash
+curl --silent --show-error --max-time 40 \
+  'https://www.citadel.com/wp-admin/admin-ajax.php' \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  --data-raw 'experience-filter=internships&selected-job-sections=388,389,387,390&current_page=1&sort_order=DESC&per_page=10&action=careers_listing_filter'
+```
+
+- Exact anonymous request tested without cookies or credentials: HTTP 403, 5,660-byte HTML with title `Just a moment...`, not JSON and not an empty inventory. The restriction was honored; browser clearance/session values were not copied into curl.
+- Method and body are supported by the rendered filter form and public `careerListingFilter` request builder in [Citadel's script](https://www.citadel.com/wp-content/themes/citadel/assets/js/citadel.min.js?=1792033607), which was accessible by anonymous GET. It submits form-encoded POST data to `ajax_params.ajaxurl`; the script was read, not executed locally.
+- The script expects `content` (job-card HTML), `found_posts`, `number_of_post`, `page_number` and `post_per_page`. Expected card selectors are `a.careers-listing-card`, `h2` and `.careers-listing-card__location`; card URLs contain public job slugs. These response fields were inferred from the public script, not verified against a captured network response.
+- Browser URLs use one-based `current_page` and `per_page=10`. The internship UI exposed three pages; the graduate UI exposed two. Page-two requests, the final-page contract, maximum effective page size, stable numeric IDs and full website/API ID-set parity remain unverified. Do not treat the first ten rows as complete.
+- `experience-filter=new-graduates` was separately observed in the browser. The selected section IDs `388,389,387,390` correspond to Business Operations, Engineering, Investing and Quantitative Research; retain all supported technical families. Combined-facet OR/AND behavior, country filtering and publication-date ordering were not verified. Do not treat `Americas` as U.S. evidence.
+- Full browser network capture was unavailable: the Playwright browser service reported its profile already in use. The separate in-app browser exposed DOM/scripts but no supported network-response capture. Public-header minimization and a working standalone request therefore remain unresolved; browser visibility alone does not prove API reproducibility.
+
+### Detail request — failing diagnostic
+
+```bash
+curl --silent --show-error --max-time 40 \
+  'https://www.citadel.com/careers/details/software-engineer-intern-us/'
+```
+
+- Exact anonymous GET returned HTTP 403; safe response evidence: `content-type=text/html; charset=UTF-8`, `server=cloudflare`, `cf-mitigated=challenge`, 5,552 body bytes and title `Just a moment...`. No `Retry-After` was present. This confirms a challenge response; the specific rule or reason for selecting this client is unknown.
+- Browser-only detail evidence: `JobPosting.title`, description, `employmentType=internship`, `directApply=true`, `hiringOrganization.name=Citadel`, matching `mainEntityOfPage.url`, and four `jobLocation[].address` entries with `addressCountry=US` for New York, Miami, Greenwich and Houston. An 11-week internship and computing qualifications support the sample's track/family.
+- The browser JSON-LD advertised `datePosted=2026-10-16`; its original-publication semantics were not verified. Do not assume a current-day value is an original posting date or synthesize a date in a future adapter. The application control was inspected only; nothing was filled or submitted.
+
+### Blocking-layer diagnosis
+
+- Follow-up inspection on 2026-10-16 examined the saved responses themselves, without additional challenged requests. All three HTML bodies (listing, search POST and detail) declare `cType='interactive'`, `cZone='www.citadel.com'`, load `/cdn-cgi/challenge-platform/` scripts, and instruct the client to enable JavaScript and cookies. Together with the detail response's `server=cloudflare` and `cf-mitigated=challenge`, this identifies Cloudflare's browser-verification layer. [Cloudflare documents](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/) that the latter header identifies a Challenge Page and that challenges return HTML regardless of the requested resource type.
+- Plain curl cannot complete these browser checks: Cloudflare explicitly lists command-line tools lacking JavaScript execution as [unsupported challenge environments](https://developers.cloudflare.com/cloudflare-challenges/reference/supported-browsers/). The successful browser-rendered jobs and unsuccessful curl requests are consistent with this mechanism. The two public JavaScript assets returned HTTP 200 to curl, so the evidence does **not** establish a blanket ban on every curl request to the domain.
+- The exact triggering rule remains unavailable. [Cloudflare challenge documentation](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/) identifies WAF, bot-management and rate-limiting rules as possible triggers; neither `cf-mitigated` nor `cType` reveals which rule matched. No user-agent-only, IP-reputation, TLS-fingerprint, geography or rate-limit cause was isolated. A missing `Retry-After` does not rule out a rate-limit rule. Changing only User-Agent is not a verified solution.
+- Definitive attribution requires Citadel's own [Cloudflare Security Events](https://developers.cloudflare.com/waf/analytics/security-events/) or request logs, which expose the applied security product/action and event details. Safe correlation reference from the saved detail response: `cf-ray=a4b43c15881f6781-DFW`; no account access or request to Citadel was made.
+- Comparison: the [Tesla investigation](#tesla-investigation) recorded `Server: AkamaiGHost` and HTTP 403 Access Denied even with ordinary Accept/Origin/Referer headers. Both cases show a third-party edge restriction; Citadel has explicit Cloudflare interactive-challenge evidence, while Tesla's exact Akamai rule/product was not established. Browser automation alone is not proof that a reliable unattended collector will pass either site's checks.
+
+### Remaining integration requirements
+
+- Eligible U.S. internship count, eligible U.S. graduate count and date-eligible delivery count are **unknown**, not zero. The 63/28/15 figures are browser-reported global totals; only the first pages and one internship detail were inspected.
+- Obtain a reproducible authorized public search/detail path, capture the actual search response, and verify every page and equivalent website ID sets before implementation. Check candidate requirements, original dates, public application availability, stable identity and explicit U.S. alternatives; retain data/AI, quant and other eligible technical families alongside SWE.
+- Once access is reproducible, implement the shared async adapter/error contract, required logo, sanitized fixtures and registration, then run source/logo smoke checks and two-pass isolated database/fake-Discord coverage. None of those checks ran for Citadel because no adapter was created; no production database, Discord message, restart or deployment was performed.
+
+## Meta investigation
+
+**Checked 2026-10-16; implemented and registered as `meta` / `company_api_meta`.** The requester confirmed that Meta's express written permission covers collection under its [crawler notice](https://www.metacareers.com/robots.txt), and explicitly requested that individual detail hiccups be skipped. Runtime activation remains pending.
+
+| Official surface | Observed inventory / limitation |
+| --- | --- |
+| [Meta Careers](https://www.metacareers.com/) | Navigation links the general search, student and research programs |
+| [General search](https://www.metacareers.com/jobsearch/) | Anonymous HTTP 200 HTML shell and blank browser; no complete website ID set available |
+| [Students and grads](https://www.metacareers.com/careerprograms/students/) | Six featured IDs all occur in the sitemap; separate internship/graduate team links use the same general search |
+| [Research program](https://www.metacareers.com/careerprograms/research/) | Reachable marketing page; no separate complete inventory verified |
+| [Official job sitemap](https://www.metacareers.com/jobsearch/sitemap.xml) | Advertised by robots.txt; HTTP 200 XML, 156,493 bytes, 1,194 unique numeric posting URLs; global and unfiltered |
+
+**Working list request, importable into Postman:**
+
+```bash
+curl --silent --show-error --location --max-time 30 \
+  'https://www.metacareers.com/jobsearch/sitemap.xml'
+```
+
+- XML namespace `http://www.sitemaps.org/schemas/sitemap/0.9`; read every `urlset/url/loc`. One response contains the entire advertised sitemap; there is no pagination or verified search facet. The adapter caps it at 2,000 unique numeric official detail URLs, rejects invalid/duplicate IDs, indexes, DTDs/entities and unexpected XML, and does not follow redirects. A future sitemap index requires explicit implementation and verification.
+- Ignore `lastmod`: all sampled values were the same sitemap refresh timestamp. Job observations use only detail `datePosted`; no synthesized current dates or refresh-date backfill.
+- Student-page IDs `1050177734644029`, `1395718268613427`, `1084023187741651`, `2863542050708101`, `1866761794487684`, `2192664358300823` all matched. This sample does **not** prove full website/sitemap parity or that Meta publishes every job in its sitemap. Full browser search totals and ID sets remain unavailable.
+
+**Working detail request, importable into Postman:**
+
+```bash
+curl --silent --show-error --location --max-time 30 \
+  'https://www.metacareers.com/profile/job_details/1084023187741651/'
+```
+
+- HTTP 200 HTML. Decode inert `script[type="application/ld+json"]` with `@type=JobPosting`; verify one canonical URL matching the listed ID and employer `Meta`. This sample is **ASIC Engineer, Design (University Grad)**, Austin, Texas, `addressCountry=US`, `directApply=true`, advertised `datePosted=2026-10-09T10:51:52-07:00`. Never execute downloaded scripts or use opaque `identifier.value` as the posting ID.
+- Fetch every detail with three concurrent requests, in bounded batches, through the shared HTTP client. Validate title, description, qualifications, publication date, locations, employer and application availability. Preserve only public role/identity fields; omit page session values, opaque identifiers, street addresses and recruiting metadata. HTTP response bodies are limited to 2,000,000 characters for parsing.
+- Apply local U.S. country/display checks and explicit technical internship/new-grad titles across SWE, network/production, data/AI, hardware/electrical and relevant research. Generic research needs role-specific technical qualifications/duties. Mechanical product-design engineering, experienced, unrelated, ambiguous and foreign roles are excluded. `FULL_TIME` alone proves no career stage.
+- JSON-LD joins minimum/preferred qualifications with `&nbsp;` separators and no reliable section boundary. Do not invent that boundary. Explicitly optional experience, academic experience, zero-inclusive ranges, ceilings and advanced-degree alternatives remain eligible. Enrolled/PhD internships may require years of tool/research experience; mandatory professional/industry/full-time tenure still rejects them. Negative eligibility overrides positive labels.
+
+### Detail skips and validation
+
+- A complete read-only scan visited all **1,194** listed details: **8** HTTP 200 shells lacked `JobPosting`; **3** Canadian listings omitted `addressCountry`; **1,183** details otherwise validated. All 1,194 detail requests returned HTTP 200. Local gates accepted **33 internships / 3 new grads**; these are eligibility counts, not delivery counts. The shared read-only smoke completed successfully: **1,195 requests, 36 adapted, 1,158 rejected (including 11 skipped details)**. All accepted posts predate October 16 in America/New_York, so **0 current-day deliveries** qualify; activation does not backfill them. The accepted ID set exactly matched the independently collected public-detail scan.
+- Missing-data example: [posting 691715269835265](https://www.metacareers.com/profile/job_details/691715269835265/) had a matching canonical URL but no JobPosting or explicit closed notice. Its cause is unknown; the adapter does not label it closed.
+- Individual missing/invalid details, HTTP failures and timeouts are **logged and skipped**, counted in `rejected` and `skipped_details`, and retried only at the next scheduled poll after any configured shared transport retries. Logs identify the source, GET URL, posting ID, expected/observed result, safe status/body shape/size, measured timings, impact and next behavior. No body/token/cookie content is logged. Successfully validated eligible jobs continue to ingestion.
+- The sitemap must validate; a nonempty sitemap where **every** detail fails is an error, never a successful empty inventory. HTTP 429 interrupts the batch and uses the existing durable cooldown/retry budget; cancellation propagates. These failures emit no observations. Skipped jobs have no fabricated observations and can recover on later polls without reposting already ingested jobs.
+- Raw counts and the skipped-ID/reason set remain distinct from eligible observations. Fixtures and SQLite/fake-Discord tests cover both real tracks, broader technical families, skip/recovery behavior, date suppression, deduplication and primary/direct/category/All Jobs delivery.
+- Scope edits belong in `MetaSource.to_observation` and its qualification gate. Keep the sitemap unfiltered, validate every listed detail, preserve stable IDs and source dates, and retain explicit diagnostics and 429 behavior. Increasing the sitemap cap or changing its shape requires new live evidence.
+
+**Failing search diagnostic — HTTP 400, not a working jobs API:**
+
+```bash
+curl --silent --show-error --max-time 30 --request POST \
+  'https://www.metacareers.com/api/graphql/' \
+  --header 'Content-Type: application/x-www-form-urlencoded' \
+  --data-urlencode 'doc_id=27129360303422352' \
+  --data-urlencode 'variables={"isLoggedIn":false,"search_input":{"q":null,"divisions":[],"offices":[],"roles":[],"leadership_levels":[],"saved_jobs":[],"saved_searches":[],"sub_teams":[],"teams":[],"is_leadership":false,"is_remote_only":false,"sort_by_new":false,"results_per_page":null},"viewasUserID":null}'
+```
+
+- The endpoint, POST method, form encoding, variables and query IDs came from Meta's public page configuration and JavaScript, inspected as text. `CareersJobSearchResultsV2DataQuery` advertises `data.job_search_with_featured_jobs_v2.all_jobs`; the older definition uses query ID `27506805582236862` and `data.job_search_with_featured_jobs.all_jobs`. Only the V2 request above was probed; neither response contract is verified. Query IDs can change with site releases.
+- The minimal request returned a 1,543-byte `text/html` HTTP 400 error page. Adding the observed logged-out fields (`__a=1`, `__user=0`, `av=0`, Relay caller/friendly name and friendly-name header) still failed. Fresh anonymous GET initialization followed by the public CSRF field, then the checksum implemented in Meta's script, also returned HTTP 400; no Retry-After was supplied. No saved credentials or cookies were used, no tokens were guessed, and no token/cookie values are saved here. These outcomes do not establish an authentication requirement, IP ban, or upstream cause.
+- Full browser network capture was unavailable: the shared Playwright profile was busy, and the separate in-app browser exposed no captured request/response tool. The blank search page provided no working browser control. No successful filter, facet OR/AND, negative-case, page-two, final-page or limit test was possible. The script slices `all_jobs` locally and sends `results_per_page=null`; that is implementation evidence, not proof of live completeness or pagination semantics.
+- Observed student links name three `University Grad` teams (Business; Engineering, Tech & Design; PhD & Postdoc) and three `Internship` teams (Business; Engineering, Tech & Design; PhD). Future verification must test these independently and together, retain supported technical roles across teams, and recheck U.S. country, career evidence, qualifications, active application state and publication date locally. Neither the API nor sitemap has verified server-side country/track filtering in this investigation.
 
 ## HRT
 
@@ -374,6 +492,14 @@ curl --request POST 'https://www.jobs.abbott/widgets' \
 - **Date trap:** the IT internship's Phenom `postedDate` was `2026-08-17T00:00:00.000+0000`, while the page's JobPosting JSON-LD said `2026-10-06`. Use the source API publication field, not the page-generated date, `dateCreated`, or `jobUpdatedDate`. Preserve the offset for shared local-day checks.
 - `applyUrl` leads to Abbott's Workday tenant. The alternate public list endpoint `https://abbott.wd5.myworkdayjobs.com/wday/cxs/abbott/abbottcareers/jobs` also responded to POST JSON (`appliedFacets`, `limit`, `offset`, `searchText`). Its keyword probe was broad and included an incomplete row; it is an alternate to investigate further, not a second independent feed to publish alongside Phenom. Compare requisition IDs before choosing either.
 - **Later career expansion:** keep country validation; change the adapter's track/duties policy and destinations. The recommended API query already includes all career levels.
+
+### Abbott pagination incident recheck (2026-10-16)
+
+- The production alert reported 31.206s, five logical requests, six network attempts and one transport retry, then the combined invalid-ID/non-advancing-page error. It did not record which ID condition failed, the response status or the page/offset, so a specific upstream cause cannot be established retrospectively.
+- Two complete cookie-free U.S. scans using the existing request above returned 1,241 unique IDs in 13 pages each (12 × 100 + 41), all HTTP 200, no invalid IDs or duplicate occurrences, and identical ID sets. The ordinary run took 9.933s; the second took 39.453s including a deliberate 30-second pause before `from=400`. The original pagination failure did not reproduce; no pagination recovery or retry policy was changed.
+- The complete adapter smoke also exposed a separate existing parser problem: all five candidate details omitted `isPrivate`, causing zero observations despite `confidentialJob=No` and external visibility. The public [2027 IT Intern page](https://www.jobs.abbott/us/en/job/ABLAUS31159432ENUSEXTERNAL) returned HTTP 200 with the same title/ID, JobPosting data and matching Workday application URL. The adapter now treats the missing optional flag correctly while retaining explicit external/non-confidential evidence and rejecting any supplied private, null or malformed flag. This fixes candidate rejection; it does not establish the cause of the earlier pagination error.
+- Final read-only smoke (`.venv/bin/python -m scripts.smoke_company_source abbott --show 0`) completed the full 1,241-row inventory plus all five candidate details in 18 requests: five eligible internships, zero new grads and 1,236 rejected rows. Source publication dates still control shared historical suppression; no jobs were delivered.
+- Diagnostic changes report exact ID failure type, page/from/size, raw/unique/overlap counts, safe first/repeated positions, HTTP/body evidence and request timings. Existing shared transport retries are preserved; no adapter retry or partial snapshot was added. Operator-output tests distinguish our client deadline from service HTTP 504 and check privacy, missing evidence, cancellation and unchanged ingestion on failure.
 
 ## Robinhood
 
@@ -1206,3 +1332,80 @@ curl --fail --silent --show-error 'https://www.google.com/about/careers/applicat
 - Read-only source and logo smoke checks passed; the Google homepage wordmark was downloaded, visually verified and bundled as a centered white tile. Both-track SQLite/fake-Discord coverage exercises repeated polling, No time delivery, synthetic known historical suppression and category/direct/All Jobs copies. No production database, Discord message, runtime restart or deployment was performed.
 - Validation: the full repository suite passed **2,672 tests with 27 skips**; the final Google/workflow/logo regression run passed **140 tests**. `make docs`, `make docs-check`, local Markdown file links and `git diff --check` passed. PostgreSQL-dependent tests remain among the local skips.
 - To change scope, edit `GoogleSource.graduate_queries` or `payload`, verify the resulting complete ID sets against Google Careers, and update real fixtures and these counts. Do not remove broad technical coverage, infer publication dates, equate Early with no required experience, or silently skip invalid pages.
+
+## Twilio
+
+**Checked 2026-10-16; implemented and registered as `twilio` / `company_api_twilio`. Runtime activation remains pending.**
+
+- Official [careers page](https://www.twilio.com/en-us/careers) links to [Twilio Jobs](https://jobs.twilio.com/careers). Its Early in Career link opens the same inventory, with a selected job ID rather than a separate student board. No distinct university inventory was linked on the checked page.
+- The public `pcsxPwa` script constructs anonymous GET requests to the two endpoints below. Browser network request/response capture was unavailable; discovery used the public request builder, standalone HTTP requests, and the actual rendered website. No cookies, tokens, account login, locale overrides, Origin, or Referer were needed. These exact URL-based curl commands were executed in fresh clients, including `start=10`; Postman import itself was not exercised.
+
+Search/list (leave the GET body empty in Postman):
+
+```bash
+curl -fsSL 'https://jobs.twilio.com/api/pcsx/search?domain=twilio.com&query=&location=United%20States&start=0&sort_by=timestamp' \
+  -H 'Accept: application/json'
+```
+
+Separate public job detail:
+
+```bash
+curl -fsSL 'https://jobs.twilio.com/api/pcsx/position_details?domain=twilio.com&position_id=1099556391617&hl=en' \
+  -H 'Accept: application/json'
+```
+
+| Check | Observed evidence |
+| --- | --- |
+| Unfiltered control | HTTP 200, 136 global jobs, ten rows on page one; matching first website page |
+| Complete U.S. search | 57 rows / 57 unique IDs; offsets 0, 10, 20, 30, 40, 50 returned 10/10/10/10/10/7 rows; offset 60 returned zero with count 57 |
+| Effective page size | Adding `num=200` still returned ten rows; advance `start` by ten, not by page number |
+| Website/API parity | All 57 IDs from all six rendered website pages with `filter_job_location=remote - us` exactly matched all six API pages using `location=United States`; the final website Next button was disabled |
+| Keyword controls | Global `query=intern`: 4 results including Internal Auditor and International Payroll; `query=new grad`: 8 results including senior/staff jobs. Neither proves career eligibility |
+| Seniority controls | `filter_seniority=1`: 11 global results, including Senior Product Manager; combined repeated `filter_seniority=0&filter_seniority=1`: 12; adding U.S. location: 9. Individual/combined sets were not fully compared, so OR semantics are unproven and unused |
+| Local eligibility | 57 U.S. candidates, seven nonsenior technical detail requests, zero eligible internships and zero eligible new grads; 13 requests in the shared live smoke check |
+| Representative rejection | Messaging Channels L2 `1099556391617` requires 3+ years; Platform Access L2 `1099554230879` requires 1–2+ professional years. Generic company encouragement for people starting careers is not graduate evidence |
+| Date evidence | Search `postedTs=0`; search cards use creation-based ages. Detail `efcustomTextPostDate[0]` matches the visible Date posted: Messaging Channels = 2026-10-13. This is the employer's displayed posting date; initial publication before any employer refresh was not independently established |
+| Application evidence | Same numeric ID in list `positionUrl`, detail `publicUrl`, and visible Apply Now `pid`; detail `positionUserActions.applyAction.status=allowed` |
+
+- Response envelope requires integer `status=200`, object `data`, empty `error.message/body`, and no fallback flag. Search rows/count are `data.positions` / `data.count`; metadata confirms timestamp sorting and default remote-included/relocation-excluded settings. Search ordering is not established as original-publication ordering, so there is no date cutoff during collection.
+- Collection is bounded to 2,000 U.S. records and 200 technical candidate details. Changed totals, wrong page lengths, malformed rows, duplicate IDs within pages, overlaps across pages, or conflicting detail identities fail the entire snapshot without adapter restarts. HTTP retries stay in the shared client; 429 uses its deferred path and the shared durable cooldown budget.
+- Local gates pair explicit `US` standardized-country evidence with U.S. location alternatives, require supported technical titles and explicit internship/new-grad title or role-specific graduate invitation, reject incompatible required experience, and require application availability. Both positive tracks and hardware/other technical examples are synthetic in tests because no live eligible roles were present.
+- Date mapping uses only the detail's displayed date field. Missing or unreadable dates remain unknown and use shared No time handling; `creationTs`, zero `postedTs`, and today's date are never substituted.
+- Public evidence saved in observations excludes ranking, user/save state, videos, perks, and other site metadata. Failure reports expose safe endpoints, page/job IDs, expected/observed counts, body shape/size, timings and limits, impact, and actual next behavior; response content and credentials are never printed.
+- Scope edits belong in [the adapter](../job_bot/company_sources/companies/twilio.py): `search_params` for country/pagination, `technical_title` and `career_track` plus role-specific graduate evidence for eligibility, and `posted_date` for verified date mapping. Keep discovery broader than seniority/department/keyword facets. Recheck the full site/API ID sets and detail dates if these change.
+- Read-only smoke: `.venv/bin/python -m scripts.smoke_company_source twilio --show 10`; logo check: `.venv/bin/python -m scripts.smoke_company_logos --source twilio`. The public logo returned HTTP 200 and its original/tile were visually checked. No runtime restart, production database access, Discord post, commit, or deployment occurred.
+- Validation: 68 Twilio tests passed; the adapter/shared workflow/runner/logo batch passed 238 tests. The full checkout suite passed 2,981 tests with 27 skips; four existing Apple localhost tests blocked by sandbox socket permissions passed on an authorized targeted rerun. `make docs-check`, local documentation link checks and `git diff --check` passed.
+
+## Riot Games
+
+Checked **2026-10-16**. Implemented and registered as `riot` / `company_api_riot`; activation requires the normal deployment/restart. [Official careers](https://www.riotgames.com/en/work-with-us/jobs), [Emerging Talent](https://www.riotgames.com/en/emerging-talent), [student internships](https://www.riotgames.com/en/emerging-talent/student-internships), [MBA rotations](https://www.riotgames.com/en/emerging-talent/mba-rotational-program-riot-games), and [Greenhouse API contract](https://docs.greenhouse.io/job-board.html#list-jobs).
+
+### Complete list: exact anonymous request
+
+```bash
+curl --fail --silent --show-error --max-time 40 \
+  'https://boards-api.greenhouse.io/v1/boards/riotgames/jobs?content=true' \
+  -H 'Accept: application/json'
+```
+
+- GET, HTTP 200 JSON; rows at `jobs`, count at `meta.total`. Returned **171 rows, 171 unique IDs, total 171**; **82** had a U.S. display alternative. The adapter accepted **1 internship, 0 new grads**, rejecting 170. The accepted post is historical, so **0 current-day deliveries** are eligible. API totals are not delivery counts.
+- This endpoint returns the full board, including descriptions, offices and original dates. There is no supported country, career-stage, department, date, ordering, limit or pagination parameter. **Do not increment pages or offsets.** Check integer total equals rows and unique IDs, bounded at 2,000; fail rather than truncate if that contract changes. No publication-date ordering is assumed.
+- Fresh requests with only `location=884` and then `location=884&craft=internships&page=2&per_page=1` each returned the exact same 171 IDs. These are ignored diagnostic parameters, not working filters or a second page. The production request omits them. Multi-value facet OR/AND behavior is inapplicable to this unfiltered API.
+- The official HTML's complete 171 stable `/en/j/{id}` links matched the entire API ID set with no omissions/extras. Browser rendering also showed 171 jobs. Selecting craft Internships produced only `8222014`; adding Los Angeles office `884` retained the same post. The university URL redirects to Student Internships, whose complete one-post inventory matched this result. The Emerging Talent page links Student Internships and MBA Rotations; the latter's sole post `8238328` is also on the main board and requires 3+ years of professional experience, so it is excluded. No separate eligible graduate inventory was identified.
+- Discovery used browser DOM/filter/detail/application inspection plus anonymous HTML/script and API requests. The network-capable browser session was already occupied; the available fallback browser did not expose network request/response capture, so no live XHR trace was captured. The official detail's embed script explicitly identifies `boards.greenhouse.io/embed/job_board/js?for=riotgames`. Public HTML and provider documentation establish tenant and GET method. Scripts were inspected as text, never evaluated to extract data. Postman UI was not exercised; these exact tested requests are importable.
+
+### Detail: verified list/detail agreement
+
+```bash
+curl --fail --silent --show-error --max-time 40 \
+  'https://boards-api.greenhouse.io/v1/boards/riotgames/jobs/8222014' \
+  -H 'Accept: application/json'
+```
+
+- HTTP 200; a single job object at the root. All list fields matched this detail, including ID, title, company, location, content, URL and publication date. The official detail and opened Apply form confirmed an active Software Engineering Intern – Summer 2027 (Remote) application for Los Angeles, USA. No application was filled or submitted. Complete list content makes runtime detail calls unnecessary.
+- Public post ID `8222014` is the stable observation identity, distinct from internal job ID `3558391` and displayed requisition `6172`. Application URL is `https://www.riotgames.com/en/work-with-us/job/8222014?gh_jid=8222014`. Require HTTPS, the exact official hostname/path and matching single `gh_jid`; discard unrelated query values. Keep distinct post IDs even if internal requisitions match.
+- Original `first_published=2026-10-01T12:00:00-04:00` agrees in list/detail. `updated_at=2026-10-08T19:58:14-04:00` is not the posting date; official JSON-LD describes a WebPage and supplies no alternative job posting date. The structured application deadline is null; description says applications close November 6, 2026. The current post is historical and must not backfill.
+- Country gates pair each semicolon-separated display location with a matching structured office and explicit U.S. evidence. The internship office contains `Los Angeles, California, United States`. Some real offices, including Mercer Island and Guangzhou, have null `location`; their country-bearing `name` remains usable. Missing fields or invalid office types fail validation; generic Remote, foreign alternatives and contradictory country evidence are rejected.
+- All supported technical families remain discoverable. Local acceptance requires an explicit internship/new-grad title, compatible qualifications, a non-prospect internal job ID, safe URL and original offset-bearing date. Desired/preferred qualifications are optional; explicit negative eligibility still wins. MBA rotations, ordinary game art/design, senior roles and generic software titles without graduate evidence do not pass. New-grad/hardware test positives are explicitly synthetic.
+- Saved fixtures retain only public identity, descriptions, original dates and location evidence. Relocation/visa/EEO and other recruitment metadata are omitted. Tests cover partial/count/duplicate/URL/schema failures through the actual operator report, preserved timeout metrics, durable 429 cooldowns, and two-pass isolated SQLite/fake-Discord routing. Shared HTTP retries remain active; the adapter never retries or emits partial observations itself.
+- **Future scope edits:** keep the same complete-list request and adjust local eligibility only after verifying new role evidence. Do not copy the website's hash filters into the API, treat the Internships craft as all early careers, or substitute update timestamps. Adding graduate title patterns needs live evidence or clearly labeled synthetic cases; it does not authorize experienced MBA/leadership roles.
