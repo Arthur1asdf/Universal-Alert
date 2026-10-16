@@ -47,6 +47,7 @@ Core application code.
 - `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
+- `records.py` -- quiet single-job validation guards and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
 - `runner.py` -- bounded company collection, metrics, ingestion, durable source checkpoints, proxy routes and cooldowns
 - `companies/abbott.py` -- Abbott Phenom U.S. pagination, public visibility validation and safe request/ID diagnostics
@@ -170,6 +171,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_category_mirror.py`
 - `test_company_logo_tiles.py` -- logo tile contrast, centering, padding, upload and hidden-attachment regression tests
 - `test_company_logos.py` -- mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests
+- `test_company_record_skips.py` -- all-company missing-field and detail rejection, pagination, next-poll correction and quiet runner/reporting regressions
 - `test_company_source_retries.py` -- deferred retry alerts, cooldown restoration across restarts, and recovery budgets
 - `test_company_source_runner.py`
 - `test_config.py`
