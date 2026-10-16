@@ -1,0 +1,341 @@
+"""Anonymous Google Careers RPC; complete early-career inventory, local eligibility."""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import time
+from collections.abc import Mapping
+from datetime import date, datetime
+from urllib.parse import parse_qs, urlsplit
+
+from bs4 import BeautifulSoup
+
+from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
+from job_bot.github_feeds import JobObservation
+from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
+from job_bot.utils.http import (
+    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpTimeoutError,
+    RateLimitError, retry_after_seconds,
+)
+
+
+API_URL = 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute'
+SEARCH_URL = 'https://www.google.com/about/careers/applications/jobs/results'
+
+
+class GoogleResponseError(ValueError):
+    """Fixed labels, counts and validated IDs only; never RPC bodies or session values."""
+
+    def __init__(self, expected: str, observed: str, evidence: Mapping, context: str) -> None:
+        self.scrape_summary = 'Google job collection could not validate a complete inventory.'
+        self.scrape_explanation = (
+            f'Expected: {expected}. Received: {observed}. '
+            f'Metrics: source={evidence["source_elapsed_seconds"]}s; request={evidence["request_elapsed_seconds"]}s; '
+            f'attempts={evidence["attempts"]}; timeout={evidence["timeout_total_seconds"]}s per attempt; '
+            f'phase={evidence["phase"]}; HTTP={evidence["status"]}. '
+            'Impact: No partial Google observations or deliveries emitted; other sources are unaffected. '
+            'Cause: Unknown beyond the reported response or client failure. '
+            'Next: No adapter or body-read retry; transport retries use the configured HTTP client. '
+            'This source stops until its next scheduled poll. Compare the same country/experience filters '
+            'on Google Careers and check the reported page/schema or timeout limits.'
+        )
+        self.http_diagnostics = dict(evidence)
+        super().__init__(f'company_api_google search/pagination POST {API_URL}?rpcids=r06xKb '
+                         f'country=US {context}\n'
+                         + self.scrape_explanation + '\nHTTP/body evidence: '
+                         + json.dumps(dict(evidence), sort_keys=True))
+
+
+class GoogleSource:
+    source_id = 'company_api_google'
+    company_name = 'Google'
+    source_url = SEARCH_URL
+    api_url = API_URL
+    page_size = 20
+    max_pages = 25
+    # Google labels several genuine PhD graduate positions as Mid. Keyword
+    # searches deliberately omit the experience facet and retain every family.
+    graduate_queries = ('"early career"', 'graduate', '"entry level"')
+    defers_rate_limits = True
+    google_company = 'projects/gweb-careers-proto/tenants/60107626-8e00-0000-0000-0071646e0806/companies/ebbbf0d1-8121-483c-8f99-ee92597591fc'
+
+    def __init__(self, http_client: AsyncHttpClient) -> None:
+        self.http_client = http_client
+
+    @staticmethod
+    def payload(page: int, keyword: str | None = None) -> dict[str, str]:
+        # Observed public SearchJobs request: country at 6, 1-based page at 7,
+        # experience levels at 16 (1=Early, 5=Intern & Apprentice; OR semantics).
+        request = [keyword, None, None, None, 'en', None, [['United States']], page]
+        if keyword is None:
+            request.extend([None, None, None, None, None, None, None, None, [1, 5]])
+        query = [request]
+        return {'f.req': json.dumps([[['r06xKb', json.dumps(query, separators=(',', ':')), None, '3']]],
+                                   separators=(',', ':'))}
+
+    async def _read(self, page: int, started: float, keyword: str | None = None) -> tuple[object, dict]:
+        request_started = time.monotonic()
+        evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
+                        body_chars='unavailable', attempts='unavailable', timeout_total_seconds='unavailable',
+                        phase='waiting for response headers', request_elapsed_seconds=0.0, source_elapsed_seconds=0.0)
+        context = f'page={page} query={keyword or "EARLY,INTERN_AND_APPRENTICE"}'
+        try:
+            response = await self.http_client.request(
+                'POST', self.api_url, params={'rpcids': 'r06xKb'}, data=self.payload(page, keyword),
+                headers={'Content-Type': 'application/x-www-form-urlencoded'},
+                expected_status=tuple(range(100, 600)),
+            )
+            async with response:
+                evidence['status'] = response.status
+                mime = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
+                evidence['content_type'] = mime if mime in {'application/json', 'text/html', 'text/plain'} else 'other/missing'
+                evidence['phase'] = 'reading response body'
+                timing = getattr(response, '_job_bot_request_context', None)
+                if isinstance(timing, tuple) and len(timing) == 5:
+                    evidence['attempts'] = timing[4].attempts
+                    evidence['timeout_total_seconds'] = timing[3].total
+                body = await response.text()
+                evidence['body_chars'] = len(body)
+                evidence['body_kind'] = ('empty' if not body.strip() else
+                                         'HTML' if body.lstrip().startswith('<') else 'non-HTML')
+                evidence['phase'] = 'validating response'
+                if response.status == 429:
+                    raise RateLimitError(self.api_url, max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS,
+                                         retry_after_seconds(response.headers.get('Retry-After'))))
+        except Exception as exc:
+            evidence.update(request_elapsed_seconds=round(time.monotonic() - request_started, 3),
+                            source_elapsed_seconds=round(time.monotonic() - started, 3))
+            # Preserve shared measured timings without copying URLs, headers or arbitrary messages.
+            diagnostics = getattr(exc, 'http_diagnostics', {})
+            if isinstance(diagnostics, Mapping):
+                for key in ('request_elapsed_seconds', 'attempt_elapsed_seconds', 'attempts',
+                            'timeout_total_seconds', 'timeout_connect_seconds', 'timeout_sock_connect_seconds',
+                            'timeout_sock_read_seconds', 'status'):
+                    value = diagnostics.get(key)
+                    if type(value) in (int, float) or value == 'disabled':
+                        evidence[key] = value
+                if diagnostics.get('content_type') in ('application/json', 'text/html', 'text/plain'):
+                    evidence['content_type'] = diagnostics['content_type']
+                if diagnostics.get('phase') in ('waiting for response headers', 'reading response body'):
+                    evidence['phase'] = diagnostics['phase']
+            if isinstance(exc, RateLimitError):
+                delay = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, exc.retry_after_seconds)
+                error = RateLimitError(self.api_url, delay)
+                error.http_diagnostics = evidence
+                error.scrape_summary = 'Google collection was rate limited (HTTP 429).'
+                error.scrape_explanation = (
+                    f'Expected: HTTP 200 job inventory. Received: HTTP client reported 429; cooldown={delay:g}s. '
+                    f'Metrics: source={evidence["source_elapsed_seconds"]}s; request={evidence["request_elapsed_seconds"]}s; '
+                    f'attempts={evidence["attempts"]}; timeout={evidence["timeout_total_seconds"]}s per attempt. '
+                    'Impact: No partial Google observations emitted. Cause: Rate limit reported; upstream reason unknown. '
+                    'Next: The shared scheduler honors the cooldown and deferred retry budget; no immediate adapter retry.')
+                error.args = (f'company_api_google search POST {API_URL} {context} returned 429\n'
+                              + error.scrape_explanation + '\nHTTP/body evidence: ' + json.dumps(evidence),)
+                raise error from None
+            if evidence['phase'] == 'reading response body':
+                evidence['body_kind'] = 'incomplete'
+            observed = ('client-side timeout' if isinstance(exc, (HttpTimeoutError, TimeoutError))
+                        else f'request/read failure ({type(exc).__name__})')
+            raise GoogleResponseError('HTTP 200 with complete RPC JSON', observed, evidence, context) from None
+        evidence.update(request_elapsed_seconds=round(time.monotonic() - request_started, 3),
+                        source_elapsed_seconds=round(time.monotonic() - started, 3))
+        if evidence['status'] != 200:
+            raise GoogleResponseError('HTTP 200', f'HTTP {evidence["status"]}', evidence, context)
+        try:
+            # Minimal RPC URL returns an XSSI-prefixed JSON envelope, not JavaScript.
+            if not body.startswith(")]}'\n"):
+                raise ValueError
+            envelope = json.loads(body[5:].strip())
+            frames = [x for x in envelope if isinstance(x, list) and len(x) >= 3
+                      and x[0] == 'wrb.fr' and x[1] == 'r06xKb'] if isinstance(envelope, list) else []
+            if len(frames) != 1 or not isinstance(frames[0][2], str):
+                raise ValueError
+            data = json.loads(frames[0][2])
+        except (ValueError, TypeError, RecursionError):
+            raise GoogleResponseError('XSSI-prefixed JSON envelope with one r06xKb JSON payload',
+                                      'missing/malformed RPC envelope or job payload', evidence, context) from None
+        evidence['body_kind'] = 'JSON RPC'
+        return data, evidence
+
+    @staticmethod
+    def _validate_row(row: object, evidence: dict, context: str, *, filtered: bool = True) -> None:
+        def fail(expected, observed):
+            raise GoogleResponseError(expected, observed, evidence, context)
+        if not isinstance(row, list) or len(row) < 20:
+            fail('job array with at least 20 fields', 'missing/invalid job array')
+        if not isinstance(row[0], str) or not re.fullmatch(r'[1-9][0-9]{5,24}', row[0]):
+            fail('numeric string job ID', 'invalid job ID')
+        context += f' job_id={row[0]}'
+        for index in (1, 5, 7, 8):
+            if not isinstance(row[index], str) or not row[index].strip():
+                fail(f'nonempty string job[{index}]', 'missing/invalid value')
+        level = row[20] if len(row) > 20 else None
+        if ((filtered and (type(level) is not int or level not in (1, 5)))
+                or (level is not None and (type(level) is not int or level not in (1, 2, 3, 4, 5)))):
+            fail('job[20] experience level matching requested scope', 'unexpected experience level')
+        for index in (3, 4, 10, 15, 18, 19):
+            if (not isinstance(row[index], list) or len(row[index]) != 2
+                    or not isinstance(row[index][1], str)
+                    or (index in (10, 19) and not row[index][1].strip())):
+                fail(f'job[{index}] HTML wrapper with string content', 'missing/invalid content')
+        if (not isinstance(row[9], list) or not row[9]
+                or any(not isinstance(loc, list) or len(loc) < 6
+                       or not isinstance(loc[0], str) or not loc[0].strip()
+                       or not isinstance(loc[5], str) or not re.fullmatch('[A-Z]{2}', loc[5]) for loc in row[9])):
+            fail('job[9] locations with names and country codes', 'missing/invalid locations')
+        if not any(loc[5] == 'US' for loc in row[9]):
+            fail('at least one US location matching country query', 'country filter mismatch')
+        try:
+            url = urlsplit(row[2])
+            valid = (url.scheme == 'https' and url.hostname == 'www.google.com'
+                     and url.port in (None, 443) and url.username is None and url.password is None
+                     and url.path == '/about/careers/applications/signin'
+                     and len(parse_qs(url.query).get('jobId', [])) == 1
+                     and bool(parse_qs(url.query)['jobId'][0]))
+        except (TypeError, ValueError, AttributeError):
+            valid = False
+        # The live board contains three CapitalG opportunity pools with null
+        # application links; they remain counted in pagination and are rejected.
+        if not valid and row[2] is not None:
+            fail('official Google application URL with jobId', 'invalid application identity')
+        if row[7] == 'Google' and row[5] != GoogleSource.google_company:
+            fail('verified Google employer identity', 'company ID/name mismatch')
+
+    async def fetch(self) -> CompanySourceResult:
+        started = time.monotonic()
+        all_rows, requests_made = {}, 0
+        for keyword in (None, *self.graduate_queries):
+            rows, count = await self._collect(keyword, started)
+            requests_made += count
+            for row, evidence, context in rows:
+                previous = all_rows.get(row[0])
+                if previous is not None and self.public_record(previous) != self.public_record(row):
+                    raise GoogleResponseError('identical public fields for overlapping query IDs',
+                                              f'conflicting job_id={row[0]}', evidence, context)
+                all_rows[row[0]] = row
+        records = list(all_rows.values())
+        observations = [o for row in records if (o := self.to_observation(row)) is not None]
+        return CompanySourceResult(
+            source_id=self.source_id, observations=observations, pages_checked=requests_made,
+            rejected=len(records) - len(observations),
+            content_sha=hashlib.sha256(json.dumps([self.public_record(r) for r in records], sort_keys=True).encode()).hexdigest(),
+        )
+
+    async def _collect(self, keyword: str | None, started: float) -> tuple[list, int]:
+        rows, seen, expected_total = [], set(), None
+        for page in range(1, self.max_pages + 1):
+            data, evidence = await self._read(page, started, keyword)
+            context = f'page={page} collected={len(rows)} query={keyword or "EARLY,INTERN_AND_APPRENTICE"}'
+            if (not isinstance(data, list) or len(data) != 4 or type(data[2]) is not int
+                    or data[2] < 0 or type(data[3]) is not int or data[3] != self.page_size
+                    or not (isinstance(data[0], list) or (data[0] is None and data[2] == 0))):
+                shape = f'root_type={type(data).__name__}'
+                if isinstance(data, list):
+                    shape += f'; fields={len(data)}'
+                    if len(data) == 4:
+                        shape += f'; rows_type={type(data[0]).__name__}; total_type={type(data[2]).__name__}'
+                        shape += f'; page_size={data[3] if type(data[3]) is int else type(data[3]).__name__}'
+                raise GoogleResponseError('[jobs, metadata, integer total, page size 20]',
+                                          shape, evidence, context)
+            batch, total = data[0] or [], data[2]
+            if total > self.page_size * self.max_pages:
+                raise GoogleResponseError(f'at most {self.page_size * self.max_pages} candidates',
+                                          f'total={total}', evidence, context)
+            if expected_total is None:
+                expected_total = total
+            if total != expected_total:
+                raise GoogleResponseError(f'stable total={expected_total}', f'total={total}', evidence, context)
+            count = min(self.page_size, total - len(rows))
+            if len(batch) != count:
+                raise GoogleResponseError(f'{count} rows on page', f'rows={len(batch)} total={total}', evidence, context)
+            for index, row in enumerate(batch):
+                self._validate_row(row, evidence, context + f' row={index}', filtered=keyword is None)
+                if row[0] in seen:
+                    raise GoogleResponseError('unique job IDs across pages', f'repeated job_id={row[0]}', evidence, context)
+                seen.add(row[0])
+                rows.append((row, evidence, context))
+            if len(rows) == total:
+                break
+        return rows, page
+
+    @staticmethod
+    def text(value: str) -> str:
+        return BeautifulSoup(value, 'html.parser').get_text('\n', strip=True)
+
+    @classmethod
+    def to_observation(cls, row: list) -> JobObservation | None:
+        title = clean_feed_text(row[1])
+        if row[7] != 'Google' or row[5] != cls.google_company or row[2] is None:
+            return None
+        description = '\n'.join(cls.text(row[i][1]) for i in (3, 4, 10, 15, 18))
+        required = cls.text(row[19][1])
+        if not row[4][1].strip() or 'CapitalG Portfolio Companies' in title:
+            return None
+        # Respect explicit application deadlines in the public notice. These are
+        # closing dates, never substitutes for a missing publication date.
+        notice = re.sub(r'\s+', ' ', cls.text(row[15][1]))
+        deadline = re.search(r'(complete your application before|application window is open until) ([A-Za-z]+ \d{1,2})(?:st|nd|rd|th)?\s*,?\s+(\d{4})', notice, re.I)
+        if deadline:
+            try:
+                closes = datetime.strptime(' '.join(deadline.groups()[1:]), '%B %d %Y').date()
+                if closes < date.today() or (closes == date.today() and 'before' in deadline[1]):
+                    return None
+            except ValueError:
+                return None
+        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad(?:uate)?s?|internship)|not (?:eligible|open|suitable) for (?:new[ -]grad(?:uate)?s?|interns?)|talent (?:pool|community)|high school)\b', description, re.I):
+            return None
+        technical = technical_title(title) or bool(re.search(r'^(?:Student Researcher|Research Intern|Forward Deployed Engineering Intern)\b', title, re.I)
+            and re.search(r'\b(?:computer science|software|programming|machine learning|electrical engineering)\b', required, re.I))
+        # Data-center IT work is supported; facilities/HVAC and generic management are not.
+        technical = technical or bool(re.fullmatch(r'Data Center Technician(?:\b.*)?', title, re.I))
+        if not technical or re.search(r'\b(?:senior|staff|principal|lead|director|facilities|MBA)\b', title, re.I):
+            return None
+        if re.search(r'\b(?:manager|management)\b', title, re.I) and not re.search(r'\b(?:product|technical (?:program|project))\b', title, re.I):
+            return None
+        track = career_track(title)
+        level = row[20] if len(row) > 20 else None
+        if level in (3, 4):  # Advanced and Director+ override a contradictory graduate title.
+            return None
+        if level == 5:
+            if track is None and title.startswith('Student Researcher'):
+                track = 'internship'
+            if track != 'internship' or not re.search(r'\b(?:pursuing|enrolled|student)\b', required, re.I):
+                return None
+        else:
+            if track == 'internship' or (level != 1 and track != 'new_grad'):
+                return None
+            track = 'new_grad'  # Explicit Early level or graduate title, with qualification checks.
+        # Preserve academic/project alternatives; reject mandatory tenure, even one year.
+        for line in required.splitlines():
+            for word, number in [('one', '1'), ('two', '2'), ('three', '3'), ('four', '4'), ('five', '5')]:
+                line = re.sub(rf'\b{word}(?=\s+years?\b)', number, line, flags=re.I)
+            if re.search(r'\b(?:preferred|desired|nice to have|not required)\b', line, re.I):
+                continue
+            if re.search(r'\b(?:academic|coursework|class projects|personal projects)\b', line, re.I) and not re.search(r'\b(?:professional|industry|full.time)\b', line, re.I):
+                continue
+            if re.search(r'\bdegree\b.{0,100}\bor\s+\d+\s*\+?\s+years?\s+of\s+(?:industry|professional)\s+experience\b', line, re.I):
+                continue
+            if incompatible_requirements(line) or re.search(r'(?<![\w–-])1\s*\+?\s+years?\s+(?:of\s+)?(?:[\w/-]+\s+){0,6}experience\b', line, re.I):
+                return None
+        locations = list(dict.fromkeys(clean_feed_text(loc[0]) for loc in row[9]
+                                     if loc[5] == 'US' and is_us_location(clean_feed_text(loc[0]), trusted_us=False)))
+        if not locations:
+            return None
+        return JobObservation(
+            source_id=cls.source_id, source_label='Google Careers', source_url=cls.source_url,
+            source_ref=f'google/{row[0]}', external_id=row[0], company=cls.company_name,
+            title=title, locations=locations, application_url=f'{SEARCH_URL}/{row[0]}', track=track,
+            posted_date=None, cycle=None, raw_data=cls.public_record(row),
+        )
+
+    @classmethod
+    def public_record(cls, row: list) -> dict:
+        # Do not persist opaque application tokens, addresses, tenant metadata, or
+        # unlabeled timestamps (indices 12-14 are not verified publication dates).
+        return dict(id=row[0], title=row[1], company=row[7], level=row[20] if len(row) > 20 else None,
+                    locations=[{'name': loc[0], 'country': loc[5]} for loc in row[9]],
+                    application_url=f'{SEARCH_URL}/{row[0]}',
+                    responsibilities=row[3][1], qualifications=row[4][1], description=row[10][1],
+                    notices=row[15][1], minimum_qualifications=row[19][1])

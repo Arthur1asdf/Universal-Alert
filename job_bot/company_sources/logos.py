@@ -68,6 +68,12 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://careers.epic.com/jobs/',
         "2026-10-08",
     ),
+    'company_api_google': CompanyLogo(
+        'Google',
+        'https://www.google.com/images/branding/google_wordmark/v1/1x/googlelogo_color_white_background_272x92dp.png',
+        'https://www.google.com/',
+        '2026-10-15',
+    ),
     'company_api_hrt': CompanyLogo(
         'Hudson River Trading',
         'https://upload.wikimedia.org/wikipedia/commons/3/3b/HRT_Primary_Logo_-_Full_Color.png',
