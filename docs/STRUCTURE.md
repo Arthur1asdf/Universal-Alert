@@ -32,13 +32,13 @@ Core application code.
 - `feed_pipeline.py` -- bounded unchanged-observation ingestion, ordered fallback, poll stage metrics and degraded source errors
 - `feed_publisher.py` -- TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies
 - `github_feeds.py` -- feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, README application-column and absolute/relative posting-date parsing
-- `jobright_links.py` -- resolves paced Jobright API links and verifies/renews account sessions
+- `jobright_links.py` -- resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions
 - `log_threads.py` -- permanent Core feeds and Direct scrapers threads, source-routed alerts, and Jobright notifications
 - `models.py` -- shared data models (AppConfig, JobPosting)
 - `mvp_runtime.py` -- Discord client, poll loops, startup; leaves application commands untouched
 - `posting_warnings.py` -- short similarity reasons and destination-local links for copied job cards
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
-- `scrape_status.py` -- poll summaries with company phase timings, new-job titles, complete attachments, and failure pings
+- `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
 - `source_codes.py`
 - `track_classification.py` -- internship/new-grad classification from title and employment type
 
