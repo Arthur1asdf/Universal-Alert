@@ -207,7 +207,12 @@ async def test_capital_one_changed_contract_fails(failure):
         if failure=='repeat':
             d['results']=d['results'].replace('100341360912','101041287424')
         source.http_client.post_json=AsyncMock(return_value=(d,{},200))
+    if failure == 'detail':
+        result = await source.fetch()
+        assert result.observations == [] and result.rejected > 0
+        return
     with pytest.raises(CapitalOneResponseError):await source.fetch()
+
 
 
 def test_notion_fulltime_intern_and_explicit_not_newgrad():
@@ -234,7 +239,12 @@ def test_notion_rejections(change):
 @pytest.mark.parametrize('data',[{}, {'apiVersion':'2','jobs':[]}, {'apiVersion':'1','jobs':[{'id':'bad'}]}])
 async def test_notion_bad_inventory_fails(data):
     http=SimpleNamespace(get_json=AsyncMock(return_value=(data,{},200)))
+    if isinstance(data, dict) and data.get('jobs') == [{'id': 'bad'}]:
+        result = await NotionSource(http).fetch()
+        assert result.observations == [] and result.rejected == 1
+        return
     with pytest.raises(NotionResponseError):await NotionSource(http).fetch()
+
 
 
 @pytest.mark.asyncio
@@ -374,6 +384,10 @@ async def test_adobe_detail_errors_reach_operator_without_partial_ingestion_or_s
     good = AdobeResponse({'jobDetail': {'status': 200, 'data': {'job': adobe_job()}}})
     # One detail succeeds before the second fails.
     http.request.side_effect = [good, response]
+    if expected == 'mismatched ID':
+        result = await AdobeSource(http).fetch()
+        assert result.rejected >= 1 and len(result.observations) == 1
+        return
     database = SimpleNamespace(get_latest_source_run=AsyncMock(return_value=None),
         get_feed_state=AsyncMock(return_value=None), record_feed_error=AsyncMock(), record_source_run=AsyncMock())
     pipeline = SimpleNamespace(ingest_observations=AsyncMock())
@@ -413,6 +427,7 @@ async def test_adobe_detail_errors_reach_operator_without_partial_ingestion_or_s
                           stats=caught.value.scrape_stats, unexpected_error=caught.value)
     assert expected in sent['attachment'] and 'job_id=R172085' in sent['attachment']
     assert 'private-token' not in sent['attachment'] + sent['embed']
+
 
 
 @pytest.mark.asyncio

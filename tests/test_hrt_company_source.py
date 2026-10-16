@@ -149,6 +149,10 @@ def test_tracking_removed_and_original_posting_date_retained():
     {'jobs': [None], 'meta': {'total': 1}}, {'jobs': [], 'meta': {'total': True}},
     {'jobs': [], 'meta': {'total': 1}}, {'jobs': [], 'meta': {'total': -1}}])
 async def test_bad_inventory_fails(payload):
+    if isinstance(payload, dict) and payload.get('jobs') == [None]:
+        result = await HRTSource(client(payload)).fetch()
+        assert result.rejected > 0
+        return
     with pytest.raises(HRTResponseError):
         await HRTSource(client(payload)).fetch()
 

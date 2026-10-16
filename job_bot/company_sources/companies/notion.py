@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from urllib.parse import urlsplit
 from uuid import UUID
 
+from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.companies.ramp import RampSource
 from job_bot.company_sources.eligibility import career_track, technical_title, incompatible_requirements
@@ -41,10 +42,11 @@ class NotionSource:
         data, _, _ = await self.http_client.get_json(self.api_url,
             params={"includeCompensation": "true"}, headers={"Accept": "application/json"})
         rows = data.get("jobs") if isinstance(data, Mapping) and data.get("apiVersion") == "1" else None
-        if (not isinstance(rows, list) or len(rows) > self.max_jobs
-                or not all(isinstance(j, Mapping) and self.valid_id(j.get("id")) for j in rows)):
+        if (not isinstance(rows, list) or len(rows) > self.max_jobs):
             raise NotionResponseError("Notion jobs/IDs are invalid or exceed the inventory limit")
-        if len({j["id"] for j in rows}) != len(rows):
+        rows = job_rows(rows)
+        ids = [j["id"] for j in rows if self.valid_id(j.get("id"))]
+        if len(set(ids)) != len(ids):
             raise NotionResponseError("Notion inventory has repeated IDs")
         observations = [o for j in rows if (o := self.to_observation(j)) is not None]
         return CompanySourceResult(source_id=self.source_id, observations=observations,
@@ -53,6 +55,8 @@ class NotionSource:
 
     @classmethod
     def to_observation(cls, job: Mapping) -> JobObservation | None:
+        if not isinstance(job, Mapping):
+            return None
         title = clean_feed_text(job.get("title"))
         track = career_track(title)
         description = job.get("descriptionPlain")

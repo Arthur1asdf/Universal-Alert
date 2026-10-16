@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import read_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, incompatible_requirements, technical_title, words
 from job_bot.github_feeds import JobObservation
@@ -134,19 +135,20 @@ class BlueOriginSource:
         if total > cls.page_size * cls.max_pages or len(rows) != min(cls.page_size, total - offset):
             raise BlueOriginResponseError(f'complete page rows={min(cls.page_size, total-offset)}; total <= {cls.page_size*cls.max_pages}',
                                           f'rows={len(rows)}; total={total}', evidence, context)
-        for index, row in enumerate(rows):
-            here = f'{context} row={index}'
-            if not isinstance(row, Mapping):
-                raise BlueOriginResponseError('object row', f'row_type={type(row).__name__}', evidence, here)
-            for key in ('title', 'externalPath', 'locationsText'):
-                if not isinstance(row.get(key), str) or not row[key].strip():
-                    raise BlueOriginResponseError(f'nonempty string {key}', 'missing/invalid field', evidence, here)
-            match = PATH.fullmatch(row['externalPath'])
-            ids = row.get('bulletFields')
-            if (not match or not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str)
-                    or not re.fullmatch(r'R\d+', ids[0]) or match[1].split('-')[0] != ids[0]):
-                raise BlueOriginResponseError('official path with matching requisition ID', 'invalid/conflicting identity', evidence, here)
         return rows, total
+
+    @staticmethod
+    def validate_search_row(row, evidence, context):
+        if not isinstance(row, Mapping):
+            raise BlueOriginResponseError('object row', f'row_type={type(row).__name__}', evidence, context)
+        for key in ('title', 'externalPath', 'locationsText'):
+            if not isinstance(row.get(key), str) or not row[key].strip():
+                raise BlueOriginResponseError(f'nonempty string {key}', 'missing/invalid field', evidence, context)
+        match = PATH.fullmatch(row['externalPath'])
+        ids = row.get('bulletFields')
+        if (not match or not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str)
+                or not re.fullmatch(r'R\d+', ids[0]) or match[1].split('-')[0] != ids[0]):
+            raise BlueOriginResponseError('official path with matching requisition ID', 'invalid/conflicting identity', evidence, context)
 
     @staticmethod
     def candidate(title: str) -> bool:
@@ -162,6 +164,7 @@ class BlueOriginSource:
     async def fetch(self) -> CompanySourceResult:
         started = time.monotonic()
         unique = {}
+        skipped = 0
         requests = 0
         for query in self.queries:
             total, seen, first = None, {}, None
@@ -174,6 +177,9 @@ class BlueOriginSource:
                 if first is None:
                     first = [self.search_record(r) for r in rows]
                 for index, row in enumerate(rows):
+                    if not valid_record(self.source_id, self.validate_search_row, row, evidence, context, error=BlueOriginResponseError):
+                        skipped += 1
+                        continue
                     path = row['externalPath']
                     evidence['unique_ids'] = len(seen)
                     if path in seen:
@@ -210,7 +216,9 @@ class BlueOriginSource:
                 f'detail job={PATH.fullmatch(path)[1]} title={clean_feed_text(row["title"])[:160]!r} '
                 f'candidates={len(candidates)} inventory={len(unique)}', started)
             requests += 1
-            detail = self.read_detail(data, row, evidence, context)
+            detail = read_record(self.source_id, self.read_detail, data, row, evidence, context, error=BlueOriginResponseError)
+            if detail is None:
+                continue
             if detail['id'] in detail_ids:
                 raise BlueOriginResponseError('distinct stable detail IDs', f'repeated detail ID for {row["bulletFields"][0]}', evidence, context)
             detail_ids.add(detail['id'])
@@ -220,11 +228,11 @@ class BlueOriginSource:
                 observations.append(observation)
         content = {'search': list(unique.values()), 'details': records}
         return CompanySourceResult(source_id=self.source_id, observations=observations, pages_checked=requests,
-            rejected=len(unique)-len(observations), content_sha=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest())
+            rejected=skipped+len(unique)-len(observations), content_sha=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest())
 
     @staticmethod
     def search_record(row):
-        return {k: row[k] for k in ('title', 'externalPath', 'locationsText', 'bulletFields')}
+        return {k: row.get(k) for k in ('title', 'externalPath', 'locationsText', 'bulletFields')} if isinstance(row, Mapping) else {}
 
     @classmethod
     def read_detail(cls, data, row, evidence, context):

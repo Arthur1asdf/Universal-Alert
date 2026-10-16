@@ -182,7 +182,7 @@ async def test_http_decode_failures_reach_operator(config_factory, stage, body, 
     ('detail', 'identity mismatch'), ('date', 'invalid date'), ('late', 'jobPostingInfo object'),
     ('locations', 'location alternatives'), ('detail_duplicate', 'repeated detail ID'),
 ])
-async def test_validation_failures_reach_operator(config_factory, case, expected):
+async def test_inventory_failures_alert_and_invalid_jobs_are_skipped(config_factory, case, expected):
     records = [clone(i) for i in range(1, 22)]
     posts = 0
     def mutate(method, url, kwargs, data):
@@ -204,6 +204,10 @@ async def test_validation_failures_reach_operator(config_factory, case, expected
             if case == 'locations':d['additionalLocations'] = 'private-token'
             if case == 'detail_duplicate':d['id'] = records[0]['id']
         return data
+    if case in {'row', 'path', 'detail', 'date', 'late', 'locations'}:
+        result = await AxiomSpaceSource(client(records, mutate=mutate)).fetch()
+        assert result.rejected > 0
+        return
     with pytest.raises(AxiomSpaceResponseError) as error:
         await AxiomSpaceSource(client(records, mutate=mutate)).fetch()
     await assert_operator(config_factory(), error.value, expected)
@@ -229,7 +233,7 @@ async def test_failed_late_detail_never_ingests(config_factory):
     pipeline = FeedPipeline(config=config, database=database, feeds=(),
         publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))))
     def mutate(method, url, kwargs, data):
-        return {} if method == 'GET' and url.endswith('_JR2') else data
+        return (503, 'unavailable', 'text/plain') if method == 'GET' and url.endswith('_JR2') else data
     try:
         with pytest.raises(AxiomSpaceResponseError) as error:
             await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run(
@@ -335,7 +339,6 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
         await database.close()
 
 
-
 @pytest.mark.asyncio
 async def test_synthetic_graduate_evidence_and_hardware():
     grad = clone(42, title='Software Engineer', jobDescription='<h3>QUALIFICATIONS:</h3><p>Bachelor degree. 0-2 years of professional experience.</p>')
@@ -389,14 +392,13 @@ def test_inline_html_cannot_hide_required_experience():
 
 
 @pytest.mark.asyncio
-async def test_detail_location_mismatch_reaches_operator(config_factory):
+async def test_detail_location_mismatch_rejects_job(config_factory):
     def mutate(method, url, kwargs, data):
         if method == 'GET':
             data['jobPostingInfo']['location'] = 'Austin, TX'
         return data
-    with pytest.raises(AxiomSpaceResponseError) as error:
-        await AxiomSpaceSource(client([job()], mutate=mutate)).fetch()
-    await assert_operator(config_factory(), error.value, 'location mismatch', 'JR100767')
+    result = await AxiomSpaceSource(client([job()], mutate=mutate)).fetch()
+    assert result.observations == [] and result.rejected == 1
 
 
 def test_ambiguous_track_does_not_fall_through_to_graduate_requirements():

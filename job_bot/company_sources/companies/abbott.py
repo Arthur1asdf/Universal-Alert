@@ -7,6 +7,7 @@ import time
 from collections.abc import Mapping
 from urllib.parse import urlsplit, urlunsplit
 
+from job_bot.company_sources.records import has_fields, job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, requires_experience, technical_title, words
 from job_bot.github_feeds import JobObservation
@@ -134,7 +135,7 @@ class AbbottSource:
             metrics.update(page_rows=len(jobs) if isinstance(jobs, list) else "unavailable",
                            reported_total=count if type(count) is int else type(count).__name__,
                            reported_hits=hits if type(hits) is int else type(hits).__name__)
-            if (not isinstance(jobs, list) or not all(isinstance(j, Mapping) for j in jobs)
+            if (not isinstance(jobs, list)
                     or type(count) is not int or count < 0 or type(hits) is not int
                     or hits != len(jobs) or len(jobs) > self.page_size):
                 raise AbbottResponseError(context, f"object jobs array of at most {self.page_size} rows; nonnegative integer totalHits; hits equal page rows",
@@ -148,14 +149,12 @@ class AbbottSource:
                 raise AbbottResponseError(context, f"stable totalHits={total}", f"totalHits={count}", evidence, metrics)
             total = count
             metrics["expected_total"] = total
-            ids = [j.get("jobId") for j in jobs]
-            invalid = [i for i, job_id in enumerate(ids) if not self.valid_id(job_id)]
-            if invalid:
-                index = invalid[0]
-                raise AbbottResponseError(context + f" row={index}", "positive numeric-string jobId (1..20 digits)",
-                    f"invalid_id_count={len(invalid)}; first_invalid_id_type={type(ids[index]).__name__}", evidence, metrics)
+            jobs = job_rows(jobs)
+            id_rows = [(index, job["jobId"]) for index, job in enumerate(jobs)
+                       if self.valid_id(job.get("jobId"))]
+            ids = [job_id for _, job_id in id_rows]
             page_seen = {}
-            for index, job_id in enumerate(ids):
+            for index, job_id in id_rows:
                 if job_id in page_seen:
                     raise AbbottResponseError(context + f" row={index}", "unique jobId within each page",
                         f"same-page duplicate job_id={job_id}; first_row={page_seen[job_id]}; "
@@ -174,7 +173,7 @@ class AbbottSource:
                     f"empty page; rows_collected={offset}; missing_rows={total-offset}", evidence, metrics)
             if offset + len(jobs) > total:
                 raise AbbottResponseError(context, f"at most totalHits={total} rows", f"rows_with_page={offset+len(jobs)}", evidence, metrics)
-            seen.update({job_id: (page_number, index) for index, job_id in enumerate(ids)})
+            seen.update({job_id: (page_number, index) for index, job_id in id_rows})
             rows.extend(jobs)
             responses.append(jobs)
             if len(rows) == total:
@@ -188,7 +187,7 @@ class AbbottSource:
         metrics = dict(search_requests=len(responses), detail_requests=0, inventory_total=total,
                        rows_collected=len(rows), unique_ids=len(seen), detail_limit=self.max_details)
         for row in rows:
-            if not self.candidate(row):
+            if not self.valid_id(row.get("jobId")) or not self.candidate(row):
                 rejected += 1
                 continue
             context = f"detail/validation ddoKey=jobDetail job_id={row['jobId']}"
@@ -203,7 +202,11 @@ class AbbottSource:
             )
             result = self._result(data, "jobDetail", context, evidence, metrics)
             job = result["data"].get("job")
-            if not isinstance(job, Mapping) or job.get("jobId") != row["jobId"]:
+            if not has_fields(self.source_id, job, "jobId", "title"):
+                rejected += 1
+                responses.append({"skipped": "incomplete_detail"})
+                continue
+            if job.get("jobId") != row["jobId"]:
                 observed_id = job.get("jobId") if isinstance(job, Mapping) else None
                 raise AbbottResponseError(context, f"object job with jobId={row['jobId']}",
                     f"job_type={type(job).__name__}; received_id={observed_id if self.valid_id(observed_id) else 'invalid/missing'}", evidence, metrics)

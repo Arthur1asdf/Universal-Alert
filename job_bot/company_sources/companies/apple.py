@@ -8,6 +8,7 @@ import re
 from collections.abc import Mapping
 from urllib.parse import quote
 
+from job_bot.company_sources.records import has_fields, inventory_key, job_rows, skip_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, technical_title, words
 from job_bot.github_feeds import JobObservation
@@ -87,12 +88,11 @@ class AppleSource:
         if not isinstance(data, Mapping):
             raise AppleResponseError("Apple search must be an object")
         rows, total = data.get("searchResults"), data.get("totalRecords")
-        if (not isinstance(rows, list) or type(total) is not int or total < 0
-                or not all(isinstance(row, Mapping) and cls.valid_id(row.get("id")) for row in rows)):
+        if (not isinstance(rows, list) or type(total) is not int or total < 0):
             raise AppleResponseError("Apple search rows/total/IDs are malformed")
         if total > cls.max_pages * cls.page_size:
             raise AppleResponseError("Apple inventory exceeds pagination limit")
-        return rows, total
+        return job_rows(rows), total
 
     @staticmethod
     def internship_payload(page: int) -> dict:
@@ -203,7 +203,7 @@ class AppleSource:
         label = "US internships" if query is None else query
         saw_positive = False
         for attempt in range(1, self.inventory_attempts + 1):
-            inventory: dict[str, Mapping] = {}
+            inventory: dict[str | tuple, Mapping] = {}
             total = None
             try:
                 for page in range(1, self.max_pages + 1):
@@ -252,11 +252,12 @@ class AppleSource:
                     if len(rows) != expected_rows:
                         raise AppleAPIError(f"expected_rows={expected_rows} total={total}",
                                             f"rows={len(rows)}", evidence, context)
-                    for row in rows:
-                        if row["id"] in inventory:
+                    for index, row in enumerate(rows):
+                        key = inventory_key(row.get("id") if self.valid_id(row.get("id")) else None, page, index)
+                        if key in inventory:
                             raise AppleAPIError("unique posting IDs across pages", f"repeated posting ID={row['id']}",
                                                 evidence, context)
-                        inventory[row["id"]] = {k: row.get(k) for k in self.row_fields}
+                        inventory[key] = {k: row.get(k) for k in self.row_fields}
                     if count == 0:
                         confirmed_total, confirmation = await self._confirm_empty(query, context)
                         saw_positive = saw_positive or confirmed_total > 0
@@ -291,6 +292,10 @@ class AppleSource:
             requests += checked
             track = "internship" if query is None else "new_grad"
             for row in rows:
+                if not self.valid_id(row.get("id")):
+                    rejected += 1
+                    skip_record(self.source_id, "id")
+                    continue
                 # Cross-query overlap is expected. Internship provenance wins.
                 candidates.setdefault(row["id"], (row, track))
         for job_id, (row, track) in candidates.items():
@@ -305,7 +310,9 @@ class AppleSource:
                 self.detail_url + job_id, headers=self.headers, params={"locale": "en-us"})
             requests += 1
             if not isinstance(data, Mapping) or not isinstance(data.get("res"), Mapping):
-                raise AppleResponseError("Apple detail response is malformed")
+                rejected += 1
+                skip_record(self.source_id, "detail.res")
+                continue
             detail = {k: data["res"].get(k) for k in self.detail_fields}
             evidence.append(detail)
             observation = self.to_observation(row, detail, track)
@@ -355,6 +362,8 @@ class AppleSource:
         if track not in {"internship", "new_grad"} or not cls.candidate(row, track):
             return None
         title = clean_feed_text(row["postingTitle"])
+        if not has_fields(cls.source_id, detail, "postingTitle", "positionId", "description", "minimumQualifications", "postDateInGMT"):
+            return None
         if (detail.get("positionId") != row["positionId"]
                 or clean_feed_text(detail.get("postingTitle")) != title):
             raise AppleResponseError("Apple detail identity/title does not match the search")

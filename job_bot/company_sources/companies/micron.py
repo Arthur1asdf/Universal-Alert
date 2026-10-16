@@ -12,6 +12,7 @@ from typing import Any, TypeVar
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import inventory_key, job_rows, skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title, words, EXCLUDED
 from job_bot.github_feeds import JobObservation
@@ -206,7 +207,7 @@ class MicronSource:
         raise AssertionError('unreachable inventory attempt limit')
 
     async def _fetch_inventory_once(self, attempt: int) -> list[Mapping]:
-        rows: dict[int, Mapping] = {}
+        rows: dict[int | tuple, Mapping] = {}
         rows_received = duplicate_rows = 0
         first_overlap = None
         first_locations = {}
@@ -217,7 +218,7 @@ class MicronSource:
             if not verification:
                 rows_received += len(batch)
             for index, row in enumerate(batch):
-                job_id = row['id']
+                job_id = inventory_key(row.get('id') if type(row.get('id')) is int and row['id'] > 0 else None, evidence['start'] + index)
                 row_context = context + f' row={index}'
                 if job_id in rows:
                     if not verification:
@@ -298,7 +299,7 @@ class MicronSource:
                                       search_requests=self._search_requests)
         # Retrieval order can differ after repair; it must not churn snapshot hashes.
         return sorted(rows.values(), key=lambda row: (
-            -row['postedTs'] if self.posted_date(row) is not None else 0, row['id']))
+            -row['postedTs'] if self.posted_date(row) is not None else 0, str(row.get('id', ''))))
 
     async def _fetch_search_batch(self, starts: list[int], attempt: int, total: int,
                                   phase: str) -> list[tuple[int, list, dict, str]]:
@@ -346,19 +347,22 @@ class MicronSource:
             raise MicronResponseError(f'positions array with at most {self.page_size} rows',
                                      f'rows={len(batch) if isinstance(batch, list) else type(batch).__name__}',
                                      evidence, context, SEARCH_URL)
+        batch = job_rows(batch)
+        evidence['start'] = start
         for index, row in enumerate(batch):
             row_context = context + f' row={index}'
-            self._validate_row(row, evidence, row_context, SEARCH_URL)
-            self._valid_posted_date(row, evidence, row_context, SEARCH_URL)
+            if type(row.get('id')) is int and row['id'] > 0:
+                self._valid_posted_date(row, evidence, row_context, SEARCH_URL)
         page_ids = {}
         for index, row in enumerate(batch):
-            if row['id'] in page_ids:
+            key = inventory_key(row.get('id') if type(row.get('id')) is int and row['id'] > 0 else None, start + index)
+            if key in page_ids:
                 raise MicronResponseError(
                     'unique IDs within each page',
                     f'repeated job_id={row["id"]}; first_row={page_ids[row["id"]]}; page_rows={len(batch)}',
                     evidence, context + f' row={index}', SEARCH_URL,
                 )
-            page_ids[row['id']] = index
+            page_ids[key] = index
         if total is not None and count != total:
             raise self._inventory_changed(f'stable count={total}', f'count={count}', evidence, context, attempt)
         if count == 0 and self._saw_positive:
@@ -373,7 +377,8 @@ class MicronSource:
     async def fetch(self) -> CompanySourceResult:
         rows, pages = await self.fetch_inventory()
         observations, records = [], [self.public_record(row) for row in rows]
-        candidates = [row for row in rows if self.posted_date(row) is not None
+        candidates = [row for row in rows if valid_record(self.source_id, self._validate_row, row, {}, 'candidate validation', SEARCH_URL, error=MicronResponseError)
+                      and self.posted_date(row) is not None
                       and self.candidate(row['name']) and self.us_locations(row)]
         for offset in range(0, len(candidates), self.detail_concurrency):
             batch = candidates[offset:offset+self.detail_concurrency]
@@ -383,7 +388,7 @@ class MicronSource:
             pages += len(details)
             for row, detail in zip(batch, details):
                 if detail is None:
-                    records.append({'id': row['id'], 'skipped': 'invalid_postedTs'})
+                    records.append({'id': row['id'], 'skipped': 'incomplete_detail'})
                     continue
                 records.append(self.public_record(detail))
                 observation = self.to_observation(detail)
@@ -398,7 +403,8 @@ class MicronSource:
         context = f'detail/validation job_id={row["id"]} title={title_context} domain=micron.com'
         data, evidence = await self._get(DETAIL_URL, {'domain': 'micron.com', 'position_id': str(row['id'])}, context)
         detail = self._envelope(data, evidence, context, DETAIL_URL)
-        self._validate_row(detail, evidence, context, DETAIL_URL)
+        if not valid_record(self.source_id, self._validate_row, detail, evidence, context, DETAIL_URL, error=MicronResponseError):
+            return None
         differing = [key for key in ('id', 'atsJobId', 'name', 'locations', 'standardizedLocations', 'positionUrl') if detail[key] != row[key]]
         if differing:
             raise MicronResponseError('detail identity/title/locations/date equal listed record', f'differing fields={", ".join(differing)}', evidence, context, DETAIL_URL)
@@ -407,7 +413,8 @@ class MicronSource:
                 or not isinstance(detail.get('positionUserActions'), Mapping)
                 or not isinstance(detail['positionUserActions'].get('applyAction'), Mapping)
                 or not isinstance(detail['positionUserActions']['applyAction'].get('status'), str)):
-            raise MicronResponseError('nonempty jobDescription, matching publicUrl and applyAction.status', 'missing/invalid detail fields', evidence, context, DETAIL_URL)
+            skip_record(self.source_id, 'detail_fields')
+            return None
         if not self._valid_posted_date(detail, evidence, context, DETAIL_URL):
             return None
         if detail['postedTs'] != row['postedTs']:

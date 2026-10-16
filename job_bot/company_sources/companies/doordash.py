@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import has_fields, skip_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
@@ -113,35 +114,35 @@ class DoorDashSource:
             observed_total = total if type(total) is int else type(total).__name__
             raise DoorDashResponseError(f'integer meta.total = row count, at most {self.max_jobs}',
                                        f'total={observed_total}; rows={len(jobs)}', evidence)
+        usable = []
         seen = set()
         for index, job in enumerate(jobs):
             context = f'page=1 row={index}'
             if not isinstance(job, Mapping) or type(job.get('id')) is not int or job['id'] <= 0:
-                raise DoorDashResponseError('object row with positive integer id', 'invalid row/id type or value', evidence, context=context)
+                skip_record(self.source_id, 'id')
+                continue
+            if not has_fields(self.source_id, job, 'title', 'content', 'absolute_url', 'location.name', 'company_name'):
+                continue
             context += f' job_id={job["id"]}'
             if job['id'] in seen:
                 raise DoorDashResponseError('unique posting IDs', f'repeated ID={job["id"]}', evidence, context=context)
             seen.add(job['id'])
-            for key in ('title', 'content', 'company_name', 'absolute_url'):
-                if not isinstance(job.get(key), str) or not job[key].strip():
-                    raise DoorDashResponseError(f'nonempty string {key}', f'{key} missing/empty or type={type(job.get(key)).__name__}', evidence, context=context)
             if job['company_name'] != 'DoorDash USA' or not self.application_url(job['absolute_url'], job['id']):
-                raise DoorDashResponseError('DoorDash company and official URL with matching post ID', 'company/URL identity mismatch', evidence, context=context)
-            location = job.get('location')
-            if not isinstance(location, Mapping) or not isinstance(location.get('name'), str) or not location['name'].strip():
-                raise DoorDashResponseError('nonempty location.name string', 'missing/invalid location', evidence, context=context)
+                skip_record(self.source_id, 'job_fields')
+                continue
             metadata = job.get('metadata')
             if (not isinstance(metadata, list) or not all(isinstance(item, Mapping) for item in metadata)
                     or sum(item.get('name') == 'Job Location' for item in metadata) != 1
                     or not isinstance(next(item.get('value') for item in metadata
                                            if item.get('name') == 'Job Location'), str)):
-                raise DoorDashResponseError('one string Job Location metadata field',
-                                            'missing, duplicate or invalid country metadata', evidence, context=context)
-        observations = [o for job in jobs if (o := self.to_observation(job)) is not None]
+                skip_record(self.source_id, 'job_fields')
+                continue
+            usable.append(job)
+        observations = [o for job in usable if (o := self.to_observation(job)) is not None]
         return CompanySourceResult(
             source_id=self.source_id, observations=observations, pages_checked=1,
             rejected=len(jobs) - len(observations),
-            content_sha=hashlib.sha256(json.dumps([self.public_record(j) for j in jobs], sort_keys=True).encode()).hexdigest(),
+            content_sha=hashlib.sha256(json.dumps([self.public_record(j) for j in usable], sort_keys=True).encode()).hexdigest(),
         )
 
     def to_observation(self, job: Mapping) -> JobObservation | None:

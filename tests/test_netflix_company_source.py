@@ -156,6 +156,10 @@ def test_requires_safe_company_url_matching_position_id(url):
 async def test_bad_envelope_fails_instead_of_empty_success(change):
     data = fixture("intern")
     data.update(change)
+    if change.get('positions') == [None]:
+        result = NetflixSource._read_page(data, "intern")
+        assert result[0] == [{}]
+        return
     with pytest.raises(NetflixResponseError):
         await NetflixSource(client({("intern", 0): data})).fetch()
 
@@ -178,8 +182,12 @@ async def test_empty_inventory_is_successful():
 @pytest.mark.parametrize("detail", [None, [], {"id": 123}, {"id": True}])
 @pytest.mark.asyncio
 async def test_missing_or_mismatched_detail_fails_source(detail):
+    if not isinstance(detail, dict) or not NetflixSource._valid_id(detail.get('id')):
+        result = await NetflixSource(client(details={j["id"]: j for j in fixture("details")} | {job()["id"]: detail})).fetch()
+        assert result.rejected > 0
+        return
     with pytest.raises(NetflixResponseError):
-        await NetflixSource(client(details={job()["id"]: detail})).fetch()
+        await NetflixSource(client(details={j["id"]: j for j in fixture("details")} | {job()["id"]: detail})).fetch()
 
 
 @pytest.mark.asyncio

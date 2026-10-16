@@ -12,6 +12,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import read_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, incompatible_requirements, technical_title, words
 from job_bot.github_feeds import JobObservation
@@ -269,9 +270,10 @@ class EbaySource:
     async def fetch(self) -> CompanySourceResult:
         started, requests, details = time.monotonic(), 0, 0
         rows, seen, total = [], {}, None
+        received = 0
         snapshots, observations = [], []
         for page in range(1, self.max_pages + 1):
-            offset = len(rows)
+            offset = received
             requests += 1
             data, evidence, context = await self.request_json('POST', PHENOM,
                 f'Phenom search page={page} from={offset} size={self.page_size} country=United_States_of_America', started,
@@ -292,7 +294,9 @@ class EbaySource:
             if not isinstance(selection, Mapping) or selection.get('country') != [US]:
                 raise EbayResponseError(context, 'ui_selections.country confirms U.S. filter', 'country filter not confirmed', evidence)
             for index, job in enumerate(jobs):
-                row = self.phenom_row(job, evidence, context + f' row={index}')
+                row = read_record(self.source_id, self.phenom_row, job, evidence, context + f' row={index}', error=EbayResponseError)
+                if row is None:
+                    continue
                 key = row['jobId']
                 if key in seen:
                     first_page, first_row = seen[key]
@@ -301,7 +305,8 @@ class EbaySource:
                         f'{kind} job_id={key} first_page={first_page} first_row={first_row} repeated_row={index}', evidence)
                 seen[key] = (page, index)
                 rows.append(row)
-            if len(rows) == total:
+            received += len(jobs)
+            if received == total:
                 break
         snapshots.append(rows)
         candidates = [row for row in rows if self.technical(row['title'])]
@@ -312,7 +317,9 @@ class EbaySource:
             data, evidence, context = await self.request_json('POST', PHENOM, f'Phenom detail job_id={row["jobId"]}', started,
                 dict(requests=requests, detail_requests=details, inventory_total=total),
                 json=dict(lang='en_us', deviceType='desktop', country='us', pageName='job', ddoKey='jobDetail', jobId=row['jobId']))
-            job = self.phenom_detail(self.result(data, 'jobDetail', evidence, context)['data'].get('job'), row, evidence, context)
+            job = read_record(self.source_id, self.phenom_detail, self.result(data, 'jobDetail', evidence, context)['data'].get('job'), row, evidence, context, error=EbayResponseError)
+            if job is None:
+                continue
             snapshots.append(job)
             observation = self.observation(job, 'phenom')
             if observation:
@@ -324,7 +331,9 @@ class EbaySource:
         if not isinstance(data, list) or len(data) > self.max_student_roles:
             raise EbayResponseError(context, f'complete roles array <= {self.max_student_roles}',
                                     f'type={type(data).__name__} rows={len(data) if isinstance(data,list) else "unavailable"}', evidence)
-        student_rows = [self.ripple_row(job, evidence, context + f' row={index}') for index, job in enumerate(data)]
+        student_count = len(data)
+        student_rows = [record for index, job in enumerate(data)
+                        if (record := read_record(self.source_id, self.ripple_row, job, evidence, context + f' row={index}', error=EbayResponseError)) is not None]
         student_ids = [row['public_id'] for row in student_rows]
         if len(set(student_ids)) != len(student_ids):
             raise EbayResponseError(context, 'unique public_id values', f'rows={len(student_ids)} unique_ids={len(set(student_ids))}', evidence)
@@ -338,13 +347,15 @@ class EbaySource:
             data, evidence, context = await self.request_json('GET', RIPPLE + '/direct-apply/' + row['public_id'],
                 f'RippleMatch public detail job_id={row["public_id"]}', started,
                 dict(requests=requests, detail_requests=details, phenom_total=total, student_total=len(student_rows)))
-            job = self.ripple_detail(data, row, evidence, context)
+            job = read_record(self.source_id, self.ripple_detail, data, row, evidence, context, error=EbayResponseError)
+            if job is None:
+                continue
             snapshots.append(job)
             observation = self.observation(job, 'ripplematch')
             if observation:
                 observations.append(observation)
         return CompanySourceResult(source_id=self.source_id, observations=observations, pages_checked=requests,
-            rejected=len(rows)+len(student_rows)-len(observations),
+            rejected=received+student_count-len(observations),
             content_sha=hashlib.sha256(json.dumps(snapshots, sort_keys=True).encode()).hexdigest())
 
     @classmethod

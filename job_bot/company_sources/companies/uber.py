@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import has_fields, skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
@@ -113,8 +114,9 @@ class UberSource:
     async def fetch(self) -> CompanySourceResult:
         rows, seen, total = [], set(), None
         pages = 0
-        while total is None or len(rows) < total:
-            offset = len(rows)
+        received = 0
+        while total is None or received < total:
+            offset = received
             context = f'search/validation page={pages + 1} offset={offset} site=CX_1 country=US'
             data, evidence = await self._get(SEARCH_URL, {
                 'onlyData': 'true', 'expand': 'requisitionList.secondaryLocations',
@@ -140,11 +142,13 @@ class UberSource:
                 raise UberResponseError(f'requisitionList array with {expected} rows', f'rows={len(batch) if isinstance(batch, list) else type(batch).__name__}', evidence, context, SEARCH_URL)
             for index, row in enumerate(batch):
                 row_context = context + f' row={index}'
-                self._validate_row(row, evidence, row_context, SEARCH_URL)
+                if not valid_record(self.source_id, self._validate_row, row, evidence, row_context, SEARCH_URL, error=UberResponseError):
+                    continue
                 if row['Id'] in seen:
                     raise UberResponseError('unique IDs across all pages', f'repeated job_id={row["Id"]}', evidence, row_context, SEARCH_URL)
                 seen.add(row['Id'])
                 rows.append(row)
+            received += len(batch)
             pages += 1
 
         observations, records = [], []
@@ -160,23 +164,27 @@ class UberSource:
                 'finder': f'ById;Id="{row["Id"]}",siteNumber=CX_1',
             }, context)
             details_checked += 1
+            if isinstance(data, Mapping) and data.get('items') == []:
+                skip_record(self.source_id, 'detail.items')
+                continue
             detail = self._item(data, evidence, context, DETAIL_URL)
-            self._validate_row(detail, evidence, context, DETAIL_URL)
+            if not valid_record(self.source_id, self._validate_row, detail, evidence, context, DETAIL_URL, error=UberResponseError):
+                continue
             mismatches = [key for key in ('Id', 'Title', 'PrimaryLocationCountry', 'PrimaryLocation') if detail[key] != row[key]]
             if self.us_locations(detail) != self.us_locations(row):
                 mismatches.append('U.S. location alternatives')
             if mismatches:
                 raise UberResponseError(f'detail Id={row["Id"]} and title/locations equal listed record',
                     f'detail Id={detail["Id"]}; differing fields={", ".join(mismatches)}', evidence, context, DETAIL_URL)
-            if not isinstance(detail.get('ExternalDescriptionStr'), str) or not detail['ExternalDescriptionStr'].strip():
-                raise UberResponseError('nonempty ExternalDescriptionStr', 'missing/invalid description', evidence, context, DETAIL_URL)
+            if not has_fields(self.source_id, detail, 'ExternalDescriptionStr'):
+                continue
             records.append(self.public_record(detail))
             observation = self.to_observation(detail)
             if observation is not None:
                 observations.append(observation)
         return CompanySourceResult(
             source_id=self.source_id, observations=observations, pages_checked=pages + details_checked,
-            rejected=len(rows) - len(observations),
+            rejected=received - len(observations),
             content_sha=hashlib.sha256(json.dumps(records, sort_keys=True).encode()).hexdigest(),
         )
 

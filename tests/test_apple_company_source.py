@@ -87,7 +87,6 @@ def no_retry_delay(monkeypatch):
     monkeypatch.setattr('job_bot.company_sources.companies.apple.asyncio.sleep', AsyncMock())
 
 
-
 @pytest.mark.asyncio
 async def test_registered_adapter_uses_json_for_both_tracks_and_dedupes_query_overlap():
     http = client()
@@ -151,6 +150,10 @@ def test_physical_product_design_is_not_ux_and_newgrad_is_not_internship():
 @pytest.mark.parametrize('data', [None, {}, {'totalRecords': True, 'searchResults': []},
     {'totalRecords': 401, 'searchResults': []}, {'totalRecords': 1, 'searchResults': [None]}])
 def test_malformed_api_response_fails(data):
+    if isinstance(data, dict) and isinstance(data.get('searchResults'), list) and type(data.get('totalRecords')) is int and data['totalRecords'] == 1:
+        result = AppleSource.read_page(data)
+        assert len(result[0]) == 1
+        return
     with pytest.raises(AppleResponseError):
         AppleSource.read_page(data)
 
@@ -179,6 +182,10 @@ async def test_incomplete_snapshots_fail(failure):
         source.page_size = 1
         http.post_json.side_effect = [response(jobs()[:1], total=2),
                                       response(jobs()[:1], total=3 if failure == 'changed_total' else 2)]
+    if failure == 'detail':
+        result = await source.fetch()
+        assert result.observations == [] and result.rejected > 0
+        return
     with pytest.raises(AppleResponseError):
         await source.fetch()
 

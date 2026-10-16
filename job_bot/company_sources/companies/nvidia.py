@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, ClassVar
 from urllib.parse import urljoin, urlsplit
 
+from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import (
@@ -162,7 +163,7 @@ class NvidiaSource:
                 clean_feed_text(position.get("id")) for position in positions
                 if clean_feed_text(position.get("id"))
             } - seen_ids
-            if positions and not new_ids:
+            if positions and not new_ids and any(p.get("id") for p in positions):
                 raise NvidiaResponseError("NVIDIA pagination did not advance")
 
             for position in positions[: self.result_limit - start]:
@@ -205,7 +206,7 @@ class NvidiaSource:
         if not isinstance(inner, Mapping):
             raise NvidiaResponseError("NVIDIA response is missing the data object")
         positions = inner.get("positions")
-        if not isinstance(positions, list) or not all(isinstance(p, Mapping) for p in positions):
+        if not isinstance(positions, list):
             raise NvidiaResponseError("NVIDIA positions must be a list of objects")
         count = inner.get("count")
         if not isinstance(count, int) or isinstance(count, bool) or count < 0:
@@ -229,9 +230,11 @@ class NvidiaSource:
             or set(categories) != set(cls.job_categories)
         ):
             raise NvidiaResponseError("NVIDIA response must confirm the requested job categories")
-        return positions, count
+        return job_rows(positions), count
 
     def to_observation(self, position: Mapping[str, Any]) -> JobObservation | None:
+        if not isinstance(position, Mapping):
+            return None
         title = clean_feed_text(position.get("name"))
         external_id = clean_feed_text(
             position.get("atsJobId") or position.get("displayJobId") or position.get("id")

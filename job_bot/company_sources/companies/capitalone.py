@@ -10,6 +10,7 @@ from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import has_fields, inventory_key, read_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
@@ -73,13 +74,12 @@ class CapitalOneSource:
         except (ValueError, TypeError, KeyError) as exc:
             raise CapitalOneResponseError(f"Capital One filter/pagination contract changed: {exc}") from exc
         rows = []
-        for link in section.select('#search-results-list a[data-job-id]'):
+        # A job anchor without its ID still occupies a raw inventory row.
+        for link in section.select('#search-results-list a'):
             job_id = link.get('data-job-id', '')
             url = cls.safe_url(link.get('href'), job_id)
             title = link.select_one('h2')
-            if not url or title is None or not title.get_text(strip=True):
-                raise CapitalOneResponseError("Capital One search identity is malformed")
-            rows.append({'id': job_id, 'title': title.get_text(' ', strip=True), 'url': url})
+            rows.append({'id': job_id, 'title': title.get_text(' ', strip=True) if title else '', 'url': url})
         return rows, total
 
     @staticmethod
@@ -102,6 +102,7 @@ class CapitalOneSource:
 
     async def fetch(self) -> CompanySourceResult:
         unique, requests = {}, 0
+        skipped = 0
         for campus in (False, True):
             seen, total = set(), None
             for page in range(1, self.max_pages + 1):
@@ -113,10 +114,14 @@ class CapitalOneSource:
                 total = count
                 if len(rows) != min(self.page_size, total - len(seen)):
                     raise CapitalOneResponseError("Capital One page is truncated or exceeds its total")
-                for row in rows:
-                    if row['id'] in seen:
+                for index, row in enumerate(rows):
+                    key = inventory_key(row.get('id'), page, index)
+                    if key in seen:
                         raise CapitalOneResponseError("Capital One pagination repeated an ID")
-                    seen.add(row['id'])
+                    seen.add(key)
+                    if not has_fields(self.source_id, row, 'id', 'title', 'url'):
+                        skipped += 1
+                        continue
                     if row['id'] in unique and unique[row['id']] != row:
                         raise CapitalOneResponseError("Capital One campus inventories disagree")
                     unique[row['id']] = row
@@ -124,7 +129,7 @@ class CapitalOneSource:
                     break
             else:
                 raise CapitalOneResponseError("Capital One page limit exceeded")
-        observations, evidence, rejected, details = [], [], 0, 0
+        observations, evidence, rejected, details = [], [], skipped, 0
         for row in unique.values():
             evidence.append(row)
             if not self.candidate(row['title']):
@@ -135,9 +140,9 @@ class CapitalOneSource:
                 raise CapitalOneResponseError("Capital One detail limit exceeded")
             html, _, _ = await self.http_client.get_text(row['url'])
             requests += 1
-            detail = self.read_detail(html)
+            detail = read_record(self.source_id, self.read_detail, html, error=CapitalOneResponseError)
             evidence.append(detail)
-            observation = self.to_observation(row, detail)
+            observation = read_record(self.source_id, self.to_observation, row, detail, error=CapitalOneResponseError) if detail is not None else None
             if observation is None:
                 rejected += 1
             else:

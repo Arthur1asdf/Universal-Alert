@@ -33,7 +33,7 @@ def client(rows=None, *, pages=None, body=None, status=200, headers=None):
         selected = [r for r in rows if ('Student / Intern / Temp' in [c['name'] for c in r['categories']]
                     if query == 'student' else r['tags1'] == ['Yes'])]
         start = (p['page'] - 1) * p['limit']
-        data = pages[(query, p['page'])] if pages is not None else board(*selected[start:start+p['limit']], total=len(selected))
+        data = pages.get((query, p['page']), board()) if pages is not None else board(*selected[start:start+p['limit']], total=len(selected))
         response = SimpleNamespace(status=status, headers=headers or {'Content-Type': 'application/json'},
             text=AsyncMock(return_value=body if body is not None else json.dumps(data)))
         class Response:
@@ -134,14 +134,9 @@ def test_us_alternatives_only_and_generic_hardware_requires_evidence():
     ({'city':[]},'location fields'), ({'posted_date':'2026-02-30'},'publication timestamp'),
     ({'apply_url':'https://evil.example/private-token'},'URL identity'),
 ])
-async def test_malformed_rows_fail_with_safe_context(changes, expected):
-    with pytest.raises(AMDResponseError) as error:
-        await AMDSource(client(pages={('student',1):board(job(**changes))})).fetch()
-    message=str(error.value)
-    for value in [expected,'Expected:','Received:','no partial','Unknown','next scheduled poll',
-                  'query=student','page=1','body_chars','200']:
-        assert value in message
-    assert 'private-token' not in message and 'secret' not in message
+async def test_malformed_rows_are_rejected_without_source_failure(changes, expected):
+    result = await AMDSource(client(pages={('student', 1): board(job(**changes))})).fetch()
+    assert result.observations == [] and result.rejected == 1
 
 
 @pytest.mark.asyncio
@@ -153,6 +148,10 @@ async def test_malformed_rows_fail_with_safe_context(changes, expected):
 ])
 async def test_later_page_failures_never_return_partial_inventory(second, expected):
     source=AMDSource(client(pages={('student',1):board(job(),total=2),('student',2):second}));source.page_size=1
+    if expected == 'identity mismatch':
+        result = await source.fetch()
+        assert len(result.observations) == 1 and result.rejected == 1
+        return
     with pytest.raises(AMDResponseError,match=expected): await source.fetch()
     assert source.http_client.request.await_count==2
 
@@ -300,7 +299,7 @@ async def test_later_query_failure_does_not_ingest_and_reaches_operator(config_f
         publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0,0))),feeds=())
     runner=CompanySourceRunner(config=config,database=database,pipeline=pipeline)
     try:
-        pages={('student',1):board(job()),('graduate',1):board(job('85806',apply_url='https://evil.example/private-token'))}
+        pages={('student',1):board(job()),('graduate',1):{'jobs': None, 'totalCount': 1}}
         with pytest.raises(AMDResponseError) as error:
             await runner.run('amd',client(pages=pages))
         state=await database.get_feed_state(AMDSource.source_id)
@@ -310,7 +309,6 @@ async def test_later_query_failure_does_not_ingest_and_reaches_operator(config_f
         embed=ScrapeStatusReporter(config)._build_embed(feed_group='company_sources',elapsed_seconds=1,
             stats=None,failures=[failure],failed=True)
         assert 'no partial' in str(embed.to_dict()) and 'query=graduate' in failure.describe()
-        assert 'job_id=85806' in failure.describe()
         assert 'private-token' not in failure.describe()+state['last_error']+str(embed.to_dict())
     finally:
         await database.close()

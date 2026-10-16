@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import inventory_key, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
@@ -242,7 +243,8 @@ class GoogleSource:
                         attempt, len(records), self._requests_made,
                     )
                 break
-        observations = [o for row in records if (o := self.to_observation(row)) is not None]
+        observations = [o for row in records
+                        if len(row) >= 20 and (o := self.to_observation(row)) is not None]
         return CompanySourceResult(
             source_id=self.source_id, observations=observations, pages_checked=self._requests_made,
             rejected=len(records) - len(observations),
@@ -268,16 +270,17 @@ class GoogleSource:
         all_rows = {}
         for keyword in (None, *self.graduate_queries):
             rows = await self._collect(keyword, started)
-            for row, evidence, context in rows:
-                previous = all_rows.get(row[0])
+            for index, (row, evidence, context) in enumerate(rows):
+                key = inventory_key(row[0] if row else None, keyword, index)
+                previous = all_rows.get(key)
                 if previous is not None and self.public_record(previous[0]) != self.public_record(row):
                     raise self._inventory_changed('identical public fields for overlapping query IDs',
                         f'conflicting job_id={row[0]}; first occurrence: {previous[1]}',
                         evidence | {'search_requests': self._requests_made,
                                     'source_elapsed_seconds': round(time.monotonic() - started, 3)}, context)
-                all_rows[row[0]] = (row, context)
+                all_rows[key] = (row, context)
         # Search ordering is not publication ordering and can change between polls.
-        return [all_rows[job_id][0] for job_id in sorted(all_rows)]
+        return [all_rows[job_id][0] for job_id in sorted(all_rows, key=str)]
 
     async def _collect(self, keyword: str | None, started: float) -> list:
         rows, seen, expected_total = [], {}, None
@@ -287,11 +290,12 @@ class GoogleSource:
             expected_total = total
             for index, row in enumerate(batch):
                 row_context = context + f' row={index}'
-                if row[0] in seen:
+                key = inventory_key(row[0] if row else None, page, index)
+                if key in seen:
                     raise self._inventory_changed('unique job IDs across pages',
-                        f'repeated job_id={row[0]}; first occurrence: {seen[row[0]][1]}; '
+                        f'repeated job_id={row[0]}; first occurrence: {seen[key][1]}; '
                         f'unique_ids={len(seen)}; total={total}', evidence, row_context)
-                seen[row[0]] = (self.public_record(row), row_context)
+                seen[key] = (self.public_record(row), row_context)
                 rows.append((row, evidence, row_context))
             if len(rows) == total:
                 break
@@ -301,7 +305,8 @@ class GoogleSource:
             batch, _, evidence, context = await self._page(
                 check_page, started, keyword, expected_total, len(rows), 'verification')
             for index, row in enumerate(batch):
-                previous = seen.get(row[0])
+                key = inventory_key(row[0] if row else None, check_page, index)
+                previous = seen.get(key)
                 if previous is None or previous[0] != self.public_record(row):
                     raise self._inventory_changed('known unchanged records on first-page verification',
                         f'{"new" if previous is None else "conflicting"} verification job_id={row[0]}',
@@ -323,18 +328,22 @@ class GoogleSource:
                     shape += f'; rows_type={type(data[0]).__name__}; total_type={type(data[2]).__name__}'
                     shape += f'; page_size={data[3] if type(data[3]) is int else type(data[3]).__name__}'
             raise GoogleResponseError('[jobs, metadata, integer total, page size 20]', shape, evidence, context)
-        batch, total = data[0] or [], data[2]
+        batch, total = [row if isinstance(row, list) else [] for row in data[0] or []], data[2]
         if total > self.page_size * self.max_pages:
             raise GoogleResponseError(f'at most {self.page_size * self.max_pages} candidates',
                                       f'total={total}', evidence, context)
         page_ids = {}
         for index, row in enumerate(batch):
-            self._validate_row(row, evidence, context + f' row={index}', filtered=keyword is None)
-            if row[0] in page_ids:
+            if not valid_record(self.source_id, self._validate_row, row, evidence, context + f' row={index}', filtered=keyword is None, error=GoogleResponseError):
+                job_id = row[0] if row and isinstance(row[0], str) and re.fullmatch(r'[1-9][0-9]{5,24}', row[0]) else None
+                row = [job_id]
+                batch[index] = row
+            key = inventory_key(row[0] if row else None, page, index)
+            if key in page_ids:
                 raise GoogleResponseError('unique job IDs within each page',
-                    f'repeated job_id={row[0]}; first_row={page_ids[row[0]]}; page_rows={len(batch)}',
+                    f'repeated job_id={row[0]}; first_row={page_ids[key]}; page_rows={len(batch)}',
                     evidence, context + f' row={index}')
-            page_ids[row[0]] = index
+            page_ids[key] = index
         if total:
             self._positive_queries.add(keyword)
         if expected_total is not None and total != expected_total:
@@ -421,8 +430,19 @@ class GoogleSource:
     def public_record(cls, row: list) -> dict:
         # Do not persist opaque application tokens, addresses, tenant metadata, or
         # unlabeled timestamps (indices 12-14 are not verified publication dates).
-        return dict(id=row[0], title=row[1], company=row[7], level=row[20] if len(row) > 20 else None,
-                    locations=[{'name': loc[0], 'country': loc[5]} for loc in row[9]],
-                    application_url=f'{SEARCH_URL}/{row[0]}',
-                    responsibilities=row[3][1], qualifications=row[4][1], description=row[10][1],
-                    notices=row[15][1], minimum_qualifications=row[19][1])
+        def text(index):
+            value = row[index] if len(row) > index else None
+            return value if isinstance(value, str) else None
+
+        def html(index):
+            value = row[index] if len(row) > index else None
+            return value[1] if isinstance(value, list) and len(value) == 2 and isinstance(value[1], str) else None
+
+        locations = row[9] if len(row) > 9 and isinstance(row[9], list) else []
+        return dict(id=text(0), title=text(1), company=text(7),
+                    level=row[20] if len(row) > 20 and type(row[20]) is int else None,
+                    locations=[{'name': loc[0], 'country': loc[5]} for loc in locations
+                               if isinstance(loc, list) and len(loc) > 5 and isinstance(loc[0], str) and isinstance(loc[5], str)],
+                    application_url=f'{SEARCH_URL}/{text(0)}' if text(0) else None,
+                    responsibilities=html(3), qualifications=html(4), description=html(10),
+                    notices=html(15), minimum_qualifications=html(19))

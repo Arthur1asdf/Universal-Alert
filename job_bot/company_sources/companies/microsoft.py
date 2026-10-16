@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any, ClassVar
 
+from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import (
@@ -103,9 +104,7 @@ class MicrosoftSource:
         if not isinstance(inner, Mapping):
             raise MicrosoftResponseError("Microsoft response is missing the data object")
         positions = inner.get("positions")
-        if not isinstance(positions, list) or not all(
-            isinstance(p, Mapping) for p in positions
-        ):
+        if not isinstance(positions, list):
             raise MicrosoftResponseError(
                 "Microsoft response positions must be a list of objects"
             )
@@ -114,11 +113,15 @@ class MicrosoftSource:
             raise MicrosoftResponseError(
                 "Microsoft response is missing a numeric count"
             )
-        return positions, count
+        return job_rows(positions), count
 
     def to_observation(
         self, position: Mapping[str, Any], *, track: str
     ) -> JobObservation | None:
+        if not isinstance(position, Mapping):
+            return None
+        if not isinstance(position.get("name"), str):
+            return None
         title = clean_feed_text(position.get("name"))
         external_id = clean_feed_text(position.get("displayJobId") or position.get("id"))
         position_url = str(position.get("positionUrl") or "")

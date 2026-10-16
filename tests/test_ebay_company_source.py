@@ -218,6 +218,10 @@ async def test_schema_pagination_failures_reach_operator_without_partial_ingesti
     pipeline = SimpleNamespace(ingest_observations=AsyncMock())
     try:
         runner = CompanySourceRunner(config=config, database=db, pipeline=pipeline)
+        if fault in {'id', 'url', 'main_identity', 'main_schema', 'student_identity', 'student_locations', 'student_date', 'student_flags'}:
+            result = await EbaySource(client(mutate=mutate)).fetch()
+            assert result.rejected > 0
+            return
         with pytest.raises(EbayResponseError) as caught:
             await runner.run('ebay', client(mutate=mutate))
         pipeline.ingest_observations.assert_not_awaited()
@@ -321,8 +325,6 @@ async def test_shared_transport_evidence_survives_ebay_context(failure, config_f
     else:
         assert error.retry_after_seconds == 7200 and '7200' in sent['attachment']
     http.request.assert_awaited_once()
-
-
 
 
 @pytest.mark.parametrize('url', [

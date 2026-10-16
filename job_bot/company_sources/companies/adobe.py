@@ -7,6 +7,7 @@ import re
 from collections.abc import Mapping
 from urllib.parse import urlsplit, urlunsplit
 
+from job_bot.company_sources.records import has_fields, job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title, words, EXCLUDED
 from job_bot.github_feeds import JobObservation
@@ -54,7 +55,7 @@ class AdobeSource:
             )
             result = self._result(data, "refineSearch")
             jobs, count = result["data"].get("jobs"), result.get("totalHits")
-            if (not isinstance(jobs, list) or not all(isinstance(j, Mapping) for j in jobs)
+            if (not isinstance(jobs, list)
                     or type(count) is not int or count < 0 or type(result.get("hits")) is not int
                     or result["hits"] != len(jobs) or len(jobs) > self.page_size):
                 raise AdobeResponseError("Adobe search count/rows are invalid")
@@ -65,8 +66,9 @@ class AdobeSource:
             if total is not None and total != count:
                 raise AdobeResponseError("Adobe inventory total changed during pagination")
             total = count
-            ids = [j.get("jobId") for j in jobs]
-            if (any(not self.valid_id(i) for i in ids) or len(set(ids)) != len(ids)
+            jobs = job_rows(jobs)
+            ids = [j["jobId"] for j in jobs if self.valid_id(j.get("jobId"))]
+            if (len(set(ids)) != len(ids)
                     or seen.intersection(ids) or (not jobs and len(rows) < total)):
                 raise AdobeResponseError("Adobe pagination has invalid IDs or did not advance")
             seen.update(ids)
@@ -79,7 +81,7 @@ class AdobeSource:
         else:
             raise AdobeResponseError("Adobe inventory exceeds the page limit; snapshot incomplete")
 
-        candidates = [row for row in rows if self.candidate(row)]
+        candidates = [row for row in rows if self.valid_id(row.get("jobId")) and self.candidate(row)]
         observations, rejected = [], len(rows) - len(candidates)
         if len(candidates) > self.max_details:
             raise self._detail_error(
@@ -106,6 +108,10 @@ class AdobeSource:
                     raise max(cooldowns, key=lambda item: item.retry_after_seconds) from None
                 raise
         for job in jobs:
+            if job is None:
+                rejected += 1
+                responses.append({"skipped": "incomplete_detail"})
+                continue
             observation = self.to_observation(job)
             # Hash/persist only useful public job fields, not provider session metadata.
             responses.append(self.public_fields(job))
@@ -133,7 +139,7 @@ class AdobeSource:
         error.scrape_explanation = str(error).split("\n", 1)[1]
         return error
 
-    async def _fetch_detail(self, row: Mapping) -> Mapping:
+    async def _fetch_detail(self, row: Mapping) -> Mapping | None:
         context = f"job_id={row['jobId']}"
         evidence = dict(status="unavailable", content_type="unavailable",
                         body_kind="unavailable", body_chars="unavailable")
@@ -186,7 +192,9 @@ class AdobeSource:
                                      f"status={status if type(status) is int else type(status).__name__}; "
                                      f"data_type={type(payload).__name__}", evidence) from None
         job = result["data"].get("job")
-        if not isinstance(job, Mapping) or job.get("jobId") != row["jobId"]:
+        if not has_fields(self.source_id, job, "jobId", "title", "experienceLevel"):
+            return None
+        if job.get("jobId") != row["jobId"]:
             raise self._detail_error(context, "object job with matching jobId", "missing/invalid job or mismatched ID", evidence)
         mismatches = [key for key in ("title", "experienceLevel") if job.get(key) != row.get(key)]
         if mismatches:

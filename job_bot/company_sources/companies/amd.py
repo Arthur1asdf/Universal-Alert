@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import (
     EXCLUDED, career_track, incompatible_requirements, technical_title, words,
@@ -99,9 +100,11 @@ class AMDSource:
     async def fetch(self) -> CompanySourceResult:
         inventory: dict[str, dict] = {}
         requests = 0
+        skipped = 0
         for query, facet in QUERIES:
             seen: set[str] = set()
             expected_total = None
+            collected = 0
             for page in range(1, self.max_pages + 1):
                 params = dict(page=page, limit=self.page_size, internal='false', country='United States', **facet)
                 context = f'query={query} page={page} limit={self.page_size} internal=false country=United States {facet}'
@@ -116,14 +119,16 @@ class AMDSource:
                     raise AMDResponseError(f'stable totalCount={expected_total}', f'totalCount={total}', evidence, context)
                 expected_total = total
                 rows = data['jobs']
-                expected_rows = min(self.page_size, total - len(seen))
+                expected_rows = min(self.page_size, total - collected)
                 if len(rows) != expected_rows:
                     raise AMDResponseError(f'page rows={expected_rows}; totalCount={total}',
                                            f'rows={len(rows)}; collected={len(seen)}', evidence, context)
                 for index, row in enumerate(rows):
                     job = row.get('data') if isinstance(row, Mapping) else None
                     row_context = f'{context} row={index}'
-                    self.validate(job, evidence, row_context)
+                    if not valid_record(self.source_id, self.validate, job, evidence, row_context, error=AMDResponseError):
+                        skipped += 1
+                        continue
                     job_id = job['slug']
                     row_context += f' job_id={job_id}'
                     if job_id in seen:
@@ -133,14 +138,15 @@ class AMDSource:
                     if job_id in inventory and inventory[job_id] != record:
                         raise AMDResponseError('consistent overlapping records across queries', 'conflicting job fields', evidence, row_context)
                     inventory[job_id] = record
-                if len(seen) == total:
+                collected += len(rows)
+                if collected == total:
                     break
             else:
                 raise AMDResponseError('complete bounded inventory', 'page bound reached', evidence, context)
         observations = [o for j in inventory.values() if (o := self.to_observation(j)) is not None]
         return CompanySourceResult(
             source_id=self.source_id, observations=observations, pages_checked=requests,
-            rejected=len(inventory) - len(observations),
+            rejected=skipped + len(inventory) - len(observations),
             content_sha=hashlib.sha256(json.dumps(sorted(inventory.values(), key=lambda j: j['slug']), sort_keys=True).encode()).hexdigest(),
         )
 

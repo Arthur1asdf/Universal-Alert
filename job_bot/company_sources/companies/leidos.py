@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import read_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, incompatible_requirements, technical_title, words
 from job_bot.github_feeds import JobObservation
@@ -107,20 +108,22 @@ class LeidosSource:
             raise LeidosResponseError('Leidos search total changed during pagination')
         if total > cls.page_size * cls.max_pages or len(rows) != min(cls.page_size, total - offset):
             raise LeidosResponseError('Leidos search is truncated or exceeds its page limit')
-        for index, row in enumerate(rows):
-            if (not isinstance(row, dict) or not isinstance(row.get('bulletFields'), list)
-                    or len(row['bulletFields']) != 1 or not isinstance(row['bulletFields'][0], str)
-                    or not re.fullmatch(r'R-[0-9]+', row['bulletFields'][0])):
-                raise LeidosResponseError(f'jobPostings[{index}] requires one valid requisition ID')
-            path, title = row.get('externalPath'), row.get('title')
-            # Null/missing display fields occur on stale Workday search rows.
-            # Validate every present value before allowing the row to be skipped.
-            if path is not None and (not cls.valid_path(path) or not re.search(
-                    '_' + re.escape(row['bulletFields'][0]) + r'(?:-[0-9]+)?$', path)):
-                raise LeidosResponseError(f'jobPostings[{index}].externalPath is invalid or conflicts with requisition')
-            if title is not None and (not isinstance(title, str) or not title.strip()):
-                raise LeidosResponseError(f'jobPostings[{index}].title must be nonempty text or null')
         return rows, total
+
+    @classmethod
+    def validate_search_row(cls, row):
+        if (not isinstance(row, dict) or not isinstance(row.get('bulletFields'), list)
+                or len(row['bulletFields']) != 1 or not isinstance(row['bulletFields'][0], str)
+                or not re.fullmatch(r'R-[0-9]+', row['bulletFields'][0])):
+            raise LeidosResponseError(f'jobPostings[row] requires one valid requisition ID')
+        path, title = row.get('externalPath'), row.get('title')
+        # Null/missing display fields occur on stale Workday search rows.
+        # Validate every present value before allowing the row to be skipped.
+        if path is not None and (not cls.valid_path(path) or not re.search(
+                '_' + re.escape(row['bulletFields'][0]) + r'(?:-[0-9]+)?$', path)):
+            raise LeidosResponseError(f'jobPostings[row].externalPath is invalid or conflicts with requisition')
+        if title is not None and (not isinstance(title, str) or not title.strip()):
+            raise LeidosResponseError(f'jobPostings[row].title must be nonempty text or null')
 
     @staticmethod
     def candidate(title: str) -> bool:
@@ -184,6 +187,7 @@ class LeidosSource:
     async def fetch(self) -> CompanySourceResult:
         unique: dict[str, dict] = {}
         requests = 0
+        invalid_rows = 0
         skipped: dict[str, set[str]] = {}
         for query in self.queries:
             seen, total = set(), None
@@ -192,6 +196,9 @@ class LeidosSource:
                 rows, total, page_evidence, context = await self.fetch_page(query, offset, total)
                 requests += 1
                 for index, row in enumerate(rows):
+                    if not valid_record(self.source_id, self.validate_search_row, row, error=LeidosResponseError):
+                        invalid_rows += 1
+                        continue
                     path = row.get('externalPath')
                     req = row['bulletFields'][0]
                     identity = path or 'missing-path:' + req
@@ -219,7 +226,7 @@ class LeidosSource:
             else:
                 raise LeidosSearchResponseError('complete inventory within page limit',
                     'page limit exceeded', page_evidence, context)
-        observations, evidence, rejected, details = [], list(unique.values()), len(skipped), 0
+        observations, evidence, rejected, details = [], list(unique.values()), len(skipped) + invalid_rows, 0
         evidence.extend({'skipped_requisition': req, 'null_fields': sorted(fields)}
                         for req, fields in sorted(skipped.items()))
         for row in unique.values():
@@ -232,7 +239,7 @@ class LeidosSource:
             detail = await self.fetch_detail(row)
             requests += 1
             evidence.append(detail)
-            observation = self.to_observation(row, detail)
+            observation = read_record(self.source_id, self.to_observation, row, detail, error=LeidosResponseError) if detail is not None else None
             if observation is None:
                 rejected += 1
             else:
@@ -241,7 +248,7 @@ class LeidosSource:
             rejected=rejected, pages_checked=requests,
             content_sha=hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest())
 
-    async def fetch_detail(self, row: Mapping) -> dict:
+    async def fetch_detail(self, row: Mapping) -> dict | None:
         path = row['externalPath']
         body, headers, status = await self.http_client.get_text(
             self.api_url + path, headers={'Accept': 'application/json'})
@@ -258,13 +265,7 @@ class LeidosSource:
             data = json.loads(body)
         except json.JSONDecodeError as exc:
             raise LeidosDetailResponseError('returned invalid JSON', **context) from exc
-        try:
-            return self.read_detail(data)
-        except LeidosResponseError as exc:
-            info = data.get('jobPostingInfo') if isinstance(data, Mapping) else None
-            reason = (f'returned invalid detail schema (root_type={type(data).__name__}, '
-                      f'jobPostingInfo_type={type(info).__name__})')
-            raise LeidosDetailResponseError(reason, **(context | {'kind': 'json'})) from exc
+        return read_record(self.source_id, self.read_detail, data, error=LeidosResponseError)
 
     @staticmethod
     def read_detail(data: object) -> dict:

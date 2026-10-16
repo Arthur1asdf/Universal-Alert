@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
+from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
@@ -109,6 +110,9 @@ class NetflixSource:
                     detail, _, _ = await self.http_client.get_json(
                         f"{self.api_url}/{job_id}", params={"domain": "netflix.com"}, headers=self.headers,
                     )
+                    if not isinstance(detail, Mapping) or not self._valid_id(detail.get("id")):
+                        rejected += 1
+                        continue
                     if (not isinstance(detail, Mapping) or not self._valid_id(detail.get("id"))
                             or detail.get("id") != job_id):
                         raise NetflixResponseError("Netflix job detail does not match its search result")
@@ -135,7 +139,7 @@ class NetflixSource:
         if not isinstance(data, Mapping) or data.get("domain") != "netflix.com":
             raise NetflixResponseError("Netflix response must identify its domain")
         jobs, count, applied = data.get("positions"), data.get("count"), data.get("query")
-        if not isinstance(jobs, list) or not all(isinstance(job, Mapping) for job in jobs):
+        if not isinstance(jobs, list):
             raise NetflixResponseError("Netflix positions must be a list of objects")
         if not isinstance(count, int) or isinstance(count, bool) or count < len(jobs):
             raise NetflixResponseError("Netflix response requires a valid nonnegative count")
@@ -149,7 +153,7 @@ class NetflixSource:
         if not isinstance(data.get("fuzzyResultsReturned"), bool):
             raise NetflixResponseError("Netflix response is missing its search fallback flag")
         # Fuzzy results may still contain a valid role, but never prove seniority.
-        return jobs, count
+        return job_rows(jobs), count
 
     @staticmethod
     def _valid_id(value: object) -> bool:
@@ -219,6 +223,8 @@ class NetflixSource:
             return None
 
     def to_observation(self, job: Mapping[str, Any]) -> JobObservation | None:
+        if not isinstance(job, Mapping):
+            return None
         if not self._eligible(job) or (posted_date := self._posted_date(job)) is None:
             return None
         job_id, title = job["id"], clean_feed_text(job.get("name"))

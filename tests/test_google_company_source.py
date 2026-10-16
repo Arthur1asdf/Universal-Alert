@@ -223,6 +223,10 @@ async def test_no_partial_snapshot_on_pagination_or_schema_failure(failure):
     if failure == 'cap': pages[0][2] = 501
     if failure == 'bad_row': pages[1][0][0][0] = 'private-token'
     if failure == 'filter': pages[1][0][0][20] = 3
+    if failure in {'bad_row', 'filter'}:
+        result = await GoogleSource(client(pages=pages)).fetch()
+        assert len(result.observations) == 20 and result.rejected == 1
+        return
     with pytest.raises(GoogleResponseError) as error:
         await GoogleSource(client(pages=pages)).fetch()
     for expected in ['Expected:', 'Received:', 'No partial', 'page=', 'source=', 'attempts=',
@@ -237,12 +241,10 @@ async def test_no_partial_snapshot_on_pagination_or_schema_failure(failure):
     (2, 'https://user:private-token@www.google.com/about/careers/applications/signin?jobId=42'),
     (2, 'https://www.google.com.evil.example/about/careers/applications/signin?jobId=42')])
 @pytest.mark.asyncio
-async def test_bad_records_are_actionable_and_safe(index, value):
+async def test_bad_records_are_skipped_without_sensitive_error_output(index, value):
     row = job(); row[index] = value
-    with pytest.raises(GoogleResponseError) as error:
-        await GoogleSource(client(pages=[payload([row])])).fetch()
-    assert 'Expected:' in str(error.value) and 'row=0' in str(error.value)
-    assert 'private-token' not in str(error.value)
+    result = await GoogleSource(client(pages=[payload([row])])).fetch()
+    assert result.observations == [] and result.rejected == 1
 
 
 @pytest.mark.asyncio

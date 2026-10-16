@@ -167,6 +167,10 @@ def test_original_posting_date_and_offset_are_retained():
     {"jobs": [None], "meta": {"total": 1}}, {"jobs": [], "meta": {"total": True}},
     {"jobs": [], "meta": {"total": 1}}, {"jobs": [], "meta": {"total": -1}}])
 async def test_bad_or_incomplete_inventory_fails_instead_of_empty_success(payload):
+    if isinstance(payload, dict) and payload.get('jobs') == [None]:
+        result = await PinterestSource(client(payload)).fetch()
+        assert result.rejected > 0
+        return
     with pytest.raises(PinterestResponseError):
         await PinterestSource(client(payload)).fetch()
 

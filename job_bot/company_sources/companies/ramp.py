@@ -8,6 +8,7 @@ from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID
 
+from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import (
@@ -104,11 +105,13 @@ class RampSource:
         if not isinstance(data, Mapping) or data.get("apiVersion") != "1":
             raise RampResponseError("Ramp response must have apiVersion 1")
         jobs = data.get("jobs")
-        if not isinstance(jobs, list) or not all(isinstance(job, Mapping) for job in jobs):
+        if not isinstance(jobs, list):
             raise RampResponseError("Ramp response jobs must be a list of objects")
-        return jobs
+        return job_rows(jobs)
 
     def to_observation(self, job: Mapping[str, Any]) -> JobObservation | None:
+        if not isinstance(job, Mapping):
+            return None
         if job.get("isListed") is not True:
             return None
         title = clean_feed_text(job.get("title"))

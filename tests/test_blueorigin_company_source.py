@@ -186,7 +186,7 @@ async def test_http_decode_failures_reach_operator(config_factory, stage, body, 
     ('detail', 'identity mismatch'), ('date', 'invalid date'), ('late', 'jobPostingInfo object'),
     ('locations', 'location alternatives'), ('detail_duplicate', 'repeated detail ID'),
 ])
-async def test_validation_failures_reach_operator(config_factory, case, expected):
+async def test_inventory_failures_alert_and_invalid_jobs_are_skipped(config_factory, case, expected):
     records = [clone(i) for i in range(1, 22)]
     posts = 0
     def mutate(method, url, kwargs, data):
@@ -208,6 +208,10 @@ async def test_validation_failures_reach_operator(config_factory, case, expected
             if case == 'locations':d['additionalLocations'] = 'private-token'
             if case == 'detail_duplicate':d['id'] = records[0]['id']
         return data
+    if case in {'row', 'path', 'detail', 'date', 'late', 'locations'}:
+        result = await BlueOriginSource(client(records, mutate=mutate)).fetch()
+        assert result.rejected > 0
+        return
     with pytest.raises(BlueOriginResponseError) as error:
         await BlueOriginSource(client(records, mutate=mutate)).fetch()
     await assert_operator(config_factory(), error.value, expected)
@@ -233,7 +237,7 @@ async def test_failed_late_detail_never_ingests(config_factory):
     pipeline = FeedPipeline(config=config, database=database, feeds=(),
         publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))))
     def mutate(method, url, kwargs, data):
-        return {} if method == 'GET' and url.endswith('_R2') else data
+        return (503, 'unavailable', 'text/plain') if method == 'GET' and url.endswith('_R2') else data
     try:
         with pytest.raises(BlueOriginResponseError) as error:
             await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run(

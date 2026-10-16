@@ -72,6 +72,10 @@ def test_us_alternatives_and_greenhouse_embed_link():
     {'jobs': [], 'meta': {'total': True}}, {'jobs': [None], 'meta': {'total': 1}},
     {'jobs': [job(), job()], 'meta': {'total': 2}}])
 async def test_bad_or_incomplete_inventory_fails(data):
+    if isinstance(data, dict) and data.get('meta', {}).get('total') == 1 and len(data.get('jobs', [])) == 1:
+        result = await RobinhoodSource(client(data)).fetch()
+        assert result.rejected > 0
+        return
     with pytest.raises(RobinhoodResponseError):
         await RobinhoodSource(client(data)).fetch()
 

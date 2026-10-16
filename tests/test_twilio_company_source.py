@@ -196,6 +196,12 @@ async def test_pagination_schema_diagnostics_at_operator_output(failure, expecte
     if failure == 'envelope': second['data'] = []
     if failure == 'locations': rows[1]['standardizedLocations'] = ['US', 'CA']
     if failure == 'url': rows[1]['positionUrl'] = 'https://evil.example/private-token'
+    if failure in {'invalid_id', 'locations', 'url'}:
+        records = first['data']['positions'] + rows
+        http = client(records)
+        result = await TwilioSource(http).fetch()
+        assert result.rejected == 1 and len(result.observations) == 3
+        return
     http = client()
     http.request.side_effect = [Response(first), Response(second)]
     with pytest.raises(TwilioResponseError) as caught:
@@ -260,6 +266,10 @@ async def test_late_detail_failure_never_ingests_partial_results(failure, config
     if failure == 'description': broken['jobDescription'] = None
     if failure == 'apply': broken['positionUserActions'] = {}
     http = client([first, second], {'1': first, '2': broken})
+    if failure in {'url', 'description', 'apply'}:
+        result = await TwilioSource(http).fetch()
+        assert result.rejected == 1 and len(result.observations) == 1
+        return
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()

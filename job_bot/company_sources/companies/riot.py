@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import has_fields, skip_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
@@ -125,35 +126,36 @@ class RiotSource:
         if type(total) is not int or total != len(jobs) or not 0 <= total <= self.max_jobs:
             raise RiotResponseError(f'integer meta.total equal to rows, at most {self.max_jobs}',
                                     f'total={evidence["total"]}; rows={len(jobs)}', evidence)
+        usable = []
         seen = {}
         for index, job in enumerate(jobs):
             context = f'content=true page=1 row={index}'
             if not isinstance(job, Mapping) or type(job.get('id')) is not int or job['id'] <= 0:
-                raise RiotResponseError('object row with positive integer id', 'invalid row/id type or value', evidence, context=context)
+                skip_record(self.source_id, 'id')
+                continue
+            if not has_fields(self.source_id, job, 'title', 'content', 'absolute_url', 'location.name', 'company_name'):
+                continue
             context += f' job_id={job["id"]}'
             if job['id'] in seen:
                 raise RiotResponseError('unique posting IDs',
                     f'repeated ID={job["id"]}; first_row={seen[job["id"]]}; repeated_row={index}', evidence, context=context)
             seen[job['id']] = index
             evidence['unique_ids'] = len(seen)
-            for key in ('title', 'content', 'company_name', 'absolute_url'):
-                if not isinstance(job.get(key), str) or not job[key].strip():
-                    raise RiotResponseError(f'nonempty string {key}', f'{key} missing/empty or type={type(job.get(key)).__name__}', evidence, context=context)
             if job['company_name'] != self.company_name or not self.application_url(job['absolute_url'], job['id']):
-                raise RiotResponseError('Riot Games company and official URL with matching post ID', 'company/URL identity mismatch', evidence, context=context)
-            location = job.get('location')
-            if not isinstance(location, Mapping) or not isinstance(location.get('name'), str) or not location['name'].strip():
-                raise RiotResponseError('nonempty location.name string', 'missing/invalid location', evidence, context=context)
+                skip_record(self.source_id, 'job_fields')
+                continue
             offices = job.get('offices')
             if not isinstance(offices, list) or not all(isinstance(o, Mapping)
                     and isinstance(o.get('name'), str) and o['name'].strip()
                     and 'location' in o and (o['location'] is None or isinstance(o['location'], str)) for o in offices):
-                raise RiotResponseError('offices array with string name and nullable string location', 'missing/invalid offices', evidence, context=context)
-        observations = [o for job in jobs if (o := self.to_observation(job)) is not None]
+                skip_record(self.source_id, 'job_fields')
+                continue
+            usable.append(job)
+        observations = [o for job in usable if (o := self.to_observation(job)) is not None]
         return CompanySourceResult(
             source_id=self.source_id, observations=observations, pages_checked=1,
             rejected=len(jobs) - len(observations),
-            content_sha=hashlib.sha256(json.dumps([self.public_record(j) for j in jobs], sort_keys=True).encode()).hexdigest(),
+            content_sha=hashlib.sha256(json.dumps([self.public_record(j) for j in usable], sort_keys=True).encode()).hexdigest(),
         )
 
     def to_observation(self, job: Mapping) -> JobObservation | None:

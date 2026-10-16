@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from typing import Any, ClassVar
 from urllib.parse import parse_qsl, urlparse
 
+from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import (
@@ -127,12 +128,10 @@ class IBMSource:
         if not isinstance(hits_container, Mapping):
             raise IBMResponseError("IBM response is missing the hits object")
         raw_hits = hits_container.get("hits")
-        if not isinstance(raw_hits, list) or not all(
-            isinstance(hit, Mapping) for hit in raw_hits
-        ):
+        if not isinstance(raw_hits, list):
             raise IBMResponseError("IBM response hits must be a list of objects")
         total = cls._read_total(hits_container)
-        return raw_hits, total
+        return job_rows(raw_hits), total
 
     @staticmethod
     def _read_total(hits_container: Mapping[str, Any]) -> int:
@@ -149,10 +148,14 @@ class IBMSource:
         raise IBMResponseError("IBM response is missing a numeric hit total")
 
     def to_observation(self, raw_job: Mapping[str, Any]) -> JobObservation | None:
+        if not isinstance(raw_job, Mapping):
+            return None
         source = raw_job.get("_source")
         if not isinstance(source, Mapping):
             return None
 
+        if not isinstance(source.get("title"), str):
+            return None
         title = clean_feed_text(source.get("title"))
         raw_application_url = str(source.get("url") or "")
         external_id = self._source_id(raw_application_url, raw_job)

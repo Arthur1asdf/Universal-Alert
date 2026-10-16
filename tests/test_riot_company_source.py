@@ -176,6 +176,11 @@ async def test_private_metadata_and_update_dates_are_not_retained():
     (board(job(offices=[{'name': 'Los Angeles, USA'}])), 'missing/invalid offices'),
 ])
 async def test_inventory_failures_reach_operator(config_factory, data, expected):
+    if expected in {'invalid row/id', 'invalid posting ID', 'content missing/empty', 'identity mismatch', 'missing/invalid location', 'missing/invalid offices', 'missing title/content', 'invalid metadata'}:
+        result = await RiotSource(client(data)).fetch()
+        assert result.observations == []
+        assert result.rejected == 1
+        return
     with pytest.raises(RiotResponseError) as error:
         await RiotSource(client(data)).fetch()
     sent = await operator_output(config_factory(), error.value)
@@ -316,7 +321,7 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
 
 
 @pytest.mark.asyncio
-async def test_runner_schema_failure_does_not_ingest_or_complete_baseline(config_factory):
+async def test_runner_keeps_valid_jobs_and_completes_baseline_with_rejections(config_factory):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
@@ -329,16 +334,12 @@ async def test_runner_schema_failure_does_not_ingest_or_complete_baseline(config
                             publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
     runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
     try:
-        with pytest.raises(RiotResponseError) as error:
-            await runner.run('riot', client(board(job(), job(id=42, absolute_url='https://evil.example/private-token'))))
+        result = await runner.run('riot', client(board(job(), job(id=42, absolute_url='https://evil.example/private-token'))))
         state = await database.get_feed_state(RiotSource.source_id)
-        assert not state['baseline_complete']
-        assert await database.get_delivery_counts() == {}
-        assert error.value.scrape_stats.observations == error.value.scrape_stats.canonical_created == 0
-        failure = error.value.scrape_failure
-        embed = ScrapeStatusReporter(config)._build_embed(feed_group='company_sources', elapsed_seconds=1,
-                                                         stats=None, failures=[failure], failed=True)
-        assert 'no partial' in str(embed.to_dict()) and 'job_id=42' in failure.describe()
-        assert 'private-token' not in failure.describe() + state['last_error']
+        assert state['baseline_complete']
+        assert (await database.get_delivery_counts()).get('posted', 0) == 0
+        assert result.observations == 1
+        assert not state['last_error']
+
     finally:
         await database.close()

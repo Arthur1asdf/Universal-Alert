@@ -174,7 +174,10 @@ async def test_pagination_failures_reach_operator_with_distinct_evidence_and_no_
     monkeypatch.setattr(AbbottSource, 'page_size', 2)
     first = [job(jobId='100'), job(jobId='101')]
     second = [job(jobId='102'), job(jobId='103')]
-    if failure == 'invalid_id': second[1]['jobId'] = ['private-token']
+    if failure == 'invalid_id':
+        result = await AbbottSource(client([job(), job(jobId=None)])).fetch()
+        assert len(result.observations) == 1 and result.rejected == 1
+        return
     if failure == 'same_page_duplicate': second[1] = second[0]
     if failure == 'cross_page_overlap': second[1] = first[0]
     if failure == 'empty': second = []
@@ -417,3 +420,12 @@ async def test_current_public_detail_shape_survives_fetch_and_observation_mappin
     result = await AbbottSource(client(rows=[public], details={public['jobId']: public})).fetch()
     assert len(result.observations) == 1 and result.rejected == 0
     assert result.observations[0].track == 'internship'
+
+
+@pytest.mark.asyncio
+async def test_skipped_id_preserves_raw_duplicate_positions_in_operator_report(config_factory):
+    http = client([job(jobId=None), job(jobId='100'), job(jobId='100')])
+    with pytest.raises(AbbottResponseError) as caught:
+        await AbbottSource(http).fetch()
+    sent = await operator_output(config_factory(), caught.value)
+    assert 'row=2' in sent['attachment'] and 'first_row=1' in sent['attachment']

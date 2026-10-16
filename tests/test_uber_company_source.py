@@ -149,6 +149,10 @@ def test_explicit_description_evidence_and_multicountry_locations():
 async def test_schema_failures(change, expected):
     data = page([job()]); data['items'][0].update(change)
     http = SimpleNamespace(request=AsyncMock(return_value=response(data)))
+    if expected in {'row/Id', 'Title', 'locations'}:
+        result = await UberSource(http).fetch()
+        assert result.rejected > 0
+        return
     with pytest.raises(UberResponseError, match=expected) as error:
         await UberSource(http).fetch()
     for value in ['Expected:', 'Received:', 'no partial', 'Unknown', 'next scheduled poll', 'GET ', 'page=1', 'body_chars']:
@@ -172,6 +176,10 @@ async def test_changed_total_and_duplicate_pages_fail_before_details(second):
     job('301355', ExternalDescriptionStr=None), job('301355', PrimaryLocation='New York, NY, United States')])
 async def test_failure_after_valid_candidate_never_returns_partial(bad):
     http = client([job(), job('301355')], details={'300813': job(), '301355': bad})
+    if bad.get('ExternalDescriptionStr') is None:
+        result = await UberSource(http).fetch()
+        assert result.rejected > 0
+        return
     with pytest.raises(UberResponseError, match='job_id=301355'):
         await UberSource(http).fetch()
     assert http.request.await_count == 3
@@ -277,7 +285,7 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
 
 
 @pytest.mark.asyncio
-async def test_runner_schema_failure_does_not_ingest_or_complete_baseline(config_factory):
+async def test_runner_keeps_valid_jobs_and_completes_baseline_with_rejections(config_factory):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline

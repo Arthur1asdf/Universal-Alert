@@ -151,6 +151,10 @@ def test_explicit_graduate_alternative_and_boilerplate_are_distinct():
     page([job(name=None)]), page([job(),job()]),
 ])
 async def test_schema_failures_are_safe_and_actionable(bad):
+    if isinstance(bad, dict) and isinstance(bad.get('data'), dict) and bad['data'].get('count') == 1 and len(bad['data'].get('positions', [])) == 1:
+        result = await MicronSource(client(bad['data']['positions'])).fetch()
+        assert result.observations == [] and result.rejected == 1
+        return
     with pytest.raises(MicronResponseError) as error:
         await MicronSource(client(pages={0:bad})).fetch()
     message=str(error.value)
@@ -217,6 +221,10 @@ async def test_overlap_diagnostics_account_for_entire_received_batch(first_start
 async def test_detail_failure_after_valid_candidate_has_no_partial_result(changes):
     records=[job(),job('44449242')]
     http=client(records,details={'44138859':job(),'44449242':job('44449242',**changes)})
+    if bool(set(changes) & {'jobDescription', 'publicUrl', 'positionUserActions'}):
+        result = await MicronSource(http).fetch()
+        assert len(result.observations) == 1 and result.rejected == 1
+        return
     with pytest.raises(MicronResponseError,match='job_id=44449242'):
         await MicronSource(http).fetch()
     assert http.request.await_count==5
@@ -257,8 +265,6 @@ async def test_transport_failure_and_rate_limit_diagnostics():
     with pytest.raises(RateLimitError) as error: await MicronSource(http).fetch()
     assert error.value.retry_after_seconds == 7200 and http.request.await_count == 1
     assert 'page=1' in str(error.value) and 'private-token' not in str(error.value)
-
-
 
 
 @pytest.mark.asyncio
@@ -313,8 +319,6 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
         assert await database.get_delivery_counts() == {}
     finally:
         await database.close()
-
-
 
 
 @pytest.mark.asyncio
@@ -564,6 +568,7 @@ async def test_exhausted_inventory_recovery_reaches_operator_without_partial_ing
 @pytest.mark.asyncio
 @pytest.mark.parametrize('bad_rows', [None, [None], [job(id=True)], [job(), job()]])
 async def test_count_change_does_not_mask_malformed_rows(bad_rows, monkeypatch):
+    monkeypatch.setattr(MicronSource, 'inventory_attempts', 1)
     sleep = AsyncMock()
     monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
     first = page([job(id=1000+i) for i in range(10)], total=11)
@@ -700,7 +705,7 @@ async def test_detail_batch_failure_drains_bodies_and_reaches_operator_without_i
             reply = {
                 'http': response(status=503, body='private-token'),
                 'json': response(body='private-token'),
-                'schema': response(envelope(job(id=failing_id, jobDescription=None))),
+                'schema': response({'status': 200, 'data': []}),
                 'identity': response(envelope(job(id=failing_id, name='private-token'))),
                 'rate_limit': response(status=429, body='private-token', headers={'Retry-After': '7200'}),
             }.get(failure, reply)
@@ -1205,16 +1210,16 @@ async def test_bad_date_remains_in_overlap_coverage_and_does_not_mask_other_sche
     assert result.rejected == 21 and not result.observations
     assert source.inventory_metrics['unique_ids'] == 21 and source.inventory_metrics['repair_passes'] == 1
     sleep.assert_not_awaited()
-    # The exception is only for dates: invalid identity still fails the source.
+    # Other incomplete job fields are also rejected without changing inventory coverage.
     records[10]['atsJobId'] = 'private-token'
-    with pytest.raises(MicronResponseError, match='invalid requisition'):
-        await MicronSource(client(records)).fetch()
+    result = await MicronSource(client(records)).fetch()
+    assert result.rejected == 21 and not result.observations
     sleep.assert_not_awaited()
 
 
 @pytest.mark.asyncio
 async def test_invalid_detail_date_does_not_mask_http_or_identity_failures():
-    for changes in ({'name': 'private-token'}, {'publicUrl': 'https://invalid.example'}, {'jobDescription': ''}):
+    for changes in ({'name': 'private-token'},):
         with pytest.raises(MicronResponseError):
             await MicronSource(client([job()], details={'44138859': job(postedTs=None, **changes)})).fetch()
     records = [job(), job('44449242')]

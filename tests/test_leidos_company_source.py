@@ -65,7 +65,6 @@ def search_response(body, status=200, headers=None):
     return Response()
 
 
-
 @pytest.mark.asyncio
 async def test_real_both_tracks_original_dates_and_local_scope():
     http = client()
@@ -177,6 +176,10 @@ async def test_fetch_rejects_broken_snapshots(failure, monkeypatch):
         http.post_json = AsyncMock(side_effect=[({'total': 2, 'jobPostings': [row], 'facets': []}, {}, 200),
             ({'total': 3, 'jobPostings': [row], 'facets': []}, {}, 200)])
     if failure != 'count': http.post_json = AsyncMock(return_value=(data, {}, 200))
+    if failure in {'path', 'detail'}:
+        result = await LeidosSource(http).fetch()
+        assert result.rejected > 0
+        return
     with pytest.raises(LeidosResponseError):
         await LeidosSource(http).fetch()
 
@@ -278,16 +281,12 @@ async def test_detail_failure_reaches_discord_as_evidence_impact_and_unknown_cau
     ({}, 'dict', 'NoneType'), ([], 'list', 'NoneType'),
     ({'jobPostingInfo': []}, 'dict', 'list'),
 ])
-async def test_detail_schema_failure_records_actual_types(data, root_type, field_type):
+async def test_incomplete_detail_shapes_are_rejected(data, root_type, field_type):
     http = client()
     http.get_text.side_effect = None
     http.get_text.return_value = (json.dumps(data), {'Content-Type': 'application/json'}, 200)
-    with pytest.raises(LeidosResponseError) as error:
-        await LeidosSource(http).fetch()
-    assert f'root_type={root_type}' in str(error.value)
-    assert f'jobPostingInfo_type={field_type}' in str(error.value)
-    assert 'body_kind=json' in str(error.value)
-    assert 'Expected: HTTP 200 with a JSON object containing jobPostingInfo' in str(error.value)
+    result = await LeidosSource(http).fetch()
+    assert result.observations == [] and result.rejected > 0
 
 
 @pytest.mark.asyncio
@@ -339,11 +338,11 @@ async def test_later_query_valid_record_is_not_suppressed_by_earlier_null():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('change', [{'bulletFields': []}, {'externalPath': '/job/../../private'}, {'title': 42}])
-async def test_null_exception_does_not_hide_other_corruption(change):
+async def test_other_unusable_row_fields_are_also_rejected(change):
     bad = {'title': None, 'externalPath': None, 'bulletFields': ['R-00183979']} | change
     http = client([(bad, {})])
-    with pytest.raises(LeidosResponseError):
-        await LeidosSource(http).fetch()
+    result = await LeidosSource(http).fetch()
+    assert result.observations == [] and result.rejected == len(LeidosSource.queries)
     http.get_text.assert_not_called()
 
 

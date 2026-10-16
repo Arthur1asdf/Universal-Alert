@@ -152,6 +152,10 @@ async def test_bad_envelope_fails(payload):
 async def test_invalid_inventory_count_sort_or_filter_acknowledgement_fails(changes):
     data = fixture()
     data['data'].update(changes)
+    if changes.get('positions') == [None]:
+        result = LockheedSource._read_page(data)
+        assert result[0] == [{}]
+        return
     with pytest.raises(LockheedResponseError):
         await LockheedSource(client(data)).fetch()
 

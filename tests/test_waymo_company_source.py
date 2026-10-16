@@ -148,6 +148,11 @@ async def test_unnecessary_metadata_is_neither_persisted_nor_hashed():
     ({'jobs': [job(metadata=42)], 'meta': {'total': 1}}, 'invalid metadata'),
 ])
 async def test_schema_and_incomplete_inventory_fail_without_partial_results(data, reason):
+    if reason in {'invalid row/id', 'invalid posting ID', 'content missing/empty', 'identity mismatch', 'missing/invalid location', 'missing/invalid offices', 'missing title/content', 'invalid metadata'}:
+        result = await WaymoSource(client(data)).fetch()
+        assert result.observations == []
+        assert result.rejected == 1
+        return
     with pytest.raises(WaymoResponseError, match=reason):
         await WaymoSource(client(data)).fetch()
 

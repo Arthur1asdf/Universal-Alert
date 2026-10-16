@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from typing import Any, ClassVar
 from urllib.parse import parse_qs, urlsplit
 
+from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
@@ -89,14 +90,16 @@ class HRTSource:
         if not isinstance(data, Mapping):
             raise HRTResponseError("HRT response must be a JSON object")
         jobs, meta = data.get("jobs"), data.get("meta")
-        if not isinstance(jobs, list) or not all(isinstance(job, Mapping) for job in jobs):
+        if not isinstance(jobs, list):
             raise HRTResponseError("HRT jobs must be a list of objects")
         total = meta.get("total") if isinstance(meta, Mapping) else None
         if not isinstance(total, int) or isinstance(total, bool) or total != len(jobs):
             raise HRTResponseError("HRT total must match its complete inventory")
-        return jobs
+        return job_rows(jobs)
 
     def to_observation(self, job: Mapping[str, Any]) -> JobObservation | None:
+        if not isinstance(job, Mapping):
+            return None
         title = clean_feed_text(job.get("title"))
         words = re.sub(r"[^a-z0-9]+", " ", title.casefold()).strip()
         if _EXCLUDED_TITLE.search(words):

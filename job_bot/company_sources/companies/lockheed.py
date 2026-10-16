@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import Any, ClassVar
 from urllib.parse import urljoin, urlsplit
 
+from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import (
@@ -97,7 +98,7 @@ class LockheedSource:
                 clean_feed_text(position.get("id")) for position in positions
                 if clean_feed_text(position.get("id"))
             } - seen_ids
-            if positions and not new_ids:
+            if positions and not new_ids and any(p.get("id") for p in positions):
                 raise LockheedResponseError("Lockheed Martin pagination did not advance")
 
             for position in positions[: self.result_limit - start]:
@@ -140,7 +141,7 @@ class LockheedSource:
         if not isinstance(inner, Mapping):
             raise LockheedResponseError("Lockheed Martin response is missing the data object")
         positions = inner.get("positions")
-        if not isinstance(positions, list) or not all(isinstance(p, Mapping) for p in positions):
+        if not isinstance(positions, list):
             raise LockheedResponseError("Lockheed Martin positions must be a list of objects")
         count = inner.get("count")
         if not isinstance(count, int) or isinstance(count, bool) or count < 0:
@@ -154,9 +155,11 @@ class LockheedSource:
         if (not isinstance(levels, list) or not all(isinstance(v, str) for v in levels)
                 or set(levels) != set(cls.experience_levels)):
             raise LockheedResponseError("Lockheed Martin must confirm the requested experience filters")
-        return positions, count
+        return job_rows(positions), count
 
     def to_observation(self, position: Mapping[str, Any]) -> JobObservation | None:
+        if not isinstance(position, Mapping):
+            return None
         position_id = position.get("id")
         if not isinstance(position_id, int) or isinstance(position_id, bool) or position_id <= 0:
             return None

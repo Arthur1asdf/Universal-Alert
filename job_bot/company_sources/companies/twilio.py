@@ -10,6 +10,7 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
@@ -143,6 +144,7 @@ class TwilioSource:
                              inventory_total='unavailable', max_jobs=self.max_jobs, max_details=self.max_details,
                              page_size=self.page_size)
         rows, seen = [], {}
+        usable = []
         total, start = None, 0
         while True:
             context = f'search/validation page={start // self.page_size + 1} start={start} domain=twilio.com location=United_States sort=timestamp'
@@ -166,7 +168,8 @@ class TwilioSource:
             page_ids = {}
             for index, row in enumerate(batch):
                 row_context = context + f' row={index}'
-                self._validate_row(row, SEARCH_URL, row_context, evidence)
+                if not valid_record(self.source_id, self._validate_row, row, SEARCH_URL, row_context, evidence, error=TwilioResponseError):
+                    continue
                 job_id = row['id']
                 if job_id in page_ids:
                     raise self._error(SEARCH_URL, row_context, 'unique IDs within page',
@@ -175,6 +178,7 @@ class TwilioSource:
                     raise self._error(SEARCH_URL, row_context, 'no overlaps across pages',
                         f'repeated job_id={job_id}; first_start={seen[job_id]}; unique_ids={len(seen)}', evidence)
                 page_ids[job_id] = index
+                usable.append(row)
             expected = min(self.page_size, total - start)
             if len(batch) != expected:
                 raise self._error(SEARCH_URL, context, f'page_rows={expected}',
@@ -185,8 +189,8 @@ class TwilioSource:
             if len(rows) == total:
                 break
             start += self.page_size
-        records, observations = [self.public_record(row) for row in rows], []
-        for row in rows:
+        records, observations = [self.public_record(row) for row in usable], []
+        for row in usable:
             if not technical_title(row['name']) or not self.us_locations(row):
                 continue
             context = f'detail/validation job_id={row["id"]} domain=twilio.com hl=en'
@@ -198,7 +202,8 @@ class TwilioSource:
             self._metrics['detail_requests'] += 1
             detail, evidence = await self._get(DETAIL_URL, {
                 'domain': 'twilio.com', 'position_id': str(row['id']), 'hl': 'en'}, context)
-            self._validate_row(detail, DETAIL_URL, context, evidence)
+            if not valid_record(self.source_id, self._validate_row, detail, DETAIL_URL, context, evidence, error=TwilioResponseError):
+                continue
             differing = [key for key in ('id', 'atsJobId', 'name', 'locations', 'standardizedLocations', 'positionUrl')
                          if detail[key] != row[key]]
             if differing:
@@ -209,7 +214,8 @@ class TwilioSource:
             if (not isinstance(detail.get('jobDescription'), str) or not detail['jobDescription'].strip()
                     or detail.get('publicUrl') != f'https://jobs.twilio.com/careers/job/{row["id"]}'
                     or not isinstance(apply, Mapping) or not isinstance(apply.get('status'), str)):
-                raise self._error(DETAIL_URL, context, 'nonempty description, matching publicUrl and applyAction.status', 'missing/invalid detail fields', evidence)
+                skip_record(self.source_id, 'detail_fields')
+                continue
             records.append(self.public_record(detail))
             if observation := self.to_observation(detail):
                 observations.append(observation)

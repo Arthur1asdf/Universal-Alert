@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import has_fields, skip_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import (
     TECHNICAL, career_track, incompatible_requirements, technical_title, words,
@@ -52,25 +53,32 @@ class WaymoSource:
                 f"Waymo full-board inventory incomplete: expected_total={total!r} "
                 f"received_rows={len(jobs)} limit={self.max_jobs}; no partial jobs emitted"
             )
+        usable = []
         seen = set()
         for index, job in enumerate(jobs):
             if not isinstance(job, Mapping) or type(job.get("id")) is not int or job["id"] <= 0:
-                raise WaymoResponseError(f"Waymo full-board row={index} has an invalid posting ID")
+                skip_record(self.source_id, 'id')
+                continue
+            if not has_fields(self.source_id, job, 'title', 'content', 'absolute_url', 'location.name'):
+                continue
             if job["id"] in seen:
                 raise WaymoResponseError(f"Waymo full-board repeated posting ID={job['id']} row={index}")
             seen.add(job["id"])
             if not all(isinstance(job.get(key), str) and job[key].strip() for key in ("title", "content")):
-                raise WaymoResponseError(f"Waymo posting ID={job['id']} is missing title/content; content=true required")
+                skip_record(self.source_id, 'job_fields')
+                continue
             if not isinstance(job.get("metadata"), list) or not all(
                 isinstance(item, Mapping) for item in job["metadata"]
             ):
-                raise WaymoResponseError(f"Waymo posting ID={job['id']} has invalid metadata; expected an array of fields")
-        observations = [o for job in jobs if (o := self.to_observation(job)) is not None]
+                skip_record(self.source_id, 'job_fields')
+                continue
+            usable.append(job)
+        observations = [o for job in usable if (o := self.to_observation(job)) is not None]
         return CompanySourceResult(
             source_id=self.source_id, observations=observations, pages_checked=1,
             rejected=len(jobs) - len(observations),
             content_sha=hashlib.sha256(json.dumps(
-                [self._public_record(job) for job in jobs], sort_keys=True,
+                [self._public_record(job) for job in usable], sort_keys=True,
             ).encode()).hexdigest(),
         )
 

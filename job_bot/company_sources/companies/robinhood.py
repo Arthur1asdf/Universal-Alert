@@ -5,6 +5,7 @@ import json
 from collections.abc import Mapping
 from urllib.parse import urlsplit
 
+from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, requires_experience, technical_title
 from job_bot.github_feeds import JobObservation
@@ -36,10 +37,11 @@ class RobinhoodSource:
         jobs = data["jobs"]
         meta = data.get("meta")
         total = meta.get("total") if isinstance(meta, Mapping) else None
-        if type(total) is not int or total != len(jobs) or not all(isinstance(j, Mapping) for j in jobs):
+        if type(total) is not int or total != len(jobs):
             raise RobinhoodResponseError("Robinhood inventory count/rows are invalid")
-        ids = [j.get("id") for j in jobs]
-        if any(type(i) is not int or i <= 0 for i in ids) or len(set(ids)) != len(ids):
+        jobs = job_rows(jobs)
+        ids = [j["id"] for j in jobs if type(j.get("id")) is int and j["id"] > 0]
+        if len(set(ids)) != len(ids):
             raise RobinhoodResponseError("Robinhood inventory has invalid or repeated IDs")
         observations = [o for job in jobs if (o := self.to_observation(job)) is not None]
         return CompanySourceResult(
@@ -49,6 +51,8 @@ class RobinhoodSource:
         )
 
     def to_observation(self, job: Mapping) -> JobObservation | None:
+        if not isinstance(job, Mapping):
+            return None
         if not all(isinstance(job.get(k), str) for k in ("title", "content", "first_published")):
             return None
         title = clean_feed_text(job.get("title"))

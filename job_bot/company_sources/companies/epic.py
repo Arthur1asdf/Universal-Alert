@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import has_fields, read_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, requires_experience, technical_title
 from job_bot.github_feeds import JobObservation
@@ -82,11 +83,11 @@ class EpicSource:
         return isinstance(value, str) and bool(re.fullmatch(r"[1-9][0-9]*", value))
 
     @classmethod
-    def read_ids(cls, data: object) -> list[str]:
-        if not isinstance(data, list) or not all(isinstance(row, Mapping) and cls.valid_id(row.get("id")) for row in data):
+    def read_ids(cls, data: object) -> list[str | None]:
+        if not isinstance(data, list):
             raise EpicResponseError("Epic search must return a list of positive string IDs")
-        ids = [row["id"] for row in data]
-        if len(ids) > cls.max_positions or len(set(ids)) != len(ids):
+        ids = [row["id"] if isinstance(row, Mapping) and cls.valid_id(row.get("id")) else None for row in data]
+        if len(ids) > cls.max_positions or len({i for i in ids if i is not None}) != len([i for i in ids if i is not None]):
             raise EpicResponseError("Epic search has repeated IDs or exceeds inventory limit")
         return ids
 
@@ -107,7 +108,7 @@ class EpicSource:
             raise EpicResponseError("Epic job hydration is missing or malformed") from exc
         ids = cls.read_ids(values["allOpenJobs"])
         positions = values["avaturePositions"]
-        if not isinstance(positions, Mapping) or any(not isinstance(positions.get(i), Mapping) for i in ids):
+        if not isinstance(positions, Mapping):
             raise EpicResponseError("Epic active IDs are missing position metadata")
         return ids, positions
 
@@ -116,12 +117,16 @@ class EpicSource:
         ids = self.read_ids(data)
         html, page_headers, _ = await self.http_client.get_text(self.source_url, headers={"Accept": "text/html"})
         page_ids, positions = self.read_metadata(html)
-        if set(ids) != set(page_ids):
-            raise EpicInventoryError(ids, page_ids, positions, api_headers, page_headers)
+        api_known, page_known = set(ids) - {None}, set(page_ids) - {None}
+        if len(api_known - page_known) > page_ids.count(None) or len(page_known - api_known) > ids.count(None):
+            raise EpicInventoryError(sorted(api_known), sorted(page_known), positions, api_headers, page_headers)
         observations, rejected, details = [], 0, 0
-        evidence = [data, {i: positions[i] for i in ids}]
+        evidence = [data, {i: positions.get(i) for i in ids if i is not None}]
         for job_id in ids:
-            position = positions[job_id]
+            position = positions.get(job_id)
+            if job_id is None or not has_fields(self.source_id, position, "externalName"):
+                rejected += 1
+                continue
             if not self.candidate(position):
                 rejected += 1
                 continue
@@ -130,7 +135,10 @@ class EpicSource:
                 raise EpicResponseError("Epic detail request limit exceeded")
             url = self.detail_url(job_id, position["externalName"])
             detail, _, _ = await self.http_client.get_text(url, headers={"Accept": "text/html"})
-            record = self.read_detail(detail, job_id)
+            record = read_record(self.source_id, self.read_detail, detail, job_id, error=EpicResponseError)
+            if record is None:
+                rejected += 1
+                continue
             evidence.append(record)
             observation = self.to_observation(job_id, position, record)
             if observation is None:
@@ -189,6 +197,8 @@ class EpicSource:
         if not self.valid_id(job_id) or not self.candidate(position):
             return None
         title = clean_feed_text(position["externalName"])
+        if not has_fields(self.source_id, detail, "title", "description", "requirements"):
+            return None
         if clean_feed_text(detail.get("title")).casefold() != title.casefold():
             raise EpicResponseError("Epic detail title does not match the search record")
         requirements = detail.get("requirements")

@@ -131,6 +131,11 @@ async def test_private_metadata_does_not_affect_observations_or_hash():
     (board(job(location=None)), 'missing/invalid location'),
 ])
 async def test_malformed_inventories_fail_with_actionable_evidence(data, expected):
+    if expected in {'invalid row/id', 'invalid posting ID', 'content missing/empty', 'identity mismatch', 'missing/invalid location', 'missing/invalid offices', 'missing title/content', 'invalid metadata'}:
+        result = await DropboxSource(client(data)).fetch()
+        assert result.observations == []
+        assert result.rejected == 1
+        return
     with pytest.raises(DropboxResponseError) as error:
         await DropboxSource(client(data)).fetch()
     message = str(error.value)
@@ -142,9 +147,9 @@ async def test_malformed_inventories_fail_with_actionable_evidence(data, expecte
 
 
 @pytest.mark.asyncio
-async def test_failure_after_valid_candidate_never_returns_partial_inventory():
-    with pytest.raises(DropboxResponseError, match='row=1 job_id=42'):
-        await DropboxSource(client(board(job(), job(id=42)))).fetch()
+async def test_unusable_second_job_keeps_first_and_source_bounds_remain_strict():
+    result = await DropboxSource(client(board(job(), job(id=42)))).fetch()
+    assert len(result.observations) == 1 and result.rejected == 1
     source = DropboxSource(client(board(job())))
     source.max_jobs = 0
     with pytest.raises(DropboxResponseError, match='at most 0'):
@@ -254,7 +259,7 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
 
 
 @pytest.mark.asyncio
-async def test_runner_schema_failure_does_not_ingest_or_complete_baseline(config_factory):
+async def test_runner_keeps_valid_jobs_and_completes_baseline_with_rejections(config_factory):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
@@ -267,16 +272,12 @@ async def test_runner_schema_failure_does_not_ingest_or_complete_baseline(config
                             publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
     runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
     try:
-        with pytest.raises(DropboxResponseError) as error:
-            await runner.run('dropbox', client(board(job(), job(id=42, absolute_url='https://evil.example/private-token'))))
+        result = await runner.run('dropbox', client(board(job(), job(id=42, absolute_url='https://evil.example/private-token'))))
         state = await database.get_feed_state(DropboxSource.source_id)
-        assert not state['baseline_complete']
-        assert await database.get_delivery_counts() == {}
-        assert error.value.scrape_stats.observations == error.value.scrape_stats.canonical_created == 0
-        failure = error.value.scrape_failure
-        embed = ScrapeStatusReporter(config)._build_embed(feed_group='company_sources', elapsed_seconds=1,
-                                                         stats=None, failures=[failure], failed=True)
-        assert 'no partial' in str(embed.to_dict()) and 'job_id=42' in failure.describe()
-        assert 'private-token' not in failure.describe() + state['last_error']
+        assert state['baseline_complete']
+        assert (await database.get_delivery_counts()).get('posted', 0) == 0
+        assert result.observations == 1
+        assert not state['last_error']
+
     finally:
         await database.close()

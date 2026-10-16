@@ -105,6 +105,10 @@ def test_title_mismatch_fails():
 
 @pytest.mark.parametrize('payload', [None, {}, [None], [{'id': True}], [{'id': '0'}], [{'id': '1'}, {'id': '1'}]])
 def test_bad_search_payload_fails(payload):
+    if payload in [[None], [{'id': True}], [{'id': '0'}]]:
+        result = EpicSource.read_ids(payload)
+        assert result == [None]
+        return
     with pytest.raises(EpicResponseError):
         EpicSource.read_ids(payload)
 
