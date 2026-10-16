@@ -37,11 +37,12 @@ async def test_startup_and_concurrent_scrapes_share_two_permanent_threads(config
     await reporter.report(feed_group="core", elapsed_seconds=1, stats=SimpleNamespace())
     assert [card.thread.name for card in channel.messages] == ["Core feeds", "Direct scrapers"]
     core, direct = [card.thread for card in channel.messages]
-    assert len(core.sent) == 2 and len(direct.sent) == 1
+    assert len(core.sent) == 2 and len(direct.sent) == 3
     assert all("Core feeds" in embed.title for embed in core.sent)
     assert "IBM" in direct.sent[0].title
-    assert direct.contents == ["<@261567689770795009>"]
+    assert direct.contents == ["<@261567689770795009>", None, None]
     assert direct.allowed_mentions[0].to_dict() == {"parse": [], "users": [261567689770795009]}
+    assert all(mentions.to_dict() == {"parse": []} for mentions in direct.allowed_mentions[1:])
     assert all(mentions.everyone is False for mentions in core.allowed_mentions)
     assert len(channel.sent) == 2  # Parent contains only permanent starter cards.
     assert all(mentions.everyone is False for mentions in channel.allowed_mentions)

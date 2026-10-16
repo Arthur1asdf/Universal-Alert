@@ -86,8 +86,12 @@ async def retry_bot(config_factory, monkeypatch):
         with capture_error_logs("company_sources") as errors:
             stats = await instance.run()
         stats = include_logged_errors(stats, errors)
+        first = channel.send.call_count
         await reporter.report(feed_group="company_sources", elapsed_seconds=0, stats=stats)
-        return stats, channel.send.call_args.kwargs
+        messages = [call.kwargs for call in channel.send.call_args_list[first:]]
+        assert len(messages) == 3
+        assert all(message['content'] is None and message['allowed_mentions'].users is False for message in messages[1:])
+        return stats, {**messages[0], 'companies': messages[1]['embed'], 'summary': messages[2]['embed']}
 
     try:
         yield SimpleNamespace(
@@ -114,7 +118,7 @@ async def test_rate_limit_retries_warn_then_ping_only_after_budget_is_exhausted(
             assert sent["content"] is None and sent["allowed_mentions"].users is False
             assert sent["embed"].color == discord.Color.orange()
             assert "waiting for a retry" in sent["embed"].description
-            assert any("retry pending" in field.value for field in sent["embed"].fields)
+            assert any("retry pending" in field.value for field in sent["companies"].fields)
             assert "file" not in sent
             # Skipping a cooldown neither consumes an attempt nor extends it.
             deadline = json.loads(row["metadata"])["retry_at"]
@@ -133,7 +137,7 @@ async def test_rate_limit_retries_warn_then_ping_only_after_budget_is_exhausted(
             assert [user.id for user in sent["allowed_mentions"].users] == [123]
             assert sent["embed"].color == discord.Color.red()
             assert "allowance exhausted" in stats.failure_details[0].message
-            assert "1 error" in sent["embed"].fields[-1].value
+            assert "1 error" in sent["summary"].fields[0].value
             assert "file" in sent
     assert [call["proxy"] for call in bot.calls] == ["http://proxy.example:10001"] * 3
 
@@ -148,7 +152,7 @@ async def test_restart_preserves_cooldown_and_success_resets_retry_budget(retry_
     pending, sent = await bot.run(restarted)
     assert pending.source_results[0].status == "retry_pending"
     assert len(bot.calls) == 1 and sent["content"] is None
-    assert "next run in: **2h" in next(field.value for field in sent["embed"].fields if field.name == "⏳ Microsoft:")
+    assert "next run in: **2h" in next(field.value for field in sent["companies"].fields if field.name == "⏳ Microsoft:")
     bot.now[0] += 7101
     bot.responses.append(Response())
     recovered, sent = await bot.run(restarted)

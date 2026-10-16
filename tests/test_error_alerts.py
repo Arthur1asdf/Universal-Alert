@@ -181,8 +181,8 @@ async def test_http_retries_only_alert_when_exhausted(
 
     assert request.await_count == 2
     thread = await alerts.log_threads.thread_for(feed_group)
-    embed = thread.sent[-1]
-    summary = next(field.value for field in embed.fields if field.name == "Run summary")
+    embed = thread.sent[0]
+    summary = next(field.value for field in thread.sent[-1].fields if field.name in {"Run summary", "Run totals"})
     if recovers:
         assert "Warning" in embed.title
         assert embed.color == discord.Color.orange()
@@ -195,8 +195,9 @@ async def test_http_retries_only_alert_when_exhausted(
         assert "Error" in embed.title
         assert "1 error\n" in summary
         assert not any(field.name == "Recovered HTTP retries" for field in embed.fields)
-        assert thread.contents[-1] == "<@261567689770795009>"
-        assert b"HTTP request failed" in thread.files[-1]
+        assert thread.contents[0] == "<@261567689770795009>"
+        assert b"HTTP request failed" in thread.files[0]
+        assert all(content is None for content in thread.contents[1:])
     retry_logs = [record for record in caplog.records if "http_retry" in record.getMessage()]
     assert len(retry_logs) == 1
     assert retry_logs[0].levelno == logging.WARNING

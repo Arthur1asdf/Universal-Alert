@@ -143,7 +143,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/feed_publisher.py": "TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies",
     "tests/test_direct_categories.py": "direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle",
     "job_bot/direct_scraper_mirror.py": "direct-source category and All Jobs copies with durable recovery and safe legacy-card migration",
-    "job_bot/jobright_links.py": "resolves paced Jobright API links and verifies/renews account sessions",
+    "job_bot/jobright_links.py": "resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions",
     "job_bot/log_threads.py": "permanent Core feeds and Direct scrapers threads, source-routed alerts, and Jobright notifications",
     "job_bot/database.py": "three-table persistence, posting dedupe, transactional unchanged-observation batches and delivery receipts",
     "job_bot/core_schema_migration.py": "frozen SQLite/Postgres conversion to three core tables and operational-state rollback",
@@ -154,7 +154,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_employer_metadata.py": "structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries",
     "tests/test_posting_warnings.py": "warning reasons, local message links, deleted targets, and unavailable history",
     "job_bot/scrape_diagnostics.py": "per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager",
-    "job_bot/scrape_status.py": "poll summaries with company phase timings, new-job titles, complete attachments, and failure pings",
+    "job_bot/scrape_status.py": "three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings",
     # company sources
     "job_bot/company_sources/base.py": "CompanySource protocol and results with optional post-ingestion checkpoints",
     "job_bot/company_sources/registry.py": "COMPANY_SOURCE_REGISTRY mapping",

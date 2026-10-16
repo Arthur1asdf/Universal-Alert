@@ -399,6 +399,9 @@ async def test_adobe_detail_errors_reach_operator_without_partial_ingestion_or_s
     sent = {}
 
     async def send(**kwargs):
+        if 'file' not in kwargs:
+            assert kwargs['content'] is None and kwargs['allowed_mentions'].users is False
+            return SimpleNamespace(id=2)
         sent['attachment'] = kwargs['file'].fp.read().decode()
         sent['embed'] = json.dumps(kwargs['embed'].to_dict())
         return SimpleNamespace(id=1)

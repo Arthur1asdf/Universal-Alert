@@ -14,8 +14,9 @@ Two properties keep this cheap and safe to run continuously:
   the same thirty roles for hours, so a poll resolves only what it has never seen --
   a handful a day, not thirty a minute.
 
-Every failed resolution alerts the operator. Login failures cool down for an hour;
-other repeated failures pause resolution for an hour and then retry automatically.
+Missing employer links quietly retain the Jobright URL and retry after five minutes.
+Other failed resolutions alert the operator. Login failures cool down for an hour;
+repeated transport failures pause resolution for an hour and then retry automatically.
 """
 
 from __future__ import annotations
@@ -417,7 +418,11 @@ class JobrightLinkResolver:
         return _Attempt(url=url, verdict="authenticated")
 
     async def _record_attempt(self, attempt: _Attempt) -> None:
-        """Ping every failure and pause repeated transport errors until a timed retry."""
+        """Keep missing-link fallbacks quiet; alert and account for other failures."""
+        if attempt.reason == "missing_employer_url":
+            # The job can still publish through Jobright. Do not notify or let
+            # these per-job fallbacks contribute to the shared failure limit.
+            return
         if attempt.verdict == "authenticated":
             self._failure_streak = 0
             self._failure_reasons.clear()
@@ -427,7 +432,7 @@ class JobrightLinkResolver:
         self._failure_reasons[attempt.reason or "unavailable"] += 1
         self._last_failure = attempt
         pauses = (self._failure_streak >= FAILURE_STREAK_LIMIT and not self.suspended
-                  and attempt.reason not in {"authentication_failed", "detail_session_mismatch", "missing_employer_url"}
+                  and attempt.reason not in {"authentication_failed", "detail_session_mismatch"}
                   and not (attempt.reason == "session_rejected" and self._can_login))
         next_step = (f"Pause unresolved-link requests for {AUTH_RETRY_COOLDOWN_SECONDS}s, then retry automatically."
                      if pauses else attempt.next_step or "No additional retry in this batch; later polls retry unless a cooldown is active.")
@@ -452,7 +457,7 @@ class JobrightLinkResolver:
             attempt.reason == "session_rejected" and self._can_login
         ):
             return
-        if attempt.reason in {"detail_session_mismatch", "missing_employer_url"}:
+        if attempt.reason == "detail_session_mismatch":
             return
         if self._failure_streak < FAILURE_STREAK_LIMIT or self.suspended:
             return

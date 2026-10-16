@@ -150,6 +150,9 @@ async def operator_output(config, error, stats=None):
     config.discord_alert_user_id = 261567689770795009
     sent = {}
     async def send(**kwargs):
+        if 'file' not in kwargs:
+            assert kwargs['content'] is None and kwargs['allowed_mentions'].users is False
+            return SimpleNamespace(id=2)
         sent['attachment'] = kwargs['file'].fp.read().decode()
         sent['embed'] = json.dumps(kwargs['embed'].to_dict())
         sent['mention'] = kwargs.get('content')

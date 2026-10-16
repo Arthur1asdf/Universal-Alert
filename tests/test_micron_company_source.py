@@ -524,6 +524,9 @@ async def test_exhausted_inventory_recovery_reaches_operator_without_partial_ing
     sent = {}
 
     async def send(**kwargs):
+        if 'file' not in kwargs:
+            assert kwargs['content'] is None and kwargs['allowed_mentions'].users is False
+            return SimpleNamespace(id=2)
         sent['attachment'] = kwargs['file'].fp.read().decode()
         sent['embed'] = json.dumps(kwargs['embed'].to_dict())
         return SimpleNamespace(id=1)
@@ -715,6 +718,9 @@ async def test_detail_batch_failure_drains_bodies_and_reaches_operator_without_i
     sent = {}
 
     async def send(**kwargs):
+        if 'file' not in kwargs:
+            assert kwargs['content'] is None and kwargs['allowed_mentions'].users is False
+            return SimpleNamespace(id=2)
         sent['attachment'] = kwargs['file'].fp.read().decode()
         sent['embed'] = json.dumps(kwargs['embed'].to_dict())
         return SimpleNamespace(id=1)
@@ -1074,6 +1080,9 @@ async def test_equal_counts_never_hide_inconsistent_repair_or_bookends(failure, 
     config.discord_log_channel_id = 123
     sent = {}
     async def send(**kwargs):
+        if 'file' not in kwargs:
+            assert kwargs['content'] is None and kwargs['allowed_mentions'].users is False
+            return SimpleNamespace(id=2)
         sent['attachment'] = kwargs['file'].fp.read().decode()
         sent['embed'] = json.dumps(kwargs['embed'].to_dict())
         return SimpleNamespace(id=1)

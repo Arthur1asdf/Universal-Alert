@@ -947,6 +947,37 @@ async def test_readme_month_name_dates_reach_publisher_date_filter(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("track", "channel_id"), [("internship", 111), ("new_grad", 222)])
+async def test_missing_employer_link_publishes_jobright_url_once_without_alert(config_factory, track, channel_id):
+    from test_jobright_links import Client, observation, payload, resolver
+
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    channel = FakeChannel([], channel_id=channel_id)
+    publisher = TrackChannelPublisher(config, database)
+    publisher.bind_client(FakeClient({channel_id: channel}))
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    pipeline = FeedPipeline(config=config, database=database, publisher=publisher, feeds=())
+    job = replace(observation(), track=track,
+                  source_id='jobright_internships' if track == 'internship' else 'jobright_new_grad',
+                  title='Software Engineer Intern' if track == 'internship' else 'Software Engineer I')
+    links = resolver()
+    client = Client(details={job.external_id: [payload(None)]})
+    try:
+        for expected_sent in (1, 0):
+            resolved = await links.resolve(client, [job])
+            await pipeline.ingest_observations(resolved, suppress_delivery=False)
+            assert await publisher.publish_pending() == (expected_sent, 0)
+        assert len(channel.sent) == 1
+        assert channel.sent[0].url == job.application_url
+        assert channel.sent[0].description == f'[Apply here]({job.application_url})'
+        assert not links._notifier.messages
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("track", "channel_id"), [("internship", 111), ("new_grad", 222)])
 @pytest.mark.parametrize(("publish_time", "expected_sent"), [
     ("2026-09-13 13:39:51", 1), ("2026-09-12 13:39:51", 0),
     ("2026-09-14 13:39:51", 1), (None, 1), ("invalid", 1),

@@ -553,6 +553,9 @@ async def test_exhausted_recovery_operator_attachment_and_no_partial_ingestion(d
     pipeline.ingest_observations = AsyncMock(wraps=pipeline.ingest_observations)
     sent = {}
     async def send(**kwargs):
+        if 'file' not in kwargs:
+            assert kwargs['content'] is None and kwargs['allowed_mentions'].users is False
+            return SimpleNamespace(id=2)
         sent['attachment'] = kwargs['file'].fp.read().decode()
         sent['embed'] = json.dumps(kwargs['embed'].to_dict())
         return SimpleNamespace(id=1)

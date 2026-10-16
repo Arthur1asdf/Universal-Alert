@@ -285,9 +285,9 @@ async def test_large_errors_fit_discord_limits_and_report_omissions(config_facto
     assert len(embed.description) <= 4096
     assert "Source 0" in embed.description and "Source 4" in embed.description
     assert "+ 7 more errors" in embed.description
-    assert "12 errors" in embed.fields[-1].value
+    assert "12 errors" in channel.messages[-1][1].fields[0].value
     thread = channel.parent.messages[1].thread
-    detail = thread.files[-1].decode("utf-8")
+    detail = thread.files[0].decode("utf-8")
     for i in range(12):
         assert f"source_{i}" in detail
     assert "x" * 5000 in detail
@@ -402,14 +402,14 @@ def test_source_rows_distinguish_unchanged_failed_and_not_run(config_factory):
 
 
 def test_company_failure_matches_qualified_source_id(config_factory):
-    embed = ScrapeStatusReporter(config_factory())._build_embed(
+    embeds = ScrapeStatusReporter(config_factory())._build_embeds(
         feed_group="company_sources", elapsed_seconds=3,
         stats=SimpleNamespace(source_results=[ScrapeSourceResult("company_api_ibm", "IBM", "fetched")]),
         failures=[ScrapeFailure("ibm (company_api_ibm)", "record source success", "RuntimeError", "database closed")],
         failed=True,
     )
-    assert embed.fields[-2].name == "❌ IBM:"
-    assert "— failed: see error details" in embed.fields[-2].value
+    assert embeds[1].fields[0].name == "❌ IBM:"
+    assert "— failed: see error details" in embeds[1].fields[0].value
 
 
 @pytest.mark.parametrize("with_failures", [False, True])
@@ -471,7 +471,7 @@ async def test_recovered_request_warning_does_not_hide_a_separate_failure(config
     assert content == "<@123>"
     assert embed.color == discord.Color.red()
     assert "IBM — Error" in embed.title
-    assert "1 error · 1 warning" in embed.fields[-1].value
+    assert "1 error · 1 warning" in channel.messages[-1][1].fields[0].value
     assert any("Microsoft request recovered" in field.value for field in embed.fields)
     assert allowed_mentions.to_dict() == {"parse": [], "users": [123]}
 
@@ -513,14 +513,14 @@ def test_new_jobs_and_dupes_remain_visible_when_a_company_source_partially_fails
     stats = SimpleNamespace(canonical_created=2, duplicates=40, source_results=[
         ScrapeSourceResult("company_api_ibm", "IBM", "failed", 45, new_jobs=2, duplicates=40),
     ])
-    embed = ScrapeStatusReporter(config_factory())._build_embed(
+    embeds = ScrapeStatusReporter(config_factory())._build_embeds(
         feed_group="company_sources", elapsed_seconds=3, stats=stats, failures=[failure], failed=True,
     )
-    assert embed.fields[0].name == "What happened"
-    assert "Observed: RuntimeError: database write failed" in embed.fields[0].value
-    assert "failed: see error details · next run in:" in embed.fields[1].value
-    assert embed.fields[-1].name == "Run summary"
-    assert "**IBM:** **2 new** · **40 dupes**" in embed.fields[-1].value
+    assert embeds[0].fields[0].name == "What happened"
+    assert "Observed: RuntimeError: database write failed" in embeds[0].fields[0].value
+    assert "failed: see error details · next run in:" in embeds[1].fields[0].value
+    assert embeds[2].title.endswith("Run summary")
+    assert "**IBM:** **2 new** · **40 dupes**" in embeds[2].fields[-1].value
 
 
 @pytest.mark.parametrize("ibm_duplicates", [0, 49])
@@ -530,10 +530,10 @@ def test_company_summary_includes_zero_count_sources(config_factory, ibm_duplica
         ScrapeSourceResult("company_api_ibm", "IBM", "fetched", observations=49, duplicates=ibm_duplicates),
         ScrapeSourceResult("company_api_microsoft", "Microsoft", microsoft_status, observations=5),
     ])
-    embed = ScrapeStatusReporter(config_factory())._build_embed(
+    embeds = ScrapeStatusReporter(config_factory())._build_embeds(
         feed_group="company_sources", elapsed_seconds=2, stats=stats, failures=[], failed=False,
     )
-    summary = embed.fields[-1].value
+    summary = embeds[2].fields[-1].value
     assert f"**IBM:** **0 new** · **{ibm_duplicates} dupes**" in summary
     assert "**Microsoft:** **0 new** · **0 dupes**" in summary
 
@@ -596,11 +596,11 @@ def test_source_rows_show_remaining_wait_at_log_time(config_factory):
 def test_company_countdown_uses_the_running_pollers_interval(config_factory):
     # The interval passed by the runtime takes priority over configuration defaults.
     stats = SimpleNamespace(source_results=[ScrapeSourceResult("company_api_ibm", "IBM", "fetched", 45)])
-    embed = ScrapeStatusReporter(config_factory())._build_embed(
+    embeds = ScrapeStatusReporter(config_factory())._build_embeds(
         feed_group="company_sources", elapsed_seconds=5, stats=stats,
         failures=[], failed=False, poll_interval_seconds=1800,
     )
-    assert "next run in: **29m 55s**" in embed.fields[-2].value
+    assert "next run in: **29m 55s**" in embeds[1].fields[0].value
 
 
 @pytest.mark.asyncio
@@ -611,10 +611,10 @@ async def test_company_new_titles_are_visible_and_full_list_attached(config_fact
     config.discord_log_channel_id = 123
     reporter = ScrapeStatusReporter(config)
     reporter.client = SimpleNamespace()
-    captured = {}
+    captured = []
     async def send(**kwargs):
-        captured.update(kwargs)
-        captured['attachments'] = {f.filename: f.fp.read().decode() for f in kwargs['files']}
+        kwargs['attachments'] = {f.filename: f.fp.read().decode() for f in kwargs.get('files', [])}
+        captured.append(kwargs)
         return SimpleNamespace(id=7)
     reporter.log_threads.thread_for = AsyncMock(return_value=SimpleNamespace(id=456, send=send))
     titles = ('Backend **Intern** @everyone', 'Data Intern', 'Backend Intern', 'Fourth title ' + 'x' * 500)
@@ -623,31 +623,35 @@ async def test_company_new_titles_are_visible_and_full_list_attached(config_fact
         new_jobs=4, new_job_titles=titles,
     )], failure_details=[ScrapeFailure('company_api_example', 'ingest', 'Error', 'one row failed')] if failed else [])
     assert await reporter.report(feed_group='company_sources', elapsed_seconds=1, stats=stats) == 7
-    embed = captured['embed']
+    assert len(captured) == 3
+    embed = captured[1]['embed']
     field = next(f for f in embed.fields if f.name.endswith('Example:'))
     assert '**Newly found (4):**' in field.value
     assert 'Backend \\*\\*Intern\\*\\* @everyone' in field.value
     assert '+ 1 more; see new-jobs.txt.' in field.value
     assert 'not necessarily posted' in embed.description
-    assert all(title in captured['attachments']['new-jobs.txt'] for title in titles)
-    assert ('scrape-errors.txt' in captured['attachments']) == failed
-    assert not captured['allowed_mentions'].everyone
-    assert all(f.fp.closed for f in captured['files'])
+    assert all(title in captured[0]['attachments']['new-jobs.txt'] for title in titles)
+    assert ('scrape-errors.txt' in captured[0]['attachments']) == failed
+    assert all(not message['allowed_mentions'].everyone for message in captured)
+    assert all(f.fp.closed for f in captured[0]['files'])
+    assert all(not message['attachments'] for message in captured[1:])
 
 
 def test_large_company_new_title_roster_fits_discord_limits(config_factory):
     sources = [ScrapeSourceResult(f'company_{i}', 'Company ' + str(i), 'fetched',
                new_jobs=50, new_job_titles=tuple(('Long [job] **title** ' * 100) + str(j) for j in range(50)))
                for i in range(30)]
-    embed = ScrapeStatusReporter(config_factory())._build_embed(
+    embeds = ScrapeStatusReporter(config_factory())._build_embeds(
         feed_group='company_sources', elapsed_seconds=1,
         stats=SimpleNamespace(source_results=sources), failures=[], failed=False)
-    assert len(embed) <= 6000
-    assert len(embed.fields) <= 25
-    assert all(len(field.value) <= 1024 for field in embed.fields)
-    assert any(field.name == 'Additional sources' for field in embed.fields)
-    assert 'new-jobs.txt' in embed.description
-    assert embed.fields[-1].name == 'Run summary'
+    assert all(len(embed) <= 6000 and len(embed.fields) <= 25 for embed in embeds)
+    assert all(len(field.value) <= 1024 for embed in embeds for field in embed.fields)
+    assert not any(field.name == 'Additional sources' for embed in embeds for field in embed.fields)
+    results = [embed for embed in embeds if 'Company results' in embed.title]
+    assert len(results) > 1
+    assert sum(len(embed.fields) for embed in results) == len(sources)
+    assert all('new-jobs.txt' in embed.description for embed in results)
+    assert embeds[-1].title.endswith('Run summary')
 
 
 def test_company_status_displays_phase_timings_and_obeys_embed_limits(config_factory):
@@ -659,11 +663,129 @@ def test_company_status_displays_phase_timings_and_obeys_embed_limits(config_fac
             'request_attempts': 9, 'retry_attempts': 1,
         }) for i in range(25)
     ])
-    embed = ScrapeStatusReporter(config_factory())._build_embed(feed_group='company_sources',
+    embeds = ScrapeStatusReporter(config_factory())._build_embeds(feed_group='company_sources',
         elapsed_seconds=115, stats=stats, failures=[], failed=False)
-    text = '\n'.join(field.value for field in embed.fields)
+    text = '\n'.join(field.value for embed in embeds for field in embed.fields)
     assert 'Fetch 30.0s · ingest 2.0s · queue 5.0s' in text
     assert '9 HTTP attempts (1 retries)' in text
     assert 'Collection 100.0s · publishing 15.0s' in text
-    assert len(embed) <= 6000 and len(embed.fields) <= 25
-    assert all(len(field.value) <= 1024 for field in embed.fields)
+    assert all(len(embed) <= 6000 and len(embed.fields) <= 25 for embed in embeds)
+    assert all(len(field.value) <= 1024 for embed in embeds for field in embed.fields)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('outcome', ['success', 'warning', 'failure', 'empty'])
+async def test_company_reports_send_three_distinct_sections_with_only_initial_alert(config_factory, outcome):
+    config = config_factory()
+    config.discord_log_channel_id = 123
+    config.discord_alert_user_id = 456
+    channel = FakeLogChannel()
+    reporter = ScrapeStatusReporter(config)
+    reporter.bind_client(FakeClient(123, channel))
+    stats = SimpleNamespace(
+        source_results=[ScrapeSourceResult('company_api_ibm', 'IBM', 'failed' if outcome == 'failure' else 'fetched',
+                                          observations=3, duplicates=3)],
+        observations=3, duplicates=3,
+        failure_details=[ScrapeFailure('ibm', 'fetch', 'Error', 'HTTP 500')] if outcome == 'failure' else [],
+        warning_details=[ScrapeFailure('ibm', 'retry', 'WARNING', 'Request recovered')] if outcome == 'warning' else [],
+    ) if outcome != 'empty' else None
+    message_id = await reporter.report(feed_group='company_sources', elapsed_seconds=2, stats=stats)
+
+    assert message_id == 1000
+    assert len(channel.messages) == 3
+    status, companies, summary = [message[1] for message in channel.messages]
+    expected_title = {'success': 'successful', 'warning': 'Warning', 'failure': 'Error', 'empty': 'successful'}[outcome]
+    assert status.title.endswith(expected_title)
+    assert companies.title.endswith('Company results') and summary.title.endswith('Run summary')
+    assert not any(field.name in {'Run summary', 'Run totals'} or field.name.endswith('IBM:') for field in status.fields)
+    if outcome == 'empty':
+        assert 'No company results' in companies.description
+    else:
+        assert companies.fields[0].name.endswith('IBM:')
+        assert '**IBM:** **0 new** · **3 dupes**' in summary.fields[-1].value
+    assert summary.fields[0].name == 'Run totals'
+    assert status.timestamp == companies.timestamp == summary.timestamp
+    assert all(embed.footer.text == status.footer.text for embed in (companies, summary))
+    assert channel.messages[0][0] == ('<@456>' if outcome == 'failure' else None)
+    for content, _, mentions in channel.messages[1:]:
+        assert content is None and mentions.to_dict() == {'parse': []}
+
+
+@pytest.mark.asyncio
+async def test_company_results_and_summary_paginate_without_losing_sources_or_repeating_ping(config_factory):
+    config = config_factory()
+    config.discord_log_channel_id = 123
+    config.discord_alert_user_id = 456
+    channel = FakeLogChannel()
+    reporter = ScrapeStatusReporter(config)
+    reporter.bind_client(FakeClient(123, channel))
+    sources = [ScrapeSourceResult(
+        f'company_api_{i}', f'Company {i:03} ' + 'long name ' * 6, 'failed' if i == 0 else 'fetched',
+        observations=12, new_jobs=2, duplicates=10,
+        timing={'fetch_seconds': 3, 'ingest_seconds': 1, 'queue_wait_seconds': 2,
+                'request_attempts': 4, 'retry_attempts': 1},
+    ) for i in range(90)]
+    failure = ScrapeFailure.from_exception(RuntimeError('HTTP 500 token=private-secret'),
+                                           source='company_api_0', stage='fetch')
+    stats = SimpleNamespace(source_results=sources, failure_details=[failure], observations=1080,
+                            canonical_created=180, duplicates=900, collection_seconds=100, publish_seconds=15)
+    await reporter.report(feed_group='company_sources', elapsed_seconds=115, stats=stats)
+
+    embeds = [message[1] for message in channel.messages]
+    companies = [embed for embed in embeds if 'Company results' in embed.title]
+    summaries = [embed for embed in embeds if 'Run summary' in embed.title]
+    assert len(companies) > 1 and len(summaries) > 1
+    assert embeds == [embeds[0], *companies, *summaries]
+    for pages in (companies, summaries):
+        assert all(page.title.endswith(f'({i}/{len(pages)})') for i, page in enumerate(pages, 1))
+    roster = [field for embed in companies for field in embed.fields]
+    assert len(roster) == len(sources)
+    assert roster[0].name.startswith('❌ ')
+    counts = '\n'.join(field.value for embed in summaries for field in embed.fields)
+    for source in sources:
+        assert sum(field.name.endswith(source.label.strip() + ':') for field in roster) == 1
+        assert counts.count(f'**{source.label.strip()}:** **2 new** · **10 dupes**') == 1
+    assert counts.count('1080 observations · 180 new · 900 dupes') == 1
+    assert counts.count('Collection 100.0s · publishing 15.0s') == 1
+    assert all('Fetch 3.0s · ingest 1.0s · queue 2.0s' in field.value for field in roster)
+    assert all('4 HTTP attempts (1 retries)' in field.value for field in roster)
+    assert all(len(embed) <= 3500 and len(embed.fields) <= 10 for embed in embeds[1:])
+    assert all(len(embed) <= 6000 and len(embed.title) <= 256 for embed in embeds)
+    assert all(len(field.name) <= 256 and len(field.value) <= 1024 for embed in embeds for field in embed.fields)
+    assert all('more sources; see application logs' not in str(embed.to_dict()) for embed in embeds)
+    assert [message[0] for message in channel.messages].count('<@456>') == 1
+    assert all(message[2].to_dict() == {'parse': []} for message in channel.messages[1:])
+    details = channel.parent.messages[1].thread.files[0].decode()
+    assert all(label in details for label in ('Operation:', 'Observed:', 'Metrics:', 'Expected:', 'Impact:', 'Next:', 'Cause:'))
+    assert 'private-secret' not in details + str([embed.to_dict() for embed in embeds])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('fail_at', [0, 1, 2])
+async def test_company_report_send_failure_keeps_initial_receipt_and_closes_attachments(config_factory, caplog, fail_at):
+    from unittest.mock import AsyncMock
+
+    config = config_factory()
+    config.discord_log_channel_id = 123
+    config.discord_alert_user_id = 456
+    reporter = ScrapeStatusReporter(config)
+    reporter.client = SimpleNamespace()
+    attempts = []
+
+    async def send(**kwargs):
+        attempts.append(kwargs)
+        if len(attempts) - 1 == fail_at:
+            raise RuntimeError('Discord send unavailable')
+        return SimpleNamespace(id=7)
+
+    reporter.log_threads.thread_for = AsyncMock(return_value=SimpleNamespace(id=456, send=send))
+    reporter.log_threads.invalidate = AsyncMock()
+    result = await reporter.report(feed_group='company_sources', elapsed_seconds=1,
+                                   stats=SimpleNamespace(errors=['ibm: HTTP 500']))
+    assert result == (None if fail_at == 0 else 7)
+    assert len(attempts) == fail_at + 1
+    assert attempts[0]['content'] == '<@456>'
+    assert all(attempt['content'] is None and attempt['allowed_mentions'].users is False for attempt in attempts[1:])
+    assert attempts[0]['file'].fp.closed
+    assert f'messages_sent={fail_at} messages_total=3' in caplog.text
+    reporter.log_threads.invalidate.assert_awaited_once()

@@ -12,7 +12,7 @@ from typing import Any
 
 import discord
 
-from job_bot.alert_details import monitor_operation
+from job_bot.alert_details import monitor_operation, safe_alert_text
 from job_bot.log_threads import LogThreads
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult
@@ -22,6 +22,10 @@ GROUP_LABELS = {
     "core": "Core feeds",
     "company_sources": "Company sources",
 }
+
+# Keep paginated company reports readable well before Discord's hard limits.
+SECTION_CHAR_LIMIT = 3500
+SECTION_FIELD_LIMIT = 10
 
 
 def _truncate(value: object, limit: int) -> str:
@@ -101,14 +105,24 @@ def _next_run_in(
     return " ".join(parts)
 
 
-def _add_source_counts_to_summary(embed: discord.Embed, sources: list[ScrapeSourceResult]) -> None:
+def _source_counts(sources: list[ScrapeSourceResult]) -> list[tuple[str, tuple[int, int]]]:
     counts: dict[str, tuple[int, int]] = {}
     for source in sources:
         if source.status in {"fetched", "degraded", "failed"} or source.new_jobs > 0 or source.duplicates > 0:
             provider = source.provider_label or source.label
             new, dupes = counts.get(provider, (0, 0))
             counts[provider] = (new + source.new_jobs, dupes + source.duplicates)
-    if not counts:
+    return sorted(counts.items(), key=lambda item: (-item[1][0], -item[1][1], item[0].casefold()))
+
+
+def _source_count_line(provider: str, new: int, dupes: int) -> str:
+    label = _truncate(discord.utils.escape_markdown(" ".join(provider.split())), 100)
+    return f"**{label}:** **{new} new** · **{dupes} {'dupe' if dupes == 1 else 'dupes'}**"
+
+
+def _add_source_counts_to_summary(embed: discord.Embed, sources: list[ScrapeSourceResult]) -> None:
+    providers = _source_counts(sources)
+    if not providers:
         return
 
     summary = embed.fields[-1]
@@ -116,11 +130,9 @@ def _add_source_counts_to_summary(embed: discord.Embed, sources: list[ScrapeSour
     budget = min(1024 - len(summary.value) - 2, 6000 - len(embed) - 302)
     if budget < 100:
         return
-    providers = sorted(counts.items(), key=lambda item: (-item[1][0], -item[1][1], item[0].casefold()))
     lines = []
     for provider, (new, dupes) in providers:
-        label = _truncate(discord.utils.escape_markdown(" ".join(provider.split())), 100)
-        line = f"**{label}:** **{new} new** · **{dupes} {'dupe' if dupes == 1 else 'dupes'}**"
+        line = _source_count_line(provider, new, dupes)
         if len("\n".join([*lines, line])) > budget - 100:
             break
         lines.append(line)
@@ -135,8 +147,7 @@ def _add_source_counts_to_summary(embed: discord.Embed, sources: list[ScrapeSour
     )
 
 
-def _add_source_fields(
-    embed: discord.Embed,
+def _source_fields(
     sources: list[ScrapeSourceResult],
     failures: list[ScrapeFailure],
     *,
@@ -144,8 +155,8 @@ def _add_source_fields(
     elapsed_seconds: float,
     poll_interval_seconds: int,
     company_sources: bool,
-) -> None:
-    """Give each source its own full-width field, keeping the run summary last."""
+) -> list[tuple[str, str]]:
+    """Render all source rows before applying any message-size budget."""
     failed_ids = {
         token
         for failure in failures if failure.source
@@ -197,7 +208,12 @@ def _add_source_fields(
             f"\u200b{detail_indent}— {detail} · next run in: **{countdown}**" + timing + new_titles,
         ))
     rows.sort(key=lambda item: item[0])
-    for index, (_, name, value) in enumerate(rows):
+    return [(name, value) for _, name, value in rows]
+
+
+def _add_source_fields(embed: discord.Embed, rows: list[tuple[str, str]]) -> None:
+    """Keep the core feed roster and summary within one embed."""
+    for index, (name, value) in enumerate(rows):
         notice_name = "Additional sources"
         notice_value = f"+ {len(rows) - index} more sources; see application logs."
         # Reserve a field and enough text for an omission notice while more
@@ -213,6 +229,66 @@ def _add_source_fields(
         embed.insert_field_at(index=len(embed.fields) - 1, name=name, value=value, inline=False)
 
 
+def _run_summary(stats: Any | None, elapsed_seconds: float, failure_count: int) -> str:
+    checked = getattr(stats, "feeds_checked", getattr(stats, "sources_checked", 0))
+    sources = list(getattr(stats, "source_results", []))
+    warnings = list(getattr(stats, "warning_details", []))
+    source_summary = (
+        f"{len(sources)} configured {'source' if len(sources) == 1 else 'sources'}"
+        if sources else f"{checked} {'source' if checked == 1 else 'sources'}"
+    )
+    warning_summary = f" · {len(warnings)} {'warning' if len(warnings) == 1 else 'warnings'}" if warnings else ""
+    return (
+        f"{elapsed_seconds:.2f}s · {source_summary} · {failure_count} {'error' if failure_count == 1 else 'errors'}{warning_summary}\n"
+        f"{getattr(stats, 'observations', 0)} observations · "
+        f"{getattr(stats, 'canonical_created', 0)} new · "
+        f"{getattr(stats, 'duplicates', 0)} {'dupe' if getattr(stats, 'duplicates', 0) == 1 else 'dupes'} · "
+        f"{getattr(stats, 'deliveries_queued', 0)} queued · "
+        f"{getattr(stats, 'deliveries_sent', 0)} posted"
+        + (f"\nCollection {stats.collection_seconds:.1f}s · publishing {stats.publish_seconds:.1f}s"
+           if hasattr(stats, "collection_seconds") else "")
+    )
+
+
+def _field_chunks(value: str) -> list[str]:
+    """Split at line boundaries where possible without dropping content."""
+    chunks = []
+    while len(value) > 1024:
+        end = value.rfind("\n", 0, 1025)
+        if end <= 0:
+            end = 1024
+        chunks.append(value[:end])
+        value = value[end + 1:] if value[end:end + 1] == "\n" else value[end:]
+    if value:
+        chunks.append(value)
+    return chunks
+
+
+def _section_embeds(
+    template: discord.Embed, title: str, fields: list[tuple[str, str]], *, description: str | None = None,
+) -> list[discord.Embed]:
+    """Paginate a whole section, never replacing remaining companies with omissions."""
+    def page() -> discord.Embed:
+        embed = discord.Embed(title=title, description=description, color=template.color, timestamp=template.timestamp)
+        embed.set_footer(text=template.footer.text)
+        return embed
+
+    pages = [page()]
+    for name, value in fields:
+        for index, chunk in enumerate(_field_chunks(value)):
+            heading = _truncate(name, 230) + (" (continued)" if index else "")
+            embed = pages[-1]
+            if embed.fields and (len(embed.fields) >= SECTION_FIELD_LIMIT
+                                 or len(embed) + len(heading) + len(chunk) + 24 > SECTION_CHAR_LIMIT):
+                embed = page()
+                pages.append(embed)
+            embed.add_field(name=heading, value=chunk, inline=False)
+    if len(pages) > 1:
+        for index, embed in enumerate(pages, 1):
+            embed.title = f"{title} ({index}/{len(pages)})"
+    return pages
+
+
 class ScrapeStatusReporter:
     """Send quiet success/warning summaries and ping on failed scrape cycles."""
 
@@ -222,6 +298,7 @@ class ScrapeStatusReporter:
         self.logger = logging.getLogger(self.__class__.__name__)
         self.instance = f"{socket.gethostname()}:{os.getpid()}"
         self.log_threads = log_threads or LogThreads(config)
+        self._send_lock = asyncio.Lock()
 
     def bind_client(self, client: discord.Client) -> None:
         self.client = client
@@ -244,7 +321,7 @@ class ScrapeStatusReporter:
         failures = self._failures(stats, unexpected_error)
         failed = bool(failures)
         alert = failed
-        embed = self._build_embed(
+        embeds = self._build_embeds(
             feed_group=feed_group,
             elapsed_seconds=elapsed_seconds,
             stats=stats,
@@ -284,25 +361,42 @@ class ScrapeStatusReporter:
                 report.extend(f"{index}. {' '.join(title.split())}" for index, title in enumerate(source.new_job_titles, 1))
                 self.logger.info("company_source_new_jobs source=%s titles=%r", source.source_id, source.new_job_titles)
             files.append(discord.File(io.BytesIO("\n".join(report).encode("utf-8")), filename="new-jobs.txt"))
+        first_message_id = None
+        messages_sent = 0
+        attachments = ({"files": files} if new_sources else {"file": error_file} if error_file else {})
         try:
-            channel = await self.log_threads.thread_for(feed_group)
-            message = await channel.send(
-                content=content,
-                embed=embed,
-                allowed_mentions=allowed_mentions,
-                **({"files": files} if new_sources else {"file": error_file} if error_file else {}),
-            )
+            async with self._send_lock:
+                channel = await self.log_threads.thread_for(feed_group)
+                for index, embed in enumerate(embeds):
+                    message = await channel.send(
+                        content=content if index == 0 else None,
+                        embed=embed,
+                        allowed_mentions=allowed_mentions if index == 0 else discord.AllowedMentions.none(),
+                        **(attachments if index == 0 else {}),
+                    )
+                    messages_sent += 1
+                    if first_message_id is None:
+                        first_message_id = int(message.id)
         except (RuntimeError, discord.HTTPException, asyncio.TimeoutError) as exc:
             await self.log_threads.invalidate()
             self.logger.error(
-                "scrape_status_send_failed environment=%s feed_group=%s channel=%s error=%s",
+                "scrape_status_send_failed environment=%s feed_group=%s channel=%s messages_sent=%s messages_total=%s error=%s",
                 self.config.bot_environment,
                 feed_group,
                 channel_id,
-                exc,
-                extra={"feed_group": feed_group},
+                messages_sent,
+                len(embeds),
+                safe_alert_text(exc),
+                extra={"feed_group": feed_group, "alert_metrics": {
+                    "messages_sent": messages_sent, "messages_total": len(embeds),
+                    "status_message_id": first_message_id or "unavailable",
+                    "status": getattr(exc, "status", "unavailable"),
+                    "discord_code": getattr(exc, "code", "unavailable"),
+                }},
             )
-            return None
+            # The runtime requeues failures only if the initial alert was not
+            # confirmed. A failed continuation must not repeat an accepted ping.
+            return first_message_id
         finally:
             for attachment in files:
                 attachment.close()
@@ -317,9 +411,9 @@ class ScrapeStatusReporter:
             len(failures),
             channel_id,
             channel.id,
-            message.id,
+            first_message_id,
         )
-        return int(message.id)
+        return first_message_id
 
     @staticmethod
     def _failures(stats: Any | None, unexpected_error: Exception | None) -> list[ScrapeFailure]:
@@ -350,6 +444,40 @@ class ScrapeStatusReporter:
     @staticmethod
     def _errors(stats: Any | None, unexpected_error: Exception | None) -> list[str]:
         return [failure.describe() for failure in ScrapeStatusReporter._failures(stats, unexpected_error)]
+
+    def _build_embeds(
+        self, *, feed_group: str, elapsed_seconds: float, stats: Any | None,
+        failures: list[ScrapeFailure], failed: bool, poll_interval_seconds: int | None = None,
+    ) -> list[discord.Embed]:
+        company_sources = feed_group == "company_sources"
+        status = self._build_embed(
+            feed_group=feed_group, elapsed_seconds=elapsed_seconds, stats=stats,
+            failures=failures, failed=failed, poll_interval_seconds=poll_interval_seconds,
+        )
+        if not company_sources:
+            return [status]
+
+        sources = list(getattr(stats, "source_results", []))
+        environment = _truncate(self.config.bot_environment.upper(), 48)
+        interval = self.config.company_source_poll_interval_seconds if poll_interval_seconds is None else poll_interval_seconds
+        rows = _source_fields(
+            sources, failures, now=status.timestamp, elapsed_seconds=elapsed_seconds,
+            poll_interval_seconds=interval, company_sources=True,
+        )
+        results = _section_embeds(
+            status, f"[{environment}] Company results", rows,
+            description=(
+                "New = first seen, not necessarily posted. Full title list in the status message's **new-jobs.txt**."
+                if any(source.new_job_titles for source in sources)
+                else None if rows else "No company results were recorded for this run."
+            ),
+        )
+        summary_fields = [("Run totals", _run_summary(stats, elapsed_seconds, len(failures)))]
+        counts = [_source_count_line(provider, new, dupes) for provider, (new, dupes) in _source_counts(sources)]
+        if counts:
+            summary_fields.append(("New jobs and duplicates", "\n".join(counts)))
+        summary = _section_embeds(status, f"[{environment}] Run summary", summary_fields)
+        return [status, *results, *summary]
 
     def _build_embed(
         self,
@@ -395,10 +523,6 @@ class ScrapeStatusReporter:
             title = f"✅ [{environment}] {group_label} scrape successful"
             description = "The scrape cycle completed without errors."
 
-        if feed_group == "company_sources" and any(
-            source.new_job_titles for source in getattr(stats, "source_results", [])
-        ):
-            description += "\n\nNew = first seen, not necessarily posted. Titles below; full list in **new-jobs.txt**."
         now = datetime.now(UTC)
         embed = discord.Embed(
             title=title,
@@ -437,36 +561,19 @@ class ScrapeStatusReporter:
             if omitted:
                 details.append(omitted)
             embed.add_field(name="Retry warnings" if retry_pending else "Recovered HTTP retries", value="\n".join(details), inline=False)
-        checked = getattr(stats, "feeds_checked", getattr(stats, "sources_checked", 0))
-        sources = list(getattr(stats, "source_results", []))
-        error_label = "error" if len(failures) == 1 else "errors"
-        source_label = "source" if checked == 1 else "sources"
-        source_summary = (
-            f"{len(sources)} configured {'source' if len(sources) == 1 else 'sources'}"
-            if sources else f"{checked} {source_label}"
-        )
-        warning_summary = (
-            f" · {len(warnings)} {'warning' if len(warnings) == 1 else 'warnings'}" if warnings else ""
-        )
-        embed.add_field(name="Run summary", value=(
-            f"{elapsed_seconds:.2f}s · {source_summary} · {len(failures)} {error_label}{warning_summary}\n"
-            f"{getattr(stats, 'observations', 0)} observations · "
-            f"{getattr(stats, 'canonical_created', 0)} new · "
-            f"{getattr(stats, 'duplicates', 0)} {'dupe' if getattr(stats, 'duplicates', 0) == 1 else 'dupes'} · "
-            f"{getattr(stats, 'deliveries_queued', 0)} queued · "
-            f"{getattr(stats, 'deliveries_sent', 0)} posted"
-            + (f"\nCollection {stats.collection_seconds:.1f}s · publishing {stats.publish_seconds:.1f}s"
-               if hasattr(stats, "collection_seconds") else "")
-        ), inline=False)
         embed.set_footer(text=f"{group_label} • {_truncate(self.instance, 160)}")
+        if feed_group == "company_sources":
+            return embed
+        sources = list(getattr(stats, "source_results", []))
+        embed.add_field(name="Run summary", value=_run_summary(stats, elapsed_seconds, len(failures)), inline=False)
         _add_source_counts_to_summary(embed, sources)
         if poll_interval_seconds is None:
             poll_interval_seconds = (
                 self.config.company_source_poll_interval_seconds if feed_group == "company_sources"
                 else self.config.poll_interval_seconds
             )
-        _add_source_fields(
-            embed, sources, failures, now=now, elapsed_seconds=elapsed_seconds,
+        _add_source_fields(embed, _source_fields(
+            sources, failures, now=now, elapsed_seconds=elapsed_seconds,
             poll_interval_seconds=poll_interval_seconds, company_sources=feed_group == "company_sources",
-        )
+        ))
         return embed

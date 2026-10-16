@@ -276,16 +276,42 @@ async def test_transport_failure_recovers_without_restart(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_missing_link_is_retried_later_instead_of_cached_forever(monkeypatch):
+@pytest.mark.parametrize('url', [None, '', 'invalid', 'https://jobright.ai/jobs/info/job-1'])
+async def test_missing_link_quietly_keeps_jobright_url_and_retries_later(monkeypatch, url):
     clock = [100.0]
     monkeypatch.setattr('job_bot.jobright_links.time.monotonic', lambda: clock[0])
-    client, links, jobs = Client(details={'job-1': [payload(None)]}), resolver(), [observation()]
+    client, links, jobs = Client(details={'job-1': [payload(url)]}), resolver(), [observation()]
     assert await links.resolve(client, jobs) == jobs
-    await links.resolve(client, jobs)
-    assert len(client.detail_calls) == 1 and 'missing_employer_url' in links._notifier.messages[0]
+    assert await links.resolve(client, jobs) == jobs
+    assert len(client.detail_calls) == 1 and not links._notifier.messages
+    clock[0] += 301
+    assert await links.resolve(client, jobs) == jobs
+    assert len(client.detail_calls) == 2 and not links._notifier.messages
     client.details.clear()
     clock[0] += 301
     assert (await links.resolve(client, jobs))[0].application_url == EMPLOYER
+    assert not client.auth_calls and not links._notifier.messages
+
+
+@pytest.mark.asyncio
+async def test_missing_links_do_not_escalate_other_failures_or_discard_cached_links():
+    from job_bot.jobright_links import FAILURE_STREAK_LIMIT
+
+    jobs = [observation(f'missing-{i}') for i in range(FAILURE_STREAK_LIMIT + 1)]
+    client = Client(details={job.external_id: [payload(None)] for job in jobs})
+    links = resolver()
+    cached = await links.resolve(client, [observation('cached')])
+    assert await links.resolve(client, [observation('cached'), *jobs]) == [*cached, *jobs]
+    assert not links._notifier.messages and not links.suspended
+
+    client.details['malformed'] = [{'success': False}]
+    failed_job = [observation('malformed')]
+    assert await links.resolve(client, failed_job) == failed_job
+    assert len(links._notifier.messages) == 1
+    message = links._notifier.messages[0]
+    assert 'unreadable_payload' in message and '<@123>' in message
+    assert 'consecutive_failures=1' in message
+    assert 'missing_employer_url' not in message and not links.suspended
 
 
 @pytest.mark.asyncio
