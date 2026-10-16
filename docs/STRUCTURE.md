@@ -65,8 +65,7 @@ Core application code.
 - `companies/ibm.py` -- IBM careers API adapter
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
-- `companies/meta.py` -- Meta sitemap deltas, durable seen IDs, one-time detail skips, eligibility and safe diagnostics
-- `companies/micron.py` -- Micron U.S. Eightfold coverage, shifted-offset repair, ten-request batches, eligibility and safe diagnostics
+- `companies/micron.py` -- Micron U.S. coverage/repair, ten-request batches, individual bad-date skips and safe diagnostics
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
 - `companies/notion.py` -- Notion Ashby board with U.S. technical tracks and explicit not-new-grad exclusions
@@ -94,7 +93,6 @@ Core application code.
 - `logo_assets/ibm.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/leidos.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/lockheed.png` -- bundled 256px centered logo on opaque white
-- `logo_assets/meta.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/micron.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/microsoft.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/netflix.png` -- bundled 256px centered logo on opaque white
@@ -124,7 +122,6 @@ Core application code.
 - `logo_assets/originals/ibm.svg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/leidos.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/lockheed.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
-- `logo_assets/originals/meta.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/micron.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/microsoft.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/netflix.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -203,8 +200,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
-- `test_meta_company_source.py` -- Meta eligibility, checkpoint restart/failure safety, delta requests, operator reports and durable cooldowns
-- `test_micron_company_source.py` -- Micron coverage/repair stress, ordered concurrency through ten requests, cleanup and safe operator errors
+- `test_micron_company_source.py` -- Micron coverage/repair, concurrency, bad-date skips through application ingestion and safe errors
 - `test_microsoft_company_source.py`
 - `test_mvp_runtime.py`
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
@@ -269,7 +265,6 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/leidos_jobs.json` -- sanitized Leidos public Workday search rows and candidate details
 - `company_sources/lockheed_intern.json` -- sanitized Lockheed internship-only search page
 - `company_sources/lockheed_page_1.json` -- sanitized Lockheed college/intern filtered search page
-- `company_sources/meta_jobs.json` -- sanitized Meta public JobPosting records for both tracks and foreign/experienced/unrelated controls
 - `company_sources/micron_jobs.json` -- sanitized Micron public search/detail samples including graduates omitted by seniority filters
 - `company_sources/microsoft_empty.json`
 - `company_sources/microsoft_malformed.json`
