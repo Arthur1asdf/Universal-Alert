@@ -59,25 +59,46 @@ class PacedClient(AsyncHttpClient):
         return response
 
 
-async def run(rounds: int, interval: float, budget: int, detail_samples: int, concurrency: int = 4) -> bool:
+async def run(rounds: int, interval: float, budget: int, detail_samples: int, concurrency: int = 4,
+              verify_independent: bool = False) -> bool:
     started = time.monotonic()
     report = {'rounds': [], 'sample_details': [], 'success': False}
     async with PacedClient(interval, budget, burst_size=concurrency) as client:
         source = MicronSource(client)
         source.search_concurrency = concurrency
         previous_ids = None
+        stable_ids = True
         try:
             for round_number in range(1, rounds + 1):
                 before = time.monotonic()
                 rows, requests = await source.fetch_inventory()
                 ids = {row['id'] for row in rows}
                 result = {'round': round_number, 'jobs': len(rows), 'unique_ids': len(ids),
-                          'search_requests': requests, 'seconds': round(time.monotonic() - before, 3)}
+                          'search_requests': requests, 'seconds': round(time.monotonic() - before, 3),
+                          'inventory_metrics': source.inventory_metrics}
                 if previous_ids is not None:
                     result.update(added_ids=len(ids - previous_ids), removed_ids=len(previous_ids - ids))
+                    stable_ids = stable_ids and ids == previous_ids
                 report['rounds'].append(result)
                 print(json.dumps(result), flush=True)
                 previous_ids = ids
+            if verify_independent:
+                class CompanyPrioritySource(MicronSource):
+                    search_sort = 'hot'
+                reference = CompanyPrioritySource(client)
+                reference.search_concurrency = concurrency
+                before = time.monotonic()
+                reference_rows, reference_requests = await reference.fetch_inventory()
+                reference_ids = {row['id'] for row in reference_rows}
+                report['independent_comparison'] = {
+                    'sort': reference.search_sort, 'unique_ids': len(reference_ids),
+                    'missing_ids': len(reference_ids - ids), 'extra_ids': len(ids - reference_ids),
+                    'primary_rounds_agree': stable_ids, 'search_requests': reference_requests,
+                    'seconds': round(time.monotonic() - before, 3), 'inventory_metrics': reference.inventory_metrics,
+                }
+                if not stable_ids or reference_ids != ids:
+                    raise RuntimeError('Independent inventory coverage comparison failed')
+                report['coverage_verified'] = True
             candidates = [row for row in rows if source.candidate(row['name']) and source.us_locations(row)]
             for row in candidates[:detail_samples]:
                 context = f'live detail sample job_id={row["id"]}'
@@ -118,10 +139,15 @@ def main():
     parser.add_argument('--concurrency', type=int, choices=range(1, 5), default=4)
     parser.add_argument('--budget', type=int, default=220)
     parser.add_argument('--detail-samples', type=int, default=5)
+    parser.add_argument('--verify-independent', action='store_true',
+                        help='Require identical primary rounds and compare the full Company priority inventory')
     args = parser.parse_args()
-    if not 1 <= args.rounds <= 3 or not 0.5 <= args.interval <= 10 or not 1 <= args.budget <= 300 or not 0 <= args.detail_samples <= 10:
-        parser.error('Use 1–3 rounds, interval 0.5–10s, budget 1–300, and 0–10 detail samples')
-    raise SystemExit(0 if asyncio.run(run(args.rounds, args.interval, args.budget, args.detail_samples, args.concurrency)) else 1)
+    if not 1 <= args.rounds <= 3 or not 0.5 <= args.interval <= 10 or not 1 <= args.budget <= 1000 or not 0 <= args.detail_samples <= 10:
+        parser.error('Use 1–3 rounds, interval 0.5–10s, budget 1–1000, and 0–10 detail samples')
+    if args.verify_independent and args.rounds < 2:
+        parser.error('Independent verification requires at least two primary rounds')
+    raise SystemExit(0 if asyncio.run(run(args.rounds, args.interval, args.budget, args.detail_samples,
+                                        args.concurrency, args.verify_independent)) else 1)
 
 
 if __name__ == '__main__':
