@@ -7,7 +7,7 @@ write to the database or send Discord messages. No account API keys are needed. 
 The [five-source investigation](#investigated-sources--capital-one-apple-adobe-tesla-notion)
 also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved requests clearly labeled.
 The [Meta reference](#meta-investigation) records the registered sitemap/JSON-LD adapter, explicit per-job skips, and the search-API coverage limitation.
-The [Citadel investigation](#citadel-investigation) records browser-visible jobs and challenged anonymous HTTP requests; Citadel is not registered.
+The [Citadel investigation](#citadel-investigation) records a Cloudflare interactive challenge; the [Tesla investigation](#tesla-investigation) records Akamai Access Denied. These are separate blocking providers and request paths. Both direct sources remain unregistered, with no verified complete alternative collector.
 
 ## Using this reference
 
@@ -108,13 +108,11 @@ curl --silent --show-error --max-time 40 \
 - Browser network capture was unavailable because the separate Playwright profile was already in use. The public Workday JavaScript confirmed the POST URL/body/headers; the in-app browser supplied complete rendered ID sets and live detail/application controls. Exact final curls were executed in fresh anonymous clients; Postman GUI import was not exercised.
 - The marketing search facade at `www.blueorigin.com/careers/search` returned a Vercel checkpoint to direct HTTP and the in-app browser. Search-tool content exposed the official Workday links and early-career routes, but its global count (1,808) differed from fresh Workday (1,835). Full parity with that facade is unverified; no complete-all-Blue-Origin claim is made. The verified inventory is the officially linked Workday board under the four scopes above. Unlabelled opportunities outside these scopes remain unverified.
 - Future scope edits belong in `BlueOriginSource.queries`, `intern_family`, `candidate`, and the local eligibility gates. Recheck full browser/API ID sets, dates and requirements when changing these. Do not replace the broad internship family with the narrower Intern employment type or a SWE-only department.
-- Shared smoke and logo checks passed. Fixture tests cover both real tracks, U.S./foreign alternatives, co-ops, unrelated/experienced exclusions, schema/identity/count drift, stable first-page verification, safe operator attachments, durable 429 recovery and two-pass SQLite primary/direct/category/All Jobs publishing. Runtime activation remains pending deployment/restart; no real messages, database changes or deployment were performed.
-
-- Commit-snapshot verification on 2026-10-16: the isolated Blue Origin branch passed the full suite with **3,110 passed and 27 skipped**, including the existing local HTTP-server tests.
+- Shared smoke and logo checks passed. Fixture tests cover both real tracks, U.S./foreign alternatives, co-ops, unrelated/experienced exclusions, schema/identity/count drift, stable first-page verification, safe operator attachments, durable 429 recovery and two-pass SQLite primary/direct/category/All Jobs publishing. Runtime activation remains pending deployment/restart; no real messages, database changes, commit or deployment were performed.
 
 ## Citadel investigation
 
-**Checked 2026-10-16; investigated only, not implemented or registered.** Scope is the investment manager at `citadel.com`, not The Citadel military college or a separate Citadel Securities inventory. Anonymous search and detail requests received HTTP 403 HTML challenges. No reproducible collection path was verified, so no Citadel adapter, registry entry, source code, logo entry or runtime activation was added.
+**Checked 2026-10-16; blocked by Cloudflare interactive browser verification; not implemented or registered.** Scope is the investment manager at `citadel.com`, not The Citadel military college or a separate Citadel Securities inventory. Anonymous WordPress search and job-detail requests received HTTP 403 HTML challenges. The provider is established by the response evidence below; the specific triggering rule remains unknown. No reproducible collection path was verified, so no Citadel adapter, registry entry, source code, logo entry or runtime activation was added.
 
 | Official surface | Observed evidence / limitation |
 | --- | --- |
@@ -168,7 +166,7 @@ curl --silent --show-error --max-time 40 \
 
 ## Meta investigation
 
-**Checked 2026-10-16; implemented and registered as `meta` / `company_api_meta`.** The requester confirmed that Meta's express written permission covers collection under its [crawler notice](https://www.metacareers.com/robots.txt), and explicitly requested that individual detail hiccups be skipped. Runtime activation remains pending.
+**Checked 2026-10-16; implemented and registered as `meta` / `company_api_meta`.** The requester confirmed that Meta's express written permission covers collection under its [crawler notice](https://www.metacareers.com/robots.txt), and explicitly requested that individual detail hiccups be skipped. Production full scans were observed on October 16; the incremental checkpoint revision requires deployment.
 
 | Official surface | Observed inventory / limitation |
 | --- | --- |
@@ -197,7 +195,7 @@ curl --silent --show-error --location --max-time 30 \
 ```
 
 - HTTP 200 HTML. Decode inert `script[type="application/ld+json"]` with `@type=JobPosting`; verify one canonical URL matching the listed ID and employer `Meta`. This sample is **ASIC Engineer, Design (University Grad)**, Austin, Texas, `addressCountry=US`, `directApply=true`, advertised `datePosted=2026-10-09T10:51:52-07:00`. Never execute downloaded scripts or use opaque `identifier.value` as the posting ID.
-- Fetch every detail with three concurrent requests, in bounded batches, through the shared HTTP client. Validate title, description, qualifications, publication date, locations, employer and application availability. Preserve only public role/identity fields; omit page session values, opaque identifiers, street addresses and recruiting metadata. HTTP response bodies are limited to 2,000,000 characters for parsing.
+- On the first scan, fetch every detail with three concurrent requests in bounded batches through the shared HTTP client. Later scans compare the complete sitemap with persisted seen IDs and fetch only new details. All IDs, including ineligible and skipped details, are committed only after ingestion and success recording; removed IDs are pruned. Continuously listed IDs are not refreshed automatically. Validate title, description, qualifications, publication date, locations, employer and application availability. Preserve only public role/identity fields; omit page session values, opaque identifiers, street addresses and recruiting metadata. HTTP response bodies are limited to 2,000,000 characters for parsing.
 - Apply local U.S. country/display checks and explicit technical internship/new-grad titles across SWE, network/production, data/AI, hardware/electrical and relevant research. Generic research needs role-specific technical qualifications/duties. Mechanical product-design engineering, experienced, unrelated, ambiguous and foreign roles are excluded. `FULL_TIME` alone proves no career stage.
 - JSON-LD joins minimum/preferred qualifications with `&nbsp;` separators and no reliable section boundary. Do not invent that boundary. Explicitly optional experience, academic experience, zero-inclusive ranges, ceilings and advanced-degree alternatives remain eligible. Enrolled/PhD internships may require years of tool/research experience; mandatory professional/industry/full-time tenure still rejects them. Negative eligibility overrides positive labels.
 
@@ -205,10 +203,13 @@ curl --silent --show-error --location --max-time 30 \
 
 - A complete read-only scan visited all **1,194** listed details: **8** HTTP 200 shells lacked `JobPosting`; **3** Canadian listings omitted `addressCountry`; **1,183** details otherwise validated. All 1,194 detail requests returned HTTP 200. Local gates accepted **33 internships / 3 new grads**; these are eligibility counts, not delivery counts. The shared read-only smoke completed successfully: **1,195 requests, 36 adapted, 1,158 rejected (including 11 skipped details)**. All accepted posts predate October 16 in America/New_York, so **0 current-day deliveries** qualify; activation does not backfill them. The accepted ID set exactly matched the independently collected public-detail scan.
 - Missing-data example: [posting 691715269835265](https://www.metacareers.com/profile/job_details/691715269835265/) had a matching canonical URL but no JobPosting or explicit closed notice. Its cause is unknown; the adapter does not label it closed.
-- Individual missing/invalid details, HTTP failures and timeouts are **logged and skipped**, counted in `rejected` and `skipped_details`, and retried only at the next scheduled poll after any configured shared transport retries. Logs identify the source, GET URL, posting ID, expected/observed result, safe status/body shape/size, measured timings, impact and next behavior. No body/token/cookie content is logged. Successfully validated eligible jobs continue to ingestion.
-- The sitemap must validate; a nonempty sitemap where **every** detail fails is an error, never a successful empty inventory. HTTP 429 interrupts the batch and uses the existing durable cooldown/retry budget; cancellation propagates. These failures emit no observations. Skipped jobs have no fabricated observations and can recover on later polls without reposting already ingested jobs.
-- Raw counts and the skipped-ID/reason set remain distinct from eligible observations. Fixtures and SQLite/fake-Discord tests cover both real tracks, broader technical families, skip/recovery behavior, date suppression, deduplication and primary/direct/category/All Jobs delivery.
-- Scope edits belong in `MetaSource.to_observation` and its qualification gate. Keep the sitemap unfiltered, validate every listed detail, preserve stable IDs and source dates, and retain explicit diagnostics and 429 behavior. Increasing the sitemap cap or changing its shape requires new live evidence.
+- Individual missing/invalid details, HTTP failures and timeouts are **logged and skipped**, counted in `rejected` and `skipped_details`, and remembered after a successful run. Shared transport retries still apply within the initial request; no later scheduled detail retry occurs until checkpoint reset or ID disappearance/reappearance, even for temporary errors. Logs identify the source, GET URL, posting ID, expected/observed result, safe status/body shape/size, measured timings, impact and next behavior. No body/token/cookie content is logged. Successfully validated eligible jobs continue to ingestion.
+- The sitemap must validate; a nonempty sitemap with **no known current ID and no newly validated detail** is an error. Known IDs allow skipped new details to be remembered after a successful run. HTTP 429 interrupts the batch and uses the existing durable cooldown/retry budget; cancellation propagates. These failures emit no observations or new checkpoint. Skipped jobs have no fabricated observations and are rechecked only after checkpoint reset or disappearance/reappearance. Failed overall runs do not save any new IDs.
+- Raw counts and the skipped-ID/reason set remain distinct from eligible observations. Fixtures and SQLite/fake-Discord tests cover both real tracks, broader technical families, one-time skips, returning-ID recovery, date suppression, deduplication and primary/direct/category/All Jobs delivery.
+- Scope edits belong in `MetaSource.to_observation` and its qualification gate; reset the checkpoint when previously rejected IDs need reevaluation. Keep the sitemap unfiltered, compare its complete ID set, preserve stable IDs and source dates, and retain explicit diagnostics and 429 behavior. Increasing the sitemap cap or changing its shape requires new live evidence.
+- Incremental discovery check at 01:40 America/New_York on 2026-10-16: the 00:08 snapshot contained 1,194 IDs; the fresh sitemap contained 1,196, with two additions and no removals. Both new details were experienced network roles dated October 7, yielding zero eligible jobs. One sitemap plus two detail requests completed in 1.586 seconds. Both additions appeared at the top in this comparison; general insertion order is unverified, and the adapter compares every ID rather than stopping at a duplicate.
+- Superseded retrying-detail revision: the October 16 smoke seeded an isolated checkpoint from 1,183 previously validated public details. Against a 1,197-ID sitemap, pass one used 15 requests in 6.535 seconds (three newly validated, ineligible details and 11 existing skips); pass two used 12 requests in 8.033 seconds, retrying only those 11 invalid details. No production checkpoint, database or Discord output was changed. This revision was replaced because it retried the same invalid pages every poll; the current seen-ID checkpoint remembers those skips after success.
+- Current seen-ID revision verified October 16 with the same isolated legacy seed: pass one used 15 requests in 10.461 seconds and saved all 1,197 sitemap IDs, including 11 skips, in version 2 state. The second poll made **one sitemap request, zero detail requests, in 0.782 seconds**. This confirms no repeated invalid-page fetches on an unchanged inventory; no production state or Discord output was changed.
 
 **Failing search diagnostic — HTTP 400, not a working jobs API:**
 
@@ -855,6 +856,8 @@ curl --request POST 'https://careers.adobe.com/widgets' \
 
 ### Tesla investigation
 
+**Checked 2026-10-06; blocked by Akamai edge access denial; excluded and unregistered.** The custom careers state/detail APIs returned HTTP 403 HTML Access Denied with `Server: AkamaiGHost`. This identifies Akamai, distinct from Citadel's Cloudflare interactive challenge; it does not establish a specific Akamai product/rule, IP ban or rate limit. This documentation update uses the recorded evidence and is not a fresh endpoint test.
+
 [U.S. internship search](https://www.tesla.com/careers/search/?type=intern&site=US) · [Internships](https://www.tesla.com/careers/internships)
 
 Exact public state endpoint observed in the browser's loaded resources:
@@ -1248,6 +1251,24 @@ curl --get 'https://careers.micron.com/api/pcsx/search' \
 - Final unmodified live ID verification used the same paced command with `--detail-samples 0`. Both timestamp rounds naturally hit 817/822 unique IDs and recovered all five missing jobs with one shifted scan, no restart: 168 search requests per round, 43.773s/42.583s, identical 822-ID sets. The complete `hot` reference needed no repair (85 requests, 21.502s) and matched those sets exactly: missing=0, extra=0. All 421 requests returned HTTP 200 over 107.878s; median/p95/max latency was 0.338s/0.687s/2.485s. Unlike the earlier replay, this establishes recovery from the naturally recurring live pagination defect.
 - The full-site browser inventory remains unverified; alternate API sort comparison establishes observed API coverage only. Neither equal counts nor this successful run provides a transactional snapshot guarantee for future mutable results. Missing coverage or conflicting repeated records still fails before ingestion.
 
+### Concurrent detail validation
+
+- On 2026-10-16, fresh baseline and `num=200` search requests both returned HTTP 200 with ten rows and total 822. No larger effective page size was established; the optimization runs four independent detail requests concurrently after verified search coverage.
+- A complete read-only fetch with four-request bursts spaced at least 0.5 seconds apart, no transport retries and a 600-request budget finished in **58.129s**: inventory **21.473s**, details **36.655s**. Primary pagination yielded 819/822 IDs; one shifted scan restored all 822, followed by both verification requests. All **459 requests** returned HTTP 200: **168 search/verification** and **291 details**, peak four in flight. Results were **65 internships**, **50 new grads** and **707 rejected records**; no database or Discord writes ran. The earlier 154.282s sequential-detail run above is historical context, not a simultaneous controlled latency comparison.
+- Offline regressions verify overlapping detail requests, a final short batch, identical ordered observations/counts/hashes with serial fetching, response-body cleanup on failure/cancellation, longest observed sibling cooldown and operator diagnostics after an earlier successful batch without partial ingestion. The targeted Micron, stress, shared-runner and workflow suite passed 561 tests. Search/detail validation, eligibility and request counts remain unchanged; network conditions and inventory restarts can still vary runtime.
+
+### Eight-request concurrency comparison
+
+- On 2026-10-16, two consecutive complete adapter fetches compared search/detail concurrency four and eight using the same public endpoints, no intentional pacing, no transport retries and a 600-request budget per run. Both collected exactly the same **822 inventory IDs**, ordered observations and content hash. Each needed **376 HTTP 200 requests**: 85 search/verification and 291 details; both found 65 internships, 50 new grads and 707 rejected records. Neither inventory needed a repair pass or restart, unlike the earlier 58.129s check.
+- Four concurrent requests took **37.699s** (inventory 9.538s; details 28.161s); eight took **19.938s** (inventory 4.719s; details 15.219s), about **47% less elapsed time**. Observed peak requests were four/eight; per-request p95 was 0.432s/0.407s and maximum 0.779s/0.609s. All 752 responses succeeded, with no 429 or database/Discord writes. This is a sequential live comparison with identical data, not a guarantee under future network conditions or inventory drift.
+- This comparison validated eight concurrent search/detail requests. At that checkpoint, the targeted Micron, stress, shared-runner and workflow suite passed 584 tests. The subsequent ten-request comparison below establishes the current default.
+
+### Ten-request concurrency comparison
+
+- On 2026-10-16, consecutive full fetches at eight and ten concurrent search/detail requests used no intentional pacing, no transport retries and a 600-request budget each. Both primary inventories found 818/822 IDs and recovered all four missing IDs with one shifted scan; neither restarted. Each completed **459 HTTP 200 requests** (168 search/verification and 291 details), returning identical 822-ID inventories, ordered observations and content hashes: 65 internships, 50 new grads and 707 rejected records.
+- Eight requests took **29.669s** (inventory 11.872s; details 17.797s); ten took **22.734s** (inventory 8.373s; details 14.361s), about **23% less elapsed time**. Observed peaks were eight/ten, p95 request latency 0.523s for each, and maximum latency 1.820s/0.706s. All 918 responses succeeded with no 429 or database/Discord writes. Both runs included pagination repair, so the earlier 19.938s clean run is not the comparable baseline.
+- Search and detail concurrency now default to ten, with phases running separately. The stress CLI accepts 1–10 and defaults to ten; offline ordering, failure, cancellation, response cleanup and pacing tests exercise four, eight and ten. The targeted Micron, stress, shared-runner and workflow suite passed 607 tests. Ten listings per search response and ten simultaneous requests are separate limits; no provider-imposed maximum concurrency has been established. These timings are observed runs, not guaranteed future latency.
+
 ### Job detail for Postman
 
 ```bash
@@ -1355,7 +1376,7 @@ curl --fail --silent --show-error 'https://www.google.com/about/careers/applicat
 
 - The nested request is an array containing one search record. Field `[0]` is the keyword, `[4]` is language `en`, `[6]` is `[["United States"]]`, `[7]` is the **one-based page**, and optional `[16]` is experience levels `[1,5]` (Early OR Intern & Apprentice). The keyword searches omit the level field. Change only the page integer after the country array to request page two; preserve the nested JSON escaping. All scope strings come from the observed public search UI/request.
 - The response begins with the XSSI prefix `)]}'`. Remove the prefix, JSON-decode the envelope, select its single `wrb.fr` entry whose `[1]` is `r06xKb`, then JSON-decode that entry's `[2]`. The nested result is `[jobs, metadata, total, page_size]`; a valid empty result uses null jobs, zero total, and size 20. No script execution is needed.
-- Pages contain 20 records, with a shorter final page. `page_size=100` on the public search URL still returned 20; no larger API page-size control was established. The adapter caps each query at 25 pages/500 candidates, requires constant totals/exact page lengths/unique IDs, and fails with safe evidence instead of truncating or restarting. Overlapping query IDs must have identical normalized public fields; duplicate IDs within one query fail.
+- Pages contain 20 records, with a shorter final page. `page_size=100` on the public search URL still returned 20; no larger API page-size control was established. The adapter caps each query at 25 inventory pages/500 candidates, requires constant totals/exact page lengths/unique IDs, and verifies the first page and empty end boundary. Overlapping query IDs must have identical normalized public fields; observed drift restarts all queries within the bounded recovery policy below. Same-page duplicates and malformed/incomplete pages fail immediately.
 - The browser's initial jobs come from `AF_initDataCallback` hydration; filter and pagination changes call POST `r06xKb`. Browser request bodies and network Responses were inspected. The stripped anonymous RPC has the same record format and IDs. No private browser headers or session identifiers are saved.
 
 **Verified controls and coverage:**
@@ -1375,11 +1396,18 @@ curl --fail --silent --show-error 'https://www.google.com/about/careers/applicat
 | U.S. keyword `intern` | 16 / 16 | No additions outside the experience-filter set; broader career facet avoids keyword dependence |
 | U.S. nonsense keyword `zzzxqvnonexistentrole987654321` | 0 / 0 | Negative filter control |
 
-- A first country/level **HTML** sweep reported totals 137 → 136 → 137 and repeated an ID. It was discarded as incomplete; the subsequent full RPC and browser sweeps both contained 137 distinct IDs. This does not establish the upstream cause. Runtime still fails any changing total/repeated ID rather than hiding it.
+- A first country/level **HTML** sweep reported totals 137 → 136 → 137 and repeated an ID. It was discarded as incomplete; the subsequent full RPC and browser sweeps both contained 137 distinct IDs. This does not establish the upstream cause. The initial adapter stopped on any changing total/repeated ID; the 2026-10-16 recovery update below retains validation and adds bounded fresh attempts.
 - The four runtime scopes produced **160 unique candidates**, **15 internships** and **52 new-grad-track roles**, with 93 rejections, in ten read-only requests. New-grad-track results comprise 47 data-center IT roles explicitly labeled Early with no mandatory numbered tenure, one UX research role accepting academic experience, three PhD software early-career jobs, and one PhD silicon university-graduate job. These counts describe local eligibility, not posting dates or Discord sends.
 - The Mid-labeled PhD positives are **123087196289671878** (AI/ML), **84680705375642310** (infrastructure), **76908711519363782** (systems research), and **127950560631366342** (silicon). Preserve the supplemental queries: applying the Early level to all requests loses them. Senior fuzzy matches are rejected locally; generic Mid or unlabeled roles require explicit graduate titles and compatible qualifications.
 - Internships include SWE, forward-deployed engineering, silicon/hardware, data science, people analytics, technical program management, UX and student research. Require current student evidence for Intern & Apprentice; do not treat apprenticeships, generic programs, or MBA marketing roles as eligible. U.S. country codes and each location name are rechecked locally; other organizations on Google's shared board are excluded.
 - Google's student/early-career marketing URLs returned the navigation/footer shell with no main content in both anonymous HTML and the checked browser; their marketing-content coverage remains unverified. The general search's actual experience filters and supplemental queries supply the verified inventory. Separate subsidiary boards and roles outside these scopes are not claimed as covered.
+
+**Pagination recovery investigation (2026-10-16):**
+
+- Production evidence: Early/Intern total changed from 136 to 135 on page seven after 120 collected rows; HTTP 200, request 0.471 seconds, source 2.867 seconds. This establishes inconsistent page totals, not a particular upstream cause, rate limit or timeout. Micron's inventory-recovery approach is relevant, but its offset-based complementary scan is not transferred to Google's page-number RPC.
+- Two anonymous RPC scans, paced with one-second waits and 20-second per-request limits, each returned 136 unique IDs across seven pages (20 × 6 + 16), no repeated IDs, and identical allowlisted public records between scans. Each rechecked page one (20 known unchanged rows) and page eight (zero rows, total still 136), for 18 requests overall. No accounts, cookies, database writes or publishing were used; current browser/UI parity was not rechecked.
+- The adapter now discards unstable attempts and restarts all four queries, at most four attempts with 1/2/4-second waits. Every successful query verifies first-page membership/public fields and an empty page after its end; initial zeros require a second read, and previous positives cannot become accepted zeros within one fetch. All requests count toward diagnostics. Detailed bounds and immediate-failure rules: [Google inventory recovery](ARCHITECTURE.md#google-inventory-recovery).
+- The patched live smoke completed 17 requests, 160 unique candidates, 15 internships, 52 new-grad-track roles and 93 rejections. It did not reproduce drift; controlled tests prove discarded attempts never contribute observations, recovery preserves complete IDs, errors/cancellation/429 stop correctly, and exhaustion reaches the operator without private data. The endpoint, scope filters and public headers remain the same as the cURLs above.
 
 **Detail validation (not requested at runtime):**
 
@@ -1471,3 +1499,120 @@ curl --fail --silent --show-error --max-time 40 \
 - All supported technical families remain discoverable. Local acceptance requires an explicit internship/new-grad title, compatible qualifications, a non-prospect internal job ID, safe URL and original offset-bearing date. Desired/preferred qualifications are optional; explicit negative eligibility still wins. MBA rotations, ordinary game art/design, senior roles and generic software titles without graduate evidence do not pass. New-grad/hardware test positives are explicitly synthetic.
 - Saved fixtures retain only public identity, descriptions, original dates and location evidence. Relocation/visa/EEO and other recruitment metadata are omitted. Tests cover partial/count/duplicate/URL/schema failures through the actual operator report, preserved timeout metrics, durable 429 cooldowns, and two-pass isolated SQLite/fake-Discord routing. Shared HTTP retries remain active; the adapter never retries or emits partial observations itself.
 - **Future scope edits:** keep the same complete-list request and adjust local eligibility only after verifying new role evidence. Do not copy the website's hash filters into the API, treat the Internships craft as all early careers, or substitute update timestamps. Adding graduate title patterns needs live evidence or clearly labeled synthetic cases; it does not authorize experienced MBA/leadership roles.
+
+## Axiom Space
+
+**Checked 2026-10-16; implemented and registered as `axiomspace` / `company_api_axiomspace`. Runtime activation remains pending.**
+
+- Official [careers page](https://www.axiomspace.com/careers) links directly to [Workday External_Career_Site](https://axiomspace.wd5.myworkdayjobs.com/External_Career_Site). No separate university/graduate inventory was linked on the careers page or identified in the focused official-site search. Student outreach/STEAM pages are not job inventories.
+- The board's public configuration establishes tenant `axiomspace` and site `External_Career_Site`; its `cx-jobs.min.js` request builder explicitly uses POST with `appliedFacets`, `limit`, `offset`, `searchText` and JSON content type. Scripts were inspected as text. Browser network capture was unavailable because the network-capable browser profile was occupied; the fallback browser supported rendered DOM/filter/detail inspection. No XHR request/response trace was captured. These exact anonymous curls were executed; Postman import itself was not exercised.
+
+### Search/list: complete inventory
+
+```bash
+curl --fail --silent --show-error \
+  'https://axiomspace.wd5.myworkdayjobs.com/wday/cxs/axiomspace/External_Career_Site/jobs' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json' \
+  --data-raw '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}'
+```
+
+- HTTP 200 JSON; rows at `jobPostings`, initial count at `total`, filter definitions at `facets`. Set offsets to **0, 20, 40, 60, 80, 100** for the checked inventory: **20/20/20/20/20/7 rows**, 107 distinct posting paths. Continuation responses deliberately have `total=0` and `facets=[]`; this is not an empty inventory. Terminate against the original 107 count and verify page zero again. A true empty inventory is first-page `total=0`, `jobPostings=[]`, `facets=[]`.
+- Verified `limit=10` returns ten rows; **diagnostic `limit=50` fails with HTTP 400**, so it is not a valid larger-page request. The adapter uses 20 and bounds the scan at 50 pages (1,000 rows) and 160 candidate details. It does not infer publication ordering or stop early using relative age labels.
+- All **107 stable posting IDs** from all six rendered website pages exactly matched all API pages, including requisition suffixes, with **zero missing/extra IDs**. This comparison is independent of ordering. Representative list/detail titles, application paths, countries and original dates were also checked.
+
+| Filter control | Observed evidence |
+| --- | --- |
+| None | 107 rows / 107 unique IDs across the complete scan |
+| `workerSubType=["09668f0275df1000c0f6e65608b40000"]` | 8 internships; all eight API IDs matched the rendered Intern (Trainee) website filter |
+| `locations=["0e9880b276fa1001fd6e435e7d9d0000"]` | Houston: initial total 103; first-page titles/locations checked, full filtered parity not claimed |
+| Both preceding facets | 8 internships, same complete IDs as the internship control; all in Houston |
+| Intern + Regular subtype `c1f4af03c3261001b6150869dece0000` | Initial total 107 and matching first page; consistent with OR, but the combined full set was not independently paginated, so the adapter does not rely on OR semantics |
+| `searchText="graduate"` | 5 internship hits; a mention of graduate students is not new-grad employment |
+| `searchText="entry level"` | 4 hits, including senior electrical roles and platform engineers mentoring entry-level staff; keyword matches are not career-stage evidence |
+
+- The production request uses **no server filters**. All U.S., technical, student/graduate and qualification rules run locally, avoiding missing hardware/IT/data roles through a department or SWE keyword filter. New-grad discovery examines unlabelled technical candidates as well as explicit titles, but accepts only positive required-qualification evidence. Future scope changes belong in `candidate`, `technical` and `to_observation`, with fixture evidence and complete inventory verification; do not replace the full scan with the internship facet alone.
+
+### Separate candidate detail
+
+```bash
+curl --fail --silent --show-error \
+  'https://axiomspace.wd5.myworkdayjobs.com/wday/cxs/axiomspace/External_Career_Site/job/Houston/Software-Engineering-Intern--Summer-2027-_JR100767' \
+  -H 'Accept: application/json'
+```
+
+- GET, HTTP 200 JSON; public fields under `jobPostingInfo`. Append a validated list `externalPath` to the same API base. This request needs no JSON body, cookies, token, authorization, locale, Origin or Referer. The list request similarly works without a session.
+- Example: requisition `JR100767`, stable Workday posting ID `6480223352281001c4de3ac0092b0000`, matching title/path and canonical `externalUrl`, `posted=true`, `canApply=true`. Public job-page JSON-LD agrees on title, employer, U.S. country and `datePosted=2026-10-15`; detail `startDate` is also **2026-10-15**. The rendered relative label said “Posted Today”; it does not override the original absolute date. List requisition IDs and posting-path suffixes are retained for validation; observation identity uses the unique Workday posting ID.
+- U.S. evidence: `country.id=bc33aa3152ec42d4995f4791a106ed09`, descriptor `United States of America`, and `jobRequisitionLocation.country.alpha2Code=US`. The internship text explicitly confirms Houston, Texas. `Houston` normalizes to `Houston, TX`; verified remote state labels retain TX/DC. Additional alternatives must independently pass U.S. location checks; generic Remote and contradictory foreign labels are rejected.
+- Live local outcome: **107 search rows, 18 candidate details, 2 eligible internships, 0 eligible new grads, 105 rejected; 25 requests** (six search pages, one verification page, 18 details). Accepted: Software Engineering Intern `JR100767` and Systems Engineering Intern `JR100768`, both Summer 2027 and originally posted October 15. **0 date-eligible deliveries on October 16**. Graduate and electrical/hardware positive regressions are explicitly synthetic; the live Electrical Engineer control requires 4+ years. Business, legal, supply-chain, general mechanical/aerospace and mission-operations internships are outside the configured technical-title scope.
+- All returned observations pass through the existing runner/pipeline/publisher. Sanitized fixtures and runtime metadata retain visible role descriptions, not rich-text attributes, email tracking URLs, questionnaires or recruitment metadata. Failures preserve source/stage/request, expected/actual counts, safe HTTP/body evidence, measured timings, impact and actual next behavior through the Discord reporter. No partial snapshot is ingested; shared HTTP retries remain intact, 429 uses durable cooldowns, and the adapter adds no retries or restarts.
+- The official Workday logo returned HTTP 200 PNG and was visually verified with its bundled white tile. Source/fixture checks use no production database or Discord messages; synthetic two-pass SQLite publishing verifies historical suppression, both tracks, deduplication and direct/category/All Jobs copies. Deployment and runtime restart were not performed.
+- Final validation: **3,191 tests passed, 27 skipped** in the full suite (local loopback access enabled for existing Apple HTTP-server tests). The focused adapter/workflow/runner/logo/operator run passed 306 tests before the final additional ambiguity regression. Final source smoke returned the two expected internships in 25 requests; the logo smoke passed. Exact fresh-client curls at offsets 20 and 100 returned 20 and seven distinct rows. `make docs`, `make docs-check`, 87 relative Markdown file links and `git diff --check` passed.
+
+## eBay (Phenom and RippleMatch)
+
+Checked **2026-10-16**; implemented and registered as `ebay` / `company_api_ebay`.
+
+- The [official careers home](https://careers.ebayinc.com/) links to [Phenom search](https://jobs.ebayinc.com/us/en/search-results). Its [student page](https://careers.ebayinc.com/student-opportunities/) separately links through `https://app.ripplematch.com/t/b8c45472` to the [eBay RippleMatch company page](https://app.ripplematch.com/v2/public/company/ebay). Public company metadata confirms company ID **865**, name `eBay`, slug `ebay`.
+- The EMEA emerging-talent page has one hydrated Germany legal posting (`R0060042`), already in the main global inventory, and also links to RippleMatch. No additional U.S. inventory was identified. Talent communities, recommendations behind registration, and candidate accounts are outside this public collection scope.
+- Network request-body capture was unavailable in the browser tools. Discovery used the official HTML `phApp` configuration/hydration and public RippleMatch JavaScript request builders, then anonymous HTTP reproduction. Browser UI verification covered country selection, pagination, all U.S. IDs, the expanded student list and representative details. No cookies, account credentials, CSRF values or downloaded-script execution were used. The curls below were executed in fresh clients; they are Postman-importable, but no Postman UI import was performed.
+
+### Main-board search
+
+```bash
+curl --request POST 'https://jobs.ebayinc.com/widgets' \
+  --header 'Accept: application/json' \
+  --header 'Content-Type: application/json' \
+  --data '{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":100,"jobs":true,"counts":true,"selected_fields":{"country":["United States of America"]}}'
+```
+
+- Rows: `refineSearch.data.jobs`; count: `refineSearch.totalHits`; page length: `refineSearch.hits`; echoed selection: `refineSearch.data.ui_selections.country`. The adapter checks all of these plus actual records; locale `country=us` alone is not a location filter.
+- Increment `from` by returned rows (normally 100) until unique IDs equal the stable total. Global controls returned **277** rows over offsets **0/100/200**, lengths **100/100/77**, with 277 unique IDs. A size=500 probe returned all 277; this does not establish a universal server maximum. The adapter deliberately uses verified size 100, at most 20 pages, and does not infer date order or stop early.
+- Unfiltered: **277**; country-only: **82**; keyword-only `keywords=intern`: **3**, all foreign/fuzzy matches; country+intern: **0**; country+graduate: **0**. Keyword search is not an eligibility label. No category/keyword filter is used in production. Multiple values within a facet are unused and OR/AND behavior was not verified.
+- All **82 unique U.S. website IDs** across nine browser pages (eight tens and a final two) matched the country-filtered API: **zero missing/extra**. Ordering changed slightly during inspection; ID sets remained equal. Matching counts alone were not used as proof.
+
+### Main-board detail
+
+```bash
+curl --request POST 'https://jobs.ebayinc.com/widgets' \
+  --header 'Accept: application/json' \
+  --header 'Content-Type: application/json' \
+  --data '{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"job","ddoKey":"jobDetail","jobId":"R0075757"}'
+```
+
+- Job: `jobDetail.data.job`. Replace `jobId` with an actual search result. Validate ID, title, country, original `postedDate`, and Workday application identity against search. eBay Workday URLs can have a verified `-1` suffix after the requisition; retain it and remove only `/apply` and tracking query/fragment values. Each detail's `multi_location` includes country evidence; foreign alternatives are excluded independently.
+- Fetch all non-senior supported technical candidates, including ambiguous generic titles, then require explicit early-career/student evidence. Eleven live candidates were checked and all were ineligible; generic technical titles/degree requirements alone do not establish graduate eligibility. `postedDate` agreed between search/detail for inspected candidates; `jobUpdatedDate`/`dateCreated` are not used as publication dates.
+
+### Student inventory (separate, required)
+
+```bash
+curl 'https://app.ripplematch.com/api/v2/public/roles/865' \
+  --header 'Accept: application/json'
+```
+
+- Returns the complete top-level role array, without pagination or a separate total. The public page's request builder uses this exact endpoint; its “More Jobs” control expands the already-fetched list. All four API IDs matched the four visible jobs: `9cad5207`, `94ae73fe`, `7b3baea4`, `20f54c3a`.
+- `name`, `public_id`, `job_type`, `event_mode` and `role_locations[].city` supply candidate fields. The two UK roles are excluded. Requesting the main Phenom board alone would omit both eligible U.S. student roles.
+- Company provenance, unnecessary on each scheduled poll: anonymous GET `https://app.ripplematch.com/api/v2/company-branded-page/ebay`. Its public page/company identifiers confirmed the tenant. Do not persist the unrelated account/administrative fields returned alongside public company data.
+
+### Student details (read-only GET)
+
+```bash
+curl 'https://app.ripplematch.com/api/v2/direct-apply/20f54c3a' \
+  --header 'Accept: application/json'
+```
+
+```bash
+curl 'https://app.ripplematch.com/api/v2/direct-apply/7b3baea4' \
+  --header 'Accept: application/json'
+```
+
+- These GETs supply public descriptions and application availability; they do not submit applications. Never call the separate submission endpoints. Confirm `publicId`, `companyId=865`, `publicCompanyDetails.name/url`, `overview.name/jobType`, matching location sets and explicit `isDisabledRole`, `cbpLinksDisabled`, `trackingLinksDisabled` booleans. Parse `overview.datePosted` (`Oct 08, 2026`) as a date and honor an optional RFC-formatted `overview.deadline`.
+- `roleDescription` contains full duties/requirements. Persist visible role text only, and retain the direct public job URL `https://app.ripplematch.com/v2/public/job/<public_id>`. Application questions, student profiles, resume URLs, recruiter/administrative metadata and tracking fields are excluded from fixtures, observations and diagnostics.
+- Live accepted: **Financial Analyst Intern 2027** (`7b3baea4`, San Jose, CA, posted **October 15**), whose duties include business performance analytics and SQL; **Software Engineer - Recent Grad (Traffic)** (`20f54c3a`, Austin, TX, posted **October 8**), specifically for master's graduates from the 2025–2026 academic year. The graduate deadline was October 23, 2026. No live eligible hardware example was present; hardware regression examples are synthetic.
+
+### Result and future scope
+
+- Read-only shared smoke: **86 raw rows** (82 Phenom + 4 RippleMatch), **13 candidate details**, **15 HTTP requests**, **1 internship + 1 new grad**, **84 rejected**. On October 16 there are **0 date-eligible deliveries**: both accepted roles are historical and remain available for deduplication only.
+- Any invalid page, total movement, repeated identity, unsafe/mismatched detail or failed HTTP/JSON response stops the combined snapshot without partial ingestion. Shared retries and durable 429 cooldowns control resumption; no query restarts or skipped failed details are added. Limits are 20 Phenom pages × 100, 500 student rows and 150 combined candidate details.
+- Future role-family or graduate changes belong in local eligibility after verifying actual duties/qualifications. Preserve both feeds, complete pagination, country checks, provider-scoped identities and source dates. Do not convert `Full-Time Job`, an “Emerging Talent” page, or a degree alone into a new-grad tag. Personalized/account-only opportunities remain unverified.
+- Fixture, operator-output, shared SQLite two-pass publishing, logo and full-suite checks accompany the source. No production database, Discord message, `.env` change, commit/push, deployment or runtime restart was performed.
