@@ -59,6 +59,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
+| Blue Origin | `company_api_blueorigin` | `https://blueorigin.wd5.myworkdayjobs.com/wday/cxs/blueorigin/BlueOrigin/jobs` and `/job/...` | Internship family plus early-career/graduate text candidates; local U.S./technical/qualification gates | internship, new_grad |
 | Abbott | `company_api_abbott` | `https://www.jobs.abbott/widgets` | API U.S. country; local technical intern/new-grad titles and candidate details | internship, new_grad |
 | Adobe | `company_api_adobe` | `https://careers.adobe.com/widgets` | U.S. + University Intern/Graduate facets; technical roles and qualification checks | internship, new_grad |
 | Capital One | `company_api_capitalone` | `https://www.capitalonecareers.com/search-jobs/resultspost` | U.S. Internship and campus Graduates searches; explicit technical early-career title | internship, new_grad |
@@ -261,6 +262,13 @@ Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page,
 - Live checks on 2026-10-06: Capital One accepted three internships and no technical graduate matches from five unique candidates (five requests); Adobe accepted six internships and seven graduate roles from 19 candidates (14 requests); Notion accepted four internships and one new-grad role from 133 records (one request). These counts precede shared date suppression, not Discord delivery counts. Capital One and Notion accepted dates were historical; Adobe included current and older dates.
 - Capital One, Adobe, and Notion use the shared observation, persistence, dedupe, status reporting, primary/consolidated/direct-copy publishing, and archive paths. No new credentials or environment changes. Fixture tests cover API contracts, valid empty inventories, bounded pagination, eligibility exclusions, original dates, and a two-pass SQLite/fake-Discord workflow for both tracks. Capital One's graduate workflow example is synthetic; no matching live technical graduate role was found in the checked scope.
 - Code-matched requests, exact filter values, coverage limits, and live counts are maintained in the [curl reference](DIRECT_SCRAPER_CURLS.md#investigated-sources--capital-one-apple-adobe-tesla-notion).
+
+### Blue Origin public Workday searches and details
+
+- Registered `blueorigin` / `company_api_blueorigin` uses the officially linked Workday tenant. The internship-family facet includes fixed-term co-ops; separate early-career, graduate and entry-level text searches retain all supported technical families. U.S. structured countries, each location alternative, role duties, student/graduate evidence and required experience are checked locally.
+- Every query validates 20-row pages against its first total, unique posting paths and a final first-page check. Workday continuation `total=0` is a verified sentinel, not an empty inventory. Changed totals/records, duplicate IDs, missing details, unsafe URLs or bound exhaustion fail before ingestion; shared timeout/retry diagnostics survive, and 429 uses durable cooldowns.
+- Detail opaque IDs remain stable identities; publication `startDate` matches sampled public JobPosting `datePosted` and feeds shared historical suppression. A separate immutable first-ever date was not exposed. No relative-age conversion or original-date ordering assumption is used.
+- Live check on 2026-10-16: 169 unique candidates, 63 details, 81 requests, 16 internships and 14 new grads; all accepted source dates were historical. Complete rendered Workday ID sets matched all four queries. Marketing-facade/global inventory parity and unlabelled roles outside those queries remain unverified. Exact requests, counts and evidence are in [the Blue Origin reference](DIRECT_SCRAPER_CURLS.md#blue-origin).
 
 ## Investigated but not registered
 

@@ -20,6 +20,12 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_blueorigin': CompanyLogo(
+        'Blue Origin',
+        'https://blueorigin.wd5.myworkdayjobs.com/wday/cxs/blueorigin/BlueOrigin/sidebarimage/b6a537a459a91001ed94ec58de490000',
+        'https://blueorigin.wd5.myworkdayjobs.com/en-US/BlueOrigin',
+        '2026-10-16',
+    ),
     'company_api_abbott': CompanyLogo(
         'Abbott',
         'https://cdn.phenompeople.com/CareerConnectResources/ABLAUS/images/abbott-Logo-1664276039945.png',

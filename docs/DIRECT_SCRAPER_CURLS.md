@@ -23,6 +23,7 @@ The [Citadel investigation](#citadel-investigation) records browser-visible jobs
 
 | Company | Filters sent to API | Additional adapter eligibility | Response rows / total |
 | --- | --- | --- | --- |
+| [Blue Origin](#blue-origin) | Workday internship family plus early-career/graduate text searches | U.S. countries, technical duties, student/graduate evidence, requirements and active details | `jobPostings` / first-page `total`; `jobPostingInfo` |
 | [Capital One](#capital-one-investigation) | U.S.; Internship and campus Graduates | Technical early-career title, detail country/requirements, original date | `results` HTML counters and job anchors; JobPosting detail JSON-LD |
 | [Adobe](#adobe-investigation) | U.S.; University Intern/Graduate | Technical title/duties, qualifications, country, visibility | `refineSearch.data.jobs` / `refineSearch.totalHits` |
 | [Notion](#notion-investigation) | Complete board; no unsupported filters | Listed state, U.S. address, technical intern/new-grad title, explicit exclusions | `jobs` / array length |
@@ -49,6 +50,67 @@ The [Citadel investigation](#citadel-investigation) records browser-visible jobs
 Date validation, URL validation, and shared delivery rules also apply. Full provider
 behavior is in [SOURCES.md](SOURCES.md); this file focuses on reproducible requests
 and where to edit discovery scope.
+
+## Blue Origin
+
+**Checked 2026-10-16; implemented and registered as `blueorigin` / `company_api_blueorigin`.** [Official careers](https://www.blueorigin.com/careers) and [interns/early career](https://www.blueorigin.com/careers/internships) link to the public `blueorigin` / `BlueOrigin` Workday tenant. No login, cookies, tokens, country facet, engineering-department restriction or special browser headers are needed for the verified API requests.
+
+### Internship/co-op search — tested
+
+```bash
+curl --silent --show-error --max-time 40 \
+  'https://blueorigin.wd5.myworkdayjobs.com/wday/cxs/blueorigin/BlueOrigin/jobs' \
+  --header 'Accept: application/json' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{"jobFamily":["1aee286254b60124ba1012d4e8346abd"]},"limit":20,"offset":0,"searchText":""}'
+```
+
+### Graduate search — tested
+
+```bash
+curl --silent --show-error --max-time 40 \
+  'https://blueorigin.wd5.myworkdayjobs.com/wday/cxs/blueorigin/BlueOrigin/jobs' \
+  --header 'Accept: application/json' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{},"limit":20,"offset":0,"searchText":"early career"}'
+```
+
+Repeat the graduate request with `searchText="graduate"` and `searchText="entry level"`; both exact bodies were reproduced with anonymous HTTP. Search matches description text as well as titles: it is candidate discovery, not an eligibility decision.
+
+### Job detail — tested
+
+```bash
+curl --silent --show-error --max-time 40 \
+  'https://blueorigin.wd5.myworkdayjobs.com/wday/cxs/blueorigin/BlueOrigin/job/Greater-Seattle-Area/Summer-2027-Software-Developer-Internship---Undergraduate_R71425' \
+  --header 'Accept: application/json'
+```
+
+- Build detail requests by appending each search row's `externalPath` to the tenant API base (the path above is one live example). Public application links use the corresponding `https://blueorigin.wd5.myworkdayjobs.com/BlueOrigin/job/...` URL.
+- Rows: `jobPostings[]`; first-page count: `total`; identity: `externalPath` plus `bulletFields[0]` requisition. Detail: `jobPostingInfo`, including opaque stable `id`, `jobReqId`, `jobPostingId`, `title`, `jobDescription`, `country`, `jobRequisitionLocation.country`, `location`, optional `additionalLocations`, `posted`, `canApply`, `externalUrl`, and `startDate`. The adapter stores only public allowlisted fields; questionnaire/site/session metadata is excluded.
+- Keep `limit=20`. Verified offsets are `0,20,40,...`; 21 and 100 produced HTTP 400, not larger pages. Continuation pages return `total=0` and `facets=[]` even while returning jobs. Terminate using the first total, require every expected row and unique posting path, and recheck the first page/count after multi-page scans. No date-order early stop: refreshed ordering does not establish original publication order. Bounds: 20 pages per query, 160 candidate details; exceeding either fails without partial observations.
+
+### Verification and limitations
+
+| Check | Result |
+| --- | --- |
+| Unfiltered anonymous search / Workday browser | 1,835 jobs in both; first page matched; full global inventory was not collected |
+| Internship-family API / complete browser ID set | 31 postings, pages 20 + 11; zero missing/extra IDs |
+| `early career` API / complete browser ID set | 65 postings, pages 20 + 20 + 20 + 5; zero missing/extra IDs |
+| `graduate` API / complete browser ID set | 71 postings, pages 20 + 20 + 20 + 11; zero missing/extra IDs |
+| `entry level` API / complete browser ID set | 61 postings, pages 20 + 20 + 20 + 1; zero missing/extra IDs |
+| Combined inventory / complete adapter smoke | 169 unique candidate postings, 63 detail requests, 81 total requests including four first-page checks; 139 rejected; 16 internships and 14 new grads accepted |
+| Date-eligible deliveries on the checked date | 0: all 30 accepted source dates precede 2026-10-16; these counts describe inventory, not Discord sends |
+
+- `workerSubType=f3db39143e3e01ea6d86269150283618` (Intern) returned 29 jobs. The chosen `jobFamily` (INT – Interns, Externs & Scholars) adds two fixed-term co-ops, including eligible electrical co-op R71548. The two observed undergraduate/graduate `Job_Profile` IDs together also reported 31; their combined first-page IDs matched the family query, but full OR-set equality was not established and these profile filters are not used.
+- An unfiltered `intern` text query returned 532 description matches; `electrical` returned 848. Combining Intern worker type and `electrical` returned seven job IDs, all in the Intern inventory, confirming narrowing rather than relying on echoed parameters. The combined result still included broad systems/return roles; local duties determine eligibility. The adapter uses one internship-family value, so no multi-value OR assumption is required.
+- Local gates require U.S. structured country evidence and validate each advertised location separately. Greater Seattle Area and Central Texas are explicit U.S. regions; generic Remote and foreign alternatives cannot borrow another location's country. Broad engineering titles need role-specific computing/electronics duties; mechanical/manufacturing/thermal, unrelated business and experienced roles are excluded. GNC, aerospace-systems and test programs with explicit avionics/software/electrical projects are retained. Return internships require previous Blue Origin internship participation; the source description preserves that restriction. The MBA product internship has student/technical-product evidence without mandatory professional tenure; the misleading New Graduate Business Rotation R72538 requires 3–5 years and is excluded.
+- Use the site's published date, `startDate`, unchanged. For R71425 it equals public JobPosting `datePosted=2026-10-13`; sample title, requisition, location and direct URL also match. R64620's HTML reports `datePosted=2026-10-15` while the browser displayed a relative refresh age. No separate immutable first-ever publication field was exposed; do not claim earlier original-date history, convert relative ages to today's date, or use a planned 2027 employment start as the posting date.
+- Browser network capture was unavailable because the separate Playwright profile was already in use. The public Workday JavaScript confirmed the POST URL/body/headers; the in-app browser supplied complete rendered ID sets and live detail/application controls. Exact final curls were executed in fresh anonymous clients; Postman GUI import was not exercised.
+- The marketing search facade at `www.blueorigin.com/careers/search` returned a Vercel checkpoint to direct HTTP and the in-app browser. Search-tool content exposed the official Workday links and early-career routes, but its global count (1,808) differed from fresh Workday (1,835). Full parity with that facade is unverified; no complete-all-Blue-Origin claim is made. The verified inventory is the officially linked Workday board under the four scopes above. Unlabelled opportunities outside these scopes remain unverified.
+- Future scope edits belong in `BlueOriginSource.queries`, `intern_family`, `candidate`, and the local eligibility gates. Recheck full browser/API ID sets, dates and requirements when changing these. Do not replace the broad internship family with the narrower Intern employment type or a SWE-only department.
+- Shared smoke and logo checks passed. Fixture tests cover both real tracks, U.S./foreign alternatives, co-ops, unrelated/experienced exclusions, schema/identity/count drift, stable first-page verification, safe operator attachments, durable 429 recovery and two-pass SQLite primary/direct/category/All Jobs publishing. Runtime activation remains pending deployment/restart; no real messages, database changes or deployment were performed.
+
+- Commit-snapshot verification on 2026-10-16: the isolated Blue Origin branch passed the full suite with **3,110 passed and 27 skipped**, including the existing local HTTP-server tests.
 
 ## Citadel investigation
 
