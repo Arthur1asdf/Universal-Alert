@@ -29,6 +29,7 @@ also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved reque
 | [Robinhood](#robinhood) | Full board; `content=true` | Early-talent tag, technical early-career title, U.S. | `jobs` / `meta.total` |
 | [Epic Systems](#epic-systems) | All IDs plus page metadata and candidate details | Open/published, technical early-career title, explicit U.S. requirement | ID array / array length |
 | [HRT](#hrt) | Full board; `content=true` | Structured job type + employment type, technical categories/title, U.S. location | `jobs` / `meta.total` |
+| [Google](#google) | U.S. Early/Intern levels plus unrestricted-level graduate queries | Technical title/duties, structured country, level or explicit graduate title, requirements and deadlines | `r06xKb` nested payload: `[0]` jobs / `[2]` total / `[3]` page size |
 | [IBM](#ibm) | Career areas; Internship + Entry Level | Rechecks career area, experience, U.S. country/location | `hits.hits` / `hits.total` (integer or `.value`) |
 | [Lockheed Martin](#lockheed-martin) | U.S.; internship and college experience tags | Technical role, explicit career evidence, U.S. country; E2+/senior exclusions | `data.positions` / `data.count` |
 | [Micron](#micron) | Complete U.S. search; remote included, relocation excluded | Technical duties/title, explicit early-career evidence, qualifications, active matching details | `data.positions` / `data.count` |
@@ -1107,3 +1108,84 @@ curl --include 'https://boards-api.greenhouse.io/v1/boards/doordashusa/jobs/8279
 ```
 
 Observed HTTP 404 for the experienced custom-site-only posting; no observations are derived from it.
+
+## Google
+
+**Registered:** `google` / `company_api_google`; checked 2026-10-15.
+[Official search](https://www.google.com/about/careers/applications/jobs/results) ·
+[Students](https://www.google.com/about/careers/applications/students) ·
+[Internships](https://www.google.com/about/careers/applications/internships) ·
+[Early career](https://www.google.com/about/careers/applications/early-career) ·
+[Adapter](../job_bot/company_sources/companies/google.py).
+
+Each block is a separately importable Postman request. These POSTs require form data; they are not GETs with a body. The exact literal `--data-raw` commands below passed in fresh anonymous curl processes, without account/session cookies, API keys, `at`, `f.sid`, build IDs, or browser headers. Postman UI itself was not exercised. Do not change them to `--data-urlencode`.
+
+**U.S. Early + Intern & Apprentice search, first page:**
+
+```bash
+curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute?rpcids=r06xKb' \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  --data-raw 'f.req=[[["r06xKb","[[null,null,null,null,\"en\",null,[[\"United States\"]],1,null,null,null,null,null,null,null,null,[1,5]]]",null,"3"]]]'
+```
+
+**Supplemental graduate searches, without experience restrictions:**
+
+```bash
+curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute?rpcids=r06xKb' \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  --data-raw 'f.req=[[["r06xKb","[[\"\\\"early career\\\"\",null,null,null,\"en\",null,[[\"United States\"]],1]]",null,"3"]]]'
+```
+
+```bash
+curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute?rpcids=r06xKb' \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  --data-raw 'f.req=[[["r06xKb","[[\"graduate\",null,null,null,\"en\",null,[[\"United States\"]],1]]",null,"3"]]]'
+```
+
+```bash
+curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute?rpcids=r06xKb' \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  --data-raw 'f.req=[[["r06xKb","[[\"\\\"entry level\\\"\",null,null,null,\"en\",null,[[\"United States\"]],1]]",null,"3"]]]'
+```
+
+- The nested request is an array containing one search record. Field `[0]` is the keyword, `[4]` is language `en`, `[6]` is `[["United States"]]`, `[7]` is the **one-based page**, and optional `[16]` is experience levels `[1,5]` (Early OR Intern & Apprentice). The keyword searches omit the level field. Change only the page integer after the country array to request page two; preserve the nested JSON escaping. All scope strings come from the observed public search UI/request.
+- The response begins with the XSSI prefix `)]}'`. Remove the prefix, JSON-decode the envelope, select its single `wrb.fr` entry whose `[1]` is `r06xKb`, then JSON-decode that entry's `[2]`. The nested result is `[jobs, metadata, total, page_size]`; a valid empty result uses null jobs, zero total, and size 20. No script execution is needed.
+- Pages contain 20 records, with a shorter final page. `page_size=100` on the public search URL still returned 20; no larger API page-size control was established. The adapter caps each query at 25 pages/500 candidates, requires constant totals/exact page lengths/unique IDs, and fails with safe evidence instead of truncating or restarting. Overlapping query IDs must have identical normalized public fields; duplicate IDs within one query fail.
+- The browser's initial jobs come from `AF_initDataCallback` hydration; filter and pagination changes call POST `r06xKb`. Browser request bodies and network Responses were inspected. The stripped anonymous RPC has the same record format and IDs. No private browser headers or session identifiers are saved.
+
+**Verified controls and coverage:**
+
+| Scope | Total / collected | Evidence |
+| --- | --- | --- |
+| U.S., no career facet | 2,049 / first 20 | Baseline only; complete all-level inventory was not crawled |
+| Global Intern & Apprentice | 88 / first 20 | Country control only; not a full global inventory claim |
+| U.S. Intern & Apprentice | 19 / 19 | Includes 15 eligible technical interns, one MBA listing and three CapitalG pools |
+| U.S. Early | 118 / 118 | Six complete pages; its union with interns equals the combined set |
+| U.S. Early OR Intern & Apprentice | 137 / 137 | Seven browser pages and seven anonymous RPC pages had identical unique ID sets (20 × 6 + 17) |
+| U.S. quoted `"early career"` | 7 / 7 | Complete browser/anonymous IDs agree; unquoted `early career` has 111 fuzzy matches |
+| U.S. `graduate` | 20 / 20 | Complete browser/anonymous IDs agree; explicitly probed page two returns zero rows, total remains 20 |
+| U.S. `grad` | 20 / 20 | Same IDs as `graduate`, different ordering; redundant query omitted |
+| U.S. quoted `"university graduate"` | 2 / 2 | Silicon graduate plus unrelated customer-growth graduate; both in `graduate` |
+| U.S. quoted `"entry level"` | 0 / 0 | Browser and anonymous RPC both empty; retained for future postings |
+| U.S. keyword `intern` | 16 / 16 | No additions outside the experience-filter set; broader career facet avoids keyword dependence |
+| U.S. nonsense keyword `zzzxqvnonexistentrole987654321` | 0 / 0 | Negative filter control |
+
+- A first country/level **HTML** sweep reported totals 137 → 136 → 137 and repeated an ID. It was discarded as incomplete; the subsequent full RPC and browser sweeps both contained 137 distinct IDs. This does not establish the upstream cause. Runtime still fails any changing total/repeated ID rather than hiding it.
+- The four runtime scopes produced **160 unique candidates**, **15 internships** and **52 new-grad-track roles**, with 93 rejections, in ten read-only requests. New-grad-track results comprise 47 data-center IT roles explicitly labeled Early with no mandatory numbered tenure, one UX research role accepting academic experience, three PhD software early-career jobs, and one PhD silicon university-graduate job. These counts describe local eligibility, not posting dates or Discord sends.
+- The Mid-labeled PhD positives are **123087196289671878** (AI/ML), **84680705375642310** (infrastructure), **76908711519363782** (systems research), and **127950560631366342** (silicon). Preserve the supplemental queries: applying the Early level to all requests loses them. Senior fuzzy matches are rejected locally; generic Mid or unlabeled roles require explicit graduate titles and compatible qualifications.
+- Internships include SWE, forward-deployed engineering, silicon/hardware, data science, people analytics, technical program management, UX and student research. Require current student evidence for Intern & Apprentice; do not treat apprenticeships, generic programs, or MBA marketing roles as eligible. U.S. country codes and each location name are rechecked locally; other organizations on Google's shared board are excluded.
+- Google's student/early-career marketing URLs returned the navigation/footer shell with no main content in both anonymous HTML and the checked browser; their marketing-content coverage remains unverified. The general search's actual experience filters and supplemental queries supply the verified inventory. Separate subsidiary boards and roles outside these scopes are not claimed as covered.
+
+**Detail validation (not requested at runtime):**
+
+```bash
+curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/jobs/results/97352132356645574'
+```
+
+- Numeric-only URLs resolve to the same public job as the full slug, retaining stable job identity. The Hardware Engineering Intern page matches the list ID, title, country/locations, qualifications and PhD/student audience and exposes Apply; its application deadline is February 26, 2027. The numeric software PhD `123087196289671878` and silicon PhD `127950560631366342` detail pages also matched list IDs, titles, minimum qualifications and locations. Runtime list records already contain all eligibility text, so no candidate-detail calls are added.
+- In each job array: `[0]` ID, `[1]` title, `[2]` nullable opaque application URL, `[5]` employer ID, `[7]` employer name, `[9]` structured locations (`[0]` display name / `[5]` country), `[3,4,10,15,18,19][1]` responsibilities/qualifications/description/notices/location text/minimum qualifications, optional `[20]` level (1 Early, 2 Mid, 3 Advanced, 4 Director+, 5 Intern & Apprentice). Null application links on CapitalG opportunity pools mean no deliverable job; keep those rows in pagination counts.
+- No JobPosting JSON-LD or labeled publication date appeared in the inspected list/detail pages. The three positional timestamps `[12:15]` have **unverified semantics** and are not converted into `posted_date`. Missing dates remain null: existing undated listings can publish with **No time** under shared policy on activation. Explicit application deadlines in notices are checked separately and never used as publication dates.
+- Fixtures remove opaque apply values, street addresses and unnecessary provider metadata. The adapter persists only public eligibility/identity fields and stable numeric detail URLs. Its safe errors preserve HTTP status/body kind/size, page/query, expected/actual counts, request/source timings, attempts and deadlines without bodies, tokens or cookies. Schema/HTTP/body failures stop this source; 429 enters the shared durable cooldown and deferred retry budget.
+- Read-only source and logo smoke checks passed; the Google homepage wordmark was downloaded, visually verified and bundled as a centered white tile. Both-track SQLite/fake-Discord coverage exercises repeated polling, No time delivery, synthetic known historical suppression and category/direct/All Jobs copies. No production database, Discord message, runtime restart or deployment was performed.
+- Validation: the full repository suite passed **2,672 tests with 27 skips**; the final Google/workflow/logo regression run passed **140 tests**. `make docs`, `make docs-check`, local Markdown file links and `git diff --check` passed. PostgreSQL-dependent tests remain among the local skips.
+- To change scope, edit `GoogleSource.graduate_queries` or `payload`, verify the resulting complete ID sets against Google Careers, and update real fixtures and these counts. Do not remove broad technical coverage, infer publication dates, equate Early with no required experience, or silently skip invalid pages.

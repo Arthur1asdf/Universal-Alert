@@ -17,6 +17,7 @@ from test_leidos_company_source import client as leidos_client, record as leidos
 from test_apple_company_source import client as apple_client, details as apple_details
 from test_amd_company_source import client as amd_client, job as amd_job
 from test_doordash_company_source import client as doordash_client, job as doordash_job, board as doordash_board
+from test_google_company_source import client as google_client, job as google_job
 from test_dropbox_company_source import client as dropbox_client, job as dropbox_job, board as dropbox_board
 from test_micron_company_source import client as micron_client, job as micron_job
 from test_uber_company_source import client as uber_client, job as uber_job, intern as uber_intern
@@ -29,8 +30,8 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'dropbox', 'amd', 'uber', 'micron'])
-async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key):
+@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'google', 'dropbox', 'amd', 'uber', 'micron'])
+async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
@@ -111,6 +112,21 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         grad = doordash_job(8163709, first_published=today)
         old = doordash_job(8263774, first_published=yesterday)
         http = doordash_client(doordash_board(intern, grad, old))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'google':
+        from job_bot.company_sources.companies.google import GoogleSource
+        intern = google_job()
+        grad = google_job('96109534967145158')
+        old = google_job('97352132356645574')
+        # Real roles remain undated. One synthetic known historical observation
+        # proves shared date suppression independently of Google's unknown dates.
+        for row in (intern, grad, old):
+            row[15][1] = 'Please complete your application before February 26, 2099.'
+        original = GoogleSource.to_observation
+        monkeypatch.setattr(GoogleSource, 'to_observation', classmethod(
+            lambda cls, row: replace(original(row), posted_date=yesterday)
+            if row[0] == old[0] else original(row)))
+        http = google_client([intern, grad, old])
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'dropbox':
         # Both positive tracks are synthetic; live inventory has no eligible roles.
