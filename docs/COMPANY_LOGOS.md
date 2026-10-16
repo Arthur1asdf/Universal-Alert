@@ -16,6 +16,7 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 | Adobe | `company_api_adobe` | [Logo](https://cdn.phenompeople.com/CareerConnectResources/ADOBUS/images/Header-1649064948136.png) | [Evidence](https://careers.adobe.com/us/en/search-results) | PNG, 178 × 50 |
 | AMD | `company_api_amd` | [Logo](https://cms.jibecdn.com/prod/amd/assets/PORTAL-LOGOS-AMD-en-us-1667879205202.jpg) | [Evidence](https://careers.amd.com/students/) | JPEG, 261 × 63 |
 | Apple | `company_api_apple` | [Logo](https://www.apple.com/ac/structured-data/images/knowledge_graph_logo.png) | [Evidence](https://www.apple.com/) | PNG, 302 × 302 |
+| Blue Origin | `company_api_blueorigin` | [Logo](https://blueorigin.wd5.myworkdayjobs.com/wday/cxs/blueorigin/BlueOrigin/sidebarimage/b6a537a459a91001ed94ec58de490000) | [Official Workday board, Blue Origin Feather Logo](https://blueorigin.wd5.myworkdayjobs.com/en-US/BlueOrigin) | PNG, 120 × 119; checked 2026-10-16 |
 | Capital One | `company_api_capitalone` | [Logo](https://www.capitalone.com/assets/shell/apple-touch-icon.png) | [Evidence](https://www.capitalone.com/) | PNG, 180 × 180 |
 | DoorDash | `company_api_doordash` | [Logo](https://recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/000/016/513/original/DoorDash_icon_RGB.png?1713287029) | [Official application page](https://job-boards.greenhouse.io/doordashusa/jobs/8263774) | PNG, 132 × 75; checked 2026-10-15 |
 | Dropbox | `company_api_dropbox` | [Logo](https://www.dropbox.jobs/images/favicon.png) | [Evidence](https://www.dropbox.jobs/en/jobs/) | PNG, 96 × 96 |
@@ -46,6 +47,8 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 - Uber uses the black-backed Uber wordmark explicitly linked in its official Oracle page’s `og:image`, hosted on Dropbox. The exact public share URL works without account credentials; the original and centered white tile were visually checked. Its Oracle favicon was a featureless black image and was rejected.
 - AMD uses the official black portal wordmark, bundled as `originals/amd.jpg` and a centered white `amd.png` tile. The site header variant is white on transparent and unsuitable for white cards.
 - IBM uses its official eight-bar wordmark rather than the site's bee icon. Epic is Epic Systems, not Epic Games. Generic Ashby/Greenhouse favicons, product artwork, social-network badges and tracking pixels are not employer logos.
+
+- Blue Origin uses the official Workday sidebar feather mark, white on a blue circle. Its anonymous PNG request and generated centered white tile were visually verified; the source logo check passed.
 
 ## White tile assets
 

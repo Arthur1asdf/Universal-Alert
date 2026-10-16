@@ -611,6 +611,8 @@ but never make the regular unit suite call the live API.
 
 - Riot uses the shared smoke script with registry key `riot` and logo checker with `--source riot`. Its fixtures contain a live internship, foreign/experienced/MBA controls and a verified nullable office location; graduate/hardware positives are synthetic. Tests check full-board totals and duplicate IDs, preserve shared header/body timeout evidence through the actual operator attachment, exercise durable cooldown exhaustion/recovery, and verify two-pass SQLite primary/direct/category/All Jobs publishing without real Discord messages. See [Riot request evidence](DIRECT_SCRAPER_CURLS.md#riot-games).
 
+- Blue Origin uses the shared source smoke with `blueorigin` and logo checker with `--source blueorigin`. Its live-format fixture covers complete query inventories and both tracks, including an electrical co-op omitted by the narrower Intern job type. Tests preserve Workday continuation-zero semantics, verify first-page counts after pagination, reject changed/duplicate identities without partial ingestion, exercise actual operator attachments and durable cooldowns, and verify two-pass SQLite primary/direct/category/All Jobs delivery. Keep synthetic date/identity/failure controls distinct from the real eligibility fixtures. See [Blue Origin evidence](DIRECT_SCRAPER_CURLS.md#blue-origin).
+
 ### Database-only workflow test
 
 Start and migrate local Postgres:
