@@ -237,13 +237,20 @@ async def test_timeout_timings_reach_operator_and_database_without_partial_inges
         assert response.closed and http._session.request.await_count == 1
         assert "Source ran 23.00s" in state["last_error"] and "total=20s" in state["last_error"]
         for failures in ([failure], [failure, ScrapeFailure("micron", "fetch", "ValueError", "count drift")]):
-            embed = ScrapeStatusReporter(config)._build_embed(
-                feed_group="company_sources", elapsed_seconds=23, stats=None, failures=failures, failed=True)
-            rendered = json.dumps(embed.to_dict())
-            for text in ("23.00s", "20.00s", "total=20s", "HTTP 200", "Client-side timeout"):
+            embeds = ScrapeStatusReporter(config)._build_embeds(
+                feed_group="company_sources", elapsed_seconds=31, stats=None, failures=failures, failed=True)
+            assert len(embeds) == 3
+            assert embeds[1].title.endswith("Company results")
+            assert embeds[2].title.endswith("Run summary")
+            assert embeds[2].fields[0].value.startswith("31.00s")
+            # The source timer belongs to the error details; the separate run
+            # summary must not accidentally satisfy the source timing check.
+            rendered = json.dumps(embeds[0].to_dict())
+            for text in ("source=23.0s", "20.00s", "total=20s", "HTTP 200", "Client-side timeout"):
                 assert text in rendered
-            assert len(embed) <= 6000
-            assert "private-token" not in rendered + failure.describe() + state["last_error"]
+            assert all(len(embed) <= 6000 for embed in embeds)
+            all_sections = json.dumps([embed.to_dict() for embed in embeds])
+            assert "private-token" not in all_sections + failure.describe() + state["last_error"]
         assert "no partial" in failure.explanation
         publisher.publish_pending.assert_not_awaited()
     finally:

@@ -81,6 +81,9 @@ the running application database. Without these settings, PostgreSQL checks are 
 Tests should cover real-format fixtures, schema drift, location handling, conditional
 `304` fetches, URL variants, cross-source duplication, partial and complete baselines,
 delivery retries, process restarts, and migration compatibility as applicable.
+
+- Direct-scraper reporting tests must inspect the complete three-section report. Assert source/request timings in the initial error details and whole-run duration in the final summary, using different durations so one cannot mask the loss of the other. Preserve attachment, secret-redaction, pagination and mention checks, and run the full suite to catch adapter-specific reporting assertions.
+
 Posting-match changes must cover conflicting and missing company/title/city fields,
 scoped URL job IDs, capitalization variants, and sparse records that could bridge
 incompatible jobs. Company acronym coverage includes validated initials, preserved
