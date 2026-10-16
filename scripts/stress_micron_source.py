@@ -99,17 +99,13 @@ async def run(rounds: int, interval: float, budget: int, detail_samples: int, co
                 if not stable_ids or reference_ids != ids:
                     raise RuntimeError('Independent inventory coverage comparison failed')
                 report['coverage_verified'] = True
-            candidates = [row for row in rows if source.candidate(row['name']) and source.us_locations(row)]
+            candidates = [row for row in rows if source.candidate(row['name']) and source.us_locations(row)
+                          and source.posted_date(row) is not None]
             for row in candidates[:detail_samples]:
-                context = f'live detail sample job_id={row["id"]}'
-                data, evidence = await source._get(DETAIL_URL,
-                    {'domain': 'micron.com', 'position_id': str(row['id'])}, context)
-                detail = source._envelope(data, evidence, context, DETAIL_URL)
-                source._validate_row(detail, evidence, context, DETAIL_URL)
-                fields = ('id', 'atsJobId', 'name', 'postedTs', 'locations', 'standardizedLocations', 'positionUrl')
-                mismatches = [key for key in fields if detail[key] != row[key]]
-                if mismatches:
-                    raise RuntimeError('Sample detail/search mismatch in fields: ' + ', '.join(mismatches))
+                detail = await source._fetch_detail(row)
+                if detail is None:
+                    report['sample_details'].append({'job_id': row['id'], 'skipped': 'invalid_postedTs'})
+                    continue
                 observation = source.to_observation(detail)
                 report['sample_details'].append({'job_id': row['id'], 'identity_matches': True,
                                                 'eligible_track': observation.track if observation else None})

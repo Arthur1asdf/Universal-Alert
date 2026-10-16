@@ -6,7 +6,7 @@ implementation on 2026-10-08. These commands fetch public job data only; they do
 write to the database or send Discord messages. No account API keys are needed. Apple initializes anonymous session cookies and CSRF tokens as documented in its request section.
 The [five-source investigation](#investigated-sources--capital-one-apple-adobe-tesla-notion)
 also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved requests clearly labeled.
-The [Meta reference](#meta-investigation) records the registered sitemap/JSON-LD adapter, explicit per-job skips, and the search-API coverage limitation.
+The [Meta reference](#meta-investigation) records the removed sitemap/JSON-LD scraper and its heavy rate limiting.
 The [Citadel investigation](#citadel-investigation) records a Cloudflare interactive challenge; the [Tesla investigation](#tesla-investigation) records Akamai Access Denied. These are separate blocking providers and request paths. Both direct sources remain unregistered, with no verified complete alternative collector.
 
 ## Using this reference
@@ -37,7 +37,6 @@ The [Citadel investigation](#citadel-investigation) records a Cloudflare interac
 | [IBM](#ibm) | Career areas; Internship + Entry Level | Rechecks career area, experience, U.S. country/location | `hits.hits` / `hits.total` (integer or `.value`) |
 | [Lockheed Martin](#lockheed-martin) | U.S.; internship and college experience tags | Technical role, explicit career evidence, U.S. country; E2+/senior exclusions | `data.positions` / `data.count` |
 | [Micron](#micron) | Complete U.S. search; remote included, relocation excluded | Technical duties/title, explicit early-career evidence, qualifications, active matching details | `data.positions` / `data.count` |
-| [Meta](#meta-investigation) | Complete global sitemap; no search facets | Local U.S., technical early-career title, qualifications, original date and matching public detail | `urlset/url/loc`; detail `JobPosting` JSON-LD |
 | [Microsoft](#microsoft) | U.S.; separate Intern and Recent Graduate searches | U.S. location; track comes from the requested seniority; no adapter technical-title allowlist currently | `data.positions` / `data.count` |
 | [NVIDIA](#nvidia) | U.S.; job types and technical categories | Rechecks filters, technical/early-career title and U.S. location | `data.positions` / `data.count` |
 | [Netflix](#netflix) | U.S.; six teams; separate intern and new grad keywords | Explicit early-career technical title; U.S. location; eligible job details | `positions` / `count` |
@@ -166,65 +165,9 @@ curl --silent --show-error --max-time 40 \
 
 ## Meta investigation
 
-**Checked 2026-10-16; implemented and registered as `meta` / `company_api_meta`.** The requester confirmed that Meta's express written permission covers collection under its [crawler notice](https://www.metacareers.com/robots.txt), and explicitly requested that individual detail hiccups be skipped. Production full scans were observed on October 16; the incremental checkpoint revision requires deployment.
-
-| Official surface | Observed inventory / limitation |
-| --- | --- |
-| [Meta Careers](https://www.metacareers.com/) | Navigation links the general search, student and research programs |
-| [General search](https://www.metacareers.com/jobsearch/) | Anonymous HTTP 200 HTML shell and blank browser; no complete website ID set available |
-| [Students and grads](https://www.metacareers.com/careerprograms/students/) | Six featured IDs all occur in the sitemap; separate internship/graduate team links use the same general search |
-| [Research program](https://www.metacareers.com/careerprograms/research/) | Reachable marketing page; no separate complete inventory verified |
-| [Official job sitemap](https://www.metacareers.com/jobsearch/sitemap.xml) | Advertised by robots.txt; HTTP 200 XML, 156,493 bytes, 1,194 unique numeric posting URLs; global and unfiltered |
-
-**Working list request, importable into Postman:**
-
-```bash
-curl --silent --show-error --location --max-time 30 \
-  'https://www.metacareers.com/jobsearch/sitemap.xml'
-```
-
-- XML namespace `http://www.sitemaps.org/schemas/sitemap/0.9`; read every `urlset/url/loc`. One response contains the entire advertised sitemap; there is no pagination or verified search facet. The adapter caps it at 2,000 unique numeric official detail URLs, rejects invalid/duplicate IDs, indexes, DTDs/entities and unexpected XML, and does not follow redirects. A future sitemap index requires explicit implementation and verification.
-- Ignore `lastmod`: all sampled values were the same sitemap refresh timestamp. Job observations use only detail `datePosted`; no synthesized current dates or refresh-date backfill.
-- Student-page IDs `1050177734644029`, `1395718268613427`, `1084023187741651`, `2863542050708101`, `1866761794487684`, `2192664358300823` all matched. This sample does **not** prove full website/sitemap parity or that Meta publishes every job in its sitemap. Full browser search totals and ID sets remain unavailable.
-
-**Working detail request, importable into Postman:**
-
-```bash
-curl --silent --show-error --location --max-time 30 \
-  'https://www.metacareers.com/profile/job_details/1084023187741651/'
-```
-
-- HTTP 200 HTML. Decode inert `script[type="application/ld+json"]` with `@type=JobPosting`; verify one canonical URL matching the listed ID and employer `Meta`. This sample is **ASIC Engineer, Design (University Grad)**, Austin, Texas, `addressCountry=US`, `directApply=true`, advertised `datePosted=2026-10-09T10:51:52-07:00`. Never execute downloaded scripts or use opaque `identifier.value` as the posting ID.
-- On the first scan, fetch every detail with three concurrent requests in bounded batches through the shared HTTP client. Later scans compare the complete sitemap with persisted seen IDs and fetch only new details. All IDs, including ineligible and skipped details, are committed only after ingestion and success recording; removed IDs are pruned. Continuously listed IDs are not refreshed automatically. Validate title, description, qualifications, publication date, locations, employer and application availability. Preserve only public role/identity fields; omit page session values, opaque identifiers, street addresses and recruiting metadata. HTTP response bodies are limited to 2,000,000 characters for parsing.
-- Apply local U.S. country/display checks and explicit technical internship/new-grad titles across SWE, network/production, data/AI, hardware/electrical and relevant research. Generic research needs role-specific technical qualifications/duties. Mechanical product-design engineering, experienced, unrelated, ambiguous and foreign roles are excluded. `FULL_TIME` alone proves no career stage.
-- JSON-LD joins minimum/preferred qualifications with `&nbsp;` separators and no reliable section boundary. Do not invent that boundary. Explicitly optional experience, academic experience, zero-inclusive ranges, ceilings and advanced-degree alternatives remain eligible. Enrolled/PhD internships may require years of tool/research experience; mandatory professional/industry/full-time tenure still rejects them. Negative eligibility overrides positive labels.
-
-### Detail skips and validation
-
-- A complete read-only scan visited all **1,194** listed details: **8** HTTP 200 shells lacked `JobPosting`; **3** Canadian listings omitted `addressCountry`; **1,183** details otherwise validated. All 1,194 detail requests returned HTTP 200. Local gates accepted **33 internships / 3 new grads**; these are eligibility counts, not delivery counts. The shared read-only smoke completed successfully: **1,195 requests, 36 adapted, 1,158 rejected (including 11 skipped details)**. All accepted posts predate October 16 in America/New_York, so **0 current-day deliveries** qualify; activation does not backfill them. The accepted ID set exactly matched the independently collected public-detail scan.
-- Missing-data example: [posting 691715269835265](https://www.metacareers.com/profile/job_details/691715269835265/) had a matching canonical URL but no JobPosting or explicit closed notice. Its cause is unknown; the adapter does not label it closed.
-- Individual missing/invalid details, HTTP failures and timeouts are **logged and skipped**, counted in `rejected` and `skipped_details`, and remembered after a successful run. Shared transport retries still apply within the initial request; no later scheduled detail retry occurs until checkpoint reset or ID disappearance/reappearance, even for temporary errors. Logs identify the source, GET URL, posting ID, expected/observed result, safe status/body shape/size, measured timings, impact and next behavior. No body/token/cookie content is logged. Successfully validated eligible jobs continue to ingestion.
-- The sitemap must validate; a nonempty sitemap with **no known current ID and no newly validated detail** is an error. Known IDs allow skipped new details to be remembered after a successful run. HTTP 429 interrupts the batch and uses the existing durable cooldown/retry budget; cancellation propagates. These failures emit no observations or new checkpoint. Skipped jobs have no fabricated observations and are rechecked only after checkpoint reset or disappearance/reappearance. Failed overall runs do not save any new IDs.
-- Raw counts and the skipped-ID/reason set remain distinct from eligible observations. Fixtures and SQLite/fake-Discord tests cover both real tracks, broader technical families, one-time skips, returning-ID recovery, date suppression, deduplication and primary/direct/category/All Jobs delivery.
-- Scope edits belong in `MetaSource.to_observation` and its qualification gate; reset the checkpoint when previously rejected IDs need reevaluation. Keep the sitemap unfiltered, compare its complete ID set, preserve stable IDs and source dates, and retain explicit diagnostics and 429 behavior. Increasing the sitemap cap or changing its shape requires new live evidence.
-- Incremental discovery check at 01:40 America/New_York on 2026-10-16: the 00:08 snapshot contained 1,194 IDs; the fresh sitemap contained 1,196, with two additions and no removals. Both new details were experienced network roles dated October 7, yielding zero eligible jobs. One sitemap plus two detail requests completed in 1.586 seconds. Both additions appeared at the top in this comparison; general insertion order is unverified, and the adapter compares every ID rather than stopping at a duplicate.
-- Superseded retrying-detail revision: the October 16 smoke seeded an isolated checkpoint from 1,183 previously validated public details. Against a 1,197-ID sitemap, pass one used 15 requests in 6.535 seconds (three newly validated, ineligible details and 11 existing skips); pass two used 12 requests in 8.033 seconds, retrying only those 11 invalid details. No production checkpoint, database or Discord output was changed. This revision was replaced because it retried the same invalid pages every poll; the current seen-ID checkpoint remembers those skips after success.
-- Current seen-ID revision verified October 16 with the same isolated legacy seed: pass one used 15 requests in 10.461 seconds and saved all 1,197 sitemap IDs, including 11 skips, in version 2 state. The second poll made **one sitemap request, zero detail requests, in 0.782 seconds**. This confirms no repeated invalid-page fetches on an unchanged inventory; no production state or Discord output was changed.
-
-**Failing search diagnostic — HTTP 400, not a working jobs API:**
-
-```bash
-curl --silent --show-error --max-time 30 --request POST \
-  'https://www.metacareers.com/api/graphql/' \
-  --header 'Content-Type: application/x-www-form-urlencoded' \
-  --data-urlencode 'doc_id=27129360303422352' \
-  --data-urlencode 'variables={"isLoggedIn":false,"search_input":{"q":null,"divisions":[],"offices":[],"roles":[],"leadership_levels":[],"saved_jobs":[],"saved_searches":[],"sub_teams":[],"teams":[],"is_leadership":false,"is_remote_only":false,"sort_by_new":false,"results_per_page":null},"viewasUserID":null}'
-```
-
-- The endpoint, POST method, form encoding, variables and query IDs came from Meta's public page configuration and JavaScript, inspected as text. `CareersJobSearchResultsV2DataQuery` advertises `data.job_search_with_featured_jobs_v2.all_jobs`; the older definition uses query ID `27506805582236862` and `data.job_search_with_featured_jobs.all_jobs`. Only the V2 request above was probed; neither response contract is verified. Query IDs can change with site releases.
-- The minimal request returned a 1,543-byte `text/html` HTTP 400 error page. Adding the observed logged-out fields (`__a=1`, `__user=0`, `av=0`, Relay caller/friendly name and friendly-name header) still failed. Fresh anonymous GET initialization followed by the public CSRF field, then the checksum implemented in Meta's script, also returned HTTP 400; no Retry-After was supplied. No saved credentials or cookies were used, no tokens were guessed, and no token/cookie values are saved here. These outcomes do not establish an authentication requirement, IP ban, or upstream cause.
-- Full browser network capture was unavailable: the shared Playwright profile was busy, and the separate in-app browser exposed no captured request/response tool. The blank search page provided no working browser control. No successful filter, facet OR/AND, negative-case, page-two, final-page or limit test was possible. The script slices `all_jobs` locally and sends `results_per_page=null`; that is implementation evidence, not proof of live completeness or pagination semantics.
-- Observed student links name three `University Grad` teams (Business; Engineering, Tech & Design; PhD & Postdoc) and three `Internship` teams (Business; Engineering, Tech & Design; PhD). Future verification must test these independently and together, retain supported technical roles across teams, and recheck U.S. country, career evidence, qualifications, active application state and publication date locally. Neither the API nor sitemap has verified server-side country/track filtering in this investigation.
+- **Removed on 2026-10-16 because of heavy rate limiting.** The former `meta` / `company_api_meta` sitemap/JSON-LD adapter is no longer implemented or registered. The updated runtime schedules no Meta collection or retries.
+- Historical discovery used the official [job sitemap](https://www.metacareers.com/jobsearch/sitemap.xml) and public `profile/job_details/{id}/` JobPosting JSON-LD. An earlier successful scan visited 1,194 details and accepted 33 internships / 3 new grads, all historical at that check; those results do not establish reliable ongoing access.
+- Complete website-search parity remained unverified: the search page rendered blank and public GraphQL probes returned HTTP 400. No alternative complete collector was verified. The removal reason is heavy rate limiting; the earlier HTTP 400 search failures alone did not identify an upstream cause.
 
 ## HRT
 
@@ -1268,6 +1211,14 @@ curl --get 'https://careers.micron.com/api/pcsx/search' \
 - On 2026-10-16, consecutive full fetches at eight and ten concurrent search/detail requests used no intentional pacing, no transport retries and a 600-request budget each. Both primary inventories found 818/822 IDs and recovered all four missing IDs with one shifted scan; neither restarted. Each completed **459 HTTP 200 requests** (168 search/verification and 291 details), returning identical 822-ID inventories, ordered observations and content hashes: 65 internships, 50 new grads and 707 rejected records.
 - Eight requests took **29.669s** (inventory 11.872s; details 17.797s); ten took **22.734s** (inventory 8.373s; details 14.361s), about **23% less elapsed time**. Observed peaks were eight/ten, p95 request latency 0.523s for each, and maximum latency 1.820s/0.706s. All 918 responses succeeded with no 429 or database/Discord writes. Both runs included pagination repair, so the earlier 19.938s clean run is not the comparable baseline.
 - Search and detail concurrency now default to ten, with phases running separately. The stress CLI accepts 1–10 and defaults to ten; offline ordering, failure, cancellation, response cleanup and pacing tests exercise four, eight and ten. The targeted Micron, stress, shared-runner and workflow suite passed 607 tests. Ten listings per search response and ten simultaneous requests are separate limits; no provider-imposed maximum concurrency has been established. These timings are observed runs, not guaranteed future latency.
+
+### Individual bad-date investigation
+
+- On 2026-10-16, an operator report identified search page 71 (`start=700`), row 0, job `43626664`: HTTP 200 JSON, 18,041 body characters, but a rejected `postedTs`. The old error did not distinguish missing/null/type/range failures. Its detail endpoint later returned HTTP 404; withdrawal is plausible but the original malformed value and its upstream cause remain unverified.
+- A fresh complete inventory passed with 819 IDs. An unmodified live application run through `CompanySourceRunner`, `FeedPipeline` and disposable SQLite completed in **20.470s** (**20.252s** fetch, **0.211s** ingestion): **373 HTTP 200 requests**, **114 observations**, **705 rejections**, and a saved successful baseline. One delivery was queued only in disposable SQLite, 113 were historically suppressed, and no Discord sends occurred.
+- Per operator instruction, invalid dates now skip only the affected job. Synthetic application regressions cover missing/null/type/range cases in search and detail, page 71 continuation, complete ID coverage despite skips, duplicate/repair/verification date disagreements, safe warnings and recovery on the next poll. No date substitutes or date-specific retries are used.
+- Final local validation with the Meta source removed: **3,321 tests passed, 27 skipped**; the **632-test** Micron/stress/shared-runner/workflow subset also passed. Documentation generation and removed-file link checks passed. Optional database-dependent checks remain covered by CI rather than these skipped local cases.
+- A follow-up live run with one locally injected null date on page 71 confirmed the skip warning but encountered overlapping pagination, a valid-date reread of that same ID, and then HTTP 429: **303 HTTP 200 + one 429**, **304 requests**, **16.915s**, zero ingested observations. Further live requests stopped for the shared 3,600-second cooldown. This exposed the need to retain a skip across differing occurrences of the same ID, covered by the final offline regressions; the follow-up is not a successful full live verification of the final change. The public endpoint was never modified.
 
 ### Job detail for Postman
 

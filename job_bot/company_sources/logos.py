@@ -122,12 +122,6 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://www.micron.com/about/careers/university-recruiting',
         '2026-10-15',
     ),
-    'company_api_meta': CompanyLogo(
-        'Meta',
-        'https://static.xx.fbcdn.net/rsrc.php/y3/r/7ngPh_7s-rQ.webp',
-        'https://www.metacareers.com/profile/job_details/1084023187741651/',
-        '2026-10-16',
-    ),
     'company_api_microsoft': CompanyLogo(
         'Microsoft',
         'https://careers.microsoft.com/content/dam/microsoftcareersvnext/en/images/system-icons-do-not-delete-/fav-icon.png',

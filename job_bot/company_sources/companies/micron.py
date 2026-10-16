@@ -20,6 +20,8 @@ from job_bot.utils.http import AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECO
 
 SEARCH_URL = 'https://careers.micron.com/api/pcsx/search'
 DETAIL_URL = 'https://careers.micron.com/api/pcsx/position_details'
+_MIN_POSTED_TS = 946684800
+_MAX_POSTED_TS = 4102444800
 _Result = TypeVar('_Result')
 _CHIP_TITLE = re.compile(r'\b(?:dram|hbm|nand|ssd|memory|circuit|physical design|digital (?:ip )?design|signal integrity|design for test|dft|device engineer|product test)\b', re.I)
 _GENERAL_TECH = re.compile(r'\b(?:engineer\w*|architect\w*|design\w*|research\w*|scientist\w*)\b', re.I)
@@ -64,6 +66,7 @@ class MicronSource:
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
         self.http_client = http_client
+        self._logged_date_skips: set[tuple[str, int]] = set()
 
     async def _get(self, endpoint: str, params: dict, context: str) -> tuple[object, dict]:
         evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable', body_chars='unavailable')
@@ -139,8 +142,31 @@ class MicronSource:
             values = job.get(field)
             if not isinstance(values, list) or not values or any(not isinstance(v, str) or not v.strip() for v in values):
                 raise MicronResponseError(f'nonempty {field} string array', f'missing/invalid {field}', evidence, context, endpoint)
-        if MicronSource.posted_date(job) is None:
-            raise MicronResponseError('valid positive postedTs Unix timestamp', 'missing/invalid postedTs', evidence, context, endpoint)
+
+    def _valid_posted_date(self, job: Mapping, evidence: Mapping, context: str, endpoint: str) -> bool:
+        if self.posted_date(job) is not None:
+            return True
+        stamp = job.get('postedTs')
+        if 'postedTs' not in job:
+            reason = 'missing'
+        elif stamp is None:
+            reason = 'null'
+        elif type(stamp) is not int:
+            reason = f'type={type(stamp).__name__} (value omitted)'
+        else:
+            reason = 'integer below minimum' if stamp < _MIN_POSTED_TS else 'integer above maximum'
+        key = (endpoint, job['id'])
+        if key not in self._logged_date_skips:
+            self._logged_date_skips.add(key)
+            logging.getLogger(__name__).warning(
+                'micron_job_date_skipped source=company_api_micron GET %s %s job_id=%s '
+                'Expected: integer postedTs Unix seconds in %s..%s. Received: postedTs %s. '
+                'Impact: Only this job is rejected; remaining jobs continue subject to inventory validation. '
+                'Next: No date retry or substitute; recheck on the next scheduled poll. Cause: Unknown. '
+                'HTTP/body evidence: %s', endpoint, context, job['id'], _MIN_POSTED_TS, _MAX_POSTED_TS,
+                reason, json.dumps(dict(evidence), sort_keys=True),
+            )
+        return False
 
     def _inventory_changed(self, expected: str, observed: str, evidence: Mapping,
                            context: str, attempt: int) -> MicronInventoryChanged:
@@ -158,6 +184,7 @@ class MicronSource:
         self._search_requests = 0
         self._saw_positive = False
         self.inventory_metrics = {}
+        self._logged_date_skips.clear()
         for attempt in range(1, self.inventory_attempts + 1):
             try:
                 rows = await self._fetch_inventory_once(attempt)
@@ -196,6 +223,12 @@ class MicronSource:
                     if not verification:
                         duplicate_rows += 1
                     before, after = self.public_record(rows[job_id]), self.public_record(row)
+                    invalid_date = self.posted_date(rows[job_id]) is None or self.posted_date(row) is None
+                    if invalid_date:
+                        # One bad occurrence rejects this ID for the entire
+                        # inventory, even if a repair/bookend reread has a date.
+                        before.pop('postedTs', None)
+                        after.pop('postedTs', None)
                     differing = sorted(key for key in before.keys() | after.keys() if before.get(key) != after.get(key))
                     if differing:
                         raise self._inventory_changed(
@@ -204,6 +237,8 @@ class MicronSource:
                             f'rows_received={rows_received}; unique_ids={len(rows)}; search_requests={self._search_requests}',
                             evidence, row_context, attempt,
                         )
+                    if invalid_date:
+                        rows[job_id] = dict(rows[job_id], postedTs=None)
                     if first_overlap is None and not verification:
                         first_overlap = (job_id, first_locations[job_id], row_context)
                 elif verification:
@@ -262,7 +297,8 @@ class MicronSource:
                                       verification_requests=len(checks), attempt=attempt,
                                       search_requests=self._search_requests)
         # Retrieval order can differ after repair; it must not churn snapshot hashes.
-        return sorted(rows.values(), key=lambda row: (-row['postedTs'], row['id']))
+        return sorted(rows.values(), key=lambda row: (
+            -row['postedTs'] if self.posted_date(row) is not None else 0, row['id']))
 
     async def _fetch_search_batch(self, starts: list[int], attempt: int, total: int,
                                   phase: str) -> list[tuple[int, list, dict, str]]:
@@ -311,7 +347,9 @@ class MicronSource:
                                      f'rows={len(batch) if isinstance(batch, list) else type(batch).__name__}',
                                      evidence, context, SEARCH_URL)
         for index, row in enumerate(batch):
-            self._validate_row(row, evidence, context + f' row={index}', SEARCH_URL)
+            row_context = context + f' row={index}'
+            self._validate_row(row, evidence, row_context, SEARCH_URL)
+            self._valid_posted_date(row, evidence, row_context, SEARCH_URL)
         page_ids = {}
         for index, row in enumerate(batch):
             if row['id'] in page_ids:
@@ -335,13 +373,18 @@ class MicronSource:
     async def fetch(self) -> CompanySourceResult:
         rows, pages = await self.fetch_inventory()
         observations, records = [], [self.public_record(row) for row in rows]
-        candidates = [row for row in rows if self.candidate(row['name']) and self.us_locations(row)]
+        candidates = [row for row in rows if self.posted_date(row) is not None
+                      and self.candidate(row['name']) and self.us_locations(row)]
         for offset in range(0, len(candidates), self.detail_concurrency):
+            batch = candidates[offset:offset+self.detail_concurrency]
             details = await self._gather_batch([
-                self._fetch_detail(row) for row in candidates[offset:offset+self.detail_concurrency]
+                self._fetch_detail(row) for row in batch
             ])
             pages += len(details)
-            for detail in details:
+            for row, detail in zip(batch, details):
+                if detail is None:
+                    records.append({'id': row['id'], 'skipped': 'invalid_postedTs'})
+                    continue
                 records.append(self.public_record(detail))
                 observation = self.to_observation(detail)
                 if observation:
@@ -350,13 +393,13 @@ class MicronSource:
             pages_checked=pages, rejected=len(rows) - len(observations),
             content_sha=hashlib.sha256(json.dumps(records, sort_keys=True).encode()).hexdigest())
 
-    async def _fetch_detail(self, row: Mapping) -> Mapping:
+    async def _fetch_detail(self, row: Mapping) -> Mapping | None:
         title_context = json.dumps(clean_feed_text(row['name'])[:120], ensure_ascii=True)
         context = f'detail/validation job_id={row["id"]} title={title_context} domain=micron.com'
         data, evidence = await self._get(DETAIL_URL, {'domain': 'micron.com', 'position_id': str(row['id'])}, context)
         detail = self._envelope(data, evidence, context, DETAIL_URL)
         self._validate_row(detail, evidence, context, DETAIL_URL)
-        differing = [key for key in ('id', 'atsJobId', 'name', 'postedTs', 'locations', 'standardizedLocations', 'positionUrl') if detail[key] != row[key]]
+        differing = [key for key in ('id', 'atsJobId', 'name', 'locations', 'standardizedLocations', 'positionUrl') if detail[key] != row[key]]
         if differing:
             raise MicronResponseError('detail identity/title/locations/date equal listed record', f'differing fields={", ".join(differing)}', evidence, context, DETAIL_URL)
         if (not isinstance(detail.get('jobDescription'), str) or not detail['jobDescription'].strip()
@@ -365,6 +408,10 @@ class MicronSource:
                 or not isinstance(detail['positionUserActions'].get('applyAction'), Mapping)
                 or not isinstance(detail['positionUserActions']['applyAction'].get('status'), str)):
             raise MicronResponseError('nonempty jobDescription, matching publicUrl and applyAction.status', 'missing/invalid detail fields', evidence, context, DETAIL_URL)
+        if not self._valid_posted_date(detail, evidence, context, DETAIL_URL):
+            return None
+        if detail['postedTs'] != row['postedTs']:
+            raise MicronResponseError('detail date equal listed record', 'differing fields=postedTs', evidence, context, DETAIL_URL)
         return detail
 
     @staticmethod
@@ -389,7 +436,7 @@ class MicronSource:
     @staticmethod
     def posted_date(job: Mapping) -> str | None:
         stamp = job.get('postedTs')
-        if type(stamp) is not int or not 946684800 <= stamp <= 4102444800:
+        if type(stamp) is not int or not _MIN_POSTED_TS <= stamp <= _MAX_POSTED_TS:
             return None
         return datetime.fromtimestamp(stamp, UTC).date().isoformat()
 
@@ -447,6 +494,8 @@ class MicronSource:
         # Exclude site configuration, personalized user data and form metadata.
         record = {key: job[key] for key in ('id', 'atsJobId', 'name', 'locations', 'standardizedLocations',
             'postedTs', 'positionUrl', 'publicUrl', 'jobDescription') if key in job}
+        if MicronSource.posted_date(job) is None:
+            record['postedTs'] = None  # Never retain malformed provider values.
         actions = job.get('positionUserActions')
         action = actions.get('applyAction') if isinstance(actions, Mapping) else None
         if isinstance(action, Mapping):
