@@ -62,7 +62,7 @@ Core application code.
 - `companies/ibm.py` -- IBM careers API adapter
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
-- `companies/micron.py` -- Micron U.S. Eightfold pagination, bounded count-drift recovery, eligibility and safe diagnostics
+- `companies/micron.py` -- Micron U.S. Eightfold coverage, shifted-offset repair, verification, eligibility and safe diagnostics
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
 - `companies/notion.py` -- Notion Ashby board with U.S. technical tracks and explicit not-new-grad exclusions
@@ -182,7 +182,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
-- `test_micron_company_source.py` -- Micron eligibility, randomized inventory recovery stress, cancellation, privacy and cooldown regressions
+- `test_micron_company_source.py` -- Micron eligibility, randomized coverage/repair stress, bookends, safe operator errors and cancellation
 - `test_microsoft_company_source.py`
 - `test_mvp_runtime.py`
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
@@ -200,7 +200,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
-- `test_stress_micron_source.py` -- offline checks for Micron burst pacing, concurrent budget limits, allowed endpoints and response cleanup
+- `test_stress_micron_source.py` -- offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup
 - `test_track_classification.py`
 - `test_uber_company_source.py` -- Uber live-format graduates, synthetic internships, pagination, operator privacy and cooldown tests
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
@@ -279,7 +279,7 @@ Utility and smoke-test scripts.
 - `smoke_nvidia_source.py` -- live NVIDIA adapter verification without database writes or Discord
 - `smoke_pinterest_source.py` -- live Pinterest adapter verification without credentials, database writes, or Discord
 - `smoke_ramp_source.py` -- live Ramp adapter verification without credentials, database writes, or Discord
-- `stress_micron_source.py` -- paced concurrent Micron inventory/detail checks with atomic request budgets and latency/overlap reporting
+- `stress_micron_source.py` -- paced Micron inventory/detail checks with full cross-sort ID comparison, coverage metrics and request budgets
 - `test_ibm_database_workflow.py`
 - `test_microsoft_api.py`
 - `wait_for_postgres.py`

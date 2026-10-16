@@ -91,3 +91,43 @@ async def test_live_probe_spaces_four_request_bursts(monkeypatch):
     await asyncio.gather(*(client.request('GET', SEARCH_URL) for _ in range(8)))
     assert starts == [10.0] * 4 + [11.0] * 4
     assert client.reserved_requests == client.request_count == 8
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('case', ['match', 'same_count_different_ids', 'primary_changes'])
+async def test_live_coverage_verifier_compares_ids_not_just_counts(case, monkeypatch, capsys):
+    import json
+    from scripts import stress_micron_source as probe
+
+    class FakeClient:
+        request_count = max_in_flight = 0
+        statuses, latencies = {}, []
+        def __init__(self, *args, **kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): pass
+
+    class FakeSource:
+        search_sort = 'timestamp'
+        def __init__(self, client):
+            self.rounds = 0
+            self.inventory_metrics = {'advertised_count': 2, 'unique_ids': 2}
+        async def fetch_inventory(self):
+            self.rounds += 1
+            ids = [1, 2]
+            if case == 'same_count_different_ids' and self.search_sort == 'hot':
+                ids = [1, 3]
+            if case == 'primary_changes' and self.search_sort == 'timestamp' and self.rounds == 1:
+                ids = [1, 3]
+            return [dict(id=job_id, name='ignored') for job_id in ids], 1
+        def candidate(self, _name): return False
+
+    monkeypatch.setattr(probe, 'PacedClient', FakeClient)
+    monkeypatch.setattr(probe, 'MicronSource', FakeSource)
+    success = await probe.run(2, 1, 600, 0, verify_independent=True)
+    output = capsys.readouterr().out
+    report = json.loads(output[output.index('{\n'):])
+    assert success == report['success'] == (case == 'match')
+    comparison = report['independent_comparison']
+    assert comparison['primary_rounds_agree'] == (case != 'primary_changes')
+    assert comparison['missing_ids'] == comparison['extra_ids'] == (1 if case == 'same_count_different_ids' else 0)
+    assert report.get('coverage_verified', False) == (case == 'match')
