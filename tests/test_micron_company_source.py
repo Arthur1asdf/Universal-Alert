@@ -402,7 +402,8 @@ async def test_inventory_recovery_stress_randomized_page_drift(seed, drift, monk
     source = TrackedSource(SimpleNamespace(request=AsyncMock(side_effect=request)))
     # Every scheduled page in the failed batch is accounted for, even when its
     # result is discarded. Fake requests finish immediately in this stress test.
-    failed_requests = min(math.ceil(count / 10), 1 + 4 * math.ceil(drift_page / 4))
+    concurrency = source.search_concurrency
+    failed_requests = min(math.ceil(count / 10), 1 + concurrency * math.ceil(drift_page / concurrency))
     if failed_attempts == 4:
         with pytest.raises(MicronInventoryChanged, match='exhausted after 4 attempts'):
             await source.fetch_inventory()
@@ -573,13 +574,231 @@ async def test_count_change_does_not_mask_malformed_rows(bad_rows, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_four_searches_overlap_preserve_offset_order_and_snapshot_hash():
+@pytest.mark.parametrize('concurrency', [4, 8, 10])
+async def test_details_overlap_preserve_order_hash_and_request_counts(concurrency):
     import asyncio
 
-    records = [job(), job('44449242'), *[job(id=20000+i, name='Senior Electrical Engineer') for i in range(81)]]
+    candidate_count = 2 * concurrency + 1
+    records = [job('44449242' if i % 2 else '44138859', id=20000+i, postedTs=1792022400)
+               for i in range(candidate_count)]
+    records.append(job(id=20000+candidate_count, name='Senior Electrical Engineer'))
     http = client(records)
     normal = http.request.side_effect
-    started = {start: asyncio.Event() for start in range(10, 90, 10)}
+    ids = [row['id'] for row in records[:-1]]
+    started = {job_id: asyncio.Event() for job_id in ids}
+    release = {job_id: asyncio.Event() for job_id in ids}
+    finished = {job_id: asyncio.Event() for job_id in ids}
+    active, completion_order = set(), []
+    peak = 0
+
+    async def request(method, endpoint, **kwargs):
+        nonlocal peak
+        if endpoint == SEARCH_URL:
+            return await normal(method, endpoint, **kwargs)
+        job_id = int(kwargs['params']['position_id'])
+        active.add(job_id)
+        peak = max(peak, len(active))
+        started[job_id].set()
+        try:
+            await release[job_id].wait()
+            result = await normal(method, endpoint, **kwargs)
+            completion_order.append(job_id)
+            return result
+        finally:
+            active.remove(job_id)
+            finished[job_id].set()
+
+    http.request.side_effect = request
+    source = MicronSource(http)
+    source.detail_concurrency = concurrency
+    task = asyncio.create_task(source.fetch())
+    try:
+        for offset in range(0, len(ids), concurrency):
+            batch = ids[offset:offset+concurrency]
+            await asyncio.wait_for(asyncio.gather(*(started[job_id].wait() for job_id in batch)), 1)
+            assert active == set(batch)
+            assert not any(started[job_id].is_set() for job_id in ids[offset+concurrency:])
+            for job_id in reversed(batch):
+                release[job_id].set()
+                await asyncio.wait_for(finished[job_id].wait(), 1)
+        result = await asyncio.wait_for(task, 1)
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+    serial = MicronSource(client(records))
+    serial.detail_concurrency = 1
+    assert result == await serial.fetch()
+    assert {observation.track for observation in result.observations} == {'internship', 'new_grad'}
+    assert result.pages_checked == http.request.await_count == (len(records)+9)//10 + 2 + candidate_count
+    assert result.rejected == 1 and len(result.observations) == candidate_count
+    assert completion_order == [job_id for offset in range(0, len(ids), concurrency)
+                                for job_id in reversed(ids[offset:offset+concurrency])]
+    assert peak == concurrency and not active
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['http', 'json', 'schema', 'identity', 'transport', 'rate_limit', 'cancel'])
+@pytest.mark.parametrize('concurrency', [4, 8, 10])
+async def test_detail_batch_failure_drains_bodies_and_reaches_operator_without_ingestion(failure, concurrency, config_factory, monkeypatch):
+    import asyncio
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    from job_bot.scrape_status import ScrapeStatusReporter
+
+    monkeypatch.setattr(MicronSource, 'detail_concurrency', concurrency)
+    records = [job(id=20000+i) for i in range(2*concurrency+1)]
+    second_batch = set(range(20000+concurrency, 20000+2*concurrency))
+    failing_id = max(second_batch)
+    expected_requests = (len(records)+9)//10 + 2 + 2*concurrency
+    http = client(records)
+    http.request_count = http.request_attempts = http.retry_attempts = 0
+    normal = http.request.side_effect
+    active, closed = set(), set()
+    all_started, never = asyncio.Event(), asyncio.Event()
+
+    class TrackedResponse:
+        def __init__(self, reply, job_id):
+            self.reply, self.job_id = reply, job_id
+
+        async def __aenter__(self):
+            active.add(self.job_id)
+            if len(active) == concurrency:
+                all_started.set()
+            return self
+
+        async def __aexit__(self, *args):
+            active.remove(self.job_id)
+            closed.add(self.job_id)
+
+        def __getattr__(self, name):
+            return getattr(self.reply, name)
+
+        async def text(self):
+            await all_started.wait()
+            if self.job_id == failing_id and failure != 'cancel':
+                if failure == 'transport':
+                    raise TimeoutError('https://user:private-token@proxy.example')
+                return await self.reply.text()
+            await never.wait()
+
+    async def request(method, endpoint, **kwargs):
+        http.request_count += 1
+        http.request_attempts += 1
+        reply = await normal(method, endpoint, **kwargs)
+        if endpoint == SEARCH_URL:
+            return reply
+        job_id = int(kwargs['params']['position_id'])
+        assert job_id <= failing_id  # Never launch the next batch after a failure.
+        if job_id not in second_batch:
+            return reply
+        if job_id == failing_id:
+            reply = {
+                'http': response(status=503, body='private-token'),
+                'json': response(body='private-token'),
+                'schema': response(envelope(job(id=failing_id, jobDescription=None))),
+                'identity': response(envelope(job(id=failing_id, name='private-token'))),
+                'rate_limit': response(status=429, body='private-token', headers={'Retry-After': '7200'}),
+            }.get(failure, reply)
+        return TrackedResponse(reply, job_id)
+
+    http.request.side_effect = request
+    config = config_factory()
+    config.request_retries = 0
+    config.discord_log_channel_id = 123
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    sent = {}
+
+    async def send(**kwargs):
+        sent['attachment'] = kwargs['file'].fp.read().decode()
+        sent['embed'] = json.dumps(kwargs['embed'].to_dict())
+        return SimpleNamespace(id=1)
+
+    reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
+    reporter.client = object()
+    task = asyncio.create_task(runner.run('micron', http))
+    try:
+        await asyncio.wait_for(all_started.wait(), 1)
+        if failure == 'cancel':
+            task.cancel()
+        expected = (asyncio.CancelledError if failure == 'cancel' else
+                    RateLimitError if failure == 'rate_limit' else MicronResponseError)
+        with pytest.raises(expected) as caught:
+            await asyncio.wait_for(task, 1)
+        assert not active and closed == second_batch
+        assert http.request.await_count == expected_requests
+        state = await database.get_feed_state(MicronSource.source_id)
+        assert not state or not state['baseline_complete']
+        assert await database.get_delivery_counts() == {}
+        pipeline.publisher.publish_pending.assert_not_awaited()
+        if failure == 'cancel':
+            return
+        assert caught.value.scrape_stats.observations == caught.value.scrape_stats.canonical_created == 0
+        run = await database.get_latest_source_run(MicronSource.source_id)
+        assert run['status'] == 'error'
+        await reporter.report(feed_group='company_sources', elapsed_seconds=1,
+                              stats=caught.value.scrape_stats, unexpected_error=caught.value)
+        for text in ('company_api_micron', f'job_id={failing_id}', DETAIL_URL, 'HTTP/body evidence',
+                     'body_chars', 'Expected:', 'Received:', 'Next:', 'Source ran',
+                     f'requests={expected_requests}', f'network_attempts={expected_requests}', 'transport_retries=0',
+                     'observations=0', 'queued_deliveries=0'):
+            assert text in sent['attachment']
+        if failure == 'rate_limit':
+            assert '7200' in sent['attachment'] and 'shared scheduler' in sent['attachment']
+            assert 'No observations emitted' in sent['attachment']
+        else:
+            assert 'no partial' in sent['attachment'] and 'next scheduled poll' in sent['attachment']
+        assert 'private-token' not in sent['attachment'] + sent['embed'] + run['error']
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_detail_batch_preserves_longest_observed_sibling_cooldown():
+    concurrency = MicronSource.detail_concurrency
+    records = [job(id=20000+i) for i in range(concurrency+1)]
+    http = client(records)
+    normal = http.request.side_effect
+
+    async def request(method, endpoint, **kwargs):
+        if endpoint == SEARCH_URL:
+            return await normal(method, endpoint, **kwargs)
+        job_id = int(kwargs['params']['position_id'])
+        assert job_id < 20000+concurrency
+        if job_id == 20000:
+            return response(body='private-token')
+        if job_id in (20001, 20002):
+            return response(status=429, body='private-token', headers={
+                'Retry-After': '7200' if job_id == 20001 else '10800'})
+        return await normal(method, endpoint, **kwargs)
+
+    http.request.side_effect = request
+    with pytest.raises(RateLimitError) as caught:
+        await MicronSource(http).fetch()
+    assert caught.value.retry_after_seconds == 10800
+    assert 'job_id=20002' in str(caught.value) and 'private-token' not in str(caught.value)
+    assert http.request.await_count == (len(records)+9)//10 + 2 + concurrency
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('concurrency', [4, 8, 10])
+async def test_searches_overlap_preserve_offset_order_and_snapshot_hash(concurrency):
+    import asyncio
+
+    records = [job(), job('44449242'),
+               *[job(id=20000+i, name='Senior Electrical Engineer') for i in range(20*concurrency+1)]]
+    http = client(records)
+    normal = http.request.side_effect
+    starts = list(range(10, 20*concurrency+1, 10))
+    started = {start: asyncio.Event() for start in starts}
     release = {start: asyncio.Event() for start in started}
     finished = {start: asyncio.Event() for start in started}
     active, completion_order = set(), []
@@ -588,7 +807,7 @@ async def test_four_searches_overlap_preserve_offset_order_and_snapshot_hash():
     async def request(method, endpoint, **kwargs):
         nonlocal peak
         if endpoint == DETAIL_URL:
-            assert not active and len(completion_order) == 8
+            assert not active and len(completion_order) == 2*concurrency
             return await normal(method, endpoint, **kwargs)
         start = int(kwargs['params']['start'])
         if start not in started:
@@ -606,13 +825,15 @@ async def test_four_searches_overlap_preserve_offset_order_and_snapshot_hash():
             finished[start].set()
 
     http.request.side_effect = request
-    task = asyncio.create_task(MicronSource(http).fetch())
+    source = MicronSource(http)
+    source.search_concurrency = concurrency
+    task = asyncio.create_task(source.fetch())
     try:
-        for offsets in [(10, 20, 30, 40), (50, 60, 70, 80)]:
+        for offset in range(0, len(starts), concurrency):
+            offsets = starts[offset:offset+concurrency]
             await asyncio.wait_for(asyncio.gather(*(started[start].wait() for start in offsets)), 1)
             assert active == set(offsets)
-            if offsets[0] == 10:
-                assert not started[50].is_set()
+            assert not any(started[start].is_set() for start in starts[offset+concurrency:])
             for start in reversed(offsets):
                 release[start].set()
                 await asyncio.wait_for(finished[start].wait(), 1)
@@ -624,22 +845,26 @@ async def test_four_searches_overlap_preserve_offset_order_and_snapshot_hash():
     serial.search_concurrency = 1
     baseline = await serial.fetch()
     assert result == baseline
-    assert result.pages_checked == 13  # Nine pages, two bookends, then two eligible details.
-    assert completion_order == [40, 30, 20, 10, 80, 70, 60, 50]
-    assert peak == 4 and not active
+    assert result.pages_checked == 2*concurrency + 5  # Search pages, two bookends, two details.
+    assert completion_order == [start for offset in range(0, len(starts), concurrency)
+                                for start in reversed(starts[offset:offset+concurrency])]
+    assert peak == concurrency and not active
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure', ['http', 'json', 'schema', 'count', 'rate_limit', 'cancel'])
 @pytest.mark.parametrize('phase', ['primary', 'repair'])
-async def test_search_batch_failure_or_cancellation_drains_siblings(failure, phase):
+@pytest.mark.parametrize('concurrency', [4, 8, 10])
+async def test_search_batch_failure_or_cancellation_drains_siblings(failure, phase, concurrency):
     import asyncio
     from job_bot.company_sources.companies.micron import MicronInventoryChanged
 
-    records = [job(id=20000+i) for i in range(81)]
+    count = max(81, 10*concurrency+1)
+    records = [job(id=20000+i) for i in range(count)]
     http = client(records)
     normal = http.request.side_effect
-    offsets = {10, 20, 30, 40} if phase == 'primary' else {1, 11, 21, 31}
+    first_offset = 10 if phase == 'primary' else 1
+    offsets = set(range(first_offset, first_offset+10*concurrency, 10))
     active, drained = set(), set()
     all_started = asyncio.Event()
     never = asyncio.Event()
@@ -647,7 +872,7 @@ async def test_search_batch_failure_or_cancellation_drains_siblings(failure, pha
         'http': response(status=503, body='private-token'),
         'json': response(body='private-token'),
         'schema': response(page([], total=True)),
-        'count': response(page(records[40:50], total=82)),
+        'count': response(page(records[40:50], total=count+1)),
         'rate_limit': response(status=429, body='private-token', headers={'Retry-After': '7200'}),
     }
 
@@ -656,10 +881,10 @@ async def test_search_batch_failure_or_cancellation_drains_siblings(failure, pha
         start = int(kwargs['params']['start'])
         if start not in offsets:
             if phase == 'repair' and start == 10:
-                return response(page([records[0], *records[11:20]], total=81))
+                return response(page([records[0], *records[11:20]], total=count))
             return await normal(method, endpoint, **kwargs)
         active.add(start)
-        if len(active) == 4:
+        if len(active) == concurrency:
             all_started.set()
         try:
             await all_started.wait()
@@ -672,6 +897,7 @@ async def test_search_batch_failure_or_cancellation_drains_siblings(failure, pha
 
     http.request.side_effect = request
     source = MicronSource(http)
+    source.search_concurrency = concurrency
     source.inventory_attempts = 1
     task = asyncio.create_task(source.fetch())
     try:
@@ -689,7 +915,7 @@ async def test_search_batch_failure_or_cancellation_drains_siblings(failure, pha
         if failure != 'cancel':
             assert f'start={max(offsets)}' in str(caught.value) and 'private-token' not in str(caught.value)
         assert not active and drained == offsets
-        assert http.request.await_count == (5 if phase == 'primary' else 13)
+        assert http.request.await_count == (1 if phase == 'primary' else (count+9)//10) + concurrency
     finally:
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
@@ -724,7 +950,7 @@ async def test_inventory_drift_cannot_hide_an_observed_sibling_failure(drift, fa
         await MicronSource(http).fetch()
     assert 'start=20' in str(caught.value)
     assert 'private-token' not in str(caught.value)
-    assert http.request.await_count == 5
+    assert http.request.await_count == 1 + min(MicronSource.search_concurrency, 5)
     sleep.assert_not_awaited()
 
 

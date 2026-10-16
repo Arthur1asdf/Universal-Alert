@@ -44,27 +44,29 @@ Core application code.
 
 ### job_bot/company_sources/
 
-- `base.py` -- CompanySource protocol and CompanySourceResult dataclass
+- `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
-- `runner.py` -- bounded company collection, phase/request metrics, ingestion, proxy routes, and durable cooldowns
+- `runner.py` -- bounded company collection, metrics, ingestion, durable source checkpoints, proxy routes and cooldowns
 - `companies/abbott.py` -- Abbott Phenom U.S. pagination, public visibility validation and safe request/ID diagnostics
 - `companies/adobe.py` -- Adobe Phenom university inventory, bounded detail concurrency, eligibility, and safe detail diagnostics
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/apple.py` -- Apple token-initialized JSON searches, bounded inventory recovery, HTML zero confirmation, and qualified details
+- `companies/axiomspace.py` -- Axiom Space complete Workday inventory, technical early-career details and safe diagnostics
 - `companies/blueorigin.py` -- Blue Origin bounded Workday queries, validated details, local eligibility and safe operator evidence
 - `companies/capitalone.py` -- Capital One TalentBrew filtered HTML fragments and original-date JobPosting details
 - `companies/doordash.py` -- DoorDash complete USA Greenhouse board, local eligibility, experience ceilings and safe diagnostics
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
+- `companies/ebay.py` -- eBay Phenom and RippleMatch inventories, public details, local eligibility and safe diagnostics
 - `companies/epic.py` -- Epic Systems inventory joins, mismatch/cache diagnostics, and U.S. Avature candidate details
-- `companies/google.py` -- Google anonymous job RPC, complete early/graduate searches, local eligibility and safe diagnostics
+- `companies/google.py` -- Google public RPC with bounded inventory recovery, boundary verification, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/ibm.py` -- IBM careers API adapter
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
-- `companies/meta.py` -- Meta official sitemap and JobPosting details, per-job skips, technical eligibility and safe diagnostics
-- `companies/micron.py` -- Micron U.S. Eightfold coverage, shifted-offset repair, verification, eligibility and safe diagnostics
+- `companies/meta.py` -- Meta sitemap deltas, durable seen IDs, one-time detail skips, eligibility and safe diagnostics
+- `companies/micron.py` -- Micron U.S. Eightfold coverage, shifted-offset repair, ten-request batches, eligibility and safe diagnostics
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
 - `companies/notion.py` -- Notion Ashby board with U.S. technical tracks and explicit not-new-grad exclusions
@@ -80,10 +82,12 @@ Core application code.
 - `logo_assets/adobe.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/amd.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/apple.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/axiomspace.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/blueorigin.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/capitalone.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/doordash.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/dropbox.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/ebay.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/epic.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/google.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/hrt.png` -- bundled 256px centered logo on opaque white
@@ -107,10 +111,12 @@ Core application code.
 - `logo_assets/originals/adobe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/amd.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/apple.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/axiomspace.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/blueorigin.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/capitalone.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/doordash.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/dropbox.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/ebay.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/epic.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/google.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/hrt.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -160,6 +166,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_alembic_feed_migration.py`
 - `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
 - `test_apple_company_source.py` -- Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation
+- `test_axiomspace_company_source.py` -- Axiom Space live internships, synthetic graduate/hardware cases, pagination, operator failures and cooldowns
 - `test_blueorigin_company_source.py` -- Blue Origin live tracks, pagination/identity failure reports, local scope and durable cooldown tests
 - `test_branding.py`
 - `test_categories.py`
@@ -176,6 +183,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_docs.py`
 - `test_doordash_company_source.py` -- DoorDash live early-career fixtures, scope, complete snapshots, operator diagnostics and cooldowns
 - `test_dropbox_company_source.py` -- Dropbox real-format rejected inventory, synthetic eligible tracks, and operator error coverage
+- `test_ebay_company_source.py` -- eBay live tracks, synthetic hardware, schema/pagination failures, privacy and cooldown regressions
 - `test_employer_metadata.py` -- structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries
 - `test_environment.py`
 - `test_epic_company_source.py` -- Epic hydration, inventory-mismatch alerts, U.S. requirements, and missing dates
@@ -187,7 +195,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_feed_pipeline_mvp.py`
 - `test_feed_publisher_mvp.py`
 - `test_github_feeds_mvp.py`
-- `test_google_company_source.py` -- Google live intern and Mid-labeled PhD graduate fixtures, pagination, operator errors and cooldowns
+- `test_google_company_source.py` -- Google eligibility, inventory restarts, verified boundaries, safe operator attachments and cooldowns
 - `test_hrt_company_source.py` -- HRT metadata, technical programs, date and location validation, and two-pass SQLite workflow
 - `test_http.py`
 - `test_ibm_company_source.py`
@@ -195,8 +203,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
-- `test_meta_company_source.py` -- Meta real-record eligibility, detail skips/recovery, safe operator errors and durable cooldowns
-- `test_micron_company_source.py` -- Micron eligibility, randomized coverage/repair stress, bookends, safe operator errors and cancellation
+- `test_meta_company_source.py` -- Meta eligibility, checkpoint restart/failure safety, delta requests, operator reports and durable cooldowns
+- `test_micron_company_source.py` -- Micron coverage/repair stress, ordered concurrency through ten requests, cleanup and safe operator errors
 - `test_microsoft_company_source.py`
 - `test_mvp_runtime.py`
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
@@ -239,6 +247,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/amd_jobs.json` -- sanitized real AMD student and graduate records with foreign and ineligible controls
 - `company_sources/apple_details.json` -- allowlisted Apple internship and early-career qualifications, locations, and source dates
 - `company_sources/apple_jobs.json` -- sanitized Apple technical early-career search rows and rejection examples
+- `company_sources/axiomspace_jobs.json` -- sanitized Axiom Space complete search and candidate detail records with visible descriptions only
 - `company_sources/blueorigin_jobs.json` -- sanitized Blue Origin query inventories and public details for both tracks and rejection controls
 - `company_sources/capitalone_campus.json` -- minimal Capital One U.S. campus result HTML with overlapping candidates
 - `company_sources/capitalone_detail.html` -- Capital One internship JobPosting JSON-LD and original date
@@ -246,6 +255,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/doordash_canada_detail.json` -- sanitized officially linked Canadian internship rejection control
 - `company_sources/doordash_jobs.json` -- sanitized DoorDash USA posts with both live tracks and experienced/unrelated controls
 - `company_sources/dropbox_jobs.json` -- sanitized Dropbox public board sample; all live sample roles are ineligible
+- `company_sources/ebay_jobs.json` -- sanitized eBay U.S. Phenom board and distinct RippleMatch student jobs with real both-track details
 - `company_sources/epic_ids.json` -- sanitized Epic active search IDs
 - `company_sources/epic_intern.html` -- sanitized Epic software internship requirements and application link
 - `company_sources/epic_jobs.html` -- sanitized Epic Next.js position metadata with active and unpublished examples
@@ -300,7 +310,7 @@ Utility and smoke-test scripts.
 - `smoke_nvidia_source.py` -- live NVIDIA adapter verification without database writes or Discord
 - `smoke_pinterest_source.py` -- live Pinterest adapter verification without credentials, database writes, or Discord
 - `smoke_ramp_source.py` -- live Ramp adapter verification without credentials, database writes, or Discord
-- `stress_micron_source.py` -- paced Micron inventory/detail checks with full cross-sort ID comparison, coverage metrics and request budgets
+- `stress_micron_source.py` -- paced Micron checks up to ten concurrent searches, full cross-sort ID comparison and request budgets
 - `test_ibm_database_workflow.py`
 - `test_microsoft_api.py`
 - `wait_for_postgres.py`

@@ -17,9 +17,11 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 | AMD | `company_api_amd` | [Logo](https://cms.jibecdn.com/prod/amd/assets/PORTAL-LOGOS-AMD-en-us-1667879205202.jpg) | [Evidence](https://careers.amd.com/students/) | JPEG, 261 × 63 |
 | Apple | `company_api_apple` | [Logo](https://www.apple.com/ac/structured-data/images/knowledge_graph_logo.png) | [Evidence](https://www.apple.com/) | PNG, 302 × 302 |
 | Blue Origin | `company_api_blueorigin` | [Logo](https://blueorigin.wd5.myworkdayjobs.com/wday/cxs/blueorigin/BlueOrigin/sidebarimage/b6a537a459a91001ed94ec58de490000) | [Official Workday board, Blue Origin Feather Logo](https://blueorigin.wd5.myworkdayjobs.com/en-US/BlueOrigin) | PNG, 120 × 119; checked 2026-10-16 |
+| Axiom Space | `company_api_axiomspace` | [Logo](https://axiomspace.wd5.myworkdayjobs.com/External_Career_Site/assets/logo) | [Official Workday board](https://axiomspace.wd5.myworkdayjobs.com/External_Career_Site) | PNG, 85 × 85; checked 2026-10-16 |
 | Capital One | `company_api_capitalone` | [Logo](https://www.capitalone.com/assets/shell/apple-touch-icon.png) | [Evidence](https://www.capitalone.com/) | PNG, 180 × 180 |
 | DoorDash | `company_api_doordash` | [Logo](https://recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/000/016/513/original/DoorDash_icon_RGB.png?1713287029) | [Official application page](https://job-boards.greenhouse.io/doordashusa/jobs/8263774) | PNG, 132 × 75; checked 2026-10-15 |
 | Dropbox | `company_api_dropbox` | [Logo](https://www.dropbox.jobs/images/favicon.png) | [Evidence](https://www.dropbox.jobs/en/jobs/) | PNG, 96 × 96 |
+| eBay | `company_api_ebay` | [Logo](https://static.ebayinc.com/static/assets/Uploads/PressRoom/Local/eBay-Logo.png?dl=1) | [Official press-room download](https://www.ebayinc.com/stories/press-room/) | PNG, 2481 × 1059; checked 2026-10-16 |
 | Epic Systems | `company_api_epic` | [Logo](https://media.epic.com/careers/site/images/header/site-logo.png) | [Evidence](https://careers.epic.com/jobs/) | PNG, 200 × 79 |
 | Google | `company_api_google` | [Logo](https://www.google.com/images/branding/google_wordmark/v1/1x/googlelogo_color_white_background_272x92dp.png) | [Official homepage](https://www.google.com/) | PNG, 272 × 92; checked 2026-10-15 |
 | Hudson River Trading | `company_api_hrt` | [Logo](https://upload.wikimedia.org/wikipedia/commons/3/3b/HRT_Primary_Logo_-_Full_Color.png) | [Evidence](https://commons.wikimedia.org/wiki/File:HRT_Primary_Logo_-_Full_Color.png) | PNG, 721 × 420 |
@@ -49,6 +51,8 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 - IBM uses its official eight-bar wordmark rather than the site's bee icon. Epic is Epic Systems, not Epic Games. Generic Ashby/Greenhouse favicons, product artwork, social-network badges and tracking pixels are not employer logos.
 
 - Blue Origin uses the official Workday sidebar feather mark, white on a blue circle. Its anonymous PNG request and generated centered white tile were visually verified; the source logo check passed.
+
+- Axiom Space uses its official Workday header image: a white wordmark on a black square. Anonymous HTTP 200/image-PNG, decoded dimensions, original identity and centered opaque 256px white tile were verified on 2026-10-16. The original is 85px, so the enlarged tile retains that source resolution limit.
 
 ## White tile assets
 
@@ -86,3 +90,5 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 - Replaced remote thumbnails on the same 275 production and 50 development cards with bundled, centered 256px white PNG uploads, including primary/consolidated cards, DS categories and All Jobs. Card content and existing attachments were retained. All 18 company tiles passed visual and geometry checks; the package build includes every tile.
 - Discord’s returned IBM PNG matched the bundled bytes exactly. The first three development uploads succeeded but exposed Discord’s omission of embed-only files from `Message.attachments`; verification was corrected and the resumed pass skipped those completed cards. Production verified all 275 edits without interruption. Final read-only scans confirmed 275 production and 50 development tiles already correct, with zero remaining changes or unmatched employers.
 - White-tile audit files are `/tmp/direct-logo-white-{dev,dev-resume,prod}-audit-20261008.jsonl`; scan logs are `/tmp/direct-logo-white-{dev,prod}-final-20261008.log`. The future-publishing code is prepared locally; this repair did not deploy or restart the service.
+
+- eBay uses its official press-room multicolor wordmark, verified as HTTP 200/image-PNG and bundled with a centered 256px white tile. The student-board JPEG was visually correct but served as `application/octet-stream`, so it was replaced before registration handoff. Generic Phenom artwork and the careers shopping-bag icon are not used.

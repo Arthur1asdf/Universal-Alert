@@ -9,13 +9,15 @@ from job_bot.utils.http import AsyncHttpClient
 
 @dataclass(frozen=True)
 class CompanySourceResult:
-    """One complete, validated snapshot from a first-party careers API."""
+    """Validated source observations, optionally with a post-ingestion checkpoint."""
 
     source_id: str
     observations: list[JobObservation]
     pages_checked: int
     rejected: int = 0
     content_sha: str | None = None
+    # Only the runner persists this, after all returned observations are ingested.
+    checkpoint: str | None = None
 
 
 class CompanySource(Protocol):
@@ -28,6 +30,6 @@ class CompanySource(Protocol):
     def __init__(self, http_client: AsyncHttpClient) -> None: ...
 
     async def fetch(self) -> CompanySourceResult:
-        """Fetch and adapt one complete current source snapshot."""
+        """Validate the inventory and return its snapshot or checkpointed delta."""
 
         ...

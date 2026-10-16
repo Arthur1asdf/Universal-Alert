@@ -46,26 +46,27 @@ async def test_live_probe_releases_response_when_body_read_fails(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_live_probe_concurrent_budget_reservations_never_overshoot(monkeypatch):
+@pytest.mark.parametrize('concurrency', [4, 8, 10])
+async def test_live_probe_concurrent_budget_reservations_never_overshoot(monkeypatch, concurrency):
     import asyncio
 
     ready, release = asyncio.Event(), asyncio.Event()
     async def request(self, method, url, **kwargs):
         self.request_count += 1
-        if self.request_count == 4:
+        if self.request_count == concurrency:
             ready.set()
         await release.wait()
         return SimpleNamespace(status=200, read=AsyncMock(), release=Mock())
     monkeypatch.setattr(AsyncHttpClient, 'request', request)
-    client = PacedClient(1, 4, burst_size=4)
-    tasks = [asyncio.create_task(client.request('GET', SEARCH_URL)) for _ in range(8)]
+    client = PacedClient(1, concurrency, burst_size=concurrency)
+    tasks = [asyncio.create_task(client.request('GET', SEARCH_URL)) for _ in range(2*concurrency)]
     try:
         await asyncio.wait_for(ready.wait(), 1)
-        assert client.request_count == client.reserved_requests == client.max_in_flight == 4
+        assert client.request_count == client.reserved_requests == client.max_in_flight == concurrency
         release.set()
         results = await asyncio.gather(*tasks, return_exceptions=True)
-        assert sum(isinstance(result, RuntimeError) for result in results) == 4
-        assert client.request_count == 4 and client.active == 0
+        assert sum(isinstance(result, RuntimeError) for result in results) == concurrency
+        assert client.request_count == concurrency and client.active == 0
     finally:
         for task in tasks:
             task.cancel()
@@ -73,7 +74,8 @@ async def test_live_probe_concurrent_budget_reservations_never_overshoot(monkeyp
 
 
 @pytest.mark.asyncio
-async def test_live_probe_spaces_four_request_bursts(monkeypatch):
+@pytest.mark.parametrize('concurrency', [4, 8, 10])
+async def test_live_probe_spaces_request_bursts(monkeypatch, concurrency):
     import asyncio
     from scripts import stress_micron_source as probe
 
@@ -87,10 +89,10 @@ async def test_live_probe_spaces_four_request_bursts(monkeypatch):
         starts.append(clock[0])
         return SimpleNamespace(status=200, read=AsyncMock(), release=Mock())
     monkeypatch.setattr(AsyncHttpClient, 'request', request)
-    client = PacedClient(1, 8, burst_size=4)
-    await asyncio.gather(*(client.request('GET', SEARCH_URL) for _ in range(8)))
-    assert starts == [10.0] * 4 + [11.0] * 4
-    assert client.reserved_requests == client.request_count == 8
+    client = PacedClient(1, 2*concurrency, burst_size=concurrency)
+    await asyncio.gather(*(client.request('GET', SEARCH_URL) for _ in range(2*concurrency)))
+    assert starts == [10.0] * concurrency + [11.0] * concurrency
+    assert client.reserved_requests == client.request_count == 2*concurrency
 
 
 @pytest.mark.asyncio

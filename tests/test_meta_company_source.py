@@ -1,6 +1,7 @@
 """Sanitized public Meta JSON-LD; mutations below are synthetic regression cases."""
 import asyncio
 import json
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,7 +11,7 @@ from zoneinfo import ZoneInfo
 import aiohttp
 import pytest
 
-from job_bot.company_sources.companies.meta import DETAIL_ROOT, SITEMAP, MetaResponseError, MetaSource
+from job_bot.company_sources.companies.meta import DETAIL_ROOT, SITEMAP, MetaCheckpointError, MetaResponseError, MetaSource
 from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import HttpTimeoutError, RateLimitError
 
@@ -76,7 +77,8 @@ async def test_real_inventory_scope_dates_and_safe_requests(caplog):
     assert len(result.observations) == 11 and result.rejected == 5 and result.pages_checked == 17
     assert sum(o.track == 'internship' for o in result.observations) == 9
     assert sum(o.track == 'new_grad' for o in result.observations) == 2
-    assert source.inventory_metrics == dict(sitemap_ids=16, validated_details=15, skipped_details=1, requests=17)
+    assert source.inventory_metrics == dict(sitemap_ids=16, validated_details=15, skipped_details=1,
+                                           known_ids=0, detail_requests=16, requests=17)
     for obs in result.observations:
         assert obs.application_url == DETAIL_ROOT + obs.external_id + '/'
         assert obs.posted_date == datetime.fromisoformat(records()[obs.external_id]['datePosted']).isoformat()
@@ -148,7 +150,9 @@ async def test_individual_hiccup_between_valid_jobs_is_logged_and_skipped(hiccup
     assert {o.external_id for o in result.observations} == {INTERN, GRAD}
     assert result.rejected == 1 and result.pages_checked == http.request.await_count == 4
     for expected in ['meta_detail_skipped', MISSING, 'expected=', 'observed=', 'cause=unknown',
-                     'impact=one-row-skipped-other-jobs-continue', 'next=no-row-retry-recheck-next-poll',
+                     'impact=one-row-skipped-other-jobs-continue',
+                     'next=no-row-retry-remember-ID-if-run-succeeds-otherwise-retry-next-poll',
+                     'recheck=checkpoint-reset-or-ID-reappearance',
                      'request_elapsed_seconds', 'source_elapsed_seconds', 'body_chars', 'status']:
         assert expected in caplog.text
     assert CANARY not in caplog.text
@@ -273,8 +277,209 @@ async def test_detail_rate_limit_stops_batch_and_persists_cooldown(config_factor
         await database.close()
 
 
+@asynccontextmanager
+async def meta_runner(config):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database, feeds=(),
+                            publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))))
+    try:
+        yield database, pipeline, CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    finally:
+        await database.close()
+
+
 @pytest.mark.asyncio
-async def test_skipped_job_is_rechecked_and_recovers_without_reposting(config_factory):
+async def test_checkpoint_survives_restart_skips_rejections_and_finds_new_ids_anywhere(config_factory):
+    config = config_factory()
+    rows = {INTERN: job(), GRAD: job(GRAD), '999999': job(title='Senior Software Engineer')}
+    async with meta_runner(config) as (database, _, runner):
+        first = await runner.run('meta', client(rows))
+        assert first.pages_checked == 4 and first.rejected == 1
+        saved = await database.get_company_source_checkpoint(MetaSource.source_id)
+        assert set(json.loads(saved)['seen_ids']) == set(rows)
+
+    # New database connection, pipeline, runner and source object, as after restart.
+    async with meta_runner(config) as (database, _, runner):
+        http = client(dict(reversed(rows.items())))
+        second = await runner.run('meta', http)
+        assert second.pages_checked == 1 and second.observations == second.rejected == second.duplicates == 0
+        assert http.request.await_count == 1
+        assert await database.get_company_source_checkpoint(MetaSource.source_id) == saved
+        rows[MISSING] = job()  # Unseen ID after known IDs; no early exit at a duplicate.
+        http = client(rows)
+        third = await runner.run('meta', http)
+        assert third.pages_checked == 2 and third.observations == third.canonical_created == 1
+        assert [call.args[1] for call in http.request.await_args_list] == [SITEMAP, DETAIL_ROOT + MISSING + '/']
+        assert set(json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))['seen_ids']) == set(rows)
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_prunes_absent_ids_and_rechecks_returning_jobs(config_factory):
+    async with meta_runner(config_factory()) as (database, _, runner):
+        await runner.run('meta', client({INTERN: job()}))
+        empty = await runner.run('meta', client({}))
+        assert empty.pages_checked == 1 and empty.observations == 0
+        assert json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))['seen_ids'] == []
+        http = client({INTERN: job()})
+        returned = await runner.run('meta', http)
+        assert http.request.await_count == 2 and returned.duplicates == 1
+        assert returned.canonical_created == returned.deliveries_queued == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', [None, TimeoutError('request failed')])
+async def test_skipped_new_details_are_remembered_across_restart(config_factory, failure):
+    config = config_factory()
+    async with meta_runner(config) as (database, _, runner):
+        await runner.run('meta', client({INTERN: job()}))
+        http = client({INTERN: job(), MISSING: None},
+                      overrides={DETAIL_ROOT + MISSING + '/': failure} if failure else {})
+        result = await runner.run('meta', http)
+        assert result.pages_checked == 2 and result.rejected == 1 and result.observations == 0
+        saved = await database.get_company_source_checkpoint(MetaSource.source_id)
+        assert json.loads(saved) == {'version': 2, 'seen_ids': sorted([INTERN, MISSING])}
+    async with meta_runner(config) as (database, _, runner):
+        # Even if the previously bad page changes, only new IDs get detail calls.
+        http = client({INTERN: job(), MISSING: job()})
+        repeated = await runner.run('meta', http)
+        assert http.request.await_count == repeated.pages_checked == 1
+        assert repeated.observations == repeated.rejected == 0
+        assert await database.get_company_source_checkpoint(MetaSource.source_id) == saved
+
+
+@pytest.mark.asyncio
+async def test_legacy_checkpoint_migrates_without_refetching_successful_details(config_factory):
+    async with meta_runner(config_factory()) as (database, _, runner):
+        await database.set_company_source_checkpoint(MetaSource.source_id,
+            json.dumps({'version': 1, 'completed_ids': [INTERN]}))
+        http = client({INTERN: job(), MISSING: None})
+        first = await runner.run('meta', http)
+        assert first.pages_checked == 2
+        assert [call.args[1] for call in http.request.await_args_list] == [SITEMAP, DETAIL_ROOT + MISSING + '/']
+        assert json.loads(await database.get_company_source_checkpoint(MetaSource.source_id)) == {
+            'version': 2, 'seen_ids': sorted([INTERN, MISSING])}
+        second = await runner.run('meta', http)
+        assert second.pages_checked == 1 and http.request.await_count == 3
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('operation', ['ingest', 'record_feed_success', 'record_source_run', 'set_company_source_checkpoint'])
+async def test_failed_ingestion_or_success_recording_never_advances_checkpoint(config_factory, monkeypatch, operation):
+    async with meta_runner(config_factory()) as (database, pipeline, runner):
+        await runner.run('meta', client({INTERN: job()}))
+        saved = await database.get_company_source_checkpoint(MetaSource.source_id)
+        rows = {INTERN: job(), GRAD: job(GRAD), MISSING: None}
+        with monkeypatch.context() as patch:
+            target, method = (pipeline, 'ingest_observations') if operation == 'ingest' else (database, operation)
+            patch.setattr(target, method, AsyncMock(side_effect=RuntimeError('simulated persistence failure')))
+            with pytest.raises(RuntimeError):
+                await runner.run('meta', client(rows))
+        assert await database.get_company_source_checkpoint(MetaSource.source_id) == saved
+        http = client(rows)
+        retried = await runner.run('meta', http)
+        assert http.request.await_count == 3 and retried.observations == 1
+        assert set(json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))['seen_ids']) == set(rows)
+
+
+@pytest.mark.asyncio
+async def test_partial_ingestion_error_retries_delta_without_duplicate_deliveries(config_factory, monkeypatch):
+    config = config_factory()
+    today = datetime.now(ZoneInfo(config.schedule_timezone)).isoformat()
+    async with meta_runner(config) as (database, pipeline, runner):
+        original = pipeline.ingest_observations
+        async def partial(*args, **kwargs):
+            result = await original(*args, **kwargs)
+            result.errors.append('simulated failure after an observation was stored')
+            return result
+        with monkeypatch.context() as patch:
+            patch.setattr(pipeline, 'ingest_observations', partial)
+            with pytest.raises(RuntimeError, match='observation ingestion error'):
+                await runner.run('meta', client({INTERN: job(datePosted=today)}))
+        assert await database.get_company_source_checkpoint(MetaSource.source_id) is None
+        recovered = await runner.run('meta', client({INTERN: job(datePosted=today)}))
+        assert recovered.duplicates == 1 and recovered.canonical_created == recovered.deliveries_queued == 0
+        assert await database.get_delivery_counts() == {'pending': 1}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['rate_limit', 'cancel', 'invalid_sitemap'])
+async def test_fetch_failure_preserves_saved_checkpoint(config_factory, failure):
+    async with meta_runner(config_factory()) as (database, _, runner):
+        await runner.run('meta', client({INTERN: job()}))
+        saved = await database.get_company_source_checkpoint(MetaSource.source_id)
+        overrides = {DETAIL_ROOT + GRAD + '/':
+                     (CANARY, 429, 'text/html', {'Retry-After': '7200'}) if failure == 'rate_limit' else asyncio.CancelledError()}
+        http = client({INTERN: job(), GRAD: job(GRAD)}, overrides=overrides,
+                      xml='<invalid/>' if failure == 'invalid_sitemap' else None)
+        error = {'rate_limit': RateLimitError, 'cancel': asyncio.CancelledError, 'invalid_sitemap': MetaResponseError}[failure]
+        with pytest.raises(error):
+            await runner.run('meta', http)
+        assert await database.get_company_source_checkpoint(MetaSource.source_id) == saved
+
+
+@pytest.mark.parametrize('checkpoint', [
+    '{' + CANARY,
+    json.dumps({'version': 2, 'completed_ids': []}),
+    json.dumps({'version': True, 'completed_ids': []}),
+    json.dumps({'version': 1, 'completed_ids': [INTERN, INTERN]}),
+    json.dumps({'version': 1, 'completed_ids': [CANARY]}),
+    json.dumps({'version': 1, 'completed_ids': [123456]}),
+    json.dumps({'version': 1, 'completed_ids': [], 'private': CANARY}),
+    json.dumps({'version': 2, 'seen_ids': [INTERN, INTERN]}),
+    json.dumps({'version': 2, 'seen_ids': [CANARY]}),
+    json.dumps({'version': 3, 'seen_ids': []}),
+    ' ' * 64_001,
+])
+def test_invalid_checkpoints_fail_safely(checkpoint):
+    with pytest.raises(MetaCheckpointError) as caught:
+        MetaSource(client({})).restore_checkpoint(checkpoint)
+    assert CANARY not in str(caught.value)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['read', 'invalid', 'save'])
+async def test_checkpoint_errors_reach_operator_with_impact_metrics_and_no_state_values(config_factory, monkeypatch, caplog, failure):
+    from job_bot.scrape_status import ScrapeStatusReporter
+    config = config_factory()
+    config.discord_log_channel_id = 333
+    async with meta_runner(config) as (database, pipeline, runner):
+        if failure == 'invalid':
+            await database.set_company_source_checkpoint(MetaSource.source_id, '{' + CANARY)
+        else:
+            method = 'get_company_source_checkpoint' if failure == 'read' else 'set_company_source_checkpoint'
+            monkeypatch.setattr(database, method, AsyncMock(side_effect=RuntimeError(CANARY)))
+        http = client({INTERN: job()})
+        with pytest.raises((RuntimeError, MetaCheckpointError)) as caught:
+            await runner.run('meta', http)
+        captured = {}
+        async def send(**kwargs):
+            captured['embed'] = str(kwargs['embed'].to_dict())
+            captured['attachment'] = kwargs['file'].fp.read().decode()
+            return SimpleNamespace(id=123)
+        reporter = ScrapeStatusReporter(config)
+        reporter.client = object()
+        reporter.log_threads = SimpleNamespace(thread_for=AsyncMock(return_value=SimpleNamespace(id=444, send=send)))
+        await reporter.report(feed_group='company_sources', elapsed_seconds=1, stats=None, unexpected_error=caught.value)
+        text = captured['attachment']
+        for expected in ['Operation:', 'Observed:', 'Expected:', 'Metrics:', 'Impact:', 'Cause:', 'Next:',
+                         'checkpoint', 'source=', 'operation_attempts=1', 'database_timeout=unavailable',
+                         'next scheduled poll']:
+            assert expected in text
+        assert 'checkpoint' in captured['embed'] and CANARY not in text + captured['embed'] + caplog.text
+        saved_run = await database.get_latest_source_run(MetaSource.source_id)
+        assert CANARY not in saved_run['error']
+        if failure == 'save':
+            assert 'Observations were ingested' in text and http.request.await_count == 2
+        else:
+            assert 'No source HTTP requests' in text and http.request.await_count == 0
+
+
+@pytest.mark.asyncio
+async def test_skipped_job_is_rechecked_only_after_disappearing_and_returning(config_factory):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
@@ -291,10 +496,16 @@ async def test_skipped_job_is_rechecked_and_recovers_without_reposting(config_fa
         first = await runner.run('meta', http)
         assert first.canonical_created == first.deliveries_queued == 2
         rows[MISSING] = job(datePosted=today)
+        unchanged = await runner.run('meta', http)
+        assert unchanged.pages_checked == 1 and unchanged.observations == 0
+        returning = rows.pop(MISSING)
+        await runner.run('meta', http)
+        rows[MISSING] = returning
         recovered = await runner.run('meta', http)
-        assert recovered.canonical_created == recovered.deliveries_queued == 1 and recovered.duplicates == 2
+        assert recovered.canonical_created == recovered.deliveries_queued == 1 and recovered.duplicates == 0
         stable = await runner.run('meta', http)
-        assert stable.canonical_created == stable.deliveries_queued == 0 and stable.duplicates == 3
-        assert http.request.await_count == 12
+        assert stable.canonical_created == stable.deliveries_queued == stable.duplicates == 0
+        assert stable.pages_checked == 1 and stable.observations == 0
+        assert http.request.await_count == 9
     finally:
         await database.close()
