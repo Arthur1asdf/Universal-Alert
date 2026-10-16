@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from job_bot.company_sources.base import CompanySource
 from job_bot.company_sources.companies.abbott import AbbottSource
+from job_bot.company_sources.companies.blueorigin import BlueOriginSource
 from job_bot.company_sources.companies.apple import AppleSource
 from job_bot.company_sources.companies.amd import AMDSource
 from job_bot.company_sources.companies.adobe import AdobeSource
@@ -31,6 +32,7 @@ from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "abbott": AbbottSource,
+    "blueorigin": BlueOriginSource,
     "apple": AppleSource,
     "amd": AMDSource,
     "adobe": AdobeSource,

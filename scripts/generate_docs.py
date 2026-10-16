@@ -40,6 +40,12 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/companies/blueorigin.py": "Blue Origin bounded Workday queries, validated details, local eligibility and safe operator evidence",
+    "tests/test_blueorigin_company_source.py": "Blue Origin live tracks, pagination/identity failure reports, local scope and durable cooldown tests",
+    "tests/fixtures/company_sources/blueorigin_jobs.json": "sanitized Blue Origin query inventories and public details for both tracks and rejection controls",
+    "job_bot/company_sources/logo_assets/blueorigin.png": "centered Blue Origin feather mark on an opaque white tile",
+    "job_bot/company_sources/logo_assets/originals/blueorigin.png": "reviewed official Workday Blue Origin feather logo",
+
     "job_bot/company_sources/companies/meta.py": "Meta official sitemap and JobPosting details, per-job skips, technical eligibility and safe diagnostics",
     "tests/test_meta_company_source.py": "Meta real-record eligibility, detail skips/recovery, safe operator errors and durable cooldowns",
     "tests/fixtures/company_sources/meta_jobs.json": "sanitized Meta public JobPosting records for both tracks and foreign/experienced/unrelated controls",
