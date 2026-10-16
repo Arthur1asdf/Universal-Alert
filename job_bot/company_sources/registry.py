@@ -20,7 +20,6 @@ from job_bot.company_sources.companies.ibm import IBMSource
 from job_bot.company_sources.companies.lockheed import LockheedSource
 from job_bot.company_sources.companies.leidos import LeidosSource
 from job_bot.company_sources.companies.microsoft import MicrosoftSource
-from job_bot.company_sources.companies.meta import MetaSource
 from job_bot.company_sources.companies.micron import MicronSource
 from job_bot.company_sources.companies.nvidia import NvidiaSource
 from job_bot.company_sources.companies.netflix import NetflixSource
@@ -52,7 +51,6 @@ COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "lockheed": LockheedSource,
     "leidos": LeidosSource,
     "microsoft": MicrosoftSource,
-    "meta": MetaSource,
     "micron": MicronSource,
     "nvidia": NvidiaSource,
     "netflix": NetflixSource,

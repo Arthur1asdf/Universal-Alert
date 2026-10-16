@@ -25,7 +25,6 @@ from test_google_company_source import client as google_client, job as google_jo
 from test_dropbox_company_source import client as dropbox_client, job as dropbox_job, board as dropbox_board
 from test_twilio_company_source import client as twilio_client, job as twilio_job
 from test_micron_company_source import client as micron_client, job as micron_job
-from test_meta_company_source import client as meta_client, job as meta_job, INTERN as META_INTERN, GRAD as META_GRAD, MISSING as META_MISSING
 from test_uber_company_source import client as uber_client, job as uber_job, intern as uber_intern
 from test_waymo_company_source import client as waymo_client, job as waymo_job, graduate as waymo_graduate
 from test_added_company_sources import (
@@ -36,7 +35,7 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'meta', 'blueorigin', 'axiomspace', 'ebay'])
+@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'blueorigin', 'axiomspace', 'ebay'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
@@ -103,12 +102,6 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         grad = twilio_job(id=42, name='Software Engineer New Grad', efcustomTextPostDate=[today[:10]])
         old = twilio_job(id=43, efcustomTextPostDate=[yesterday[:10]])
         http = twilio_client([intern, grad, old])
-        expected, suppressed, interns, grads = 3, 1, 1, 1
-    elif source_key == 'meta':
-        # Real roles with controlled dates; one missing page between valid jobs.
-        http = meta_client({META_INTERN: meta_job(datePosted=today), META_MISSING: None,
-            META_GRAD: meta_job(META_GRAD, datePosted=today),
-            '999999': meta_job(datePosted=yesterday)})
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'micron':
         # Real intern/graduate records; dates/third identity controlled for delivery.
@@ -220,7 +213,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         assert first.deliveries_suppressed == suppressed
         assert first.deliveries_queued == interns + grads
         second = await runner.run(source_key, http)
-        assert second.duplicates == (0 if source_key == 'meta' else expected)
+        assert second.duplicates == expected
         assert second.canonical_created == second.deliveries_queued == 0
         state = await database.get_feed_state('company_api_' + source_key)
         assert state['baseline_complete'] and not state['last_error']
@@ -231,7 +224,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         for primary, mirror in [(111, 333), (222, 444)]:
             assert {e.footer.text: e.to_dict() for e in channels[primary].sent} == {e.footer.text: e.to_dict() for e in direct_posts(channels[mirror])}
             assert all('DS-1' in e.footer.text for e in channels[primary].sent)
-            if source_key in {'waymo', 'doordash', 'riot', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'meta', 'blueorigin', 'axiomspace', 'ebay'}:
+            if source_key in {'waymo', 'doordash', 'riot', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'blueorigin', 'axiomspace', 'ebay'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}

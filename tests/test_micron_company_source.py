@@ -147,7 +147,7 @@ def test_explicit_graduate_alternative_and_boilerplate_are_distinct():
     envelope(dict(page([])['data'], appliedFilters={'seniority': ['0']})),
     envelope(dict(page([])['data'], resultsMetaData={'usedFuzzSearch': True})),
     page([job(id=True)]), page([job(atsJobId='private-token')]), page([job(positionUrl='//evil.example')]),
-    page([job(locations=None)]), page([job(standardizedLocations=[])]), page([job(postedTs=None)]),
+    page([job(locations=None)]), page([job(standardizedLocations=[])]),
     page([job(name=None)]), page([job(),job()]),
 ])
 async def test_schema_failures_are_safe_and_actionable(bad):
@@ -1085,3 +1085,169 @@ async def test_equal_counts_never_hide_inconsistent_repair_or_bookends(failure, 
     for text in (expected, 'scan=', 'HTTP/body evidence', 'no partial', 'Next:', '200'):
         assert text in sent['attachment']
     assert 'private-token' not in sent['attachment'] + sent['embed']
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('stage', ['search', 'detail'])
+@pytest.mark.parametrize('changes,reason', [
+    ({}, 'missing'), ({'postedTs': None}, 'null'),
+    ({'postedTs': 'private-token'}, 'type=str'), ({'postedTs': True}, 'type=bool'),
+    ({'postedTs': 1792022400.0}, 'type=float'),
+    ({'postedTs': {'secret': 'private-token'}}, 'type=dict'),
+    ({'postedTs': ['private-token']}, 'type=list'),
+    ({'postedTs': 0}, 'integer below minimum'),
+    ({'postedTs': 1792022400000}, 'integer above maximum'),
+    ({'postedTs': 10**100}, 'integer above maximum'),
+])
+async def test_bad_date_skips_only_one_job_through_application_and_rechecks_next_poll(
+        stage, changes, reason, config_factory, monkeypatch, caplog):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+
+    bad = job(id=20001)
+    del bad['postedTs']
+    bad.update(changes, internalNotes='private-token')
+    records = [job('44449242'), bad if stage == 'search' else job(id=20001), job()]
+    details = {'44449242': records[0], '20001': bad, '44138859': records[2]}
+    http = client(records, details=details)
+    sleep = AsyncMock()
+    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    try:
+        first = await runner.run('micron', http)
+        second = await runner.run('micron', http)
+        assert first.observations == second.observations == 2
+        assert first.rejected == second.rejected == 1
+        assert first.canonical_created == second.duplicates == 2
+        assert second.canonical_created == 0 and not second.baseline_completed
+        assert first.pages_checked == second.pages_checked == (5 if stage == 'search' else 6)
+        assert http.request.await_count == 2 * first.pages_checked
+        state = await database.get_feed_state(MicronSource.source_id)
+        assert state['baseline_complete']
+        assert (await database.get_latest_source_run(MicronSource.source_id))['status'] == 'success'
+        # Search skips still count toward coverage, but never fetch bad-date details.
+        if stage == 'search':
+            assert all(call.kwargs['params'].get('position_id') != '20001'
+                       for call in http.request.call_args_list)
+        warnings = [record.message for record in caplog.records if 'micron_job_date_skipped' in record.message]
+        assert len(warnings) == 2  # One per poll, despite search verification rereads.
+        for text in ('company_api_micron', 'job_id=20001', f'postedTs {reason}',
+                     '946684800..4102444800', 'HTTP/body evidence', 'body_chars', '200',
+                     'Expected:', 'Received:', 'Impact:', 'Next:', 'Cause: Unknown',
+                     'Only this job is rejected', 'No date retry or substitute', 'next scheduled poll'):
+            assert text in warnings[0]
+        assert ('search/validation' if stage == 'search' else 'detail/validation') in warnings[0]
+        assert 'private-token' not in caplog.text
+        assert 'private-token' not in json.dumps(MicronSource.public_record(bad))
+        assert not [call for call in sleep.await_args_list if call.args[0] > 0]
+        # A later corrected date is eligible normally; no permanent skip/checkpoint.
+        bad['postedTs'] = job()['postedTs']
+        third = await runner.run('micron', http)
+        assert third.observations == 3 and third.rejected == 0
+        assert third.canonical_created == 1 and third.duplicates == 2
+        pipeline.publisher.publish_pending.assert_not_awaited()
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_bad_date_on_reported_page_keeps_pagination_and_following_jobs(caplog, monkeypatch):
+    records = [job(id=20000+i, name='Senior Electrical Engineer') for i in range(711)]
+    records[0] = job('44449242')
+    records[700] = job(id=43626664, postedTs=None)
+    records[710] = job()
+    http = client(records)
+    sleep = AsyncMock()
+    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
+    source = MicronSource(http)
+    result = await source.fetch()
+    assert {row.external_id for row in result.observations} == {'44449242', '44138859'}
+    assert result.rejected == 709 and result.pages_checked == 76
+    assert source.inventory_metrics['unique_ids'] == source.inventory_metrics['advertised_count'] == 711
+    assert source.inventory_metrics['attempt'] == 1
+    assert all(call.kwargs['params'].get('position_id') != '43626664' for call in http.request.call_args_list)
+    assert 'page=71 start=700' in caplog.text and 'job_id=43626664' in caplog.text
+    sleep.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_bad_date_remains_in_overlap_coverage_and_does_not_mask_other_schema_errors(monkeypatch):
+    sleep = AsyncMock()
+    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
+    records = [job(id=20000+i, name='Senior Electrical Engineer') for i in range(21)]
+    records[10]['postedTs'] = None
+    http = client(records)
+    normal = http.request.side_effect
+
+    async def request(method, endpoint, **kwargs):
+        if kwargs['params'].get('start') == '10':
+            return response(page([records[0], *records[11:20]], total=21))
+        return await normal(method, endpoint, **kwargs)
+
+    http.request.side_effect = request
+    source = MicronSource(http)
+    result = await source.fetch()
+    assert result.rejected == 21 and not result.observations
+    assert source.inventory_metrics['unique_ids'] == 21 and source.inventory_metrics['repair_passes'] == 1
+    sleep.assert_not_awaited()
+    # The exception is only for dates: invalid identity still fails the source.
+    records[10]['atsJobId'] = 'private-token'
+    with pytest.raises(MicronResponseError, match='invalid requisition'):
+        await MicronSource(client(records)).fetch()
+    sleep.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_invalid_detail_date_does_not_mask_http_or_identity_failures():
+    for changes in ({'name': 'private-token'}, {'publicUrl': 'https://invalid.example'}, {'jobDescription': ''}):
+        with pytest.raises(MicronResponseError):
+            await MicronSource(client([job()], details={'44138859': job(postedTs=None, **changes)})).fetch()
+    records = [job(), job('44449242')]
+    with pytest.raises(MicronResponseError):
+        await MicronSource(client(records, details={'44138859': job(postedTs=None),
+                                                   '44449242': TimeoutError('private-token')})).fetch()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('phase', ['primary', 'repair', 'verification'])
+@pytest.mark.parametrize('initially_bad', [False, True])
+async def test_mixed_good_and_bad_dates_for_repeated_id_skip_once_without_restart(phase, initially_bad, monkeypatch):
+    records = [job(id=20000+i) for i in range(21)]
+    target = 20001 if phase == 'repair' else 20000
+    http = client(records)
+    normal = http.request.side_effect
+    first_visits = 0
+    sleep = AsyncMock()
+    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
+
+    async def request(method, endpoint, **kwargs):
+        nonlocal first_visits
+        if endpoint == DETAIL_URL:
+            assert kwargs['params']['position_id'] != str(target)
+            return await normal(method, endpoint, **kwargs)
+        start = int(kwargs['params']['start'])
+        if start == 0:
+            first_visits += 1
+        rows = records[start:start+10]
+        if start == 10 and phase != 'verification':
+            rows = [records[0], *records[11:20]]
+        first = start == 0 and first_visits == 1
+        repeat = (start == 10 if phase == 'primary' else start == 1 if phase == 'repair'
+                  else start == 0 and first_visits == 2)
+        if first and initially_bad or repeat and not initially_bad:
+            rows = [dict(row, postedTs=None) if row['id'] == target else row for row in rows]
+        return response(page(rows, total=21))
+
+    http.request.side_effect = request
+    source = MicronSource(http)
+    result = await source.fetch()
+    assert result.rejected == 1 and len(result.observations) == 20
+    assert target not in {int(row.external_id) for row in result.observations}
+    assert source.inventory_metrics['attempt'] == 1 and source.inventory_metrics['unique_ids'] == 21
+    sleep.assert_not_awaited()
