@@ -49,7 +49,8 @@ async def test_complete_live_format_board_both_tracks_and_detail_parity():
     detail = json.loads(Path('tests/fixtures/company_sources/anduril_detail.json').read_text())
     assert detail == job() and AndurilSource(None).to_observation(detail) == intern
     http.request.assert_awaited_once_with('GET', AndurilSource.api_url, params={'content': 'true'},
-        headers={'Accept': 'application/json'}, expected_status=(200,), read_body=True, defer_rate_limits=True)
+        headers={'Accept': 'application/json'}, expected_status=(200,), read_body=True, defer_rate_limits=True,
+        timeout=60)
     assert result.content_sha == (await AndurilSource(client()).fetch()).content_sha
     empty = await AndurilSource(client(board())).fetch()
     assert empty.observations == [] and empty.rejected == 0 and empty.pages_checked == 1
@@ -196,6 +197,7 @@ async def test_http_and_decode_failure_evidence(config_factory, body, status, mi
         assert value in sent['attachment']
     assert 'private-token' not in sent['attachment'] + sent['embed']
     http.request.assert_awaited_once()
+    assert '"timeout_total_seconds": 60' in sent['attachment']
 
 
 @pytest.mark.asyncio
@@ -406,8 +408,18 @@ async def test_real_http_body_exhaustion_through_runner_and_operator(config_fact
     from job_bot.feed_pipeline import FeedPipeline
     from job_bot.utils.http import HttpTimeoutError
     from test_company_http_recovery import Response, http_client
-    monkeypatch.setattr('job_bot.utils.http.asyncio', SimpleNamespace(**(vars(asyncio) | {'sleep': AsyncMock()})))
-    replies = [Response(error=TimeoutError('private-token')) for _ in range(3)]
+    clock = [100.0]
+    monkeypatch.setattr('job_bot.utils.http.time', SimpleNamespace(monotonic=lambda: clock[0]))
+
+    async def sleep(delay):
+        clock[0] += delay
+
+    async def read():
+        clock[0] += 60
+        raise TimeoutError('private-token')
+
+    monkeypatch.setattr('job_bot.utils.http.asyncio', SimpleNamespace(**(vars(asyncio) | {'sleep': AsyncMock(side_effect=sleep)})))
+    replies = [Response(read=read) for _ in range(3)]
     http = http_client(replies)
     config = config_factory()
     database = Database(config.sqlite_db_path)
@@ -421,12 +433,85 @@ async def test_real_http_body_exhaustion_through_runner_and_operator(config_fact
         assert error.scrape_stats.observations == error.scrape_stats.deliveries_queued == 0
         assert await database.get_delivery_counts() == {}
         state = await database.get_feed_state(AndurilSource.source_id)
+        assert not state['baseline_complete']
         sent = await operator_output(config, error)
         for value in ('attempts=3', 'request_elapsed_seconds', 'timeout_total_seconds', 'exhausted',
-                      'transport_retries=2', 'Expected:', 'Impact:', 'Next:', 'Cause:', 'incomplete'):
+                      'transport_retries=2', 'Expected:', 'Impact:', 'Next:', 'Cause:', 'incomplete',
+                      'total=60s', '183.00s', '60.00s', 'limit=3'):
             assert value in sent['attachment']
+        assert error.http_diagnostics['timeout_total_seconds'] == 60
+        assert error.http_diagnostics['request_elapsed_seconds'] == 183
+        assert (http.request_count, http.request_attempts, http.retry_attempts) == (1, 3, 2)
+        assert all(call.kwargs['timeout'] == 60 for call in http._session.request.await_args_list)
         assert 'private-token' not in sent['attachment'] + sent['embed'] + state['last_error']
         assert all(r.released for r in replies)
         assert 'No body-read retry' not in sent['attachment']
     finally:
         await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('configured,expected', [(20, 60), (60, 60), (120, 120)])
+async def test_inventory_deadline_is_request_local_and_honors_higher_configuration(configured, expected):
+    from test_company_http_recovery import Response, http_client
+    http = http_client([Response(json.dumps(board(job())))])
+    http._timeout_seconds = configured
+    result = await AndurilSource(http).fetch()
+    assert len(result.observations) == 1
+    assert http._session.request.await_args.kwargs['timeout'] == expected
+    assert http._timeout_seconds == configured  # Other requests retain their existing deadline.
+    assert http._timeout_settings({}).total == configured
+
+
+@pytest.mark.asyncio
+async def test_inventory_deadline_preserves_immediate_rate_limit_deferral():
+    from test_company_http_recovery import Response, http_client
+    reply = Response(status=429)
+    http = http_client([reply])
+    with pytest.raises(RateLimitError) as caught:
+        await AndurilSource(http).fetch()
+    assert caught.value.retry_after_seconds == 7200
+    assert caught.value.http_diagnostics['timeout_total_seconds'] == 60
+    assert (http.request_count, http.request_attempts, http.retry_attempts) == (1, 1, 0)
+    assert reply.released
+    reply.read.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_slow_complete_body_outlives_shared_deadline_without_retry(caplog):
+    import asyncio
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+    from job_bot.utils.http import AsyncHttpClient, HttpTimeoutError
+
+    async def handler(request):
+        response = web.StreamResponse(headers={'Content-Type': 'application/json'})
+        await response.prepare(request)
+        await response.write(b'{"jobs":')
+        await asyncio.sleep(.2)
+        try:
+            await response.write(json.dumps([job()]).encode() + b',"meta":{"total":1}}')
+            await response.write_eof()
+        except ConnectionResetError:
+            pass
+        return response
+
+    app = web.Application()
+    app.router.add_get('/jobs', handler)
+    async with TestServer(app) as server:
+        async with AsyncHttpClient(timeout_seconds=.05, retries=0, user_agent='test') as http:
+            endpoint = str(server.make_url('/jobs'))
+            # The same HTTP 200 body cannot finish under the shared deadline.
+            with pytest.raises(HttpTimeoutError) as caught:
+                await http.request('GET', endpoint, read_body=True)
+            assert caught.value.http_diagnostics['status'] == 200
+            assert caught.value.http_diagnostics['phase'] == 'reading response body'
+            source = AndurilSource(http)
+            source.api_url = endpoint
+            source.inventory_timeout_seconds = 1  # Scale the production 60s allowance for this test.
+            result = await source.fetch()
+            assert len(result.observations) == 1
+            assert http.request_count == http.request_attempts == 2
+            assert http.retry_attempts == 0
+            assert http.session.timeout.total == .05
+    assert not any(record.levelno >= 40 for record in caplog.records)

@@ -23,7 +23,7 @@ Core application code.
 - `company_logo_cards.py` -- bundled white logo attachments, content-versioned filenames and Discord thumbnail verification
 - `config.py` -- loads AppConfig with explicit, isolated direct-notification channel settings
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
-- `database.py` -- four-table persistence, posting dedupe, transactional unchanged-observation batches, delivery receipts and notification preferences
+- `database.py` -- four-table persistence, serialized worker ingestion/matching, unchanged batches, delivery receipts and notification preferences
 - `direct_scraper_mirror.py` -- direct-source category and All Jobs copies with durable recovery and safe legacy-card migration
 - `employer_metadata.py` -- conflict-only job-page employer verification with bounded public fetches and persistent cache
 - `environment.py` -- selects production/development destinations and prevents database fallback
@@ -31,7 +31,7 @@ Core application code.
 - `feed_health.py` -- feed recovery announcements and operator pings for every failed attempt
 - `feed_pipeline.py` -- bounded unchanged-observation ingestion, ordered fallback, poll stage metrics and degraded source errors
 - `feed_publisher.py` -- TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies
-- `github_feeds.py` -- feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, README application-column and absolute/relative posting-date parsing
+- `github_feeds.py` -- feed definitions, bounded worker parsing/hashing, README application columns and per-snapshot posting dates
 - `jobright_links.py` -- resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions
 - `log_threads.py` -- permanent Core feeds, Direct scrapers and errors threads, isolated silent error copies, and Jobright notifications
 - `models.py` -- shared data models (AppConfig, JobPosting)
@@ -57,7 +57,7 @@ Core application code.
 - `companies/adobe.py` -- Adobe Phenom university inventory, bounded detail concurrency, eligibility, and safe detail diagnostics
 - `companies/amazon.py` -- Amazon U.S. university, internship and campus inventories with original-date lookups and local eligibility
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
-- `companies/anduril.py` -- Anduril complete Greenhouse inventory, local technical early-career gates, original dates and safe diagnostics
+- `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
 - `companies/apple.py` -- Apple token-initialized JSON searches, bounded inventory recovery, HTML zero confirmation, and qualified details
 - `companies/axiomspace.py` -- Axiom Space complete Workday inventory, technical early-career details and safe diagnostics
 - `companies/blueorigin.py` -- Blue Origin bounded Workday queries, validated details, local eligibility and safe operator evidence
@@ -186,13 +186,14 @@ Core application code.
 
 ### job_bot/utils/
 
+- `async_work.py` -- context-preserving synchronous workers drained before cancellation releases caller locks
 - `feed_normalization.py` -- application URL sanitization and advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
 - `http.py` -- HTTP clients with opt-in complete-body retries, safe timeout evidence, counters, proxies and cooldowns
-- `normalization.py` -- URL and job-field normalization, verified company acronyms, season/term detection
+- `normalization.py` -- URL and job-field normalization, bounded field caches, verified acronyms and season/term detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
-- `posting_identity.py` -- scoped posting IDs and available-field comparisons for dedupe and similarity warnings
+- `posting_identity.py` -- bounded scoped-ID cache and available-field comparisons for dedupe and similarity warnings
 - `proxy_routing.py` -- independent company proxy selection, bounded failover, and rate-limit cooldowns
 
 ## consolidated/
@@ -212,7 +213,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_alembic_feed_migration.py`
 - `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
 - `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
-- `test_anduril_company_source.py` -- Anduril live intern/graduate coverage, record skips, inventory failures, HTTP recovery and operator reports
+- `test_anduril_company_source.py` -- Anduril eligibility, record skips, slow-body deadlines, bounded HTTP recovery and operator reports
 - `test_apple_company_source.py` -- Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation
 - `test_axiomspace_company_source.py` -- Axiom Space live internships, synthetic graduate/hardware cases, pagination, operator failures and cooldowns
 - `test_blueorigin_company_source.py` -- Blue Origin live tracks, pagination/identity failure reports, local scope and durable cooldown tests
@@ -244,6 +245,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_epic_company_source.py` -- Epic harmless/eligible inventory differences, operator attachments, U.S. requirements and missing dates
 - `test_error_alerts.py`
 - `test_f5_company_source.py` -- F5 live internships, synthetic graduates/hardware, pagination, retries and operator diagnostics
+- `test_feed_cpu_work.py` -- parser/matcher responsiveness, cancellation-safe transactions, date refresh and identity-first matching
 - `test_feed_dedupe.py`
 - `test_feed_health.py`
 - `test_feed_ingest_fastpath.py` -- unchanged-batch identity, delivery, restart, rollback, ordering and database-call regressions
@@ -381,6 +383,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 
 Utility and smoke-test scripts.
 
+- `benchmark_feed_cpu.py` -- synthetic parser/matcher CPU benchmark using temporary SQLite without network or credentials
 - `benchmark_feed_ingestion.py` -- isolated SQLite ingestion benchmark comparing identical normal and batched workloads
 - `build_company_logo_tiles.py` -- offline generation of centered opaque white logo tiles from reviewed originals
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging

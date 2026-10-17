@@ -10,6 +10,10 @@ One Python process runs the collectors and publisher with `asyncio`. PostgreSQL 
 jobs and progress. There is no Celery, Redis, separate worker, or employer-board matching
 service.
 
+GitHub parsing and database matching run in bounded worker threads so long CPU or
+database operations can yield to downloads and Discord heartbeats. Duplicate checks
+reject unrelated posting identities before normalizing candidate metadata.
+
 ## Which folders matter?
 
 | Folder | Status | Purpose |
@@ -138,6 +142,10 @@ Company choices use alphabet letter emojis. Explicit replacements update the exi
 including poll intervals, proxies, and Jobright credentials, are shared. See
 [`.env.example`](.env.example) and [deployment examples](deploy/) for the available settings.
 Restart the bot after configuration changes.
+
+`REQUEST_TIMEOUT_SECONDS` defaults to 20 seconds per HTTP attempt. Anduril's large
+full-board inventory uses at least 60 seconds, preserving higher configured values;
+the existing retry count still applies. See [Anduril transport behavior](docs/SOURCES.md#anduril-public-greenhouse-inventory).
 
 The bot creates/reuses an `errors` thread in each environment's configured logs channel. Operator-pinging errors remain in their original thread and are copied there with full error details and no additional ping. Copy failures are logged; activation of new runtime behavior requires a bot restart after deployment.
 
