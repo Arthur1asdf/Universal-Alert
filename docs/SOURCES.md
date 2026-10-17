@@ -105,7 +105,7 @@ Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page,
 
 ### Concurrent candidate details
 
-- Leidos fetch independent candidate details in batches of four after complete search validation. Requests, filters, page-size limits, local eligibility, dates and final snapshot ordering are unchanged; concurrency reduces waiting without narrowing the inventory.
+- Leidos and Blue Origin fetch independent candidate details in batches of four after complete search validation. Requests, filters, page-size limits, local eligibility, dates and final snapshot ordering are unchanged; concurrency reduces waiting without narrowing the inventory.
 - Leidos now checks the complete candidate count against their existing detail limits before sending detail requests. Over-limit inventories fail with counts and context instead of fetching a prefix that cannot produce a successful snapshot.
 - Failed batches drain siblings and preserve the longest observed rate-limit cooldown. Search pagination remains sequential; Apple retains its token/session flow and Micron retains its ten-request batches. See [batch behavior and request accounting](ARCHITECTURE.md#poll-timing-diagnostics) and the [validation workflow](COMPANY_SOURCE_GUIDE.md#9-scheduling-concurrency-and-failure-behavior).
 
@@ -114,6 +114,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 | Source | Serial fetch | Four concurrent details | HTTP attempts per fetch | Eligible jobs |
 | --- | ---: | ---: | ---: | ---: |
 | Leidos | 51.21s | 25.14s | 83 | 15 |
+| Blue Origin | 47.61s | 21.31s | 81 | 30 |
 
 - Offline comparisons against the pre-change adapters preserved complete fixture results, request counts and hashes. Dedicated concurrency checks cover ordering, bounds, cancellation, failed batches, cooldown selection, isolated request metrics and operator output for each adopting source.
 
