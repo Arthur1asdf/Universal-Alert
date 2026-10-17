@@ -60,7 +60,10 @@ class MicronSource:
     page_size = 10
     search_concurrency = 10
     detail_concurrency = 10
-    search_sort = 'timestamp'
+    # Latest's first page can disagree persistently with later offsets. The
+    # verified Company priority inventory retains the same broad country scope;
+    # collected records are still ordered locally by postedTs before details.
+    search_sort = 'hot'
     max_jobs = 2000
     inventory_attempts = 4
     defers_rate_limits = True

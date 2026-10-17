@@ -68,7 +68,7 @@ async def test_complete_board_live_internship_and_detail_parity():
     detail = json.loads(Path('tests/fixtures/company_sources/riot_detail.json').read_text())
     assert detail == job() and RiotSource(None).to_observation(detail) == intern
     http.request.assert_awaited_once_with('GET', RiotSource.api_url, params={'content': 'true'},
-        headers={'Accept': 'application/json'}, expected_status=(200,))
+        headers={'Accept': 'application/json'}, expected_status=(200,), read_body=True, defer_rate_limits=True)
     assert result.content_sha == (await RiotSource(client()).fetch()).content_sha
     empty = await RiotSource(client(board())).fetch()
     assert empty.observations == [] and empty.rejected == 0 and empty.pages_checked == 1

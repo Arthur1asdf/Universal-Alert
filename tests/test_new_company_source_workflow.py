@@ -12,7 +12,7 @@ from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
 from test_abbott_company_source import client as abbott_client, job as abbott_job
 from test_robinhood_company_source import client as robinhood_client, payload as robinhood_payload
-from test_epic_company_source import client as epic_client
+from test_epic_company_source import client as epic_client, trades_client as epic_trades_client
 from test_leidos_company_source import client as leidos_client, record as leidos_record
 from test_apple_company_source import client as apple_client, details as apple_details
 from test_amd_company_source import client as amd_client, job as amd_job
@@ -35,7 +35,7 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'blueorigin', 'axiomspace', 'ebay'])
+@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'blueorigin', 'axiomspace', 'ebay'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
@@ -196,7 +196,8 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         http = notion_client(data)
         expected, suppressed, interns, grads = 5, 3, 1, 1
     else:
-        http = epic_client()  # Real undated internships follow shared No time policy.
+        http = epic_trades_client() if source_key == 'epic_trades' else epic_client()
+        source_key = 'epic'  # Real undated internships follow shared No time policy.
         expected, suppressed, interns, grads = 2, 0, 2, 0
     database = Database(config.sqlite_db_path)
     await database.initialize()

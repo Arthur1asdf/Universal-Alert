@@ -74,6 +74,7 @@ class RiotSource:
             response = await self.http_client.request(
                 'GET', self.api_url, params={'content': 'true'},
                 headers={'Accept': 'application/json'}, expected_status=(200,),
+                read_body=True, defer_rate_limits=True,
             )
             async with response:
                 evidence['status'] = response.status

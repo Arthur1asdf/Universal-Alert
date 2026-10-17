@@ -19,7 +19,7 @@ from job_bot.company_sources.eligibility import career_track, incompatible_requi
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 from job_bot.utils.http import (
-    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpTimeoutError,
+    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpResponseError, HttpTimeoutError,
     RateLimitError, retry_after_seconds,
 )
 
@@ -102,7 +102,7 @@ class GoogleSource:
             response = await self.http_client.request(
                 'POST', self.api_url, params={'rpcids': 'r06xKb'}, data=self.payload(page, keyword),
                 headers={'Content-Type': 'application/x-www-form-urlencoded'},
-                expected_status=tuple(range(100, 600)),
+                expected_status=(200,), defer_rate_limits=True,
             )
             async with response:
                 evidence['status'] = response.status
@@ -129,13 +129,16 @@ class GoogleSource:
             if isinstance(diagnostics, Mapping):
                 for key in ('request_elapsed_seconds', 'attempt_elapsed_seconds', 'attempts',
                             'timeout_total_seconds', 'timeout_connect_seconds', 'timeout_sock_connect_seconds',
-                            'timeout_sock_read_seconds', 'status'):
+                            'timeout_sock_read_seconds', 'status', 'body_chars'):
                     value = diagnostics.get(key)
                     if type(value) in (int, float) or value == 'disabled':
                         evidence[key] = value
-                if diagnostics.get('content_type') in ('application/json', 'text/html', 'text/plain'):
+                if diagnostics.get('content_type') in ('application/json', 'text/html', 'text/plain', 'other/missing'):
                     evidence['content_type'] = diagnostics['content_type']
-                if diagnostics.get('phase') in ('waiting for response headers', 'reading response body'):
+                if diagnostics.get('body_kind') in ('empty', 'HTML', 'non-HTML', 'incomplete', 'unavailable'):
+                    evidence['body_kind'] = diagnostics['body_kind']
+                if diagnostics.get('phase') in ('waiting for response headers', 'reading response body',
+                                               'HTTP response', 'connection/response headers', 'reading error response body'):
                     evidence['phase'] = diagnostics['phase']
             if isinstance(exc, RateLimitError):
                 delay = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, exc.retry_after_seconds)
@@ -154,8 +157,13 @@ class GoogleSource:
             if evidence['phase'] == 'reading response body':
                 evidence['body_kind'] = 'incomplete'
             observed = ('client-side timeout' if isinstance(exc, (HttpTimeoutError, TimeoutError))
+                        else f'HTTP {exc.status}' if isinstance(exc, HttpResponseError) and exc.status is not None and exc.status >= 400
                         else f'request/read failure ({type(exc).__name__})')
-            raise GoogleResponseError('HTTP 200 with complete RPC JSON', observed, evidence, context) from None
+            next_step = (exc.next_step + ' This source stops until its next scheduled poll. '
+                         'Compare this public request and the recorded status/timeout evidence.'
+                         if isinstance(exc, (HttpResponseError, HttpTimeoutError)) else None)
+            raise GoogleResponseError('HTTP 200 with complete RPC JSON', observed, evidence, context,
+                                      next_step=next_step) from None
         evidence.update(request_elapsed_seconds=round(time.monotonic() - request_started, 3),
                         source_elapsed_seconds=round(time.monotonic() - started, 3))
         if evidence['status'] != 200:

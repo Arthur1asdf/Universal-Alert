@@ -90,13 +90,14 @@ class SourceProxyRoute:
             for attempt in range(min(3, len(self.endpoints))):
                 endpoint = self.endpoints[self._index]
                 request_kwargs = dict(kwargs)
+                request_kwargs["defer_rate_limits"] = True
                 request_kwargs["proxy"] = endpoint.url
                 request_kwargs["proxy_auth"] = (
                     aiohttp.BasicAuth(endpoint.username, endpoint.password or "")
                     if endpoint.username is not None else None
                 )
                 try:
-                    response = await send(method, url, defer_rate_limits=True, **request_kwargs)
+                    response = await send(method, url, **request_kwargs)
                 except RateLimitError as exc:
                     self.defer_for(exc.retry_after_seconds)
                     raise

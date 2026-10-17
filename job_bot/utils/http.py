@@ -70,7 +70,8 @@ class HttpTimeoutError(RuntimeError):
 
     def __init__(self, method: str, url: str, *, phase: str, elapsed: float,
                  attempt_elapsed: float, timeout: aiohttp.ClientTimeout,
-                 attempts: int, status: int | None = None, content_type: str = "unavailable") -> None:
+                 attempts: int, status: int | None = None, content_type: str = "unavailable",
+                 next_step: str | None = None) -> None:
         # Never export credentials, query values, fragments, or transport messages.
         endpoint = _diagnostic_url(url)
         limits = ", ".join(f"{name}={value:g}s" for name in ("total", "connect", "sock_connect", "sock_read")
@@ -78,8 +79,9 @@ class HttpTimeoutError(RuntimeError):
         received = (("No HTTP response headers received" if phase == "waiting for response headers" else
                      "HTTP status unavailable; no complete response returned") if status is None else
                     f"HTTP {status} headers received; response body incomplete")
-        next_step = ("No body-read retry is performed; this request failed." if phase == "reading response body" else
-                     f"Configured transport retries exhausted after {attempts} attempt(s).")
+        next_step = next_step or ("No body-read retry is performed; this request failed." if phase == "reading response body" else
+                                 f"Configured transport retries exhausted after {attempts} attempt(s).")
+        self.next_step = next_step
         self.status = status
         self.scrape_summary = f"Our HTTP client timed out while {phase}."
         self.scrape_explanation = (
@@ -114,8 +116,10 @@ class HttpResponseError(RuntimeError):
     def __init__(self, method: str, url: str, *, phase: str, observed: str,
                  elapsed: float, attempts: int | None, timeout: float | None,
                  status: int | None = None, content_type: str = "", body: str | None = None,
-                 next_step: str, egress_retryable: bool = False, failure_reason: str = "") -> None:
+                 next_step: str, egress_retryable: bool = False, failure_reason: str = "",
+                 body_incomplete: bool = False) -> None:
         self.status, self.egress_retryable, self.failure_reason = status, egress_retryable, failure_reason
+        self.next_step = next_step
         mime = content_type.split(";", 1)[0].strip().lower()
         self.http_diagnostics = {
             "request": f"{method} {_diagnostic_url(url)}",
@@ -123,7 +127,7 @@ class HttpResponseError(RuntimeError):
             "timeout_total_seconds": timeout, "status": status if status is not None else "unavailable",
             "content_type": mime if mime in {"application/json", "text/html", "text/plain"} else "other/missing",
             "body_chars": len(body) if body is not None else "unavailable",
-            "body_kind": ("unavailable" if body is None else "empty" if not body.strip() else
+            "body_kind": ("incomplete" if body_incomplete else "unavailable" if body is None else "empty" if not body.strip() else
                           "HTML" if body.lstrip().startswith("<") else "non-HTML"),
         }
         self.scrape_summary = observed
@@ -447,6 +451,7 @@ class AsyncHttpClient:
         expected_status: tuple[int, ...] = (200,),
         **kwargs: Any,
     ) -> aiohttp.ClientResponse:
+        """Use read_body=True to include successful body transfer in the retry budget."""
         self.request_count += 1
         started, timing = time.monotonic(), _RequestTiming()
         try:
@@ -466,6 +471,7 @@ class AsyncHttpClient:
                 timeout=self._timeout_settings(kwargs), attempts=timing.attempts,
                 status=exc.http_diagnostics["status"] if isinstance(exc.http_diagnostics["status"], int) else None,
                 content_type=exc.http_diagnostics["content_type"],
+                next_step=exc.next_step if kwargs.get("read_body") else None,
             ) from None
 
     def _timeout_settings(self, kwargs: Mapping[str, Any]) -> aiohttp.ClientTimeout:
@@ -481,6 +487,7 @@ class AsyncHttpClient:
         *,
         expected_status: tuple[int, ...] = (200,),
         defer_rate_limits: bool = False,
+        read_body: bool = False,
         _timing: _RequestTiming | None = None,
         **kwargs: Any,
     ) -> aiohttp.ClientResponse:
@@ -498,12 +505,16 @@ class AsyncHttpClient:
                 self.retry_attempts += int(attempt > 0)
                 response = await self.session.request(method, url, **kwargs)
                 if response.status in expected_status:
+                    if read_body:
+                        # Buffer once within this attempt's existing deadline.
+                        # Parsing stays with the caller and is never retried.
+                        await response.read()
                     response._job_bot_timing = timing
                     if attempt:
                         self._logger.warning(
                             "%s %s succeeded after %s retry attempt(s); previous error: %s",
                             method, _diagnostic_url(url), attempt,
-                            type(last_error).__name__ if isinstance(last_error, TimeoutError) else last_error,
+                            last_error if isinstance(last_error, HttpResponseError) else type(last_error).__name__,
                             extra={"http_retry_recovered": True},
                         )
                     return response
@@ -536,6 +547,10 @@ class AsyncHttpClient:
                     status=response.status, content_type=getattr(response, "headers", {}).get("Content-Type", ""), body=text,
                     next_step="No shared HTTP retry for this status; inspect the public endpoint and response contract.",
                 )
+            except asyncio.CancelledError:
+                if response is not None:
+                    response.release()
+                raise
             except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
                 if response is not None:
                     response.release()
@@ -552,25 +567,36 @@ class AsyncHttpClient:
                 self._logger.warning("http_retry attempt=%s error_type=%s", attempt + 1, type(exc).__name__)
                 await asyncio.sleep(min(2 ** attempt, 8))
                 attempt += 1
+        incomplete_body = read_body and response is not None and response.status in expected_status
+        phase = ("reading response body" if incomplete_body else
+                 "waiting for response headers" if response is None else "reading error response body")
+        next_step = (f"Configured HTTP/transport/body retry budget exhausted after {attempt + 1} attempt(s) "
+                     f"on the last route (limit={self._retries + 1}); the caller controls the next scheduled attempt.")
+        mime = getattr(response, "headers", {}).get("Content-Type", "").split(";", 1)[0].strip().lower()
         if isinstance(last_error, TimeoutError):
             # Keep timeout identity available to proxy routing, without exposing
             # the original exception text (which can contain proxy credentials).
             raise HttpTimeoutError(
-                method, url, phase="waiting for response headers" if response is None else "reading error response body",
+                method, url, phase=phase,
                 elapsed=time.monotonic() - started,
                 attempt_elapsed=time.monotonic() - attempt_started, timeout=self._timeout_settings(kwargs),
                 attempts=attempt + 1,
                 status=response.status if response is not None else None,
+                content_type=mime if mime in {"application/json", "text/html", "text/plain"} else "unavailable",
+                next_step=next_step if read_body else None,
             ) from TimeoutError()
         # Structured routing evidence replaces unsafe transport exception text.
         if isinstance(last_error, HttpResponseError):
             raise last_error from None
         raise HttpResponseError(
-            method, url, phase="connection/response headers", observed=type(last_error).__name__,
+            method, url, phase="reading response body" if incomplete_body else "connection/response headers",
+            observed=type(last_error).__name__,
             elapsed=time.monotonic() - started, attempts=attempt + 1, timeout=self._timeout_settings(kwargs).total,
-            status=getattr(last_error, "status", None),
+            status=response.status if incomplete_body else getattr(last_error, "status", None),
+            content_type=response.headers.get("Content-Type", "") if incomplete_body else "",
+            body_incomplete=incomplete_body,
             egress_retryable=isinstance(last_error, aiohttp.ClientConnectionError) and not isinstance(last_error, aiohttp.ClientSSLError),
-            next_step="Configured transport retries exhausted; check host/proxy connectivity and the recorded timeout settings.",
+            next_step=next_step if read_body else "Configured transport retries exhausted; check host/proxy connectivity and the recorded timeout settings.",
         ) from None
 
     async def get_text(self, url: str, **kwargs: Any) -> tuple[str, Dict[str, str], int]:
