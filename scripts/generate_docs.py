@@ -40,6 +40,8 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "tests/test_feed_cpu_work.py": "context-preserving worker execution",
+    "job_bot/utils/async_work.py": "context-preserving synchronous workers drained before cancellation releases caller locks",
     "job_bot/company_sources/companies/amazon.py": "Amazon U.S. university, internship and campus inventories with original-date lookups and local eligibility",
     "tests/test_amazon_company_source.py": "Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions",
     "tests/fixtures/company_sources/amazon_jobs.json": "twelve sanitized Amazon search records and nine public candidate date/details; synthetic envelopes live in tests",
