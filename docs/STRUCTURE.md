@@ -94,6 +94,7 @@ Core application code.
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
 - `logo_assets/abbott.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/adobe.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/amazon.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/amd.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/anduril.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/apple.png` -- bundled 256px centered logo on opaque white
@@ -132,6 +133,7 @@ Core application code.
 - `logo_assets/xai.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/originals/abbott.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/adobe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/amazon.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/amd.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/anduril.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/apple.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md

@@ -568,7 +568,8 @@ company-source interval.
 
 ### Fixture-based adapter tests
 
-- The prepared Amazon adapter is tested directly before registration. Its selected real search/date fixtures cover both tracks and broad technical families, while pagination and failure mutations verify safe diagnostics. Preserve legacy `posted_date` rather than newer creation/update timestamps; see [Amazon request evidence](DIRECT_SCRAPER_CURLS.md#amazon).
+- Amazon uses the generic source/logo smoke commands with `amazon`. Its small real-format sample covers both tracks, robotics hardware outside the university page, science team suffixes, contradictory internship metadata and older application hosts. Preserve legacy `posted_date` instead of newer-search creation/update timestamps. Tests cover complete offset pagination, cross-query identity conflicts, quiet incomplete records, original dates, safe operator attachments, HTTP body recovery, durable cooldowns and two-pass SQLite/fake-Discord delivery; fixture pagination/date mutations are synthetic. See [Amazon request evidence](DIRECT_SCRAPER_CURLS.md#amazon).
+
 - Northrop Grumman’s unregistered adapter is exercised by `tests/test_northropgrumman_company_source.py`, with registration and logo catalog entries patched only inside isolated tests. Real internship/graduate samples cover degree-versus-tenure alternatives; hardware/date/identity variants are synthetic. Complete live source smoke, remaining website parity and sustainable request volume must pass after the HTTP 429 cooldown before adding production registry, logo catalog and notification options. Do not treat local fixture success as activation.
 
 Add sanitized JSON fixtures under `tests/fixtures/company_sources/` and test with a

@@ -47,6 +47,7 @@ See [the generated file map](docs/STRUCTURE.md) for individual modules.
 
 1. Core feeds poll on their own schedules: Jobright every minute and GitHub lists every
    five minutes. Company APIs run independently, hourly by default.
+   Amazon combines U.S. university, internship and campus inventories with original posting dates; [scope and request evidence](docs/DIRECT_SCRAPER_CURLS.md#amazon) describe its coverage.
 2. Every source produces `JobObservation` records that pass through `FeedPipeline`.
 3. Every available company, title, and city must agree for a duplicate. Missing fields
    are neutral; a matching URL (ignoring capitalization) or supported job ID confirms
