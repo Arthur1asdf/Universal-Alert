@@ -99,6 +99,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | SpaceX | `company_api_spacex` | `https://boards-api.greenhouse.io/v1/boards/spacex/jobs` | Complete board; local U.S. locations, technical internship/new-grad duties, qualifications and original dates | internship, new_grad |
 | xAI / SpaceXSI | `company_api_xai` | `https://boards-api.greenhouse.io/v1/boards/xai/jobs` | Complete board; local U.S. technical internships and explicit role-specific graduate evidence | internship, new_grad |
 | Waymo | `company_api_waymo` | `https://boards-api.greenhouse.io/v1/boards/waymo/jobs` | Complete board; local U.S., technical intern/new-grad title, Job Level metadata, and required qualifications | internship, new_grad |
+| Shopify | `company_api_shopify` | `https://www.shopify.com/careers` | Complete HTML hydration plus candidate details; local U.S., technical, internship/graduate and published/listed gates | internship, new_grad |
 
 IBM uses a POST JSON search API with career area filters (Software Engineering, Infrastructure & Technology, Data & Analytics, Cloud).
 
@@ -500,6 +501,15 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Malformed envelopes, inconsistent totals and duplicate IDs fail before any ingestion with safe request/body/count/timing evidence. Incomplete individual records remain quiet rejections. Shared HTTP body retries, cancellation, operator reporting and persistent 429 cooldowns retain existing behavior.
 - Verified 2026-10-16: all 305 IDs match both x.ai's rendered careers inventory and the xAI subset of SpaceX's public careers data. Local eligibility yields **2 internships and 2 new grads**, all Palo Alto and historical; first collection does not backfill them. See [requests and discovery limits](DIRECT_SCRAPER_CURLS.md#xai--spacexsi).
 
+
+### Shopify (public careers hydration)
+
+- Registry key `shopify`; anonymous HTML GETs decode the main page's React Router `jobPostingsWithJobs` and `atsLocations` references, then candidate `jobPosting` details. No downloaded scripts execute. Both complete inventory reads must agree; duplicates, invalid envelopes, excessive inventory/details and conflicting identities fail before ingestion.
+- Local gates retain technical families across departments, require published/listed jobs with an application form, explicit U.S. location metadata and defensible internship/graduate evidence. Generic Americas/Global/Remote locations and general engineering titles do not establish eligibility. Product/design apprenticeships can qualify; closed program pages and notification forms cannot.
+- Validated employer application URLs preserve `ashby_jid` identity. Original `publishedDate` values remain date-only; required missing/invalid dates reject individual jobs. Recruiting teams, internal requisitions and application/survey fields are never persisted. HTTP body recovery and durable 429 cooldowns use the shared client/runner.
+- The successful live check found 121 postings, checked 17 candidate details and accepted 0 internships / 0 new grads. Both positive tracks in tests are synthetic. See [verified requests and coverage limits](DIRECT_SCRAPER_CURLS.md#shopify).
+
+
 ## Amazon public search and publication dates
 
 - Registry `amazon` combines three complete U.S. queries: university-team descendants, the Intern employee class, and campus full-time hire type. Fifty-row offset pages validate exact totals, returned offsets, raw lengths and unique IDs; overlapping queries must return identical public records. Each query is bounded at 2,000 candidates. The site's exact four-null empty envelope is recognized; malformed envelopes and changed inventories fail before ingestion without adapter restarts.
@@ -507,7 +517,3 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Candidate IDs are looked up sequentially in the public legacy search. Matching ID/title, active application identity and valid `posted_date` are required. That date is preserved as a calendar date; newer-search `createdDate` and `updatedDate` differ and are not publication dates. Both verified `account.amazon.jobs` and `account.amazon.com` application hosts are accepted; observations use the public job-page URL.
 - Search/detail failures retain safe request, count, timing and pre-decode HTTP/body evidence through the existing operator report. Shared complete-body retries and durable 429 cooldowns apply. Bad individual fields or withdrawn details are quiet rejections, rechecked next poll; a failed source emits no partial observations.
 - [Discovery evidence and tested cURLs](DIRECT_SCRAPER_CURLS.md#amazon) distinguish complete university website parity from the broader API inventories and their coverage limits. No claim covers all untagged early-career jobs or every Amazon subsidiary.
-
-### Prepared Shopify adapter
-
-- The unregistered `shopify` adapter validates the public candidate inventory and local eligibility before returning observations. Direct fixture tests cover its collection and record-validation contract; production registration, notifications and shared publishing coverage follow separately.

@@ -125,6 +125,7 @@ Core application code.
 - `logo_assets/ramp.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/riot.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/robinhood.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/shopify.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/spacex.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/twilio.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/uber.png` -- bundled 256px centered logo on opaque white
@@ -165,6 +166,7 @@ Core application code.
 - `logo_assets/originals/ramp.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/riot.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/robinhood.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/shopify.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/spacex.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/twilio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/uber.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md

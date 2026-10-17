@@ -13,6 +13,7 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 | Company | Source ID | Image | Provenance | Verified image |
 | --- | --- | --- | --- | --- |
 | Amazon | `company_api_amazon` | [Logo](https://assets.aboutamazon.com/2e/d7/ac71f1f344c39f8949f48fc89e71/amazon-logo-squid-ink-smile-orange.png) | [Official press-center download](https://press.aboutamazon.com/logos?p=4) | PNG, 6110 × 2047; centered white tile; checked 2026-10-17 |
+| Shopify | `company_api_shopify` | [Logo](https://cdn.shopify.com/b/shopify-brochure2-assets/c97c60ca19c64a8b5378d9f9e971f7bd.png) | [Official careers touch-icon link](https://www.shopify.com/careers) | PNG, 120 × 120; green bag mark, centered 256px white tile; checked 2026-10-16 |
 | Anduril Industries | `company_api_anduril` | [Logo](https://s7-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/316/500/original/Anduril-Logo-Vertical-Black.png?1701715631) | [Official Greenhouse application](https://job-boards.greenhouse.io/andurilindustries/jobs/5148079007) | PNG, 1507 × 1661; centered 256px white tile; checked 2026-10-16 |
 | Visa | `company_api_visa` | [Logo](https://cdn.visa.com/v2/assets/images/logos/visa/blue/logo.png) | [Official careers navigation](https://corporate.visa.com/en/careers.html) | PNG, 208 × 68; checked 2026-10-16; blue mark on white tile |
 | Coinbase | `company_api_coinbase` | [Logo](https://www.coinbase.com/assets/sw-cache/a_BIaaMV9S.png) | [Official careers Apple touch icon](https://www.coinbase.com/careers/positions) | PNG, 180 × 180; checked 2026-10-16 |

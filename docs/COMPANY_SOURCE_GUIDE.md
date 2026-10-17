@@ -570,6 +570,10 @@ company-source interval.
 
 - Amazon uses the generic source/logo smoke commands with `amazon`. Its small real-format sample covers both tracks, robotics hardware outside the university page, science team suffixes, contradictory internship metadata and older application hosts. Preserve legacy `posted_date` instead of newer-search creation/update timestamps. Tests cover complete offset pagination, cross-query identity conflicts, quiet incomplete records, original dates, safe operator attachments, HTTP body recovery, durable cooldowns and two-pass SQLite/fake-Discord delivery; fixture pagination/date mutations are synthetic. See [Amazon request evidence](DIRECT_SCRAPER_CURLS.md#amazon).
 
+
+
+- Shopify demonstrates selective React Router hydration decoding without executing scripts or retaining hiring-team/form metadata. Run its adapter tests plus the shared incomplete-record and two-pass publishing workflows; positive internship/graduate cases are synthetic because the checked live inventory has neither. The source and logo smoke commands accept `shopify`.
+
 - Northrop Grumman’s unregistered adapter is exercised by `tests/test_northropgrumman_company_source.py`, with registration and logo catalog entries patched only inside isolated tests. Real internship/graduate samples cover degree-versus-tenure alternatives; hardware/date/identity variants are synthetic. Complete live source smoke, remaining website parity and sustainable request volume must pass after the HTTP 429 cooldown before adding production registry, logo catalog and notification options. Do not treat local fixture success as activation.
 
 Add sanitized JSON fixtures under `tests/fixtures/company_sources/` and test with a
@@ -824,5 +828,3 @@ strategies merge into the rest of the application.
 
 - Use the shared source smoke with `xai` and logo smoke with `--source xai`. The complete 305-row sanitized board and three detail fixtures preserve real internship/graduate evidence; mutated dates, URLs, hardware titles and failures are synthetic. Keep the stable xAI source identity separate from SpaceX while preserving the current SpaceXSI employer name.
 - Test role-specific graduate statements, coding practice versus professional tenure, optional sections, all supported technical families, independent U.S. location alternatives, strict totals/IDs, quiet bad records and privacy-safe operator attachments. Real shared HTTP recovery/exhaustion, cancellation and durable cooldown tests retain shared retry ownership. The two-pass SQLite/fake-Discord workflow checks both tracks, historical suppression, repeat ingestion and primary/direct/category/All Jobs copies. See [discovery evidence](DIRECT_SCRAPER_CURLS.md#xai--spacexsi).
-
-- Before registering Shopify, run `tests/test_shopify_company_source.py` against its sanitized public fixtures. The prepared adapter is exercised directly; registry-dependent operator/cooldown and publishing cases arrive with integration.

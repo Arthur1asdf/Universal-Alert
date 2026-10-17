@@ -1996,6 +1996,40 @@ curl -sS -G --max-time 40 'https://jobs.northropgrumman.com/api/pcsx/position_de
 
 - Local verification: 140 Northrop Grumman tests passed, including both-track two-pass SQLite/fake-Discord routing, historical suppression, category/direct/All Jobs copies, incomplete-record rechecks, body-retry recovery, durable cooldowns and operator attachments. The full repository suite passed 4,774 tests with 28 skipped (external database integration disabled); `make docs`, `make docs-check`, new local-link checks and `git diff --check` passed. These checks are separate from the pending full live smoke.
 
+## Shopify
+
+Registered as `shopify` / `company_api_shopify`. Verified 2026-10-16 (America/New_York).
+Official [careers](https://www.shopify.com/careers), [internships](https://internships.shopify.com/),
+[APM](https://apm.shopify.com/), [design apprentices](https://shopify.design/dap), and
+[Dev Degree](https://devdegree.ca/) were checked.
+
+### Complete inventory
+
+```bash
+curl --silent --show-error --location --max-time 30 \
+  'https://www.shopify.com/careers' \
+  --header 'Accept: text/html'
+```
+
+### Candidate detail
+
+```bash
+curl --silent --show-error --location --max-time 30 \
+  'https://www.shopify.com/careers/software-engineers_ea5811c0-0353-4468-a1a5-0ef776748b31' \
+  --header 'Accept: text/html'
+```
+
+- Both exact curls returned usable HTML without cookies or credentials. Decode the JSON string argument of `window.__reactRouterContext.streamController.enqueue`, then its JSON reference table; do not execute page scripts. Objects use `_N` key references and integer value references. Main route `loaderData["($locale)/careers"]` supplies `jobPostingsWithJobs[].jobPosting` and `atsLocations`. Detail route `loaderData["($locale)/careers/$posting"].jobPosting` supplies public description, publication date, status and application availability.
+- No standalone anonymous Shopify JSON API was established. Browser network Response capture was unavailable; public HTML, linked scripts, rendered job links and standalone HTTP requests supplied the evidence. Do not guess an Ashby tenant or use authenticated Ashby management endpoints.
+- The complete rendered job-ID set and standalone hydration each contained **121 unique IDs**; sorted-ID fingerprints matched. A blank-space keyword exposed all discipline accordions. There was no next-page control. The standalone unfiltered, `?page=2`, and `?keyword=internship` responses had identical complete ID sets. Keyword filtering is local; `page=2` does not paginate. There is no verified server country, date, stage, OR-facet or limit filter. Fetch the single complete inventory, not keyword-filtered subsets.
+- The live smoke used **19 requests**: two complete inventories and 17 technical candidate details. It accepted **0 internships / 0 new grads**, hence no date-eligible deliveries. The first attempt correctly failed when the inventory changed from 120 to 121; three subsequent complete reads agreed and the next full smoke passed. The cause of the first difference is unknown. There is no automatic query restart or partial-success path.
+- The checked detail ID/title matched the inventory, was Published/listed with an application form, and reported original `publishedDate=2026-04-08`. Its general Software Engineers title/qualifications and Americas location do not prove U.S. graduate eligibility. Publication dates remain date-only; missing or invalid dates reject the individual job.
+- The internship microsite linked an expired Winter 2027 posting (HTTP **410**, diagnostic only): `https://www.shopify.com/careers/software-engineering-internships-winter-2027_404bb82e-37f3-4a78-b0f3-12923a7c4856`. APM offered updates with the next launch TBD; design apprentices and Dev Degree said applications were closed. Signup forms are not openings. Separate program pages are discovery evidence, not scheduled inventories; future postings outside the main public listing remain unverified.
+- All location, technical-family and career-stage gates are local. Explicit U.S. location metadata is required; generic Americas/Global/Remote and office boilerplate are rejected. Internship metadata or title, explicit graduate title/role-specific welcome text, or eligible product/design apprenticeships establish stage; senior/unrelated roles and contradictory requirements are rejected. Both positive tracks and hardware cases are labeled synthetic in tests because no live eligible examples were found.
+- The adapter caps inventories at 2,000 rows and candidate details at 200, detects duplicate IDs, checks list/detail identity, and verifies unchanged complete inventories independent of ordering. HTTP body retries and durable 429 cooldowns belong to the shared client/runner. Invalid individual jobs are rejected; invalid envelopes fail before ingestion. Public fields are allowlisted; recruiting teams and application/survey metadata never enter fixtures, logs or observations.
+- For future scope changes, update local eligibility and fixtures, recheck program pages and complete ID parity, and verify a newly published job's country/date/application evidence. Do not infer new-grad from generic FullTime or use substring `intern` (the website matches Internal Tools). Shopify's bundled green-bag logo passed the catalog smoke. Notification choice `shopify` / Shopify uses 🛍️ on `companies-2`; live label/reaction synchronization in channel `1560513991669846156` remains pending deployment.
+
+
 ## Amazon
 
 - **Status:** implemented and registered as `amazon` / `company_api_amazon`; verified 2026-10-16–17. [Official university page](https://www.amazon.jobs/content/en/career-programs/university). Anonymous POST JSON uses no API key, session, cookies or authorization. Public HTML and linked JavaScript supplied the method/body and facet definitions; browser network request/response capture and an actual Postman UI import were unavailable. These exact cURLs are importable into Postman and were executed in fresh CLI clients.
