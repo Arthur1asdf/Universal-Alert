@@ -105,6 +105,7 @@ Core application code.
 - `logo_assets/axiomspace.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/blueorigin.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/capitalone.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/cisco.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/coinbase.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/deshaw.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/docusign.png` -- bundled 256px centered logo on opaque white
@@ -147,6 +148,7 @@ Core application code.
 - `logo_assets/originals/axiomspace.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/blueorigin.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/capitalone.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/cisco.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/coinbase.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/deshaw.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/docusign.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md

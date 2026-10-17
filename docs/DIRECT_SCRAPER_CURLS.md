@@ -2104,6 +2104,38 @@ curl --silent --show-error --max-time 40 \
 - Scope edits: change local `_track`, `_candidate` and duty gates only with new public evidence. Preserve all supported technical families, verify new location formats against campus details, and keep expiry separate from original publication dates. Increasing caps requires complete count/ID verification. Keep failures actionable and snapshots atomic.
 - Registered notification choice is `companies-3` / 🇦 / Morgan Stanley. Deployment/restart and verification of its label/reaction in channel `1560513991669846156` remain pending; fixture panel tests are not a live update.
 
+## Cisco
+
+[Official careers](https://careers.cisco.com/global/en) · [Early-career overview](https://careers.cisco.com/global/en/entry-level-careers) · [Entry-level inventory](https://careers.cisco.com/global/en/entry-level-jobs) · [Internships/co-ops](https://careers.cisco.com/global/en/internships-and-co-ops)
+
+Verified **2026-10-16**. Implemented and registered as `cisco` / `company_api_cisco`; deployment and live notification synchronization remain pending. These are anonymous public JSON requests, with no cookies, CSRF or credentials. Import each curl separately into Postman.
+
+Search, all supported technical families before local eligibility:
+
+```bash
+curl 'https://careers.cisco.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"lang":"en_global","country":"global","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":100,"jobs":true,"counts":true,"sort":{"field":"postedDate","order":"desc"},"selected_fields":{"country":["United States of America"],"raasJobRequisitionType":["Intern","Co-Op","Entry Level Talent","Apprentice"]}}'
+```
+
+Detail, real eligible graduate example:
+
+```bash
+curl 'https://careers.cisco.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"lang":"en_global","country":"global","deviceType":"desktop","pageName":"job","ddoKey":"jobDetail","jobId":"2018947"}'
+```
+
+- **Paths and pagination:** `refineSearch.status=200`, `.hits`, `.totalHits`, `.data.jobs[]`; details are `jobDetail.data.job`. Increment `from` by the requested 100 while below the initial total; the verified 65-row combined inventory fits on one page. The unfiltered U.S. control returned pages 100/100/100/100/89 for offsets 0/100/200/300/400, totaling 489 unique IDs. Requests for 20 and 200 returned those actual lengths; no unsupported maximum is inferred. The adapter bounds the scan at 10 pages and 200 candidate details, checks duplicates/count drift/final-page lengths and rechecks page one after a multi-page scan. It never ingests partial results or restarts a changed snapshot.
+- **Filter proof:** unfiltered global total 1,409; U.S. 489; four-stage global early-career total 127; combined U.S. 65. Independent U.S. stage queries returned Intern 27, Co-Op 11, Entry Level Talent 27, Apprentice 0; their exact union equals the combined IDs. Thus values within the stage facet are OR and country plus stage are AND. U.S. Executive was a valid empty control. No explicit intern/co-op/entry-level/new-grad/early-career title in the complete U.S. search fell outside the structured early-career set. Professional-tagged jobs lacking those title signals were not individually qualification-audited; coverage follows the official early-career inventory.
+- **Website/API parity:** standalone HTML hydration comes from `phApp.ddo.eagerLoadRefineSearch`; its `ui_selections` confirms the four-stage early-career scope. Complete `entry-level-jobs?from=0&size=200&sortBy=Most%20recent` hydration contained 127 distinct IDs, exactly equal to the two API pages (100/27). Complete `internships-and-co-ops?from=0&size=200&sortBy=Most%20recent` contained 52 distinct IDs, exactly equal to the Intern/Co-Op API union; U.S. subsets were 65 and 38 respectively. Initial default-relevance HTML scans returned 127 rows but only 110 distinct IDs, and 52 rows but only 47 distinct IDs, with no foreign-to-scope extras. Complete snapshots resolved those pagination omissions. Do not claim a default relevance page sequence is complete merely from its row count.
+- **Browser evidence and limitation:** the browser displayed 1,409 jobs, U.S. 489, and U.S. stage counts 27/27/11. Search/detail methods and bodies were reproduced using the public HTML endpoint configuration and standalone probes. Browser network capture was unavailable because its dedicated profile was already in use; no full browser request headers/body trace or actual Postman UI import was captured. Exact curls above returned HTTP 200 JSON in fresh clients. The official graduate detail page's hydration agrees exactly with API ID, title, all locations, application URL, description and posting date; the rendered page shows its Maynard location and an enabled Apply Now button.
+- **Eligibility/counts:** all 65 U.S. records were inspected during discovery; 59 explicitly advertise potential future jobs. The adapter requests 47 candidate details after obvious title exclusions, totaling 48 requests in live smoke. It accepts **0 internships, 1 new grad**, rejecting 64 records. The accepted role is `2018947`, Failure Analysis Engineer I, Maynard, Massachusetts; it explicitly permits a bachelor's degree with zero relevant experience and covers electronic/optical transceiver failure analysis. It was posted `2026-10-05T00:00:00.000+0000` (`jobPostingStartDate=2026-10-05`), so current-day delivery count was **0**. Potential-opportunity SWE `2025924` and hardware `2024757` are exclusions; positive internship tests are synthetic. Electrical `2020283` and software `2023271` have zero-year degree alternatives but additional mandatory experience, so remain excluded. Mechanical, marketing and sales controls remain outside scope.
+- **Identity/lifecycle/privacy:** numeric job/requisition IDs, original offset-bearing `postedDate`, matching list/detail locations and dates, `postingStatus=OPEN`, `displayCareerSite=true`, `skipJob=false`, `confidentialJobReq="0"`, external visibility and a matching `cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/...` URL are required. Remove `/apply` and tracking query/fragment from stored links. OPEN does not override a future-opportunity disclaimer. Store selected public fields and visible description text only; omit recruiting contacts, supervisory organizations and questionnaire metadata. Fixture pool controls retain their exact disqualifying introductory paragraph; active controls retain role requirements without corporate boilerplate.
+- **Scope editing:** change `STAGES`/country facets only after rechecking IDs and meanings. Apprentice is currently queried for visibility but has no U.S. result and is not automatically eligible. `Full time`, degree requirements and a generic engineering category alone do not establish the track. Keep explicit student/graduate metadata, contradictory-experience and future-opportunity checks; retain all supported technical families. The verified posted-date sort is requested, but the adapter still completes its bounded inventory and lets shared delivery-date policy suppress historical records.
+- **Validation/activation:** live adapter and anonymous logo checks passed; 100 Cisco-focused tests passed, including pagination, both tracks, incomplete records, operator diagnostics, real shared HTTP body retries, cooldowns and SQLite/fake-Discord two-pass publishing. Shared notification/logo checks passed (148 passed, 1 skipped). The full checkout suite passed with localhost access (5,337 passed, 28 skipped); final Cisco-only validation hardening then passed its focused suite. Cisco's notification option was appended without reassigning existing selections; channel `1560513991669846156` updates only after deployment through the normal startup/60-second sync. No runtime restart, deployment, production database write or Discord message was performed.
+
+
 ## Amazon
 
 - **Status:** implemented and registered as `amazon` / `company_api_amazon`; verified 2026-10-16–17. [Official university page](https://www.amazon.jobs/content/en/career-programs/university). Anonymous POST JSON uses no API key, session, cookies or authorization. Public HTML and linked JavaScript supplied the method/body and facet definitions; browser network request/response capture and an actual Postman UI import were unavailable. These exact cURLs are importable into Postman and were executed in fresh CLI clients.
@@ -2152,7 +2184,3 @@ curl 'https://www.amazon.jobs/en/search?base_query=3177934&result_limit=10&offse
 ```
 
 Use the numeric `icimsJobId[0]` from search as `base_query`; expect exactly that ID. The adapter retains the public `job_path` and does not submit the Apply form.
-
-## Cisco fixture provenance
-
-- The checked 2026-10-16 fixture preserves the complete 65-row U.S. early-career search and 47 public candidate details, including future-opportunity exclusions and one eligible graduate. Its 120,711 bytes contain selected identity, location, date, eligibility and public application fields. Positive internships are synthetic in the following adapter tests; the fixture alone does not register or activate a source.
