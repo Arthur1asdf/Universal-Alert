@@ -222,7 +222,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/alert_details.py": "bounded operator evidence, secret redaction, measured operations and reviewed runtime recovery policies",
     "tests/test_operator_alert_contract.py": "audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence",
     "job_bot/mvp_runtime.py": "Discord client, poll loops, startup; leaves application commands untouched",
-    "job_bot/config.py": "loads environment variables into AppConfig",
+    "job_bot/config.py": "loads AppConfig with explicit, isolated direct-notification channel settings",
     "job_bot/environment.py": "selects production/development destinations and prevents database fallback",
     "job_bot/error_alerts.py": "captures runtime errors, defers Gateway reconnect pings until unresolved, and retries queued Discord alerts",
     "job_bot/models.py": "shared data models (AppConfig, JobPosting)",

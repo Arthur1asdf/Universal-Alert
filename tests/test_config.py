@@ -13,7 +13,7 @@ def isolated_environment(monkeypatch):
     # These tests must never inherit the developer's destinations or credentials.
     import os
     for key in list(os.environ):
-        if key.startswith(("DISCORD_", "CONSOLIDATED_", "DATABASE_URL")) or key == "JOBRIGHT_ALERT_USER_ID":
+        if key.startswith(("DISCORD_", "DIRECT_NOTIFICATION_", "CONSOLIDATED_", "DATABASE_URL")) or key == "JOBRIGHT_ALERT_USER_ID":
             monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("BOT_ENV", "prod")
 
@@ -25,6 +25,7 @@ def test_dotenv_supplies_all_channel_and_digest_role_settings(monkeypatch, tmp_p
         "DISCORD_CHANNEL_ID": "111",
         "DISCORD_NEW_GRAD_CHANNEL_ID": "222",
         "DISCORD_LOG_CHANNEL_ID": "333",
+        "DIRECT_NOTIFICATION_CHANNEL_ID": "777",
         "DISCORD_ALERT_USER_ID": "261567689770795009",
         "DISCORD_INTERNSHIP_ALERT_ROLE_ID": "555",
         "DISCORD_NEW_GRAD_ALERT_ROLE_ID": "666",
@@ -36,6 +37,7 @@ def test_dotenv_supplies_all_channel_and_digest_role_settings(monkeypatch, tmp_p
     assert config.channel_id_for_track("internship") == 111
     assert config.channel_id_for_track("new_grad") == 222
     assert config.discord_log_channel_id == 333
+    assert config.discord_notification_channel_id == 777
     assert config.discord_alert_user_id == 261567689770795009
     assert config.alert_role_id_for_track("internship") == 555
     assert config.alert_role_id_for_track("new_grad") == 666
@@ -123,22 +125,46 @@ def test_load_config_defaults_to_a_one_minute_collection_tick(monkeypatch, tmp_p
 
 
 @pytest.mark.parametrize("environment, production, development, expected", [
-    ("prod", None, None, 1560513991669846156),
+    ("prod", None, None, None),
+    ("prod", None, "777", None),
     ("prod", "", "777", None),
     ("prod", "555", "777", 555),
     ("dev", "555", None, None),
+    ("dev", "555", "", None),
     ("dev", "555", "777", 777),
     ("preview", None, "", None),
 ])
 def test_notification_channel_is_environment_isolated(monkeypatch, tmp_path, environment, production, development, expected):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("BOT_ENV", environment)
-    for key, value in (("DISCORD_NOTIFICATION_CHANNEL_ID", production), ("DISCORD_NOTIFICATION_CHANNEL_ID_DEV", development)):
+    for key, value in (("DIRECT_NOTIFICATION_CHANNEL_ID", production), ("DIRECT_NOTIFICATION_CHANNEL_ID_DEV", development)):
         if value is None:
             monkeypatch.delenv(key, raising=False)
         else:
             monkeypatch.setenv(key, value)
     assert load_config().discord_notification_channel_id == expected
+
+
+@pytest.mark.parametrize("environment, expected", [("prod", 555), ("dev", None), ("arthur_dev", None)])
+def test_direct_notification_channel_dotenv_keeps_development_disabled(monkeypatch, tmp_path, environment, expected):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("PYTHON_DOTENV_DISABLED", raising=False)
+    monkeypatch.setenv("BOT_ENV", environment)
+    Path(".env").write_text(
+        "DIRECT_NOTIFICATION_CHANNEL_ID=555\n"
+        "# No development direct notification channel exists yet; leave blank.\n"
+        "DIRECT_NOTIFICATION_CHANNEL_ID_DEV=\n"
+    )
+    assert load_config().discord_notification_channel_id == expected
+
+
+@pytest.mark.parametrize("environment", ["prod", "dev"])
+def test_old_discord_notification_names_are_not_fallbacks(monkeypatch, tmp_path, environment):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("BOT_ENV", environment)
+    monkeypatch.setenv("DISCORD_NOTIFICATION_CHANNEL_ID", "555")
+    monkeypatch.setenv("DISCORD_NOTIFICATION_CHANNEL_ID_DEV", "777")
+    assert load_config().discord_notification_channel_id is None
 
 
 def test_poll_interval_has_safe_minimum(monkeypatch, tmp_path) -> None:

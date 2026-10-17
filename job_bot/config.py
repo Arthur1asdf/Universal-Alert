@@ -41,10 +41,7 @@ def load_config() -> AppConfig:
     new_grad_alert_role_id = environment_value("DISCORD_NEW_GRAD_ALERT_ROLE_ID")
     consolidated_internship_channel_id = environment_value("CONSOLIDATED_INTERNSHIP_CHANNEL_ID")
     consolidated_new_grad_channel_id = environment_value("CONSOLIDATED_NEW_GRAD_CHANNEL_ID")
-    notification_channel_id = environment_value(
-        "DISCORD_NOTIFICATION_CHANNEL_ID",
-        "1560513991669846156" if os.getenv("BOT_ENV", "").strip().casefold() == "prod" else "",
-    )
+    notification_channel_id = environment_value("DIRECT_NOTIFICATION_CHANNEL_ID")
     direct_scraper_intern_channel = environment_value("direct_scraper_intern_channel")
     # systemd EnvironmentFile rejects hyphens in variable names. Retain the
     # old dotenv name only when the canonical key is absent (blank disables).
