@@ -1467,6 +1467,40 @@ curl --fail --silent --show-error --max-time 40 \
 - Saved fixtures retain only public identity, descriptions, original dates and location evidence. Relocation/visa/EEO and other recruitment metadata are omitted. Tests cover partial/count/duplicate/URL/schema failures through the actual operator report, preserved timeout metrics, durable 429 cooldowns, and two-pass isolated SQLite/fake-Discord routing. Shared HTTP retries remain active; the adapter never retries or emits partial observations itself.
 - **Future scope edits:** keep the same complete-list request and adjust local eligibility only after verifying new role evidence. Do not copy the website's hash filters into the API, treat the Internships craft as all early careers, or substitute update timestamps. Adding graduate title patterns needs live evidence or clearly labeled synthetic cases; it does not authorize experienced MBA/leadership roles.
 
+## F5
+
+**Checked 2026-10-16; implemented and registered as `f5` / `company_api_f5`. Runtime activation and live notification synchronization remain pending deployment.**
+
+- Official [careers](https://www.f5.com/company/careers), [early careers](https://www.f5.com/company/careers/early-careers), and [U.S. internships](https://www.f5.com/company/careers/early-careers/us) lead to the same [Workday board](https://ffive.wd5.myworkdayjobs.com/f5jobs). The student link applies worker subtype `7a119632acd0109fce74cbf856cb3009`; no separate public graduate inventory was identified.
+- Public board configuration identifies tenant `ffive`, site `f5jobs`; Workday's public `cx-jobs.min.js` verifies the POST request builder and body fields. Network capture was unavailable because its browser profile was occupied; rendered DOM/filter/pagination/detail inspection, static script inspection and standalone HTTP probes were used. No XHR trace was captured. The exact anonymous curls below were executed; Postman import was not separately exercised. No cookies, credentials or tokens are needed.
+
+### Search: complete U.S. inventory
+
+```bash
+curl 'https://ffive.wd5.myworkdayjobs.com/wday/cxs/ffive/f5jobs/jobs' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"]},"limit":20,"offset":0,"searchText":""}'
+```
+
+- HTTP 200 JSON: `total`, `jobPostings[]`, `facets[]`. Each job supplies `title`, `externalPath`, `locationsText`, and two `bulletFields` values whose last element is the `RP...` requisition ID. Join `externalPath` to the board for applications and to the API base for details. The first bullet field is not the job ID.
+- No facets returned **237 global** jobs; the country facet returned **125 U.S.** jobs. Offsets **0, 20, 40, 60, 80, 100** returned 20 rows each; **120** returned 5. Continuation responses use `total: 0, facets: []`; retain the initial total. All **125 unique API requisition IDs equaled the 125 rendered website IDs** across seven pages, with zero missing/extra IDs. API rows and representative detail titles, locations, links and dates were checked against the website.
+- Keep `limit:20` and increase `offset` by 20 until the initial total is reached. `limit:50` returned HTTP 400 in a diagnostic probe; do not use it. The adapter caps inventory at 50 pages, rejects repeated paths/truncated pages/changed totals, then rechecks the first page. It never returns a partial snapshot after failure.
+- The intern subtype alone returned **3 global** jobs; combined with U.S. country it returned **2**, excluding a Tel Aviv internship. U.S. keyword `intern` matched **70** jobs, including experienced roles; `graduate` matched **3**, including nontechnical sales. A nonsense keyword returned zero. These are full-text candidate searches, not reliable career-stage gates. The runtime uses only the U.S. facet and empty keyword, preserving hardware/data/security and other technical families. Multi-value facet OR/AND behavior was not needed or tested.
+
+### Candidate detail
+
+```bash
+curl 'https://ffive.wd5.myworkdayjobs.com/wday/cxs/ffive/f5jobs/job/San-Jose/Software-Development-Engineer-Intern--San-Jose--CA-_RP1039076' \
+  -H 'Accept: application/json'
+```
+
+- HTTP 200 JSON `jobPostingInfo` contains opaque `id`, requisition `jobReqId`, slug `jobPostingId`, title/description, primary/optional additional locations, structured countries, `startDate`, `externalUrl`, `posted` and `canApply`. Require list/detail identity agreement, true application flags, U.S. country evidence and valid explicit U.S. locations. Additional foreign/ambiguous locations are filtered independently; never infer them from the primary country.
+- **Software Development Engineer Intern (San Jose, CA)** (`RP1039076`) and **Software Development Engineer Intern (Seattle, WA)** (`RP1039073`) both have original `startDate: 2026-10-06`, matching page JobPosting `datePosted`. Both describe summer 2027 internships and enrollment requirements. Their experience ceiling (“no more than 2 years”) is not mandatory tenure. Runtime cycles are only extracted from explicit title seasons; neither title supplies a cycle. Workday's full-time employment field does not override explicit internship evidence.
+- The listed **Site Reliability Engineer II** (`RP1039074`) is exclusively for invited successful F5 summer interns; it is excluded as a return offer. Nontechnical sales, foreign internships, senior roles and mandatory professional experience are also rejected. Public new-grad evidence must be explicit in the title or role qualifications; generic degrees, preferred skills and employer boilerplate are insufficient.
+- Live shared smoke: **125 scanned**, **15 candidate details**, **23 logical requests** (7 search + 1 verification + 15 detail), **2 eligible internships**, **0 eligible public new grads**, **123 rejected**. Both accepted dates are historical and will not backfill. This is eligibility, not a delivery count. Graduate/hardware regression cases are synthetic; the small sanitized fixture retains selected real accepted/rejected controls, not all 125 jobs.
+- Details run in batches of four, with a 160-candidate cap. Shared complete-body retries and durable 429 cooldowns handle recovery. Keep allowlisted public fields and visible description text only; omit rich-text tracking attributes and internal metadata. The official header [PNG logo](https://ffive.wd5.myworkdayjobs.com/f5jobs/assets/logo) is bundled and verified separately, never fetched during job polling.
+- Future scope changes belong in local technical/career/qualification rules, backed by full-inventory comparisons and both-track tests. Do not replace the complete U.S. search with SWE-only, internship-only or keyword-only discovery. Registration, DS-1 attribution, notification choice, logo, original-date suppression and shared publishing require no new runtime configuration.
+
 ## Axiom Space
 
 **Checked 2026-10-16; implemented and registered as `axiomspace` / `company_api_axiomspace`. Runtime activation remains pending.**

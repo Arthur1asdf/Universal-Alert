@@ -110,6 +110,7 @@ Core application code.
 - `logo_assets/dropbox.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/ebay.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/epic.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/f5.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/google.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/hrt.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/ibm.png` -- bundled 256px centered logo on opaque white
@@ -150,6 +151,7 @@ Core application code.
 - `logo_assets/originals/dropbox.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ebay.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/epic.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/f5.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/google.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/hrt.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ibm.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -212,7 +214,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_categories.py`
 - `test_category_mirror.py`
 - `test_coinbase_company_source.py` -- Coinbase live internships, synthetic graduates, record skips, privacy, HTTP and cooldown regressions
-- `test_company_detail_concurrency.py` -- six-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
+- `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
 - `test_company_http_recovery.py` -- Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns
 - `test_company_logo_tiles.py` -- logo tile contrast, centering, padding, upload and hidden-attachment regression tests
 - `test_company_logos.py` -- mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests

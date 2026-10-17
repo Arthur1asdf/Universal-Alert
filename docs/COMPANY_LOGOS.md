@@ -24,6 +24,7 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 | Apple | `company_api_apple` | [Logo](https://www.apple.com/ac/structured-data/images/knowledge_graph_logo.png) | [Evidence](https://www.apple.com/) | PNG, 302 × 302 |
 | Blue Origin | `company_api_blueorigin` | [Logo](https://blueorigin.wd5.myworkdayjobs.com/wday/cxs/blueorigin/BlueOrigin/sidebarimage/b6a537a459a91001ed94ec58de490000) | [Official Workday board, Blue Origin Feather Logo](https://blueorigin.wd5.myworkdayjobs.com/en-US/BlueOrigin) | PNG, 120 × 119; checked 2026-10-16 |
 | Axiom Space | `company_api_axiomspace` | [Logo](https://axiomspace.wd5.myworkdayjobs.com/External_Career_Site/assets/logo) | [Official Workday board](https://axiomspace.wd5.myworkdayjobs.com/External_Career_Site) | PNG, 85 × 85; checked 2026-10-16 |
+| F5 | `company_api_f5` | [Logo](https://ffive.wd5.myworkdayjobs.com/f5jobs/assets/logo) | [Official Workday board header](https://ffive.wd5.myworkdayjobs.com/f5jobs) | PNG, 85 × 85; checked 2026-10-16 |
 | Capital One | `company_api_capitalone` | [Logo](https://www.capitalone.com/assets/shell/apple-touch-icon.png) | [Evidence](https://www.capitalone.com/) | PNG, 180 × 180 |
 | DoorDash | `company_api_doordash` | [Logo](https://recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/000/016/513/original/DoorDash_icon_RGB.png?1713287029) | [Official application page](https://job-boards.greenhouse.io/doordashusa/jobs/8263774) | PNG, 132 × 75; checked 2026-10-15 |
 | Dropbox | `company_api_dropbox` | [Logo](https://www.dropbox.jobs/images/favicon.png) | [Evidence](https://www.dropbox.jobs/en/jobs/) | PNG, 96 × 96 |
@@ -64,6 +65,8 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 - Axiom Space uses its official Workday header image: a white wordmark on a black square. Anonymous HTTP 200/image-PNG, decoded dimensions, original identity and centered opaque 256px white tile were verified on 2026-10-16. The original is 85px, so the enlarged tile retains that source resolution limit.
 
 ## White tile assets
+
+- F5 uses the white F5 lettering in a red circle from its official Workday header. Anonymous HTTP 200, PNG MIME/signature, original identity and the centered opaque 256px white tile were verified; the read-only logo smoke passed. Enlargement retains the 85px source resolution limit.
 
 - Riot uses its official white fist mark on a black square, linked as the careers page's Apple touch icon. The anonymous image GET, 180px original and centered 256px opaque white tile were verified on 2026-10-16; the tile retains the black background for contrast.
 
