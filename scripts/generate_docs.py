@@ -43,6 +43,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/amazon.py": "Amazon U.S. university, internship and campus inventories with original-date lookups and local eligibility",
     "tests/test_amazon_company_source.py": "Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions",
     "tests/fixtures/company_sources/amazon_jobs.json": "twelve sanitized Amazon search records and nine public candidate date/details; synthetic envelopes live in tests",
+    "job_bot/company_sources/logo_assets/amazon.png": "official Amazon wordmark centered on an opaque white tile",
+    "job_bot/company_sources/logo_assets/originals/amazon.png": "reviewed official Amazon press-center raster wordmark",
     "job_bot/company_sources/concurrency.py": "ordered detail batches, cancellation draining, longest observed cooldown and request-local counters",
     "tests/test_company_detail_concurrency.py": "six-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions",
     "job_bot/company_sources/companies/northropgrumman.py": "Unregistered Northrop Grumman PCS adapter pending full live verification after HTTP 429",

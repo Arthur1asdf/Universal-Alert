@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.amazon import AmazonSource
 from job_bot.company_sources.companies.coinbase import CoinbaseSource
 
 from job_bot.company_sources.companies.axiomspace import AxiomSpaceSource
@@ -42,6 +43,7 @@ from job_bot.company_sources.companies.xai import XAISource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "amazon": AmazonSource,
     "visa": VisaSource,
     "coinbase": CoinbaseSource,
     "anduril": AndurilSource,

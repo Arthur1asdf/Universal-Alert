@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from job_bot.company_sources.companies.amazon import AmazonSource, AmazonResponseError, SEARCH_URL, DETAIL_URL
+from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import RateLimitError
 from test_riot_company_source import operator_output
 
@@ -62,7 +63,7 @@ def client(rows=None, *, mutate=None, body=None, fail_detail=None):
 @pytest.mark.asyncio
 async def test_real_records_both_tracks_original_dates_and_broad_families():
     http = client()
-    result = await AmazonSource(http).fetch()
+    result = await create_company_source('amazon', http).fetch()
     jobs = {o.external_id: o for o in result.observations}
     assert set(jobs) == {'10552937', '10581943', '10535282', '10564586', '10564585', '10517535', '10428762', '10576621', '3177934'}
     assert jobs['10517535'].track == 'internship'  # Real isIntern=0/campus FTE mislabel.
@@ -162,6 +163,43 @@ def test_locations_urls_dates_and_safe_metadata():
         assert source.to_observation(record, bad) is None
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('kind', ['changed_total', 'overlap', 'duplicate', 'short', 'offset', 'envelope', 'conflict', 'detail_identity'])
+async def test_inventory_failures_reach_operator_without_ingestion(kind, config_factory, monkeypatch):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    monkeypatch.setattr(AmazonSource, 'page_size', 2)
+    rows = [job(), job('10581943'), clone(42)]
+    def mutate(data, method, kwargs):
+        if method == 'GET':
+            if kind == 'detail_identity' and kwargs['params']['base_query'] == '10581943':
+                data['jobs'][0]['id_icims'] = '12345'
+            return
+        start, body = kwargs['json']['start'], kwargs['json']
+        if kind == 'changed_total' and start: data['found'] += 1
+        if kind == 'overlap' and start: data['searchHits'][0] = {'fields': rows[0][0]}
+        if kind == 'duplicate' and not start: data['searchHits'][1] = data['searchHits'][0]
+        if kind == 'short' and start: data['searchHits'] = []
+        if kind == 'offset': data['start'] = 99
+        if kind == 'envelope': data['searchHits'] = {'private': 'private-token'}
+        if kind == 'conflict' and body['jobTypeFacets'] and not start:
+            data['searchHits'][0]['fields']['title'] = ['Different public title']
+    config = config_factory(); database = Database(config.sqlite_db_path); await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database, publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    pipeline.ingest_observations = AsyncMock()
+    try:
+        with pytest.raises(AmazonResponseError) as caught:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('amazon', client(rows, mutate=mutate))
+        pipeline.ingest_observations.assert_not_awaited()
+        sent = await operator_output(config, caught.value)
+        for text in ('company_api_amazon', 'Expected:', 'Received:', 'Impact:', 'Cause:', 'Next:',
+                     'no partial', 'request_elapsed_seconds', 'source_elapsed_seconds', 'page_size', 'body_chars'):
+            assert text in sent['attachment']
+        assert 'private-token' not in sent['attachment'] + sent['embed']
+        assert await database.get_delivery_counts() == {}
+    finally:
+        await database.close()
 
 
 @pytest.mark.asyncio
@@ -198,6 +236,58 @@ async def test_real_http_body_recovery_and_rate_limit(config_factory, monkeypatc
     assert 'private-token' not in sent['attachment'] + sent['embed']
 
 
+@pytest.mark.asyncio
+async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(config_factory):
+    from datetime import UTC, datetime, timedelta
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+
+    config = config_factory()
+    config.request_retries = 1
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+                            publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    def runner():
+        return CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    http = SimpleNamespace(request=AsyncMock(side_effect=RateLimitError(SEARCH_URL, 7200, method='POST')))
+    try:
+        first = await runner().run('amazon', http)
+        assert first.retry_pending and not first.baseline_completed
+        row = await database.get_latest_source_run(AmazonSource.source_id)
+        metadata = json.loads(row['metadata'])
+        assert metadata['rate_limit_attempts'] == 1
+        assert (datetime.fromisoformat(metadata['retry_at']) - datetime.now(UTC)).total_seconds() > 7100
+        assert 'private-token' not in row['error']
+        skipped = await runner().run('amazon', http)
+        assert skipped.skipped and skipped.retry_pending and http.request.await_count == 1
+        assert await database.get_latest_source_run(AmazonSource.source_id) == row
+        # Advance the persisted deadline without a wall-clock sleep.
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=AmazonSource.source_id, track='company_api',
+            status='retry_pending', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+        with pytest.raises(RateLimitError) as error:
+            await runner().run('amazon', http)
+        assert 'allowance exhausted' in error.value.scrape_failure.message
+        assert (await runner().run('amazon', http)).skipped
+        assert http.request.await_count == 2
+        row = await database.get_latest_source_run(AmazonSource.source_id)
+        metadata = json.loads(row['metadata'])
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=AmazonSource.source_id, track='company_api',
+            status='error', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+        recovered = await runner().run('amazon', client([]))
+        assert recovered.baseline_completed and not recovered.retry_pending
+        assert (await database.get_latest_source_run(AmazonSource.source_id))['status'] == 'success'
+        again = await runner().run('amazon', http)
+        assert again.retry_pending
+        assert json.loads((await database.get_latest_source_run(AmazonSource.source_id))['metadata'])['rate_limit_attempts'] == 1
+        assert await database.get_delivery_counts() == {}
+    finally:
+        await database.close()
 
 
 

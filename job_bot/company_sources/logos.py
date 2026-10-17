@@ -20,6 +20,12 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_amazon': CompanyLogo(
+        'Amazon',
+        'https://assets.aboutamazon.com/2e/d7/ac71f1f344c39f8949f48fc89e71/amazon-logo-squid-ink-smile-orange.png',
+        'https://press.aboutamazon.com/logos?p=4',
+        '2026-10-17',
+    ),
     'company_api_xai': CompanyLogo(
         'SpaceXSI',
         'https://x.ai/icon.png?icon.2jebtfdg6783w.png?dpl=270e6ec7856a61e2e1689c74197e8f37497ebd48',
