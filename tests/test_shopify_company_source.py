@@ -203,15 +203,139 @@ async def test_private_metadata_not_persisted_or_hashed():
     assert 'private-token' not in json.dumps(after.observations[0].raw_data)
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('body', ['', '<html>private-token</html>',
+    '<script>window.__reactRouterContext.streamController.enqueue("invalid private-token");</script>',
+    html({'jobPostingsWithJobs': {}, 'atsLocations': []}), html({}, route='wrong')])
+async def test_bad_envelopes_reach_operator_with_safe_context(config_factory, body):
+    http = SimpleNamespace(request=AsyncMock(return_value=response(body)))
+    with pytest.raises(ShopifyResponseError) as error:
+        await ShopifySource(http).fetch()
+    sent = await operator_output(config_factory(), error.value)
+    text = sent['attachment'] + sent['embed']
+    for token in ['Expected', 'Received', 'Impact', 'Next', 'GET', 'body_chars', 'request_elapsed', 'unavailable']:
+        assert token in text
+    assert 'private-token' not in text
+    assert sent['mention'] == '<@261567689770795009>'
+
+
+@pytest.mark.asyncio
+async def test_bounds_and_safe_transport_failure(config_factory):
+    source = ShopifySource(client())
+    source.max_jobs = 1
+    with pytest.raises(ShopifyResponseError, match='at most 1 jobs'):
+        await source.fetch()
+    source = ShopifySource(client())
+    source.max_details = 1
+    with pytest.raises(ShopifyResponseError, match='at most 1 candidate'):
+        await source.fetch()
+    http = SimpleNamespace(request=AsyncMock(side_effect=TimeoutError('private-token')))
+    with pytest.raises(ShopifyResponseError) as error:
+        await ShopifySource(http).fetch()
+    sent = await operator_output(config_factory(), error.value)
+    assert 'TimeoutError' in sent['attachment'] and 'private-token' not in sent['attachment']
+
+
+@pytest.mark.asyncio
+async def test_real_http_body_retry_and_429_deferral(monkeypatch, config_factory):
+    from test_company_http_recovery import Response, http_client
+    from job_bot.utils.http import RateLimitError
+    import asyncio
+    monkeypatch.setattr('job_bot.utils.http.asyncio', SimpleNamespace(**(vars(asyncio) | {'sleep': AsyncMock()})))
+    body = html(inventory([]))
+    responses = [Response(status=503), Response(error=TimeoutError('private-token')), Response(body), Response(body)]
+    http = http_client(responses)
+    assert (await ShopifySource(http).fetch()).observations == []
+    assert http.retry_attempts == 2 and all(r.released for r in responses)
+    http = http_client([Response(status=429)])
+    with pytest.raises(RateLimitError) as error:
+        await ShopifySource(http).fetch()
+    assert error.value.retry_after_seconds == 7200 and http.request_attempts == 1
+    sent = await operator_output(config_factory(), error.value)
+    assert 'cooldown' in sent['attachment'] and 'private-token' not in sent['attachment']
+
+
+@pytest.mark.asyncio
+async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(config_factory):
+    from datetime import UTC, datetime, timedelta
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+
+    config = config_factory()
+    config.request_retries = 1
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+                            publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    def runner():
+        return CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    from test_company_http_recovery import Response, http_client
+    from job_bot.utils.http import RateLimitError
+    async def send(*args, **kwargs):
+        return Response(status=429)
+    http = http_client(send)
+    try:
+        first = await runner().run('shopify', http)
+        assert first.retry_pending and not first.baseline_completed
+        row = await database.get_latest_source_run(ShopifySource.source_id)
+        metadata = json.loads(row['metadata'])
+        assert metadata['rate_limit_attempts'] == 1
+        assert (datetime.fromisoformat(metadata['retry_at']) - datetime.now(UTC)).total_seconds() > 7100
+        assert 'private-token' not in row['error']
+        skipped = await runner().run('shopify', http)
+        assert skipped.skipped and skipped.retry_pending and http._session.request.await_count == 1
+        assert await database.get_latest_source_run(ShopifySource.source_id) == row
+        # Advance the persisted deadline without a wall-clock sleep.
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=ShopifySource.source_id, track='company_api',
+            status='retry_pending', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+        with pytest.raises(RateLimitError) as error:
+            await runner().run('shopify', http)
+        assert 'allowance exhausted' in error.value.scrape_failure.message
+        assert (await runner().run('shopify', http)).skipped
+        assert http._session.request.await_count == 2
+        row = await database.get_latest_source_run(ShopifySource.source_id)
+        metadata = json.loads(row['metadata'])
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=ShopifySource.source_id, track='company_api',
+            status='error', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+        recovered = await runner().run('shopify', client([]))
+        assert recovered.baseline_completed and not recovered.retry_pending
+        assert (await database.get_latest_source_run(ShopifySource.source_id))['status'] == 'success'
+        again = await runner().run('shopify', http)
+        assert again.retry_pending
+        assert json.loads((await database.get_latest_source_run(ShopifySource.source_id))['metadata'])['rate_limit_attempts'] == 1
+        assert await database.get_delivery_counts() == {}
+    finally:
+        await database.close()
 
 
 
-
-
-
-
-
-
+@pytest.mark.asyncio
+async def test_failure_after_valid_detail_reaches_runner_without_ingestion(config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    publisher = SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0)))
+    pipeline = FeedPipeline(config=config, database=database, publisher=publisher, feeds=())
+    http = client(final=inventory([]))
+    try:
+        with pytest.raises(ShopifyResponseError) as error:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('shopify', http)
+        assert await database.get_delivery_counts() == {}
+        state = await database.get_feed_state(ShopifySource.source_id)
+        assert not state['baseline_complete']
+        sent = await operator_output(config, error.value)
+        assert 'no partial' in sent['attachment'] and 'first_rows=2' in sent['attachment']
+        assert 'private-token' not in sent['attachment']
+    finally:
+        await database.close()
 
 
 @pytest.mark.asyncio

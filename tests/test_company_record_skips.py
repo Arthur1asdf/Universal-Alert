@@ -13,6 +13,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 SOURCES = (
     'amazon',
+    'shopify',
     'deshaw',
     'visa', 'anduril',
     'abbott', 'adobe', 'amd', 'apple', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase',
@@ -96,6 +97,11 @@ class OmitTitle:
         try:
             return prefix + json.dumps(self.mutate(json.loads(text[len(prefix):])))
         except ValueError:
+            if 'window.__reactRouterContext.streamController.enqueue(' in text:
+                from test_shopify_company_source import _Hydration, html
+                data = self.mutate(_Hydration(text).decode(0))['loaderData']
+                route = next(iter(data))
+                return html(data[route], route)
             # Next.js titles must be mutated by exact JSON field value, not by
             # substring ("Quantitative Analyst" also prefixes two intern titles).
             if '__NEXT_DATA__' in text:

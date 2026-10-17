@@ -67,7 +67,8 @@
         {"emoji": "🇳", "section": "company", "key": "uber", "label": "Uber"},
         {"emoji": "🇴", "section": "company", "key": "visa", "label": "Visa"},
         {"emoji": "🇵", "section": "company", "key": "voloridge", "label": "Voloridge Investment Management"},
-        {"emoji": "🇶", "section": "company", "key": "waymo", "label": "Waymo"}
+        {"emoji": "🇶", "section": "company", "key": "waymo", "label": "Waymo"},
+        {"emoji": "🛍️", "section": "company", "key": "shopify", "label": "Shopify"}
       ]
     },
     {

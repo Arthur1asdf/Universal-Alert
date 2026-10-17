@@ -163,6 +163,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/shopify.py": "Shopify complete careers hydration, candidate details, local eligibility and safe diagnostics",
     "tests/test_shopify_company_source.py": "Shopify live-format controls, synthetic tracks, hydration failures and durable cooldowns",
     "tests/fixtures/company_sources/shopify_jobs.json": "sanitized Shopify inventory and detail controls; no recruiting or application metadata",
+    "job_bot/company_sources/logo_assets/shopify.png": "centered Shopify green bag mark on a white tile",
+    "job_bot/company_sources/logo_assets/originals/shopify.png": "reviewed Shopify official careers raster touch icon",
     "job_bot/company_sources/companies/riot.py": "Riot Greenhouse board with bounded body-transfer recovery, local eligibility and safe diagnostics",
     "tests/test_riot_company_source.py": "Riot live internship and synthetic graduate eligibility, full inventories, operator errors and cooldowns",
     "tests/fixtures/company_sources/riot_jobs.json": "sanitized Riot live internship, experienced, foreign and unrelated control posts",
