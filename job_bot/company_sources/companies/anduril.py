@@ -50,6 +50,8 @@ class AndurilSource:
     source_url = 'https://www.anduril.com/open-roles'
     api_url = API_URL
     max_jobs = 5000
+    # The complete board includes tens of MB of descriptions in one response.
+    inventory_timeout_seconds = 60
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
@@ -57,6 +59,9 @@ class AndurilSource:
 
     async def _inventory(self) -> tuple[object, dict]:
         started = time.monotonic()
+        configured_timeout = getattr(self.http_client, '_timeout_seconds', None)
+        timeout = max(self.inventory_timeout_seconds,
+                      configured_timeout if type(configured_timeout) in (int, float) else 0)
         counters = {key: getattr(self.http_client, key, None) for key in ('request_attempts', 'retry_attempts')}
         evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
                         body_chars='unavailable', rows='unavailable', total='unavailable',
@@ -64,8 +69,7 @@ class AndurilSource:
 
         def timing():
             evidence['request_elapsed_seconds'] = round(time.monotonic() - started, 3)
-            timeout = getattr(self.http_client, '_timeout_seconds', None)
-            evidence['timeout_total_seconds'] = timeout if isinstance(timeout, (int, float)) else 'unavailable'
+            evidence['timeout_total_seconds'] = timeout
             for key in counters:
                 after, before = getattr(self.http_client, key, None), counters[key]
                 evidence[key] = after - before if type(after) is int and type(before) is int else 'unavailable'
@@ -74,7 +78,7 @@ class AndurilSource:
             response = await self.http_client.request(
                 'GET', self.api_url, params={'content': 'true'},
                 headers={'Accept': 'application/json'}, expected_status=(200,),
-                read_body=True, defer_rate_limits=True,
+                read_body=True, defer_rate_limits=True, timeout=timeout,
             )
             async with response:
                 evidence['status'] = response.status
