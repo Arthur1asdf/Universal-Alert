@@ -40,7 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
-    "tests/test_feed_cpu_work.py": "context-preserving worker execution",
+    "tests/test_feed_cpu_work.py": "parser responsiveness, cancellation-safe worker serialization and date refresh",
     "job_bot/utils/async_work.py": "context-preserving synchronous workers drained before cancellation releases caller locks",
     "job_bot/company_sources/companies/amazon.py": "Amazon U.S. university, internship and campus inventories with original-date lookups and local eligibility",
     "tests/test_amazon_company_source.py": "Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions",
@@ -228,7 +228,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/environment.py": "selects production/development destinations and prevents database fallback",
     "job_bot/error_alerts.py": "captures runtime errors, defers Gateway reconnect pings until unresolved, and retries queued Discord alerts",
     "job_bot/models.py": "shared data models (AppConfig, JobPosting)",
-    "job_bot/github_feeds.py": "feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, README application-column and absolute/relative posting-date parsing",
+    "job_bot/github_feeds.py": "feed definitions, bounded worker parsing/hashing, README application columns and per-snapshot posting dates",
     "job_bot/feed_pipeline.py": "bounded unchanged-observation ingestion, ordered fallback, poll stage metrics and degraded source errors",
     "job_bot/feed_health.py": "feed recovery announcements and operator pings for every failed attempt",
     "job_bot/feed_publisher.py": "TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies",

@@ -33,3 +33,76 @@ async def test_worker_preserves_scrape_context_without_mutating_caller():
         context.reset(token)
 
 
+@pytest.mark.asyncio
+async def test_feed_parser_yields_and_cancellation_keeps_worker_bound():
+    loop = asyncio.get_running_loop()
+    started, release = asyncio.Event(), threading.Event()
+    main_thread = threading.get_ident()
+    calls = []
+
+    def parse(text, definition):
+        calls.append(threading.get_ident())
+        loop.call_soon_threadsafe(started.set)
+        assert release.wait(5), 'event loop did not release parser'
+        return [observation()], 2
+
+    definition = replace(FEEDS[0], parser=parse, provider=None)
+    client = SimpleNamespace(get_text=AsyncMock(return_value=('body', {'ETag': 'v1'}, 200)))
+    fetcher = GitHubFeedFetcher(jobright_proxies=())
+    first = asyncio.create_task(fetcher.fetch(definition, client))
+    second = None
+    try:
+        await asyncio.wait_for(started.wait(), 2)
+        assert not first.done() and len(calls) == 1 and calls[0] != main_thread
+        first.cancel()
+        await asyncio.sleep(0)
+        first.cancel()  # Repeated cancellation cannot abandon an active worker.
+        second = asyncio.create_task(fetcher.fetch(definition, client))
+        await asyncio.sleep(0)
+        assert not first.done() and not second.done() and len(calls) == 1
+    finally:
+        release.set()
+        await asyncio.gather(first, return_exceptions=True)
+        if second:
+            result = await second
+    assert first.cancelled()
+    assert len(calls) == 2 and all(thread != main_thread for thread in calls)
+    assert result.observations == [observation()] and result.rejected == 2
+    assert result.etag == 'v1' and result.content_sha == hashlib.sha256(b'body').hexdigest()
+
+
+@pytest.mark.asyncio
+async def test_parser_exception_propagates_and_releases_worker_slot():
+    error = ValueError('malformed fixture')
+
+    def parse(*args):
+        raise error
+
+    fetcher = GitHubFeedFetcher(jobright_proxies=())
+    client = SimpleNamespace(get_text=AsyncMock(return_value=('body', {}, 200)))
+    definition = replace(FEEDS[0], parser=parse, provider=None)
+    with pytest.raises(ValueError) as caught:
+        await fetcher.fetch(definition, client)
+    assert caught.value is error
+    assert not fetcher._parse_lock.locked()
+
+
+def test_repeated_dates_are_parsed_once_per_snapshot_not_cached_between_polls(monkeypatch):
+    calls = []
+
+    def date(value):
+        calls.append(value)
+        return '2026-10-17' if len(calls) == 1 else '2026-10-18'
+
+    monkeypatch.setattr('job_bot.github_feeds._age_date', date)
+    definition = next(feed for feed in FEEDS if feed.parser is parse_markdown_table)
+    text = '| Company | Role | Location | Apply | Age |\n|---|---|---|---|---|\n' + ''.join(
+        f'| Example | Software Intern | Austin, TX | [Apply](https://example.com/jobs/{i}) | 0d |\n'
+        for i in range(10))
+    first, _ = parse_markdown_table(text, definition)
+    second, _ = parse_markdown_table(text, definition)
+    assert calls == ['0d', '0d']
+    assert {o.posted_date for o in first} == {'2026-10-17'}
+    assert {o.posted_date for o in second} == {'2026-10-18'}
+
+

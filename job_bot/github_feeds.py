@@ -14,7 +14,7 @@ from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import urlsplit
 
 import markdown
-from bs4 import BeautifulSoup, Tag
+from bs4 import BeautifulSoup, SoupStrainer, Tag
 
 from job_bot.feed_health import SourceHealthReporter
 from job_bot.environment import environment_key
@@ -44,6 +44,7 @@ from job_bot.utils.http import (
 )
 from job_bot.utils.notify import Notifier, configured_alert_user_id, load_notifier
 from job_bot.utils.normalization import detect_season_term
+from job_bot.utils.async_work import run_sync
 from job_bot.track_classification import TrackClassifier
 
 
@@ -466,9 +467,18 @@ def _age_date(value: str) -> str | None:
 def parse_markdown_table(text: str, definition: FeedDefinition) -> tuple[list[JobObservation], int]:
     if not text.strip():
         raise ValueError(f"{definition.source_id} returned empty Markdown")
-    soup = BeautifulSoup(markdown.markdown(text, extensions=["tables"]), "html.parser")
+    soup = BeautifulSoup(markdown.markdown(text, extensions=["tables"]), "html.parser",
+                         parse_only=SoupStrainer('table'))
     observations: list[JobObservation] = []
     rejected = 0
+    # Relative ages must be recomputed next poll, but repeated cells in this
+    # snapshot can share date parsing (including failed format attempts).
+    dates: dict[str, str | None] = {}
+
+    def age_date(value: str) -> str | None:
+        if value not in dates:
+            dates[value] = _age_date(value)
+        return dates[value]
 
     for table in soup.find_all("table"):
         headers, indexes = _header_map(table)
@@ -517,10 +527,10 @@ def parse_markdown_table(text: str, definition: FeedDefinition) -> tuple[list[Jo
             raw_date = ""
             if date_index is not None and date_index < len(cells):
                 raw_date = clean_feed_text(cells[date_index].get_text(" ", strip=True))
-            if not _age_date(raw_date):
+            if not age_date(raw_date):
                 for cell in reversed(cells[location_index + 1 :]):
                     candidate = clean_feed_text(cell.get_text(" ", strip=True))
-                    if _age_date(candidate):
+                    if age_date(candidate):
                         raw_date = candidate
                         break
 
@@ -556,7 +566,7 @@ def parse_markdown_table(text: str, definition: FeedDefinition) -> tuple[list[Jo
                         application_url=application_url,
                         track=definition.track,
                         cycle=cycle,
-                        posted_date=_age_date(raw_date),
+                        posted_date=age_date(raw_date),
                         raw_data={"source_date": raw_date, "term": term},
                     )
                 )
@@ -1002,6 +1012,8 @@ class GitHubFeedFetcher:
         jobright_link_resolver: JobrightLinkResolver | None = None,
         jobright_http_client: ImpersonatingHttpClient | None = None,
     ) -> None:
+        # Avoid simultaneous large README DOMs competing for the VPS CPU/RAM.
+        self._parse_lock = asyncio.Lock()
         # Both Jobright tracks read the same taxonomy window within one collection
         # pass. The lock keeps the concurrent pair to a single upstream request.
         self._jobright_window_lock = asyncio.Lock()
@@ -1145,15 +1157,21 @@ class GitHubFeedFetcher:
                 content_sha=None,
                 not_modified=True,
             )
-        observations, rejected = definition.parser(text, definition)
+        async with self._parse_lock:
+            observations, rejected, content_sha = await run_sync(self._parse_feed, text, definition)
         return FeedFetchResult(
             definition=definition,
             observations=observations,
             rejected=rejected,
             etag=response_headers.get("ETag"),
             last_modified=response_headers.get("Last-Modified"),
-            content_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            content_sha=content_sha,
         )
+
+    @staticmethod
+    def _parse_feed(text: str, definition: FeedDefinition) -> tuple[list[JobObservation], int, str]:
+        observations, rejected = definition.parser(text, definition)
+        return observations, rejected, hashlib.sha256(text.encode('utf-8')).hexdigest()
 
     async def _fetch_jobright_public_windows(
         self,
