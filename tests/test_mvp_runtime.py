@@ -88,6 +88,56 @@ async def test_category_setup_does_not_overlap_on_reconnect():
 
 
 @pytest.mark.asyncio
+async def test_notification_gateway_events_and_lifecycle(config_factory):
+    config = config_factory()
+    config.discord_notification_channel_id = 555
+    manager = SimpleNamespace(invalidate=Mock(), reaction_event=AsyncMock(), deleted=Mock())
+    client = FeedDiscordClient(
+        config=config, pipeline=SimpleNamespace(), company_source_pipeline=SimpleNamespace(),
+        publisher=SimpleNamespace(notifications=manager, configured_guild_id=AsyncMock(return_value=123)),
+    )
+    client.change_presence = AsyncMock()
+    client._ensure_category_task = Mock()
+    client._ensure_direct_categories_task = Mock()
+    client._ensure_log_thread_task = Mock()
+    client._ensure_poll_task = Mock()
+    client._ensure_notification_task = Mock()
+    try:
+        assert client.intents.reactions and not client.intents.members and not client.intents.message_content
+        await client.on_ready()
+        await client.on_disconnect()
+        await client.on_resumed()
+        assert manager.invalidate.call_count == 3
+        assert client._ensure_notification_task.call_count == 2
+        payload = SimpleNamespace(channel_id=555, message_id=777, message_ids={777, 888})
+        await client.on_raw_reaction_add(payload)
+        await client.on_raw_reaction_remove(payload)
+        await client.on_raw_reaction_clear(payload)
+        await client.on_raw_reaction_clear_emoji(payload)
+        assert manager.reaction_event.await_count == 4
+        assert manager.reaction_event.await_args_list[0].kwargs == {"added": True}
+        assert manager.reaction_event.await_args_list[1].kwargs == {"added": False}
+        await client.on_raw_message_delete(payload)
+        await client.on_raw_bulk_message_delete(payload)
+        assert manager.deleted.call_count == 2
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_notification_worker_does_not_overlap_and_shutdown_cancels_it():
+    release = asyncio.Event()
+    harness = SimpleNamespace(_poll_tasks={}, publisher=SimpleNamespace(notifications=SimpleNamespace(run=release.wait)))
+    FeedDiscordClient._ensure_notification_task(harness)
+    first = harness._poll_tasks["notifications"]
+    FeedDiscordClient._ensure_notification_task(harness)
+    assert harness._poll_tasks["notifications"] is first
+    first.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await first
+
+
+@pytest.mark.asyncio
 async def test_log_thread_setup_does_not_overlap_on_reconnect():
     release = asyncio.Event()
     setup = AsyncMock()

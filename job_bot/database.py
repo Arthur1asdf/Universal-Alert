@@ -125,6 +125,15 @@ CREATE TABLE IF NOT EXISTS app_state (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS notification_preferences (
+    channel_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    section TEXT NOT NULL CHECK (section IN ('track', 'category', 'company')),
+    option_key TEXT NOT NULL,
+    reaction_type INTEGER NOT NULL CHECK (reaction_type IN (0, 1)),
+    PRIMARY KEY (channel_id, section, option_key, user_id, reaction_type)
+);
+
 CREATE INDEX IF NOT EXISTS idx_canonical_application_url ON canonical_jobs(canonical_url);
 CREATE INDEX IF NOT EXISTS idx_canonical_application_url_lower ON canonical_jobs(lower(canonical_url));
 CREATE INDEX IF NOT EXISTS idx_canonical_match_company ON canonical_jobs(normalized_company);
@@ -837,6 +846,76 @@ class Database:
                 (self._digest_cursor_key(channel_id),),
             ).fetchone()
         return str(row["value"]) if row else None
+
+    async def replace_notification_preferences(self, channel_id: int, selections: set[tuple]) -> None:
+        """Atomically install a complete Discord reaction snapshot for one panel channel."""
+        async with self._lock:
+            try:
+                if self.backend == "sqlite":
+                    self._connection.begin_write()
+                self._connection.execute("DELETE FROM notification_preferences WHERE channel_id=?", (str(channel_id),))
+                for user_id, section, key, reaction_type in selections:
+                    self._connection.execute(
+                        "INSERT INTO notification_preferences VALUES (?,?,?,?,?)",
+                        (str(channel_id), str(user_id), section, key, reaction_type),
+                    )
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+
+    async def update_notification_preference(
+        self, channel_id: int, user_id: int, section: str, key: str, reaction_type: int, *, added: bool,
+    ) -> None:
+        async with self._lock:
+            try:
+                values = (str(channel_id), str(user_id), section, key, reaction_type)
+                if added:
+                    self._connection.execute(
+                        "INSERT INTO notification_preferences VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING", values,
+                    )
+                else:
+                    self._connection.execute(
+                        "DELETE FROM notification_preferences WHERE channel_id=? AND user_id=? "
+                        "AND section=? AND option_key=? AND reaction_type=?", values,
+                    )
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+
+    async def clear_notification_options(self, channel_id: int, options: list[dict]) -> None:
+        async with self._lock:
+            try:
+                if self.backend == "sqlite":
+                    self._connection.begin_write()
+                for option in options:
+                    self._connection.execute(
+                        "DELETE FROM notification_preferences WHERE channel_id=? AND section=? AND option_key=?",
+                        (str(channel_id), option["section"], option["key"]),
+                    )
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+
+    async def notification_recipients(
+        self, channel_id: int, track: str, category: str, companies: list[str],
+    ) -> set[int]:
+        if not companies:
+            return set()
+        placeholders = ",".join("?" for _ in companies)
+        async with self._lock:
+            rows = self._connection.execute(
+                "SELECT DISTINCT t.user_id FROM notification_preferences t "
+                "JOIN notification_preferences c ON c.channel_id=t.channel_id AND c.user_id=t.user_id "
+                "JOIN notification_preferences e ON e.channel_id=t.channel_id AND e.user_id=t.user_id "
+                "WHERE t.channel_id=? AND t.section='track' AND t.option_key=? "
+                "AND c.section='category' AND c.option_key IN (?, 'all') "
+                f"AND e.section='company' AND e.option_key IN ({placeholders})",
+                (str(channel_id), track, category, *companies),
+            ).fetchall()
+        return {int(row["user_id"]) for row in rows}
 
     async def set_digest_cursor(self, channel_id: int, cursor: str) -> None:
         async with self._lock:

@@ -12,10 +12,12 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
-    'abbott', 'adobe', 'amd', 'apple', 'axiomspace', 'blueorigin', 'capitalone',
-    'doordash', 'dropbox', 'ebay', 'epic', 'google', 'hrt', 'ibm', 'leidos',
+    'deshaw',
+    'visa', 'anduril',
+    'abbott', 'adobe', 'amd', 'apple', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase',
+    'docusign', 'doordash', 'dropbox', 'ebay', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos',
     'lockheed', 'micron', 'microsoft', 'netflix', 'notion', 'nvidia', 'pinterest',
-    'ramp', 'riot', 'robinhood', 'twilio', 'uber', 'waymo',
+    'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'twilio', 'uber', 'voloridge', 'waymo',
 )
 
 
@@ -59,7 +61,7 @@ class OmitTitle:
         value = deepcopy(value)
         if isinstance(value, dict):
             for key, item in list(value.items()):
-                if key in {'title', 'Title', 'name', 'postingTitle', 'externalName'} and isinstance(item, str) and clean_feed_text(item) == self.title:
+                if key in {'title', 'Title', 'name', 'postingTitle', 'externalName', 'position', 'displayName'} and isinstance(item, str) and clean_feed_text(item) == self.title:
                     self.changed += 1
                     if self.mode == 'missing':
                         del value[key]
@@ -86,6 +88,15 @@ class OmitTitle:
         try:
             return prefix + json.dumps(self.mutate(json.loads(text[len(prefix):])))
         except ValueError:
+            # Next.js titles must be mutated by exact JSON field value, not by
+            # substring ("Quantitative Analyst" also prefixes two intern titles).
+            if '__NEXT_DATA__' in text:
+                from bs4 import BeautifulSoup
+                soup = BeautifulSoup(text, 'html.parser')
+                script = soup.find('script', id='__NEXT_DATA__')
+                if script is not None:
+                    script.string = json.dumps(self.mutate(json.loads(script.string)))
+                    return str(soup)
             # Capital One/Epic expose titles in public HTML/JSON-LD hydration.
             if self.title in text:
                 self.changed += 1

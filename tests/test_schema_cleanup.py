@@ -25,7 +25,7 @@ REMOVED_FEATURE_TABLES = {
     "location_target_subscriptions",
 }
 REMOVED_HEALTH_TABLES = {"source_errors", "dedupe_matches"}
-RUNTIME_TABLES = {"canonical_jobs", "feed_state", "app_state"}
+RUNTIME_TABLES = {"canonical_jobs", "feed_state", "app_state", "notification_preferences"}
 
 
 PRE_WATCHLIST_RUNTIME_TABLES = RUNTIME_TABLES | {"company_watchlist"}
@@ -670,4 +670,4 @@ async def test_url_only_downgrade_refuses_to_discard_reused_source_ids(cleanup_p
         command.downgrade(config, "20260913_0012")
     assert _postgres_counts(dsn) == before
     with psycopg.connect(dsn) as connection:
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "20261003_0014"
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == ScriptDirectory.from_config(config).get_current_head()

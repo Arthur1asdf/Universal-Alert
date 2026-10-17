@@ -11,7 +11,7 @@ from job_bot.core_schema_migration import REMOVED_TABLES, restore
 from job_bot.database import Database
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.normalization import normalize_job_posting
-from test_schema_cleanup import cleanup_postgres_url  # noqa: F401 - reusable disposable DB fixture
+from test_schema_cleanup import RUNTIME_TABLES, cleanup_postgres_url  # noqa: F401 - reusable disposable DB fixture
 
 
 async def ingest(database, url, *, source="company", date="2026-10-03"):
@@ -89,7 +89,7 @@ async def test_core_upgrade_preserves_urls_delivery_recovery_and_checkpoints(bac
     try:
         await database.initialize()
         await database.initialize()
-        assert tables(database) == {"canonical_jobs", "feed_state", "app_state"}
+        assert tables(database) == RUNTIME_TABLES
         assert await database.get_delivery_counts() == {"sent": 1, "uncertain": 1}
         assert await database.get_digest_cursor(111) == "2026-10-03T12:00:00+00:00"
         assert await database.is_initial_feed_baseline_complete()
@@ -133,7 +133,7 @@ async def test_core_upgrade_preserves_urls_delivery_recovery_and_checkpoints(bac
             command.upgrade(Config("alembic.ini"), "head")
             database = Database(dsn)
         await database.initialize()
-        assert tables(database) == {"canonical_jobs", "feed_state", "app_state"}
+        assert tables(database) == RUNTIME_TABLES
         assert await database.get_delivery_counts() == {"sent": 1, "uncertain": 1}
         assert (await database.find_by_url("https://example.com/jobs/old-alias")).id == sent_id
     finally:
@@ -150,7 +150,7 @@ async def test_source_run_storage_replaces_latest_record_instead_of_growing_hist
                                              jobs_fetched=count, jobs_filtered=0, jobs_new=0, jobs_duplicates=0)
         assert (await database.get_latest_source_run("company"))["jobs_fetched"] == 4
         assert database._connection.execute("SELECT COUNT(*) AS count FROM feed_state").fetchone()["count"] == 1
-        assert tables(database) == {"canonical_jobs", "feed_state", "app_state"}
+        assert tables(database) == RUNTIME_TABLES
     finally:
         await database.close()
 
@@ -173,7 +173,7 @@ async def test_sqlite_consolidation_failure_leaves_original_tables_and_records_i
         database._connection.execute("UPDATE feed_observations SET payload='{}'")
         database._connection.commit()
         await database.initialize()
-        assert tables(database) == {"canonical_jobs", "feed_state", "app_state"}
+        assert tables(database) == RUNTIME_TABLES
         assert await database.get_delivery_counts() == {"sent": 1, "uncertain": 1}
     finally:
         await database.close()
@@ -196,7 +196,7 @@ async def test_old_sqlite_import_consolidates_copy_without_mutating_original(cle
     try:
         assert tables(original) == original_tables
         assert "observations" not in original._connection.column_names("canonical_jobs")
-        assert tables(target) == {"canonical_jobs", "feed_state", "app_state"}
+        assert tables(target) == RUNTIME_TABLES
         assert (await target.find_by_url("https://example.com/jobs/old-alias")).id == sent_id
         assert await target.get_delivery_counts() == {"sent": 1, "uncertain": 1}
         assert await target.get_digest_cursor(111) == "2026-10-03T12:00:00+00:00"

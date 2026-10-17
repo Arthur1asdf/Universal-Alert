@@ -52,9 +52,10 @@ class FeedDiscordClient(discord.Client):
         intents = discord.Intents.default()
         intents.message_content = False
         intents.members = False
+        intents.reactions = True
         # Nothing pings by default. Every mention this bot sends is an explicit
-        # allowlist at the send site (one configured digest role). Individual
-        # jobs cannot ping users or roles through upstream content.
+        # allowlist at the send site (digest roles or matching subscribers).
+        # Upstream job content cannot authorize mentions.
         super().__init__(
             intents=intents,
             allowed_mentions=discord.AllowedMentions.none(),
@@ -96,6 +97,9 @@ class FeedDiscordClient(discord.Client):
         self._ensure_category_task()
         self._ensure_direct_categories_task()
         self._ensure_log_thread_task()
+        if self.config.discord_notification_channel_id:
+            self.publisher.notifications.invalidate()
+            self._ensure_notification_task()
         self._ensure_poll_task(
             name="core",
             pipeline=self.pipeline,
@@ -109,6 +113,39 @@ class FeedDiscordClient(discord.Client):
 
     async def on_resumed(self) -> None:
         self.error_alerts.gateway_recovered()
+        if self.config.discord_notification_channel_id:
+            self.publisher.notifications.invalidate()
+            self._ensure_notification_task()
+
+    async def on_disconnect(self) -> None:
+        if self.config.discord_notification_channel_id:
+            self.publisher.notifications.invalidate()
+
+    async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent) -> None:
+        await self.publisher.notifications.reaction_event(payload, added=True)
+
+    async def on_raw_reaction_remove(self, payload: discord.RawReactionActionEvent) -> None:
+        await self.publisher.notifications.reaction_event(payload, added=False)
+
+    async def on_raw_reaction_clear(self, payload: discord.RawReactionClearEvent) -> None:
+        await self.publisher.notifications.reaction_event(payload)
+
+    async def on_raw_reaction_clear_emoji(self, payload: discord.RawReactionClearEmojiEvent) -> None:
+        await self.publisher.notifications.reaction_event(payload)
+
+    async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent) -> None:
+        self.publisher.notifications.deleted(payload.channel_id, {payload.message_id})
+
+    async def on_raw_bulk_message_delete(self, payload: discord.RawBulkMessageDeleteEvent) -> None:
+        self.publisher.notifications.deleted(payload.channel_id, payload.message_ids)
+
+    def _ensure_notification_task(self) -> None:
+        task = self._poll_tasks.get("notifications")
+        if task is None or task.done():
+            task = asyncio.create_task(self.publisher.notifications.run(), name="reaction-notifications")
+            self._poll_tasks["notifications"] = task
+            task.alert_started_at = time.monotonic()
+            task.add_done_callback(_log_background_failure)
 
     async def close(self) -> None:
         self._shutdown.set()

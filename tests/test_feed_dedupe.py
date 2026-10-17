@@ -234,7 +234,9 @@ async def test_sqlite_upgrade_retires_non_url_keys_without_erasing_jobs(config_f
         await database.initialize()
         await database.initialize()
         tables = {row[0] for row in database._connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        assert tables - {"sqlite_sequence"} == {"canonical_jobs", "feed_state", "app_state"}
+        assert tables - {"sqlite_sequence"} == {
+            "canonical_jobs", "feed_state", "app_state", "notification_preferences",
+        }
         again = await _ingest(database, _observation("b", "2", "https://example.com/jobs/123"))
         assert not again.created and again.canonical_id == original.canonical_id
         assert await database.get_delivery_counts() == {"pending": 1}

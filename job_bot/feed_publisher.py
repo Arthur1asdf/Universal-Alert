@@ -33,6 +33,7 @@ from job_bot.utils.normalization import normalize_company_name
 from job_bot.utils.posting_dates import is_publishable_date, parse_posting_date
 from job_bot.utils.posting_identity import PostingEvidence
 from consolidated import ConsolidatedMirror
+from job_bot.reaction_notifications import ReactionNotifications
 
 
 FALLBACK_COMPANY_THUMBNAIL_URL = (
@@ -118,6 +119,8 @@ class TrackChannelPublisher:
         self._logo_cache: dict[str, str] = {}
         self._priority_companies = _priority_companies(config.company_seed_path)
         self.consolidated_mirror = consolidated_mirror or ConsolidatedMirror(config)
+        self.notifications = ReactionNotifications(config, database)
+        self.consolidated_mirror.notifications = self.notifications
         self.direct_scraper_mirror = DirectScraperMirror(config, database)
         # The core feeds and company source polling run independently. Keep
         # the stateful pending-delivery claim/send flow single-file so concurrent
@@ -127,6 +130,7 @@ class TrackChannelPublisher:
     def bind_client(self, client: discord.Client) -> None:
         self.client = client
         self.consolidated_mirror.bind_client(client)
+        self.notifications.client = client
         self.direct_scraper_mirror.client = client
 
     async def organize_direct_posts(self) -> None:
