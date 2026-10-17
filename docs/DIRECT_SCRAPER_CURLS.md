@@ -2044,3 +2044,7 @@ curl 'https://www.amazon.jobs/en/search?base_query=3177934&result_limit=10&offse
 ```
 
 Use the numeric `icimsJobId[0]` from search as `base_query`; expect exactly that ID. The adapter retains the public `job_path` and does not submit the Apply form.
+
+## Cisco fixture provenance
+
+- The checked 2026-10-16 fixture preserves the complete 65-row U.S. early-career search and 47 public candidate details, including future-opportunity exclusions and one eligible graduate. Its 120,711 bytes contain selected identity, location, date, eligibility and public application fields. Positive internships are synthetic in the following adapter tests; the fixture alone does not register or activate a source.
