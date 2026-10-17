@@ -20,6 +20,7 @@ from job_bot.utils.normalization import normalize_company_name
 MAPPING_PATH = Path(__file__).with_name("notification_mappings.json")
 SYNC_INTERVAL = 60
 MENTION_BATCH_SIZE = 50
+COMPANY_EMOJIS = tuple(chr(code) for code in range(0x1F1E6, 0x1F200))
 
 
 class NotificationSetupError(RuntimeError):
@@ -61,10 +62,21 @@ def load_notification_panels() -> list[dict]:
                 raise NotificationSetupError(f"{context} has an invalid section or option key")
             if len(option["emoji"]) > 64 or len(option["label"]) > 100:
                 raise NotificationSetupError(f"{context} exceeds the emoji or label length limit")
+            if section == "company" and option["emoji"] not in COMPANY_EMOJIS:
+                raise NotificationSetupError(f"{context} requires one alphabet letter emoji (A–Z)")
             if option["emoji"] in emojis or option["key"] in selections[section]:
                 raise NotificationSetupError(f"{context} duplicates an emoji on this panel or a selection across panels")
             emojis.add(option["emoji"])
             selections[section].add(option["key"])
+        removed = panel.get("removed_emojis", [])
+        if (not isinstance(removed, list) or len(removed) > 20
+                or (removed and section != "company")
+                or any(not isinstance(emoji, str) or not emoji or emoji.strip() != emoji
+                       or len(emoji) > 64 for emoji in removed)):
+            raise NotificationSetupError(f"mapping panel {index + 1} has invalid removed company emojis")
+        normalized_removed = {emoji.replace("\ufe0f", "") for emoji in removed}
+        if len(normalized_removed) != len(removed) or normalized_removed & emojis:
+            raise NotificationSetupError(f"mapping panel {index + 1} reuses a removed emoji")
     if selections["track"] != {"internship", "new_grad"} or selections["category"] != {*CATEGORY_ORDER, "all"}:
         raise NotificationSetupError("mapping must include both career tracks and all supported categories exactly once")
     missing = COMPANY_SOURCE_REGISTRY.keys() - selections["company"]
@@ -161,6 +173,7 @@ class ReactionNotifications:
             self._ready = False
             generation = self._generation
             phase, completed, users_read = "validate JSON mappings", 0, 0
+            removed_groups, removed_reactions = 0, 0
             try:
                 panels = load_notification_panels()
                 phase = "resolve channel"
@@ -192,14 +205,36 @@ class ReactionNotifications:
                     message = existing.get(panel["key"])
                     if message is None:
                         message = await channel.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
-                    elif message.embeds[0].to_dict() != embed.to_dict():
+                    reactions = {str(reaction.emoji): reaction for reaction in message.reactions}
+                    removed = {emoji.replace("\ufe0f", "") for emoji in panel.get("removed_emojis", [])}
+                    for emoji, reaction in list(reactions.items()):
+                        if emoji.replace("\ufe0f", "") not in removed:
+                            continue
+                        phase = f"remove retired company reaction on {panel['key']}"
+                        count = reaction.normal_count + reaction.burst_count
+                        removed_reactions += count
+                        # Free a slot before adding the replacement to a full panel.
+                        # Removing only our seed does not require Manage Messages.
+                        if reaction.me and count == 1:
+                            await message.remove_reaction(reaction.emoji, self.client.user)
+                        else:
+                            if not getattr(permissions, "manage_messages", False):
+                                raise NotificationSetupError(
+                                    f"retired reaction has {count} reactions; expected Manage Messages "
+                                    "permission to clear user reactions, observed permission missing"
+                                )
+                            await message.clear_reaction(reaction.emoji)
+                        del reactions[emoji]
+                        removed_groups += 1
+                    if message.embeds[0].to_dict() != embed.to_dict():
+                        phase = f"update {panel['key']} embed"
                         await message.edit(embed=embed, allowed_mentions=discord.AllowedMentions.none())
                     options = {option["emoji"]: option for option in panel["options"]}
                     message_options[message.id] = panel["options"]
-                    reactions = {str(reaction.emoji): reaction for reaction in message.reactions}
                     for emoji, option in options.items():
                         reaction = reactions.get(emoji)
                         if reaction is None or not reaction.me:
+                            phase = f"seed reactions for {panel['key']}"
                             await message.add_reaction(emoji)
                         if reaction is None:
                             continue
@@ -224,7 +259,9 @@ class ReactionNotifications:
                     self.config.discord_notification_channel_id, phase, completed, users_read, type(error).__name__,
                     str(error) if isinstance(error, NotificationSetupError) else "unavailable; exception text withheld",
                     extra={"alert_metrics": {**_failure_metrics(error), "panels_completed": completed,
-                                             "reaction_users_read": users_read, "retry_delay_seconds": SYNC_INTERVAL}},
+                                             "reaction_users_read": users_read, "retry_delay_seconds": SYNC_INTERVAL,
+                                             "removed_reaction_groups": removed_groups,
+                                             "removed_reactions_observed": removed_reactions}},
                 )
 
     @monitor_operation("notifications.reaction_event")

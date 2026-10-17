@@ -20,7 +20,7 @@ from job_bot.database import Database
 from job_bot.error_alerts import DiscordErrorAlerts, capture_error_logs
 from job_bot.feed_publisher import TrackChannelPublisher
 from job_bot.models import CanonicalJob
-from job_bot.reaction_notifications import MAPPING_PATH, NotificationSetupError, ReactionNotifications, load_notification_panels
+from job_bot.reaction_notifications import COMPANY_EMOJIS, MAPPING_PATH, NotificationSetupError, ReactionNotifications, load_notification_panels
 from job_bot.scrape_status import ScrapeStatusReporter
 from test_feed_publisher_mvp import FakeChannel, FakeClient, FakeMessage, _create_pending_delivery
 from test_log_threads import setup_logs
@@ -63,7 +63,17 @@ class PanelMessage(FakeMessage):
         if match:
             match.me = True
         else:
+            assert len(self.reactions) < 20
             self.reactions.append(Reaction(emoji))
+
+    async def remove_reaction(self, emoji, member):
+        assert member.id == 42
+        reaction = next(r for r in self.reactions if r.emoji == emoji)
+        assert reaction.normal_count + reaction.burst_count == 1
+        self.reactions.remove(reaction)
+
+    async def clear_reaction(self, emoji):
+        self.reactions = [r for r in self.reactions if r.emoji != emoji]
 
 
 class PanelChannel(FakeChannel):
@@ -147,6 +157,74 @@ def test_invalid_json_mappings_are_rejected(monkeypatch, tmp_path, invalid):
     monkeypatch.setattr("job_bot.reaction_notifications.MAPPING_PATH", mapping_path)
     with pytest.raises(NotificationSetupError):
         load_notification_panels()
+
+
+@pytest.mark.parametrize("emoji", ["🛍️", "🛍", "✅", "A", "1️⃣", "🇦🇧", "<:logo:123>"])
+def test_company_choices_require_single_letter_emojis(monkeypatch, tmp_path, emoji):
+    mapping = json.loads(MAPPING_PATH.read_text())
+    mapping["panels"][2]["options"][0]["emoji"] = emoji
+    path = tmp_path / "mappings.json"
+    path.write_text(json.dumps(mapping))
+    monkeypatch.setattr("job_bot.reaction_notifications.MAPPING_PATH", path)
+    with pytest.raises(NotificationSetupError, match="alphabet letter"):
+        load_notification_panels()
+
+
+@pytest.mark.parametrize("removed", ["🛍️", [None], [""], ["🇦"], ["🛍", "🛍️"], ["x" * 65]])
+def test_removed_emoji_metadata_is_validated(monkeypatch, tmp_path, removed):
+    mapping = json.loads(MAPPING_PATH.read_text())
+    mapping["panels"][3]["removed_emojis"] = removed
+    path = tmp_path / "mappings.json"
+    path.write_text(json.dumps(mapping))
+    monkeypatch.setattr("job_bot.reaction_notifications.MAPPING_PATH", path)
+    with pytest.raises(NotificationSetupError, match="removed"):
+        load_notification_panels()
+
+
+def old_shopify_panel(manager, channel, *, emoji="🛍️", users=(), bursts=()):
+    message_id, option = find_option(manager, "company", "shopify")
+    assert option["emoji"] == "🇹"
+    message = next(m for m in channel.messages if m.id == message_id)
+    message.reactions = [r for r in message.reactions if r.emoji != "🇹"]
+    message.reactions.append(Reaction(emoji, users, bursts))
+    message.embeds[0].description = message.embeds[0].description.replace("🇹 — Shopify", emoji + " — Shopify")
+    return message
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("emoji", ["🛍️", "🛍"])
+async def test_shopify_bag_is_replaced_in_place_without_moving_other_choices(notifications, emoji):
+    manager, _, channel = notifications
+    await subscribe(manager, company="f5")
+    await subscribe(manager, user_id=101, company="cisco")
+    message = old_shopify_panel(manager, channel, emoji=emoji)
+    original_ids = [m.id for m in channel.messages]
+    message.clear_reaction = AsyncMock(side_effect=AssertionError("own seed needs no moderator permission"))
+    for _ in range(2):
+        await manager.synchronize()
+        assert manager._ready
+        assert [m.id for m in channel.messages] == original_ids
+        assert [r.emoji for r in message.reactions] == list(COMPANY_EMOJIS[:20])
+        assert "🇹 — Shopify" in message.embeds[0].description and "🛍" not in message.embeds[0].description
+        assert await manager._recipients(job(company="F5"), "swe", 123) == {100}
+        assert await manager._recipients(job(company="Cisco"), "swe", 123) == {101}
+    assert find_option(manager, "company", "f5")[1]["emoji"] == "🇷"
+    assert find_option(manager, "company", "cisco")[1]["emoji"] == "🇸"
+    await subscribe(manager, company="shopify")
+    assert await manager._recipients(job(company="Shopify"), "swe", 123) == {100}
+
+
+@pytest.mark.asyncio
+async def test_explicitly_removed_user_reactions_require_reselecting_the_new_letter(notifications):
+    manager, database, channel = notifications
+    await subscribe(manager, company="shopify")
+    old_shopify_panel(manager, channel, users={100}, bursts={101})
+    channel.permissions.manage_messages = True
+    await manager.synchronize()
+    assert manager._ready
+    assert await database.notification_recipients(555, "internship", "swe", ["shopify"]) == set()
+    await react(manager, "company", "shopify")
+    assert await manager._recipients(job(company="Shopify"), "swe", 123) == {100}
 
 
 @pytest.mark.asyncio
@@ -253,7 +331,9 @@ async def test_panels_cover_registry_and_stay_stable_after_catalog_changes(notif
     monkeypatch.setattr("job_bot.reaction_notifications.COMPANY_SOURCE_REGISTRY", registry)
     if len(before[-1]["options"]) == 20:
         before.append({"key": f"companies-{len(before) - 1}", "options": []})
-    before[-1]["options"].append({"emoji": "✅", "section": "company", "key": "aaa", "label": "AAA New Company"})
+    used = {option["emoji"] for option in before[-1]["options"]}
+    emoji = next(emoji for emoji in COMPANY_EMOJIS if emoji not in used)
+    before[-1]["options"].append({"emoji": emoji, "section": "company", "key": "aaa", "label": "AAA New Company"})
     mapping_path = tmp_path / "mappings.json"
     mapping_path.write_text(json.dumps({"version": 1, "panels": before}))
     monkeypatch.setattr("job_bot.reaction_notifications.MAPPING_PATH", mapping_path)
@@ -454,7 +534,7 @@ async def test_only_consolidated_matching_thread_gets_pings_after_real_publish(n
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("route", ["mapping", "sync", "event", "send"])
+@pytest.mark.parametrize("route", ["mapping", "sync", "event", "send", "cleanup_permission", "cleanup_http"])
 async def test_real_failure_routes_render_safe_actionable_operator_reports(notifications, config_factory, route, monkeypatch, tmp_path):
     manager, database, channel = notifications
     await subscribe(manager)
@@ -470,6 +550,15 @@ async def test_real_failure_routes_render_safe_actionable_operator_reports(notif
         elif route == "sync":
             channel.messages[-1].reactions[-1].error = RuntimeError("private-user-data token=private-secret")
             await manager.synchronize()
+        elif route.startswith("cleanup"):
+            message = old_shopify_panel(manager, channel, users={999})
+            if route == "cleanup_http":
+                channel.permissions.manage_messages = True
+                message.clear_reaction = AsyncMock(side_effect=RuntimeError("private-user-data token=private-secret"))
+            await manager.synchronize()
+            assert any(r.emoji == "🛍️" for r in message.reactions)
+            assert "🛍️ — Shopify" in message.embeds[0].description
+            assert await database.notification_recipients(555, "internship", "swe", ["ibm"]) == {100}
         elif route == "event":
             database.update_notification_preference = AsyncMock(side_effect=RuntimeError("private-user-data"))
             await react(manager, "company", "ibm", added=False)
@@ -498,6 +587,10 @@ async def test_real_failure_routes_render_safe_actionable_operator_reports(notif
     if route == "mapping":
         assert "notification_mappings.json" in attachment and "validate JSON mappings" in attachment
         assert await database.notification_recipients(555, "internship", "swe", ["ibm"]) == {100}
+    if route.startswith("cleanup"):
+        assert "remove retired company reaction on companies-2" in attachment
+        assert "removed_reactions_observed=2" in attachment and "removed_reaction_groups=0" in attachment
+        assert "Manage Messages" in attachment
 
 
 def test_notification_migration_matches_runtime_schema(monkeypatch):
