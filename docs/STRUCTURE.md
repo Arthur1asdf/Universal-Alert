@@ -78,6 +78,7 @@ Core application code.
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
 - `companies/micron.py` -- Micron Company priority coverage/repair, ten-request batches, bad-date skips and safe diagnostics
 - `companies/microsoft.py` -- Microsoft careers API adapter
+- `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
 - `companies/northropgrumman.py` -- Unregistered Northrop Grumman PCS adapter pending full live verification after HTTP 429
 - `companies/notion.py` -- Notion Ashby board with U.S. technical tracks and explicit not-new-grad exclusions
@@ -255,6 +256,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_log_threads.py`
 - `test_micron_company_source.py` -- Micron count-split regression, coverage/repair, concurrency, bad-date skips and safe errors
 - `test_microsoft_company_source.py`
+- `test_morganstanley_company_source.py` -- real campus tracks, location corrections, quiet skips, safe errors and HTTP cooldown regressions
 - `test_mvp_runtime.py`
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
 - `test_new_company_source_workflow.py` -- fixture-backed company adapters through two-pass persistence, date suppression, both tracks and direct copies
@@ -342,6 +344,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/microsoft_empty.json`
 - `company_sources/microsoft_malformed.json`
 - `company_sources/microsoft_page_1.json`
+- `company_sources/morganstanley_jobs.json` -- sanitized 13-job campus sample and minimal public details; excludes session/form metadata
 - `company_sources/netflix_details.json` -- sanitized Netflix internship details with authoritative posting dates
 - `company_sources/netflix_intern.json` -- sanitized Netflix technical internship search response
 - `company_sources/netflix_new_grad.json` -- sanitized Netflix fuzzy new-grad search with experienced false positives
