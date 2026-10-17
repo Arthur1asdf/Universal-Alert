@@ -69,6 +69,7 @@ Core application code.
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
 - `companies/ebay.py` -- eBay Phenom and RippleMatch inventories, public details, local eligibility and safe diagnostics
 - `companies/epic.py` -- Epic Systems title-scope inventory reconciliation, safe mismatch evidence and U.S. Avature details
+- `companies/f5.py` -- F5 complete U.S. Workday inventory, technical early-career details and actionable failures
 - `companies/google.py` -- Google public RPC with shared 5xx retries, bounded inventory recovery, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/ibm.py` -- IBM careers API adapter
@@ -233,6 +234,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_environment.py`
 - `test_epic_company_source.py` -- Epic harmless/eligible inventory differences, operator attachments, U.S. requirements and missing dates
 - `test_error_alerts.py`
+- `test_f5_company_source.py` -- F5 live internships, synthetic graduates/hardware, pagination, retries and operator diagnostics
 - `test_feed_dedupe.py`
 - `test_feed_health.py`
 - `test_feed_ingest_fastpath.py` -- unchanged-batch identity, delivery, restart, rollback, ordering and database-call regressions
@@ -321,6 +323,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/epic_intern.html` -- sanitized Epic software internship requirements and application link
 - `company_sources/epic_jobs.html` -- sanitized Epic Next.js position metadata with active and unpublished examples
 - `company_sources/epic_ux.html` -- sanitized Epic UX internship requirements and application link
+- `company_sources/f5_jobs.json` -- selected sanitized F5 live internships and rejected controls; not the complete inventory
 - `company_sources/google_jobs.json` -- sanitized Google RPC rows with software, silicon, research, entry-level and rejection controls
 - `company_sources/hrt_jobs.json` -- sanitized HRT early-career jobs and experienced rejection examples
 - `company_sources/ibm_empty.json`
