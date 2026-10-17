@@ -55,6 +55,7 @@ Core application code.
 - `runner.py` -- bounded company collection, metrics, ingestion, durable source checkpoints, proxy routes and cooldowns
 - `companies/abbott.py` -- Abbott Phenom U.S. pagination, public visibility validation and safe request/ID diagnostics
 - `companies/adobe.py` -- Adobe Phenom university inventory, bounded detail concurrency, eligibility, and safe detail diagnostics
+- `companies/amazon.py` -- Amazon U.S. university, internship and campus inventories with original-date lookups and local eligibility
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory, local technical early-career gates, original dates and safe diagnostics
 - `companies/apple.py` -- Apple token-initialized JSON searches, bounded inventory recovery, HTML zero confirmation, and qualified details
@@ -195,6 +196,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_abbott_company_source.py` -- Abbott pagination/transport operator evidence, public visibility, eligibility and no-partial-ingestion regressions
 - `test_added_company_sources.py` -- Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions
 - `test_alembic_feed_migration.py`
+- `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
 - `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
 - `test_anduril_company_source.py` -- Anduril live intern/graduate coverage, record skips, inventory failures, HTTP recovery and operator reports
 - `test_apple_company_source.py` -- Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation
