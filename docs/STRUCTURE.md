@@ -23,7 +23,7 @@ Core application code.
 - `company_logo_cards.py` -- bundled white logo attachments, content-versioned filenames and Discord thumbnail verification
 - `config.py` -- loads AppConfig with explicit, isolated direct-notification channel settings
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
-- `database.py` -- four-table persistence, posting dedupe, transactional unchanged-observation batches, delivery receipts and notification preferences
+- `database.py` -- four-table persistence, serialized worker ingestion/matching, unchanged batches, delivery receipts and notification preferences
 - `direct_scraper_mirror.py` -- direct-source category and All Jobs copies with durable recovery and safe legacy-card migration
 - `employer_metadata.py` -- conflict-only job-page employer verification with bounded public fetches and persistent cache
 - `environment.py` -- selects production/development destinations and prevents database fallback
@@ -190,10 +190,10 @@ Core application code.
 - `feed_normalization.py` -- application URL sanitization and advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
 - `http.py` -- HTTP clients with opt-in complete-body retries, safe timeout evidence, counters, proxies and cooldowns
-- `normalization.py` -- URL and job-field normalization, verified company acronyms, season/term detection
+- `normalization.py` -- URL and job-field normalization, bounded field caches, verified acronyms and season/term detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
-- `posting_identity.py` -- scoped posting IDs and available-field comparisons for dedupe and similarity warnings
+- `posting_identity.py` -- bounded scoped-ID cache and available-field comparisons for dedupe and similarity warnings
 - `proxy_routing.py` -- independent company proxy selection, bounded failover, and rate-limit cooldowns
 
 ## consolidated/
@@ -245,7 +245,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_epic_company_source.py` -- Epic harmless/eligible inventory differences, operator attachments, U.S. requirements and missing dates
 - `test_error_alerts.py`
 - `test_f5_company_source.py` -- F5 live internships, synthetic graduates/hardware, pagination, retries and operator diagnostics
-- `test_feed_cpu_work.py` -- parser responsiveness, cancellation-safe worker serialization and date refresh
+- `test_feed_cpu_work.py` -- parser/matcher responsiveness, cancellation-safe transactions, date refresh and identity-first matching
 - `test_feed_dedupe.py`
 - `test_feed_health.py`
 - `test_feed_ingest_fastpath.py` -- unchanged-batch identity, delivery, restart, rollback, ordering and database-call regressions
@@ -383,6 +383,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 
 Utility and smoke-test scripts.
 
+- `benchmark_feed_cpu.py` -- synthetic parser/matcher CPU benchmark using temporary SQLite without network or credentials
 - `benchmark_feed_ingestion.py` -- isolated SQLite ingestion benchmark comparing identical normal and batched workloads
 - `build_company_logo_tiles.py` -- offline generation of centered opaque white logo tiles from reviewed originals
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging

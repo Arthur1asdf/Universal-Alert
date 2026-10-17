@@ -10,7 +10,9 @@ One Python process runs the collectors and publisher with `asyncio`. PostgreSQL 
 jobs and progress. There is no Celery, Redis, separate worker, or employer-board matching
 service.
 
-GitHub parsing and hashing run in a serialized worker thread so downloads and Discord heartbeats remain responsive.
+GitHub parsing and database matching run in bounded worker threads so long CPU or
+database operations can yield to downloads and Discord heartbeats. Duplicate checks
+reject unrelated posting identities before normalizing candidate metadata.
 
 ## Which folders matter?
 
