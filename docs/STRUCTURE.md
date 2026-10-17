@@ -252,6 +252,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_feed_publisher_mvp.py`
 - `test_github_feeds_mvp.py`
 - `test_google_company_source.py` -- Google eligibility, inventory restarts, verified boundaries, safe operator attachments and cooldowns
+- `test_greenhouse_body_recovery.py` -- DoorDash incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup
 - `test_hrt_company_source.py` -- HRT metadata, technical programs, date and location validation, and two-pass SQLite workflow
 - `test_http.py`
 - `test_ibm_company_source.py`
