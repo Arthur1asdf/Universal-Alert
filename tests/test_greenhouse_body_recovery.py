@@ -1,4 +1,4 @@
-"""DoorDash body recovery and exhausted retries at the operator boundary."""
+"""DoorDash/Robinhood body recovery and exhausted retries at the operator boundary."""
 import asyncio
 import json
 from types import SimpleNamespace
@@ -8,12 +8,14 @@ import aiohttp
 import pytest
 
 from job_bot.company_sources.companies.doordash import DoorDashResponseError, DoorDashSource
+from job_bot.company_sources.companies.robinhood import RobinhoodSource
 from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.utils.http import AsyncHttpClient, HttpResponseError, HttpTimeoutError
 from test_company_http_recovery import Response, backoff, http_client
 from test_doordash_company_source import payload as doordash_payload
+from test_robinhood_company_source import payload as robinhood_payload
 from test_riot_company_source import operator_output
 
 
@@ -22,7 +24,7 @@ class JsonResponse(Response):
         return json.loads(await self.text())
 
 
-SOURCES = [(DoorDashSource, doordash_payload)]
+SOURCES = [(DoorDashSource, doordash_payload), (RobinhoodSource, robinhood_payload)]
 
 
 @pytest.mark.asyncio

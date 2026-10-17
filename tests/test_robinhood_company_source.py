@@ -36,7 +36,7 @@ async def test_full_board_filters_and_shared_category_coverage():
     assert {classify_role(o.title).key for o in result.observations} == {'swe', 'pm', 'analyst', 'it_security'}
     assert sum(o.track == 'new_grad' for o in result.observations) == 1
     assert result.content_sha == (await source.fetch()).content_sha
-    http.get_json.assert_called_with(source.api_url, params={'content': 'true'}, headers={'Accept': 'application/json'})
+    http.get_json.assert_called_with(source.api_url, params={'content': 'true'}, headers={'Accept': 'application/json'}, read_body=True)
     o = next(o for o in result.observations if o.external_id == '8142961')
     assert o.locations == ['Menlo Park, CA', 'New York, NY']
     assert o.posted_date == job()['first_published']

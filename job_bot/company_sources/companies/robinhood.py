@@ -31,6 +31,7 @@ class RobinhoodSource:
     async def fetch(self) -> CompanySourceResult:
         data, _, _ = await self.http_client.get_json(
             self.api_url, params={"content": "true"}, headers={"Accept": "application/json"},
+            read_body=True,
         )
         if not isinstance(data, Mapping) or not isinstance(data.get("jobs"), list):
             raise RobinhoodResponseError("Robinhood jobs must be a list")

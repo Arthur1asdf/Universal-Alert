@@ -331,7 +331,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     # tests
     "tests/conftest.py": "shared fixtures; isolates Jobright credentials/webhooks and company proxy settings from the local environment",
     "tests/test_proxy_routing.py": "source routing isolation, sticky failover, rate limits, and multi-source poll coverage",
-    "tests/test_greenhouse_body_recovery.py": "DoorDash incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup",
+    "tests/test_greenhouse_body_recovery.py": "DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup",
     "tests/test_company_http_recovery.py": "Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns",
     "tests/test_company_source_retries.py": "deferred retry alerts, cooldown restoration across restarts, and recovery budgets",
 }
