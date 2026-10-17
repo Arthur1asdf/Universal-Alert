@@ -20,6 +20,23 @@ CS-Job-Poster is a Discord bot that aggregates U.S. CS internship and new-grad j
 - U.S. jobs only -- every adapter must filter to U.S. locations
 - Across all company APIs, prioritize SWE while retaining eligible hardware/chip/electrical, data/AI, and other supported technical families. Never use SWE-only discovery filters that discard those roles. See `docs/JOB_API_DISCOVERY.md`; the shared runner processes SWE first within each company/date batch.
 
+## MANDATORY: New Scrapers Update the Notification Channel
+
+- Every newly registered company scraper must also update the company choices for Discord channel `1560513991669846156`, including companies with zero currently eligible jobs. Add its registry key and public label to `job_bot/notification_mappings.json` in the same implementation change as registration.
+- Append an unused emoji slot to a company page with fewer than 20 choices, or append a new page. Preserve existing page keys, emoji assignments, and retired slots so subscribers keep their selections.
+- Run `tests/test_reaction_notifications.py` before handoff. Registry coverage and successful panel synchronization are required; a missing mapping disables notification setup.
+- The deployed bot updates the configured panel channel at startup and on its 60-second synchronization sweep. Use this existing mechanism. For an authorized deployment, verify the new company label and reaction in the channel; for code-only work, explicitly report live synchronization as pending deployment. Do not claim that editing the mapping updated the live channel. Preserve production/development destination isolation.
+- Follow [the source registration workflow](docs/COMPANY_SOURCE_GUIDE.md#7-registering-the-source).
+
+## MANDATORY: Small, Focused Commits
+
+- When committing/pushing is authorized, divide a batch of work into multiple small, reviewable commits. One large implementation commit followed by one documentation commit does **not** satisfy this rule.
+- Plan the commit groups before staging. Separate shared infrastructure, independent fixes/features, and individual company adapters. Keep tests with the behavior they verify, and keep each commit runnable. One company per implementation commit is an upper scope limit, not a reason to bundle a large adapter into one commit; split large work into coherent prerequisites and integration steps.
+- Aim for a few hundred authored lines per commit. Review and split a proposed commit around 1,000 changed lines or more; explain any necessary indivisible exception. Inspect fixture/generated-file sizes separately and keep fixtures minimal and sanitized. Do not hide unrelated work in a large fixture or formatting change.
+- Stage explicit paths or hunks, inspect `git diff --cached --stat` and `git diff --cached --numstat`, and run the relevant checks for each group. Preserve unrelated work. Do not default to staging the entire working tree.
+- Immediately follow **each** code/configuration/structure commit with its required documentation review/update and separate documentation commit below, before proceeding to the next implementation group. Do not manufacture empty commits or filler documentation.
+- Before pushing, review the outgoing commit list and per-commit sizes, preserve the focused commit history, and follow the PR rule below. Do not rewrite already-pushed history unless the user requests it. This policy does not itself authorize a commit or push.
+
 ## MANDATORY: Actionable Scraper Errors
 
 - **Every alert or error that can mention the operator must satisfy [the operator alert contract](docs/ALERTS.md).** This applies to scraper, HTTP, authentication, publishing, database, startup, background-task, and Discord errors. Include what happened, available measured timings/counts/limits, impact, and actual next behavior; explicitly identify unavailable evidence. Never ship a bare exception or truncate away these fields. Add regression coverage at the operator-facing output, not just the exception constructor.
