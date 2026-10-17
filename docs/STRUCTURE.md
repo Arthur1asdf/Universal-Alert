@@ -204,7 +204,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_categories.py`
 - `test_category_mirror.py`
 - `test_coinbase_company_source.py` -- Coinbase live internships, synthetic graduates, record skips, privacy, HTTP and cooldown regressions
-- `test_company_detail_concurrency.py` -- detail batching, request-local counters and adapter concurrency regressions
+- `test_company_detail_concurrency.py` -- six-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
 - `test_company_http_recovery.py` -- Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns
 - `test_company_logo_tiles.py` -- logo tile contrast, centering, padding, upload and hidden-attachment regression tests
 - `test_company_logos.py` -- mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests

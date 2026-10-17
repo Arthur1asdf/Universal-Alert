@@ -105,11 +105,11 @@ Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page,
 
 ### Concurrent candidate details
 
-- Leidos, Blue Origin, Visa, Axiom Space and Uber fetch independent candidate details in batches of four after complete search validation. Requests, filters, page-size limits, local eligibility, dates and final snapshot ordering are unchanged; concurrency reduces waiting without narrowing the inventory.
-- Leidos now checks the complete candidate count against their existing detail limits before sending detail requests. Over-limit inventories fail with counts and context instead of fetching a prefix that cannot produce a successful snapshot.
+- Leidos, Blue Origin, Visa, Axiom Space, Uber and Abbott fetch independent candidate details in batches of four after complete search validation. Requests, filters, page-size limits, local eligibility, dates and final snapshot ordering are unchanged; concurrency reduces waiting without narrowing the inventory.
+- Leidos and Abbott now check the complete candidate count against their existing detail limits before sending detail requests. Over-limit inventories fail with counts and context instead of fetching a prefix that cannot produce a successful snapshot.
 - Failed batches drain siblings and preserve the longest observed rate-limit cooldown. Search pagination remains sequential; Apple retains its token/session flow and Micron retains its ten-request batches. See [batch behavior and request accounting](ARCHITECTURE.md#poll-timing-diagnostics) and the [validation workflow](COMPANY_SOURCE_GUIDE.md#9-scheduling-concurrency-and-failure-behavior).
 
-Read-only local comparison on 2026-10-16: run each complete adapter with `detail_concurrency=1`, then four, using fresh anonymous HTTP sessions, a 20-second request timeout and two allowed retries. Each pair returned identical job-ID/track/URL sets and complete snapshot hashes; both fetches for each source had zero retries. These are local network samples, not production timing guarantees.
+Read-only local comparison on 2026-10-16: run each complete adapter with `detail_concurrency=1`, then four, using fresh anonymous HTTP sessions, a 20-second request timeout and two allowed retries. Each pair returned identical job-ID/track/URL sets and complete snapshot hashes; all twelve fetches had zero retries. These are local network samples, not production timing guarantees; Abbott showed no measurable improvement.
 
 | Source | Serial fetch | Four concurrent details | HTTP attempts per fetch | Eligible jobs |
 | --- | ---: | ---: | ---: | ---: |
@@ -118,8 +118,9 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 | Visa | 27.02s | 14.97s | 47 | 7 |
 | Axiom Space | 12.41s | 6.55s | 26 | 2 |
 | Uber | 14.79s | 7.83s | 28 | 2 |
+| Abbott | 4.81s | 4.92s | 18 | 5 |
 
-- Offline comparisons against the pre-change adapters preserved complete fixture results, request counts and hashes. Dedicated concurrency checks cover ordering, bounds, cancellation, failed batches, cooldown selection, isolated request metrics and operator output for each adopting source.
+- Offline comparisons against the pre-change adapters preserved complete fixture results, request counts and hashes for all six sources. Full validation passed 4,803 tests with 28 environment-dependent skips; local HTTP-server tests required loopback access. The 29 dedicated concurrency checks cover ordering, bounds, cancellation, failed batches, cooldown selection, isolated request metrics and operator output.
 
 ### Google
 
