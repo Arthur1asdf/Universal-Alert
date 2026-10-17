@@ -241,6 +241,7 @@ async def test_skipped_job_reaches_runner_as_success_without_operator_ping(confi
         return SimpleNamespace(id=len(sent))
 
     reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        copy_error=AsyncMock(),
         thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
     reporter.client = object()
     try:

@@ -562,6 +562,7 @@ async def test_exhausted_recovery_operator_attachment_and_no_partial_ingestion(d
         sent['embed'] = json.dumps(kwargs['embed'].to_dict())
         return SimpleNamespace(id=1)
     reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        copy_error=AsyncMock(),
         thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
     reporter.client = object()
     try:

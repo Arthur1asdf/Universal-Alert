@@ -274,6 +274,7 @@ async def test_eligible_mismatch_reaches_operator_attachment_without_ingestion(c
         return SimpleNamespace(id=1)
 
     reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        copy_error=AsyncMock(),
         thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
     reporter.client = object()
     try:

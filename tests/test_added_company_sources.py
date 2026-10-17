@@ -421,6 +421,7 @@ async def test_adobe_detail_errors_reach_operator_without_partial_ingestion_or_s
         return SimpleNamespace(id=1)
 
     reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        copy_error=AsyncMock(),
         thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
     reporter.client = object()
     await reporter.report(feed_group='company_sources', elapsed_seconds=1,

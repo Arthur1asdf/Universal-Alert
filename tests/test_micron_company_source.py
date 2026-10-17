@@ -577,6 +577,7 @@ async def test_exhausted_inventory_recovery_reaches_operator_without_partial_ing
         return SimpleNamespace(id=1)
 
     reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        copy_error=AsyncMock(),
         thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
     reporter.client = object()
     try:
@@ -772,6 +773,7 @@ async def test_detail_batch_failure_drains_bodies_and_reaches_operator_without_i
         return SimpleNamespace(id=1)
 
     reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        copy_error=AsyncMock(),
         thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
     reporter.client = object()
     task = asyncio.create_task(runner.run('micron', http))
@@ -1133,6 +1135,7 @@ async def test_equal_counts_never_hide_inconsistent_repair_or_bookends(failure, 
         sent['embed'] = json.dumps(kwargs['embed'].to_dict())
         return SimpleNamespace(id=1)
     reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        copy_error=AsyncMock(),
         thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
     reporter.client = object()
     await reporter.report(feed_group='company_sources', elapsed_seconds=1,

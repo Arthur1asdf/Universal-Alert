@@ -246,6 +246,7 @@ class DiscordErrorAlerts(logging.Handler):
                     options = {"feed_group": feed_group}
                     if detail.startswith("Details continued ("):
                         options["allow_operator_mention"] = False
+                        options["copy_to_errors"] = True
                     sent = await self.notifier.send(f"🚨 {mention}{detail}", **options)
                 except Exception:
                     logging.getLogger(__name__).exception("error_alert_send_failed")

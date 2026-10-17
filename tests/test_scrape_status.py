@@ -20,7 +20,7 @@ class FakeLogChannel:
     def messages(self):
         return [
             payload
-            for card in self.parent.messages if card.thread is not None
+            for card in self.parent.messages if card.thread is not None and card.thread.name != "errors"
             for payload in zip(card.thread.contents, card.thread.sent, card.thread.allowed_mentions)
         ]
 
@@ -286,7 +286,7 @@ async def test_large_errors_fit_discord_limits_and_report_omissions(config_facto
     assert "Source 0" in embed.description and "Source 4" in embed.description
     assert "+ 7 more errors" in embed.description
     assert "12 errors" in channel.messages[-1][1].fields[0].value
-    thread = channel.parent.messages[1].thread
+    thread = await reporter.log_threads.thread_for("company_sources")
     detail = thread.files[0].decode("utf-8")
     for i in range(12):
         assert f"source_{i}" in detail
@@ -616,6 +616,7 @@ async def test_company_new_titles_are_visible_and_full_list_attached(config_fact
         kwargs['attachments'] = {f.filename: f.fp.read().decode() for f in kwargs.get('files', [])}
         captured.append(kwargs)
         return SimpleNamespace(id=7)
+    reporter.log_threads.copy_error = AsyncMock()
     reporter.log_threads.thread_for = AsyncMock(return_value=SimpleNamespace(id=456, send=send))
     titles = ('Backend **Intern** @everyone', 'Data Intern', 'Backend Intern', 'Fourth title ' + 'x' * 500)
     stats = SimpleNamespace(source_results=[ScrapeSourceResult(
@@ -778,6 +779,7 @@ async def test_company_report_send_failure_keeps_initial_receipt_and_closes_atta
             raise RuntimeError('Discord send unavailable')
         return SimpleNamespace(id=7)
 
+    reporter.log_threads.copy_error = AsyncMock()
     reporter.log_threads.thread_for = AsyncMock(return_value=SimpleNamespace(id=456, send=send))
     reporter.log_threads.invalidate = AsyncMock()
     result = await reporter.report(feed_group='company_sources', elapsed_seconds=1,

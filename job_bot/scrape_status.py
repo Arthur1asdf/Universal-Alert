@@ -342,9 +342,10 @@ class ScrapeStatusReporter:
             else discord.AllowedMentions.none()
         )
 
+        error_bytes = "\n\n".join(failure.describe() for failure in failures).encode("utf-8") if failures else None
         error_file = (
             discord.File(
-                io.BytesIO("\n\n".join(failure.describe() for failure in failures).encode("utf-8")),
+                io.BytesIO(error_bytes),
                 filename="scrape-errors.txt",
             )
             if failures else None
@@ -377,6 +378,8 @@ class ScrapeStatusReporter:
                     messages_sent += 1
                     if first_message_id is None:
                         first_message_id = int(message.id)
+                    if index == 0 and alert_user_id:
+                        await self.log_threads.copy_error(content=content, embed=embed, error_attachment=error_bytes)
         except (RuntimeError, discord.HTTPException, asyncio.TimeoutError) as exc:
             await self.log_threads.invalidate()
             self.logger.error(

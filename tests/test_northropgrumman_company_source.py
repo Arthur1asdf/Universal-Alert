@@ -85,6 +85,7 @@ async def operator_output(config, error):
         sent['mention'] = kwargs.get('content')
         return SimpleNamespace(id=1)
     reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        copy_error=AsyncMock(),
         thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
     reporter.client = object()
     await reporter.report(feed_group='company_sources', elapsed_seconds=1, stats=None, unexpected_error=error)

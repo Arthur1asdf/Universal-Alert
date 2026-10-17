@@ -76,7 +76,7 @@ async def retry_bot(config_factory, monkeypatch):
         )
 
     channel = SimpleNamespace(id=333, send=AsyncMock(return_value=SimpleNamespace(id=1)))
-    threads = SimpleNamespace(config=config, thread_for=AsyncMock(return_value=channel), invalidate=AsyncMock())
+    threads = SimpleNamespace(copy_error=AsyncMock(), config=config, thread_for=AsyncMock(return_value=channel), invalidate=AsyncMock())
     reporter = ScrapeStatusReporter(config, log_threads=threads)
     reporter.client = object()
     handler = DiscordErrorAlerts(threads)
