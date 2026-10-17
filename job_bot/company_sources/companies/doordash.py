@@ -32,7 +32,7 @@ class DoorDashResponseError(ValueError):
             'Impact: DoorDash stopped before ingestion; no partial observations or deliveries emitted.',
             'Cause: Unknown unless established by the HTTP status below.',
             'Next: Check the public GET request and response schema; the next scheduled poll will try again. '
-            'No adapter retry is performed; transport retries use the configured shared HTTP client.',
+            'No adapter retry is performed; transport/body retries use the configured shared HTTP client.',
         ])
         super().__init__(f'company_api_doordash search/validation GET {API_URL}?content=true {context}\n'
                          + self.scrape_explanation + '\nHTTP/body evidence: ' + json.dumps(dict(evidence), sort_keys=True))
@@ -58,6 +58,7 @@ class DoorDashSource:
             response = await self.http_client.request(
                 'GET', self.api_url, params={'content': 'true'},
                 headers={'Accept': 'application/json'}, expected_status=tuple(range(100, 600)),
+                read_body=True,
             )
             async with response:
                 evidence['status'] = response.status
