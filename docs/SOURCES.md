@@ -284,6 +284,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ## Anduril public Greenhouse inventory
 
+- The description-bearing inventory uses a per-attempt total timeout of `max(60, REQUEST_TIMEOUT_SECONDS)` seconds, including headers and body. The 60-second minimum accommodates this large response without changing other sources' deadlines. Shared `REQUEST_RETRIES + 1` attempts and backoff still apply; exhausted attempts fail before ingestion and wait for the next scheduled poll. Operator evidence reports the effective request deadline, including decode/schema failures.
+
 - Registry key `anduril`; one anonymous full-board GET, bounded at 5,000 rows. Validate `meta.total` against the raw array and unique posting IDs before emitting observations. Website filters/page numbers are not Greenhouse API pagination.
 - Require explicit internship/co-op or new-grad/early-career titles, relevant technical duties, compatible qualifications and a real internal requisition. Vague research, EWIS/manufacturing, quality and supply-chain titles require specific computing, electrical or analytics duties under “What you’ll do”; company boilerplate and preferred skill lists cannot establish eligibility. Generic mechanical/industrial/flight-test/ordnance roles and business operations remain outside scope.
 - Keep only advertised U.S. alternatives that match structured office locations. Validate HTTPS Greenhouse tenant/posting identity, discard tracking queries, require offset-bearing `first_published`, and reject expired/invalid supplied deadlines. `updated_at` never becomes the publication date. Allowlisted raw evidence excludes provider form/compliance metadata.

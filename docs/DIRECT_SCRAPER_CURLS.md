@@ -1814,6 +1814,8 @@ Replace the final ID with an ID present in both inventories, such as `8599644002
 
 Implemented and registered as `anduril` / `company_api_anduril`; checked **2026-10-16**. Official [careers](https://www.anduril.com/careers), [open roles](https://www.anduril.com/open-roles), and [early careers](https://www.anduril.com/early-careers) pages link to the `andurilindustries` Greenhouse tenant. Early-career calls to action lead to the same open-roles inventory with `department=internships` or `department=early-career`; no separate student board was found.
 
+Transport recheck **2026-10-17**: the compressed list GET returned HTTP 200 in 1.63 seconds from the development machine (0.76 seconds to first byte), transferring 13,441,388 bytes and decoding to 44,330,248 bytes. All 2,536 rows had unique IDs and matched `meta.total`. This establishes payload size and local availability, not production-host latency; the reported production body timeouts do not establish an upstream cause. Runtime now allows at least 60 seconds per complete-body attempt; see [source timeout and retry policy](SOURCES.md#anduril-public-greenhouse-inventory).
+
 ### Tested list request
 
 ```bash

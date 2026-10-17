@@ -139,6 +139,10 @@ including poll intervals, proxies, and Jobright credentials, are shared. See
 [`.env.example`](.env.example) and [deployment examples](deploy/) for the available settings.
 Restart the bot after configuration changes.
 
+`REQUEST_TIMEOUT_SECONDS` defaults to 20 seconds per HTTP attempt. Anduril's large
+full-board inventory uses at least 60 seconds, preserving higher configured values;
+the existing retry count still applies. See [Anduril transport behavior](docs/SOURCES.md#anduril-public-greenhouse-inventory).
+
 The bot creates/reuses an `errors` thread in each environment's configured logs channel. Operator-pinging errors remain in their original thread and are copied there with full error details and no additional ping. Copy failures are logged; activation of new runtime behavior requires a bot restart after deployment.
 
 The bot needs View Channel, Send Messages, Embed Links, and Read Message History. Log channels also need Attach Files, Create Public Threads, and Send Messages in Threads.
