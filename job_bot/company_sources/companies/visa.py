@@ -13,6 +13,7 @@ from bs4 import BeautifulSoup
 
 from job_bot.company_sources.records import read_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.concurrency import detail_batches, request_counts
 from job_bot.company_sources.eligibility import EXCLUDED, GRAD, INTERN, career_track, incompatible_requirements, technical_title, words
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -53,6 +54,7 @@ class VisaSource:
     page_size = 20
     max_pages = 50
     max_details = 160
+    detail_concurrency = 4
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient):
@@ -65,6 +67,7 @@ class VisaSource:
 
     async def request_json(self, method: str, url: str, context: str, started: float, **kwargs):
         request_started = time.monotonic()
+        response = None
         counters = {k: getattr(self.http_client, k, None) for k in ('request_attempts', 'retry_attempts')}
         evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
                         body_chars='unavailable', max_pages=self.max_pages, max_details=self.max_details)
@@ -75,9 +78,8 @@ class VisaSource:
             evidence['request_elapsed_seconds'] = round(time.monotonic() - request_started, 3)
             limit = getattr(self.http_client, '_timeout_seconds', None)
             evidence['timeout_total_seconds'] = limit if isinstance(limit, (int, float)) else 'unavailable'
-            for key, before in counters.items():
-                after = getattr(self.http_client, key, None)
-                evidence[key] = after - before if type(after) is int and type(before) is int else 'unavailable'
+            evidence.update(request_counts(self.http_client, counters, response,
+                                           concurrent=method == 'GET' and self.detail_concurrency > 1))
 
         try:
             response = await self.http_client.request(method, url, headers={'Accept': 'application/json'},
@@ -226,29 +228,37 @@ class VisaSource:
                 'max_pages': self.max_pages, 'max_details': self.max_details,
                 'source_elapsed_seconds': round(time.monotonic()-started, 3),
                 'HTTP/body/request timing/attempts/timeout': 'unavailable: no request at candidate bound'}, 'detail bound')
-        observations, records, detail_ids = [], [], set()
-        for board, row in candidates:
+        async def fetch_detail(candidate):
+            board, row = candidate
             path = row['externalPath']
             data, evidence, context = await self.request_json('GET', API + '/' + board + path,
                 f'detail board={board} job={PATH.fullmatch(path)[1]} candidates={len(candidates)} inventory={len(unique)}', started)
-            requests += 1
             if not isinstance(data, Mapping) or any(k in data for k in ('error', 'errors', 'errorCode')):
                 raise VisaResponseError('public detail response object', 'invalid detail envelope', evidence, context)
             detail = read_record(self.source_id, self.read_detail, data, row, evidence, context, error=VisaResponseError)
             if detail is None:
-                continue
+                return detail, evidence, context
             if (detail['jobReqId'] != row['bulletFields'][0]
                     or clean_feed_text(detail['title']) != clean_feed_text(row['title'])
                     or detail['jobPostingId'] != path.rsplit('/', 1)[-1]
                     or self.application_url(detail['externalUrl']) != HOST + '/' + board + path):
                 raise VisaResponseError('matching search/detail ID, title and application URL', 'identity mismatch', evidence, context)
-            if detail['id'] in detail_ids:
-                raise VisaResponseError('distinct stable detail IDs', f'repeated detail ID for {row["bulletFields"][0]}', evidence, context)
-            detail_ids.add(detail['id'])
-            records.append(self.public_detail(detail))
-            observation = self.to_observation(detail)
-            if observation:
-                observations.append(observation)
+            return detail, evidence, context
+
+        observations, records, detail_ids = [], [], set()
+        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency):
+            requests += len(batch)
+            for candidate, (detail, evidence, context) in batch:
+                board, row = candidate
+                if detail is None:
+                    continue
+                if detail['id'] in detail_ids:
+                    raise VisaResponseError('distinct stable detail IDs', f'repeated detail ID for {row["bulletFields"][0]}', evidence, context)
+                detail_ids.add(detail['id'])
+                records.append(self.public_detail(detail))
+                observation = self.to_observation(detail)
+                if observation:
+                    observations.append(observation)
         content = {'search': list(unique.values()), 'details': records}
         return CompanySourceResult(source_id=self.source_id, observations=observations, pages_checked=requests,
             rejected=skipped+len(unique)-len(observations), content_sha=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest())
