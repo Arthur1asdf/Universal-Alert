@@ -23,6 +23,7 @@ from test_leidos_company_source import client as leidos_client, record as leidos
 from test_apple_company_source import client as apple_client, details as apple_details
 from test_amd_company_source import client as amd_client, job as amd_job
 from test_doordash_company_source import client as doordash_client, job as doordash_job, board as doordash_board
+from test_f5_company_source import client as f5_client, job as f5_job, clone as f5_clone
 from test_axiomspace_company_source import client as axiomspace_client, job as axiomspace_job, clone as axiomspace_clone
 from test_blueorigin_company_source import client as blueorigin_client, job as blueorigin_job, clone as blueorigin_clone
 from test_ebay_company_source import client as ebay_client, student as ebay_student
@@ -46,7 +47,7 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['amazon', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['amazon', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
@@ -184,6 +185,14 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         old = doordash_job(8263774, first_published=yesterday)
         http = doordash_client(doordash_board(intern, grad, old))
         expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'f5':
+        # Live internship; public graduate, dates and historical identity are synthetic.
+        intern = f5_job(startDate=today[:10])
+        grad = f5_clone(42, title='Hardware Engineer New Grad', startDate=today[:10],
+                        jobDescription='Bachelor degree in electrical engineering. New graduates welcome.')
+        old = f5_clone(43, startDate=yesterday[:10])
+        http = f5_client([intern, grad, old])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'axiomspace':
         # No live graduate opening; dates and graduate record are synthetic.
         intern = axiomspace_job(startDate=today[:10])
@@ -320,7 +329,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
             if source_key == 'deshaw':
                 assert all(any('No time' in field.value for field in embed.fields)
                            for embed in channels[primary].sent)
-            if source_key in {'amazon', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
+            if source_key in {'amazon', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}

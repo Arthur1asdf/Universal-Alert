@@ -68,7 +68,8 @@
         {"emoji": "🇴", "section": "company", "key": "visa", "label": "Visa"},
         {"emoji": "🇵", "section": "company", "key": "voloridge", "label": "Voloridge Investment Management"},
         {"emoji": "🇶", "section": "company", "key": "waymo", "label": "Waymo"},
-        {"emoji": "🛍️", "section": "company", "key": "shopify", "label": "Shopify"}
+        {"emoji": "🛍️", "section": "company", "key": "shopify", "label": "Shopify"},
+        {"emoji": "🇷", "section": "company", "key": "f5", "label": "F5"}
       ]
     },
     {

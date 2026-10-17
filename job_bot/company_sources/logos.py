@@ -32,6 +32,12 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://www.shopify.com/careers',
         '2026-10-16',
     ),
+    'company_api_f5': CompanyLogo(
+        'F5',
+        'https://ffive.wd5.myworkdayjobs.com/f5jobs/assets/logo',
+        'https://ffive.wd5.myworkdayjobs.com/f5jobs',
+        '2026-10-16',
+    ),
     'company_api_xai': CompanyLogo(
         'SpaceXSI',
         'https://x.ai/icon.png?icon.2jebtfdg6783w.png?dpl=270e6ec7856a61e2e1689c74197e8f37497ebd48',

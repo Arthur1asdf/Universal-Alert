@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from job_bot.company_sources.companies.f5 import F5Source, F5ResponseError
+from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import RateLimitError
 from test_riot_company_source import operator_output
 from test_company_http_recovery import Response, backoff, http_client
@@ -93,7 +94,7 @@ def client(records=None, *, mutate=None, failure=None):
 @pytest.mark.asyncio
 async def test_live_scope_identity_dates_and_complete_inventory():
     http = client()
-    result = await F5Source(http).fetch()
+    result = await create_company_source('f5', http).fetch()
     assert len(result.observations) == 2 and result.rejected == 6
     assert result.pages_checked == 6  # One selected-fixture page and five candidate details.
     assert {o.raw_data['jobReqId'] for o in result.observations} == {'RP1039076', 'RP1039073'}
@@ -185,16 +186,184 @@ async def assert_operator(config, error, *expected):
     return sent
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('stage', ['search', 'detail'])
+@pytest.mark.parametrize('body,status,mime,kind', [
+    ('', 200, 'application/json', 'empty'), ('<html>private-token</html>', 200, 'text/html', 'HTML'),
+    ('{"secret":"private-token",', 200, 'application/json', 'non-HTML'),
+    ('private-token', 403, 'text/plain', 'non-HTML'), ('private-token', 503, 'text/plain', 'non-HTML'),
+])
+async def test_http_decode_failures_reach_operator(config_factory, stage, body, status, mime, kind):
+    def mutate(method, url, kwargs, data):
+        return (status, body, mime) if method == ('POST' if stage == 'search' else 'GET') else data
+    with pytest.raises(F5ResponseError) as error:
+        await F5Source(client([job()], mutate=mutate)).fetch()
+    await assert_operator(config_factory(), error.value, stage, kind, str(status), mime, F5Source.api_url)
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('case,expected', [
+    ('schema', 'inventory fields'), ('count', 'changed total=22'), ('short', 'rows=0'),
+    ('duplicate', 'first_position=0; repeated_position=20'), ('row', 'nonempty string title'),
+    ('path', 'invalid/conflicting identity'), ('verify', 'changed total=22'),
+    ('detail', 'identity mismatch'), ('date', 'invalid date'), ('late', 'detail envelope'),
+    ('locations', 'location alternatives'), ('detail_duplicate', 'repeated detail ID'),
+])
+async def test_inventory_failures_alert_and_invalid_jobs_are_skipped(config_factory, case, expected):
+    records = [clone(i) for i in range(1, 22)]
+    posts = 0
+    def mutate(method, url, kwargs, data):
+        nonlocal posts
+        if method == 'POST':
+            posts += 1; off = kwargs['json']['offset']
+            if case == 'schema':return {'secret': 'private-token'}
+            if case == 'count' and off:data['total'] = 22
+            if case == 'short' and off:data['jobPostings'] = []
+            if case == 'duplicate' and off:data['jobPostings'][0] = row(records[0])
+            if case == 'row' and off:data['jobPostings'][0]['title'] = None
+            if case == 'path' and off:data['jobPostings'][0]['externalPath'] = '/private-token'
+            if case == 'verify' and posts == 3:data['total'] = 22
+        else:
+            d = data['jobPostingInfo']
+            if case == 'detail':d['title'] = 'private-token'
+            if case == 'date':d['startDate'] = '2026-02-30'
+            if case == 'late' and d['jobReqId'] == 'RP2':return {}
+            if case == 'locations':d['additionalLocations'] = 'private-token'
+            if case == 'detail_duplicate':d['id'] = records[0]['id']
+        return data
+    if case in {'row', 'path', 'date', 'locations'}:
+        result = await F5Source(client(records, mutate=mutate)).fetch()
+        assert result.rejected > 0
+        return
+    with pytest.raises(F5ResponseError) as error:
+        await F5Source(client(records, mutate=mutate)).fetch()
+    await assert_operator(config_factory(), error.value, expected)
 
 
+@pytest.mark.asyncio
+async def test_unavailable_transport_evidence_and_bounds(config_factory):
+    with pytest.raises(F5ResponseError) as error:
+        await F5Source(client(failure=TimeoutError('private-token'))).fetch()
+    await assert_operator(config_factory(), error.value, 'client-side TimeoutError', 'unavailable')
+    source = F5Source(client([job()])); source.max_details = 0
+    with pytest.raises(F5ResponseError, match='candidates=1'):
+        await source.fetch()
 
 
+@pytest.mark.asyncio
+async def test_failed_late_detail_never_ingests(config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    config = config_factory(); database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database, feeds=(),
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))))
+    def mutate(method, url, kwargs, data):
+        return (503, 'unavailable', 'text/plain') if method == 'GET' and url.endswith('_RP2') else data
+    try:
+        with pytest.raises(F5ResponseError) as error:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run(
+                'f5', client([clone(1), clone(2)], mutate=mutate))
+        assert not (await database.get_feed_state(F5Source.source_id))['baseline_complete']
+        assert error.value.scrape_stats.observations == error.value.scrape_stats.canonical_created == 0
+        assert await database.get_delivery_counts() == {}
+        await assert_operator(config, error.value, 'job=RP2')
+    finally:
+        await database.close()
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['header_timeout', 'body_timeout', 'http_504', 'rate_limit'])
+async def test_shared_transport_evidence_survives_f5_context(failure, config_factory):
+    import aiohttp
+    from job_bot.utils.http import HttpResponseError, HttpTimeoutError
+    if failure.endswith('timeout'):
+        error = HttpTimeoutError('GET', F5Source.api_url,
+            phase='reading response body' if failure == 'body_timeout' else 'waiting for response headers',
+            elapsed=61.25, attempt_elapsed=30, timeout=aiohttp.ClientTimeout(total=30), attempts=2,
+            status=200 if failure == 'body_timeout' else None,
+            content_type='application/json' if failure == 'body_timeout' else 'unavailable')
+    elif failure == 'rate_limit':
+        error = RateLimitError(F5Source.api_url, 7200, method='GET', elapsed=1.5, attempts=1, timeout=30)
+    else:
+        error = HttpResponseError('GET', F5Source.api_url, phase='HTTP response', observed='HTTP 504',
+            elapsed=61.25, attempts=2, timeout=30, status=504,
+            next_step='Configured HTTP retries exhausted; the caller controls the next scheduled attempt.')
+    http = SimpleNamespace(request=AsyncMock(side_effect=error), _timeout_seconds=30)
+    with pytest.raises(type(error)) as caught:
+        await F5Source(http).fetch()
+    assert caught.value is error
+    sent = await operator_output(config_factory(), error)
+    for text in ('page=1', 'country=US', 'request_elapsed_seconds', 'timeout_total_seconds',
+                 'no partial', 'No adapter retry'):
+        assert text in sent['attachment']
+    if failure.endswith('timeout'):
+        for text in ('Client-side timeout', '61.25s', '30.00s', 'total=30s'):
+            assert text in sent['attachment']
+        assert error.http_diagnostics['attempts'] == 2
+        if failure == 'body_timeout':
+            assert 'HTTP 200 headers received; response body incomplete' in sent['attachment']
+            assert 'No body-read retry' in sent['attachment']
+    elif failure == 'http_504':
+        assert 'Service returned HTTP 504' in sent['attachment'] and 'Client-side timeout' not in sent['attachment']
+    else:
+        assert error.retry_after_seconds == 7200 and '7200' in sent['attachment']
+    http.request.assert_awaited_once()
 
 
+@pytest.mark.asyncio
+async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(config_factory):
+    from datetime import UTC, datetime, timedelta
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+
+    config = config_factory()
+    config.request_retries = 1
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+                            publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    def runner():
+        return CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    http = client([], mutate=lambda *args: (429, 'private-token', 'text/plain'))
+    try:
+        first = await runner().run('f5', http)
+        assert first.retry_pending and not first.baseline_completed
+        row = await database.get_latest_source_run(F5Source.source_id)
+        metadata = json.loads(row['metadata'])
+        assert metadata['rate_limit_attempts'] == 1
+        assert (datetime.fromisoformat(metadata['retry_at']) - datetime.now(UTC)).total_seconds() > 7100
+        assert 'private-token' not in row['error']
+        skipped = await runner().run('f5', http)
+        assert skipped.skipped and skipped.retry_pending and http.request.await_count == 1
+        assert await database.get_latest_source_run(F5Source.source_id) == row
+        # Advance the persisted deadline without a wall-clock sleep.
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=F5Source.source_id, track='company_api',
+            status='retry_pending', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+        with pytest.raises(RateLimitError) as error:
+            await runner().run('f5', http)
+        assert 'allowance exhausted' in error.value.scrape_failure.message
+        assert (await runner().run('f5', http)).skipped
+        assert http.request.await_count == 2
+        row = await database.get_latest_source_run(F5Source.source_id)
+        metadata = json.loads(row['metadata'])
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=F5Source.source_id, track='company_api',
+            status='error', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+        recovered = await runner().run('f5', client([]))
+        assert recovered.baseline_completed and not recovered.retry_pending
+        assert (await database.get_latest_source_run(F5Source.source_id))['status'] == 'success'
+        again = await runner().run('f5', http)
+        assert again.retry_pending
+        assert json.loads((await database.get_latest_source_run(F5Source.source_id))['metadata'])['rate_limit_attempts'] == 1
+        assert await database.get_delivery_counts() == {}
+    finally:
+        await database.close()
 
 
 @pytest.mark.asyncio
@@ -249,6 +418,15 @@ def test_inline_html_cannot_hide_required_experience():
         jobDescription='<p>Requires <b>5</b> years of professional experience.</p>')) is None
 
 
+@pytest.mark.asyncio
+async def test_detail_location_conflict_stops_snapshot(config_factory):
+    def mutate(method, url, kwargs, data):
+        if method == 'GET':
+            data['jobPostingInfo']['location'] = 'Austin, TX'
+        return data
+    with pytest.raises(F5ResponseError) as error:
+        await F5Source(client([job()], mutate=mutate)).fetch()
+    await assert_operator(config_factory(), error.value, 'location mismatch')
 
 
 def test_ambiguous_track_does_not_fall_through_to_graduate_requirements():
