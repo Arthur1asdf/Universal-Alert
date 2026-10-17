@@ -10,6 +10,7 @@ from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
+from test_amazon_company_source import client as amazon_client, job as amazon_job, clone as amazon_clone
 from test_deshaw_company_source import client as deshaw_client, job as deshaw_job
 from test_visa_company_source import client as visa_client, job as visa_job, intern as visa_intern, clone as visa_clone
 from test_janestreet_company_source import client as janestreet_client, job as janestreet_job
@@ -44,12 +45,18 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['amazon', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'deshaw':
+    if source_key == 'amazon':
+        # Both live tracks; only dates/third identity are synthetic.
+        date = lambda value: datetime.fromisoformat(value).strftime('%B %d, %Y')
+        http = amazon_client([amazon_job(posted_date=date(today)),
+            amazon_job('10581943', posted_date=date(today)), amazon_clone(43, posted_date=date(yesterday))])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'deshaw':
         from job_bot.company_sources.companies.deshaw import DEShawSource
         intern, grad, old = deshaw_job(), deshaw_job(2646), deshaw_job(5893)
         # Live roles are undated; only the historical observation date is synthetic.
@@ -307,7 +314,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
             if source_key == 'deshaw':
                 assert all(any('No time' in field.value for field in embed.fields)
                            for embed in channels[primary].sent)
-            if source_key in {'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
+            if source_key in {'amazon', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}

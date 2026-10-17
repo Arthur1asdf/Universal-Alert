@@ -12,6 +12,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    'amazon',
     'deshaw',
     'visa', 'anduril',
     'abbott', 'adobe', 'amd', 'apple', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase',
@@ -61,6 +62,13 @@ class OmitTitle:
         value = deepcopy(value)
         if isinstance(value, dict):
             for key, item in list(value.items()):
+                if key == 'title' and item == [self.title]:
+                    self.changed += 1
+                    if self.mode == 'missing':
+                        del value[key]
+                    else:
+                        value[key] = [self.value()]
+                    continue
                 if key in {'title', 'Title', 'name', 'postingTitle', 'externalName', 'position', 'displayName'} and isinstance(item, str) and clean_feed_text(item) == self.title:
                     self.changed += 1
                     if self.mode == 'missing':
@@ -133,6 +141,7 @@ class OmitTitle:
         mutate = not self.detail_only or (
             '/job/' in url or '/direct-apply/' in url or body.get('ddoKey') == 'jobDetail'
             or 'position_id' in params or 'ById;' in params.get('finder', '')
+            or (url == 'https://www.amazon.jobs/en/search' and 'base_query' in params)
         )
 
         class Response:
@@ -242,7 +251,7 @@ async def test_skipped_job_reaches_runner_as_success_without_operator_ping(confi
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['abbott', 'adobe', 'apple', 'axiomspace', 'blueorigin',
+@pytest.mark.parametrize('key', ['amazon', 'abbott', 'adobe', 'apple', 'axiomspace', 'blueorigin',
                                 'capitalone', 'ebay', 'epic', 'leidos', 'micron',
                                 'netflix', 'twilio', 'uber'])
 @pytest.mark.parametrize('mode', ['missing', 'null', 'blank', 'wrong_type'])

@@ -69,6 +69,12 @@
         {"emoji": "🇵", "section": "company", "key": "voloridge", "label": "Voloridge Investment Management"},
         {"emoji": "🇶", "section": "company", "key": "waymo", "label": "Waymo"}
       ]
+    },
+    {
+      "key": "companies-3",
+      "options": [
+        {"emoji": "🇧", "section": "company", "key": "amazon", "label": "Amazon"}
+      ]
     }
   ]
 }
