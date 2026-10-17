@@ -75,6 +75,7 @@
     {
       "key": "companies-3",
       "options": [
+        {"emoji": "🇦", "section": "company", "key": "morganstanley", "label": "Morgan Stanley"},
         {"emoji": "🇧", "section": "company", "key": "amazon", "label": "Amazon"}
       ]
     }

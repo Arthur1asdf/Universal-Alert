@@ -12,6 +12,7 @@ from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
 from test_amazon_company_source import client as amazon_client, job as amazon_job, clone as amazon_clone
 from test_shopify_company_source import client as shopify_client, job as shopify_job
+from test_morganstanley_company_source import client as morganstanley_client, job as morganstanley_job, clone as morganstanley_clone
 from test_deshaw_company_source import client as deshaw_client, job as deshaw_job
 from test_visa_company_source import client as visa_client, job as visa_job, intern as visa_intern, clone as visa_clone
 from test_janestreet_company_source import client as janestreet_client, job as janestreet_job
@@ -47,7 +48,7 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['amazon', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['amazon', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
@@ -57,6 +58,16 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         date = lambda value: datetime.fromisoformat(value).strftime('%B %d, %Y')
         http = amazon_client([amazon_job(posted_date=date(today)),
             amazon_job('10581943', posted_date=date(today)), amazon_clone(43, posted_date=date(yesterday))])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'morganstanley':
+        from job_bot.company_sources.companies.morganstanley import MorganStanleySource
+        # Real tracks remain undated. Only the old identity/date are synthetic.
+        intern, grad, old = morganstanley_job(), morganstanley_job('20906'), morganstanley_clone(43)
+        original = MorganStanleySource.to_observation
+        monkeypatch.setattr(MorganStanleySource, 'to_observation', lambda self, row, detail:
+            replace(original(self, row, detail), posted_date=yesterday)
+            if row['jobNumber'] == '43' else original(self, row, detail))
+        http = morganstanley_client([intern, grad, old])
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'shopify':
         http = shopify_client([shopify_job(publishedDate=today[:10]),
@@ -326,10 +337,10 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         for primary, mirror in [(111, 333), (222, 444)]:
             assert {e.footer.text: e.to_dict() for e in channels[primary].sent} == {e.footer.text: e.to_dict() for e in direct_posts(channels[mirror])}
             assert all('DS-1' in e.footer.text for e in channels[primary].sent)
-            if source_key == 'deshaw':
+            if source_key in {'deshaw', 'morganstanley'}:
                 assert all(any('No time' in field.value for field in embed.fields)
                            for embed in channels[primary].sent)
-            if source_key in {'amazon', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
+            if source_key in {'amazon', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}

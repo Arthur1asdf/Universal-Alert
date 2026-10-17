@@ -48,6 +48,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/morganstanley.py": "complete Morgan Stanley campus JSON, validated application details and local technical eligibility",
     "tests/test_morganstanley_company_source.py": "real campus tracks, location corrections, quiet skips, safe errors and HTTP cooldown regressions",
     "tests/fixtures/company_sources/morganstanley_jobs.json": "sanitized 13-job campus sample and minimal public details; excludes session/form metadata",
+    "job_bot/company_sources/logo_assets/morganstanley.png": "official Morgan Stanley black wordmark centered on a white tile",
+    "job_bot/company_sources/logo_assets/originals/morganstanley.png": "reviewed corporate careers-header raster wordmark",
     "job_bot/company_sources/concurrency.py": "ordered detail batches, cancellation draining, longest observed cooldown and request-local counters",
     "tests/test_company_detail_concurrency.py": "multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions",
     "job_bot/company_sources/companies/northropgrumman.py": "Unregistered Northrop Grumman PCS adapter pending full live verification after HTTP 429",
