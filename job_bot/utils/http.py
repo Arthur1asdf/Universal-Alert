@@ -107,6 +107,7 @@ class HttpTimeoutError(RuntimeError):
 @dataclass
 class _RequestTiming:
     attempts: int = 0
+    retries: int = 0
     attempt_started: float = 0.0
 
 
@@ -503,6 +504,7 @@ class AsyncHttpClient:
             try:
                 self.request_attempts += 1
                 self.retry_attempts += int(attempt > 0)
+                timing.retries += int(attempt > 0)
                 response = await self.session.request(method, url, **kwargs)
                 if response.status in expected_status:
                     if read_body:

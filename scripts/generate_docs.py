@@ -40,6 +40,8 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/concurrency.py": "ordered detail batches, cancellation draining, longest observed cooldown and request-local counters",
+    "tests/test_company_detail_concurrency.py": "detail batching, request-local counters and adapter concurrency regressions",
     "job_bot/company_sources/companies/northropgrumman.py": "Unregistered Northrop Grumman PCS adapter pending full live verification after HTTP 429",
     "tests/test_northropgrumman_company_source.py": "Northrop Grumman real intern/graduate fixtures, safe errors, cooldowns and isolated publishing tests",
     "tests/fixtures/company_sources/northropgrumman_jobs.json": "Selected sanitized Northrop Grumman public listing/detail records; not a complete inventory",
