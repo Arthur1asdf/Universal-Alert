@@ -103,6 +103,10 @@ IBM uses a POST JSON search API with career area filters (Software Engineering, 
 
 Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page, up to 200 results per seniority level), sorted by timestamp.
 
+### Concurrent candidate details
+
+- The shared detail-batch helper preserves inventory order, drains failed batches and retains the longest observed rate-limit cooldown. Adapters opt in only for independent requests after complete search validation; [batch behavior and request accounting](ARCHITECTURE.md#poll-timing-diagnostics) describe the contract.
+
 ### Google
 
 - Registry key `google`; the anonymous public search RPC supplies full descriptions, minimum qualifications, application availability and structured country/experience evidence. Request 20 rows per page, bounded to 25 inventory pages per query, followed by first-page and empty-end verification. Validate exact totals, lengths, unique IDs and matching country/level scope; overlapping queries must agree on public fields. Observed inventory drift discards all queries and restarts, at most four attempts with 1/2/4-second waits; see [Google recovery](ARCHITECTURE.md#google-inventory-recovery).
