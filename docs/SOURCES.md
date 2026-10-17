@@ -62,6 +62,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
 | Amazon | `company_api_amazon` | Public `/api/jobs/search?is_als=true` and `/en/search` | U.S. university, Intern and campus-FTE inventories; local technical/career/qualification gates | internship, new_grad |
+| Morgan Stanley | `company_api_morganstanley` | Corporate `careerservice/resultset.json?opportunity=sg` and public `morganstanley.tal.net` details | Complete campus feed; local U.S., structured stage, technical duties and active application | internship, new_grad |
 | Visa | `company_api_visa` | `visa.wd5.myworkdayjobs.com/wday/cxs/visa/{Visa,Visa_Early_Careers}/jobs` and public details | Complete U.S. boards; local technical, explicit student/graduate and qualification gates | internship, new_grad |
 | Anduril Industries | `company_api_anduril` | `https://boards-api.greenhouse.io/v1/boards/andurilindustries/jobs?content=true` | Complete board; local U.S. office, technical intern/new-grad, qualification and original-date checks | internship, new_grad |
 | Coinbase | `company_api_coinbase` | `boards-api.greenhouse.io/v1/boards/coinbase/jobs?content=true` | Local explicit intern/new-grad title and role duties | both |
@@ -519,6 +520,15 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - The successful live check found 121 postings, checked 17 candidate details and accepted 0 internships / 0 new grads. Both positive tracks in tests are synthetic. See [verified requests and coverage limits](DIRECT_SCRAPER_CURLS.md#shopify).
 
 
+### Morgan Stanley
+
+- Registry key `morganstanley`; includes Parametric programs published in the official student/graduate inventory. Collects the complete `resultSet` once, requiring `status=200`, `msg=SUCCESS`, exact `totalResults`, unique IDs and a 2,000-row bound. The website paginates this response locally; the adapter does not invent API offsets. At most 200 public candidate details are checked sequentially.
+- Country, city and display location must agree on the verified U.S. format. Campus detail ID, title and city must match, and a matching enabled Apply form must exist. Internship/Co-op/Summer Analyst/Associate metadata maps to internships; full-time Analyst/Associate programs also need explicit graduate evidence. Technical titles or concrete duties admit software, AI/data, product, IT, quantitative and financial analysis while excluding generic operations/marketing and incompatible experience. Missing/incomplete jobs are quiet rejections; inventory/transport failures return no partial snapshot.
+- Checked 2026-10-17: all **108 IDs** matched the corporate site's **11 pages** and the campus board's **50 + 50 + 8** rows. The corporate country filter returned 19 candidates; campus data correctly identified a London role mislabeled New York. Live adapter: **12 internships, 1 new grad**, 95 rejections, 20 requests. Original posting dates are unavailable; all 13 use the shared **No time** policy, with no invented current-day dates.
+- The experienced-professional Eightfold board is separate and not scheduled here. Its first U.S. page and internship/graduate keyword controls were checked; fuzzy results include experienced jobs, and full eligible coverage there is unverified. Multi-country/ambiguous location formats require new verified mapping before acceptance. See [exact requests and scope notes](DIRECT_SCRAPER_CURLS.md#morgan-stanley).
+- Verification: live source/logo smokes passed; 100 focused adapter/workflow/record-skip checks passed, notification tests passed (40; one optional integration skipped), and the full-suite run passed (5,304; 28 skipped). Generated docs, local links and whitespace checks passed.
+- Notification choice: `companies-3` / 🇦 / Morgan Stanley, for channel `1560513991669846156`. Live panel synchronization and runtime activation remain pending deployment; no Discord messages were sent during verification.
+
 ## Amazon public search and publication dates
 
 - Registry `amazon` combines three complete U.S. queries: university-team descendants, the Intern employee class, and campus full-time hire type. Fifty-row offset pages validate exact totals, returned offsets, raw lengths and unique IDs; overlapping queries must return identical public records. Each query is bounded at 2,000 candidates. The site's exact four-null empty envelope is recognized; malformed envelopes and changed inventories fail before ingestion without adapter restarts.
@@ -526,7 +536,3 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Candidate IDs are looked up sequentially in the public legacy search. Matching ID/title, active application identity and valid `posted_date` are required. That date is preserved as a calendar date; newer-search `createdDate` and `updatedDate` differ and are not publication dates. Both verified `account.amazon.jobs` and `account.amazon.com` application hosts are accepted; observations use the public job-page URL.
 - Search/detail failures retain safe request, count, timing and pre-decode HTTP/body evidence through the existing operator report. Shared complete-body retries and durable 429 cooldowns apply. Bad individual fields or withdrawn details are quiet rejections, rechecked next poll; a failed source emits no partial observations.
 - [Discovery evidence and tested cURLs](DIRECT_SCRAPER_CURLS.md#amazon) distinguish complete university website parity from the broader API inventories and their coverage limits. No claim covers all untagged early-career jobs or every Amazon subsidiary.
-
-### Prepared Morgan Stanley adapter
-
-- The unregistered `morganstanley` adapter validates the public candidate inventory and local eligibility before returning observations. Direct fixture tests cover its collection and record-validation contract; production registration, notifications and shared publishing coverage follow separately.

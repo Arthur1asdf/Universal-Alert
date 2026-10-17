@@ -24,6 +24,7 @@ The [Citadel investigation](#citadel-investigation) records a Cloudflare interac
 | Company | Filters sent to API | Additional adapter eligibility | Response rows / total |
 | --- | --- | --- | --- |
 | [Amazon](#amazon) | U.S.; university teams OR Intern class OR campus-FTE type in separate queries | Local U.S./technical/career/qualification/visibility gates; matching legacy date/detail | `searchHits[].fields` / `found`; detail `jobs[]` / `hits` |
+| [Morgan Stanley](#morgan-stanley) | Complete student/graduate feed; `opportunity=sg` | U.S./stage/technical duties, deadline, matching campus detail and active Apply form | `resultSet` / `totalResults` |
 | [Anduril Industries](#anduril-industries) | Complete Greenhouse board; `content=true` | U.S. office match, technical intern/new-grad titles/duties, qualifications, safe identities and original dates | `jobs` / `meta.total` |
 | [Coinbase](#coinbase) | Complete Greenhouse board; `content=true` | Local U.S. offices/display locations, technical early-career duties, qualifications, original dates and safe application identity | `jobs` / `meta.total` |
 | [D. E. Shaw & Co.](#d-e-shaw--co) | Complete public HTML; no server filters | Local Student audience, work status, U.S. offices, technical/financial/quantitative duties, active matching detail | `__NEXT_DATA__.props.pageProps.regularJobs` and `.internships` / array lengths and complete rendered IDs |
@@ -2063,6 +2064,45 @@ curl --silent --show-error --location --max-time 30 \
 - The adapter caps inventories at 2,000 rows and candidate details at 200, detects duplicate IDs, checks list/detail identity, and verifies unchanged complete inventories independent of ordering. HTTP body retries and durable 429 cooldowns belong to the shared client/runner. Invalid individual jobs are rejected; invalid envelopes fail before ingestion. Public fields are allowlisted; recruiting teams and application/survey metadata never enter fixtures, logs or observations.
 - For future scope changes, update local eligibility and fixtures, recheck program pages and complete ID parity, and verify a newly published job's country/date/application evidence. Do not infer new-grad from generic FullTime or use substring `intern` (the website matches Internal Tools). Shopify's bundled green-bag logo passed the catalog smoke. Notification choice `shopify` / Shopify uses 🛍️ on `companies-2`; live label/reaction synchronization in channel `1560513991669846156` remains pending deployment.
 
+
+## Morgan Stanley
+
+**Checked 2026-10-17; registered as `morganstanley` / `company_api_morganstanley`.** The [official student/graduate search](https://www.morganstanley.com/careers/career-opportunities-search?opportunity=sg) calls the corporate feed below. Public site scripts supplied the exact GET builder; full browser network capture was unavailable. Browser-visible IDs were independently collected across every page. Anonymous curl and the real async adapter both worked without cookies, authentication or special headers. These curls are Postman-importable; the Postman UI itself was not exercised.
+
+### Complete campus search — tested, used by adapter
+
+```bash
+curl --silent --show-error --max-time 40 \
+  'https://www.morganstanley.com/web/career_services/webapp/service/careerservice/resultset.json?opportunity=sg' \
+  --header 'Accept: application/json'
+```
+
+### Public application detail — tested, used by adapter
+
+```bash
+curl --location --silent --show-error --max-time 40 \
+  'https://morganstanley.tal.net/vx/candidate/so/pm/1/pl/1/opp/22253' \
+  --header 'Accept: application/json'
+```
+
+The detail response is HTML despite the shared Accept header. Replace the numeric ID with a feed `jobNumber`; do not submit the Apply form. Read only the public page-config `pageInfo.opportunityId`, heading, labeled City/Job description, and enabled form with matching action identity. Session/config/form fields other than these are never retained. Corporate detail pages reuse the same complete JSON feed rather than a separate per-ID JSON endpoint.
+
+### Country and graduate controls — tested, not runtime filters
+
+```bash
+curl --silent --show-error --max-time 40 \
+  'https://www.morganstanley.com/web/career_services/webapp/service/careerservice/resultset.json?opportunity=sg&location=Americas_United%20States%20of%20America&empType=Full%20Time'
+```
+
+- Full feed: 108 rows and unique IDs, exactly matching all 11 corporate browser pages (10 per page, final 8) and all 3 [campus-board pages](https://morganstanley.tal.net/vx/lang-en-GB/mobile-0/brand-2/candidate/jobboard/vacancy/1/adv/) (50, 50, 8; public `start=50` and `start=100`). API pagination is unnecessary: its single response contains the complete inventory. Do not translate website page numbers into API offsets.
+- Verified filters: `opportunity=sg` alone 108; adding only `location=Americas_United%20States%20of%20America` gives the same 19 IDs as locally selecting that country; `empType=Full%20Time` alone gives 5, including one U.S. graduate; both controls give only `20906`. `empType=Internship%3BFull%20Time` with the U.S. location returns all 19, proving OR within program type and AND across country/program. No department/keyword filter is used by the adapter.
+- Original publication dates are absent. `applicationDate` and `sortingDate` encode deadlines, not posting times. All 13 accepted live jobs are undated; shared **No time** rules determine delivery. The API total is not the Discord-delivery count.
+- Live adapter: 108 rows, 19 candidate details, **12 internships + 1 new grad**, 95 rejected; 20 HTTP requests. Examples: software/API internship `21945`, AI co-op `21994`, PhD ML internship `20965`, product internship `21941`, quantitative internship `20821`, and financial-analysis graduate `20906`. Internship tracks include qualifying graduate-student research/fellowships; a graduate degree alone does not imply a full-time new-grad role.
+- Corporate record `22271` incorrectly advertises New York/U.S. while its title, description and campus City say London; rejected. The campus country facet reports 18 U.S. jobs, consistent with this correction. Record `22115` says Minneapolis in the feed and Edina in the detail; it is an unrelated distribution-services role and also rejected. Exact city agreement is deliberately conservative.
+- Application detail `22253` has conflicting education metadata between corporate and campus surfaces; the adapter uses actual role description and structured program stage, not education dropdown values. No personal application or login was performed.
+- The separate [experienced-hire board](https://morganstanley.eightfold.ai/careers?source=mscom), linked through official location metadata, returned 870 U.S. matches on its first PCS search page (10 rows). Its `intern`/`new grad` keyword controls returned 233/49 fuzzy matches, including senior and unrelated jobs; these are **not eligible counts**. Only those initial pages were checked, and experienced-board completeness/eligible counts remain unverified. It is not part of this campus adapter. Mainland China’s linked board is outside U.S. scope.
+- Scope edits: change local `_track`, `_candidate` and duty gates only with new public evidence. Preserve all supported technical families, verify new location formats against campus details, and keep expiry separate from original publication dates. Increasing caps requires complete count/ID verification. Keep failures actionable and snapshots atomic.
+- Registered notification choice is `companies-3` / 🇦 / Morgan Stanley. Deployment/restart and verification of its label/reaction in channel `1560513991669846156` remain pending; fixture panel tests are not a live update.
 
 ## Amazon
 

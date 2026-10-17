@@ -33,6 +33,7 @@ and `config/sources.yaml` have been removed. `outsource/` was replaced by `conso
 Configuration now comes from `.env`.
 
 To add a company through Codex, use `$add-direct-scraper` with the company name.
+Morgan Stanley's registered source covers student/graduate programs, including Parametric, with both tracks and validated campus applications. Its missing publication dates use the shared **No time** policy; see [coverage and limitations](docs/SOURCES.md#morgan-stanley).
 See the [skill workflow and local installation notes](docs/COMPANY_SOURCE_GUIDE.md#company-name-only-codex-workflow).
 
 Generated folders such as `__pycache__/`, `.pycache/`, `.pytest_cache/`, `.ruff_cache/`,
