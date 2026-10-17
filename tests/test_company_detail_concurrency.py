@@ -1,11 +1,210 @@
-"""Exercise shared detail batching and request-local HTTP accounting."""
+"""Exercise bounded detail requests through real adapters, ingestion and operator output."""
+from __future__ import annotations
+
 import asyncio
+import importlib
+import json
+from dataclasses import asdict
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
 from job_bot.company_sources.concurrency import detail_batches, request_counts
+from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
+from job_bot.company_sources.runner import CompanySourceRunner
+from job_bot.database import Database
+from job_bot.feed_pipeline import FeedPipeline
 from job_bot.utils.http import AsyncHttpClient, RateLimitError
+from test_riot_company_source import operator_output
+
+SOURCES = ('leidos',)
+
+
+def case(name, count=9):
+    module = importlib.import_module(f'test_{name}_company_source')
+    if name == 'leidos':
+        original = json.dumps(module.record())
+        records = [json.loads(original.replace('R-00193933', f'R-{90000+i:08d}')) for i in range(count)]
+    elif name in ('blueorigin', 'visa', 'axiomspace'):
+        records = [module.clone(90000+i) for i in range(count)]
+    elif name == 'uber':
+        records = [module.intern(Id=str(90000+i)) for i in range(count)]
+    else:
+        original = module.job()
+        records = [module.job(jobId=str(90000+i), applyUrl=original['applyUrl'].replace(original['jobId'], str(90000+i))) for i in range(count)]
+    if name == 'abbott':
+        factory = lambda: module.client(records, {row['jobId']: row for row in records})
+    else:
+        factory = lambda: module.client(records)
+    return COMPANY_SOURCE_REGISTRY[name], factory
+
+
+class ControlledDetails:
+    """Hold response bodies open, making overlap and cancellation observable."""
+    def __init__(self, name, http, count, *, fail=None):
+        self.started = [asyncio.Event() for _ in range(count)]
+        self.release = [asyncio.Event() for _ in range(count)]
+        self.finished = [asyncio.Event() for _ in range(count)]
+        self.active, self.closed, self.completed = set(), set(), []
+        self.peak = self.calls = 0
+        self.fail = fail
+        http.request_count = http.request_attempts = http.retry_attempts = 0
+        request = http.request.side_effect
+
+        async def send(method, endpoint, **kwargs):
+            http.request_count += 1
+            http.request_attempts += 1
+            reply = await request(method, endpoint, **kwargs)
+            is_detail = (method == 'GET' if name in ('blueorigin', 'visa', 'axiomspace')
+                         else 'recruitingCEJobRequisitionDetails' in endpoint if name == 'uber'
+                         else kwargs.get('json', {}).get('ddoKey') == 'jobDetail' if name == 'abbott'
+                         else False)
+            if not is_detail:
+                return reply
+            index = self.calls
+            self.calls += 1
+            controller = self
+
+            class Response:
+                _job_bot_request_context = (method, endpoint, 0, None, SimpleNamespace(attempts=1, retries=0))
+
+                def __getattr__(self, key):
+                    return getattr(reply, key)
+
+                async def __aenter__(self):
+                    await reply.__aenter__()
+                    return self
+
+                async def __aexit__(self, *args):
+                    await reply.__aexit__(*args)
+                    controller.closed.add(index)
+
+                async def text(self):
+                    return await controller.read(index, reply.text, endpoint)
+
+            return Response()
+
+        http.request.side_effect = send
+        if name == 'leidos':
+            get_text = http.get_text.side_effect
+
+            async def get(endpoint, **kwargs):
+                http.request_count += 1
+                http.request_attempts += 1
+                index = self.calls
+                self.calls += 1
+                async def body():
+                    return await get_text(endpoint, **kwargs)
+                try:
+                    return await self.read(index, body, endpoint, tuple_body=True)
+                finally:
+                    self.closed.add(index)
+            http.get_text.side_effect = get
+
+    async def read(self, index, read, endpoint, *, tuple_body=False):
+        self.active.add(index)
+        self.peak = max(self.peak, len(self.active))
+        self.started[index].set()
+        try:
+            await self.release[index].wait()
+            if self.fail and index == 7:
+                if self.fail == 'rate_limit':
+                    raise RateLimitError(endpoint, 7200)
+                if self.fail == 'json':
+                    return ('private-token', {'Content-Type': 'application/json'}, 200) if tuple_body else 'private-token'
+            result = await read()
+            self.completed.append(index)
+            return result
+        finally:
+            self.active.remove(index)
+            self.finished[index].set()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('name', SOURCES)
+async def test_overlapping_details_keep_serial_observations_hash_and_request_counts(name):
+    cls, factory = case(name)
+    serial = cls(factory())
+    serial.detail_concurrency = 1
+    expected = await serial.fetch()
+    assert len(expected.observations) == 9
+    http = factory()
+    control = ControlledDetails(name, http, 9)
+    task = asyncio.create_task(cls(http).fetch())
+    try:
+        for start in (0, 4, 8):
+            batch = list(range(start, min(start+4, 9)))
+            await asyncio.wait_for(asyncio.gather(*(control.started[i].wait() for i in batch)), 3)
+            assert control.active == set(batch)
+            assert not any(event.is_set() for event in control.started[start+4:])
+            for i in reversed(batch):
+                control.release[i].set()
+                await asyncio.wait_for(control.finished[i].wait(), 3)
+        actual = await asyncio.wait_for(task, 3)
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+    assert control.peak == 4 and not control.active
+    assert control.completed == [3, 2, 1, 0, 7, 6, 5, 4, 8]
+    assert control.closed == set(range(9))
+    assert asdict(actual) == asdict(expected)
+    assert actual.pages_checked == http.request_attempts
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('name', SOURCES)
+@pytest.mark.parametrize('failure', ['json', 'rate_limit', 'cancel'])
+async def test_failed_second_batch_drains_bodies_without_ingesting_partial_snapshot(name, failure, config_factory):
+    cls, factory = case(name)
+    http = factory()
+    control = ControlledDetails(name, http, 9, fail=failure)
+    for event in control.release[:4]:
+        event.set()
+    config = config_factory()
+    config.request_retries = 0
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    publisher = SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0)))
+    pipeline = FeedPipeline(config=config, database=database, publisher=publisher, feeds=())
+    runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    task = asyncio.create_task(runner.run(name, http))
+    try:
+        await asyncio.wait_for(asyncio.gather(*(control.started[i].wait() for i in range(4, 8))), 3)
+        if failure == 'cancel':
+            task.cancel()
+        else:
+            control.release[7].set()
+        expected = asyncio.CancelledError if failure == 'cancel' else RateLimitError if failure == 'rate_limit' else ValueError
+        with pytest.raises(expected) as caught:
+            await asyncio.wait_for(task, 3)
+        assert control.calls == 8 and not control.started[8].is_set()
+        assert not control.active and control.closed == set(range(8))
+        assert await database.get_delivery_counts() == {}
+        state = await database.get_feed_state(cls.source_id)
+        assert not state or not state['baseline_complete']
+        publisher.publish_pending.assert_not_awaited()
+        if failure == 'cancel':
+            return
+        assert caught.value.scrape_stats.observations == caught.value.scrape_stats.canonical_created == 0
+        rendered = await operator_output(config, caught.value)
+        output = rendered['attachment'] + rendered['embed']
+        for value in (cls.source_id, 'detail_concurrency=4', 'detail_batch=2', 'batch_requests=4',
+                      'batch_cancelled=3', 'batch_failed=1', 'no later detail batch or partial snapshot', 'Next:', 'observations=0'):
+            assert value in output
+        assert 'private-token' not in output
+        if failure == 'rate_limit':
+            assert '7200' in output
+        elif name in ('blueorigin', 'visa', 'axiomspace'):
+            assert caught.value.alert_metrics['request_attempts'] == 1
+            assert caught.value.alert_metrics['retry_attempts'] == 0
+        elif name == 'abbott':
+            assert caught.value.alert_metrics['request_network_attempts'] == 1
+            assert caught.value.alert_metrics['request_transport_retries'] == 0
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        await database.close()
 
 
 @pytest.mark.asyncio
@@ -57,3 +256,20 @@ def test_unavailable_request_counts_do_not_borrow_sibling_activity():
     before = {'request_attempts': 1, 'retry_attempts': 0}
     assert all('unavailable' in value for value in request_counts(client, before, None, concurrent=True).values())
     assert request_counts(client, before, None, concurrent=False) == {'request_attempts': 8, 'retry_attempts': 3}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('name', ['leidos'])
+async def test_candidate_bound_failure_reports_counts_before_any_details(name, config_factory):
+    cls, factory = case(name)
+    http = factory()
+    control = ControlledDetails(name, http, 9)
+    source = cls(http)
+    source.max_details = 1
+    with pytest.raises(ValueError) as caught:
+        await source.fetch()
+    assert control.calls == 0
+    rendered = await operator_output(config_factory(), caught.value)
+    output = rendered['attachment'] + rendered['embed']
+    for value in (cls.source_id, 'candidates=9', 'detail_requests', 'search_requests', 'unavailable', 'no partial', 'Next:'):
+        assert value.casefold() in output.casefold()

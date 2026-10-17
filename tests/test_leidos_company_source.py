@@ -214,7 +214,8 @@ async def test_non_json_detail_names_posting_without_exposing_body(body, content
     assert 'status=200' in message and content_type in message
     assert 'no partial inventory' in message
     assert 'private' not in message.lower()
-    assert http.get_text.await_count == 1  # No blind retry or skipped candidate.
+    assert http.get_text.await_count == LeidosSource.detail_concurrency
+    assert len({call.args[0] for call in http.get_text.await_args_list}) == http.get_text.await_count  # One bounded batch, no retry.
 
 
 @pytest.mark.asyncio
@@ -245,7 +246,7 @@ async def test_detail_transport_error_is_not_treated_as_missing_job():
     http.get_text.side_effect = TimeoutError('upstream timed out')
     with pytest.raises(TimeoutError):
         await LeidosSource(http).fetch()
-    assert http.get_text.await_count == 1
+    assert http.get_text.await_count == LeidosSource.detail_concurrency
 
 
 @pytest.mark.asyncio
