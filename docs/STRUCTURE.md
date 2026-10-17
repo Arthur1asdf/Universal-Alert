@@ -36,9 +36,9 @@ Core application code.
 - `log_threads.py` -- permanent Core feeds and Direct scrapers threads, source-routed alerts, and Jobright notifications
 - `models.py` -- shared data models (AppConfig, JobPosting)
 - `mvp_runtime.py` -- Discord client, poll loops, startup; leaves application commands untouched
-- `notification_mappings.json` -- permanent track, category and company page/emoji assignments; append new slots without reassigning existing reactions
+- `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
 - `posting_warnings.py` -- short similarity reasons and destination-local links for copied job cards
-- `reaction_notifications.py` -- validated JSON reaction mappings, preference reconciliation and consolidated-thread user pings
+- `reaction_notifications.py` -- letter-only company mappings, explicit retired-reaction cleanup, preference reconciliation and subscriber pings
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
 - `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
 - `source_codes.py`
@@ -276,7 +276,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_posting_warnings.py` -- warning reasons, local message links, deleted targets, and unavailable history
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
-- `test_reaction_notifications.py` -- selection intersection, stable panels, reaction recovery, bounded mentions and safe operator errors
+- `test_reaction_notifications.py` -- selection intersection, company letter validation, reaction replacement/recovery and safe operator errors
 - `test_repair_direct_logos.py` -- historical logo repair scope, preservation, idempotence and verification tests
 - `test_riot_company_source.py` -- Riot live internship and synthetic graduate eligibility, full inventories, operator errors and cooldowns
 - `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
