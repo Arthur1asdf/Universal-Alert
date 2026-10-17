@@ -18,7 +18,7 @@ from job_bot.feed_pipeline import FeedPipeline
 from job_bot.utils.http import AsyncHttpClient, RateLimitError
 from test_riot_company_source import operator_output
 
-SOURCES = ('leidos', 'blueorigin', 'visa')
+SOURCES = ('leidos', 'blueorigin', 'visa', 'axiomspace')
 
 
 def case(name, count=9):
