@@ -15,7 +15,7 @@ from job_bot.database import Database
 from job_bot.environment import database_url_for_environment
 
 
-TABLE_IMPORT_ORDER = ["feed_state", "app_state", "canonical_jobs"]
+TABLE_IMPORT_ORDER = ["feed_state", "app_state", "canonical_jobs", "notification_preferences"]
 TABLES_WITH_ID_SEQUENCES = ["canonical_jobs"]
 
 

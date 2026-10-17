@@ -1,0 +1,311 @@
+"""Three-section, opt-in notifications backed by Discord reactions and SQL."""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import re
+from pathlib import Path
+
+import discord
+
+from consolidated.categories import CATEGORY_ORDER
+from job_bot.alert_details import monitor_operation
+from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
+from job_bot.database import Database
+from job_bot.models import AppConfig, CanonicalJob
+from job_bot.utils.normalization import normalize_company_name
+
+
+MAPPING_PATH = Path(__file__).with_name("notification_mappings.json")
+SYNC_INTERVAL = 60
+MENTION_BATCH_SIZE = 50
+
+
+class NotificationSetupError(RuntimeError):
+    """Only fixed, locally constructed diagnostic text; never upstream bodies."""
+
+
+def load_notification_panels() -> list[dict]:
+    """Validate the complete checked-in mapping before touching Discord or SQL."""
+    try:
+        mapping = json.loads(MAPPING_PATH.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError):
+        raise NotificationSetupError("notification_mappings.json is missing, unreadable or invalid JSON") from None
+    if not isinstance(mapping, dict) or type(mapping.get("version")) is not int or mapping["version"] != 1:
+        raise NotificationSetupError("notification_mappings.json requires version 1")
+    panels = mapping.get("panels")
+    if not isinstance(panels, list) or len(panels) < 3:
+        raise NotificationSetupError("notification_mappings.json requires track, category and company panels")
+    panel_keys, selections = set(), {"track": set(), "category": set(), "company": set()}
+    for index, panel in enumerate(panels):
+        if not isinstance(panel, dict) or not isinstance(panel.get("key"), str):
+            raise NotificationSetupError(f"mapping panel {index + 1} requires a key")
+        key = panel["key"]
+        valid_key = key == ("tracks", "categories")[index] if index < 2 else re.fullmatch(r"companies-[1-9][0-9]*", key)
+        if not valid_key or key in panel_keys:
+            raise NotificationSetupError(f"mapping panel {index + 1} has an invalid, duplicate or out-of-order key")
+        panel_keys.add(key)
+        options = panel.get("options")
+        if not isinstance(options, list) or not 1 <= len(options) <= 20:
+            raise NotificationSetupError(f"mapping panel {index + 1} must contain 1–20 options")
+        section = ("track", "category")[index] if index < 2 else "company"
+        emojis = set()
+        for position, option in enumerate(options):
+            context = f"mapping panel {index + 1} option {position + 1}"
+            if not isinstance(option, dict) or set(option) != {"emoji", "section", "key", "label"}:
+                raise NotificationSetupError(f"{context} requires emoji, section, key and label")
+            if not all(isinstance(value, str) and value.strip() == value and value for value in option.values()):
+                raise NotificationSetupError(f"{context} values must be nonempty trimmed strings")
+            if option["section"] != section or not re.fullmatch(r"[a-z][a-z0-9_]*", option["key"]):
+                raise NotificationSetupError(f"{context} has an invalid section or option key")
+            if len(option["emoji"]) > 64 or len(option["label"]) > 100:
+                raise NotificationSetupError(f"{context} exceeds the emoji or label length limit")
+            if option["emoji"] in emojis or option["key"] in selections[section]:
+                raise NotificationSetupError(f"{context} duplicates an emoji on this panel or a selection across panels")
+            emojis.add(option["emoji"])
+            selections[section].add(option["key"])
+    if selections["track"] != {"internship", "new_grad"} or selections["category"] != {*CATEGORY_ORDER, "all"}:
+        raise NotificationSetupError("mapping must include both career tracks and all supported categories exactly once")
+    missing = COMPANY_SOURCE_REGISTRY.keys() - selections["company"]
+    if missing:
+        raise NotificationSetupError("mapping missing registered companies: " + ", ".join(sorted(missing)))
+    return panels
+
+
+def _company_identity(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", normalize_company_name(name))
+
+
+def _failure_metrics(error: Exception) -> dict:
+    # SDK/database exception text can contain response bodies or query values.
+    return {"error_type": type(error).__name__, "status": getattr(error, "status", "unavailable"),
+            "discord_code": getattr(error, "code", None), "attempts": 1,
+            "sdk_attempts": "unavailable", "timeout_total_seconds": "unavailable"}
+
+
+class ReactionNotifications:
+    def __init__(self, config: AppConfig, database: Database) -> None:
+        self.config, self.database = config, database
+        self.client: discord.Client | None = None
+        self.logger = logging.getLogger(self.__class__.__name__)
+        self._lock = asyncio.Lock()
+        self._wake = asyncio.Event()
+        self._ready = False
+        self._generation = 0
+        self._guild_id: int | None = None
+        self._messages: dict[int, list[dict]] = {}
+
+    def invalidate(self) -> None:
+        """Never use stale subscriptions after a gateway gap or deleted panel."""
+        self._ready = False
+        self._generation += 1
+        self._wake.set()
+
+    async def run(self) -> None:
+        while True:
+            await self.client.wait_until_ready()
+            self._wake.clear()
+            await self.synchronize()
+            try:
+                await asyncio.wait_for(self._wake.wait(), timeout=SYNC_INTERVAL)
+            except asyncio.TimeoutError:
+                pass
+
+    def _marker(self, key: str) -> str:
+        return f"jobbot:notifications:v1:{self.config.discord_notification_channel_id}:{key}"
+
+    def _embed(self, panel: dict) -> discord.Embed:
+        if panel["key"] == "tracks":
+            title = "1 · Choose Intern, New Grad, or both"
+            description = (
+                "React below to choose your consolidated job channels.\n\n"
+                "**Complete all three sections to receive pings:** choose a career track here, "
+                "choose threads in section 2, and choose companies in section 3. "
+                "A posting must match all three choices. **No selections = no pings.**\n"
+                "Removing a reaction removes that choice. These settings control job pings in the "
+                "consolidated threads; they do not change your Discord notification settings.\n\n"
+            )
+        elif panel["key"] == "categories":
+            title = "2 · Choose your threads"
+            description = (
+                "Choose specific job families, or 🌐 for **All threads**. These choices apply to "
+                "each career track you selected above.\n"
+                "Example: Intern + SWE + IBM pings you only for IBM jobs in the Intern SWE thread.\n\n"
+            )
+        else:
+            title = f"3 · Choose companies · page {panel['key'].split('-')[1]}"
+            description = (
+                "React with the emoji beside each company you want to follow. "
+                "Emojis apply only to this message. You can choose companies on multiple pages.\n"
+                "**Company pings require selections in both sections 1 and 2.**\n\n"
+            )
+        lines = []
+        for option in panel["options"]:
+            label = discord.utils.escape_markdown(option["label"])
+            if option["section"] == "track":
+                channel_id = self.config.consolidated_channel_id_for_track(option["key"])
+                label += f" — <#{channel_id}>" if channel_id else " — currently unavailable"
+            if option["section"] == "company" and option["key"] not in COMPANY_SOURCE_REGISTRY:
+                label += " — no longer directly scraped"
+            lines.append(f"{option['emoji']} — {label}")
+        embed = discord.Embed(title=title, description=description + "\n".join(lines), color=discord.Color.blurple())
+        embed.set_footer(text=self._marker(panel["key"]))
+        return embed
+
+    @monitor_operation("notifications.synchronize")
+    async def synchronize(self) -> None:
+        if not self.config.discord_notification_channel_id or not self.client or not self.client.user:
+            return
+        async with self._lock:
+            self._ready = False
+            generation = self._generation
+            phase, completed, users_read = "validate JSON mappings", 0, 0
+            try:
+                panels = load_notification_panels()
+                phase = "resolve channel"
+                channel_id = self.config.discord_notification_channel_id
+                channel = self.client.get_channel(channel_id) or await self.client.fetch_channel(channel_id)
+                if not isinstance(channel, discord.TextChannel) and not hasattr(channel, "history"):
+                    raise NotificationSetupError("notification destination is not a guild text channel")
+                phase = "check permissions"
+                permissions = channel.permissions_for(channel.guild.me)
+                required = ("view_channel", "send_messages", "embed_links", "read_message_history", "add_reactions")
+                missing = [name for name in required if not getattr(permissions, name, False)]
+                if missing:
+                    raise NotificationSetupError("missing panel permissions: " + ", ".join(missing))
+                phase = "recover bot panels"
+                existing = {}
+                prefix = self._marker("")
+                async for message in channel.history(limit=None, oldest_first=True):
+                    if message.author.id == self.client.user.id:
+                        for embed in message.embeds:
+                            marker = embed.footer.text or ""
+                            if marker.startswith(prefix):
+                                existing.setdefault(marker[len(prefix):], message)
+                if existing.keys() - {panel["key"] for panel in panels}:
+                    raise NotificationSetupError("existing bot panel is missing from JSON; restore its mapping before syncing")
+                selections, message_options = set(), {}
+                for panel in panels:
+                    phase = f"prepare {panel['key']}"
+                    embed = self._embed(panel)
+                    message = existing.get(panel["key"])
+                    if message is None:
+                        message = await channel.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+                    elif message.embeds[0].to_dict() != embed.to_dict():
+                        await message.edit(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+                    options = {option["emoji"]: option for option in panel["options"]}
+                    message_options[message.id] = panel["options"]
+                    reactions = {str(reaction.emoji): reaction for reaction in message.reactions}
+                    for emoji, option in options.items():
+                        reaction = reactions.get(emoji)
+                        if reaction is None or not reaction.me:
+                            await message.add_reaction(emoji)
+                        if reaction is None:
+                            continue
+                        phase = f"read reactions for {panel['key']}"
+                        for kind, count in ((discord.ReactionType.normal, reaction.normal_count),
+                                            (discord.ReactionType.burst, reaction.burst_count)):
+                            if not count:
+                                continue
+                            async for user in reaction.users(limit=None, type=kind):
+                                users_read += 1
+                                if not user.bot:
+                                    selections.add((user.id, option["section"], option["key"], kind.value))
+                    completed += 1
+                phase = "commit complete reaction snapshot"
+                await self.database.replace_notification_preferences(channel_id, selections)
+                self._messages, self._guild_id = message_options, channel.guild.id
+                self._ready = generation == self._generation
+            except Exception as error:
+                self.logger.error(
+                    "notification_sync_failed channel=%s phase=%s panels_completed=%s users_read=%s error_type=%s "
+                    "detail=%s request_duration=unavailable sdk_retry_count=unavailable sdk_timeout=unavailable",
+                    self.config.discord_notification_channel_id, phase, completed, users_read, type(error).__name__,
+                    str(error) if isinstance(error, NotificationSetupError) else "unavailable; exception text withheld",
+                    extra={"alert_metrics": {**_failure_metrics(error), "panels_completed": completed,
+                                             "reaction_users_read": users_read, "retry_delay_seconds": SYNC_INTERVAL}},
+                )
+
+    @monitor_operation("notifications.reaction_event")
+    async def reaction_event(self, payload, *, added: bool | None = None) -> None:
+        if payload.channel_id != self.config.discord_notification_channel_id:
+            return
+        if getattr(payload, "user_id", None) == getattr(self.client.user, "id", None):
+            return
+        if getattr(getattr(payload, "member", None), "bot", False):
+            return
+        async with self._lock:
+            if not self._ready or payload.message_id not in self._messages:
+                return
+            options = self._messages[payload.message_id]
+            if hasattr(payload, "emoji"):
+                options = [option for option in options if option["emoji"] == str(payload.emoji)]
+            if not options:
+                return
+            try:
+                if added is None:
+                    await self.database.clear_notification_options(payload.channel_id, options)
+                    self._wake.set()  # Restore the bot's missing seed reactions.
+                else:
+                    option = options[0]
+                    kind = int(bool(getattr(payload, "burst", False)))
+                    await self.database.update_notification_preference(
+                        payload.channel_id, payload.user_id, option["section"], option["key"], kind, added=added,
+                    )
+            except Exception as error:
+                self.invalidate()
+                self.logger.error(
+                    "notification_event_failed channel=%s message=%s error_type=%s "
+                    "database_error_detail=unavailable query_duration=unavailable",
+                    payload.channel_id, payload.message_id, type(error).__name__,
+                    extra={"alert_metrics": {**_failure_metrics(error), "retry_delay_seconds": SYNC_INTERVAL}},
+                )
+
+    def deleted(self, channel_id: int, message_ids: set[int]) -> None:
+        if channel_id == self.config.discord_notification_channel_id and message_ids.intersection(self._messages):
+            self.invalidate()
+
+    async def _recipients(self, job: CanonicalJob, category: str, guild_id: int) -> set[int]:
+        async with self._lock:
+            if not self._ready or guild_id != self._guild_id:
+                return set()
+            identity = _company_identity(job.company)
+            companies = [key for key, source in COMPANY_SOURCE_REGISTRY.items()
+                         if source.source_id in job.source_names
+                         or identity in {_company_identity(source.company_name), _company_identity(key)}]
+            return await self.database.notification_recipients(
+                self.config.discord_notification_channel_id, job.track, category, companies,
+            )
+
+    @monitor_operation("notifications.notify")
+    async def notify(self, *, job: CanonicalJob, category: str, thread, message_id: int) -> None:
+        confirmed, attempted, recipients = 0, 0, set()
+        try:
+            recipients = await self._recipients(job, category, thread.guild.id)
+            ordered = sorted(recipients)
+            for offset in range(0, len(ordered), MENTION_BATCH_SIZE):
+                # Recheck removals between batches; never broaden this posting's audience.
+                current = await self._recipients(job, category, thread.guild.id)
+                batch = [user_id for user_id in ordered[offset:offset + MENTION_BATCH_SIZE] if user_id in current]
+                if not batch:
+                    continue
+                content = " ".join(f"<@{user_id}>" for user_id in batch)
+                content += f"\nNew matching job: https://discord.com/channels/{thread.guild.id}/{thread.id}/{message_id}"
+                attempted += 1
+                await thread.send(content=content, allowed_mentions=discord.AllowedMentions(
+                    everyone=False, roles=False, users=[discord.Object(id=user_id) for user_id in batch],
+                    replied_user=False,
+                ))
+                confirmed += 1
+        except Exception as error:
+            self.logger.error(
+                "subscriber_notification_failed channel=%s thread=%s job_message=%s batches_confirmed=%s "
+                "batches_attempted=%s matched_users=%s error_type=%s request_duration=unavailable "
+                "sdk_retry_count=unavailable sdk_timeout=unavailable",
+                self.config.discord_notification_channel_id, thread.id, message_id,
+                confirmed, attempted, len(recipients), type(error).__name__,
+                extra={"alert_metrics": {**_failure_metrics(error), "batches_confirmed": confirmed,
+                                         "batches_attempted": attempted, "matched_users": len(recipients),
+                                         "mention_batch_limit": MENTION_BATCH_SIZE}},
+            )

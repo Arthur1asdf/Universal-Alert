@@ -10,7 +10,11 @@ from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
+from test_deshaw_company_source import client as deshaw_client, job as deshaw_job
+from test_visa_company_source import client as visa_client, job as visa_job, intern as visa_intern, clone as visa_clone
+from test_janestreet_company_source import client as janestreet_client, job as janestreet_job
 from test_abbott_company_source import client as abbott_client, job as abbott_job
+from test_anduril_company_source import client as anduril_client, job as anduril_job, board as anduril_board
 from test_robinhood_company_source import client as robinhood_client, payload as robinhood_payload
 from test_epic_company_source import client as epic_client, trades_client as epic_trades_client
 from test_leidos_company_source import client as leidos_client, record as leidos_record
@@ -20,9 +24,14 @@ from test_doordash_company_source import client as doordash_client, job as doord
 from test_axiomspace_company_source import client as axiomspace_client, job as axiomspace_job, clone as axiomspace_clone
 from test_blueorigin_company_source import client as blueorigin_client, job as blueorigin_job, clone as blueorigin_clone
 from test_ebay_company_source import client as ebay_client, student as ebay_student
+from test_coinbase_company_source import client as coinbase_client, job as coinbase_job, board as coinbase_board
+from test_voloridge_company_source import client as voloridge_client, job as voloridge_job, board as voloridge_board
+from test_xai_company_source import client as xai_client, job as xai_job, board as xai_board
+from test_spacex_company_source import client as spacex_client, job as spacex_job, board as spacex_board
 from test_riot_company_source import client as riot_client, job as riot_job, board as riot_board
 from test_google_company_source import client as google_client, job as google_job
 from test_dropbox_company_source import client as dropbox_client, job as dropbox_job, board as dropbox_board
+from test_docusign_company_source import client as docusign_client, job as docusign_job, graduate as docusign_graduate, clone as docusign_clone
 from test_twilio_company_source import client as twilio_client, job as twilio_job
 from test_micron_company_source import client as micron_client, job as micron_job
 from test_uber_company_source import client as uber_client, job as uber_job, intern as uber_intern
@@ -35,12 +44,44 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'blueorigin', 'axiomspace', 'ebay'])
+@pytest.mark.parametrize('source_key', ['deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'abbott':
+    if source_key == 'deshaw':
+        from job_bot.company_sources.companies.deshaw import DEShawSource
+        intern, grad, old = deshaw_job(), deshaw_job(2646), deshaw_job(5893)
+        # Live roles are undated; only the historical observation date is synthetic.
+        original = DEShawSource.to_observation
+        monkeypatch.setattr(DEShawSource, 'to_observation', lambda self, row, group:
+            replace(original(self, row, group), posted_date=yesterday)
+            if row['id'] == old['id'] else original(self, row, group))
+        http = deshaw_client([intern, grad, old])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'visa':
+        # Live graduate; internship, historical identity and dates are synthetic.
+        http = visa_client([visa_intern(startDate=today[:10]),
+            visa_job(startDate=today[:10]), visa_clone(43, startDate=yesterday[:10])])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'janestreet':
+        from job_bot.company_sources.companies.janestreet import JaneStreetSource
+        intern, grad, old = janestreet_job(), janestreet_job(8594541002), janestreet_job(8624440002)
+        # Both live tracks remain undated. Only the historical observation date
+        # is synthetic, to prove the shared no-backfill policy independently.
+        original = JaneStreetSource.to_observation
+        monkeypatch.setattr(JaneStreetSource, 'to_observation', lambda self, row:
+            replace(original(self, row), posted_date=yesterday) if row['id'] == old['id'] else original(self, row))
+        http = janestreet_client([intern, grad, old])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'anduril':
+        # Both live tracks; only publication dates change for delivery boundaries.
+        intern = anduril_job(first_published=today)
+        grad = anduril_job(5162263007, first_published=today)
+        old = anduril_job(5148101007, first_published=yesterday)
+        http = anduril_client(anduril_board(intern, grad, old))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'abbott':
         intern = abbott_job(postedDate=today)
         grad = abbott_job(title='Software Engineer New Grad', jobId='42', postedDate=today,
                           applyUrl=intern['applyUrl'].replace('31159432', '42'))
@@ -96,6 +137,11 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         old = amd_job('91767', posted_date=yesterday)
         http = amd_client([intern, grad, old])
         expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'docusign':
+        # Real intern; synthetic graduate, historical identity and controlled dates.
+        http = docusign_client([docusign_job(posted_date=today),
+            docusign_graduate(posted_date=today), docusign_clone(43, posted_date=yesterday)])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'twilio':
         # Both positive tracks are synthetic; current live roles require experience.
         intern = twilio_job(efcustomTextPostDate=[today[:10]])
@@ -138,6 +184,39 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         grad = blueorigin_job('R71326', startDate=today[:10])
         old = blueorigin_clone(43, startDate=yesterday[:10])
         http = blueorigin_client([intern, grad, old])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'coinbase':
+        # Real internship; graduate, older identity and controlled dates are synthetic.
+        intern = coinbase_job(first_published=today)
+        grad = coinbase_job(id=42, title='Software Engineer New Grad', first_published=today,
+            content='New graduates welcome. 0-2 years of professional experience.',
+            absolute_url='https://www.coinbase.com/careers/positions/42?gh_jid=42')
+        old = coinbase_job(id=43, first_published=yesterday,
+            absolute_url='https://www.coinbase.com/careers/positions/43?gh_jid=43')
+        http = coinbase_client(coinbase_board(intern, grad, old))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'voloridge':
+        # Both live tracks; only dates change for the delivery boundaries.
+        intern = voloridge_job(first_published=today)
+        grad = voloridge_job(4419326009, first_published=today)
+        old = voloridge_job(4226247009, first_published=yesterday)
+        http = voloridge_client(voloridge_board(intern, grad, old))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'xai':
+        # Actual internship and graduate roles; only dates and old ID are synthetic.
+        intern = xai_job(first_published=today)
+        grad = xai_job(5152408007, first_published=today)
+        old = xai_job(id=43, first_published=yesterday,
+            absolute_url='https://job-boards.greenhouse.io/xai/jobs/43')
+        http = xai_client(xai_board(intern, grad, old))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'spacex':
+        # Real internship and new-grad posts; dates and third identity are synthetic.
+        intern = spacex_job(first_published=today)
+        grad = spacex_job(8696097002, first_published=today)
+        old = spacex_job(id=43, first_published=yesterday,
+            absolute_url='https://boards.greenhouse.io/spacex/jobs/43')
+        http = spacex_client(spacex_board(intern, grad, old))
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'riot':
         # Live internship; graduate and old identity/date variants are synthetic.
@@ -225,7 +304,10 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         for primary, mirror in [(111, 333), (222, 444)]:
             assert {e.footer.text: e.to_dict() for e in channels[primary].sent} == {e.footer.text: e.to_dict() for e in direct_posts(channels[mirror])}
             assert all('DS-1' in e.footer.text for e in channels[primary].sent)
-            if source_key in {'waymo', 'doordash', 'riot', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'blueorigin', 'axiomspace', 'ebay'}:
+            if source_key == 'deshaw':
+                assert all(any('No time' in field.value for field in embed.fields)
+                           for embed in channels[primary].sent)
+            if source_key in {'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}

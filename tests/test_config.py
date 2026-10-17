@@ -122,6 +122,25 @@ def test_load_config_defaults_to_a_one_minute_collection_tick(monkeypatch, tmp_p
     assert config.company_blacklist == ["dice"]
 
 
+@pytest.mark.parametrize("environment, production, development, expected", [
+    ("prod", None, None, 1560513991669846156),
+    ("prod", "", "777", None),
+    ("prod", "555", "777", 555),
+    ("dev", "555", None, None),
+    ("dev", "555", "777", 777),
+    ("preview", None, "", None),
+])
+def test_notification_channel_is_environment_isolated(monkeypatch, tmp_path, environment, production, development, expected):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("BOT_ENV", environment)
+    for key, value in (("DISCORD_NOTIFICATION_CHANNEL_ID", production), ("DISCORD_NOTIFICATION_CHANNEL_ID_DEV", development)):
+        if value is None:
+            monkeypatch.delenv(key, raising=False)
+        else:
+            monkeypatch.setenv(key, value)
+    assert load_config().discord_notification_channel_id == expected
+
+
 def test_poll_interval_has_safe_minimum(monkeypatch, tmp_path) -> None:
     monkeypatch.chdir(tmp_path)
     Path("config").mkdir()

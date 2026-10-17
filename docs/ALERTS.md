@@ -27,6 +27,9 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- Reaction subscription setup/reconciliation and event-persistence failures disable subscriber pings while normal job publishing continues. Reports include the panel channel, safe phase/message context, measured operation duration, completed panel/user counts when available, and the connected 60-second retry or immediate resync behavior. SDK request timings/retry limits and withheld database details are identified as unavailable. Missing/invalid JSON mappings require correction in `job_bot/notification_mappings.json` before setup proceeds; raw JSON contents and parser errors are withheld. Mapping failures leave saved user preferences and Discord messages unchanged.
+- Subscriber batch failures report matched-user count, attempted/confirmed batches, the 50-user batch limit and job-message/thread IDs without listing users or preferences. Primary and consolidated job receipts remain valid; batches are not replayed. Operator-output regressions cover sync/event/send failures, no partial snapshot replacement, and suppression of raw SDK/database values.
+
 - The runtime-event audit enumerates ERROR/CRITICAL logging calls in `job_bot/` and `consolidated/`; each event template must have an explicitly reviewed recovery policy.
 - Test each ping-producing route through its rendered Discord message, attachment or notifier output. Assert required fields and useful numeric evidence, not only exception type.
 - Cover header/body timeouts, upstream HTTP errors, malformed responses, authentication, changed inventories, publishing/database/background failures, retries and recovered requests, long messages and concurrent requests.

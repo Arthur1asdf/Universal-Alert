@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.coinbase import CoinbaseSource
+
 from job_bot.company_sources.companies.axiomspace import AxiomSpaceSource
+from job_bot.company_sources.companies.visa import VisaSource
 from job_bot.company_sources.base import CompanySource
+from job_bot.company_sources.companies.anduril import AndurilSource
 from job_bot.company_sources.companies.abbott import AbbottSource
 from job_bot.company_sources.companies.blueorigin import BlueOriginSource
 from job_bot.company_sources.companies.apple import AppleSource
@@ -11,12 +15,15 @@ from job_bot.company_sources.companies.capitalone import CapitalOneSource
 from job_bot.company_sources.companies.notion import NotionSource
 from job_bot.company_sources.companies.epic import EpicSource
 from job_bot.company_sources.companies.ebay import EbaySource
+from job_bot.company_sources.companies.docusign import DocusignSource
+from job_bot.company_sources.companies.deshaw import DEShawSource
 from job_bot.company_sources.companies.doordash import DoorDashSource
 from job_bot.company_sources.companies.dropbox import DropboxSource
 from job_bot.company_sources.companies.google import GoogleSource
 from job_bot.company_sources.companies.robinhood import RobinhoodSource
 from job_bot.company_sources.companies.hrt import HRTSource
 from job_bot.company_sources.companies.ibm import IBMSource
+from job_bot.company_sources.companies.janestreet import JaneStreetSource
 from job_bot.company_sources.companies.lockheed import LockheedSource
 from job_bot.company_sources.companies.leidos import LeidosSource
 from job_bot.company_sources.companies.microsoft import MicrosoftSource
@@ -29,9 +36,15 @@ from job_bot.company_sources.companies.riot import RiotSource
 from job_bot.company_sources.companies.twilio import TwilioSource
 from job_bot.company_sources.companies.uber import UberSource
 from job_bot.company_sources.companies.waymo import WaymoSource
+from job_bot.company_sources.companies.voloridge import VoloridgeSource
+from job_bot.company_sources.companies.spacex import SpaceXSource
+from job_bot.company_sources.companies.xai import XAISource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "visa": VisaSource,
+    "coinbase": CoinbaseSource,
+    "anduril": AndurilSource,
     "axiomspace": AxiomSpaceSource,
     "abbott": AbbottSource,
     "blueorigin": BlueOriginSource,
@@ -42,12 +55,15 @@ COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "notion": NotionSource,
     "epic": EpicSource,
     "ebay": EbaySource,
+    "docusign": DocusignSource,
+    "deshaw": DEShawSource,
     "doordash": DoorDashSource,
     "dropbox": DropboxSource,
     "google": GoogleSource,
     "robinhood": RobinhoodSource,
     "hrt": HRTSource,
     "ibm": IBMSource,
+    "janestreet": JaneStreetSource,
     "lockheed": LockheedSource,
     "leidos": LeidosSource,
     "microsoft": MicrosoftSource,
@@ -57,9 +73,12 @@ COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "pinterest": PinterestSource,
     "ramp": RampSource,
     "riot": RiotSource,
+    "spacex": SpaceXSource,
+    "xai": XAISource,
     "twilio": TwilioSource,
     "uber": UberSource,
     "waymo": WaymoSource,
+    "voloridge": VoloridgeSource,
 }
 
 

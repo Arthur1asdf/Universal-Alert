@@ -9,7 +9,7 @@ The short version is:
 1. Discover and reproduce the company's public careers API request.
 2. Add one adapter under `job_bot/company_sources/companies/`.
 3. Convert the company's JSON into `JobObservation` objects.
-4. Add a verified company logo to `job_bot/company_sources/logos.py`, then register the adapter in `job_bot/company_sources/registry.py`.
+4. Add a verified company logo to `job_bot/company_sources/logos.py`, register the adapter in `job_bot/company_sources/registry.py`, and assign it an unused reaction slot in `job_bot/notification_mappings.json` (see section 7).
 5. Add fixture-based unit tests and run the shared workflow tests.
 6. Run a live smoke test, then a database-only workflow test.
 7. Run the long-lived bot to poll hourly and publish genuinely new jobs.
@@ -235,6 +235,8 @@ AMD provides a fixture-backed example of separate student-category and graduate-
 
 Micron demonstrates complete country-scoped PCS pagination when university keywords and seniority facets omit eligible graduate titles. Its real internship/graduate fixtures cover detail eligibility and dates; tests exercise moving totals, repeated IDs, safe operator diagnostics, durable 429 state, and two-pass SQLite ingestion with mocked primary/direct/All Jobs publishing. Its date validator skips a job with missing, null, wrong-type or out-of-range `postedTs` in search or detail, alongside the shared policy for other incomplete job fields. Preserve raw page/ID coverage, reject once, log safe evidence, avoid date retries/fallbacks and recheck next poll. Test valid jobs around the skip through the actual runner and SQLite, page 71 continuation, overlap repair, secret-free warnings, and later date correction; HTTP/envelope, pagination and conflicting-inventory errors remain strict. Do not claim full site/API parity from equal counts: compare complete ID sets under repeated scans and a second supported sort, and distinguish a live clean pass from controlled overlap recovery.
 
+SpaceX demonstrates a complete Greenhouse board with separate advertised and administrative office locations. Keep explicit U.S. advertised alternatives, expand flexible internships only from structured U.S. offices, and never infer country from ITAR text. Its responsibilities-based GNC/robotics/electrical exceptions cannot read company-wide program boilerplate. Preferred skills end before additional mandatory requirements; test both sections, real internship/graduate fixtures, malformed envelopes, duplicate IDs before individual-row rejection, private-metadata exclusion, durable cooldowns and the shared two-pass publishing workflow.
+
 For university-tagged sources, inspect required qualifications before accepting the tag: explicit not-new-grad text wins, zero-inclusive experience ranges are permitted, and a graduate degree offered as an alternative to industry tenure is not a mandatory work-history requirement. Preserve these distinctions in fixture regressions.
 
 Use server-side filters and newest-first sorting when supported, then keep defensive
@@ -376,6 +378,8 @@ Select and verify the logo while building the scraper, then store its provenance
 - Remote image availability is external; recheck and replace a broken catalog URL using the recorded evidence. Existing sent cards are not automatically rewritten.
 
 ## 7. Registering the source
+
+- Add the company to `job_bot/notification_mappings.json` using an unused emoji on a company page with fewer than 20 options, or append a new company page. Keep existing panel keys and emoji assignments unchanged; retain retired slots instead of reusing them. Use the registry key as the option key and the public company name as its label. Run `tests/test_reaction_notifications.py` to validate registry coverage and stable reaction behavior. No notification-mapping table or saved Discord message ID is needed.
 
 Import the new class and add one registry entry in
 `job_bot/company_sources/registry.py`:
@@ -560,6 +564,8 @@ company-source interval.
 
 ### Fixture-based adapter tests
 
+- Northrop Grumman’s unregistered adapter is exercised by `tests/test_northropgrumman_company_source.py`, with registration and logo catalog entries patched only inside isolated tests. Real internship/graduate samples cover degree-versus-tenure alternatives; hardware/date/identity variants are synthetic. Complete live source smoke, remaining website parity and sustainable request volume must pass after the HTTP 429 cooldown before adding production registry, logo catalog and notification options. Do not treat local fixture success as activation.
+
 Add sanitized JSON fixtures under `tests/fixtures/company_sources/` and test with a
 fake async HTTP client. Unit tests must not depend on a live external API.
 
@@ -585,6 +591,12 @@ IBM reference commands:
 - Axiom Space uses the generic source smoke checker with `axiomspace`. Its sanitized fixture retains the complete live search inventory and candidate details as visible text. Tests cover Workday continuation zero totals, final-page length and bookend changes, unique identities, original dates, explicit graduate requirements, tracking-link privacy, operator diagnostics and durable cooldowns. Synthetic graduate/hardware cases and the shared two-pass SQLite/fake-Discord workflow verify both tracks, historical suppression and direct/All Jobs routing.
 
 - eBay demonstrates separate officially linked inventories under one source: Phenom plus RippleMatch. Preserve provider-scoped IDs, verify both complete ID sets, and fail the combined snapshot if either inventory is invalid. Its fixtures contain real internship/new-grad roles; synthetic hardware/date variants cover both-track SQLite deduplication, historical suppression, primary/direct/category/All Jobs copies, safe operator reports and durable 429 cooldowns. Use the generic smoke checker with `ebay`; public application-description GETs must never persist profile/form fields or submit applications.
+
+- Voloridge's complete Greenhouse fixture contains real internship, dated-graduate and recent-PhD fellowship positives. Preserve role-specific graduate evidence over broad website department labels, verify preferred versus mandatory experience, and reject non-job campus events. Its generic source smoke uses `voloridge`; both-track SQLite/fake-Discord tests cover historical suppression, repeat ingestion and all configured copies. Source failures, body retries, 429 cooldowns and incomplete-record rechecks are tested through the shared runner/reporter.
+
+- Coinbase uses the generic source/logo smoke commands with `coinbase`. Keep the complete 226-row live-format inventory and detail-parity fixture sanitized; graduate/hardware/date variants are synthetic. Test the nullable-location U.S. office contract, broad technical duties outside software titles, strict totals/duplicate IDs, quiet incomplete records, safe operator attachments, complete-body retries, durable cooldowns and both-track SQLite/fake-Discord publishing. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#coinbase) distinguishes live inventory from current-day deliveries.
+
+- Visa uses the generic source and logo smoke commands with `visa`. Keep both Workday boards, continuation-zero totals, exact final-page counts and post-pagination first-page verification. Real graduate fixtures cover explicit fresh-PhD alternatives; internship/hardware cases are synthetic under the configured seniority policy. Tests verify quiet incomplete records, both-board conflicts, privacy-safe operator attachments, shared body recovery, durable cooldowns and two-pass SQLite/fake-Discord publishing. See [Visa evidence](DIRECT_SCRAPER_CURLS.md#visa).
 
 ### Live adapter-only smoke test
 
@@ -621,7 +633,11 @@ but never make the regular unit suite call the live API.
 
 - Blue Origin uses the shared source smoke with `blueorigin` and logo checker with `--source blueorigin`. Its live-format fixture covers complete query inventories and both tracks, including an electrical co-op omitted by the narrower Intern job type. Tests preserve Workday continuation-zero semantics, verify first-page counts after pagination, reject changed/duplicate identities without partial ingestion, exercise actual operator attachments and durable cooldowns, and verify two-pass SQLite primary/direct/category/All Jobs delivery. Keep synthetic date/identity/failure controls distinct from the real eligibility fixtures. See [Blue Origin evidence](DIRECT_SCRAPER_CURLS.md#blue-origin).
 
+- Jane Street uses the shared source smoke command with `janestreet` and logo checker with `--source janestreet`. Complete real-format job/directory fixtures and three sampled details cover both live tracks, SWE/hardware and other technical families. Tests cover quiet missing fields, published-ID parity, empty arrays, caps/duplicates, safe operator output, real shared HTTP recovery/cancellation and durable cooldowns. The shared two-pass SQLite/fake-Discord workflow preserves undated No time delivery and injects only a synthetic historical date to verify suppression. Recheck the website's client-side visibility rules before changing feed scope; see [Jane Street evidence](DIRECT_SCRAPER_CURLS.md#jane-street).
+
 ### Database-only workflow test
+
+- Docusign uses the shared source smoke with `docusign` and logo checker with `--source docusign`. Its fixture preserves the complete live U.S. inventory; graduate, hardware, identity and date variants are synthetic. Tests cover real technical program duties, Basic/Preferred qualification headings, incomplete-job rejection, raw-row pagination, duplicate IDs, moving totals, safe operator attachments, durable cooldowns and two-pass SQLite primary/direct/category/All Jobs delivery. The student page's graduate category is stale, so preserve complete country-scoped discovery; see [Docusign request evidence](DIRECT_SCRAPER_CURLS.md#docusign).
 
 Start and migrate local Postgres:
 
@@ -784,3 +800,20 @@ IBM currently demonstrates the complete path:
 When a future source behaves differently, keep the difference inside its adapter and
 preserve the common `JobObservation` boundary. That boundary is where all collection
 strategies merge into the rest of the application.
+
+
+### Anduril verification
+
+- Run the shared adapter smoke with `anduril` and logo smoke with `--source anduril`. Live fixtures cover both tracks, electrical/software/design positives, relevant duties under broader titles, and foreign/experienced/unrelated controls. Publication-date and failure mutations are synthetic.
+- Anduril regressions exercise complete-board counts/caps, duplicates even on incomplete rows, per-field rejection/recheck, private-field exclusion, real-client body recovery/exhaustion, durable rate limits, and rendered operator diagnostics without partial ingestion. The shared two-pass SQLite/fake-Discord workflow verifies historical suppression, both primary tracks and direct/category/All Jobs copies without real messages.
+
+### D. E. Shaw verification
+
+- Use the shared source smoke with `deshaw` and logo smoke with `--source deshaw`. Complete public list fixtures and all nine eligible details cover real internship/graduate tracks; hardware variants and failure mutations are synthetic. Verify hydrated/rendered ID parity, healthy empty inventories, caps, duplicate/changed identities, quiet incomplete-job rejection, active applications and safe operator attachments after late detail failures.
+- Preserve unknown publication dates: repeated live detail requests change `datePosted` with page generation. Tests exercise real-client header/status/body recovery, cancellation, 403/429 behavior, durable cooldowns and two-pass SQLite/fake-Discord primary/direct/category/All Jobs publishing. Only a synthetic historical observation tests date suppression. See [request and audience evidence](DIRECT_SCRAPER_CURLS.md#d-e-shaw--co) before changing stage or financial/quantitative role scope.
+
+
+### xAI verification
+
+- Use the shared source smoke with `xai` and logo smoke with `--source xai`. The complete 305-row sanitized board and three detail fixtures preserve real internship/graduate evidence; mutated dates, URLs, hardware titles and failures are synthetic. Keep the stable xAI source identity separate from SpaceX while preserving the current SpaceXSI employer name.
+- Test role-specific graduate statements, coding practice versus professional tenure, optional sections, all supported technical families, independent U.S. location alternatives, strict totals/IDs, quiet bad records and privacy-safe operator attachments. Real shared HTTP recovery/exhaustion, cancellation and durable cooldown tests retain shared retry ownership. The two-pass SQLite/fake-Discord workflow checks both tracks, historical suppression, repeat ingestion and primary/direct/category/All Jobs copies. See [discovery evidence](DIRECT_SCRAPER_CURLS.md#xai--spacexsi).

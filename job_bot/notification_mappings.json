@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "panels": [
+    {
+      "key": "tracks",
+      "options": [
+        {"emoji": "🎓", "section": "track", "key": "internship", "label": "Intern"},
+        {"emoji": "💼", "section": "track", "key": "new_grad", "label": "New Grad"}
+      ]
+    },
+    {
+      "key": "categories",
+      "options": [
+        {"emoji": "🌐", "section": "category", "key": "all", "label": "All threads"},
+        {"emoji": "💻", "section": "category", "key": "swe", "label": "SWE"},
+        {"emoji": "🤖", "section": "category", "key": "data_ai", "label": "DATA / AI"},
+        {"emoji": "📋", "section": "category", "key": "pm", "label": "PM"},
+        {"emoji": "🔒", "section": "category", "key": "it_security", "label": "IT / SECURITY"},
+        {"emoji": "📈", "section": "category", "key": "quant", "label": "QUANT"},
+        {"emoji": "📊", "section": "category", "key": "analyst", "label": "ANALYST"},
+        {"emoji": "🔧", "section": "category", "key": "hardware", "label": "HARDWARE"},
+        {"emoji": "🎨", "section": "category", "key": "design", "label": "DESIGN"},
+        {"emoji": "📁", "section": "category", "key": "other", "label": "OTHER"}
+      ]
+    },
+    {
+      "key": "companies-1",
+      "options": [
+        {"emoji": "🇦", "section": "company", "key": "abbott", "label": "Abbott"},
+        {"emoji": "🇧", "section": "company", "key": "adobe", "label": "Adobe"},
+        {"emoji": "🇨", "section": "company", "key": "amd", "label": "AMD"},
+        {"emoji": "🇩", "section": "company", "key": "anduril", "label": "Anduril Industries"},
+        {"emoji": "🇪", "section": "company", "key": "apple", "label": "Apple"},
+        {"emoji": "🇫", "section": "company", "key": "axiomspace", "label": "Axiom Space"},
+        {"emoji": "🇬", "section": "company", "key": "blueorigin", "label": "Blue Origin"},
+        {"emoji": "🇭", "section": "company", "key": "capitalone", "label": "Capital One"},
+        {"emoji": "🇮", "section": "company", "key": "coinbase", "label": "Coinbase"},
+        {"emoji": "🇯", "section": "company", "key": "deshaw", "label": "D. E. Shaw & Co."},
+        {"emoji": "🇰", "section": "company", "key": "docusign", "label": "Docusign"},
+        {"emoji": "🇱", "section": "company", "key": "doordash", "label": "DoorDash"},
+        {"emoji": "🇲", "section": "company", "key": "dropbox", "label": "Dropbox"},
+        {"emoji": "🇳", "section": "company", "key": "ebay", "label": "eBay"},
+        {"emoji": "🇴", "section": "company", "key": "epic", "label": "Epic Systems"},
+        {"emoji": "🇵", "section": "company", "key": "google", "label": "Google"},
+        {"emoji": "🇶", "section": "company", "key": "hrt", "label": "Hudson River Trading"},
+        {"emoji": "🇷", "section": "company", "key": "ibm", "label": "IBM"},
+        {"emoji": "🇸", "section": "company", "key": "janestreet", "label": "Jane Street"},
+        {"emoji": "🇹", "section": "company", "key": "leidos", "label": "Leidos"}
+      ]
+    },
+    {
+      "key": "companies-2",
+      "options": [
+        {"emoji": "🇦", "section": "company", "key": "lockheed", "label": "Lockheed Martin"},
+        {"emoji": "🇧", "section": "company", "key": "micron", "label": "Micron"},
+        {"emoji": "🇨", "section": "company", "key": "microsoft", "label": "Microsoft"},
+        {"emoji": "🇩", "section": "company", "key": "netflix", "label": "Netflix"},
+        {"emoji": "🇪", "section": "company", "key": "notion", "label": "Notion"},
+        {"emoji": "🇫", "section": "company", "key": "nvidia", "label": "NVIDIA"},
+        {"emoji": "🇬", "section": "company", "key": "pinterest", "label": "Pinterest"},
+        {"emoji": "🇭", "section": "company", "key": "ramp", "label": "Ramp"},
+        {"emoji": "🇮", "section": "company", "key": "riot", "label": "Riot Games"},
+        {"emoji": "🇯", "section": "company", "key": "robinhood", "label": "Robinhood"},
+        {"emoji": "🇰", "section": "company", "key": "spacex", "label": "SpaceX"},
+        {"emoji": "🇱", "section": "company", "key": "xai", "label": "SpaceXSI"},
+        {"emoji": "🇲", "section": "company", "key": "twilio", "label": "Twilio"},
+        {"emoji": "🇳", "section": "company", "key": "uber", "label": "Uber"},
+        {"emoji": "🇴", "section": "company", "key": "visa", "label": "Visa"},
+        {"emoji": "🇵", "section": "company", "key": "voloridge", "label": "Voloridge Investment Management"},
+        {"emoji": "🇶", "section": "company", "key": "waymo", "label": "Waymo"}
+      ]
+    }
+  ]
+}

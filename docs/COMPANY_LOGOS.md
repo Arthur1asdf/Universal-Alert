@@ -12,6 +12,10 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 
 | Company | Source ID | Image | Provenance | Verified image |
 | --- | --- | --- | --- | --- |
+| Anduril Industries | `company_api_anduril` | [Logo](https://s7-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/316/500/original/Anduril-Logo-Vertical-Black.png?1701715631) | [Official Greenhouse application](https://job-boards.greenhouse.io/andurilindustries/jobs/5148079007) | PNG, 1507 × 1661; centered 256px white tile; checked 2026-10-16 |
+| Visa | `company_api_visa` | [Logo](https://cdn.visa.com/v2/assets/images/logos/visa/blue/logo.png) | [Official careers navigation](https://corporate.visa.com/en/careers.html) | PNG, 208 × 68; checked 2026-10-16; blue mark on white tile |
+| Coinbase | `company_api_coinbase` | [Logo](https://www.coinbase.com/assets/sw-cache/a_BIaaMV9S.png) | [Official careers Apple touch icon](https://www.coinbase.com/careers/positions) | PNG, 180 × 180; checked 2026-10-16 |
+| Docusign | `company_api_docusign` | [Logo](https://www.docusign.com/assets/images/apple-touch-icon-180x180.png) | [Official homepage touch-icon link](https://www.docusign.com/) | PNG, 180 × 180; checked 2026-10-16 |
 | Abbott | `company_api_abbott` | [Logo](https://cdn.phenompeople.com/CareerConnectResources/ABLAUS/images/abbott-Logo-1664276039945.png) | [Evidence](https://www.jobs.abbott/us/en/search-results) | PNG, 120 × 30 |
 | Adobe | `company_api_adobe` | [Logo](https://cdn.phenompeople.com/CareerConnectResources/ADOBUS/images/Header-1649064948136.png) | [Evidence](https://careers.adobe.com/us/en/search-results) | PNG, 178 × 50 |
 | AMD | `company_api_amd` | [Logo](https://cms.jibecdn.com/prod/amd/assets/PORTAL-LOGOS-AMD-en-us-1667879205202.jpg) | [Evidence](https://careers.amd.com/students/) | JPEG, 261 × 63 |
@@ -26,6 +30,7 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 | Google | `company_api_google` | [Logo](https://www.google.com/images/branding/google_wordmark/v1/1x/googlelogo_color_white_background_272x92dp.png) | [Official homepage](https://www.google.com/) | PNG, 272 × 92; checked 2026-10-15 |
 | Hudson River Trading | `company_api_hrt` | [Logo](https://upload.wikimedia.org/wikipedia/commons/3/3b/HRT_Primary_Logo_-_Full_Color.png) | [Evidence](https://commons.wikimedia.org/wiki/File:HRT_Primary_Logo_-_Full_Color.png) | PNG, 721 × 420 |
 | IBM | `company_api_ibm` | [Logo](https://public.dhe.ibm.com/software/data/sw-library/analytics/infographics/cognitive-business/cog-bus.hyperesources/IBM-logo.png) | [Evidence](https://public.dhe.ibm.com/software/data/sw-library/analytics/infographics/cognitive-business/cog-bus.hyperesources/) | PNG, 180 × 67 |
+| Jane Street | `company_api_janestreet` | [Logo](https://www.janestreet.com/static/img/share-image.png) | [Official careers social-image metadata](https://www.janestreet.com/join-jane-street/open-roles/) | PNG, 1200 × 630, concentric mark and wordmark on blue; checked 2026-10-16 |
 | Leidos | `company_api_leidos` | [Logo](https://www.leidos.com/themes/custom/lp/apple-touch-icon.png) | [Evidence](https://www.leidos.com/) | PNG, 180 × 180 |
 | Lockheed Martin | `company_api_lockheed` | [Logo](https://static.vscdn.net/images/careers/demo/lockheedmartin-sandbox/1730745402::LM-logo-Blue.png) | [Evidence](https://lockheedmartin.eightfold.ai/careers) | PNG, 1924 × 343 |
 | Micron | `company_api_micron` | [Logo](https://www.micron.com/content/dam/micron/global/favicon/apple-icon-180x180.png) | [Official university careers page](https://www.micron.com/about/careers/university-recruiting) | PNG, 180 × 180; checked 2026-10-15 |
@@ -39,6 +44,9 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 | Robinhood | `company_api_robinhood` | [Logo](https://v.fastcdn.co/u/62ba1c13/65631118-0-RH-Favicon---Neon.jpg) | [Evidence](https://careers.robinhood.com/) | JPEG, 500 × 500 |
 | Twilio | `company_api_twilio` | [Logo](https://www.twilio.com/content/dam/twilio-com/core-assets/social/apple-touch-icon.png) | [Official careers page](https://www.twilio.com/en-us/careers) | PNG, 180 × 180; checked 2026-10-16 |
 | Uber | `company_api_uber` | [Logo](https://www.dropbox.com/scl/fi/4bz0iticgwbgt4tj1qsdf/UberCareerSiteLogo.png?rlkey=439e0w9pthmda64eqtglty90p&st=g5psxwym&dl=0&raw=1) | [Official tenant image metadata](https://iaziqy.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/UberCareers/) | PNG, 86 × 52; checked 2026-10-15 |
+| Voloridge Investment Management | `company_api_voloridge` | [Logo](https://voloridge.com/sites/default/files/Voloridge_logo.jpg) | [Official careers page structured organization logo](https://www.voloridge.com/join-our-team) | JPEG, 1200 × 854; checked 2026-10-16 |
+| SpaceX | `company_api_spacex` | [Logo](https://s2-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/071/500/original/SPACEX_LOGO_black2.png?1538526201) | [Officially linked application page](https://job-boards.greenhouse.io/spacex/jobs/8621756002) | PNG, 1024 × 512; checked 2026-10-16 |
+| xAI / SpaceXSI | `company_api_xai` | [Logo](https://x.ai/icon.png?icon.2jebtfdg6783w.png?dpl=270e6ec7856a61e2e1689c74197e8f37497ebd48) | [Official careers page icon](https://x.ai/careers/open-roles) | PNG, 512 × 512; checked 2026-10-16 |
 | Waymo | `company_api_waymo` | [Logo](https://d25wby5c7p9100.cloudfront.net/public/uploads/7aa1560c45e6a24542622ddbbcda96ee/companies/logos/7aa1560c45e6a24542622ddbbcda96ee/thumb/waymo_logo.png?1705403769) | [Evidence](https://careers.withwaymo.com/jobs/search) | PNG, 117 × 100 |
 
 - HRT's first-party site displays its current mark in the browser, but its image requests returned HTTP 403 to anonymous clients. The selected [Wikimedia copy](https://commons.wikimedia.org/wiki/File:HRT_Primary_Logo_-_Full_Color.png) matches that mark. Credit: Hudson River Trading; [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the tile is resized and padded with white; the mark is unchanged. All other selected assets are hosted by the employer or the CDN used by its official website/careers page.
@@ -91,3 +99,17 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 - White-tile audit files are `/tmp/direct-logo-white-{dev,dev-resume,prod}-audit-20261008.jsonl`; scan logs are `/tmp/direct-logo-white-{dev,prod}-final-20261008.log`. The future-publishing code is prepared locally; this repair did not deploy or restart the service.
 
 - eBay uses its official press-room multicolor wordmark, verified as HTTP 200/image-PNG and bundled with a centered 256px white tile. The student-board JPEG was visually correct but served as `application/octet-stream`, so it was replaced before registration handoff. Generic Phenom artwork and the careers shopping-bag icon are not used.
+
+- Voloridge uses the official blue rising-bars mark and black Investment Management wordmark from the careers page’s organization metadata. Anonymous HTTP 200/image-JPEG, the 1200×854 original, and the centered opaque 256px white tile were visually verified; the shared logo smoke passed.
+
+- SpaceX uses the black wordmark from its officially linked Greenhouse application page. The anonymous image GET, original and centered 256px opaque white tile were verified; the shared logo smoke passed.
+
+- Coinbase uses the official blue C Apple touch icon. Anonymous HTTP 200/image-PNG, the 180px original and centered opaque 256px white tile were visually verified; the shared logo smoke passed.
+
+- D. E. Shaw & Co. (`company_api_deshaw`) uses its blue wordmark and green rising line from the [official organization logo](https://www.deshaw.com/assets/images/logo/DESCO_Logo.jpg), linked by [careers-page organization metadata](https://www.deshaw.com/careers). Anonymous HTTP 200/image-JPEG, the 620×156 original, and the centered opaque 256px white tile were visually verified on 2026-10-16; the shared logo smoke passed. Reviewed original: `logo_assets/originals/deshaw.jpg`.
+
+- xAI / SpaceXSI uses the official careers site's black brand symbol on white, discovered through its icon link. This is the employer's mark, not a Greenhouse favicon. The hosted application logo is white on transparent, so the official dark site variant supplies the reviewed original and centered 256px tile. Anonymous image GET, MIME/signature and visual identity passed.
+
+### Prepared but inactive: Northrop Grumman
+
+- Checked 2026-10-16: the [official careers navigation](https://jobs.northropgrumman.com/careers) supplies [this PNG wordmark](https://static.vscdn.net/images/careers/demo/ngc-sandbox/1721198072::Sample+NG+PCS+Logo+Large), anonymously returned as HTTP 200/image-PNG, 385×131, opaque white lettering on black. The reviewed original and centered 256px opaque white tile are bundled as `northropgrumman.png`; visual identity and padding were checked. The runtime catalog remains unchanged while source registration is pending; see [Northrop Grumman status](DIRECT_SCRAPER_CURLS.md#northrop-grumman).

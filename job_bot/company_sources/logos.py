@@ -20,6 +20,54 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_xai': CompanyLogo(
+        'SpaceXSI',
+        'https://x.ai/icon.png?icon.2jebtfdg6783w.png?dpl=270e6ec7856a61e2e1689c74197e8f37497ebd48',
+        'https://x.ai/careers/open-roles',
+        '2026-10-16',
+    ),
+    'company_api_deshaw': CompanyLogo(
+        'D. E. Shaw & Co.',
+        'https://www.deshaw.com/assets/images/logo/DESCO_Logo.jpg',
+        'https://www.deshaw.com/careers',
+        '2026-10-16',
+    ),
+    'company_api_visa': CompanyLogo(
+        'Visa',
+        'https://cdn.visa.com/v2/assets/images/logos/visa/blue/logo.png',
+        'https://corporate.visa.com/en/careers.html',
+        '2026-10-16',
+    ),
+    'company_api_coinbase': CompanyLogo(
+        'Coinbase',
+        'https://www.coinbase.com/assets/sw-cache/a_BIaaMV9S.png',
+        'https://www.coinbase.com/careers/positions',
+        '2026-10-16',
+    ),
+    'company_api_anduril': CompanyLogo(
+        'Anduril Industries',
+        'https://s7-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/316/500/original/Anduril-Logo-Vertical-Black.png?1701715631',
+        'https://job-boards.greenhouse.io/andurilindustries/jobs/5148079007',
+        '2026-10-16',
+    ),
+    'company_api_janestreet': CompanyLogo(
+        'Jane Street',
+        'https://www.janestreet.com/static/img/share-image.png',
+        'https://www.janestreet.com/join-jane-street/open-roles/',
+        '2026-10-16',
+    ),
+    'company_api_spacex': CompanyLogo(
+        'SpaceX',
+        'https://s2-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/071/500/original/SPACEX_LOGO_black2.png?1538526201',
+        'https://job-boards.greenhouse.io/spacex/jobs/8621756002',
+        '2026-10-16',
+    ),
+    'company_api_voloridge': CompanyLogo(
+        'Voloridge Investment Management',
+        'https://voloridge.com/sites/default/files/Voloridge_logo.jpg',
+        'https://www.voloridge.com/join-our-team',
+        '2026-10-16',
+    ),
     'company_api_ebay': CompanyLogo(
         'eBay',
         'https://static.ebayinc.com/static/assets/Uploads/PressRoom/Local/eBay-Logo.png?dl=1',
@@ -67,6 +115,12 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://www.capitalone.com/assets/shell/apple-touch-icon.png',
         'https://www.capitalone.com/',
         "2026-10-08",
+    ),
+    'company_api_docusign': CompanyLogo(
+        'Docusign',
+        'https://www.docusign.com/assets/images/apple-touch-icon-180x180.png',
+        'https://www.docusign.com/',
+        '2026-10-16',
     ),
     'company_api_doordash': CompanyLogo(
         'DoorDash',

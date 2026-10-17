@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from typing import TYPE_CHECKING
 
 import discord
 
@@ -10,6 +11,9 @@ from job_bot.alert_details import monitor_operation
 from job_bot.company_logo_cards import logo_attachments
 from job_bot.posting_warnings import LocalPostingWarnings
 from consolidated.categories import CATEGORIES, CATEGORY_ORDER, Category, classify_role
+
+if TYPE_CHECKING:
+    from job_bot.reaction_notifications import ReactionNotifications
 
 
 class ConsolidatedMirror:
@@ -28,6 +32,7 @@ class ConsolidatedMirror:
         self._cards: dict[tuple[int, str], discord.Message] = {}
         self._prepared: set[tuple[int, str]] = set()
         self._warnings = LocalPostingWarnings()
+        self.notifications: ReactionNotifications | None = None
 
     def bind_client(self, client: discord.Client) -> None:
         self.client = client
@@ -101,6 +106,9 @@ class ConsolidatedMirror:
                 exc_info=True,
             )
             return None
+
+        if job is not None and self.notifications is not None:
+            await self.notifications.notify(job=job, category=category.key, thread=thread, message_id=int(copied.id))
 
         self.logger.info(
             "consolidated_copy_sent track=%s source_channel=%s source_message=%s "

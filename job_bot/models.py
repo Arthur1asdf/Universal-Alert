@@ -95,6 +95,7 @@ class AppConfig:
     discord_new_grad_alert_role_id: Optional[int] = None
     consolidated_internship_channel_id: Optional[int] = None
     consolidated_new_grad_channel_id: Optional[int] = None
+    discord_notification_channel_id: Optional[int] = None
     direct_scraper_intern_channel: Optional[int] = None
     direct_scraper_new_grad_channel: Optional[int] = None
     bot_environment: str = "unknown"
