@@ -288,6 +288,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/abbott_search.json` -- sanitized Abbott search candidates with string locations
 - `company_sources/adobe_details.json` -- Adobe public qualifications, career metadata, locations, and original dates
 - `company_sources/adobe_search.json` -- sanitized Adobe U.S. university search response and exact facets
+- `company_sources/amazon_jobs.json` -- twelve sanitized Amazon search records and nine public candidate date/details; synthetic envelopes live in tests
 - `company_sources/amd_jobs.json` -- sanitized real AMD student and graduate records with foreign and ineligible controls
 - `company_sources/anduril_detail.json` -- sanitized Anduril software-intern detail independently matched to the list
 - `company_sources/anduril_jobs.json` -- sanitized Anduril live software, electrical, design, research and analytics postings plus exclusion controls
