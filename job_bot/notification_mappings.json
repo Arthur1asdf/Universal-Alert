@@ -62,7 +62,7 @@
         {"emoji": "🇮", "section": "company", "key": "riot", "label": "Riot Games"},
         {"emoji": "🇯", "section": "company", "key": "robinhood", "label": "Robinhood"},
         {"emoji": "🇰", "section": "company", "key": "spacex", "label": "SpaceX"},
-        {"emoji": "🇱", "section": "company", "key": "xai", "label": "SpaceXSI"},
+        {"emoji": "🇱", "section": "company", "key": "xai", "label": "xAI (SpaceXSI)"},
         {"emoji": "🇲", "section": "company", "key": "twilio", "label": "Twilio"},
         {"emoji": "🇳", "section": "company", "key": "uber", "label": "Uber"},
         {"emoji": "🇴", "section": "company", "key": "visa", "label": "Visa"},
