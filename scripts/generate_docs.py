@@ -214,7 +214,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/direct_scraper_mirror.py": "direct-source category and All Jobs copies with durable recovery and safe legacy-card migration",
     "job_bot/jobright_links.py": "resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions",
     "job_bot/log_threads.py": "permanent Core feeds and Direct scrapers threads, source-routed alerts, and Jobright notifications",
-    "job_bot/database.py": "three-table persistence, posting dedupe, transactional unchanged-observation batches and delivery receipts",
+    "job_bot/database.py": "four-table persistence, posting dedupe, transactional unchanged-observation batches, delivery receipts and notification preferences",
     "job_bot/core_schema_migration.py": "frozen SQLite/Postgres conversion to three core tables and operational-state rollback",
     "tests/test_core_tables.py": "core-schema conversion, delivery recovery, URL history, and checkpoint preservation",
     "job_bot/branding.py": "automatic ATS logo discovery and website-icon fallback; no database",
