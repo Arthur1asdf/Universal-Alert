@@ -149,3 +149,5 @@ Destructive PostgreSQL tests use `POSTGRES_TEST_DATABASE_URL` (database name sta
 - Version the observation fingerprint when its interpretation changes; missing or obsolete fingerprints must warm through normal ingestion. Do not include unconsumed raw payloads or use cached canonical IDs without transactional revalidation.
 
 - Verified 2026-10-10: the 1,000-listing benchmark (992 unchanged, eight new, 100 employers) reduced SQLite ingestion from 2.042s to 0.431s, statements from 7,016 to 102, and commits from 1,000 to 18 with identical job/delivery counts. The full suite passed 2,047 tests with 21 skipped, including the disposable PostgreSQL checks; these timings are not a production scrape-duration estimate.
+
+- Run `tests/test_feed_cpu_work.py` for parser responsiveness, context propagation, repeated cancellation, serialized parsing and date refresh. Synchronization barriers avoid hardware-dependent timing assertions.

@@ -10,6 +10,8 @@ One Python process runs the collectors and publisher with `asyncio`. PostgreSQL 
 jobs and progress. There is no Celery, Redis, separate worker, or employer-board matching
 service.
 
+GitHub parsing and hashing run in a serialized worker thread so downloads and Discord heartbeats remain responsive.
+
 ## Which folders matter?
 
 | Folder | Status | Purpose |

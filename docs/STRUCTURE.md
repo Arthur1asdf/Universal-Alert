@@ -31,7 +31,7 @@ Core application code.
 - `feed_health.py` -- feed recovery announcements and operator pings for every failed attempt
 - `feed_pipeline.py` -- bounded unchanged-observation ingestion, ordered fallback, poll stage metrics and degraded source errors
 - `feed_publisher.py` -- TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies
-- `github_feeds.py` -- feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, README application-column and absolute/relative posting-date parsing
+- `github_feeds.py` -- feed definitions, bounded worker parsing/hashing, README application columns and per-snapshot posting dates
 - `jobright_links.py` -- resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions
 - `log_threads.py` -- permanent Core feeds, Direct scrapers and errors threads, isolated silent error copies, and Jobright notifications
 - `models.py` -- shared data models (AppConfig, JobPosting)
@@ -245,7 +245,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_epic_company_source.py` -- Epic harmless/eligible inventory differences, operator attachments, U.S. requirements and missing dates
 - `test_error_alerts.py`
 - `test_f5_company_source.py` -- F5 live internships, synthetic graduates/hardware, pagination, retries and operator diagnostics
-- `test_feed_cpu_work.py` -- context-preserving worker execution
+- `test_feed_cpu_work.py` -- parser responsiveness, cancellation-safe worker serialization and date refresh
 - `test_feed_dedupe.py`
 - `test_feed_health.py`
 - `test_feed_ingest_fastpath.py` -- unchanged-batch identity, delivery, restart, rollback, ordering and database-call regressions

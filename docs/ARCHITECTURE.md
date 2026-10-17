@@ -295,3 +295,5 @@ Environment settings are loaded at startup. Pending and suppressed deliveries fo
 - Page termination uses the offset plus raw response row count, including exclusions. Remaining records proceed through the normal eligibility, ingestion and publishing pipeline. Unusable identities and other incomplete search/detail jobs are also rejected. Malformed response envelopes, truncated pagination and HTTP/JSON detail failures retain source-failure behavior; job skips do not introduce retries or additional Discord alerts.
 
 - The shared `utils/async_work.py` helper copies scrape context into executor work and drains submitted work before propagating cancellation. Callers retain responsibility for serialization and transaction commit/rollback; cancelling a caller cannot safely abort a running thread.
+
+- GitHub parsing and hashing run in one worker at a time per fetcher. Table parsing builds only table DOMs and reuses repeated date conversions within each snapshot; relative dates are recalculated on the next poll. HTTP requests remain asynchronous and unchanged responses bypass parsing.
