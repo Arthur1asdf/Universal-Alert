@@ -114,7 +114,7 @@ local Mac paths. Each source's proxy settings are independent; see [sources](../
 
 ## 3. Back up existing data, then start
 
-Before upgrading an existing deployment to the three-table schema, take a PostgreSQL
+Before applying schema migrations to an existing deployment, take a PostgreSQL
 backup. From the installed checkout, an example for its running database is:
 
 ```bash
@@ -125,7 +125,9 @@ sudo -H -u jobbot docker compose --env-file /etc/job-bot/job-bot.env \
 ```
 
 Migrations run before every service start. The current application tables are
-`canonical_jobs`, `feed_state`, and `app_state`, plus Alembic's version table.
+`canonical_jobs`, `feed_state`, `app_state`, and `notification_preferences`, plus
+Alembic's `alembic_version` table (five tables total). Revision `20261016_0015`
+adds notification preferences after the core-schema consolidation.
 The consolidation preserves delivery receipts, URL history, and operational
 checkpoints; obsolete payloads and older run logs are discarded. Some earlier
 migrations refuse populated retired tables. See [migration details](../docs/ARCHITECTURE.md#database).

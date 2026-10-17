@@ -719,11 +719,12 @@ WHERE lower(company) = 'ibm'
 ORDER BY first_seen DESC;
 ```
 
-The active database has three application tables:
+The active database has four application tables, plus PostgreSQL's Alembic version table:
 
 - `canonical_jobs`: URL identity, compact source observations, delivery status, and Discord message receipt.
 - `feed_state`: source checkpoints and the latest run/retry result in `last_run`.
 - `app_state`: baseline and digest checkpoints.
+- `notification_preferences`: user track/category/company reaction selections, added by migration `20261016_0015`.
 
 Inspect `canonical_jobs.observations` for attribution and dates, job delivery fields
 for pending/sent status, and `feed_state.last_run` for retry deadlines and errors.

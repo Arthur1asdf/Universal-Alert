@@ -1,7 +1,7 @@
 # CS Job Poster
 
 A Discord bot for U.S. CS internships and new-grad jobs. It reads GitHub job lists,
-Jobright, Internship Engine, and registered company careers APIs (Abbott, Adobe, Apple, Capital One, Epic Systems, HRT, IBM, Leidos, Lockheed Martin, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, Robinhood, and Waymo),
+Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources),
 deduplicates using available company, title, location, and application-link evidence,
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.
@@ -15,11 +15,11 @@ service.
 | Folder | Status | Purpose |
 | --- | --- | --- |
 | `job_bot/` | Active application | Feed collection, URL dedupe, database, Discord publishing, and configuration. |
-| `job_bot/company_sources/` | Active application | Abbott, Adobe, Apple, Capital One, Epic Systems, HRT, IBM, Leidos, Lockheed Martin, Microsoft, Netflix, Notion, NVIDIA, Pinterest, Ramp, Robinhood, and Waymo adapters plus their shared runner and registry. |
+| `job_bot/company_sources/` | Active application | Direct company adapters, official logo assets, shared runner and registry; see the [source inventory](docs/SOURCES.md#company-api-sources) for coverage. |
 | `job_bot/utils/` | Active application | HTTP requests, URL cleanup, date/location parsing, and notifications. |
 | `consolidated/` | Active optional feature | Mirrors published jobs into nine role-category threads when configured. |
 | `data/` | Used by the publisher | The company CSV supplies priority-company flair in daily digests; it is not used to crawl ATS boards. |
-| `alembic/` | Required database maintenance | Ordered migration history, including conversion of old databases to the three-table schema. Old revisions are still needed for upgrades. |
+| `alembic/` | Required database maintenance | Ordered migration history, including core-schema consolidation and notification preferences. Old revisions are still needed for upgrades. |
 | `tests/` | Development only | Automated tests and source-response fixtures. The running bot does not load these. |
 | `scripts/` | Development/operations | Documentation generation, source checks, Discord smoke testing, database readiness, and SQLite import. |
 | `skills/` | Codex development workflows | Company-name-only direct-scraper discovery and integration; not loaded by the running bot. |
@@ -64,17 +64,22 @@ Relative ages such as `3mo` are parsed as old dates. Truly missing/unreadable da
 produce a **No time** label and an operational error after publication. All jobs must
 pass U.S. location checks.
 
-## Three core tables
+## Database tables
+
+The current schema has four application tables:
 
 | Table | Stores |
 | --- | --- |
 | `canonical_jobs` | Job details, application URLs, compact source metadata, delivery status, and Discord receipts. |
 | `feed_state` | Each source's polling checkpoints, baseline, and latest retry/error state. |
 | `app_state` | Bot-wide baseline/digest checkpoints and direct-copy queue/receipts. |
+| `notification_preferences` | User track/category/company reaction selections, scoped to the preference channel and reaction type. |
 
-Alembic also maintains its own `alembic_version` bookkeeping table. Migration history
-preserves existing URLs, delivery markers, receipts, and checkpoints when consolidating
-older schemas. Back up existing databases before upgrading.
+PostgreSQL also has Alembic's `alembic_version` bookkeeping table, for five tables total.
+Revision `20261016_0015` adds notification preferences to the three consolidated core
+tables. See [database architecture](docs/ARCHITECTURE.md#database) for migration details.
+Migration history preserves existing URLs, delivery markers, receipts, and checkpoints
+when consolidating older schemas. Back up existing databases before upgrading.
 
 ## Run locally
 
@@ -153,7 +158,9 @@ labeled fixtures to development channels. See [contributing](docs/CONTRIBUTING.m
 those checks and [VPS deployment](deploy/single-vps.md) for production operation.
 
 **Update the relevant files in `docs/` during every session that changes the project,
-before handing off—even without a commit.** [AGENTS.md](AGENTS.md) defines this rule.
+before handing off—even without a commit.** README is part of this review: keep its
+schema summary, behavior, setup, and configuration consistent with the affected guides.
+[AGENTS.md](AGENTS.md) defines this rule.
 `make docs` regenerates `docs/STRUCTURE.md` from the working tree and lists guides to
 review. `make docs-check` checks that generated file; architecture and source behavior
 still require manual documentation. The post-commit hook is a fallback and never
