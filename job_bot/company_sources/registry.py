@@ -5,6 +5,7 @@ from job_bot.company_sources.companies.coinbase import CoinbaseSource
 
 from job_bot.company_sources.companies.axiomspace import AxiomSpaceSource
 from job_bot.company_sources.companies.visa import VisaSource
+from job_bot.company_sources.companies.cisco import CiscoSource
 from job_bot.company_sources.base import CompanySource
 from job_bot.company_sources.companies.morganstanley import MorganStanleySource
 from job_bot.company_sources.companies.anduril import AndurilSource
@@ -47,6 +48,7 @@ from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "amazon": AmazonSource,
+    "cisco": CiscoSource,
     "morganstanley": MorganStanleySource,
     "f5": F5Source,
     "shopify": ShopifySource,

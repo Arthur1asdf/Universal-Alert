@@ -15,7 +15,7 @@ SOURCES = (
     'amazon',
     'morganstanley',
     'shopify',
-    'deshaw',
+    'deshaw', 'cisco',
     'visa', 'anduril',
     'abbott', 'adobe', 'amd', 'apple', 'f5', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase',
     'docusign', 'doordash', 'dropbox', 'ebay', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos',

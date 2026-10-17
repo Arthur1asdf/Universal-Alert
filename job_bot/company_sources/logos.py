@@ -26,6 +26,12 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://press.aboutamazon.com/logos?p=4',
         '2026-10-17',
     ),
+    'company_api_cisco': CompanyLogo(
+        'Cisco',
+        'https://cdn.phenompeople.com/CareerConnectResources/CISCISGLOBAL/images/ciscologo_new-1754584302586.png',
+        'https://careers.cisco.com/global/en/entry-level-careers',
+        '2026-10-16',
+    ),
     'company_api_morganstanley': CompanyLogo(
         'Morgan Stanley',
         'https://www.morganstanley.com/etc.clientlibs/msdotcomr4/clientlibs/components/site/resources/img/logo-black.png',

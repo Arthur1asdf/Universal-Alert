@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from job_bot.company_sources.companies.cisco import CiscoSource, CiscoResponseError, US, STAGES
+from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import RateLimitError
 from test_riot_company_source import operator_output
 
@@ -63,7 +64,7 @@ def client(records=None, *, mutate=None, failure=None):
 
 @pytest.mark.asyncio
 async def test_live_inventory_future_pools_and_real_graduate():
-    http=client();result=await CiscoSource(http).fetch()
+    http=client();result=await create_company_source('cisco',http).fetch()
     assert [(o.external_id,o.track) for o in result.observations]==[('2018947','new_grad')]
     assert result.rejected==64 and result.pages_checked==48
     o=result.observations[0]
@@ -159,8 +160,45 @@ async def assert_operator(config,error,*expected):
     assert 'no partial' in sent['embed']
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('stage',['refineSearch','jobDetail'])
+@pytest.mark.parametrize('status,body,mime',[(200,'','application/json'),(200,'<html>private-token</html>','text/html'),
+    (200,'{"private":"private-token",','application/json'),(403,'private-token','text/plain'),(503,'private-token','text/plain')])
+async def test_safe_http_decode_errors_at_operator(config_factory,stage,status,body,mime):
+    def mutate(request,data):return (status,body,mime) if request['ddoKey']==stage else data
+    with pytest.raises(CiscoResponseError) as caught:await CiscoSource(client([job()],mutate=mutate)).fetch()
+    await assert_operator(config_factory(),caught.value,str(status),CiscoSource.api_url)
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('case,expected',[
+    ('envelope','invalid search envelope'),('count','changed total=6'),('hits','invalid inventory fields'),
+    ('short','rows=0'),('same_duplicate','duplicate within page'),('overlap','duplicate across pages'),
+    ('bookend','first-page records changed'),('detail_envelope','invalid detail envelope'),
+    ('identity','record mismatch'),('date','record mismatch'),('location','record mismatch'),
+])
+async def test_inventory_failures_at_operator(config_factory,monkeypatch,case,expected):
+    monkeypatch.setattr(CiscoSource,'page_size',2);records=[clone(str(9000000+i)) for i in range(5)];posts=0
+    def mutate(request,data):
+        nonlocal posts
+        if request['ddoKey']=='refineSearch':
+            posts+=1;off=request['from'];r=data['refineSearch']
+            if case=='envelope':return {'private':'private-token'}
+            if case=='count' and off:r['totalHits']=6
+            if case=='hits':r['hits']=99
+            if case=='short' and off:r['data']['jobs']=[];r['hits']=0
+            if case=='same_duplicate' and posts==1:r['data']['jobs'][1]=row(records[0])
+            if case=='overlap' and off:r['data']['jobs'][0]=row(records[0]);r['data']['jobs'][0]['title']=None
+            if case=='bookend' and posts==4:r['data']['jobs'][0]['title']='Changed'
+        else:
+            d=data['jobDetail']['data']['job']
+            if case=='detail_envelope':return {'private':'private-token'}
+            if case=='identity':d['title']='private-token'
+            if case=='date':d['postedDate']='2026-10-16T00:00:00.000+0000'
+            if case=='location':d['location']=d['multi_location'][0]['location']='Austin, Texas, United States of America'
+        return data
+    with pytest.raises(CiscoResponseError) as caught:await CiscoSource(client(records,mutate=mutate)).fetch()
+    await assert_operator(config_factory(),caught.value,expected)
 
 
 @pytest.mark.asyncio
@@ -181,10 +219,121 @@ async def test_incomplete_records_skip_and_recheck(stage,key,value):
     assert len((await CiscoSource(client(records)).fetch()).observations)==2
 
 
+@pytest.mark.asyncio
+async def test_late_failure_never_ingests_and_bounds(config_factory,monkeypatch):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    config=config_factory();db=Database(config.sqlite_db_path);await db.initialize()
+    pipeline=FeedPipeline(config=config,database=db,feeds=(),publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0,0))))
+    def mutate(request,data):return (503,'private-token','text/plain') if request.get('jobId')=='9000002' else data
+    try:
+        with pytest.raises(CiscoResponseError) as caught:
+            await CompanySourceRunner(config=config,database=db,pipeline=pipeline).run('cisco',client([clone('9000001'),clone('9000002')],mutate=mutate))
+        assert caught.value.scrape_stats.observations==caught.value.scrape_stats.canonical_created==0
+        assert not (await db.get_feed_state(CiscoSource.source_id))['baseline_complete']
+        assert await db.get_delivery_counts()=={}
+        await assert_operator(config,caught.value,'job=9000002')
+    finally:await db.close()
+    source=CiscoSource(client([job()]));source.max_details=0
+    with pytest.raises(CiscoResponseError,match='candidates=1'):await source.fetch()
+    monkeypatch.setattr(CiscoSource,'page_size',1);monkeypatch.setattr(CiscoSource,'max_pages',1)
+    with pytest.raises(CiscoResponseError,match='total <= 1'):await CiscoSource(client([job(),clone()])).fetch()
+    with pytest.raises(CiscoResponseError) as caught:await CiscoSource(client(failure=TimeoutError('private-token'))).fetch()
+    await assert_operator(config,caught.value,'TimeoutError','unavailable')
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['header_timeout', 'body_timeout', 'http_504', 'rate_limit'])
+async def test_shared_transport_evidence_survives_cisco_context(failure, config_factory):
+    import aiohttp
+    from job_bot.utils.http import HttpResponseError, HttpTimeoutError
+    if failure.endswith('timeout'):
+        error = HttpTimeoutError('GET', CiscoSource.api_url,
+            phase='reading response body' if failure == 'body_timeout' else 'waiting for response headers',
+            elapsed=61.25, attempt_elapsed=30, timeout=aiohttp.ClientTimeout(total=30), attempts=2,
+            status=200 if failure == 'body_timeout' else None,
+            content_type='application/json' if failure == 'body_timeout' else 'unavailable')
+    elif failure == 'rate_limit':
+        error = RateLimitError(CiscoSource.api_url, 7200, method='GET', elapsed=1.5, attempts=1, timeout=30)
+    else:
+        error = HttpResponseError('GET', CiscoSource.api_url, phase='HTTP response', observed='HTTP 504',
+            elapsed=61.25, attempts=2, timeout=30, status=504,
+            next_step='Configured HTTP retries exhausted; the caller controls the next scheduled attempt.')
+    http = SimpleNamespace(request=AsyncMock(side_effect=error), _timeout_seconds=30)
+    with pytest.raises(type(error)) as caught:
+        await CiscoSource(http).fetch()
+    assert caught.value is error
+    sent = await operator_output(config_factory(), error)
+    for text in ('page=1', 'country=US', 'request_elapsed_seconds', 'timeout_total_seconds',
+                 'no partial', 'No adapter retry'):
+        assert text in sent['attachment']
+    if failure.endswith('timeout'):
+        for text in ('Client-side timeout', '61.25s', '30.00s', 'total=30s'):
+            assert text in sent['attachment']
+        assert error.http_diagnostics['attempts'] == 2
+        if failure == 'body_timeout':
+            assert 'HTTP 200 headers received; response body incomplete' in sent['attachment']
+            assert 'No body-read retry' in sent['attachment']
+    elif failure == 'http_504':
+        assert 'Service returned HTTP 504' in sent['attachment'] and 'Client-side timeout' not in sent['attachment']
+    else:
+        assert error.retry_after_seconds == 7200 and '7200' in sent['attachment']
+    http.request.assert_awaited_once()
 
 
+@pytest.mark.asyncio
+async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(config_factory):
+    from datetime import UTC, datetime, timedelta
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+
+    config = config_factory()
+    config.request_retries = 1
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+                            publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    def runner():
+        return CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    http = client([], mutate=lambda *args: (429, 'private-token', 'text/plain'))
+    try:
+        first = await runner().run('cisco', http)
+        assert first.retry_pending and not first.baseline_completed
+        row = await database.get_latest_source_run(CiscoSource.source_id)
+        metadata = json.loads(row['metadata'])
+        assert metadata['rate_limit_attempts'] == 1
+        assert (datetime.fromisoformat(metadata['retry_at']) - datetime.now(UTC)).total_seconds() > 7100
+        assert 'private-token' not in row['error']
+        skipped = await runner().run('cisco', http)
+        assert skipped.skipped and skipped.retry_pending and http.request.await_count == 1
+        assert await database.get_latest_source_run(CiscoSource.source_id) == row
+        # Advance the persisted deadline without a wall-clock sleep.
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=CiscoSource.source_id, track='company_api',
+            status='retry_pending', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+        with pytest.raises(RateLimitError) as error:
+            await runner().run('cisco', http)
+        assert 'allowance exhausted' in error.value.scrape_failure.message
+        assert (await runner().run('cisco', http)).skipped
+        assert http.request.await_count == 2
+        row = await database.get_latest_source_run(CiscoSource.source_id)
+        metadata = json.loads(row['metadata'])
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=CiscoSource.source_id, track='company_api',
+            status='error', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+        recovered = await runner().run('cisco', client([]))
+        assert recovered.baseline_completed and not recovered.retry_pending
+        assert (await database.get_latest_source_run(CiscoSource.source_id))['status'] == 'success'
+        again = await runner().run('cisco', http)
+        assert again.retry_pending
+        assert json.loads((await database.get_latest_source_run(CiscoSource.source_id))['metadata'])['rate_limit_attempts'] == 1
+        assert await database.get_delivery_counts() == {}
+    finally:
+        await database.close()
 
 
 
@@ -212,6 +361,22 @@ async def test_real_http_body_recovery_and_immediate_rate_limit(monkeypatch):
     assert limited.released and 'private-token' not in str(caught.value)
 
 
+@pytest.mark.asyncio
+async def test_body_retry_exhaustion_preserves_actual_policy_in_operator_output(monkeypatch, config_factory):
+    import asyncio
+    from job_bot.utils.http import HttpTimeoutError
+    from test_company_http_recovery import Response, http_client
+    monkeypatch.setattr('job_bot.utils.http.asyncio', SimpleNamespace(**(vars(asyncio) | {'sleep': AsyncMock()})))
+    replies = [Response(error=TimeoutError('private-token')) for _ in range(3)]
+    http = http_client(replies)
+    with pytest.raises(HttpTimeoutError) as caught:
+        await CiscoSource(http).fetch()
+    sent = await operator_output(config_factory(), caught.value)
+    for value in ('HTTP 200 headers received', 'body', 'attempt', 'no partial', 'company_api_cisco'):
+        assert value in sent['attachment']
+    assert 'No body-read retry' not in sent['attachment']
+    assert 'private-token' not in sent['attachment'] + sent['embed']
+    assert http.request_attempts == 3 and all(r.released for r in replies)
 
 
 

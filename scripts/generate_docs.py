@@ -128,6 +128,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/cisco.py": "Cisco public Phenom early-career inventory with open-role, qualification and future-opportunity gates",
     "tests/test_cisco_company_source.py": "Cisco real graduate/future-opportunity fixtures, synthetic internships, pagination and operator/HTTP/cooldown regressions",
     "tests/fixtures/company_sources/cisco_jobs.json": "sanitized complete Cisco U.S. early-career search and minimal public candidate detail evidence",
+    "job_bot/company_sources/logo_assets/cisco.png": "centered official Cisco cyan mark on an opaque white tile",
+    "job_bot/company_sources/logo_assets/originals/cisco.png": "reviewed official Cisco careers PNG logo",
     "job_bot/company_sources/companies/visa.py": "Visa dual Workday boards with complete U.S. pagination, local graduate/intern gates and actionable diagnostics",
     "tests/test_visa_company_source.py": "Visa live graduate fixtures, synthetic internships, pagination, record skips, HTTP recovery and operator regressions",
     "tests/fixtures/company_sources/visa_jobs.json": "sanitized complete Visa U.S. boards and public candidate details checked against website identities",

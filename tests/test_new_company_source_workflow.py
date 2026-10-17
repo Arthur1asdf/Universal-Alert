@@ -14,6 +14,7 @@ from test_amazon_company_source import client as amazon_client, job as amazon_jo
 from test_shopify_company_source import client as shopify_client, job as shopify_job
 from test_morganstanley_company_source import client as morganstanley_client, job as morganstanley_job, clone as morganstanley_clone
 from test_deshaw_company_source import client as deshaw_client, job as deshaw_job
+from test_cisco_company_source import client as cisco_client, job as cisco_job, intern as cisco_intern, clone as cisco_clone
 from test_visa_company_source import client as visa_client, job as visa_job, intern as visa_intern, clone as visa_clone
 from test_janestreet_company_source import client as janestreet_client, job as janestreet_job
 from test_abbott_company_source import client as abbott_client, job as abbott_job
@@ -48,7 +49,7 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['amazon', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
@@ -83,6 +84,13 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
             replace(original(self, row, group), posted_date=yesterday)
             if row['id'] == old['id'] else original(self, row, group))
         http = deshaw_client([intern, grad, old])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'cisco':
+        # Real graduate plus synthetic current internship and historical dates.
+        current = datetime.fromisoformat(today).strftime('%Y-%m-%dT%H:%M:%S.000%z')
+        historical = datetime.fromisoformat(yesterday).strftime('%Y-%m-%dT%H:%M:%S.000%z')
+        http = cisco_client([cisco_intern(postedDate=current), cisco_job(postedDate=current),
+                             cisco_clone('9000043', postedDate=historical)])
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'visa':
         # Live graduate; internship, historical identity and dates are synthetic.
@@ -340,7 +348,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
             if source_key in {'deshaw', 'morganstanley'}:
                 assert all(any('No time' in field.value for field in embed.fields)
                            for embed in channels[primary].sent)
-            if source_key in {'amazon', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
+            if source_key in {'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}
