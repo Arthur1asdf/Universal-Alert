@@ -39,7 +39,8 @@ virtualenv launcher paths after a checkout moves.
   jobs disappeared.
 - Keep Discord sending behind the transactional outbox and marker reconciliation.
 - Keep optional category mirrors downstream of successful primary delivery. Preserve
-  Daily Brief role pings; copies must not ping again.
+  Daily Brief role pings and disable inherited mentions in copied cards. Only successful
+  consolidated copies may trigger separate opt-in notifications for matching subscribers.
 - Initialize every permanent category card and thread at startup in `CATEGORY_ORDER`,
   with SWE first and OTHER last, independently of incoming listings. Cards and
   threads use only the category name and persist across days. Reuse stable
@@ -65,6 +66,9 @@ virtualenv launcher paths after a checkout moves.
 - The executable `.githooks/post-commit` is enabled with `git config core.hooksPath .githooks` and runs the generator against the latest commit. It leaves generated changes unstaged and never amends commits. When committing code, follow the separate documentation-commit rule in `AGENTS.md`.
 
 ## Verification
+
+- Reaction-notification changes must cover the three-way selection intersection, no-selection silence, stable company emoji slots, normal/super reaction removal, clear/delete events, restart/offline reconciliation, environment isolation, bounded explicit mentions and primary-delivery preservation. Use `tests/test_reaction_notifications.py` and the runtime/publisher/operator-contract suites; never start another production bot for validation.
+- Keep permanent panel keys and emoji assignments in `job_bot/notification_mappings.json`; append new company slots, preserve retired slots, and never renumber pages or reassign existing emoji choices. Every registered company must appear exactly once. JSON mapping validation is covered by the notification tests; preserve its package-data entry when changing distribution settings. Back up `notification_preferences` for user selections. Test additive migration and rollback on a disposable PostgreSQL database. A failed reaction snapshot must not replace saved selections or authorize stale pings; raw SDK/database errors and user preference records must stay out of operator alerts.
 
 Run before opening a pull request:
 
