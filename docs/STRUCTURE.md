@@ -186,6 +186,7 @@ Core application code.
 
 ### job_bot/utils/
 
+- `async_work.py` -- context-preserving synchronous workers drained before cancellation releases caller locks
 - `feed_normalization.py` -- application URL sanitization and advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
 - `http.py` -- HTTP clients with opt-in complete-body retries, safe timeout evidence, counters, proxies and cooldowns
@@ -244,6 +245,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_epic_company_source.py` -- Epic harmless/eligible inventory differences, operator attachments, U.S. requirements and missing dates
 - `test_error_alerts.py`
 - `test_f5_company_source.py` -- F5 live internships, synthetic graduates/hardware, pagination, retries and operator diagnostics
+- `test_feed_cpu_work.py` -- context-preserving worker execution
 - `test_feed_dedupe.py`
 - `test_feed_health.py`
 - `test_feed_ingest_fastpath.py` -- unchanged-batch identity, delivery, restart, rollback, ordering and database-call regressions

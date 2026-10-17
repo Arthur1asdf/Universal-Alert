@@ -293,3 +293,5 @@ Environment settings are loaded at startup. Pending and suppressed deliveries fo
 
 - Leidos excludes identifiable search rows with null/missing titles or external URLs and logs a bounded diagnostic for each occurrence. Rejected totals count affected requisitions once per fetch; skips contribute only requisition/null-field evidence to the content hash. Overlapping queries can still recover a valid version.
 - Page termination uses the offset plus raw response row count, including exclusions. Remaining records proceed through the normal eligibility, ingestion and publishing pipeline. Unusable identities and other incomplete search/detail jobs are also rejected. Malformed response envelopes, truncated pagination and HTTP/JSON detail failures retain source-failure behavior; job skips do not introduce retries or additional Discord alerts.
+
+- The shared `utils/async_work.py` helper copies scrape context into executor work and drains submitted work before propagating cancellation. Callers retain responsibility for serialization and transaction commit/rollback; cancelling a caller cannot safely abort a running thread.
