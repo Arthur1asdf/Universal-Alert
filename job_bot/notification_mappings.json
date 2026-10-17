@@ -50,6 +50,7 @@
     },
     {
       "key": "companies-2",
+      "removed_emojis": ["🛍️"],
       "options": [
         {"emoji": "🇦", "section": "company", "key": "lockheed", "label": "Lockheed Martin"},
         {"emoji": "🇧", "section": "company", "key": "micron", "label": "Micron"},
@@ -68,9 +69,9 @@
         {"emoji": "🇴", "section": "company", "key": "visa", "label": "Visa"},
         {"emoji": "🇵", "section": "company", "key": "voloridge", "label": "Voloridge Investment Management"},
         {"emoji": "🇶", "section": "company", "key": "waymo", "label": "Waymo"},
-        {"emoji": "🛍️", "section": "company", "key": "shopify", "label": "Shopify"},
         {"emoji": "🇷", "section": "company", "key": "f5", "label": "F5"},
-        {"emoji": "🇸", "section": "company", "key": "cisco", "label": "Cisco"}
+        {"emoji": "🇸", "section": "company", "key": "cisco", "label": "Cisco"},
+        {"emoji": "🇹", "section": "company", "key": "shopify", "label": "Shopify"}
       ]
     },
     {

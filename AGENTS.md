@@ -23,7 +23,7 @@ CS-Job-Poster is a Discord bot that aggregates U.S. CS internship and new-grad j
 ## MANDATORY: New Scrapers Update the Notification Channel
 
 - Every newly registered company scraper must also update the company choices for Discord channel `1560513991669846156`, including companies with zero currently eligible jobs. Add its registry key and public label to `job_bot/notification_mappings.json` in the same implementation change as registration.
-- Append an unused emoji slot to a company page with fewer than 20 choices, or append a new page. Preserve existing page keys, emoji assignments, and retired slots so subscribers keep their selections.
+- Company choices must use single alphabet letter emojis (🇦–🇿), never logos, objects or flags. Append an unused letter slot to a company page with fewer than 20 choices, or append a new page. Preserve existing page keys, emoji assignments, and retired slots so subscribers keep their selections; explicit user-requested replacements follow the cleanup procedure in the source registration guide.
 - Run `tests/test_reaction_notifications.py` before handoff. Registry coverage and successful panel synchronization are required; a missing mapping disables notification setup.
 - The deployed bot updates the configured panel channel at startup and on its 60-second synchronization sweep. Use this existing mechanism. For an authorized deployment, verify the new company label and reaction in the channel; for code-only work, explicitly report live synchronization as pending deployment. Do not claim that editing the mapping updated the live channel. Preserve production/development destination isolation.
 - Follow [the source registration workflow](docs/COMPANY_SOURCE_GUIDE.md#7-registering-the-source).
