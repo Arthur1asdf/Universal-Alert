@@ -18,7 +18,7 @@ from job_bot.feed_pipeline import FeedPipeline
 from job_bot.utils.http import AsyncHttpClient, RateLimitError
 from test_riot_company_source import operator_output
 
-SOURCES = ('leidos', 'blueorigin', 'visa', 'axiomspace', 'uber')
+SOURCES = ('leidos', 'blueorigin', 'visa', 'axiomspace', 'uber', 'abbott')
 
 
 def case(name, count=9):
@@ -259,7 +259,7 @@ def test_unavailable_request_counts_do_not_borrow_sibling_activity():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('name', ['leidos'])
+@pytest.mark.parametrize('name', ['leidos', 'abbott'])
 async def test_candidate_bound_failure_reports_counts_before_any_details(name, config_factory):
     cls, factory = case(name)
     http = factory()

@@ -372,7 +372,7 @@ async def test_detail_failures_after_one_valid_candidate_keep_diagnostics_withou
     for value in ('job_id=42', 'jobDetail', 'detail_requests', 'candidates_considered', 'no partial', 'Next:'):
         assert value in sent['attachment']
     assert 'private-token' not in sent['attachment'] + sent['embed']
-    assert http.request.await_count == (2 if failure == 'detail_limit' else 3)
+    assert http.request.await_count == (1 if failure == 'detail_limit' else 3)  # Bound checked before any details.
     if failure == 'detail_limit':
         assert caught.value.alert_metrics['status'] == 'unavailable'  # Not the prior detail's HTTP 200.
 

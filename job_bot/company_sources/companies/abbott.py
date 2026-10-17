@@ -9,6 +9,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from job_bot.company_sources.records import has_fields, job_rows
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.concurrency import detail_batches, request_counts
 from job_bot.company_sources.eligibility import career_track, requires_experience, technical_title, words
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
@@ -42,6 +43,7 @@ class AbbottSource:
     page_size = 100
     max_pages = 30
     max_details = 100
+    detail_concurrency = 4
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
         self.http_client = http_client
@@ -63,6 +65,7 @@ class AbbottSource:
 
     async def _post(self, payload: dict, context: str, metrics: Mapping) -> tuple[object, dict]:
         started = time.monotonic()
+        response = None
         counters = {key: getattr(self.http_client, key, None) for key in ("request_attempts", "retry_attempts")}
         evidence = self._unavailable_evidence()
 
@@ -70,10 +73,10 @@ class AbbottSource:
             evidence["request_elapsed_seconds"] = round(time.monotonic() - started, 3)
             timeout = getattr(self.http_client, "_timeout_seconds", None)
             evidence["timeout_total_seconds"] = timeout if isinstance(timeout, (int, float)) else "unavailable"
-            for field, key in (("request_network_attempts", "request_attempts"), ("request_transport_retries", "retry_attempts")):
-                after = getattr(self.http_client, key, None)
-                before = counters[key]
-                evidence[field] = after - before if type(before) is int and type(after) is int else "unavailable"
+            counts = request_counts(self.http_client, counters, response,
+                                    concurrent=payload['ddoKey'] == 'jobDetail' and self.detail_concurrency > 1)
+            evidence['request_network_attempts'] = counts['request_attempts']
+            evidence['request_transport_retries'] = counts['retry_attempts']
 
         try:
             # Match post_json's accepted statuses so shared HTTP retry behavior
@@ -183,40 +186,52 @@ class AbbottSource:
             raise AbbottResponseError(context, f"complete inventory within page_limit={self.max_pages}",
                 f"page limit exhausted; rows_collected={len(rows)}; totalHits={total if total is not None else 'unavailable'}", evidence, metrics)
 
-        observations, rejected, details = [], 0, 0
-        metrics = dict(search_requests=len(responses), detail_requests=0, inventory_total=total,
-                       rows_collected=len(rows), unique_ids=len(seen), detail_limit=self.max_details)
-        for row in rows:
-            if not self.valid_id(row.get("jobId")) or not self.candidate(row):
-                rejected += 1
-                continue
+        candidates = [row for row in rows if self.valid_id(row.get('jobId')) and self.candidate(row)]
+        observations, rejected = [], len(rows) - len(candidates)
+        base_metrics = dict(search_requests=len(responses), inventory_total=total,
+                            rows_collected=len(rows), unique_ids=len(seen), detail_limit=self.max_details)
+        if len(candidates) > self.max_details:
+            context = f"detail/validation ddoKey=jobDetail job_id={candidates[self.max_details]['jobId']}"
+            raise AbbottResponseError(context, f"candidate detail limit={self.max_details}",
+                f"candidates={len(candidates)} exceeds detail limit; no detail requests sent",
+                self._unavailable_evidence(), {**base_metrics, 'detail_requests': 0,
+                                              'candidates_considered': len(candidates)})
+
+        details_started = 0
+
+        async def fetch_detail(indexed):
+            nonlocal details_started
+            index, row = indexed
+            details_started += 1
             context = f"detail/validation ddoKey=jobDetail job_id={row['jobId']}"
-            metrics.update(rows_collected=len(rows), unique_ids=len(seen), candidates_considered=details+1, detail_requests=details)
-            if details >= self.max_details:
-                raise AbbottResponseError(context, f"candidate detail limit={self.max_details}",
-                    f"candidate {details+1} exceeds detail limit; no request sent for this ID", self._unavailable_evidence(), metrics)
-            details += 1
-            metrics["detail_requests"] = details
+            metrics = {**base_metrics, 'candidate_index': index + 1,
+                       'candidates_considered': len(candidates),
+                       'detail_requests': details_started}
             data, evidence = await self._post(
                 {**self.context(), "pageName": "job", "ddoKey": "jobDetail", "jobId": row["jobId"]}, context, metrics,
             )
             result = self._result(data, "jobDetail", context, evidence, metrics)
             job = result["data"].get("job")
             if not has_fields(self.source_id, job, "jobId", "title"):
-                rejected += 1
-                responses.append({"skipped": "incomplete_detail"})
-                continue
+                return None
             if job.get("jobId") != row["jobId"]:
                 observed_id = job.get("jobId") if isinstance(job, Mapping) else None
                 raise AbbottResponseError(context, f"object job with jobId={row['jobId']}",
                     f"job_type={type(job).__name__}; received_id={observed_id if self.valid_id(observed_id) else 'invalid/missing'}", evidence, metrics)
-            observation = self.to_observation(job)
-            # Hash/persist only useful public job fields, not provider session metadata.
-            responses.append(self.public_fields(job))
-            if observation is None:
-                rejected += 1
-            else:
-                observations.append(observation)
+            return job
+
+        async for batch in detail_batches(list(enumerate(candidates)), fetch_detail, limit=self.detail_concurrency):
+            for _, job in batch:
+                if job is None:
+                    rejected += 1
+                    responses.append({"skipped": "incomplete_detail"})
+                    continue
+                observation = self.to_observation(job)
+                responses.append(self.public_fields(job))
+                if observation is None:
+                    rejected += 1
+                else:
+                    observations.append(observation)
         return CompanySourceResult(
             source_id=self.source_id, observations=observations, pages_checked=len(responses), rejected=rejected,
             content_sha=hashlib.sha256(json.dumps(responses, sort_keys=True).encode()).hexdigest(),
