@@ -103,6 +103,25 @@ IBM uses a POST JSON search API with career area filters (Software Engineering, 
 
 Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page, up to 200 results per seniority level), sorted by timestamp.
 
+### Concurrent candidate details
+
+- Leidos, Blue Origin, Visa, Axiom Space, Uber and Abbott fetch independent candidate details in batches of four after complete search validation. Requests, filters, page-size limits, local eligibility, dates and final snapshot ordering are unchanged; concurrency reduces waiting without narrowing the inventory.
+- Leidos and Abbott now check the complete candidate count against their existing detail limits before sending detail requests. Over-limit inventories fail with counts and context instead of fetching a prefix that cannot produce a successful snapshot.
+- Failed batches drain siblings and preserve the longest observed rate-limit cooldown. Search pagination remains sequential; Apple retains its token/session flow and Micron retains its ten-request batches. See [batch behavior and request accounting](ARCHITECTURE.md#poll-timing-diagnostics) and the [validation workflow](COMPANY_SOURCE_GUIDE.md#9-scheduling-concurrency-and-failure-behavior).
+
+Read-only local comparison on 2026-10-16: run each complete adapter with `detail_concurrency=1`, then four, using fresh anonymous HTTP sessions, a 20-second request timeout and two allowed retries. Each pair returned identical job-ID/track/URL sets and complete snapshot hashes; all twelve fetches had zero retries. These are local network samples, not production timing guarantees; Abbott showed no measurable improvement.
+
+| Source | Serial fetch | Four concurrent details | HTTP attempts per fetch | Eligible jobs |
+| --- | ---: | ---: | ---: | ---: |
+| Leidos | 51.21s | 25.14s | 83 | 15 |
+| Blue Origin | 47.61s | 21.31s | 81 | 30 |
+| Visa | 27.02s | 14.97s | 47 | 7 |
+| Axiom Space | 12.41s | 6.55s | 26 | 2 |
+| Uber | 14.79s | 7.83s | 28 | 2 |
+| Abbott | 4.81s | 4.92s | 18 | 5 |
+
+- Offline comparisons against the pre-change adapters preserved complete fixture results, request counts and hashes for all six sources. Full validation passed 4,803 tests with 28 environment-dependent skips; local HTTP-server tests required loopback access. The 29 dedicated concurrency checks cover ordering, bounds, cancellation, failed batches, cooldown selection, isolated request metrics and operator output.
+
 ### Google
 
 - Registry key `google`; the anonymous public search RPC supplies full descriptions, minimum qualifications, application availability and structured country/experience evidence. Request 20 rows per page, bounded to 25 inventory pages per query, followed by first-page and empty-end verification. Validate exact totals, lengths, unique IDs and matching country/level scope; overlapping queries must agree on public fields. Observed inventory drift discards all queries and restarts, at most four attempts with 1/2/4-second waits; see [Google recovery](ARCHITECTURE.md#google-inventory-recovery).

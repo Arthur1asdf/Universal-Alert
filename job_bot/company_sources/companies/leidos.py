@@ -12,6 +12,7 @@ from bs4 import BeautifulSoup
 
 from job_bot.company_sources.records import read_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.concurrency import detail_batches
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, incompatible_requirements, technical_title, words
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
@@ -75,6 +76,7 @@ class LeidosSource:
     page_size = 20
     max_pages = 15
     max_details = 120
+    detail_concurrency = 4
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
@@ -226,24 +228,26 @@ class LeidosSource:
             else:
                 raise LeidosSearchResponseError('complete inventory within page limit',
                     'page limit exceeded', page_evidence, context)
-        observations, evidence, rejected, details = [], list(unique.values()), len(skipped) + invalid_rows, 0
+        observations, evidence, rejected = [], list(unique.values()), len(skipped) + invalid_rows
         evidence.extend({'skipped_requisition': req, 'null_fields': sorted(fields)}
                         for req, fields in sorted(skipped.items()))
-        for row in unique.values():
-            if not self.candidate(row['title']):
-                rejected += 1
-                continue
-            details += 1
-            if details > self.max_details:
-                raise LeidosResponseError('Leidos detail request limit exceeded')
-            detail = await self.fetch_detail(row)
-            requests += 1
-            evidence.append(detail)
-            observation = read_record(self.source_id, self.to_observation, row, detail, error=LeidosResponseError) if detail is not None else None
-            if observation is None:
-                rejected += 1
-            else:
-                observations.append(observation)
+        candidates = [row for row in unique.values() if self.candidate(row['title'])]
+        rejected += len(unique) - len(candidates)
+        if len(candidates) > self.max_details:
+            raise LeidosSearchResponseError('Leidos detail request limit respected',
+                f'candidates={len(candidates)}; limit={self.max_details}',
+                {'detail_candidates': len(candidates), 'detail_limit': self.max_details,
+                 'detail_requests': 0, 'search_requests': requests, 'inventory_rows': len(unique),
+                 'HTTP/body': 'unavailable: no detail request sent'}, 'detail candidate bound')
+        async for batch in detail_batches(candidates, self.fetch_detail, limit=self.detail_concurrency):
+            requests += len(batch)
+            for row, detail in batch:
+                evidence.append(detail)
+                observation = read_record(self.source_id, self.to_observation, row, detail, error=LeidosResponseError) if detail is not None else None
+                if observation is None:
+                    rejected += 1
+                else:
+                    observations.append(observation)
         return CompanySourceResult(source_id=self.source_id, observations=observations,
             rejected=rejected, pages_checked=requests,
             content_sha=hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest())

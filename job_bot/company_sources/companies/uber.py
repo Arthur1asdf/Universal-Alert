@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 
 from job_bot.company_sources.records import has_fields, skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.concurrency import detail_batches
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -44,6 +45,7 @@ class UberSource:
     source_url = 'https://jobs.uber.com/en/jobs/'
     page_size = 200
     max_jobs = 2000
+    detail_concurrency = 4
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
@@ -151,25 +153,18 @@ class UberSource:
             received += len(batch)
             pages += 1
 
-        observations, records = [], []
-        details_checked = 0
-        for row in rows:
-            records.append(self.public_record(row))
-            # Details resolve ambiguous career stages; no engineering-only facet.
-            if not technical_title(row['Title']) or not self.us_locations(row):
-                continue
+        async def fetch_detail(row):
             context = f'detail/validation job_id={row["Id"]} site=CX_1'
             data, evidence = await self._get(DETAIL_URL, {
                 'onlyData': 'true', 'expand': 'all',
                 'finder': f'ById;Id="{row["Id"]}",siteNumber=CX_1',
             }, context)
-            details_checked += 1
             if isinstance(data, Mapping) and data.get('items') == []:
                 skip_record(self.source_id, 'detail.items')
-                continue
+                return None
             detail = self._item(data, evidence, context, DETAIL_URL)
             if not valid_record(self.source_id, self._validate_row, detail, evidence, context, DETAIL_URL, error=UberResponseError):
-                continue
+                return None
             mismatches = [key for key in ('Id', 'Title', 'PrimaryLocationCountry', 'PrimaryLocation') if detail[key] != row[key]]
             if self.us_locations(detail) != self.us_locations(row):
                 mismatches.append('U.S. location alternatives')
@@ -177,13 +172,26 @@ class UberSource:
                 raise UberResponseError(f'detail Id={row["Id"]} and title/locations equal listed record',
                     f'detail Id={detail["Id"]}; differing fields={", ".join(mismatches)}', evidence, context, DETAIL_URL)
             if not has_fields(self.source_id, detail, 'ExternalDescriptionStr'):
+                return None
+            return detail
+
+        candidates = [row for row in rows if technical_title(row['Title']) and self.us_locations(row)]
+        details = {}
+        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency):
+            details.update((row['Id'], detail) for row, detail in batch)
+        observations, records = [], []
+        for row in rows:
+            # Preserve the original interleaved search/detail hash, including non-candidates.
+            records.append(self.public_record(row))
+            detail = details.get(row['Id'])
+            if detail is None:
                 continue
             records.append(self.public_record(detail))
             observation = self.to_observation(detail)
             if observation is not None:
                 observations.append(observation)
         return CompanySourceResult(
-            source_id=self.source_id, observations=observations, pages_checked=pages + details_checked,
+            source_id=self.source_id, observations=observations, pages_checked=pages + len(candidates),
             rejected=received - len(observations),
             content_sha=hashlib.sha256(json.dumps(records, sort_keys=True).encode()).hexdigest(),
         )

@@ -65,6 +65,16 @@ virtualenv launcher paths after a checkout moves.
 - Run `make docs-check` and check local Markdown links after moving files. This validates the generated map only; it does not prove that manually written explanations are current.
 - The executable `.githooks/post-commit` is enabled with `git config core.hooksPath .githooks` and runs the generator against the latest commit. It leaves generated changes unstaged and never amends commits. When committing code, follow the separate documentation-commit rule in `AGENTS.md`.
 
+## Small commits and pushes
+
+- Once commit/push work is authorized, plan several focused commits by behavior before staging. Separate shared prerequisites, individual adapters and independent features/fixes. A large implementation commit followed by a docs commit is not an acceptable split.
+- Keep behavior and its regression tests together, with each commit runnable. Include each new company's registry entry, logo and notification mapping in its integration commit; follow [source registration](COMPANY_SOURCE_GUIDE.md#7-registering-the-source) so channel `1560513991669846156` gains its company choice after deployment. Split a large adapter into coherent prerequisite and integration steps instead of treating one company as an unlimited commit budget.
+- Aim for a few hundred authored lines per commit; inspect and split changes around 1,000 lines or more. Explain any indivisible exception, review fixture/generated data separately, and keep only necessary sanitized fixtures. Do not create empty commits or filler documentation to meet a count.
+- Stage explicit paths or hunks and review the staged diff, `git diff --cached --stat` and `git diff --cached --numstat` before each commit. Run the relevant checks and preserve unrelated changes.
+- After each code/configuration/structure commit, immediately inspect `git diff HEAD~1..HEAD --stat`, run `make docs`, update the affected guides and make the required separate documentation commit before starting the next implementation commit. Run `make docs-check` and `git diff --check` before handoff.
+- Before pushing, inspect the actual outgoing commit range with `git log --oneline` and `git log --stat`; keep the focused history instead of squashing a batch into a large implementation commit. Do not rewrite pushed commits without explicit user scope. After every non-main push, create a PR if one does not exist, following `AGENTS.md`.
+- These rules apply to every commit/push workflow, including publishing skills; invoking a skill does not replace the repository's required commit decomposition or per-commit documentation workflow.
+
 ## Verification
 
 - Reaction-notification changes must cover the three-way selection intersection, no-selection silence, stable company emoji slots, normal/super reaction removal, clear/delete events, restart/offline reconciliation, environment isolation, bounded explicit mentions and primary-delivery preservation. Use `tests/test_reaction_notifications.py` and the runtime/publisher/operator-contract suites; never start another production bot for validation.
