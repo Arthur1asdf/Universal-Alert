@@ -62,17 +62,21 @@
         {"emoji": "🇮", "section": "company", "key": "riot", "label": "Riot Games"},
         {"emoji": "🇯", "section": "company", "key": "robinhood", "label": "Robinhood"},
         {"emoji": "🇰", "section": "company", "key": "spacex", "label": "SpaceX"},
-        {"emoji": "🇱", "section": "company", "key": "xai", "label": "SpaceXSI"},
+        {"emoji": "🇱", "section": "company", "key": "xai", "label": "xAI (SpaceXSI)"},
         {"emoji": "🇲", "section": "company", "key": "twilio", "label": "Twilio"},
         {"emoji": "🇳", "section": "company", "key": "uber", "label": "Uber"},
         {"emoji": "🇴", "section": "company", "key": "visa", "label": "Visa"},
         {"emoji": "🇵", "section": "company", "key": "voloridge", "label": "Voloridge Investment Management"},
-        {"emoji": "🇶", "section": "company", "key": "waymo", "label": "Waymo"}
+        {"emoji": "🇶", "section": "company", "key": "waymo", "label": "Waymo"},
+        {"emoji": "🛍️", "section": "company", "key": "shopify", "label": "Shopify"},
+        {"emoji": "🇷", "section": "company", "key": "f5", "label": "F5"},
+        {"emoji": "🇸", "section": "company", "key": "cisco", "label": "Cisco"}
       ]
     },
     {
       "key": "companies-3",
       "options": [
+        {"emoji": "🇦", "section": "company", "key": "morganstanley", "label": "Morgan Stanley"},
         {"emoji": "🇧", "section": "company", "key": "amazon", "label": "Amazon"}
       ]
     }

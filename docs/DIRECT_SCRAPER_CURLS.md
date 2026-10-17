@@ -24,6 +24,7 @@ The [Citadel investigation](#citadel-investigation) records a Cloudflare interac
 | Company | Filters sent to API | Additional adapter eligibility | Response rows / total |
 | --- | --- | --- | --- |
 | [Amazon](#amazon) | U.S.; university teams OR Intern class OR campus-FTE type in separate queries | Local U.S./technical/career/qualification/visibility gates; matching legacy date/detail | `searchHits[].fields` / `found`; detail `jobs[]` / `hits` |
+| [Morgan Stanley](#morgan-stanley) | Complete student/graduate feed; `opportunity=sg` | U.S./stage/technical duties, deadline, matching campus detail and active Apply form | `resultSet` / `totalResults` |
 | [Anduril Industries](#anduril-industries) | Complete Greenhouse board; `content=true` | U.S. office match, technical intern/new-grad titles/duties, qualifications, safe identities and original dates | `jobs` / `meta.total` |
 | [Coinbase](#coinbase) | Complete Greenhouse board; `content=true` | Local U.S. offices/display locations, technical early-career duties, qualifications, original dates and safe application identity | `jobs` / `meta.total` |
 | [D. E. Shaw & Co.](#d-e-shaw--co) | Complete public HTML; no server filters | Local Student audience, work status, U.S. offices, technical/financial/quantitative duties, active matching detail | `__NEXT_DATA__.props.pageProps.regularJobs` and `.internships` / array lengths and complete rendered IDs |
@@ -1467,6 +1468,40 @@ curl --fail --silent --show-error --max-time 40 \
 - Saved fixtures retain only public identity, descriptions, original dates and location evidence. Relocation/visa/EEO and other recruitment metadata are omitted. Tests cover partial/count/duplicate/URL/schema failures through the actual operator report, preserved timeout metrics, durable 429 cooldowns, and two-pass isolated SQLite/fake-Discord routing. Shared HTTP retries remain active; the adapter never retries or emits partial observations itself.
 - **Future scope edits:** keep the same complete-list request and adjust local eligibility only after verifying new role evidence. Do not copy the website's hash filters into the API, treat the Internships craft as all early careers, or substitute update timestamps. Adding graduate title patterns needs live evidence or clearly labeled synthetic cases; it does not authorize experienced MBA/leadership roles.
 
+## F5
+
+**Checked 2026-10-16; implemented and registered as `f5` / `company_api_f5`. Runtime activation and live notification synchronization remain pending deployment.**
+
+- Official [careers](https://www.f5.com/company/careers), [early careers](https://www.f5.com/company/careers/early-careers), and [U.S. internships](https://www.f5.com/company/careers/early-careers/us) lead to the same [Workday board](https://ffive.wd5.myworkdayjobs.com/f5jobs). The student link applies worker subtype `7a119632acd0109fce74cbf856cb3009`; no separate public graduate inventory was identified.
+- Public board configuration identifies tenant `ffive`, site `f5jobs`; Workday's public `cx-jobs.min.js` verifies the POST request builder and body fields. Network capture was unavailable because its browser profile was occupied; rendered DOM/filter/pagination/detail inspection, static script inspection and standalone HTTP probes were used. No XHR trace was captured. The exact anonymous curls below were executed; Postman import was not separately exercised. No cookies, credentials or tokens are needed.
+
+### Search: complete U.S. inventory
+
+```bash
+curl 'https://ffive.wd5.myworkdayjobs.com/wday/cxs/ffive/f5jobs/jobs' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"]},"limit":20,"offset":0,"searchText":""}'
+```
+
+- HTTP 200 JSON: `total`, `jobPostings[]`, `facets[]`. Each job supplies `title`, `externalPath`, `locationsText`, and two `bulletFields` values whose last element is the `RP...` requisition ID. Join `externalPath` to the board for applications and to the API base for details. The first bullet field is not the job ID.
+- No facets returned **237 global** jobs; the country facet returned **125 U.S.** jobs. Offsets **0, 20, 40, 60, 80, 100** returned 20 rows each; **120** returned 5. Continuation responses use `total: 0, facets: []`; retain the initial total. All **125 unique API requisition IDs equaled the 125 rendered website IDs** across seven pages, with zero missing/extra IDs. API rows and representative detail titles, locations, links and dates were checked against the website.
+- Keep `limit:20` and increase `offset` by 20 until the initial total is reached. `limit:50` returned HTTP 400 in a diagnostic probe; do not use it. The adapter caps inventory at 50 pages, rejects repeated paths/truncated pages/changed totals, then rechecks the first page. It never returns a partial snapshot after failure.
+- The intern subtype alone returned **3 global** jobs; combined with U.S. country it returned **2**, excluding a Tel Aviv internship. U.S. keyword `intern` matched **70** jobs, including experienced roles; `graduate` matched **3**, including nontechnical sales. A nonsense keyword returned zero. These are full-text candidate searches, not reliable career-stage gates. The runtime uses only the U.S. facet and empty keyword, preserving hardware/data/security and other technical families. Multi-value facet OR/AND behavior was not needed or tested.
+
+### Candidate detail
+
+```bash
+curl 'https://ffive.wd5.myworkdayjobs.com/wday/cxs/ffive/f5jobs/job/San-Jose/Software-Development-Engineer-Intern--San-Jose--CA-_RP1039076' \
+  -H 'Accept: application/json'
+```
+
+- HTTP 200 JSON `jobPostingInfo` contains opaque `id`, requisition `jobReqId`, slug `jobPostingId`, title/description, primary/optional additional locations, structured countries, `startDate`, `externalUrl`, `posted` and `canApply`. Require list/detail identity agreement, true application flags, U.S. country evidence and valid explicit U.S. locations. Additional foreign/ambiguous locations are filtered independently; never infer them from the primary country.
+- **Software Development Engineer Intern (San Jose, CA)** (`RP1039076`) and **Software Development Engineer Intern (Seattle, WA)** (`RP1039073`) both have original `startDate: 2026-10-06`, matching page JobPosting `datePosted`. Both describe summer 2027 internships and enrollment requirements. Their experience ceiling (“no more than 2 years”) is not mandatory tenure. Runtime cycles are only extracted from explicit title seasons; neither title supplies a cycle. Workday's full-time employment field does not override explicit internship evidence.
+- The listed **Site Reliability Engineer II** (`RP1039074`) is exclusively for invited successful F5 summer interns; it is excluded as a return offer. Nontechnical sales, foreign internships, senior roles and mandatory professional experience are also rejected. Public new-grad evidence must be explicit in the title or role qualifications; generic degrees, preferred skills and employer boilerplate are insufficient.
+- Live shared smoke: **125 scanned**, **15 candidate details**, **23 logical requests** (7 search + 1 verification + 15 detail), **2 eligible internships**, **0 eligible public new grads**, **123 rejected**. Both accepted dates are historical and will not backfill. This is eligibility, not a delivery count. Graduate/hardware regression cases are synthetic; the small sanitized fixture retains selected real accepted/rejected controls, not all 125 jobs.
+- Details run in batches of four, with a 160-candidate cap. Shared complete-body retries and durable 429 cooldowns handle recovery. Keep allowlisted public fields and visible description text only; omit rich-text tracking attributes and internal metadata. The official header [PNG logo](https://ffive.wd5.myworkdayjobs.com/f5jobs/assets/logo) is bundled and verified separately, never fetched during job polling.
+- Future scope changes belong in local technical/career/qualification rules, backed by full-inventory comparisons and both-track tests. Do not replace the complete U.S. search with SWE-only, internship-only or keyword-only discovery. Registration, DS-1 attribution, notification choice, logo, original-date suppression and shared publishing require no new runtime configuration.
+
 ## Axiom Space
 
 **Checked 2026-10-16; implemented and registered as `axiomspace` / `company_api_axiomspace`. Runtime activation remains pending.**
@@ -1995,6 +2030,111 @@ curl -sS -G --max-time 40 'https://jobs.northropgrumman.com/api/pcsx/position_de
 - Source implementation: `job_bot/company_sources/companies/northropgrumman.py`; selected sanitized fixtures and operator/HTTP/SQLite/fake-Discord tests: `tests/test_northropgrumman_company_source.py`. Production registration and runtime activation remain pending. Tests temporarily register the class and prepared logo only within isolated test scopes.
 
 - Local verification: 140 Northrop Grumman tests passed, including both-track two-pass SQLite/fake-Discord routing, historical suppression, category/direct/All Jobs copies, incomplete-record rechecks, body-retry recovery, durable cooldowns and operator attachments. The full repository suite passed 4,774 tests with 28 skipped (external database integration disabled); `make docs`, `make docs-check`, new local-link checks and `git diff --check` passed. These checks are separate from the pending full live smoke.
+
+## Shopify
+
+Registered as `shopify` / `company_api_shopify`. Verified 2026-10-16 (America/New_York).
+Official [careers](https://www.shopify.com/careers), [internships](https://internships.shopify.com/),
+[APM](https://apm.shopify.com/), [design apprentices](https://shopify.design/dap), and
+[Dev Degree](https://devdegree.ca/) were checked.
+
+### Complete inventory
+
+```bash
+curl --silent --show-error --location --max-time 30 \
+  'https://www.shopify.com/careers' \
+  --header 'Accept: text/html'
+```
+
+### Candidate detail
+
+```bash
+curl --silent --show-error --location --max-time 30 \
+  'https://www.shopify.com/careers/software-engineers_ea5811c0-0353-4468-a1a5-0ef776748b31' \
+  --header 'Accept: text/html'
+```
+
+- Both exact curls returned usable HTML without cookies or credentials. Decode the JSON string argument of `window.__reactRouterContext.streamController.enqueue`, then its JSON reference table; do not execute page scripts. Objects use `_N` key references and integer value references. Main route `loaderData["($locale)/careers"]` supplies `jobPostingsWithJobs[].jobPosting` and `atsLocations`. Detail route `loaderData["($locale)/careers/$posting"].jobPosting` supplies public description, publication date, status and application availability.
+- No standalone anonymous Shopify JSON API was established. Browser network Response capture was unavailable; public HTML, linked scripts, rendered job links and standalone HTTP requests supplied the evidence. Do not guess an Ashby tenant or use authenticated Ashby management endpoints.
+- The complete rendered job-ID set and standalone hydration each contained **121 unique IDs**; sorted-ID fingerprints matched. A blank-space keyword exposed all discipline accordions. There was no next-page control. The standalone unfiltered, `?page=2`, and `?keyword=internship` responses had identical complete ID sets. Keyword filtering is local; `page=2` does not paginate. There is no verified server country, date, stage, OR-facet or limit filter. Fetch the single complete inventory, not keyword-filtered subsets.
+- The live smoke used **19 requests**: two complete inventories and 17 technical candidate details. It accepted **0 internships / 0 new grads**, hence no date-eligible deliveries. The first attempt correctly failed when the inventory changed from 120 to 121; three subsequent complete reads agreed and the next full smoke passed. The cause of the first difference is unknown. There is no automatic query restart or partial-success path.
+- The checked detail ID/title matched the inventory, was Published/listed with an application form, and reported original `publishedDate=2026-04-08`. Its general Software Engineers title/qualifications and Americas location do not prove U.S. graduate eligibility. Publication dates remain date-only; missing or invalid dates reject the individual job.
+- The internship microsite linked an expired Winter 2027 posting (HTTP **410**, diagnostic only): `https://www.shopify.com/careers/software-engineering-internships-winter-2027_404bb82e-37f3-4a78-b0f3-12923a7c4856`. APM offered updates with the next launch TBD; design apprentices and Dev Degree said applications were closed. Signup forms are not openings. Separate program pages are discovery evidence, not scheduled inventories; future postings outside the main public listing remain unverified.
+- All location, technical-family and career-stage gates are local. Explicit U.S. location metadata is required; generic Americas/Global/Remote and office boilerplate are rejected. Internship metadata or title, explicit graduate title/role-specific welcome text, or eligible product/design apprenticeships establish stage; senior/unrelated roles and contradictory requirements are rejected. Both positive tracks and hardware cases are labeled synthetic in tests because no live eligible examples were found.
+- The adapter caps inventories at 2,000 rows and candidate details at 200, detects duplicate IDs, checks list/detail identity, and verifies unchanged complete inventories independent of ordering. HTTP body retries and durable 429 cooldowns belong to the shared client/runner. Invalid individual jobs are rejected; invalid envelopes fail before ingestion. Public fields are allowlisted; recruiting teams and application/survey metadata never enter fixtures, logs or observations.
+- For future scope changes, update local eligibility and fixtures, recheck program pages and complete ID parity, and verify a newly published job's country/date/application evidence. Do not infer new-grad from generic FullTime or use substring `intern` (the website matches Internal Tools). Shopify's bundled green-bag logo passed the catalog smoke. Notification choice `shopify` / Shopify uses 🛍️ on `companies-2`; live label/reaction synchronization in channel `1560513991669846156` remains pending deployment.
+
+
+## Morgan Stanley
+
+**Checked 2026-10-17; registered as `morganstanley` / `company_api_morganstanley`.** The [official student/graduate search](https://www.morganstanley.com/careers/career-opportunities-search?opportunity=sg) calls the corporate feed below. Public site scripts supplied the exact GET builder; full browser network capture was unavailable. Browser-visible IDs were independently collected across every page. Anonymous curl and the real async adapter both worked without cookies, authentication or special headers. These curls are Postman-importable; the Postman UI itself was not exercised.
+
+### Complete campus search — tested, used by adapter
+
+```bash
+curl --silent --show-error --max-time 40 \
+  'https://www.morganstanley.com/web/career_services/webapp/service/careerservice/resultset.json?opportunity=sg' \
+  --header 'Accept: application/json'
+```
+
+### Public application detail — tested, used by adapter
+
+```bash
+curl --location --silent --show-error --max-time 40 \
+  'https://morganstanley.tal.net/vx/candidate/so/pm/1/pl/1/opp/22253' \
+  --header 'Accept: application/json'
+```
+
+The detail response is HTML despite the shared Accept header. Replace the numeric ID with a feed `jobNumber`; do not submit the Apply form. Read only the public page-config `pageInfo.opportunityId`, heading, labeled City/Job description, and enabled form with matching action identity. Session/config/form fields other than these are never retained. Corporate detail pages reuse the same complete JSON feed rather than a separate per-ID JSON endpoint.
+
+### Country and graduate controls — tested, not runtime filters
+
+```bash
+curl --silent --show-error --max-time 40 \
+  'https://www.morganstanley.com/web/career_services/webapp/service/careerservice/resultset.json?opportunity=sg&location=Americas_United%20States%20of%20America&empType=Full%20Time'
+```
+
+- Full feed: 108 rows and unique IDs, exactly matching all 11 corporate browser pages (10 per page, final 8) and all 3 [campus-board pages](https://morganstanley.tal.net/vx/lang-en-GB/mobile-0/brand-2/candidate/jobboard/vacancy/1/adv/) (50, 50, 8; public `start=50` and `start=100`). API pagination is unnecessary: its single response contains the complete inventory. Do not translate website page numbers into API offsets.
+- Verified filters: `opportunity=sg` alone 108; adding only `location=Americas_United%20States%20of%20America` gives the same 19 IDs as locally selecting that country; `empType=Full%20Time` alone gives 5, including one U.S. graduate; both controls give only `20906`. `empType=Internship%3BFull%20Time` with the U.S. location returns all 19, proving OR within program type and AND across country/program. No department/keyword filter is used by the adapter.
+- Original publication dates are absent. `applicationDate` and `sortingDate` encode deadlines, not posting times. All 13 accepted live jobs are undated; shared **No time** rules determine delivery. The API total is not the Discord-delivery count.
+- Live adapter: 108 rows, 19 candidate details, **12 internships + 1 new grad**, 95 rejected; 20 HTTP requests. Examples: software/API internship `21945`, AI co-op `21994`, PhD ML internship `20965`, product internship `21941`, quantitative internship `20821`, and financial-analysis graduate `20906`. Internship tracks include qualifying graduate-student research/fellowships; a graduate degree alone does not imply a full-time new-grad role.
+- Corporate record `22271` incorrectly advertises New York/U.S. while its title, description and campus City say London; rejected. The campus country facet reports 18 U.S. jobs, consistent with this correction. Record `22115` says Minneapolis in the feed and Edina in the detail; it is an unrelated distribution-services role and also rejected. Exact city agreement is deliberately conservative.
+- Application detail `22253` has conflicting education metadata between corporate and campus surfaces; the adapter uses actual role description and structured program stage, not education dropdown values. No personal application or login was performed.
+- The separate [experienced-hire board](https://morganstanley.eightfold.ai/careers?source=mscom), linked through official location metadata, returned 870 U.S. matches on its first PCS search page (10 rows). Its `intern`/`new grad` keyword controls returned 233/49 fuzzy matches, including senior and unrelated jobs; these are **not eligible counts**. Only those initial pages were checked, and experienced-board completeness/eligible counts remain unverified. It is not part of this campus adapter. Mainland China’s linked board is outside U.S. scope.
+- Scope edits: change local `_track`, `_candidate` and duty gates only with new public evidence. Preserve all supported technical families, verify new location formats against campus details, and keep expiry separate from original publication dates. Increasing caps requires complete count/ID verification. Keep failures actionable and snapshots atomic.
+- Registered notification choice is `companies-3` / 🇦 / Morgan Stanley. Deployment/restart and verification of its label/reaction in channel `1560513991669846156` remain pending; fixture panel tests are not a live update.
+
+## Cisco
+
+[Official careers](https://careers.cisco.com/global/en) · [Early-career overview](https://careers.cisco.com/global/en/entry-level-careers) · [Entry-level inventory](https://careers.cisco.com/global/en/entry-level-jobs) · [Internships/co-ops](https://careers.cisco.com/global/en/internships-and-co-ops)
+
+Verified **2026-10-16**. Implemented and registered as `cisco` / `company_api_cisco`; deployment and live notification synchronization remain pending. These are anonymous public JSON requests, with no cookies, CSRF or credentials. Import each curl separately into Postman.
+
+Search, all supported technical families before local eligibility:
+
+```bash
+curl 'https://careers.cisco.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"lang":"en_global","country":"global","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":100,"jobs":true,"counts":true,"sort":{"field":"postedDate","order":"desc"},"selected_fields":{"country":["United States of America"],"raasJobRequisitionType":["Intern","Co-Op","Entry Level Talent","Apprentice"]}}'
+```
+
+Detail, real eligible graduate example:
+
+```bash
+curl 'https://careers.cisco.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"lang":"en_global","country":"global","deviceType":"desktop","pageName":"job","ddoKey":"jobDetail","jobId":"2018947"}'
+```
+
+- **Paths and pagination:** `refineSearch.status=200`, `.hits`, `.totalHits`, `.data.jobs[]`; details are `jobDetail.data.job`. Increment `from` by the requested 100 while below the initial total; the verified 65-row combined inventory fits on one page. The unfiltered U.S. control returned pages 100/100/100/100/89 for offsets 0/100/200/300/400, totaling 489 unique IDs. Requests for 20 and 200 returned those actual lengths; no unsupported maximum is inferred. The adapter bounds the scan at 10 pages and 200 candidate details, checks duplicates/count drift/final-page lengths and rechecks page one after a multi-page scan. It never ingests partial results or restarts a changed snapshot.
+- **Filter proof:** unfiltered global total 1,409; U.S. 489; four-stage global early-career total 127; combined U.S. 65. Independent U.S. stage queries returned Intern 27, Co-Op 11, Entry Level Talent 27, Apprentice 0; their exact union equals the combined IDs. Thus values within the stage facet are OR and country plus stage are AND. U.S. Executive was a valid empty control. No explicit intern/co-op/entry-level/new-grad/early-career title in the complete U.S. search fell outside the structured early-career set. Professional-tagged jobs lacking those title signals were not individually qualification-audited; coverage follows the official early-career inventory.
+- **Website/API parity:** standalone HTML hydration comes from `phApp.ddo.eagerLoadRefineSearch`; its `ui_selections` confirms the four-stage early-career scope. Complete `entry-level-jobs?from=0&size=200&sortBy=Most%20recent` hydration contained 127 distinct IDs, exactly equal to the two API pages (100/27). Complete `internships-and-co-ops?from=0&size=200&sortBy=Most%20recent` contained 52 distinct IDs, exactly equal to the Intern/Co-Op API union; U.S. subsets were 65 and 38 respectively. Initial default-relevance HTML scans returned 127 rows but only 110 distinct IDs, and 52 rows but only 47 distinct IDs, with no foreign-to-scope extras. Complete snapshots resolved those pagination omissions. Do not claim a default relevance page sequence is complete merely from its row count.
+- **Browser evidence and limitation:** the browser displayed 1,409 jobs, U.S. 489, and U.S. stage counts 27/27/11. Search/detail methods and bodies were reproduced using the public HTML endpoint configuration and standalone probes. Browser network capture was unavailable because its dedicated profile was already in use; no full browser request headers/body trace or actual Postman UI import was captured. Exact curls above returned HTTP 200 JSON in fresh clients. The official graduate detail page's hydration agrees exactly with API ID, title, all locations, application URL, description and posting date; the rendered page shows its Maynard location and an enabled Apply Now button.
+- **Eligibility/counts:** all 65 U.S. records were inspected during discovery; 59 explicitly advertise potential future jobs. The adapter requests 47 candidate details after obvious title exclusions, totaling 48 requests in live smoke. It accepts **0 internships, 1 new grad**, rejecting 64 records. The accepted role is `2018947`, Failure Analysis Engineer I, Maynard, Massachusetts; it explicitly permits a bachelor's degree with zero relevant experience and covers electronic/optical transceiver failure analysis. It was posted `2026-10-05T00:00:00.000+0000` (`jobPostingStartDate=2026-10-05`), so current-day delivery count was **0**. Potential-opportunity SWE `2025924` and hardware `2024757` are exclusions; positive internship tests are synthetic. Electrical `2020283` and software `2023271` have zero-year degree alternatives but additional mandatory experience, so remain excluded. Mechanical, marketing and sales controls remain outside scope.
+- **Identity/lifecycle/privacy:** numeric job/requisition IDs, original offset-bearing `postedDate`, matching list/detail locations and dates, `postingStatus=OPEN`, `displayCareerSite=true`, `skipJob=false`, `confidentialJobReq="0"`, external visibility and a matching `cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/...` URL are required. Remove `/apply` and tracking query/fragment from stored links. OPEN does not override a future-opportunity disclaimer. Store selected public fields and visible description text only; omit recruiting contacts, supervisory organizations and questionnaire metadata. Fixture pool controls retain their exact disqualifying introductory paragraph; active controls retain role requirements without corporate boilerplate.
+- **Scope editing:** change `STAGES`/country facets only after rechecking IDs and meanings. Apprentice is currently queried for visibility but has no U.S. result and is not automatically eligible. `Full time`, degree requirements and a generic engineering category alone do not establish the track. Keep explicit student/graduate metadata, contradictory-experience and future-opportunity checks; retain all supported technical families. The verified posted-date sort is requested, but the adapter still completes its bounded inventory and lets shared delivery-date policy suppress historical records.
+- **Validation/activation:** live adapter and anonymous logo checks passed; 100 Cisco-focused tests passed, including pagination, both tracks, incomplete records, operator diagnostics, real shared HTTP body retries, cooldowns and SQLite/fake-Discord two-pass publishing. Shared notification/logo checks passed (148 passed, 1 skipped). The full checkout suite passed with localhost access (5,337 passed, 28 skipped); final Cisco-only validation hardening then passed its focused suite. Cisco's notification option was appended without reassigning existing selections; channel `1560513991669846156` updates only after deployment through the normal startup/60-second sync. No runtime restart, deployment, production database write or Discord message was performed.
+
 
 ## Amazon
 

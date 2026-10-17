@@ -13,9 +13,11 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 SOURCES = (
     'amazon',
-    'deshaw',
+    'morganstanley',
+    'shopify',
+    'deshaw', 'cisco',
     'visa', 'anduril',
-    'abbott', 'adobe', 'amd', 'apple', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase',
+    'abbott', 'adobe', 'amd', 'apple', 'f5', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase',
     'docusign', 'doordash', 'dropbox', 'ebay', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos',
     'lockheed', 'micron', 'microsoft', 'netflix', 'notion', 'nvidia', 'pinterest',
     'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'twilio', 'uber', 'voloridge', 'waymo',
@@ -69,7 +71,7 @@ class OmitTitle:
                     else:
                         value[key] = [self.value()]
                     continue
-                if key in {'title', 'Title', 'name', 'postingTitle', 'externalName', 'position', 'displayName'} and isinstance(item, str) and clean_feed_text(item) == self.title:
+                if key in {'title', 'Title', 'name', 'jobTitle', 'postingTitle', 'externalName', 'position', 'displayName'} and isinstance(item, str) and clean_feed_text(item) == self.title:
                     self.changed += 1
                     if self.mode == 'missing':
                         del value[key]
@@ -96,6 +98,11 @@ class OmitTitle:
         try:
             return prefix + json.dumps(self.mutate(json.loads(text[len(prefix):])))
         except ValueError:
+            if 'window.__reactRouterContext.streamController.enqueue(' in text:
+                from test_shopify_company_source import _Hydration, html
+                data = self.mutate(_Hydration(text).decode(0))['loaderData']
+                route = next(iter(data))
+                return html(data[route], route)
             # Next.js titles must be mutated by exact JSON field value, not by
             # substring ("Quantitative Analyst" also prefixes two intern titles).
             if '__NEXT_DATA__' in text:
@@ -139,7 +146,7 @@ class OmitTitle:
         params, body = kwargs.get('params', {}), kwargs.get('json', {})
         url = args[1]
         mutate = not self.detail_only or (
-            '/job/' in url or '/direct-apply/' in url or body.get('ddoKey') == 'jobDetail'
+            '/job/' in url or '/direct-apply/' in url or '/opp/' in url or body.get('ddoKey') == 'jobDetail'
             or 'position_id' in params or 'ById;' in params.get('finder', '')
             or (url == 'https://www.amazon.jobs/en/search' and 'base_query' in params)
         )
@@ -251,7 +258,7 @@ async def test_skipped_job_reaches_runner_as_success_without_operator_ping(confi
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['amazon', 'abbott', 'adobe', 'apple', 'axiomspace', 'blueorigin',
+@pytest.mark.parametrize('key', ['amazon', 'abbott', 'adobe', 'apple', 'f5', 'axiomspace', 'blueorigin',
                                 'capitalone', 'ebay', 'epic', 'leidos', 'micron',
                                 'netflix', 'twilio', 'uber'])
 @pytest.mark.parametrize('mode', ['missing', 'null', 'blank', 'wrong_type'])

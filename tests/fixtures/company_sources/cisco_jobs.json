@@ -1,0 +1,2460 @@
+{
+  "checked_on": "2026-10-16",
+  "note": "Real U.S. early-career inventory. Details retain public eligibility fields and visible text only; positive internships in tests are synthetic because live internships advertise future opportunities.",
+  "search": [
+    {
+      "jobId": "2020283",
+      "reqId": "2020283",
+      "title": "Electrical Engineer II (Full-Time) United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Austin, Texas, United States of America",
+        "Research Triangle Park, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Electrical-Engineer_2020283/apply",
+      "postedDate": "2026-10-16T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2025872",
+      "reqId": "2025872",
+      "title": "AI Research Scientist III (Full Time) – United States",
+      "country": "United States of America",
+      "location": "San Francisco, California, United States of America",
+      "multi_location": [
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Francisco-California-US/AI-Research-Scientist-III--Full-Time----United-States_2025872/apply",
+      "postedDate": "2026-10-16T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2027793",
+      "reqId": "2027793",
+      "title": "Hardware Engineer III (Full-Time) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Hardware-Engineer-III--Full-Time----United-States_2027793/apply",
+      "postedDate": "2026-10-16T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2025611",
+      "reqId": "2025611",
+      "title": "Software Engineer Data & AI PhD (Intern) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Chicago, Illinois, United States of America",
+        "Santa Monica, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Data---AI-PhD--Intern----United-States_2025611/apply",
+      "postedDate": "2026-10-16T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2023271",
+      "reqId": "2023271",
+      "title": "Software Engineer",
+      "country": "United States of America",
+      "location": "Milpitas, California, United States of America",
+      "multi_location": [
+        "Milpitas, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Milpitas-California-US/Software-Engineer_2023271/apply",
+      "postedDate": "2026-10-15T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2019858",
+      "reqId": "2019858",
+      "title": "Customer Experience Customer Success Specialist I (Full Time) United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Customer-Experience-Customer-Success-Specialist-I--Full-Time--United-States_2019858/apply",
+      "postedDate": "2026-10-15T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2027790",
+      "reqId": "2027790",
+      "title": "ASIC Design Engineer I (Intern) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/ASIC-Design-Engineer-I--Intern----United-States_2027790/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2028440",
+      "reqId": "2028440",
+      "title": "Amplify Marketing Specialist I (Full-Time) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America",
+        "Austin, Texas, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Amplify-Marketing-Specialist-I--Full-Time----United-States_2028440/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2028393",
+      "reqId": "2028393",
+      "title": "Amplify Marketing Specialist I (Intern) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Austin, Texas, United States of America",
+        "Research Triangle Park, North Carolina, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Amplify-Marketing-Specialist-I--Intern----United-States_2028393/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2028790",
+      "reqId": "2028790",
+      "title": "Data Engineer II (Full Time) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Data-Engineer-II--Full-Time----United-States_2028790/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2028788",
+      "reqId": "2028788",
+      "title": "Site Reliability Engineer I (Full Time) — United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America",
+        "Knoxville, Tennessee, United States of America",
+        "San Jose, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Site-Reliability-Engineer-I--Full-Time----United-States_2028788/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026779",
+      "reqId": "2026779",
+      "title": "Software Engineer Full Stack / Backend II (Full-Time) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America",
+        "Boulder, Colorado, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Software-Engineer-Full-Stack---Backend-II--Full-Time----United-States_2026779/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2027808",
+      "reqId": "2027808",
+      "title": "FLEX- Rising Leaders II (Intern) United States",
+      "country": "United States of America",
+      "location": "Chicago, Illinois, United States of America",
+      "multi_location": [
+        "Chicago, Illinois, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Chicago-Illinois-US/FLEX--Rising-Leaders-II--Intern--United-States_2027808/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2028850",
+      "reqId": "2028850",
+      "title": "FLEX - Emerging Leaders I (Intern) - United States",
+      "country": "United States of America",
+      "location": "Chicago, Illinois, United States of America",
+      "multi_location": [
+        "Chicago, Illinois, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Chicago-Illinois-US/FLEX---Emerging-Leaders-I--Intern----United-States_2028850/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2027802",
+      "reqId": "2027802",
+      "title": "FLEX Emerging Leaders I (Full Time) United States",
+      "country": "United States of America",
+      "location": "Chicago, Illinois, United States of America",
+      "multi_location": [
+        "Chicago, Illinois, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Chicago-Illinois-US/FLEX-Emerging-Leaders-I--Full-Time--United-States_2027802/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2028619",
+      "reqId": "2028619",
+      "title": "PROPEL Associate Project Specialist (Full Time) United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/PROPEL-Associate-Project-Specialist--Full-Time--United-States_2028619/apply",
+      "postedDate": "2026-10-13T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2028618",
+      "reqId": "2028618",
+      "title": "PROPEL Project Specialist I (Intern) United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/PROPEL-Project-Specialist-I--Intern--United-States_2028618/apply",
+      "postedDate": "2026-10-13T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026694",
+      "reqId": "2026694",
+      "title": "Software Test Automation Engineer II (Full Time) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Milpitas, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-II--Full-Time----United-States_2026694/apply",
+      "postedDate": "2026-10-13T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2024754",
+      "reqId": "2024754",
+      "title": "Software Engineer Embedded Systems II (Full Time) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Alpharetta, Georgia, United States of America",
+        "Austin, Texas, United States of America",
+        "Boston, Massachusetts, United States of America",
+        "Dallas, Texas, United States of America",
+        "Fulton, Maryland, United States of America",
+        "Hillsboro, Oregon, United States of America",
+        "Knoxville, Tennessee, United States of America",
+        "Milpitas, California, United States of America",
+        "New York, New York, United States of America",
+        "Research Triangle Park, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Embedded-Systems-II--Full-Time----United-States_2024754/apply",
+      "postedDate": "2026-10-13T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2027226",
+      "reqId": "2027226",
+      "title": "Content Marketing Specialist II (Full Time) - United States DevRel Marketing ETR",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Content-Marketing-Specialist-II--Full-Time----United-States-DevRel-Marketing-ETR_2027226/apply",
+      "postedDate": "2026-10-12T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2027922",
+      "reqId": "2027922",
+      "title": "Communications Specialist I (Intern) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Austin, Texas, United States of America",
+        "Research Triangle Park, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Communications-Specialist-I--Intern----United-States_2027922/apply",
+      "postedDate": "2026-10-09T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2028428",
+      "reqId": "2028428",
+      "title": "Strategy & Planning Manager III (Full-Time) - United States",
+      "country": "United States of America",
+      "location": "San Francisco, California, United States of America",
+      "multi_location": [
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Francisco-California-US/Strategy---Planning-Manager-III--Full-Time----United-States_2028428/apply",
+      "postedDate": "2026-10-09T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2027613",
+      "reqId": "2027613",
+      "title": "Mechanical Engineer II (Full-Time) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Mechanical-Engineer-II--Full-Time----United-States_2027613/apply",
+      "postedDate": "2026-10-08T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2028084",
+      "reqId": "2028084",
+      "title": "Splunk Solutions Engineer (Intern) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America",
+        "Boulder, Colorado, United States of America",
+        "Richardson, Texas, United States of America",
+        "Washington, District of Columbia, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Splunk-Solutions-Engineer--Intern----United-States_2028084/apply",
+      "postedDate": "2026-10-07T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2027934",
+      "reqId": "2027934",
+      "title": "Sales Development Representative II  (Full Time) United States Splunk",
+      "country": "United States of America",
+      "location": "Mclean, Virginia, United States of America",
+      "multi_location": [
+        "Mclean, Virginia, United States of America",
+        "Richfield, Ohio, United States of America",
+        "Washington, District of Columbia, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/McLean-Virginia-US/Sales-Development-Representative-II---Full-Time--United-States-Splunk_2027934/apply",
+      "postedDate": "2026-10-06T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2027799",
+      "reqId": "2027799",
+      "title": "Corporate Strategy Manager III (Full Time) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Corporate-Strategy-Manager-III--Full-Time----United-States_2027799/apply",
+      "postedDate": "2026-10-05T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2018947",
+      "reqId": "2018947",
+      "title": "Failure Analysis Engineer I (Full-Time) United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "multi_location": [
+        "Maynard, Massachusetts, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Failure-Analysis-Engineer_2018947/apply",
+      "postedDate": "2026-10-05T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026920",
+      "reqId": "2026920",
+      "title": "Software Engineer I (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "multi_location": [
+        "Maynard, Massachusetts, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Software-Engineer-I--Co-op----United-States_2026920/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2024671",
+      "reqId": "2024671",
+      "title": "ASIC Physical Design Engineer II (Full Time)  - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/ASIC-Physical-Design-Engineer-II--Full-Time-----United-States_2024671/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2025375",
+      "reqId": "2025375",
+      "title": "Hardware Engineer II (Co-op) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Hardware-Engineer-II--Co-op----United-States_2025375/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026028",
+      "reqId": "2026028",
+      "title": "Mechanical Engineer I (Intern) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Mechanical-Engineer-I--Intern----United-States_2026028/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2025369",
+      "reqId": "2025369",
+      "title": "Hardware Engineer I (Co-op) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Hardware-Engineer-I--Co-op----United-States_2025369/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2025180",
+      "reqId": "2025180",
+      "title": "Software Consulting Engineer I (Intern) United States",
+      "country": "United States of America",
+      "location": "RESEARCH_TRIANGLE_PARK, North Carolina, United States of America",
+      "multi_location": [
+        "RESEARCH_TRIANGLE_PARK, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/USA-RESEARCH-TRIANGLE-PARK/Software-Consulting-Engineer-I--Intern--United-States_2025180/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2025887",
+      "reqId": "2025887",
+      "title": "Software Consulting Engineer I (Full Time) United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America",
+        "Richardson, Texas, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Software-Consulting-Engineer-I--Full-Time--United-States_2025887/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026923",
+      "reqId": "2026923",
+      "title": "Software Engineer II (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "multi_location": [
+        "Maynard, Massachusetts, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Software-Engineer-II--Co-op----United-States_2026923/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026912",
+      "reqId": "2026912",
+      "title": "Mechanical Engineer II (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "multi_location": [
+        "Maynard, Massachusetts, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Mechanical-Engineer-II--Co-op----United-States_2026912/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026914",
+      "reqId": "2026914",
+      "title": "Optics Engineer II (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "multi_location": [
+        "Maynard, Massachusetts, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Optics-Engineer-II--Co-op----United-States_2026914/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026751",
+      "reqId": "2026751",
+      "title": "Systems Quality Engineer I (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "multi_location": [
+        "Maynard, Massachusetts, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Systems-Quality-Engineer-I--Co-op----United-States_2026751/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026910",
+      "reqId": "2026910",
+      "title": "Associate Applications Engineer I (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "multi_location": [
+        "Maynard, Massachusetts, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Associate-Applications-Engineer-I--Co-op----United-States_2026910/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026915",
+      "reqId": "2026915",
+      "title": "Systems Quality Engineer II (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "multi_location": [
+        "Maynard, Massachusetts, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Systems-Quality-Engineer-II--Co-op----United-States_2026915/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026763",
+      "reqId": "2026763",
+      "title": "Physical Design Engineer I (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "multi_location": [
+        "Maynard, Massachusetts, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Physical-Design-Engineer-I--Co-op----United-States_2026763/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2024677",
+      "reqId": "2024677",
+      "title": "Engineering Project Specialist I (Full Time) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Engineering-Project-Specialist-I--Full-Time----United-States_2024677/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2024553",
+      "reqId": "2024553",
+      "title": "Hardware Engineer II (Full Time) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Austin, Texas, United States of America",
+        "Carlsbad, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Hardware-Engineer-II--Full-Time----United-States_2024553/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026913",
+      "reqId": "2026913",
+      "title": "Firmware Engineer II (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "multi_location": [
+        "Maynard, Massachusetts, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Firmware-Engineer-II--Co-op----United-States_2026913/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2024391",
+      "reqId": "2024391",
+      "title": "Partner Sales Business Development Manager (Hybrid)",
+      "country": "United States of America",
+      "location": "Austin, Texas, United States of America",
+      "multi_location": [
+        "Austin, Texas, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Austin-Texas-US/Partner-Sales-Business-Development-Manager--Hybrid-_2024391-1/apply",
+      "postedDate": "2026-09-28T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026802",
+      "reqId": "2026802",
+      "title": "Machine Learning Engineer II (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Milpitas, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Machine-Learning-Engineer-II--Intern----United-States_2026802/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026804",
+      "reqId": "2026804",
+      "title": "AI Operations Engineer I (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Milpitas, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/AI-Operations-Engineer-I--Intern----United-States_2026804/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026801",
+      "reqId": "2026801",
+      "title": "Engineering Product Management Specialist II (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Milpitas, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Engineering-Product-Management-Specialist-II--Intern----United-States_2026801/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026803",
+      "reqId": "2026803",
+      "title": "Machine Learning Engineer I (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Milpitas, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Machine-Learning-Engineer-I--Intern----United-States_2026803/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026798",
+      "reqId": "2026798",
+      "title": "Software Engineer Data & AI II (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Milpitas, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Data---AI-II--Intern----United-States_2026798/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026800",
+      "reqId": "2026800",
+      "title": "Software Engineer Full Stack / Backend II (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Milpitas, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Full-Stack---Backend-II--Intern----United-States_2026800/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026805",
+      "reqId": "2026805",
+      "title": "Software Engineer Embedded Systems II (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Milpitas, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Embedded-Systems-II--Intern----United-States_2026805/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2024757",
+      "reqId": "2024757",
+      "title": "Hardware Engineer II Intern - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Austin, Texas, United States of America",
+        "Carlsbad, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Hardware-Engineer-II-Intern---United-States_2024757/apply",
+      "postedDate": "2026-09-22T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026308",
+      "reqId": "2026308",
+      "title": "Engineering Product Management Specialist I (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Milpitas, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Engineering-Product-Management-Specialist-I--Intern----United-States_2026308/apply",
+      "postedDate": "2026-09-21T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2025924",
+      "reqId": "2025924",
+      "title": "Software Engineer Full Stack / Backend I (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Milpitas, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Full-Stack---Backend-I--Intern----United-States_2025924/apply",
+      "postedDate": "2026-09-21T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2026306",
+      "reqId": "2026306",
+      "title": "Software Engineer Data & AI I (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Milpitas, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Data---AI-I--Intern----United-States_2026306/apply",
+      "postedDate": "2026-09-21T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2025926",
+      "reqId": "2025926",
+      "title": "Software Engineer Embedded Systems I (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Milpitas, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America",
+        "San Francisco, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Embedded-Systems-I--Intern----United-States_2025926/apply",
+      "postedDate": "2026-09-21T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2024667",
+      "reqId": "2024667",
+      "title": "ASIC Design Verification Eng II Full Time - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Research Triangle Park, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/ASIC-Design-Verification-Eng-II-Full-Time---United-States_2024667/apply",
+      "postedDate": "2026-09-18T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2025449",
+      "reqId": "2025449",
+      "title": "Legal Rising 3L  (Intern) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America",
+        "Atlanta, Georgia, United States of America",
+        "San Jose, California, United States of America",
+        "Seattle, Washington, United States of America",
+        "Washington, District of Columbia, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Legal-Rising-3L-JD--Intern----United-States_2025449/apply",
+      "postedDate": "2026-09-18T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2025447",
+      "reqId": "2025447",
+      "title": "Legal Summer Intern Rising 2L  (Intern) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America",
+        "Atlanta, Georgia, United States of America",
+        "San Jose, California, United States of America",
+        "Seattle, Washington, United States of America",
+        "Washington, District of Columbia, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Legal-Summer-Intern-Rising-2L---Intern----United-States_2025447/apply",
+      "postedDate": "2026-09-18T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2025880",
+      "reqId": "2025880",
+      "title": "Sales Development Representative I  (Full Time) United States -Security",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America",
+        "Atlanta, Georgia, United States of America",
+        "Boxborough, Massachusetts, United States of America",
+        "Richardson, Texas, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Sales-Development-Representative-I---Full-Time--United-States--Security_2025880/apply",
+      "postedDate": "2026-09-16T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2025881",
+      "reqId": "2025881",
+      "title": "Sales Development Representative II (Full Time) United States - Security",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America",
+        "Atlanta, Georgia, United States of America",
+        "Boxborough, Massachusetts, United States of America",
+        "Richardson, Texas, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Sales-Development-Representative-II--Full-Time--United-States---Security_2025881/apply",
+      "postedDate": "2026-09-16T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2024756",
+      "reqId": "2024756",
+      "title": "Hardware Engineer I (Intern) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "multi_location": [
+        "San Jose, California, United States of America",
+        "Carlsbad, California, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Hardware-Engineer-I--Intern----United-States_2024756/apply",
+      "postedDate": "2026-09-14T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2024817",
+      "reqId": "2024817",
+      "title": "Security Consulting Engineer I (Intern) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Security-Consulting-Engineer-I--Intern----United-States_2024817/apply",
+      "postedDate": "2026-09-03T00:00:00.000+0000"
+    },
+    {
+      "jobId": "2024816",
+      "reqId": "2024816",
+      "title": "Consulting Engineer I (Intern) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "multi_location": [
+        "Research Triangle Park, North Carolina, United States of America",
+        "Chicago, Illinois, United States of America",
+        "Richardson, Texas, United States of America"
+      ],
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Consulting-Engineer-I--Intern----United-States_2024816/apply",
+      "postedDate": "2026-09-03T00:00:00.000+0000"
+    }
+  ],
+  "details": {
+    "2020283": {
+      "jobId": "2020283",
+      "reqId": "2020283",
+      "title": "Electrical Engineer II (Full-Time) United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Electrical-Engineer_2020283/apply",
+      "postedDate": "2026-10-16T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "The application window is expected to close on: 10/25/2026 MEET THE TEAM\nYou will be part of a dynamic and diverse technical team and work with Electrical and Mechanical Product Engineers, Test Development Engineers, New Product and Product Lifecycle Program Managers focused on delivering industry-leading security solutions products which our customer’s demand.\nYOUR IMPACT\nAs a highly motivated, dedicated individual in the Product Operations Electrical Product Engineering role, you are responsible for product development from New Product Introduction to End of Life within Cisco’s Enterprise Routing and Wireless Product Business Unit. You collaborate closely with Engineering, Marketing, Manufacturing and Supply Chain partners to seek out and resolve outstanding challenges to enable high quality, resilient solutions.\n- Perform Design for Manufacturing and Design for Test Analysis.\n- Product Development for cost, quality, and sustainability.\n- Electrical Design debug for Root Cause Analysis.\n- Assess Manufacturing Partner and supply chain technical capability gaps.\n- Craft, analyze and release product documentation.\n- Technical product lifecycle management.\n- Drive Sophisticated problem solving and resolution.\n- Proven ability to perform in a highly collaborative work environment.\n- Outstanding written, verbal communication and interpersonal skills.\n- Experience in HW design and test development, Product Lifecycle Management, and project management.\nMINIMUM REQUIREMENTS\n- Completion within the past 3 years, or current enrollment with expected completion within 12 months, of a Bachelors + 2 years of relevant experience or Master’s degree program + 0 years of relevant experience. Relevant fields include Electrical Engineering or equivalent.\n- 2+ years related experience with the end-to-end product development process\n- 2+ years experience with end-to-end Printed Circuit Board Assembly process.\nPREFERRED QUALIFICATIONS\n- Experience in HW design and test development, Product Lifecycle Management and project management.\n- Experience with Allegro, Valor and other design tools.\n- Experience with Agile PDM or Siemens Teamcenter.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Austin, Texas, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-16"
+    },
+    "2025872": {
+      "jobId": "2025872",
+      "reqId": "2025872",
+      "title": "AI Research Scientist III (Full Time) – United States",
+      "country": "United States of America",
+      "location": "San Francisco, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Francisco-California-US/AI-Research-Scientist-III--Full-Time----United-States_2025872/apply",
+      "postedDate": "2026-10-16T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-16"
+    },
+    "2027793": {
+      "jobId": "2027793",
+      "reqId": "2027793",
+      "title": "Hardware Engineer III (Full-Time) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Hardware-Engineer-III--Full-Time----United-States_2027793/apply",
+      "postedDate": "2026-10-16T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-16"
+    },
+    "2025611": {
+      "jobId": "2025611",
+      "reqId": "2025611",
+      "title": "Software Engineer Data & AI PhD (Intern) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Data---AI-PhD--Intern----United-States_2025611/apply",
+      "postedDate": "2026-10-16T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Chicago, Illinois, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Santa Monica, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-16"
+    },
+    "2023271": {
+      "jobId": "2023271",
+      "reqId": "2023271",
+      "title": "Software Engineer",
+      "country": "United States of America",
+      "location": "Milpitas, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Milpitas-California-US/Software-Engineer_2023271/apply",
+      "postedDate": "2026-10-15T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "The application window is expected to close on: 10/17/2026 Meet the Team\nOur Security Policy and Access team is at the heart of Cisco’s mission, building and operating market-leading platforms like the Cisco Identity Services Engine and Meraki Access Manager to simplify security compliance for global organizations. We are a critical engine within our $3B+ Security Business Group, directly enabling Cisco’s strategic pivot to a software-first, recurring revenue model that secures the world’s most vital networks. You will join a high-performing, collaborative group of engineers, architects, and product experts who thrive in an Agile environment where cross-functional teamwork is the daily standard. What makes us truly exciting is the scale of our impact; we are building cloud-native, AI-integrated solutions that solve the most complex challenges in zero-trust security and identity management. If you are passionate about owning services from design to production and want to work on a team that values innovation, reliability, and continuous learning, this is the place to make your mark.\nYour Impact\nThe team is made up of builders and problem-solvers who enjoy tackling complex distributed systems challenges while supporting highly scalable, resilient, and observable services in production. What makes this team especially exciting is the opportunity to work at the intersection of cloud engineering, cybersecurity, automation, networking, and AI-assisted development while directly influencing products used by some of the world’s largest organizations.\nDesign, Develop, test, deploy, and support cloud-native SaaS applications and services.\nBuild scalable, resilient, and secure distributed systems using microservices architecture.\nDevelop and operate services running in public cloud environments such as AWS, Azure, or Google Cloud.\nParticipate in the design and implementation of service automation, monitoring, observability, and telemetry pipelines.\nAnalyze service health, performance metrics, logs, traces, and alerts to improve reliability and customer experience.\nWork on deployment, configuration, and operational readiness for SaaS services in production environments.\nReview designs, implementation and test plans, and operational procedures.\nTroubleshoot complex production and customer issues across application, infrastructure, database, and networking layers.\nCollaborate with engineering, product management, security, SRE, DevOps, and customer-facing teams.\nContribute to building secure, scalable, and reliable business solutions for Cisco customers and partners.\nMinimum Qualifications\nMeet one of the following (completed within the past 3 years or expected to be completed within the next 12 months): A Master's degree with 0 years of work experience; or A Bachelor's degree with 2 years of work experience. Qualifying education and work experience should be in Computer Science, Software Engineering or a related field.\n2+ years of software engineering experience in a SaaS product company; and hands-on experience developing or operating SaaS applications in a public cloud environment such as AWS, Azure, or Google Cloud will be added advantage.\nProgramming experience in one or more languages such as Java, Python, or Go and experience designing and implementing REST APIs and backend services.\n2+ years of hands-on experience deploying and operating microservices on Kubernetes / AWS EKS in production\nPreferred Qualifications\nKnowledge on networking fundamentals such as TCP/IP, HTTP, DNS, load balancing, and network security concepts.\nExperience debugging and problem-solving skills across application, infrastructure, and cloud service layers.\nExperience with Generative AI, including large language models, prompt engineering, AI-assisted development workflows, and responsible use of AI in software engineering\nGood knowledge on observability platforms and tools such as Prometheus, Grafana, Open Telemetry, Kibana, OpenSearch, or similar technologies.\nGood knowledge on operating telemetry, monitoring, alerting, and service health management systems.\nGood knowledge on distributed data stores or analytics platforms such as OpenSearch, ClickHouse, or Elasticsearch.\nGood knowledge on cloud security, identity, access control, RBAC, and multi-tenant SaaS security models.\nGood knowledge on cybersecurity, networking, zero trust, or IoT security solutions.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-15"
+    },
+    "2027790": {
+      "jobId": "2027790",
+      "reqId": "2027790",
+      "title": "ASIC Design Engineer I (Intern) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/ASIC-Design-Engineer-I--Intern----United-States_2027790/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-14"
+    },
+    "2028790": {
+      "jobId": "2028790",
+      "reqId": "2028790",
+      "title": "Data Engineer II (Full Time) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Data-Engineer-II--Full-Time----United-States_2028790/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-14"
+    },
+    "2028788": {
+      "jobId": "2028788",
+      "reqId": "2028788",
+      "title": "Site Reliability Engineer I (Full Time) — United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Site-Reliability-Engineer-I--Full-Time----United-States_2028788/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Knoxville, Tennessee, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-14"
+    },
+    "2026779": {
+      "jobId": "2026779",
+      "reqId": "2026779",
+      "title": "Software Engineer Full Stack / Backend II (Full-Time) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Software-Engineer-Full-Stack---Backend-II--Full-Time----United-States_2026779/apply",
+      "postedDate": "2026-10-14T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Boulder, Colorado, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-14"
+    },
+    "2028619": {
+      "jobId": "2028619",
+      "reqId": "2028619",
+      "title": "PROPEL Associate Project Specialist (Full Time) United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/PROPEL-Associate-Project-Specialist--Full-Time--United-States_2028619/apply",
+      "postedDate": "2026-10-13T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-13"
+    },
+    "2028618": {
+      "jobId": "2028618",
+      "reqId": "2028618",
+      "title": "PROPEL Project Specialist I (Intern) United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/PROPEL-Project-Specialist-I--Intern--United-States_2028618/apply",
+      "postedDate": "2026-10-13T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-13"
+    },
+    "2026694": {
+      "jobId": "2026694",
+      "reqId": "2026694",
+      "title": "Software Test Automation Engineer II (Full Time) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-II--Full-Time----United-States_2026694/apply",
+      "postedDate": "2026-10-13T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-13"
+    },
+    "2024754": {
+      "jobId": "2024754",
+      "reqId": "2024754",
+      "title": "Software Engineer Embedded Systems II (Full Time) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Embedded-Systems-II--Full-Time----United-States_2024754/apply",
+      "postedDate": "2026-10-13T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Alpharetta, Georgia, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Austin, Texas, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Boston, Massachusetts, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Dallas, Texas, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Fulton, Maryland, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Hillsboro, Oregon, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Knoxville, Tennessee, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "New York, New York, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-13"
+    },
+    "2027922": {
+      "jobId": "2027922",
+      "reqId": "2027922",
+      "title": "Communications Specialist I (Intern) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Communications-Specialist-I--Intern----United-States_2027922/apply",
+      "postedDate": "2026-10-09T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Austin, Texas, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-09"
+    },
+    "2028084": {
+      "jobId": "2028084",
+      "reqId": "2028084",
+      "title": "Splunk Solutions Engineer (Intern) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Splunk-Solutions-Engineer--Intern----United-States_2028084/apply",
+      "postedDate": "2026-10-07T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Boulder, Colorado, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Richardson, Texas, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Washington, District of Columbia, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-07"
+    },
+    "2018947": {
+      "jobId": "2018947",
+      "reqId": "2018947",
+      "title": "Failure Analysis Engineer I (Full-Time) United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Failure-Analysis-Engineer_2018947/apply",
+      "postedDate": "2026-10-05T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "The application window is expected to close on: 10/18/2026 Meet the Team\nJoin a team dedicated to performing failure analysis and debug of transceiver and optical engine multi-chip modules. Working closely with failure analysis engineers and cross-functional partners, the team investigates customer-reported issues, identifies root causes, and continuously improves failure analysis methods, processes, and reporting. The team's focus is on increasing the accuracy, speed, and efficiency of failure analysis while delivering a high-quality customer experience.\nYour Impact\nAs a Failure Analysis Engineer, you will perform hands-on debug and failure analysis of transceiver products and optical engine components to identify root causes and drive corrective actions. You will replicate customer-reported failures, document technical findings, and contribute to customer-facing reports. By collaborating across teams and using data to improve failure analysis processes, you will help increase operational efficiency, reduce future failures, and enhance the quality and timeliness of customer support.\nMinimum Qualifications\nCompletion within the past 3 years, or current enrollment with expected completion within 12 months, of a certification or relevant degree program (e.g., Associates, Apprenticeship, Boot Camp, or Certification in a specialized program + 1 year of relevant experience, High School Diploma + 2 years of relevant experience) or Bachelors + 0 years of relevant experience.\nExperience in failure analysis or sustaining engineering for high bit rate coherent optical transceivers, line cards, and/or terminal equipment.\nExperience performing hands-on debug and failure analysis using electronic and optical test equipment.\nUnderstanding of coherent transceiver products, electronic and RF circuits, optical/RF components, and optical transmission test methodologies.\nExperience documenting technical findings and performing data analysis to determine root cause.\nAbility to collaborate effectively in a fast-paced environment while taking ownership of technical issues.\nPreferred Qualifications\nFamiliarity with the application of coherent transceivers in optical networks.\nStrong failure analysis techniques at the subsystem, component, and device levels.\nExperience using oscilloscopes, pattern generators/error detectors, and electrical and optical spectrum analyzers.\nExperience using data and metrics to improve failure analysis efficiency and reporting quality.\nStrong documentation and technical reporting skills.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Maynard, Massachusetts, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-05"
+    },
+    "2026920": {
+      "jobId": "2026920",
+      "reqId": "2026920",
+      "title": "Software Engineer I (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Software-Engineer-I--Co-op----United-States_2026920/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Co-Op",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Maynard, Massachusetts, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-01"
+    },
+    "2024671": {
+      "jobId": "2024671",
+      "reqId": "2024671",
+      "title": "ASIC Physical Design Engineer II (Full Time)  - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/ASIC-Physical-Design-Engineer-II--Full-Time-----United-States_2024671/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-01"
+    },
+    "2025375": {
+      "jobId": "2025375",
+      "reqId": "2025375",
+      "title": "Hardware Engineer II (Co-op) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Hardware-Engineer-II--Co-op----United-States_2025375/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Co-Op",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-01"
+    },
+    "2025369": {
+      "jobId": "2025369",
+      "reqId": "2025369",
+      "title": "Hardware Engineer I (Co-op) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Hardware-Engineer-I--Co-op----United-States_2025369/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Co-Op",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-01"
+    },
+    "2025180": {
+      "jobId": "2025180",
+      "reqId": "2025180",
+      "title": "Software Consulting Engineer I (Intern) United States",
+      "country": "United States of America",
+      "location": "RESEARCH_TRIANGLE_PARK, North Carolina, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/USA-RESEARCH-TRIANGLE-PARK/Software-Consulting-Engineer-I--Intern--United-States_2025180/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "RESEARCH_TRIANGLE_PARK, North Carolina, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-01"
+    },
+    "2025887": {
+      "jobId": "2025887",
+      "reqId": "2025887",
+      "title": "Software Consulting Engineer I (Full Time) United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Software-Consulting-Engineer-I--Full-Time--United-States_2025887/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Richardson, Texas, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-01"
+    },
+    "2026923": {
+      "jobId": "2026923",
+      "reqId": "2026923",
+      "title": "Software Engineer II (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Software-Engineer-II--Co-op----United-States_2026923/apply",
+      "postedDate": "2026-10-01T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Co-Op",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Maynard, Massachusetts, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-10-01"
+    },
+    "2026914": {
+      "jobId": "2026914",
+      "reqId": "2026914",
+      "title": "Optics Engineer II (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Optics-Engineer-II--Co-op----United-States_2026914/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Co-Op",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Maynard, Massachusetts, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-29"
+    },
+    "2026751": {
+      "jobId": "2026751",
+      "reqId": "2026751",
+      "title": "Systems Quality Engineer I (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Systems-Quality-Engineer-I--Co-op----United-States_2026751/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Co-Op",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Maynard, Massachusetts, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-29"
+    },
+    "2026910": {
+      "jobId": "2026910",
+      "reqId": "2026910",
+      "title": "Associate Applications Engineer I (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Associate-Applications-Engineer-I--Co-op----United-States_2026910/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Co-Op",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Maynard, Massachusetts, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-29"
+    },
+    "2026915": {
+      "jobId": "2026915",
+      "reqId": "2026915",
+      "title": "Systems Quality Engineer II (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Systems-Quality-Engineer-II--Co-op----United-States_2026915/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Co-Op",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Maynard, Massachusetts, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-29"
+    },
+    "2026763": {
+      "jobId": "2026763",
+      "reqId": "2026763",
+      "title": "Physical Design Engineer I (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Physical-Design-Engineer-I--Co-op----United-States_2026763/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Co-Op",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Maynard, Massachusetts, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-29"
+    },
+    "2024677": {
+      "jobId": "2024677",
+      "reqId": "2024677",
+      "title": "Engineering Project Specialist I (Full Time) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Engineering-Project-Specialist-I--Full-Time----United-States_2024677/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-29"
+    },
+    "2024553": {
+      "jobId": "2024553",
+      "reqId": "2024553",
+      "title": "Hardware Engineer II (Full Time) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Hardware-Engineer-II--Full-Time----United-States_2024553/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Austin, Texas, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Carlsbad, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-29"
+    },
+    "2026913": {
+      "jobId": "2026913",
+      "reqId": "2026913",
+      "title": "Firmware Engineer II (Co-op) - United States",
+      "country": "United States of America",
+      "location": "Maynard, Massachusetts, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/Maynard-Massachusetts-US/Firmware-Engineer-II--Co-op----United-States_2026913/apply",
+      "postedDate": "2026-09-29T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Co-Op",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Maynard, Massachusetts, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-29"
+    },
+    "2026802": {
+      "jobId": "2026802",
+      "reqId": "2026802",
+      "title": "Machine Learning Engineer II (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Machine-Learning-Engineer-II--Intern----United-States_2026802/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-24"
+    },
+    "2026804": {
+      "jobId": "2026804",
+      "reqId": "2026804",
+      "title": "AI Operations Engineer I (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/AI-Operations-Engineer-I--Intern----United-States_2026804/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-24"
+    },
+    "2026801": {
+      "jobId": "2026801",
+      "reqId": "2026801",
+      "title": "Engineering Product Management Specialist II (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Engineering-Product-Management-Specialist-II--Intern----United-States_2026801/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-24"
+    },
+    "2026803": {
+      "jobId": "2026803",
+      "reqId": "2026803",
+      "title": "Machine Learning Engineer I (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Machine-Learning-Engineer-I--Intern----United-States_2026803/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-24"
+    },
+    "2026798": {
+      "jobId": "2026798",
+      "reqId": "2026798",
+      "title": "Software Engineer Data & AI II (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Data---AI-II--Intern----United-States_2026798/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-24"
+    },
+    "2026800": {
+      "jobId": "2026800",
+      "reqId": "2026800",
+      "title": "Software Engineer Full Stack / Backend II (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Full-Stack---Backend-II--Intern----United-States_2026800/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-24"
+    },
+    "2026805": {
+      "jobId": "2026805",
+      "reqId": "2026805",
+      "title": "Software Engineer Embedded Systems II (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Embedded-Systems-II--Intern----United-States_2026805/apply",
+      "postedDate": "2026-09-24T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-24"
+    },
+    "2024757": {
+      "jobId": "2024757",
+      "reqId": "2024757",
+      "title": "Hardware Engineer II Intern - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Hardware-Engineer-II-Intern---United-States_2024757/apply",
+      "postedDate": "2026-09-22T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Austin, Texas, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Carlsbad, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-22"
+    },
+    "2026308": {
+      "jobId": "2026308",
+      "reqId": "2026308",
+      "title": "Engineering Product Management Specialist I (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Engineering-Product-Management-Specialist-I--Intern----United-States_2026308/apply",
+      "postedDate": "2026-09-21T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-21"
+    },
+    "2025924": {
+      "jobId": "2025924",
+      "reqId": "2025924",
+      "title": "Software Engineer Full Stack / Backend I (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Full-Stack---Backend-I--Intern----United-States_2025924/apply",
+      "postedDate": "2026-09-21T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-21"
+    },
+    "2026306": {
+      "jobId": "2026306",
+      "reqId": "2026306",
+      "title": "Software Engineer Data & AI I (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Data---AI-I--Intern----United-States_2026306/apply",
+      "postedDate": "2026-09-21T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-21"
+    },
+    "2025926": {
+      "jobId": "2025926",
+      "reqId": "2025926",
+      "title": "Software Engineer Embedded Systems I (Intern) – United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Embedded-Systems-I--Intern----United-States_2025926/apply",
+      "postedDate": "2026-09-21T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Milpitas, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "San Francisco, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-21"
+    },
+    "2024667": {
+      "jobId": "2024667",
+      "reqId": "2024667",
+      "title": "ASIC Design Verification Eng II Full Time - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/ASIC-Design-Verification-Eng-II-Full-Time---United-States_2024667/apply",
+      "postedDate": "2026-09-18T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Entry Level Talent",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-18"
+    },
+    "2024756": {
+      "jobId": "2024756",
+      "reqId": "2024756",
+      "title": "Hardware Engineer I (Intern) - United States",
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Hardware-Engineer-I--Intern----United-States_2024756/apply",
+      "postedDate": "2026-09-14T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "San Jose, California, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Carlsbad, California, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-14"
+    },
+    "2024817": {
+      "jobId": "2024817",
+      "reqId": "2024817",
+      "title": "Security Consulting Engineer I (Intern) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Security-Consulting-Engineer-I--Intern----United-States_2024817/apply",
+      "postedDate": "2026-09-03T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-03"
+    },
+    "2024816": {
+      "jobId": "2024816",
+      "reqId": "2024816",
+      "title": "Consulting Engineer I (Intern) - United States",
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America",
+      "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/RTP-North-Carolina-US/Consulting-Engineer-I--Intern----United-States_2024816/apply",
+      "postedDate": "2026-09-03T00:00:00.000+0000",
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "raasJobRequisitionType": "Intern",
+      "displayCareerSite": true,
+      "confidentialJobReq": "0",
+      "skipJob": false,
+      "postingStatus": "OPEN",
+      "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.",
+      "multi_location": [
+        {
+          "country": "United States of America",
+          "location": "Research Triangle Park, North Carolina, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Chicago, Illinois, United States of America"
+        },
+        {
+          "country": "United States of America",
+          "location": "Richardson, Texas, United States of America"
+        }
+      ],
+      "jobPostingStartDate": "2026-09-03"
+    }
+  }
+}

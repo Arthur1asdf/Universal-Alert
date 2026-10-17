@@ -61,7 +61,8 @@ virtualenv launcher paths after a checkout moves.
 
 - Follow `AGENTS.md`: update the relevant guides before the session handoff, including uncommitted changes. Do not wait for a commit.
 - Run `make docs` to regenerate `docs/STRUCTURE.md` from the working tree and identify architecture/source guides to review. Maintain file descriptions in `scripts/generate_docs.py`.
-- Edit `docs/ARCHITECTURE.md` for runtime and storage changes, `docs/SOURCES.md` for collection/parsing changes, and this guide for development workflow changes. Update the adapter guide, source-code map, and README when their instructions change.
+- Edit `docs/ARCHITECTURE.md` for runtime and storage changes, `docs/SOURCES.md` for collection/parsing changes, and this guide for development workflow changes. Update the adapter guide and source-code map when their instructions change.
+- README is part of the documentation review, including its schema summary, runtime behavior, setup, configuration, and folder descriptions. For schema changes, reconcile current table names/counts across README, architecture, the adapter guide, deployment instructions, and generator descriptions; preserve accurately labeled historical migration records.
 - Run `make docs-check` and check local Markdown links after moving files. This validates the generated map only; it does not prove that manually written explanations are current.
 - The executable `.githooks/post-commit` is enabled with `git config core.hooksPath .githooks` and runs the generator against the latest commit. It leaves generated changes unstaged and never amends commits. When committing code, follow the separate documentation-commit rule in `AGENTS.md`.
 

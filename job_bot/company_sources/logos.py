@@ -26,6 +26,30 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://press.aboutamazon.com/logos?p=4',
         '2026-10-17',
     ),
+    'company_api_cisco': CompanyLogo(
+        'Cisco',
+        'https://cdn.phenompeople.com/CareerConnectResources/CISCISGLOBAL/images/ciscologo_new-1754584302586.png',
+        'https://careers.cisco.com/global/en/entry-level-careers',
+        '2026-10-16',
+    ),
+    'company_api_morganstanley': CompanyLogo(
+        'Morgan Stanley',
+        'https://www.morganstanley.com/etc.clientlibs/msdotcomr4/clientlibs/components/site/resources/img/logo-black.png',
+        'https://www.morganstanley.com/careers/career-opportunities-search?opportunity=sg',
+        '2026-10-16',
+    ),
+    'company_api_shopify': CompanyLogo(
+        'Shopify',
+        'https://cdn.shopify.com/b/shopify-brochure2-assets/c97c60ca19c64a8b5378d9f9e971f7bd.png',
+        'https://www.shopify.com/careers',
+        '2026-10-16',
+    ),
+    'company_api_f5': CompanyLogo(
+        'F5',
+        'https://ffive.wd5.myworkdayjobs.com/f5jobs/assets/logo',
+        'https://ffive.wd5.myworkdayjobs.com/f5jobs',
+        '2026-10-16',
+    ),
     'company_api_xai': CompanyLogo(
         'SpaceXSI',
         'https://x.ai/icon.png?icon.2jebtfdg6783w.png?dpl=270e6ec7856a61e2e1689c74197e8f37497ebd48',

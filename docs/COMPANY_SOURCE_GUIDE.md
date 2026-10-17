@@ -503,7 +503,7 @@ prevents overlapping company polling cycles.
 
 - Compare per-source queue, fetch and ingestion timings with the collection/publishing totals before increasing concurrency. Definitions and counter boundaries are in [ARCHITECTURE.md](ARCHITECTURE.md#poll-timing-diagnostics). Inspect successful and failed runs; timeouts and retries can dominate the tail.
 - High queue time across otherwise fast sources is a reason to benchmark a modest increase in `SOURCE_CONCURRENCY`; it also affects core collection. A single slow fetch calls for adapter-specific work instead. Keep the default at six until deployment measurements justify a change.
-- Adobe independently validates details in batches of three; Micron uses ten after inventory verification. Leidos, Blue Origin, Visa, Axiom Space, Uber and Abbott use the shared `detail_batches` helper with `detail_concurrency=4`. Search pagination remains sequential and fully verified before details. Apply detail concurrency only where request/session dependencies allow it; preserve ordering, complete-snapshot validation, provider cooldowns and cancellation cleanup. Apple CSRF initialization/search requests remain sequential.
+- Adobe independently validates details in batches of three; Micron uses ten after inventory verification. Leidos, Blue Origin, Visa, Axiom Space, F5, Uber and Abbott use the shared `detail_batches` helper with `detail_concurrency=4`. Search pagination remains sequential and fully verified before details. Apply detail concurrency only where request/session dependencies allow it; preserve ordering, complete-snapshot validation, provider cooldowns and cancellation cleanup. Apple CSRF initialization/search requests remain sequential.
 - Validate each response inside its batch task. Drain cancelled siblings before leaving a failed batch, propagate the longest observed cooldown, and never return a partial successful source snapshot. Use request-local HTTP evidence for concurrent diagnostics; shared client counter deltas include sibling requests. Run `tests/test_company_detail_concurrency.py` with affected adapter, shared HTTP, runner and workflow suites. Live comparisons must check full job-ID/snapshot parity and report measured timings.
 - Concurrency tests must demonstrate overlapping requests and the bound, identical ordered snapshots/hashes, request/envelope failure after a valid detail without ingestion, quiet single-job detail rejection, and drained sibling tasks on failure or cancellation. Use controlled delays to benchmark; synthetic gains are not production latency guarantees.
 - Micron stress tests cover 100 seeded count/conflict histories and 100 shifted-offset repairs through the 2,000-row cap. Prove every skipped ID is recovered, raw offsets advance independently of unique counts, the entire repair scan completes, and missing/excess IDs or conflicting bookends cannot produce success. Check cancellation/429 cleanup in primary, repair and detail batches, deterministic hashes, no premature details, and exhausted coverage metrics in the actual operator report. Concurrency tests exercise four, eight and ten requests: reverse completion order, reach the configured bound, drain open response bodies, retain the longest observed sibling cooldown and show failures after an earlier successful batch cannot ingest or leak private data in operator reports. Keep high-volume fault scenarios in fake-client tests.
@@ -570,6 +570,11 @@ company-source interval.
 
 - Amazon uses the generic source/logo smoke commands with `amazon`. Its small real-format sample covers both tracks, robotics hardware outside the university page, science team suffixes, contradictory internship metadata and older application hosts. Preserve legacy `posted_date` instead of newer-search creation/update timestamps. Tests cover complete offset pagination, cross-query identity conflicts, quiet incomplete records, original dates, safe operator attachments, HTTP body recovery, durable cooldowns and two-pass SQLite/fake-Discord delivery; fixture pagination/date mutations are synthetic. See [Amazon request evidence](DIRECT_SCRAPER_CURLS.md#amazon).
 
+- Cisco uses the generic source/logo smoke commands with `cisco`. Its sanitized fixture covers the complete U.S. early-career search, real future-opportunity exclusions and a real graduate hardware role; positive internships and workflow dates are synthetic. Test zero-year degree alternatives separately from additional mandatory tenure, strict pagination and list/detail agreement, quiet incomplete records, safe operator attachments, real HTTP retries, durable cooldowns and two-pass SQLite/fake-Discord publishing. See [Cisco evidence](DIRECT_SCRAPER_CURLS.md#cisco).
+
+
+- Shopify demonstrates selective React Router hydration decoding without executing scripts or retaining hiring-team/form metadata. Run its adapter tests plus the shared incomplete-record and two-pass publishing workflows; positive internship/graduate cases are synthetic because the checked live inventory has neither. The source and logo smoke commands accept `shopify`.
+
 - Northrop Grumman’s unregistered adapter is exercised by `tests/test_northropgrumman_company_source.py`, with registration and logo catalog entries patched only inside isolated tests. Real internship/graduate samples cover degree-versus-tenure alternatives; hardware/date/identity variants are synthetic. Complete live source smoke, remaining website parity and sustainable request volume must pass after the HTTP 429 cooldown before adding production registry, logo catalog and notification options. Do not treat local fixture success as activation.
 
 Add sanitized JSON fixtures under `tests/fixtures/company_sources/` and test with a
@@ -595,6 +600,7 @@ IBM reference commands:
 ```
 
 - Axiom Space uses the generic source smoke checker with `axiomspace`. Its sanitized fixture retains the complete live search inventory and candidate details as visible text. Tests cover Workday continuation zero totals, final-page length and bookend changes, unique identities, original dates, explicit graduate requirements, tracking-link privacy, operator diagnostics and durable cooldowns. Synthetic graduate/hardware cases and the shared two-pass SQLite/fake-Discord workflow verify both tracks, historical suppression and direct/All Jobs routing.
+- F5 uses the generic source smoke checker with `f5`. Its fixture contains selected real internship and rejected-control records, not the full inventory. Tests cover synthetic public graduates/hardware, return-offer restrictions, required versus preferred experience, list/detail identity, Workday pagination/bookends, original dates, real-client HTTP/body retries and operator-safe failures. Shared record-skip, four-detail concurrency, durable cooldown, two-pass SQLite/fake-Discord and notification suites cover integration without live database or Discord writes.
 
 - eBay demonstrates separate officially linked inventories under one source: Phenom plus RippleMatch. Preserve provider-scoped IDs, verify both complete ID sets, and fail the combined snapshot if either inventory is invalid. Its fixtures contain real internship/new-grad roles; synthetic hardware/date variants cover both-track SQLite deduplication, historical suppression, primary/direct/category/All Jobs copies, safe operator reports and durable 429 cooldowns. Use the generic smoke checker with `ebay`; public application-description GETs must never persist profile/form fields or submit applications.
 
@@ -719,11 +725,12 @@ WHERE lower(company) = 'ibm'
 ORDER BY first_seen DESC;
 ```
 
-The active database has three application tables:
+The active database has four application tables, plus PostgreSQL's Alembic version table:
 
 - `canonical_jobs`: URL identity, compact source observations, delivery status, and Discord message receipt.
 - `feed_state`: source checkpoints and the latest run/retry result in `last_run`.
 - `app_state`: baseline and digest checkpoints.
+- `notification_preferences`: user track/category/company reaction selections, added by migration `20261016_0015`.
 
 Inspect `canonical_jobs.observations` for attribution and dates, job delivery fields
 for pending/sent status, and `feed_state.last_run` for retry deadlines and errors.
@@ -823,3 +830,9 @@ strategies merge into the rest of the application.
 
 - Use the shared source smoke with `xai` and logo smoke with `--source xai`. The complete 305-row sanitized board and three detail fixtures preserve real internship/graduate evidence; mutated dates, URLs, hardware titles and failures are synthetic. Keep the stable xAI source identity separate from SpaceX while preserving the current SpaceXSI employer name.
 - Test role-specific graduate statements, coding practice versus professional tenure, optional sections, all supported technical families, independent U.S. location alternatives, strict totals/IDs, quiet bad records and privacy-safe operator attachments. Real shared HTTP recovery/exhaustion, cancellation and durable cooldown tests retain shared retry ownership. The two-pass SQLite/fake-Discord workflow checks both tracks, historical suppression, repeat ingestion and primary/direct/category/All Jobs copies. See [discovery evidence](DIRECT_SCRAPER_CURLS.md#xai--spacexsi).
+
+
+### Morgan Stanley verification
+
+- Run the shared source and logo smokes with `morganstanley`. The campus API returns a complete array; validate raw count/unique IDs against `totalResults`, including zero, before inspecting candidate applications. Corporate U.S. metadata can contradict campus cities, so retain list/detail checks and do not replace publication dates with application deadlines.
+- The 13-record public sample includes real internship/graduate positives and foreign, operations, marketing and conflicting-city controls; hardware, failure and historical-date mutations are synthetic. Run adapter, record-skip, two-pass workflow, HTTP recovery, logo and reaction-notification tests. The SQLite/fake-Discord workflow checks duplicate suppression, synthetic historical suppression, both tracks and direct/category/All Jobs copies. Scope expansion to the separate experienced board needs its own complete verification.

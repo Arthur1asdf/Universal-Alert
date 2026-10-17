@@ -54,7 +54,8 @@ CS-Job-Poster is a Discord bot that aggregates U.S. CS internship and new-grad j
 - Run `make docs` to refresh `docs/STRUCTURE.md`; maintain file descriptions in `scripts/generate_docs.py`.
 - Update `docs/ARCHITECTURE.md` for runtime, database, publishing, or configuration behavior.
 - Update `docs/SOURCES.md` for feed, parsing, company adapter, or provider behavior; update `docs/SOURCE_CODES.md` when source codes change.
-- Update `docs/CONTRIBUTING.md` or `docs/COMPANY_SOURCE_GUIDE.md` for workflow, testing, or adapter instructions. Reflect changes to onboarding or folder purpose in `README.md`.
+- Update `docs/CONTRIBUTING.md` or `docs/COMPANY_SOURCE_GUIDE.md` for workflow, testing, or adapter instructions.
+- `README.md` is part of the required documentation review. Update its schema summary, runtime behavior, setup, configuration, and folder descriptions whenever affected. For schema changes, reconcile current table names/counts across README, `docs/ARCHITECTURE.md`, the adapter guide, deployment instructions, and generator descriptions; preserve accurately labeled historical migration records.
 - Run `make docs-check` and verify links after moving/removing files. Its success validates only the generated file map; manually review other affected guides. Update relevant docs meaningfully, without filler edits to unaffected files.
 - The post-commit hook is a fallback. It regenerates the structure document and flags guides for review; it cannot write architectural explanations. Neither the hook nor the generator may stage, commit, or amend changes automatically.
 
@@ -68,7 +69,8 @@ Steps (run these after EVERY commit with code changes):
 2. If Python files, directories, or imports changed -> you MUST update `docs/STRUCTURE.md`
 3. If pipeline, runtime, publisher, database, or commands changed -> you MUST update `docs/ARCHITECTURE.md`
 4. If feeds, company sources, or ATS adapters changed -> you MUST update `docs/SOURCES.md`
-5. Docs/test-only commits do not require a second documentation commit; the session documentation rule still applies.
+5. Review `README.md` for affected schema, behavior, setup, configuration, and folder summaries; updating a detailed guide does not replace this review.
+6. Docs/test-only commits do not require a second documentation commit; the session documentation rule still applies.
 
 Keep docs concise -- bullet points and tables, no code snippets, no overlap between files. Create a separate commit for the doc updates.
 
