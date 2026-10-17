@@ -121,7 +121,7 @@ production, and the development database must differ from production.
 | `DISCORD_LOG_CHANNEL_ID` | `DISCORD_LOG_CHANNEL_ID_DEV` | Core feeds, Direct scrapers, and errors log threads. |
 | `CONSOLIDATED_INTERNSHIP_CHANNEL_ID` | `CONSOLIDATED_INTERNSHIP_CHANNEL_ID_DEV` | Optional internship category threads. |
 | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID` | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID_DEV` | Optional new-grad category threads. |
-| `DISCORD_NOTIFICATION_CHANNEL_ID` | `DISCORD_NOTIFICATION_CHANNEL_ID_DEV` | Reaction preference panels. Production defaults to `1560513991669846156` when absent; blank disables. Development has no default. |
+| `DIRECT_NOTIFICATION_CHANNEL_ID` | `DIRECT_NOTIFICATION_CHANNEL_ID_DEV` | Reaction preference panels. Both require an explicit channel ID; missing or blank disables. No hardcoded default or cross-environment fallback. |
 | `DISCORD_INTERNSHIP_ALERT_ROLE_ID` | `DISCORD_INTERNSHIP_ALERT_ROLE_ID_DEV` | Optional internship digest role. |
 | `DISCORD_NEW_GRAD_ALERT_ROLE_ID` | `DISCORD_NEW_GRAD_ALERT_ROLE_ID_DEV` | Optional new-grad digest role. |
 | `direct_scraper_intern_channel` | `direct_scraper_intern_channel_DEV` | Optional internship copies in permanent role-category threads and All Jobs. Blank disables this track. |

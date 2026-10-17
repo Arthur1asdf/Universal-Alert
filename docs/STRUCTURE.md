@@ -21,7 +21,7 @@ Core application code.
 - `alert_details.py` -- bounded operator evidence, secret redaction, measured operations and reviewed runtime recovery policies
 - `branding.py` -- automatic ATS logo discovery and website-icon fallback; no database
 - `company_logo_cards.py` -- bundled white logo attachments, content-versioned filenames and Discord thumbnail verification
-- `config.py` -- loads environment variables into AppConfig
+- `config.py` -- loads AppConfig with explicit, isolated direct-notification channel settings
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
 - `database.py` -- four-table persistence, posting dedupe, transactional unchanged-observation batches, delivery receipts and notification preferences
 - `direct_scraper_mirror.py` -- direct-source category and All Jobs copies with durable recovery and safe legacy-card migration

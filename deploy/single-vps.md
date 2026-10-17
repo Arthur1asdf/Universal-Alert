@@ -145,7 +145,9 @@ Then inspect a completed core/company poll and the Core feeds, Direct scrapers, 
 being active does not establish that provider requests succeed from the VPS's IP.
 Company/Jobright throttling is reported and retried without necessarily stopping the bot.
 
-- Verified 2026-10-17: the `errors` thread exists in [production logs](https://discord.com/channels/1500245596437741589/1561054671311741012) and [development logs](https://discord.com/channels/1500245596437741589/1561054693529092198), with distinct configured parent channels and reusable starter markers. This Discord-only provisioning did not deploy code or restart the bot; automatic error copies require deployment of the implementation.
+- Verified 2026-10-17: the `errors` thread exists in [production logs](https://discord.com/channels/1500245596437741589/1561054671311741012) and [development logs](https://discord.com/channels/1500245596437741589/1561054693529092198), with distinct configured parent channels and reusable starter markers. This Discord-only provisioning did not deploy code or restart the bot; automatic error copies and DoorDash/Robinhood body retries require deployment of the implementation.
+
+Before deploying the notification-setting rename, set `DIRECT_NOTIFICATION_CHANNEL_ID` explicitly in the production service environment file. The old `DISCORD_NOTIFICATION_CHANNEL_ID` setting and built-in production default are no longer used. Development uses only `DIRECT_NOTIFICATION_CHANNEL_ID_DEV`; leave it blank until a development panel channel exists. Updating the local `.env` does not update the VPS environment file.
 
 Discord permissions are listed in the [README](../README.md#configuration). Log
 channels additionally need Attach Files and thread permissions. Category channels
