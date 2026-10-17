@@ -40,8 +40,6 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
-    "tests/test_feed_cpu_work.py": "parser responsiveness, cancellation-safe worker serialization and date refresh",
-    "job_bot/utils/async_work.py": "context-preserving synchronous workers drained before cancellation releases caller locks",
     "job_bot/company_sources/companies/amazon.py": "Amazon U.S. university, internship and campus inventories with original-date lookups and local eligibility",
     "tests/test_amazon_company_source.py": "Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions",
     "tests/fixtures/company_sources/amazon_jobs.json": "twelve sanitized Amazon search records and nine public candidate date/details; synthetic envelopes live in tests",
@@ -236,7 +234,10 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/direct_scraper_mirror.py": "direct-source category and All Jobs copies with durable recovery and safe legacy-card migration",
     "job_bot/jobright_links.py": "resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions",
     "job_bot/log_threads.py": "permanent Core feeds, Direct scrapers and errors threads, isolated silent error copies, and Jobright notifications",
-    "job_bot/database.py": "four-table persistence, posting dedupe, transactional unchanged-observation batches, delivery receipts and notification preferences",
+    "job_bot/database.py": "four-table persistence, serialized worker ingestion/matching, unchanged batches, delivery receipts and notification preferences",
+    "job_bot/utils/async_work.py": "context-preserving synchronous workers drained before cancellation releases caller locks",
+    "tests/test_feed_cpu_work.py": "parser/matcher responsiveness, cancellation-safe transactions, date refresh and identity-first matching",
+    "scripts/benchmark_feed_cpu.py": "synthetic parser/matcher CPU benchmark using temporary SQLite without network or credentials",
     "job_bot/core_schema_migration.py": "frozen SQLite/Postgres conversion to three core tables and operational-state rollback",
     "tests/test_core_tables.py": "core-schema conversion, delivery recovery, URL history, and checkpoint preservation",
     "job_bot/branding.py": "automatic ATS logo discovery and website-icon fallback; no database",
@@ -316,8 +317,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/utils/http.py": "HTTP clients with opt-in complete-body retries, safe timeout evidence, counters, proxies and cooldowns",
     "job_bot/utils/proxy_routing.py": "independent company proxy selection, bounded failover, and rate-limit cooldowns",
     "job_bot/utils/html.py": "HTML tag stripping",
-    "job_bot/utils/normalization.py": "URL and job-field normalization, verified company acronyms, season/term detection",
-    "job_bot/utils/posting_identity.py": "scoped posting IDs and available-field comparisons for dedupe and similarity warnings",
+    "job_bot/utils/normalization.py": "URL and job-field normalization, bounded field caches, verified acronyms and season/term detection",
+    "job_bot/utils/posting_identity.py": "bounded scoped-ID cache and available-field comparisons for dedupe and similarity warnings",
     "tests/test_posting_identity.py": "posting-ID parsing, verified company acronyms, conflicting metadata, and warning evidence",
     "job_bot/utils/posting_dates.py": "shared date parsing; only known dates before today are ineligible",
     "job_bot/utils/notify.py": "Discord webhook notifications and configured operator mention allowlist",

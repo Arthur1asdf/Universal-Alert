@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from difflib import SequenceMatcher
+from functools import lru_cache
 from typing import Iterable, Literal
 from urllib.parse import parse_qs, urlsplit
 
@@ -24,6 +25,7 @@ def same_posting_url(left: str, right: str) -> bool:
     return bool(identity and identity == posting_url_identity(right))
 
 
+@lru_cache(maxsize=8192)
 def posting_url_identity(url: str) -> tuple[str, str, str] | None:
     """Read IDs from job-specific positions, never collect arbitrary URL digits."""
     greenhouse = greenhouse_posting_identity(url)

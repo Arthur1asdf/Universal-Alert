@@ -106,3 +106,97 @@ def test_repeated_dates_are_parsed_once_per_snapshot_not_cached_between_polls(mo
     assert {o.posted_date for o in second} == {'2026-10-18'}
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('operation', ['unchanged_feed_hints', 'touch_unchanged_feed_prefix', 'company_conflict_urls'])
+async def test_matching_workers_leave_event_loop_responsive(config_factory, monkeypatch, operation):
+    db = Database(config_factory().sqlite_db_path)
+    await db.initialize()
+    entry = request(observation())
+    await db.ingest_feed_job(**vars(entry))
+    loop = asyncio.get_running_loop()
+    started, release = asyncio.Event(), threading.Event()
+    original = getattr(db, '_' + operation + '_sync')
+
+    def blocked(*args):
+        loop.call_soon_threadsafe(started.set)
+        assert release.wait(5), 'event loop did not release database worker'
+        return original(*args)
+
+    monkeypatch.setattr(db, '_' + operation + '_sync', blocked)
+    args = (PostingEvidence.build('Example Corp', 'Software Engineer Intern', ['Austin, TX'], observation().application_url)
+            if operation == 'company_conflict_urls' else [entry])
+    task = asyncio.create_task(getattr(db, operation)(args))
+    try:
+        await asyncio.wait_for(started.wait(), 2)
+        assert not task.done() and db._lock.locked()
+    finally:
+        release.set()
+        await task
+        await db.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('fail', [False, True])
+async def test_cancelled_ingestion_drains_commit_or_rollback_before_connection_close(config_factory, monkeypatch, fail):
+    path = config_factory().sqlite_db_path
+    db = Database(path)
+    await db.initialize()
+    loop = asyncio.get_running_loop()
+    started, release = asyncio.Event(), threading.Event()
+    record = db._record_observation_locked
+
+    def blocked(*args):
+        record(*args)  # Cancel while an uncommitted write exists.
+        loop.call_soon_threadsafe(started.set)
+        assert release.wait(5), 'event loop did not release transaction'
+        if fail:
+            raise ValueError('synthetic rollback')
+
+    monkeypatch.setattr(db, '_record_observation_locked', blocked)
+    task = asyncio.create_task(db.ingest_feed_job(**vars(request(observation()))))
+    closing = None
+    try:
+        await asyncio.wait_for(started.wait(), 2)
+        task.cancel()
+        await asyncio.sleep(0)
+        task.cancel()
+        closing = asyncio.create_task(db.close())
+        await asyncio.sleep(0)
+        assert not task.done() and not closing.done() and db._lock.locked()
+    finally:
+        release.set()
+        await asyncio.gather(task, return_exceptions=True)
+        await (closing if closing else db.close())
+    assert task.cancelled()
+    reopened = Database(path)
+    await reopened.initialize()
+    try:
+        assert (await reopened.get_stats())['total_canonical_jobs'] == (0 if fail else 1)
+    finally:
+        await reopened.close()
+
+
+@pytest.mark.asyncio
+async def test_unrelated_identities_never_normalize_candidate_metadata(config_factory, monkeypatch):
+    db = Database(config_factory().sqlite_db_path)
+    await db.initialize()
+    try:
+        for index in range(1, 40):
+            await db.ingest_feed_job(**vars(request(observation(index))))
+        normalized = []
+        original = db._row_evidence
+
+        def count(row):
+            normalized.append(row['canonical_url'])
+            return original(row)
+
+        monkeypatch.setattr(db, '_row_evidence', count)
+        again = await db.ingest_feed_job(**vars(request(observation(1))))
+        assert again.duplicate
+        assert set(normalized) == {observation(1).application_url}
+        normalized.clear()
+        conflict = PostingEvidence.build('Different Corp', 'Software Engineer Intern', ['Austin, TX'], observation(1).application_url)
+        assert await db.company_conflict_urls(conflict) == [observation(1).application_url]
+        assert normalized == [observation(1).application_url]
+    finally:
+        await db.close()

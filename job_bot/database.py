@@ -18,8 +18,9 @@ from job_bot.utils.feed_normalization import (
     sanitize_application_url,
 )
 from job_bot.utils.normalization import canonicalize_url, normalize_company_name
+from job_bot.utils.async_work import run_sync
 from job_bot.utils.posting_dates import parse_posting_date
-from job_bot.utils.posting_identity import PostingEvidence, compare_postings, metadata_agrees, posting_url_identity, same_posting_url
+from job_bot.utils.posting_identity import PostingEvidence, metadata_agrees, posting_url_identity, same_posting_url
 
 try:
     import psycopg
@@ -531,49 +532,76 @@ class Database:
         return result
 
     async def unchanged_feed_hints(self, entries: list[FeedIngestInput]) -> list[bool]:
+        async with self._lock:
+            return await run_sync(self._unchanged_feed_hints_sync, entries)
+
+    def _unchanged_feed_hints_sync(self, entries: list[FeedIngestInput]) -> list[bool]:
         """Read at most one bounded batch; callers must revalidate before touching."""
         if not entries:
             return []
         if len(entries) > FEED_INGEST_BATCH_SIZE:
             raise ValueError("Feed ingestion batch exceeds limit")
-        async with self._lock:
-            try:
-                return [value is not None for value in self._unchanged_feed_ids_locked(entries)]
-            except Exception:
-                self._connection.rollback()
-                raise
+        try:
+            return [value is not None for value in self._unchanged_feed_ids_locked(entries)]
+        except Exception:
+            self._connection.rollback()
+            raise
 
     async def touch_unchanged_feed_prefix(self, entries: list[FeedIngestInput]) -> list[FeedIngestResult]:
+        async with self._lock:
+            return await run_sync(self._touch_unchanged_feed_prefix_sync, entries)
+
+    def _touch_unchanged_feed_prefix_sync(self, entries: list[FeedIngestInput]) -> list[FeedIngestResult]:
         """Touch only the verified unchanged prefix, preserving ordered ingestion."""
         if not entries:
             return []
         if len(entries) > FEED_INGEST_BATCH_SIZE:
             raise ValueError("Feed ingestion batch exceeds limit")
-        async with self._lock:
-            try:
-                if self.backend == "postgres":
-                    self._connection.execute("SELECT pg_advisory_xact_lock(594224801424000118)")
-                else:
-                    self._connection.begin_write()
-                ids = []
-                for key in self._unchanged_feed_ids_locked(entries):
-                    if key is None:
-                        break
-                    ids.append(key)
-                if ids:
-                    unique_ids = sorted(set(ids))
-                    placeholders = ",".join("?" for _ in unique_ids)
-                    self._connection.execute(
-                        f"UPDATE canonical_jobs SET last_seen=?, status='active' WHERE id IN ({placeholders})",
-                        (_utc_now(), *unique_ids),
-                    )
-                self._connection.commit()
-                return [FeedIngestResult(canonical_id=key, created=False, duplicate=True) for key in ids]
-            except Exception:
-                self._connection.rollback()
-                raise
+        try:
+            if self.backend == "postgres":
+                self._connection.execute("SELECT pg_advisory_xact_lock(594224801424000118)")
+            else:
+                self._connection.begin_write()
+            ids = []
+            for key in self._unchanged_feed_ids_locked(entries):
+                if key is None:
+                    break
+                ids.append(key)
+            if ids:
+                unique_ids = sorted(set(ids))
+                placeholders = ",".join("?" for _ in unique_ids)
+                self._connection.execute(
+                    f"UPDATE canonical_jobs SET last_seen=?, status='active' WHERE id IN ({placeholders})",
+                    (_utc_now(), *unique_ids),
+                )
+            self._connection.commit()
+            return [FeedIngestResult(canonical_id=key, created=False, duplicate=True) for key in ids]
+        except Exception:
+            self._connection.rollback()
+            raise
 
     async def ingest_feed_job(
+        self,
+        *,
+        job: JobPosting,
+        source_id: str,
+        external_id: str,
+        source_label: str,
+        source_url: str,
+        source_ref: str,
+        posted_date: Optional[str],
+        channel_id: Optional[int],
+        suppress_delivery: bool,
+        delivery_not_before: Optional[str] = None,
+        verified_employers: Mapping[str, str] | None = None,
+    ) -> FeedIngestResult:
+        async with self._lock:
+            return await run_sync(self._ingest_feed_job_sync, job=job, source_id=source_id, external_id=external_id,
+                source_label=source_label, source_url=source_url, source_ref=source_ref,
+                posted_date=posted_date, channel_id=channel_id, suppress_delivery=suppress_delivery,
+                delivery_not_before=delivery_not_before, verified_employers=verified_employers)
+
+    def _ingest_feed_job_sync(
         self,
         *,
         job: JobPosting,
@@ -592,147 +620,146 @@ class Database:
         evidence = PostingEvidence.build(job.company, job.title, job.locations, application_url)
         if not application_url:
             raise ValueError("An application URL is required for deduplication")
-        async with self._lock:
-            try:
-                # Missing metadata behaves like a wildcard, so a hash alone
-                # cannot serialize equivalent inserts from separate connections.
-                if self.backend == "postgres":
-                    self._connection.execute("SELECT pg_advisory_xact_lock(594224801424000118)")
-                else:
-                    self._connection.begin_write()
-                candidate_ids = self._matching_canonical_ids(evidence, verified_employers)
+        try:
+            # Missing metadata behaves like a wildcard, so a hash alone
+            # cannot serialize equivalent inserts from separate connections.
+            if self.backend == "postgres":
+                self._connection.execute("SELECT pg_advisory_xact_lock(594224801424000118)")
+            else:
+                self._connection.begin_write()
+            candidate_ids = self._matching_canonical_ids(evidence, verified_employers)
 
-                merged_ids: List[int] = []
-                if candidate_ids:
-                    canonical_id, merged_ids = self._merge_feed_canonicals_locked(candidate_ids)
-                    created = False
-                else:
-                    now = _utc_now()
-                    inserted = self._connection.execute(
-                        """
-                        INSERT INTO canonical_jobs (
-                            track, title, company, location, summary, canonical_url,
-                            season_term, employment_type, remote_status, status,
-                            normalized_company, normalized_title, normalized_locations,
-                            dedupe_fingerprint, source_names, provenance_tags, first_seen, last_seen
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        RETURNING id
-                        """,
-                        (
-                            job.track,
-                            job.title,
-                            job.company,
-                            job.location_display,
-                            job.summary,
-                            application_url,
-                            job.season_term,
-                            job.employment_type,
-                            job.remote_status,
-                            "active",
-                            job.normalized_company,
-                            job.normalized_title,
-                            _json_dump(job.normalized_locations),
-                            "posting-v2:" + uuid4().hex,
-                            _json_dump([source_id]),
-                            _json_dump(job.provenance_tags),
-                            now,
-                            now,
-                        ),
-                    ).fetchone()
-                    canonical_id = int(inserted["id"])
-                    created = True
-
-                if self.backend == "postgres":
-                    self._connection.execute("SELECT id FROM canonical_jobs WHERE id=? FOR UPDATE", (canonical_id,))
-                canonical_row = self._connection.execute(
-                    "SELECT * FROM canonical_jobs WHERE id = ?",
-                    (canonical_id,),
-                ).fetchone()
-                existing_sources = json.loads(canonical_row["source_names"] or "[]")
-                existing_provenance = json.loads(canonical_row["provenance_tags"] or "[]")
-                merged_sources = sorted(set(existing_sources + [source_id]))
-                merged_provenance = sorted(set(existing_provenance + list(job.provenance_tags)))
-                # Ignore casing for identity without replacing a working link
-                # with a differently cased path or case-sensitive query token.
-                canonical_url = (canonical_row["canonical_url"]
-                                 if canonical_row["canonical_url"].lower() == application_url.lower()
-                                 else application_url)
-                known_urls = set(json.loads(canonical_row["known_urls"]))
-                if canonical_row["canonical_url"] != canonical_url:
-                    known_urls.add(canonical_row["canonical_url"])
-                    known_urls.discard(canonical_url)
-                self._connection.execute(
+            merged_ids: List[int] = []
+            if candidate_ids:
+                canonical_id, merged_ids = self._merge_feed_canonicals_locked(candidate_ids)
+                created = False
+            else:
+                now = _utc_now()
+                inserted = self._connection.execute(
                     """
-                    UPDATE canonical_jobs
-                    SET last_seen = ?, source_names = ?, provenance_tags = ?,
-                        summary = COALESCE(NULLIF(summary, ''), ?),
-                        canonical_url = ?, known_urls = ?, status = 'active'
-                    WHERE id = ?
+                    INSERT INTO canonical_jobs (
+                        track, title, company, location, summary, canonical_url,
+                        season_term, employment_type, remote_status, status,
+                        normalized_company, normalized_title, normalized_locations,
+                        dedupe_fingerprint, source_names, provenance_tags, first_seen, last_seen
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    RETURNING id
                     """,
                     (
-                        _utc_now(),
-                        _json_dump(merged_sources),
-                        _json_dump(merged_provenance),
+                        job.track,
+                        job.title,
+                        job.company,
+                        job.location_display,
                         job.summary,
-                        canonical_url,
-                        _json_dump(sorted(known_urls)),
-                        canonical_id,
+                        application_url,
+                        job.season_term,
+                        job.employment_type,
+                        job.remote_status,
+                        "active",
+                        job.normalized_company,
+                        job.normalized_title,
+                        _json_dump(job.normalized_locations),
+                        "posting-v2:" + uuid4().hex,
+                        _json_dump([source_id]),
+                        _json_dump(job.provenance_tags),
+                        now,
+                        now,
                     ),
-                )
-
-                # Fill only unknown fields. This prevents a sparse record from
-                # later joining two jobs whose available metadata conflicts.
-                previous = self._row_evidence(canonical_row)
-                for field, normalized, old, incoming, value in (
-                    ("company", "normalized_company", previous.company, evidence.company, job.company),
-                    ("title", "normalized_title", previous.title, evidence.title, job.title),
-                    ("location", "normalized_locations", previous.locations, evidence.locations, job.location_display),
-                ):
-                    if not old and incoming:
-                        self._connection.execute(
-                            f"UPDATE canonical_jobs SET {field}=?, {normalized}=? WHERE id=?",
-                            (value, _json_dump(sorted(incoming)) if field == "location" else incoming, canonical_id),
-                        )
-
-                self._record_observation_locked(canonical_id, {
-                    "source_id": source_id, "external_id": external_id,
-                    "source_label": source_label, "source_url": source_url, "source_ref": source_ref,
-                    "posted_date": posted_date,
-                    "company": job.company,
-                    "verified_employer": (verified_employers or {}).get(application_url),
-                    "company_logo_url": job.raw_data.get("company_logo_url"),
-                    "jobright_fallback_url": job.raw_data.get("jobright_fallback_url"),
-                    "ingest_fingerprint": None if verified_employers else FeedIngestInput(
-                        job, source_id, external_id, source_label, source_url, source_ref,
-                        posted_date, channel_id, suppress_delivery, delivery_not_before,
-                    ).fingerprint(),
-                })
-                delivery_state: Optional[str] = None
-                row = self._connection.execute(
-                    "SELECT state FROM canonical_jobs WHERE id = ?", (canonical_id,)
                 ).fetchone()
-                if row["state"] is None:
-                    now = _utc_now()
-                    channel = str(channel_id or 0)
-                    delivery_state = "suppressed" if suppress_delivery else "pending"
+                canonical_id = int(inserted["id"])
+                created = True
+
+            if self.backend == "postgres":
+                self._connection.execute("SELECT id FROM canonical_jobs WHERE id=? FOR UPDATE", (canonical_id,))
+            canonical_row = self._connection.execute(
+                "SELECT * FROM canonical_jobs WHERE id = ?",
+                (canonical_id,),
+            ).fetchone()
+            existing_sources = json.loads(canonical_row["source_names"] or "[]")
+            existing_provenance = json.loads(canonical_row["provenance_tags"] or "[]")
+            merged_sources = sorted(set(existing_sources + [source_id]))
+            merged_provenance = sorted(set(existing_provenance + list(job.provenance_tags)))
+            # Ignore casing for identity without replacing a working link
+            # with a differently cased path or case-sensitive query token.
+            canonical_url = (canonical_row["canonical_url"]
+                             if canonical_row["canonical_url"].lower() == application_url.lower()
+                             else application_url)
+            known_urls = set(json.loads(canonical_row["known_urls"]))
+            if canonical_row["canonical_url"] != canonical_url:
+                known_urls.add(canonical_row["canonical_url"])
+                known_urls.discard(canonical_url)
+            self._connection.execute(
+                """
+                UPDATE canonical_jobs
+                SET last_seen = ?, source_names = ?, provenance_tags = ?,
+                    summary = COALESCE(NULLIF(summary, ''), ?),
+                    canonical_url = ?, known_urls = ?, status = 'active'
+                WHERE id = ?
+                """,
+                (
+                    _utc_now(),
+                    _json_dump(merged_sources),
+                    _json_dump(merged_provenance),
+                    job.summary,
+                    canonical_url,
+                    _json_dump(sorted(known_urls)),
+                    canonical_id,
+                ),
+            )
+
+            # Fill only unknown fields. This prevents a sparse record from
+            # later joining two jobs whose available metadata conflicts.
+            previous = self._row_evidence(canonical_row)
+            for field, normalized, old, incoming, value in (
+                ("company", "normalized_company", previous.company, evidence.company, job.company),
+                ("title", "normalized_title", previous.title, evidence.title, job.title),
+                ("location", "normalized_locations", previous.locations, evidence.locations, job.location_display),
+            ):
+                if not old and incoming:
                     self._connection.execute(
-                        """UPDATE canonical_jobs SET channel_id=?, state=?, marker=?,
-                           created_at=?, not_before=?, updated_at=? WHERE id=? AND state IS NULL""",
-                        (channel, delivery_state, self._delivery_marker(canonical_id, channel),
-                         now, delivery_not_before or "", now, canonical_id),
+                        f"UPDATE canonical_jobs SET {field}=?, {normalized}=? WHERE id=?",
+                        (value, _json_dump(sorted(incoming)) if field == "location" else incoming, canonical_id),
                     )
 
-                self._connection.commit()
-                return FeedIngestResult(
-                    canonical_id=canonical_id,
-                    created=created,
-                    duplicate=not created,
-                    merged_canonical_ids=merged_ids,
-                    delivery_state=delivery_state,
+            self._record_observation_locked(canonical_id, {
+                "source_id": source_id, "external_id": external_id,
+                "source_label": source_label, "source_url": source_url, "source_ref": source_ref,
+                "posted_date": posted_date,
+                "company": job.company,
+                "verified_employer": (verified_employers or {}).get(application_url),
+                "company_logo_url": job.raw_data.get("company_logo_url"),
+                "jobright_fallback_url": job.raw_data.get("jobright_fallback_url"),
+                "ingest_fingerprint": None if verified_employers else FeedIngestInput(
+                    job, source_id, external_id, source_label, source_url, source_ref,
+                    posted_date, channel_id, suppress_delivery, delivery_not_before,
+                ).fingerprint(),
+            })
+            delivery_state: Optional[str] = None
+            row = self._connection.execute(
+                "SELECT state FROM canonical_jobs WHERE id = ?", (canonical_id,)
+            ).fetchone()
+            if row["state"] is None:
+                now = _utc_now()
+                channel = str(channel_id or 0)
+                delivery_state = "suppressed" if suppress_delivery else "pending"
+                self._connection.execute(
+                    """UPDATE canonical_jobs SET channel_id=?, state=?, marker=?,
+                       created_at=?, not_before=?, updated_at=? WHERE id=? AND state IS NULL""",
+                    (channel, delivery_state, self._delivery_marker(canonical_id, channel),
+                     now, delivery_not_before or "", now, canonical_id),
                 )
-            except Exception:
-                self._connection.rollback()
-                raise
+
+            self._connection.commit()
+            return FeedIngestResult(
+                canonical_id=canonical_id,
+                created=created,
+                duplicate=not created,
+                merged_canonical_ids=merged_ids,
+                delivery_state=delivery_state,
+            )
+        except Exception:
+            self._connection.rollback()
+            raise
 
 
     def _merge_feed_canonicals_locked(self, canonical_ids: Iterable[int]) -> tuple[int, List[int]]:
@@ -1372,20 +1399,27 @@ class Database:
         return PostingEvidence.build(row["company"], row["title"], row["location"].split("|"), row["canonical_url"])
 
     async def company_conflict_urls(self, evidence: PostingEvidence) -> list[str]:
+        async with self._lock:
+            return await run_sync(self._company_conflict_urls_sync, evidence)
+
+    def _company_conflict_urls_sync(self, evidence: PostingEvidence) -> list[str]:
         """Only fetch employer metadata for conflicting labels on the same job."""
         if not evidence.company or not evidence.title or not evidence.locations:
             return []
-        async with self._lock:
-            rows = self._connection.execute(
-                "SELECT * FROM canonical_jobs WHERE normalized_title=?", (evidence.title,),
-            ).fetchall()
+        rows = self._connection.execute(
+            "SELECT company, title, location, canonical_url, known_urls FROM canonical_jobs "
+            "WHERE normalized_title=?", (evidence.title,),
+        ).fetchall()
         urls = set()
         for row in rows:
+            matching_urls = [url for url in [row['canonical_url'], *json.loads(row['known_urls'])]
+                             if same_posting_url(evidence.url, url)]
+            if not matching_urls:
+                continue
             previous = self._row_evidence(row)
             if (previous.company and previous.company != evidence.company
                     and previous.title == evidence.title and previous.locations == evidence.locations):
-                urls.update(url for url in [row['canonical_url'], *json.loads(row['known_urls'])]
-                            if same_posting_url(evidence.url, url))
+                urls.update(matching_urls)
         return sorted(urls)
 
     async def get_employer_metadata_cache(self, key: str) -> dict | None:
@@ -1411,14 +1445,19 @@ class Database:
         source_company = evidence.company
         if employer := verified_employers.get(evidence.url):
             evidence = replace(evidence, company=normalize_company_name(employer))
-        sql, params = "SELECT * FROM canonical_jobs", ()
+        sql, params = "SELECT id, company, title, location, canonical_url, known_urls FROM canonical_jobs", ()
         if evidence.company and not verified_employers:
             sql += " WHERE normalized_company IN (?, '', 'unknown', 'n a', 'none', 'not specified')"
             params = (evidence.company,)
         matches = []
         for row in self._connection.execute(sql, params).fetchall():
-            previous = self._row_evidence(row)
             urls = [row["canonical_url"], *json.loads(row["known_urls"])]
+            # Similar metadata cannot establish a duplicate. Reject unrelated
+            # identities before normalizing rows or comparing any metadata.
+            urls = [url for url in urls if same_posting_url(evidence.url, url)]
+            if not urls:
+                continue
+            previous = self._row_evidence(row)
             for url in urls:
                 if (source_company and previous.company and source_company != previous.company
                         and not (verified_employers.get(evidence.url) and verified_employers.get(url))):
@@ -1426,7 +1465,7 @@ class Database:
                 candidate = replace(previous, url=url)
                 if employer := verified_employers.get(url):
                     candidate = replace(candidate, company=normalize_company_name(employer))
-                if compare_postings(evidence, candidate) == "duplicate":
+                if metadata_agrees(evidence, candidate):
                     matches.append((int(row["id"]), candidate))
                     break
         # Missing fields must not bridge two incompatible historical jobs.

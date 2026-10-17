@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from functools import lru_cache
 from typing import Iterable, List, Optional
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
@@ -137,6 +138,7 @@ def canonicalize_url(url: str) -> str:
     )
 
 
+@lru_cache(maxsize=8192)
 def normalize_company_name(company: str) -> str:
     company = collapse_whitespace(company).lower()
     # Providers often append a redundant acronym to the employer's full name.
@@ -159,6 +161,7 @@ def normalize_company_name(company: str) -> str:
     return " ".join(tokens)
 
 
+@lru_cache(maxsize=8192)
 def normalize_title(title: str) -> str:
     title = collapse_whitespace(title).lower()
     title = title.replace("–", "-").replace("—", "-")
@@ -169,6 +172,7 @@ def normalize_title(title: str) -> str:
     return " ".join(tokens)
 
 
+@lru_cache(maxsize=8192)
 def normalize_location(location: str) -> str:
     value = collapse_whitespace(location).lower()
     value = value.replace("–", "-").replace("—", "-")
@@ -206,7 +210,7 @@ def normalize_location(location: str) -> str:
 
 
 def collapse_location_cluster(locations: Iterable[str]) -> str:
-    normalized = sorted({normalize_location(location) for location in locations if normalize_location(location)})
+    normalized = sorted({value for location in locations if (value := normalize_location(location))})
     if not normalized:
         return "unknown"
     if any(location.startswith("remote") for location in normalized):
