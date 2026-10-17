@@ -97,7 +97,7 @@ async def test_verified_inventory_tracks_scope_and_request():
     assert result.content_sha == (await GoogleSource(client()).fetch()).content_sha
     http.request.assert_any_await('POST', GoogleSource.api_url,
         params={'rpcids': 'r06xKb'}, data=GoogleSource.payload(1),
-        headers={'Content-Type': 'application/x-www-form-urlencoded'}, expected_status=tuple(range(100, 600)))
+        headers={'Content-Type': 'application/x-www-form-urlencoded'}, expected_status=(200,), defer_rate_limits=True)
     query = json.loads(json.loads(GoogleSource.payload(2)['f.req'])[0][0][1])[0]
     assert query[6] == [['United States']] and query[7] == 2 and query[16] == [1, 5]
     assert query[0] is None  # No SWE-only keyword/department filter.

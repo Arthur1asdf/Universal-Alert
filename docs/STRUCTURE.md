@@ -60,20 +60,20 @@ Core application code.
 - `companies/doordash.py` -- DoorDash complete USA Greenhouse board, local eligibility, experience ceilings and safe diagnostics
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
 - `companies/ebay.py` -- eBay Phenom and RippleMatch inventories, public details, local eligibility and safe diagnostics
-- `companies/epic.py` -- Epic Systems inventory joins, mismatch/cache diagnostics, and U.S. Avature candidate details
-- `companies/google.py` -- Google public RPC with bounded inventory recovery, boundary verification, eligibility and safe diagnostics
+- `companies/epic.py` -- Epic Systems title-scope inventory reconciliation, safe mismatch evidence and U.S. Avature details
+- `companies/google.py` -- Google public RPC with shared 5xx retries, bounded inventory recovery, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/ibm.py` -- IBM careers API adapter
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
-- `companies/micron.py` -- Micron U.S. coverage/repair, ten-request batches, individual bad-date skips and safe diagnostics
+- `companies/micron.py` -- Micron Company priority coverage/repair, ten-request batches, bad-date skips and safe diagnostics
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
 - `companies/notion.py` -- Notion Ashby board with U.S. technical tracks and explicit not-new-grad exclusions
 - `companies/nvidia.py` -- NVIDIA bounded U.S. early-career discovery and offending-pair ordering diagnostics
 - `companies/pinterest.py` -- Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
-- `companies/riot.py` -- Riot Games complete Greenhouse board, local technical early-career eligibility and safe diagnostics
+- `companies/riot.py` -- Riot Greenhouse board with bounded body-transfer recovery, local eligibility and safe diagnostics
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
 - `companies/twilio.py` -- Twilio complete U.S. PCS inventory, local early-career gates, detail dates and safe diagnostics
 - `companies/uber.py` -- Uber Oracle U.S. pagination, candidate qualification checks, original dates and safe diagnostics
@@ -140,7 +140,7 @@ Core application code.
 
 - `feed_normalization.py` -- application URL sanitization and advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
-- `http.py` -- HTTP clients with safe response/timeout evidence, instrumented body reads, counters, proxy support and cooldowns
+- `http.py` -- HTTP clients with opt-in complete-body retries, safe timeout evidence, counters, proxies and cooldowns
 - `normalization.py` -- URL and job-field normalization, verified company acronyms, season/term detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
@@ -169,6 +169,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_branding.py`
 - `test_categories.py`
 - `test_category_mirror.py`
+- `test_company_http_recovery.py` -- Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns
 - `test_company_logo_tiles.py` -- logo tile contrast, centering, padding, upload and hidden-attachment regression tests
 - `test_company_logos.py` -- mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests
 - `test_company_record_skips.py` -- all-company missing-field and detail rejection, pagination, next-poll correction and quiet runner/reporting regressions
@@ -185,7 +186,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_ebay_company_source.py` -- eBay live tracks, synthetic hardware, schema/pagination failures, privacy and cooldown regressions
 - `test_employer_metadata.py` -- structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries
 - `test_environment.py`
-- `test_epic_company_source.py` -- Epic hydration, inventory-mismatch alerts, U.S. requirements, and missing dates
+- `test_epic_company_source.py` -- Epic harmless/eligible inventory differences, operator attachments, U.S. requirements and missing dates
 - `test_error_alerts.py`
 - `test_feed_dedupe.py`
 - `test_feed_health.py`
@@ -202,7 +203,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
-- `test_micron_company_source.py` -- Micron coverage/repair, concurrency, bad-date skips through application ingestion and safe errors
+- `test_micron_company_source.py` -- Micron count-split regression, coverage/repair, concurrency, bad-date skips and safe errors
 - `test_microsoft_company_source.py`
 - `test_mvp_runtime.py`
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
@@ -307,7 +308,7 @@ Utility and smoke-test scripts.
 - `smoke_nvidia_source.py` -- live NVIDIA adapter verification without database writes or Discord
 - `smoke_pinterest_source.py` -- live Pinterest adapter verification without credentials, database writes, or Discord
 - `smoke_ramp_source.py` -- live Ramp adapter verification without credentials, database writes, or Discord
-- `stress_micron_source.py` -- paced Micron checks up to ten concurrent searches, full cross-sort ID comparison and request budgets
+- `stress_micron_source.py` -- paced Micron Company priority/Distance ID comparisons, ten-request concurrency and budgets
 - `test_ibm_database_workflow.py`
 - `test_microsoft_api.py`
 - `wait_for_postgres.py`

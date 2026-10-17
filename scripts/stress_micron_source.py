@@ -83,9 +83,9 @@ async def run(rounds: int, interval: float, budget: int, detail_samples: int, co
                 print(json.dumps(result), flush=True)
                 previous_ids = ids
             if verify_independent:
-                class CompanyPrioritySource(MicronSource):
-                    search_sort = 'hot'
-                reference = CompanyPrioritySource(client)
+                class DistanceSource(MicronSource):
+                    search_sort = 'distance'
+                reference = DistanceSource(client)
                 reference.search_concurrency = concurrency
                 before = time.monotonic()
                 reference_rows, reference_requests = await reference.fetch_inventory()
@@ -136,7 +136,7 @@ def main():
     parser.add_argument('--budget', type=int, default=220)
     parser.add_argument('--detail-samples', type=int, default=5)
     parser.add_argument('--verify-independent', action='store_true',
-                        help='Require identical primary rounds and compare the full Company priority inventory')
+                        help='Require identical primary rounds and compare the full Distance inventory')
     args = parser.parse_args()
     if not 1 <= args.rounds <= 3 or not 0.5 <= args.interval <= 10 or not 1 <= args.budget <= 1000 or not 0 <= args.detail_samples <= 10:
         parser.error('Use 1–3 rounds, interval 0.5–10s, budget 1–1000, and 0–10 detail samples')

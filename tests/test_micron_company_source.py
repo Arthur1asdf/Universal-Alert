@@ -29,7 +29,7 @@ def envelope(data):
 
 def page(rows, total=None):
     return envelope({'count': len(rows) if total is None else total, 'positions': rows,
-        'sortBy': 'timestamp', 'appliedFilters': {'includeRemote': ['1'], 'includeRelocation': ['0']},
+        'sortBy': 'hot', 'appliedFilters': {'includeRemote': ['1'], 'includeRelocation': ['0']},
         'resultsMetaData': {'usedFuzzSearch': False}})
 
 
@@ -70,7 +70,7 @@ async def test_real_samples_both_tracks_and_missing_seniority_graduates():
     assert result.pages_checked == 10 and result.rejected == 4
     params = http.request.call_args_list[0].kwargs['params']
     assert params == {'domain': 'micron.com', 'query': '', 'location': 'United States', 'start': '0',
-        'sort_by': 'timestamp', 'filter_include_remote': '1', 'filter_include_relocation': '0'}
+        'sort_by': 'hot', 'filter_include_remote': '1', 'filter_include_relocation': '0'}
     obs = next(o for o in result.observations if o.external_id == '44138859')
     assert obs.posted_date == '2026-10-15'  # Displayed postedTs, not earlier creationTs.
     assert obs.application_url == 'https://careers.micron.com/careers/job/44138859'
@@ -90,6 +90,47 @@ async def test_full_pagination_final_short_page_and_empty():
     assert [c.kwargs['params']['start'] for c in http.request.call_args_list[:3]] == ['0','10','20']
     empty = await MicronSource(client([])).fetch()
     assert empty.pages_checked == 2 and not empty.observations and empty.rejected == 0
+
+
+@pytest.mark.asyncio
+async def test_company_priority_avoids_inconsistent_latest_inventory_and_orders_by_date():
+    # Synthetic replay of the observed 818/817 Latest split. Company priority
+    # contains the complete inventory in a different order, without scope filters.
+    intern = job('44449242', postedTs=1791936000)
+    grad = job(postedTs=1792022400)
+    template = job(name='Senior Electrical Engineer')
+    records = [intern, *[dict(template, id=1000+i, positionUrl=f'/careers/job/{1000+i}')
+                        for i in range(815)], grad]
+    http = client(records)
+    normal = http.request.side_effect
+
+    async def request(method, endpoint, **kwargs):
+        if endpoint == SEARCH_URL and kwargs['params']['sort_by'] == 'timestamp':
+            start = int(kwargs['params']['start'])
+            data = page(records[start:start+10], total=818 if start == 0 else 817)
+            data['data']['sortBy'] = 'timestamp'
+            return response(data)
+        return await normal(method, endpoint, **kwargs)
+
+    http.request.side_effect = request
+
+    class LatestSource(MicronSource):
+        search_sort = 'timestamp'
+        inventory_attempts = 1
+
+    with pytest.raises(MicronInventoryChanged, match='stable count=818.*count=817'):
+        await LatestSource(http).fetch()
+    http.request.reset_mock()
+    source = MicronSource(http)
+    result = await source.fetch()
+    assert source.inventory_metrics['unique_ids'] == source.inventory_metrics['advertised_count'] == 817
+    assert source.inventory_metrics['attempt'] == 1
+    assert [o.external_id for o in result.observations] == ['44138859', '44449242']
+    assert result.rejected == 815 and result.pages_checked == 86
+    searches = [c.kwargs['params'] for c in http.request.call_args_list if c.args[1] == SEARCH_URL]
+    assert len(searches) == 84
+    assert all(p['sort_by'] == 'hot' and p['query'] == '' and p['location'] == 'United States' for p in searches)
+    assert [p['start'] for p in searches[-2:]] == ['0', '817']
 
 
 @pytest.mark.parametrize('changes', [
@@ -553,7 +594,7 @@ async def test_exhausted_inventory_recovery_reaches_operator_without_partial_ing
             'repeated job_id=1002', 'first occurrence:', 'page=1', 'row=2', 'page=2', 'row=0',
             'count=11', 'rows_received=21', 'unique_ids=10', 'missing_ids=1',
             'duplicate_rows=11', 'repair_passes=1', 'search_requests=12')
-        for text in ('attempt=4/4', *specifics, 'no partial',
+        for text in ('attempt=4/4', 'sort=hot', *specifics, 'no partial',
                      'exhausted after 4 attempts', 'HTTP/body evidence', 'next scheduled poll'):
             assert text in sent['attachment']
         assert 'exhausted after 4 attempts' in sent['embed']

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from collections.abc import Mapping
 from urllib.parse import parse_qs, quote, urlsplit
@@ -25,7 +26,7 @@ class EpicInventoryError(EpicResponseError):
     """Report the concrete inventory difference and preserve cache evidence."""
 
     def __init__(self, ids: list[str], page_ids: list[str], positions: Mapping,
-                 api_headers: Mapping, page_headers: Mapping) -> None:
+                 api_headers: Mapping, page_headers: Mapping, *, response_evidence: Mapping | None = None) -> None:
         def listings(job_ids: set[str]) -> list[dict[str, str]]:
             rows = []
             for job_id in sorted(job_ids):
@@ -45,6 +46,7 @@ class EpicInventoryError(EpicResponseError):
             "api_only": api_only, "page_only": page_only,
             "api_cache_headers": cache_headers(api_headers),
             "page_cache_headers": cache_headers(page_headers),
+            "responses": dict(response_evidence or {"status/body evidence": "unavailable"}),
         }
         self.scrape_summary = (
             f"Epic's job lists disagree: API {len(ids)} jobs, careers page {len(page_ids)} jobs; "
@@ -57,12 +59,14 @@ class EpicInventoryError(EpicResponseError):
             return label + ("; ".join(examples) or "none") + extra
 
         self.scrape_explanation = "\n".join([
+            "Expected: Matching IDs for potentially eligible roles; every unmatched title must prove it is outside scope.",
             describe("Only in API (absent from page list): ", api_only),
             describe("Only on page (absent from API): ", page_only),
-            "Impact: No jobs from this Epic fetch were ingested or queued; the two lists cannot be joined consistently.",
+            "Impact: No jobs from this Epic fetch were ingested or queued; eligible inventory agreement cannot be established.",
             "Next: The bot will retry Epic on its normal schedule. Out-of-sync caches or a listing update may explain the mismatch; neither is confirmed.",
         ])
-        super().__init__(self.scrape_summary + "\n" + self.scrape_explanation
+        super().__init__("company_api_epic inventory validation GET " + EpicSource.api_url
+                         + " and GET " + EpicSource.source_url + "\n" + self.scrape_summary + "\n" + self.scrape_explanation
                          + "\nDiagnostics: " + json.dumps(self.details, sort_keys=True))
 
 
@@ -113,13 +117,27 @@ class EpicSource:
         return ids, positions
 
     async def fetch(self) -> CompanySourceResult:
-        data, api_headers, _ = await self.http_client.get_json(self.api_url, headers={"Accept": "application/json"})
+        data, api_headers, api_status = await self.http_client.get_json(self.api_url, headers={"Accept": "application/json"})
         ids = self.read_ids(data)
-        html, page_headers, _ = await self.http_client.get_text(self.source_url, headers={"Accept": "text/html"})
+        html, page_headers, page_status = await self.http_client.get_text(self.source_url, headers={"Accept": "text/html"})
         page_ids, positions = self.read_metadata(html)
         api_known, page_known = set(ids) - {None}, set(page_ids) - {None}
         if len(api_known - page_known) > page_ids.count(None) or len(page_known - api_known) > ids.count(None):
-            raise EpicInventoryError(sorted(api_known), sorted(page_known), positions, api_headers, page_headers)
+            # Independent caches need only agree on potentially eligible roles.
+            # Do not treat missing metadata or closed/unpublished flags as proof
+            # that an unmatched technical early-career role can be ignored.
+            if not all(self.outside_title_scope(positions.get(i)) for i in api_known ^ page_known):
+                raise EpicInventoryError(sorted(api_known), sorted(page_known), positions, api_headers, page_headers,
+                    response_evidence={
+                        "api": {"status": api_status, "body_kind": "JSON", "body_chars": "unavailable after shared decoding"},
+                        "page": {"status": page_status, "body_kind": "HTML", "body_chars": len(html)},
+                    })
+            logging.getLogger(__name__).info(
+                "epic_inventory_scope_reconciled api_count=%s page_count=%s api_only=%s page_only=%s; "
+                "all differing titles are outside the supported early-career technical scope; "
+                "candidate details continue and both lists are rechecked next poll",
+                len(ids), len(page_ids), len(api_known - page_known), len(page_known - api_known),
+            )
         observations, rejected, details = [], 0, 0
         evidence = [data, {i: positions.get(i) for i in ids if i is not None}]
         for job_id in ids:
@@ -149,6 +167,13 @@ class EpicSource:
             source_id=self.source_id, observations=observations, pages_checked=2 + details, rejected=rejected,
             content_sha=hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest(),
         )
+
+    @staticmethod
+    def outside_title_scope(position: object) -> bool:
+        if not isinstance(position, Mapping) or not isinstance(position.get("externalName"), str):
+            return False
+        title = clean_feed_text(position["externalName"])
+        return bool(title and not (career_track(title) and technical_title(title)))
 
     @staticmethod
     def candidate(position: Mapping) -> bool:
