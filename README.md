@@ -118,7 +118,7 @@ production, and the development database must differ from production.
 | `JOBRIGHT_SESSION_ID` | `JOBRIGHT_SESSION_ID_DEV` | Optional starting cookie; leave blank with password login. Never falls back to the other account’s cookie. |
 | `DISCORD_INTERNSHIP_CHANNEL_ID` | `DISCORD_INTERNSHIP_CHANNEL_ID_DEV` | Internship posts. |
 | `DISCORD_NEW_GRAD_CHANNEL_ID` | `DISCORD_NEW_GRAD_CHANNEL_ID_DEV` | New-grad posts; must differ from internships. |
-| `DISCORD_LOG_CHANNEL_ID` | `DISCORD_LOG_CHANNEL_ID_DEV` | Scrape summaries and operator alerts. |
+| `DISCORD_LOG_CHANNEL_ID` | `DISCORD_LOG_CHANNEL_ID_DEV` | Core feeds, Direct scrapers, and errors log threads. |
 | `CONSOLIDATED_INTERNSHIP_CHANNEL_ID` | `CONSOLIDATED_INTERNSHIP_CHANNEL_ID_DEV` | Optional internship category threads. |
 | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID` | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID_DEV` | Optional new-grad category threads. |
 | `DISCORD_NOTIFICATION_CHANNEL_ID` | `DISCORD_NOTIFICATION_CHANNEL_ID_DEV` | Reaction preference panels. Production defaults to `1560513991669846156` when absent; blank disables. Development has no default. |
@@ -139,7 +139,9 @@ including poll intervals, proxies, and Jobright credentials, are shared. See
 [`.env.example`](.env.example) and [deployment examples](deploy/) for the available settings.
 Restart the bot after configuration changes.
 
-The bot needs View Channel, Send Messages, Embed Links, and Read Message History.
+The bot creates/reuses an `errors` thread in each environment's configured logs channel. Operator-pinging errors remain in their original thread and are copied there with full error details and no additional ping. Copy failures are logged; activation of new runtime behavior requires a bot restart after deployment.
+
+The bot needs View Channel, Send Messages, Embed Links, and Read Message History. Log channels also need Attach Files, Create Public Threads, and Send Messages in Threads.
 Category channels also need Create Public Threads and Send Messages in Threads.
 This scraper registers no slash commands and never syncs or clears application
 commands. The shared bot's website keeps handling interactions through its existing

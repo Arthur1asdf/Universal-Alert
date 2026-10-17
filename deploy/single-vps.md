@@ -141,9 +141,11 @@ sudo journalctl -u job-bot.service -n 100 --no-pager
 ```
 
 Confirm `posting_runtime_ready`, the production channel IDs, and `feed_run_started`.
-Then inspect a completed core/company poll and the two Discord log threads. A process
+Then inspect a completed core/company poll and the Core feeds, Direct scrapers, and errors Discord log threads. A process
 being active does not establish that provider requests succeed from the VPS's IP.
 Company/Jobright throttling is reported and retried without necessarily stopping the bot.
+
+- Verified 2026-10-17: the `errors` thread exists in [production logs](https://discord.com/channels/1500245596437741589/1561054671311741012) and [development logs](https://discord.com/channels/1500245596437741589/1561054693529092198), with distinct configured parent channels and reusable starter markers. This Discord-only provisioning did not deploy code or restart the bot; automatic error copies require deployment of the implementation.
 
 Discord permissions are listed in the [README](../README.md#configuration). Log
 channels additionally need Attach Files and thread permissions. Category channels
