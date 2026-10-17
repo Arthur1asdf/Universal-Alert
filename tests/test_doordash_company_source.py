@@ -46,7 +46,7 @@ async def test_live_fixture_both_tracks_and_complete_board_request():
         '8204111', '8233953', '8188161', '8176863', '8163709', '8263774', '8171041'}
     assert all(o.company == 'DoorDash' for o in result.observations)
     http.request.assert_awaited_once_with('GET', DoorDashSource.api_url, params={'content': 'true'},
-        headers={'Accept': 'application/json'}, expected_status=tuple(range(100, 600)))
+        headers={'Accept': 'application/json'}, expected_status=tuple(range(100, 600)), read_body=True)
     assert result.content_sha == (await DoorDashSource(client()).fetch()).content_sha
     assert not (await DoorDashSource(client(board())).fetch()).observations
 

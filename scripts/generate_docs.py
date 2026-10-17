@@ -222,7 +222,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/alert_details.py": "bounded operator evidence, secret redaction, measured operations and reviewed runtime recovery policies",
     "tests/test_operator_alert_contract.py": "audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence",
     "job_bot/mvp_runtime.py": "Discord client, poll loops, startup; leaves application commands untouched",
-    "job_bot/config.py": "loads environment variables into AppConfig",
+    "job_bot/config.py": "loads AppConfig with explicit, isolated direct-notification channel settings",
     "job_bot/environment.py": "selects production/development destinations and prevents database fallback",
     "job_bot/error_alerts.py": "captures runtime errors, defers Gateway reconnect pings until unresolved, and retries queued Discord alerts",
     "job_bot/models.py": "shared data models (AppConfig, JobPosting)",
@@ -233,7 +233,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_direct_categories.py": "direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle",
     "job_bot/direct_scraper_mirror.py": "direct-source category and All Jobs copies with durable recovery and safe legacy-card migration",
     "job_bot/jobright_links.py": "resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions",
-    "job_bot/log_threads.py": "permanent Core feeds and Direct scrapers threads, source-routed alerts, and Jobright notifications",
+    "job_bot/log_threads.py": "permanent Core feeds, Direct scrapers and errors threads, isolated silent error copies, and Jobright notifications",
     "job_bot/database.py": "four-table persistence, posting dedupe, transactional unchanged-observation batches, delivery receipts and notification preferences",
     "job_bot/core_schema_migration.py": "frozen SQLite/Postgres conversion to three core tables and operational-state rollback",
     "tests/test_core_tables.py": "core-schema conversion, delivery recovery, URL history, and checkpoint preservation",
@@ -331,6 +331,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     # tests
     "tests/conftest.py": "shared fixtures; isolates Jobright credentials/webhooks and company proxy settings from the local environment",
     "tests/test_proxy_routing.py": "source routing isolation, sticky failover, rate limits, and multi-source poll coverage",
+    "tests/test_greenhouse_body_recovery.py": "DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup",
     "tests/test_company_http_recovery.py": "Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns",
     "tests/test_company_source_retries.py": "deferred retry alerts, cooldown restoration across restarts, and recovery budgets",
 }

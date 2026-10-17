@@ -111,7 +111,7 @@ direct/archive copies without mutating primary embeds; database tests must exerc
 against a disposable PostgreSQL database.
 For category changes, also cover ordered startup setup without listings, concurrent
 setup and posting, interrupted creation, recovery of permanent cards and archived threads after
-restarts, disabled destinations, thread permissions, and unchanged pings.
+restarts, disabled destinations, thread permissions, and unchanged pings. Error-copy tests must cover core/direct and background/Jobright routes, full attachments and continuations, environment isolation, silent copies, and copy failures without duplicate original alerts.
 
 ## Pull requests and issues
 

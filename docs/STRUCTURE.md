@@ -21,7 +21,7 @@ Core application code.
 - `alert_details.py` -- bounded operator evidence, secret redaction, measured operations and reviewed runtime recovery policies
 - `branding.py` -- automatic ATS logo discovery and website-icon fallback; no database
 - `company_logo_cards.py` -- bundled white logo attachments, content-versioned filenames and Discord thumbnail verification
-- `config.py` -- loads environment variables into AppConfig
+- `config.py` -- loads AppConfig with explicit, isolated direct-notification channel settings
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
 - `database.py` -- four-table persistence, posting dedupe, transactional unchanged-observation batches, delivery receipts and notification preferences
 - `direct_scraper_mirror.py` -- direct-source category and All Jobs copies with durable recovery and safe legacy-card migration
@@ -33,7 +33,7 @@ Core application code.
 - `feed_publisher.py` -- TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies
 - `github_feeds.py` -- feed definitions and polling intervals, JobObservation, GitHubFeedFetcher, README application-column and absolute/relative posting-date parsing
 - `jobright_links.py` -- resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions
-- `log_threads.py` -- permanent Core feeds and Direct scrapers threads, source-routed alerts, and Jobright notifications
+- `log_threads.py` -- permanent Core feeds, Direct scrapers and errors threads, isolated silent error copies, and Jobright notifications
 - `models.py` -- shared data models (AppConfig, JobPosting)
 - `mvp_runtime.py` -- Discord client, poll loops, startup; leaves application commands untouched
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
@@ -252,6 +252,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_feed_publisher_mvp.py`
 - `test_github_feeds_mvp.py`
 - `test_google_company_source.py` -- Google eligibility, inventory restarts, verified boundaries, safe operator attachments and cooldowns
+- `test_greenhouse_body_recovery.py` -- DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup
 - `test_hrt_company_source.py` -- HRT metadata, technical programs, date and location validation, and two-pass SQLite workflow
 - `test_http.py`
 - `test_ibm_company_source.py`

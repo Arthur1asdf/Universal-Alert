@@ -304,6 +304,9 @@ async def test_background_exception_and_repeated_errors_reach_discord(alerts):
     assert "KeyError" in thread.contents[-1]
     assert all(mention.to_dict() == {"parse": [], "users": [261567689770795009]}
                for mention in thread.allowed_mentions)
+    errors = await alerts.log_threads.thread_for('errors')
+    assert errors.contents == thread.contents
+    assert all(m.to_dict() == {'parse': []} for m in errors.allowed_mentions)
 
 
 @pytest.mark.asyncio
@@ -399,6 +402,9 @@ async def test_direct_error_retry_never_falls_back_to_core(alerts):
     assert "<@261567689770795009>" in direct.contents[0]
     assert all("<@261567689770795009>" not in content for content in direct.contents[1:])
     assert all(not mention.users and not mention.everyone and not mention.roles for mention in direct.allowed_mentions[1:])
+    errors = await alerts.log_threads.thread_for('errors')
+    assert errors.contents == direct.contents  # Include separately queued full-evidence continuations.
+    assert all(m.to_dict() == {'parse': []} for m in errors.allowed_mentions)
 
 
 @pytest.mark.asyncio
