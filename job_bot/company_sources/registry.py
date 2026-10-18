@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.optiver import OptiverSource
 from job_bot.company_sources.companies.publix import PublixSource
 from job_bot.company_sources.companies.amazon import AmazonSource
 from job_bot.company_sources.companies.coinbase import CoinbaseSource
@@ -48,6 +49,7 @@ from job_bot.company_sources.companies.shopify import ShopifySource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "optiver": OptiverSource,
     "publix": PublixSource,
     "amazon": AmazonSource,
     "cisco": CiscoSource,

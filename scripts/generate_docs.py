@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/companies/optiver.py": "Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors",
     "job_bot/company_sources/logo_assets/optiver.png": "Centered Optiver orange mark on an opaque white 256px tile",
     "job_bot/company_sources/logo_assets/originals/optiver.png": "Reviewed official Optiver orange brand mark from careers favicon",
     "tests/fixtures/company_sources/optiver_detail.json": "Sanitized Optiver software internship detail matched to the board",

@@ -12,6 +12,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    'optiver',
     'publix',
     'amazon',
     'morganstanley',

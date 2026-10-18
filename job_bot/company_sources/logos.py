@@ -20,6 +20,12 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_optiver': CompanyLogo(
+        'Optiver',
+        'https://www.optiver.com/favicon/favicon.png',
+        'https://www.optiver.com/join-us/jobs/',
+        '2026-10-17',
+    ),
     'company_api_publix': CompanyLogo(
         'Publix',
         'https://wpvip.publix.com/jobs/wp-content/uploads/sites/17/2022/09/PBX-Logo.png',

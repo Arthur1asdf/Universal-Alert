@@ -13,7 +13,7 @@ SOURCES = (
     'abbott', 'adobe', 'amd', 'amazon', 'anduril', 'apple', 'axiomspace', 'blueorigin',
     'capitalone', 'cisco', 'coinbase', 'docusign', 'doordash', 'dropbox', 'ebay',
     'f5', 'google', 'hrt', 'ibm', 'leidos', 'lockheed', 'micron', 'microsoft', 'morganstanley',
-    'netflix', 'nvidia', 'pinterest', 'publix', 'riot', 'robinhood',
+    'netflix', 'nvidia', 'optiver', 'pinterest', 'publix', 'riot', 'robinhood',
     'spacex', 'twilio', 'uber', 'visa', 'voloridge', 'waymo', 'xai',
 )
 TOTAL_KEYS = {'total', 'totalCount', 'totalRecords', 'totalHits', 'TotalJobsCount',
@@ -203,7 +203,7 @@ async def test_actual_page_limit_has_operator_evidence(key, config_factory):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('key', ['anduril', 'coinbase', 'doordash', 'dropbox',
-                                 'morganstanley', 'riot', 'spacex',
+                                 'morganstanley', 'optiver', 'riot', 'spacex',
                                  'voloridge', 'waymo', 'xai'])
 async def test_full_board_limits_measure_actual_rows_even_without_totals(key, config_factory):
     from test_riot_company_source import operator_output
