@@ -93,7 +93,7 @@ def notion_client(data=None):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key,factory,count,requests', [('adobe',adobe_client,2,3),('capitalone',capital_client,1,3),('notion',notion_client,5,1)])
+@pytest.mark.parametrize('key,factory,count,requests', [('adobe',adobe_client,2,4),('capitalone',capital_client,1,3),('notion',notion_client,5,1)])
 async def test_registered_fetches_are_deterministic_and_only_emit_us(key,factory,count,requests):
     result=await create_company_source(key,factory()).fetch()
     assert len(result.observations)==count and result.pages_checked==requests
@@ -259,9 +259,9 @@ async def test_adobe_complete_pagination_and_no_duplicate_details(monkeypatch):
     monkeypatch.setattr(AdobeSource,'page_size',1)
     http=adobe_client()
     result=await AdobeSource(http).fetch()
-    assert result.pages_checked==4 and len(result.observations)==2
+    assert result.pages_checked==5 and len(result.observations)==2
     calls=http.post_json.await_args_list
-    assert [c.kwargs['json'].get('from') for c in calls]==[0,1]
+    assert [c.kwargs['json'].get('from') for c in calls]==[0,1,2]
     assert [c.kwargs['json']['jobId'] for c in http.request.await_args_list]==['R172064','R172085']
 
 
