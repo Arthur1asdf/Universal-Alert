@@ -66,7 +66,7 @@ def client(records=None, *, mutate=None, failure=None):
 async def test_live_inventory_future_pools_and_real_graduate():
     http=client();result=await create_company_source('cisco',http).fetch()
     assert [(o.external_id,o.track) for o in result.observations]==[('2018947','new_grad')]
-    assert result.rejected==64 and result.pages_checked==48
+    assert result.rejected==64 and result.pages_checked==49
     o=result.observations[0]
     assert o.posted_date=='2026-10-05T00:00:00.000+0000' and o.company=='Cisco'
     assert o.application_url.startswith('https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/')
@@ -92,8 +92,8 @@ async def test_empty_and_complete_pagination(monkeypatch):
     monkeypatch.setattr(CiscoSource,'page_size',2)
     http=client([clone(str(9000000+i)) for i in range(5)])
     result=await CiscoSource(http).fetch()
-    assert len(result.observations)==5 and result.pages_checked==9
-    assert [c.kwargs['json']['from'] for c in http.request.await_args_list if c.kwargs['json']['ddoKey']=='refineSearch']==[0,2,4,0]
+    assert len(result.observations)==5 and result.pages_checked==10
+    assert [c.kwargs['json']['from'] for c in http.request.await_args_list if c.kwargs['json']['ddoKey']=='refineSearch']==[0,2,4,5,0]
     assert CiscoSource.search_body(0)['selected_fields']=={'country':[US],'raasJobRequisitionType':list(STAGES)}
 
 
@@ -172,8 +172,7 @@ async def test_safe_http_decode_errors_at_operator(config_factory,stage,status,b
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('case,expected',[
-    ('envelope','invalid search envelope'),('count','changed total=6'),('hits','invalid inventory fields'),
-    ('short','rows=0'),('same_duplicate','duplicate within page'),('overlap','duplicate across pages'),
+    ('envelope','invalid search envelope'),('same_duplicate','duplicate within page'),('overlap','duplicate across pages'),
     ('bookend','first-page records changed'),('detail_envelope','invalid detail envelope'),
     ('identity','record mismatch'),('date','record mismatch'),('location','record mismatch'),
 ])
@@ -187,9 +186,9 @@ async def test_inventory_failures_at_operator(config_factory,monkeypatch,case,ex
             if case=='count' and off:r['totalHits']=6
             if case=='hits':r['hits']=99
             if case=='short' and off:r['data']['jobs']=[];r['hits']=0
-            if case=='same_duplicate' and posts==1:r['data']['jobs'][1]=row(records[0])
+            if case=='same_duplicate' and posts==1:r['data']['jobs'][1]=dict(row(records[0]),title='Changed')
             if case=='overlap' and off:r['data']['jobs'][0]=row(records[0]);r['data']['jobs'][0]['title']=None
-            if case=='bookend' and posts==4:r['data']['jobs'][0]['title']='Changed'
+            if case=='bookend' and posts==5:r['data']['jobs'][0]['title']='Changed'
         else:
             d=data['jobDetail']['data']['job']
             if case=='detail_envelope':return {'private':'private-token'}
@@ -211,6 +210,7 @@ async def test_incomplete_records_skip_and_recheck(stage,key,value):
     records=[clone('9000001'),clone('9000002')]
     def mutate(request,data):
         if request['ddoKey']==stage:
+            if stage=='refineSearch' and not data[stage]['data']['jobs']:return data
             d=data[stage]['data']['jobs'][0] if stage=='refineSearch' else data[stage]['data']['job']
             if d['jobId']=='9000001':d[key]=value
         return data
@@ -238,7 +238,7 @@ async def test_late_failure_never_ingests_and_bounds(config_factory,monkeypatch)
     source=CiscoSource(client([job()]));source.max_details=0
     with pytest.raises(CiscoResponseError,match='candidates=1'):await source.fetch()
     monkeypatch.setattr(CiscoSource,'page_size',1);monkeypatch.setattr(CiscoSource,'max_pages',1)
-    with pytest.raises(CiscoResponseError,match='total <= 1'):await CiscoSource(client([job(),clone()])).fetch()
+    with pytest.raises(CiscoResponseError,match='actual rows <= 1'):await CiscoSource(client([job(),clone()])).fetch()
     with pytest.raises(CiscoResponseError) as caught:await CiscoSource(client(failure=TimeoutError('private-token'))).fetch()
     await assert_operator(config,caught.value,'TimeoutError','unavailable')
 

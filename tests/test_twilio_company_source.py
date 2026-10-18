@@ -94,9 +94,9 @@ async def operator_output(config, error):
 async def test_complete_live_inventory_and_healthy_empty():
     http = client()
     result = await create_company_source('twilio', http).fetch()
-    assert result.observations == [] and result.rejected == 57 and result.pages_checked == 13
+    assert result.observations == [] and result.rejected == 57 and result.pages_checked == 14
     starts = [int(c.kwargs['params']['start']) for c in http.request.call_args_list if c.args[1] == SEARCH_URL]
-    assert starts == [0, 10, 20, 30, 40, 50]
+    assert starts == [0, 10, 20, 30, 40, 50, 57]
     assert result.content_sha == (await TwilioSource(client()).fetch()).content_sha
     assert (await TwilioSource(client([])).fetch()).observations == []
 
@@ -173,9 +173,9 @@ async def test_hash_and_raw_evidence_exclude_profile_and_ranking_data():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure,expected', [
-    ('invalid_id', 'invalid row/id'), ('duplicate', 'first_row=0'), ('overlap', 'first_start=0'),
-    ('empty', 'page_rows=0'), ('short', 'page_rows=1'), ('extra', 'page_rows=3'),
-    ('total', 'stable count=4'), ('count', 'count=bool'), ('cap', '0..2000'),
+    ('invalid_id', 'invalid row/id'), ('duplicate', 'conflicting job_id=3'), ('overlap', 'first_start=0'),
+    ('extra', 'page_rows=3'),
+    ('cap', 'actual rows <= 2'),
     ('filters', 'metadata mismatch'), ('fallback', 'fallback/error envelope'), ('envelope', 'status/data'),
     ('locations', 'location array lengths differ'), ('url', 'invalid ATS ID/position URL'),
 ])
@@ -184,14 +184,14 @@ async def test_pagination_schema_diagnostics_at_operator_output(failure, expecte
     first, second = page([job(id=1), job(id=2)], 4), page([job(id=3), job(id=4)], 4)
     rows = second['data']['positions']
     if failure == 'invalid_id': rows[1]['id'] = 'private-token'
-    if failure == 'duplicate': rows[1] = rows[0]
-    if failure == 'overlap': rows[1] = job(id=1)
+    if failure == 'duplicate': rows[1] = dict(rows[0], name='Changed title')
+    if failure == 'overlap': rows[1] = job(id=1, name='Changed title')
     if failure == 'empty': rows.clear()
     if failure == 'short': rows.pop()
     if failure == 'extra': rows.append(job(id=5))
     if failure == 'total': second['data']['count'] = 5
     if failure == 'count': second['data']['count'] = True
-    if failure == 'cap': second['data']['count'] = 2001
+    if failure == 'cap': monkeypatch.setattr(TwilioSource, 'max_jobs', 2)
     if failure == 'filters': second['data']['resultsMetaData']['usedFuzzSearch'] = True
     if failure == 'fallback': second['metadata'] = {'isFallback': True}
     if failure == 'envelope': second['data'] = []

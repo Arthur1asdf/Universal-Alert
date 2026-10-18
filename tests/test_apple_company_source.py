@@ -41,7 +41,8 @@ def client(rows=None, records=None):
             assert kwargs['headers'] == AppleSource.headers | {'X-Apple-CSRF-Token': 'test-token'}
             candidates = [j for j in rows if 'Internship' not in j['postingTitle']]
         # Duplicate graduate candidates across terms must only fetch details once.
-        return response(candidates)
+        start = (payload['page'] - 1) * AppleSource.page_size
+        return response(candidates[start:start + AppleSource.page_size], len(candidates))
     async def get(url, **kwargs):
         job_id = url.rsplit('/', 1)[-1].split('-')[0]
         return {'res': records[job_id]}, {}, 200
@@ -93,11 +94,11 @@ async def test_registered_adapter_uses_json_for_both_tracks_and_dedupes_query_ov
     result = await create_company_source('apple', http).fetch()
     assert len(result.observations) == 5
     assert result.rejected == 2  # Legal internship and experienced GPU engineer.
-    assert result.pages_checked == 21
+    assert result.pages_checked == 37
     assert [o.track for o in result.observations].count('internship') == 2
     assert [o.track for o in result.observations].count('new_grad') == 3
-    assert http.get_text.await_count == 8
-    assert http.post_json.await_count == 8
+    assert http.get_text.await_count == 16
+    assert http.post_json.await_count == 16
     assert http.get_json.await_count == 5
     assert all(o.posted_date and o.locations and '/en-us/details/' in o.application_url for o in result.observations)
     assert all(set(o.raw_data['detail']) == set(AppleSource.detail_fields) for o in result.observations)
@@ -147,8 +148,7 @@ def test_physical_product_design_is_not_ux_and_newgrad_is_not_internship():
     assert AppleSource.to_observation(grad, details()[grad['positionId']], 'internship') is None
 
 
-@pytest.mark.parametrize('data', [None, {}, {'totalRecords': True, 'searchResults': []},
-    {'totalRecords': 401, 'searchResults': []}, {'totalRecords': 1, 'searchResults': [None]}])
+@pytest.mark.parametrize('data', [None, {}, {'totalRecords': 1, 'searchResults': [None]}])
 def test_malformed_api_response_fails(data):
     if isinstance(data, dict) and isinstance(data.get('searchResults'), list) and type(data.get('totalRecords')) is int and data['totalRecords'] == 1:
         result = AppleSource.read_page(data)
@@ -165,7 +165,7 @@ async def test_empty_inventory_is_valid():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['repeat', 'changed_total', 'truncated', 'cap', 'detail'])
+@pytest.mark.parametrize('failure', ['repeat', 'truncated', 'cap', 'detail'])
 async def test_incomplete_snapshots_fail(failure):
     http = client()
     source = AppleSource(http)
@@ -181,7 +181,7 @@ async def test_incomplete_snapshots_fail(failure):
     else:
         source.page_size = 1
         http.post_json.side_effect = [response(jobs()[:1], total=2),
-                                      response(jobs()[:1], total=3 if failure == 'changed_total' else 2)]
+                                      response([dict(jobs()[0], postingTitle='Changed title')], total=2)]
     if failure == 'detail':
         result = await source.fetch()
         assert result.observations == [] and result.rejected > 0
@@ -195,7 +195,7 @@ async def test_pagination_preserves_location_specific_ids():
     rows = [jobs()[0], copy.deepcopy(jobs()[0])]
     rows[1]['id'] = rows[1]['reqId'] = '200664785-1234'
     http = client(rows=[])
-    http.post_json.side_effect = [response([r], total=2) for r in rows] + [response([])] * 7
+    http.post_json.side_effect = [response([r], total=2) for r in rows] + [response([])] * 8
     source = AppleSource(http)
     source.page_size = 1
     result = await source.fetch()
@@ -206,11 +206,11 @@ async def test_pagination_preserves_location_specific_ids():
 @pytest.mark.asyncio
 async def test_json_internship_request_context_and_paging():
     http = client(rows=[])
-    http.post_json.side_effect = [response([jobs()[0]], 2), response([jobs()[1]], 2)]
+    http.post_json.side_effect = [response([jobs()[0]], 2), response([jobs()[1]], 2), response([])]
     source = AppleSource(http)
     source.page_size = 1
     rows, checked = await source.fetch_inventory(None)
-    assert len(rows) == 2 and checked == 4
+    assert len(rows) == 2 and checked == 6
     for page, call in enumerate(http.post_json.await_args_list, 1):
         assert call.args == (AppleSource.api_url,)
         body = call.kwargs['json']
@@ -231,25 +231,25 @@ async def test_json_internship_request_context_and_paging():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('query', [None, '"early career"'])
-async def test_changed_total_exhausts_retries_without_partial_results(query):
+async def test_conflicting_records_exhaust_retries_without_partial_results(query):
     http = client(rows=[])
     source = AppleSource(http)
     source.page_size = 1
     source.graduate_queries = ('"early career"',)
     # Also prove a later graduate failure prevents an already collected
     # internship from reaching details or producing a partial source result.
-    responses = [response(jobs()[:1], 2), response([], 0)] * source.inventory_attempts
+    responses = [response(jobs()[:1], 2), response([dict(jobs()[0], postingTitle='Changed title')], 0)] * source.inventory_attempts
     if query is not None:
-        responses.insert(0, response(jobs()[:1]))
+        responses[:0] = [response(jobs()[:1]), response([])]
     http.post_json.side_effect = responses
     label = 'US internships' if query is None else query
     with pytest.raises(AppleResponseError) as error:
         await source.fetch()
     assert f"query={label!r} page=2" in str(error.value)
-    assert "expected_total=2" in str(error.value) and "actual_total=0" in str(error.value)
+    assert "conflicting posting ID=" in str(error.value)
     assert http.post_json.await_count == len(responses)
     assert [c.kwargs['json']['page'] for c in http.post_json.await_args_list] == (
-        [1, 2] * 4 if query is None else [1] + [1, 2] * 4)
+        [1, 2] * 4 if query is None else [1, 2] + [1, 2] * 4)
     http.get_json.assert_not_called()
 
 
@@ -262,7 +262,7 @@ async def test_inventory_propagates_http_and_schema_failures():
     assert http.post_json.await_count == 1
     http.post_json.reset_mock(side_effect=True)
     http.post_json.return_value = ({'res': {}}, {}, 200)
-    with pytest.raises(AppleResponseError, match='malformed'):
+    with pytest.raises(AppleResponseError, match='searchResults'):
         await AppleSource(http).fetch()
     assert http.post_json.await_count == 1
     http.get_json.assert_not_called()
@@ -321,8 +321,8 @@ async def test_real_http_session_carries_rotating_csrf_and_cookies_across_pages(
         assert request.cookies['apple-session'] == f'session-{generation}'
         calls.append(('search', page))
         if recover and generation == 2:
-            return web.json_response(response([])[0])
-        return web.json_response(response([jobs()[page - 1]], 2)[0])
+            return web.json_response(response([dict(jobs()[0], postingTitle='Changed')])[0])
+        return web.json_response(response([jobs()[page - 1]] if page < 3 else [], 2)[0])
 
     app = web.Application()
     app.router.add_get('/csrf', csrf)
@@ -335,10 +335,12 @@ async def test_real_http_session_carries_rotating_csrf_and_cookies_across_pages(
             source.api_url = str(server.make_url('/search'))
             source.page_size = 1
             rows, checked = await source.fetch_inventory(query)
-    assert len(rows) == 2 and checked == (8 if recover else 4)
+    assert len(rows) == 2 and checked == (10 if recover else 6)
     expected = [('csrf', 1), ('search', 1), ('csrf', 2), ('search', 2)]
     if recover:
-        expected += [('csrf', 3), ('search', 1), ('csrf', 4), ('search', 2)]
+        expected += [('csrf', 3), ('search', 1), ('csrf', 4), ('search', 2), ('csrf', 5), ('search', 3)]
+    else:
+        expected += [('csrf', 3), ('search', 3)]
     assert calls == expected
     assert 'X-Apple-CSRF-Token' not in AppleSource.internship_headers
     assert 'X-Apple-CSRF-Token' not in AppleSource.headers
@@ -351,13 +353,13 @@ async def test_restart_discards_previous_pages_and_refreshes_every_token(query):
     source = AppleSource(http)
     source.page_size = 1
     first, second, third = jobs()[:3]
-    http.post_json.side_effect = [response([first], 2), response([], 0),
-                                response([second], 2), response([third], 2)]
+    http.post_json.side_effect = [response([first], 2), response([dict(first, postingTitle='Changed')], 0),
+                                response([second], 0), response([third], 999), response([])]
     rows, checked = await source.fetch_inventory(query)
     assert [r['id'] for r in rows] == [second['id'], third['id']]
-    assert checked == 8
-    assert [c.kwargs['json']['page'] for c in http.post_json.await_args_list] == [1, 2, 1, 2]
-    assert http.get_text.await_count == 4
+    assert checked == 10
+    assert [c.kwargs['json']['page'] for c in http.post_json.await_args_list] == [1, 2, 1, 2, 3]
+    assert http.get_text.await_count == 5
 
 
 @pytest.mark.asyncio
@@ -370,21 +372,21 @@ async def test_false_first_page_zero_restarts_when_website_has_jobs():
             return raw_response(hydration(total=3), {'Content-Type': 'text/html'})
         return await request(method, url, **kwargs)
     http.request.side_effect = with_positive_html
-    http.post_json.side_effect = [response([]), response(jobs()[:1])]
+    http.post_json.side_effect = [response([]), response(jobs()[:1]), response([])]
     rows, checked = await source.fetch_inventory(None)
-    assert len(rows) == 1 and checked == 5
-    assert [c.args[0] for c in http.request.await_args_list] == ['GET', 'POST', 'GET', 'GET', 'POST']
+    assert len(rows) == 1 and checked == 7
+    assert [c.args[0] for c in http.request.await_args_list] == ['GET', 'POST', 'GET', 'GET', 'POST', 'GET', 'POST']
 
 
 @pytest.mark.asyncio
-async def test_later_zero_cannot_erase_positive_inventory_even_if_html_is_zero():
+async def test_terminal_empty_keeps_collected_rows_regardless_of_total():
     http = client()
     source = AppleSource(http)
     source.page_size = 1
     http.post_json.side_effect = [response(jobs()[:1], 2), response([], 0)] + [response([])] * 3
-    with pytest.raises(AppleAPIError, match='earlier_positive=True'):
-        await source.fetch_inventory(None)
-    assert http.post_json.await_count == 5
+    rows, checked = await source.fetch_inventory(None)
+    assert len(rows) == 1 and checked == 4
+    assert http.post_json.await_count == 2
     http.get_json.assert_not_called()
 
 
@@ -414,7 +416,7 @@ async def test_zero_requires_separate_matching_html_confirmation(query):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('changes', [{'filters': {}}, {'page': 2}, {'search': 'other'},
-                                    {'searchResults': [{'id': '200123-1'}]}, {'totalRecords': True}])
+                                    {'searchResults': None}])
 async def test_empty_confirmation_rejects_wrong_scope_and_malformed_inventory(changes):
     http = client(rows=[])
     request = http.request.side_effect

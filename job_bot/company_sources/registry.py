@@ -3,7 +3,9 @@ from __future__ import annotations
 from job_bot.company_sources.companies.meta import MetaSource
 
 from job_bot.company_sources.companies.northropgrumman import NorthropGrummanSource
-
+from job_bot.company_sources.companies.walmart import WalmartSource
+from job_bot.company_sources.companies.optiver import OptiverSource
+from job_bot.company_sources.companies.publix import PublixSource
 from job_bot.company_sources.companies.amazon import AmazonSource
 from job_bot.company_sources.companies.coinbase import CoinbaseSource
 
@@ -53,6 +55,9 @@ from job_bot.utils.http import AsyncHttpClient
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "meta": MetaSource,
     "northropgrumman": NorthropGrummanSource,
+    "walmart": WalmartSource,
+    "optiver": OptiverSource,
+    "publix": PublixSource,
     "amazon": AmazonSource,
     "cisco": CiscoSource,
     "morganstanley": MorganStanleySource,

@@ -145,19 +145,14 @@ class TwilioSource:
                              page_size=self.page_size)
         rows, seen = [], {}
         usable = []
-        total, start = None, 0
+        start = 0
+        self._metrics['duplicate_rows'] = 0
         while True:
             context = f'search/validation page={start // self.page_size + 1} start={start} domain=twilio.com location=United_States sort=timestamp'
             self._metrics['search_requests'] += 1
             page, evidence = await self._get(SEARCH_URL, self.search_params(start), context)
             count, batch = page.get('count'), page.get('positions')
-            if type(count) is not int or not 0 <= count <= self.max_jobs:
-                raise self._error(SEARCH_URL, context, f'integer data.count in 0..{self.max_jobs}',
-                                  f'count={count if type(count) is int else type(count).__name__}', evidence)
-            if total is not None and total != count:
-                raise self._error(SEARCH_URL, context, f'stable count={total}', f'count={count}', evidence)
-            total = count
-            self._metrics['inventory_total'] = total
+            self._metrics['inventory_total'] = count if type(count) is int and count >= 0 else 'unavailable'
             if (page.get('sortBy') != 'timestamp'
                     or page.get('appliedFilters') != {'includeRemote': ['1'], 'includeRelocation': ['0']}
                     or not isinstance(page.get('resultsMetaData'), Mapping)
@@ -165,30 +160,29 @@ class TwilioSource:
                 raise self._error(SEARCH_URL, context, 'timestamp sort, default remote/relocation filters and non-fuzzy results', 'sort/filter/fuzzy metadata mismatch', evidence)
             if not isinstance(batch, list):
                 raise self._error(SEARCH_URL, context, 'positions array', f'type={type(batch).__name__}', evidence)
-            page_ids = {}
+            if not batch:
+                break
+            if (len(batch) > self.page_size or start + len(batch) > self.max_jobs
+                    or self._metrics['search_requests'] > (self.max_jobs + self.page_size - 1) // self.page_size):
+                raise self._error(SEARCH_URL, context, f'bounded pages of at most {self.page_size} rows; actual rows <= {self.max_jobs}',
+                                  f'page_rows={len(batch)}; rows_collected={start}', evidence)
             for index, row in enumerate(batch):
                 row_context = context + f' row={index}'
-                if not valid_record(self.source_id, self._validate_row, row, SEARCH_URL, row_context, evidence, error=TwilioResponseError):
-                    continue
-                job_id = row['id']
-                if job_id in page_ids:
-                    raise self._error(SEARCH_URL, row_context, 'unique IDs within page',
-                        f'duplicate job_id={job_id}; first_row={page_ids[job_id]}; page_rows={len(batch)}', evidence)
-                if job_id in seen:
-                    raise self._error(SEARCH_URL, row_context, 'no overlaps across pages',
-                        f'repeated job_id={job_id}; first_start={seen[job_id]}; unique_ids={len(seen)}', evidence)
-                page_ids[job_id] = index
-                usable.append(row)
-            expected = min(self.page_size, total - start)
-            if len(batch) != expected:
-                raise self._error(SEARCH_URL, context, f'page_rows={expected}',
-                    f'page_rows={len(batch)}; missing_rows={total-len(rows)-len(batch)}', evidence)
+                job_id = row.get('id') if isinstance(row, Mapping) else None
+                if type(job_id) is int and 0 < job_id < 10**20:
+                    record = self.public_record(row)
+                    if job_id in seen:
+                        if seen[job_id][1] == record:
+                            self._metrics['duplicate_rows'] += 1
+                            continue
+                        raise self._error(SEARCH_URL, row_context, 'matching public records for repeated IDs',
+                            f'conflicting job_id={job_id}; first_start={seen[job_id][0]}; unique_ids={len(seen)}', evidence)
+                    seen[job_id] = (start, record)
+                if valid_record(self.source_id, self._validate_row, row, SEARCH_URL, row_context, evidence, error=TwilioResponseError):
+                    usable.append(row)
             rows.extend(batch)
-            seen.update({job_id: start for job_id in page_ids})
-            self._metrics.update(rows_collected=len(rows), unique_ids=len(seen))
-            if len(rows) == total:
-                break
-            start += self.page_size
+            start += len(batch)
+            self._metrics.update(rows_collected=start, unique_ids=len(seen))
         records, observations = [self.public_record(row) for row in usable], []
         for row in usable:
             if not technical_title(row['name']) or not self.us_locations(row):
@@ -221,7 +215,7 @@ class TwilioSource:
                 observations.append(observation)
         return CompanySourceResult(source_id=self.source_id, observations=observations,
             pages_checked=self._metrics['search_requests'] + self._metrics['detail_requests'],
-            rejected=len(rows) - len(observations),
+            rejected=len(rows) - self._metrics['duplicate_rows'] - len(observations),
             content_sha=hashlib.sha256(json.dumps(records, sort_keys=True).encode()).hexdigest())
 
     @staticmethod

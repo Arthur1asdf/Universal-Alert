@@ -89,7 +89,7 @@ async def test_live_scope_identity_dates_both_boards_and_complete_inventory():
     http = client()
     result = await create_company_source('visa', http).fetch()
     assert len(result.observations) == 7 and result.rejected == 270
-    assert result.pages_checked == 47  # 14 main pages + bookend + early board + 31 details.
+    assert result.pages_checked == 49  # 14 main pages + bookend + early board + 31 details.
     assert {o.raw_data['jobReqId'] for o in result.observations} == {
         'REF089580W', 'REF082600W', 'REF087798W', 'REF087843W', 'REF087936W', 'REF088764W', 'REF088938W'}
     assert all(o.track == 'new_grad' for o in result.observations)
@@ -100,7 +100,7 @@ async def test_live_scope_identity_dates_both_boards_and_complete_inventory():
     calls = http.request.await_args_list
     assert calls[0].args == ('POST', VisaSource.api_url + '/Visa/jobs')
     assert calls[0].kwargs['json'] == {'appliedFacets': {'locationCountry': [VisaSource.us_id]}, 'limit': 20, 'offset': 0, 'searchText': ''}
-    assert [c.kwargs['json']['offset'] for c in calls if c.args[0] == 'POST'] == [*range(0, 273, 20), 0, 0]
+    assert [c.kwargs['json']['offset'] for c in calls if c.args[0] == 'POST'] == [*range(0, 273, 20), 273, 0, 0, 4]
     assert all(c.kwargs['read_body'] and c.kwargs['defer_rate_limits'] for c in calls)
     assert all(c.kwargs['headers'] == {'Accept': 'application/json'} for c in calls)
     assert 'questionnaire' not in json.dumps([o.raw_data for o in result.observations]).lower()
@@ -206,9 +206,9 @@ async def test_http_decode_failures_reach_operator(config_factory, stage, body, 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('case,expected', [
-    ('schema', 'inventory fields'), ('count', 'changed total=22'), ('short', 'rows=0'),
+    ('schema', 'inventory fields'),
     ('duplicate', 'first_position=0; repeated_position=20'), ('same_duplicate', 'first_position=0; repeated_position=1'),
-    ('verify', 'changed total=22'), ('bookend', 'first-page records changed'),
+    ('bookend', 'first-page records changed'),
     ('detail', 'identity mismatch'), ('detail_duplicate', 'repeated detail ID'), ('envelope', 'invalid detail envelope'),
     ('second_board', 'inventory fields'),
 ])
@@ -222,11 +222,12 @@ async def test_inventory_failures_reach_operator(config_factory, case, expected)
             if case == 'schema' or (case == 'second_board' and '/Visa_Early_Careers/' in url):return {'secret': 'private-token'}
             if case == 'count' and off:data['total'] = 22
             if case == 'short' and off:data['jobPostings'] = []
-            if case == 'duplicate' and off:
-                data['jobPostings'][0] = row(records[0]); data['jobPostings'][0]['title'] = None
-            if case == 'same_duplicate' and not off and posts == 1:data['jobPostings'][1] = row(records[0])
+            if case == 'duplicate' and off and data['jobPostings']:
+                data['jobPostings'][0] = row(records[0]); data['jobPostings'][0]['title'] = 'Changed'
+            if case == 'same_duplicate' and not off and posts == 1:
+                data['jobPostings'][1] = row(records[0]); data['jobPostings'][1]['title'] = 'Changed'
             if case == 'verify' and posts == 3:data['total'] = 22
-            if case == 'bookend' and posts == 3:data['jobPostings'][0]['title'] = 'Changed'
+            if case == 'bookend' and posts == 4:data['jobPostings'][0]['title'] = 'Changed'
         else:
             d = data['jobPostingInfo']
             if case == 'detail':d['title'] = 'private-token'
@@ -276,7 +277,7 @@ async def test_bounds_transport_and_private_metadata(config_factory, monkeypatch
     source = VisaSource(client([job()]));source.max_details = 0
     with pytest.raises(VisaResponseError, match='candidates=1'):await source.fetch()
     monkeypatch.setattr(VisaSource,'max_pages',1)
-    with pytest.raises(VisaResponseError, match='total <= 20'):
+    with pytest.raises(VisaResponseError, match='actual rows <= 20'):
         await VisaSource(client([clone(i) for i in range(21)])).fetch()
     d = job();d['questionnaireId'] = 'private-token';d['country']['private'] = 'private-token'
     before = await VisaSource(client([job()])).fetch()

@@ -125,19 +125,14 @@ class BlueOriginSource:
         count = data.get('total') if isinstance(data, Mapping) else None
         facets = data.get('facets') if isinstance(data, Mapping) else None
         evidence.update(rows=len(rows) if isinstance(rows, list) else type(rows).__name__,
-                        total=count if type(count) is int else type(count).__name__, expected_total=total)
-        if not isinstance(rows, list) or type(count) is not int or count < 0 or not isinstance(facets, list):
-            raise BlueOriginResponseError('jobPostings array, nonnegative integer total, facets array',
-                                          'missing/invalid inventory fields', evidence, context)
-        if total is None:
-            total = count
-        # Verified Workday continuation sentinel: total=0, facets=[]; not an empty inventory.
-        elif count != total and not (offset > 0 and count == 0 and facets == []):
-            raise BlueOriginResponseError(f'stable total={total}', f'changed total={count}', evidence, context)
-        if total > cls.page_size * cls.max_pages or len(rows) != min(cls.page_size, total - offset):
-            raise BlueOriginResponseError(f'complete page rows={min(cls.page_size, total-offset)}; total <= {cls.page_size*cls.max_pages}',
-                                          f'rows={len(rows)}; total={total}', evidence, context)
-        return rows, total
+                        total=count if type(count) is int else type(count).__name__, previous_reported_total=total)
+        if not isinstance(rows, list) or not isinstance(facets, list):
+            raise BlueOriginResponseError('jobPostings array and facets array',
+                                      'missing/invalid inventory fields', evidence, context)
+        if len(rows) > cls.page_size:
+            raise BlueOriginResponseError(f'page rows <= {cls.page_size}; actual rows <= {cls.page_size*cls.max_pages}',
+                                      f'rows={len(rows)}; offset={offset}', evidence, context)
+        return rows, count if type(count) is int and count >= 0 else None
 
     @staticmethod
     def validate_search_row(row, evidence, context):
@@ -170,12 +165,29 @@ class BlueOriginSource:
         requests = 0
         for query in self.queries:
             total, seen, first = None, {}, None
-            for page in range(self.max_pages):
-                offset = page * self.page_size
+            offset = 0
+            wrapped = False
+            for page in range(self.max_pages + 1):
                 context = f'search query={query!r} intern_family={not bool(query)} page={page+1} offset={offset} limit={self.page_size}'
                 data, evidence, context = await self.request_json('POST', API + '/jobs', context, started, json=self.body(query, offset))
                 requests += 1
                 rows, total = self.read_page(data, total, offset, evidence, context)
+                if not rows:
+                    break
+                # Workday rewinds out-of-range offsets to the first page.
+                if first is not None and [self.search_record(r) for r in rows] == first:
+                    data, evidence, context = await self.request_json('POST', API + '/jobs',
+                        f'verification of wrapped boundary offset={offset} limit={self.page_size}', started, json=self.body(query, offset))
+                    requests += 1
+                    boundary, _ = self.read_page(data, total, offset, evidence, context)
+                    if [self.search_record(r) for r in boundary] != first:
+                        raise BlueOriginResponseError('stable first-page rewind at terminal offset',
+                            f'wrapped boundary changed; offset={offset}', evidence, context)
+                    wrapped = True
+                    break
+                if page == self.max_pages:
+                    raise BlueOriginResponseError(f'empty page or confirmed first-page rewind within {self.max_pages} data pages; actual rows <= {self.page_size*self.max_pages}',
+                        f'nonempty boundary; rows={len(rows)}; offset={offset}', evidence, context)
                 if first is None:
                     first = [self.search_record(r) for r in rows]
                 for index, row in enumerate(rows):
@@ -185,18 +197,19 @@ class BlueOriginSource:
                     path = row['externalPath']
                     evidence['unique_ids'] = len(seen)
                     if path in seen:
-                        raise BlueOriginResponseError('unique posting paths within query',
-                            f'repeated ID={PATH.fullmatch(path)[1]}; first_position={seen[path]}; repeated_position={offset+index}', evidence, context)
-                    seen[path] = offset + index
+                        if seen[path][1] == self.search_record(row):
+                            continue
+                        raise BlueOriginResponseError('matching records for repeated posting paths',
+                            f'repeated ID={PATH.fullmatch(path)[1]}; first_position={seen[path][0]}; repeated_position={offset+index}', evidence, context)
+                    seen[path] = (offset + index, self.search_record(row))
                     record = self.search_record(row)
                     if path in unique and unique[path] != record:
                         raise BlueOriginResponseError('consistent public record across queries',
                             f'conflicting posting ID={PATH.fullmatch(path)[1]}', evidence, context)
                     unique[path] = record
-                if offset + len(rows) == total:
-                    break
-            # Continuation pages omit totals. Recheck the first page after a multi-page scan.
-            if total > self.page_size:
+                offset += len(rows)
+            # Recheck first-page content after a multi-page scan; totals are advisory.
+            if page > 1 or wrapped:
                 data, evidence, context = await self.request_json('POST', API + '/jobs',
                     f'verification query={query!r} offset=0 limit={self.page_size}', started, json=self.body(query, 0))
                 requests += 1

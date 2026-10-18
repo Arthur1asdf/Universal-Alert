@@ -114,10 +114,10 @@ class UberSource:
             raise UberResponseError('secondaryLocations array of Name/CountryCode objects', 'missing/invalid locations', evidence, context, endpoint)
 
     async def fetch(self) -> CompanySourceResult:
-        rows, seen, total = [], set(), None
+        rows, seen = [], {}
         pages = 0
-        received = 0
-        while total is None or received < total:
+        received = duplicates = 0
+        while True:
             offset = received
             context = f'search/validation page={pages + 1} offset={offset} site=CX_1 country=US'
             data, evidence = await self._get(SEARCH_URL, {
@@ -126,11 +126,7 @@ class UberSource:
             }, context)
             page = self._item(data, evidence, context, SEARCH_URL)
             observed = page.get('TotalJobsCount')
-            if type(observed) is not int or not 0 <= observed <= self.max_jobs:
-                raise UberResponseError(f'integer TotalJobsCount in 0..{self.max_jobs}', f'total={observed if type(observed) is int else type(observed).__name__}', evidence, context, SEARCH_URL)
-            if total is not None and observed != total:
-                raise UberResponseError(f'stable TotalJobsCount={total}', f'TotalJobsCount={observed}', evidence, context, SEARCH_URL)
-            total = observed
+            evidence['reported_total'] = observed if type(observed) is int and observed >= 0 else 'unavailable'
             if (type(page.get('Offset')) is not int or page['Offset'] != offset
                     or type(page.get('Limit')) is not int or page['Limit'] != self.page_size
                     or page.get('SiteNumber') != 'CX_1'):
@@ -139,19 +135,26 @@ class UberSource:
                     f'Limit={page.get("Limit") if type(page.get("Limit")) is int else type(page.get("Limit")).__name__}, '
                     f'site_matches={page.get("SiteNumber") == "CX_1"}', evidence, context, SEARCH_URL)
             batch = page.get('requisitionList')
-            expected = min(self.page_size, total - offset)
-            if not isinstance(batch, list) or len(batch) != expected:
-                raise UberResponseError(f'requisitionList array with {expected} rows', f'rows={len(batch) if isinstance(batch, list) else type(batch).__name__}', evidence, context, SEARCH_URL)
+            if not isinstance(batch, list):
+                raise UberResponseError('requisitionList array', f'rows_type={type(batch).__name__}', evidence, context, SEARCH_URL)
+            pages += 1
+            if not batch:
+                break
+            if len(batch) > self.page_size or received + len(batch) > self.max_jobs or pages > (self.max_jobs + self.page_size - 1) // self.page_size:
+                raise UberResponseError(f'bounded pages of at most {self.page_size} rows; actual rows <= {self.max_jobs}',
+                    f'page_rows={len(batch)}; rows_collected={received}; pages={pages}', evidence, context, SEARCH_URL)
             for index, row in enumerate(batch):
                 row_context = context + f' row={index}'
                 if not valid_record(self.source_id, self._validate_row, row, evidence, row_context, SEARCH_URL, error=UberResponseError):
                     continue
+                if row['Id'] in seen and seen[row['Id']] == self.public_record(row):
+                    duplicates += 1
+                    continue
                 if row['Id'] in seen:
                     raise UberResponseError('unique IDs across all pages', f'repeated job_id={row["Id"]}', evidence, row_context, SEARCH_URL)
-                seen.add(row['Id'])
+                seen[row['Id']] = self.public_record(row)
                 rows.append(row)
             received += len(batch)
-            pages += 1
 
         async def fetch_detail(row):
             context = f'detail/validation job_id={row["Id"]} site=CX_1'
@@ -192,7 +195,7 @@ class UberSource:
                 observations.append(observation)
         return CompanySourceResult(
             source_id=self.source_id, observations=observations, pages_checked=pages + len(candidates),
-            rejected=received - len(observations),
+            rejected=received - duplicates - len(observations),
             content_sha=hashlib.sha256(json.dumps(records, sort_keys=True).encode()).hexdigest(),
         )
 

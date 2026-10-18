@@ -40,7 +40,7 @@ def page(rows, total=None):
     return {'jobs': [{'data': j} for j in rows], 'totalCount': len(rows) if total is None else total}
 
 
-def client(rows=None):
+def client(rows=None, *, pages=None):
     records = [r['data'] for r in payload()['jobs']] if rows is None else rows
     http = SimpleNamespace(request_attempts=0, retry_attempts=0, _timeout_seconds=30)
     async def request(method, url, **kwargs):
@@ -49,6 +49,8 @@ def client(rows=None):
         assert kwargs['headers'] == {'Accept': 'application/json'}
         assert kwargs['expected_status'] == (200,) and kwargs['defer_rate_limits'] is True
         p = kwargs['params']; assert p == DocusignSource.search_params(p['page'])
+        if pages is not None:
+            return Response(pages.get(p['page'], page([])))
         start = (p['page'] - 1) * p['limit']
         return Response(page(records[start:start+p['limit']], len(records)))
     http.request = AsyncMock(side_effect=request)
@@ -59,13 +61,50 @@ def client(rows=None):
 async def test_complete_live_inventory_and_empty():
     http = client()
     result = await create_company_source('docusign', http).fetch()
-    assert len(result.observations) == 12 and result.rejected == 126 and result.pages_checked == 2
+    assert len(result.observations) == 12 and result.rejected == 126 and result.pages_checked == 5
     assert {o.external_id for o in result.observations} == {
         '30509', '30510', '30497', '30463', '30507', '30508', '30481', '30499', '30513', '30464', '30478', '30484'}
     assert all(o.track == 'internship' for o in result.observations)
-    assert [c.kwargs['params']['page'] for c in http.request.call_args_list] == [1, 2]
+    assert [c.kwargs['params']['page'] for c in http.request.call_args_list] == [1, 2, 3, 1, 3]
     assert result.content_sha == (await DocusignSource(client()).fetch()).content_sha
     assert (await DocusignSource(client([])).fetch()).observations == []
+
+
+@pytest.mark.asyncio
+async def test_reported_136_to_137_total_drift_and_overlap_do_not_restart_or_fail():
+    rows = [clone(i) for i in range(1, 137)]
+    http = client(pages={1: page(rows[:100], 136), 2: page(rows[99:], 137), 3: page([], 136)})
+    source = DocusignSource(http)
+    result = await source.fetch()
+    assert len(result.observations) == len({o.external_id for o in result.observations}) == 136
+    assert result.rejected == 0 and result.pages_checked == 5
+    assert source._metrics['rows_collected'] == 137 and source._metrics['duplicate_rows'] == 1
+    assert result.content_sha == (await DocusignSource(client(rows)).fetch()).content_sha
+    assert [c.kwargs['params']['page'] for c in http.request.call_args_list] == [1, 2, 3, 1, 3]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('total', [0, -1, 2001, True, None, {'private': 'private-token'}])
+async def test_total_is_optional_diagnostic_metadata(total):
+    data = page([job()]); data['totalCount'] = total
+    if total is None:
+        del data['totalCount']
+    source = DocusignSource(client(pages={1: data, 2: {'jobs': [], 'totalCount': total}}))
+    result = await source.fetch()
+    assert len(result.observations) == 1 and result.rejected == 0 and result.pages_checked == 4
+    assert source._metrics['reported_total'] == (total if type(total) is int and total >= 0 else 'unavailable')
+    assert 'private-token' not in json.dumps(source._metrics)
+
+
+@pytest.mark.asyncio
+async def test_short_and_duplicate_only_pages_continue_until_empty(monkeypatch):
+    monkeypatch.setattr(DocusignSource, 'page_size', 2)
+    a, b, c = clone(1), clone(2), clone(3)
+    http = client(pages={1: page([a, a], 1), 2: page([b, a], 1), 3: page([b], 1), 4: page([c], 1)})
+    result = await DocusignSource(http).fetch()
+    assert [o.external_id for o in result.observations] == ['1', '2', '3']
+    assert result.rejected == 0
+    assert [c.kwargs['params']['page'] for c in http.request.call_args_list] == [1, 2, 3, 4, 5, 1, 5]
 
 
 @pytest.mark.asyncio
@@ -154,7 +193,7 @@ async def test_incomplete_records_skip_without_losing_next_page(field,bad,monkey
     if field == 'additional_locations':
         broken['multipleLocations'] = True
     result=await DocusignSource(client([broken,job()])).fetch()
-    assert result.rejected == 1 and len(result.observations) == 1 and result.pages_checked == 2
+    assert result.rejected == 1 and len(result.observations) == 1 and result.pages_checked == 5
     assert (await DocusignSource(client([clone(1),job()])).fetch()).rejected == 0
 
 
@@ -164,9 +203,9 @@ def test_unusable_original_date_never_uses_update_date(date):
 
 
 @pytest.mark.asyncio
-async def test_duplicate_id_is_not_hidden_by_missing_title():
+async def test_conflicting_id_is_not_hidden_by_missing_title():
     first=clone(1); del first['title']
-    with pytest.raises(DocusignResponseError, match='duplicate within page'):
+    with pytest.raises(DocusignResponseError, match='conflicting job_id=1'):
         await DocusignSource(client([first,clone(1)])).fetch()
 
 
@@ -178,31 +217,66 @@ async def test_private_metadata_does_not_affect_observation_or_hash():
     first=await DocusignSource(client([a])).fetch();second=await DocusignSource(client([b])).fetch()
     assert first.content_sha == second.content_sha
     assert 'private-token' not in json.dumps(second.observations[0].raw_data)
+    repeated = await DocusignSource(client([a, b])).fetch()
+    assert len(repeated.observations) == 1 and repeated.rejected == 0
+    assert repeated.content_sha == first.content_sha
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure,expected', [
-    ('duplicate','duplicate within page'),('overlap','overlap across pages'),('empty','page_rows=0'),
-    ('short','page_rows=1'),('extra','page_rows=3'),('moving','stable totalCount=4'),
-    ('bool','totalCount=bool'),('cap','0..2000'),('envelope','jobs array'),
+    ('duplicate','conflicting job_id=3'),('overlap','conflicting job_id=1'),
+    ('extra','page_rows=3'),('cap','3 raw rows'),('envelope','jobs array'),
 ])
 async def test_pagination_errors_reach_operator(failure,expected,config_factory,monkeypatch):
     monkeypatch.setattr(DocusignSource,'page_size',2)
     a,b=page([clone(1),clone(2)],4),page([clone(3),clone(4)],4)
-    if failure=='duplicate': b['jobs'][1]=b['jobs'][0]
-    if failure=='overlap': b['jobs'][1]=a['jobs'][0]
-    if failure=='empty': b['jobs']=[]
-    if failure=='short': b['jobs'].pop()
+    if failure=='duplicate': b['jobs'][1]={'data':clone(3, title='Data Science Intern')}
+    if failure=='overlap': b['jobs'][1]={'data':clone(1, title='Data Science Intern')}
     if failure=='extra': b['jobs'].append({'data':clone(5)})
-    if failure=='moving': b['totalCount']=5
-    if failure=='bool': b['totalCount']=True
-    if failure=='cap': b['totalCount']=2001
+    if failure=='cap': monkeypatch.setattr(DocusignSource,'max_jobs',3)
     if failure=='envelope': b['jobs']={}
     http=client();http.request.side_effect=[Response(a),Response(b)]
     with pytest.raises(DocusignResponseError) as caught: await DocusignSource(http).fetch()
     attachment=await operator_output(config_factory(),caught.value)
     for value in (expected,'page=2',SEARCH_URL,'no partial','next scheduled poll','body_chars',
                   'request_elapsed_seconds','source_elapsed_seconds','rows_collected','unique_ids'):
+        assert value in attachment
+
+
+@pytest.mark.asyncio
+async def test_duplicate_page_loop_is_bounded_at_actual_page_limit(config_factory, monkeypatch):
+    monkeypatch.setattr(DocusignSource, 'page_size', 2)
+    monkeypatch.setattr(DocusignSource, 'max_jobs', 4)
+    http = client(); http.request.side_effect = lambda *a, **kw: Response(page([job()], 1))
+    with pytest.raises(DocusignResponseError) as caught:
+        await DocusignSource(http).fetch()
+    assert http.request.await_count == 3
+    attachment = await operator_output(config_factory(), caught.value)
+    for value in ('page=3', '2 data pages', 'duplicate_rows', 'unique_ids', 'no partial'):
+        assert value in attachment
+
+
+@pytest.mark.asyncio
+async def test_exact_row_cap_allows_empty_terminal_page(monkeypatch):
+    monkeypatch.setattr(DocusignSource, 'page_size', 2)
+    monkeypatch.setattr(DocusignSource, 'max_jobs', 2)
+    result = await DocusignSource(client([clone(1), clone(2)])).fetch()
+    assert len(result.observations) == 2 and result.pages_checked == 4
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['first_empty', 'first_new_id', 'first_changed', 'terminal', 'initial_empty'])
+async def test_boundary_movement_reaches_operator(failure, config_factory):
+    first, end = page([job()]), page([])
+    verification = page([]) if failure == 'first_empty' else page([clone(1)]) if failure == 'first_new_id' else page([job(title='Data Science Intern')])
+    replies = [first, end, verification]
+    if failure == 'terminal': replies = [first, end, first, first]
+    if failure == 'initial_empty': replies = [end, first]
+    http = client(); http.request.side_effect = [Response(p) for p in replies]
+    with pytest.raises(DocusignResponseError) as caught:
+        await DocusignSource(http).fetch()
+    attachment = await operator_output(config_factory(), caught.value)
+    for value in ('scan=verification', 'no partial', 'next scheduled poll', 'reported_total'):
         assert value in attachment
 
 
@@ -248,7 +322,7 @@ async def test_late_failure_never_ingests_partial_snapshot(config_factory,monkey
     monkeypatch.setattr(DocusignSource,'page_size',1)
     config=config_factory();database=Database(config.sqlite_db_path);await database.initialize()
     pipeline=FeedPipeline(config=config,database=database,publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0,0))),feeds=())
-    http=client();http.request.side_effect=[Response(page([job()],2)),Response(page([],2))]
+    http=client();http.request.side_effect=[Response(page([job()],2)),Response({'jobs': {}, 'totalCount': 2})]
     try:
         with pytest.raises(DocusignResponseError) as caught:
             await CompanySourceRunner(config=config,database=database,pipeline=pipeline).run('docusign',http)

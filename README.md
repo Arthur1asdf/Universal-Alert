@@ -38,6 +38,9 @@ Configuration now comes from `.env`.
 
 To add a company through Codex, use `$add-direct-scraper` with the company name.
 Morgan Stanley's registered source covers student/graduate programs, including Parametric, with both tracks and validated campus applications. Its missing publication dates use the shared **No time** policy; see [coverage and limitations](docs/SOURCES.md#morgan-stanley).
+Publix's registered source covers the full public inventory with local technical internship/new-grad gates; see [scope and current availability](docs/SOURCES.md#publix).
+Optiver's registered source covers U.S. technical internships and graduates from its complete public Greenhouse board, preserving original dates and advertised locations; see [Optiver coverage](docs/SOURCES.md#optiver).
+Walmart's registered source combines broad U.S. Workday role families and internships, then validates technical duties and early-career qualifications locally; see [coverage and current results](docs/SOURCES.md#walmart).
 See the [skill workflow and local installation notes](docs/COMPANY_SOURCE_GUIDE.md#company-name-only-codex-workflow).
 
 Generated folders such as `__pycache__/`, `.pycache/`, `.pytest_cache/`, `.ruff_cache/`,
@@ -49,6 +52,8 @@ history. `.claude/` contains separate agent tooling and is not part of the bot.
 See [the generated file map](docs/STRUCTURE.md) for individual modules.
 
 ## How it works
+
+Company scrapers treat API totals as optional diagnostics. Pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Existing bounded polling windows retain their documented scope.
 
 1. Core feeds poll on their own schedules: Jobright every minute and GitHub lists every
    five minutes. Company APIs run independently, hourly by default.

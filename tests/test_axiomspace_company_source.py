@@ -69,7 +69,7 @@ async def test_live_scope_identity_dates_and_complete_inventory():
     http = client()
     result = await create_company_source('axiomspace', http).fetch()
     assert len(result.observations) == 2 and result.rejected == 105
-    assert result.pages_checked == 25  # Six pages, one bookend, 18 candidate details.
+    assert result.pages_checked == 26  # Six pages, one bookend, 18 candidate details.
     assert {o.raw_data['jobReqId'] for o in result.observations} == {'JR100768', 'JR100767'}
     assert all(o.track == 'internship' for o in result.observations)
     intern = next(o for o in result.observations if o.raw_data['jobReqId'] == 'JR100767')
@@ -79,7 +79,7 @@ async def test_live_scope_identity_dates_and_complete_inventory():
     calls = http.request.await_args_list
     assert calls[0].args == ('POST', AxiomSpaceSource.api_url + '/jobs')
     assert calls[0].kwargs['json'] == {'appliedFacets': {}, 'limit': 20, 'offset': 0, 'searchText': ''}
-    assert [c.kwargs['json']['offset'] for c in calls if c.args[0] == 'POST'] == [0, 20, 40, 60, 80, 100, 0]
+    assert [c.kwargs['json']['offset'] for c in calls if c.args[0] == 'POST'] == [0, 20, 40, 60, 80, 100, 107, 0]
     assert all(c.kwargs['headers'] == {'Accept': 'application/json'} for c in calls)
     assert not any('questionnaire' in json.dumps(o.raw_data).lower() for o in result.observations)
     assert result.content_sha == (await AxiomSpaceSource(client()).fetch()).content_sha
@@ -176,9 +176,9 @@ async def test_http_decode_failures_reach_operator(config_factory, stage, body, 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('case,expected', [
-    ('schema', 'inventory fields'), ('count', 'changed total=22'), ('short', 'rows=0'),
+    ('schema', 'inventory fields'),
     ('duplicate', 'first_position=0; repeated_position=20'), ('row', 'nonempty string title'),
-    ('path', 'invalid/conflicting identity'), ('verify', 'changed total=22'),
+    ('path', 'invalid/conflicting identity'), ('verify', 'first-page records changed'),
     ('detail', 'identity mismatch'), ('date', 'invalid date'), ('late', 'jobPostingInfo object'),
     ('locations', 'location alternatives'), ('detail_duplicate', 'repeated detail ID'),
 ])
@@ -192,10 +192,10 @@ async def test_inventory_failures_alert_and_invalid_jobs_are_skipped(config_fact
             if case == 'schema':return {'secret': 'private-token'}
             if case == 'count' and off:data['total'] = 22
             if case == 'short' and off:data['jobPostings'] = []
-            if case == 'duplicate' and off:data['jobPostings'][0] = row(records[0])
-            if case == 'row' and off:data['jobPostings'][0]['title'] = None
-            if case == 'path' and off:data['jobPostings'][0]['externalPath'] = '/private-token'
-            if case == 'verify' and posts == 3:data['total'] = 22
+            if case == 'duplicate' and off and data['jobPostings']:data['jobPostings'][0] = dict(row(records[0]), title='Changed')
+            if case == 'row' and off and data['jobPostings']:data['jobPostings'][0]['title'] = None
+            if case == 'path' and off and data['jobPostings']:data['jobPostings'][0]['externalPath'] = '/private-token'
+            if case == 'verify' and not off and posts > 1 and data['jobPostings']:data['jobPostings'][0]['title'] = 'Changed'
         else:
             d = data['jobPostingInfo']
             if case == 'detail':d['title'] = 'private-token'
@@ -355,7 +355,7 @@ async def test_valid_empty_and_inventory_bound(monkeypatch):
     result = await AxiomSpaceSource(client([])).fetch()
     assert result.pages_checked == 1 and result.rejected == 0
     monkeypatch.setattr(AxiomSpaceSource, 'max_pages', 1)
-    with pytest.raises(AxiomSpaceResponseError, match='total <= 20'):
+    with pytest.raises(AxiomSpaceResponseError, match='actual rows <= 20'):
         await AxiomSpaceSource(client([clone(i) for i in range(21)])).fetch()
 
 
@@ -366,13 +366,13 @@ async def test_changed_first_page_and_same_page_duplicate():
         nonlocal calls
         if method == 'POST':
             calls += 1
-            if calls == 3:
+            if calls == 4:
                 data['jobPostings'][0]['title'] = 'Changed title'
         return data
     with pytest.raises(AxiomSpaceResponseError, match='first-page records changed'):
         await AxiomSpaceSource(client([clone(i) for i in range(21)], mutate=mutate)).fetch()
     with pytest.raises(AxiomSpaceResponseError, match='first_position=0; repeated_position=1'):
-        await AxiomSpaceSource(client([job(), job()])).fetch()
+        await AxiomSpaceSource(client([job(), job(title='Changed title')])).fetch()
 
 
 @pytest.mark.asyncio

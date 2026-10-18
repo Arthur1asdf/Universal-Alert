@@ -179,12 +179,12 @@ class MicronSource:
             f'attempt {attempt + 1}/{self.inventory_attempts}. No details or ingestion before a complete inventory.'
             if attempt < self.inventory_attempts else
             f'Inventory recovery exhausted after {self.inventory_attempts} attempts; '
-            'the next scheduled poll will try again. Check public search counts, coverage and repeated-record consistency.'
+            'the next scheduled poll will try again. Check public page contents, terminal-page behavior and repeated-record consistency.'
         )
         return MicronInventoryChanged(expected, observed, evidence, context, SEARCH_URL, next_step=next_step)
 
     async def fetch_inventory(self) -> tuple[list[Mapping], int]:
-        """Collect complete coverage, repairing overlaps before restarting an inventory."""
+        """Collect through an empty page; retry only observed record/boundary conflicts."""
         self._search_requests = 0
         self._saw_positive = False
         self.inventory_metrics = {}
@@ -212,12 +212,11 @@ class MicronSource:
     async def _fetch_inventory_once(self, attempt: int) -> list[Mapping]:
         rows: dict[int | tuple, Mapping] = {}
         rows_received = duplicate_rows = 0
-        first_overlap = None
         first_locations = {}
-        total, first, evidence, context = await self._fetch_search_page(0, attempt, None)
+        total = None
 
         def collect(batch, evidence, context, *, verification=False):
-            nonlocal rows_received, duplicate_rows, first_overlap
+            nonlocal rows_received, duplicate_rows
             if not verification:
                 rows_received += len(batch)
             for index, row in enumerate(batch):
@@ -230,21 +229,19 @@ class MicronSource:
                     invalid_date = self.posted_date(rows[job_id]) is None or self.posted_date(row) is None
                     if invalid_date:
                         # One bad occurrence rejects this ID for the entire
-                        # inventory, even if a repair/bookend reread has a date.
+                        # inventory, even if a later/bookend reread has a date.
                         before.pop('postedTs', None)
                         after.pop('postedTs', None)
                     differing = sorted(key for key in before.keys() | after.keys() if before.get(key) != after.get(key))
                     if differing:
                         raise self._inventory_changed(
                             'identical public fields for repeated IDs within one inventory',
-                            f'job_id={job_id}; differing fields={", ".join(differing)}; '
+                            f'job_id={job_id}; first_position={first_locations[job_id]}; differing fields={", ".join(differing)}; '
                             f'rows_received={rows_received}; unique_ids={len(rows)}; search_requests={self._search_requests}',
                             evidence, row_context, attempt,
                         )
                     if invalid_date:
                         rows[job_id] = dict(rows[job_id], postedTs=None)
-                    if first_overlap is None and not verification:
-                        first_overlap = (job_id, first_locations[job_id], row_context)
                 elif verification:
                     raise self._inventory_changed(
                         'first-page IDs already present in the complete inventory',
@@ -255,60 +252,43 @@ class MicronSource:
                     rows[job_id] = row
                     first_locations[job_id] = row_context
 
-        collect(first, evidence, context)
-        repair_passes = 0
-        # Advance using raw offsets, never the deduplicated row count. The
-        # complementary scan crosses every original ten-row page boundary.
-        for phase, offsets in (
-            ('primary', list(range(self.page_size, total, self.page_size))),
-            ('repair', list(range(1, total, self.page_size))),
-        ):
-            if phase == 'repair':
-                if len(rows) == total:
-                    break
-                repair_passes = 1
-                logging.getLogger(__name__).warning(
-                    'micron_inventory_repair attempt=%s count=%s unique_ids=%s missing_ids=%s '
-                    'duplicate_rows=%s search_requests=%s; scanning shifted offsets from start=1',
-                    attempt, total, len(rows), total - len(rows), duplicate_rows, self._search_requests,
-                )
-            for offset in range(0, len(offsets), self.search_concurrency):
-                pages = await self._fetch_search_batch(offsets[offset:offset+self.search_concurrency], attempt, total, phase)
-                for _, batch, evidence, context in pages:
-                    collect(batch, evidence, context)
-                if len(rows) > total:
-                    raise self._inventory_changed(
-                        f'unique IDs no greater than count={total}',
-                        f'unique_ids={len(rows)}; rows_received={rows_received}; duplicate_rows={duplicate_rows}; '
-                        f'search_requests={self._search_requests}', evidence, context, attempt,
-                    )
-        if len(rows) != total:
-            overlap = (f'; repeated job_id={first_overlap[0]}; first occurrence: {first_overlap[1]}; '
-                       f'repeated occurrence: {first_overlap[2]}') if first_overlap else ''
-            raise self._inventory_changed(
-                f'complete unique inventory count={total}',
-                f'unique_ids={len(rows)}; missing_ids={total-len(rows)}; rows_received={rows_received}; '
-                f'duplicate_rows={duplicate_rows}; repair_passes={repair_passes}; '
-                f'search_requests={self._search_requests}{overlap}', evidence, context, attempt,
-            )
-        # Bookends must still agree on the total, membership and public fields.
-        # start=count must be empty, including for an initially empty inventory.
-        checks = await self._fetch_search_batch([0, total] if total else [0], attempt, total, 'verification')
+        max_pages = (self.max_jobs + self.page_size - 1) // self.page_size
+        terminal = 0
+        for page_number in range(max_pages + 1):
+            total, batch, evidence, context = await self._fetch_search_page(terminal, attempt, None)
+            if not batch:
+                break
+            if page_number == max_pages or rows_received + len(batch) > self.max_jobs:
+                raise MicronResponseError(f'empty boundary within {max_pages} data pages and {self.max_jobs} raw rows',
+                    f'rows_received={rows_received}; page_rows={len(batch)}; start={terminal}', evidence, context, SEARCH_URL)
+            collect(batch, evidence, context)
+            terminal += len(batch)
+        checks = await self._fetch_search_batch([0, terminal] if terminal else [0], attempt, None, 'verification')
         for _, batch, evidence, context in checks:
-            collect(batch, evidence, context, verification=True)
+            if evidence['start'] == terminal:
+                if batch:
+                    raise self._inventory_changed('empty terminal page on verification',
+                        f'start={terminal}; rows={len(batch)}', evidence, context, attempt)
+            else:
+                collect(batch, evidence, context, verification=True)
         self.inventory_metrics = dict(advertised_count=total, unique_ids=len(rows), rows_received=rows_received,
-                                      duplicate_rows=duplicate_rows, repair_passes=repair_passes,
+                                      duplicate_rows=duplicate_rows, repair_passes=0,
                                       verification_requests=len(checks), attempt=attempt,
                                       search_requests=self._search_requests)
-        # Retrieval order can differ after repair; it must not churn snapshot hashes.
+        # Retrieval order can differ across pages; it must not churn snapshot hashes.
         return sorted(rows.values(), key=lambda row: (
             -row['postedTs'] if self.posted_date(row) is not None else 0, str(row.get('id', ''))))
 
     async def _fetch_search_batch(self, starts: list[int], attempt: int, total: int,
                                   phase: str) -> list[tuple[int, list, dict, str]]:
-        return await self._gather_batch([
-            self._fetch_search_page(start, attempt, total, phase) for start in starts
-        ])
+        results = []
+        limit = max(1, self.search_concurrency)
+        for index in range(0, len(starts), limit):
+            results.extend(await self._gather_batch([
+                self._fetch_search_page(start, attempt, total, phase)
+                for start in starts[index:index + limit]
+            ]))
+        return results
 
     @staticmethod
     async def _gather_batch(requests: list[Coroutine[Any, Any, _Result]]) -> list[_Result]:
@@ -339,8 +319,8 @@ class MicronSource:
         data, evidence = await self._get(SEARCH_URL, self.search_params(start), context)
         page = self._envelope(data, evidence, context, SEARCH_URL)
         count = page.get('count')
-        if type(count) is not int or not 0 <= count <= self.max_jobs:
-            raise MicronResponseError(f'integer data.count in 0..{self.max_jobs}', f'count={count if type(count) is int else type(count).__name__}', evidence, context, SEARCH_URL)
+        count = count if type(count) is int and count >= 0 else None
+        evidence['reported_total'] = count if count is not None else 'unavailable'
         if (page.get('sortBy') != self.search_sort or page.get('appliedFilters') != {'includeRemote': ['1'], 'includeRelocation': ['0']}
                 or not isinstance(page.get('resultsMetaData'), Mapping)
                 or page['resultsMetaData'].get('usedFuzzSearch') is not False):
@@ -356,25 +336,10 @@ class MicronSource:
             row_context = context + f' row={index}'
             if type(row.get('id')) is int and row['id'] > 0:
                 self._valid_posted_date(row, evidence, row_context, SEARCH_URL)
-        page_ids = {}
-        for index, row in enumerate(batch):
-            key = inventory_key(row.get('id') if type(row.get('id')) is int and row['id'] > 0 else None, start + index)
-            if key in page_ids:
-                raise MicronResponseError(
-                    'unique IDs within each page',
-                    f'repeated job_id={row["id"]}; first_row={page_ids[row["id"]]}; page_rows={len(batch)}',
-                    evidence, context + f' row={index}', SEARCH_URL,
-                )
-            page_ids[key] = index
-        if total is not None and count != total:
-            raise self._inventory_changed(f'stable count={total}', f'count={count}', evidence, context, attempt)
-        if count == 0 and self._saw_positive:
-            raise self._inventory_changed('nonempty inventory after an earlier positive count',
-                                          'count=0 after a positive earlier attempt', evidence, context, attempt)
-        self._saw_positive = self._saw_positive or count > 0
-        expected = min(self.page_size, count - start)
-        if len(batch) != expected:
-            raise MicronResponseError(f'positions array with {expected} rows', f'rows={len(batch)}', evidence, context, SEARCH_URL)
+        if start == 0 and not batch and self._saw_positive:
+            raise self._inventory_changed('nonempty first page after earlier returned records',
+                                          'first page became empty', evidence, context, attempt)
+        self._saw_positive = self._saw_positive or bool(batch)
         return count, batch, evidence, context
 
     async def fetch(self) -> CompanySourceResult:

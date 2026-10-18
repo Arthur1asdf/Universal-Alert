@@ -99,18 +99,11 @@ class LeidosSource:
         if not isinstance(data, Mapping):
             raise LeidosResponseError('Leidos search must be an object')
         rows, count, facets = data.get('jobPostings'), data.get('total'), data.get('facets')
-        if (not isinstance(rows, list) or type(count) is not int or count < 0
-                or not isinstance(facets, list)):
-            raise LeidosResponseError('Leidos search rows/total/facets are malformed')
-        if total is None:
-            total = count
-        # Workday returns total=0 and no facets on subsequent pages, even when
-        # rows remain. The first-page total controls termination, never this zero.
-        elif count != total and not (count == 0 and facets == []):
-            raise LeidosResponseError('Leidos search total changed during pagination')
-        if total > cls.page_size * cls.max_pages or len(rows) != min(cls.page_size, total - offset):
-            raise LeidosResponseError('Leidos search is truncated or exceeds its page limit')
-        return rows, total
+        if not isinstance(rows, list) or not isinstance(facets, list):
+            raise LeidosResponseError('Leidos search rows/facets are malformed')
+        if len(rows) > cls.page_size:
+            raise LeidosResponseError('Leidos returned rows exceed the page/inventory limit')
+        return rows, count if type(count) is int and count >= 0 else None
 
     @classmethod
     def validate_search_row(cls, row):
@@ -172,7 +165,7 @@ class LeidosSource:
         try:
             data = json.loads(body)
         except (ValueError, RecursionError):
-            raise LeidosSearchResponseError('JSON jobPostings/total/facets',
+            raise LeidosSearchResponseError('JSON jobPostings/facets',
                 'response could not be decoded as JSON', evidence, context) from None
         evidence['body_kind'] = 'JSON'
         try:
@@ -181,7 +174,7 @@ class LeidosSource:
             rows = data.get('jobPostings') if isinstance(data, Mapping) else None
             count = data.get('total') if isinstance(data, Mapping) else None
             raise LeidosSearchResponseError(
-                f'complete page, stable total={total}, valid identities; cap={self.page_size * self.max_pages}',
+                f'bounded page, valid identities; cap={self.page_size * self.max_pages}',
                 f'{exc}; rows={len(rows) if isinstance(rows, list) else type(rows).__name__} '
                 f'total={count if type(count) is int else type(count).__name__}', evidence, context) from None
         return rows, total, evidence, context
@@ -192,11 +185,30 @@ class LeidosSource:
         invalid_rows = 0
         skipped: dict[str, set[str]] = {}
         for query in self.queries:
-            seen, total = set(), None
-            for page in range(self.max_pages):
-                offset = page * self.page_size
+            seen, total = {}, None
+            offset = 0
+            first = None
+            for page in range(self.max_pages + 1):
                 rows, total, page_evidence, context = await self.fetch_page(query, offset, total)
                 requests += 1
+                if not rows:
+                    break
+                records = [{k: row.get(k) for k in ('externalPath', 'title', 'bulletFields', 'locationsText')}
+                           if isinstance(row, Mapping) else {} for row in rows]
+                if records == first:
+                    for check_offset in (offset, 0):
+                        check, _, page_evidence, context = await self.fetch_page(query, check_offset, None)
+                        requests += 1
+                        if [{k: row.get(k) for k in ('externalPath', 'title', 'bulletFields', 'locationsText')}
+                            if isinstance(row, Mapping) else {} for row in check] != first:
+                            raise LeidosSearchResponseError('stable first page and wrapped terminal boundary',
+                                f'boundary records changed; offset={check_offset}', page_evidence, context)
+                    break
+                if first is None:
+                    first = records
+                if page == self.max_pages:
+                    raise LeidosSearchResponseError('empty page within configured data-page limit',
+                        f'page_limit={self.max_pages}; nonempty_rows={len(rows)}', page_evidence, context)
                 for index, row in enumerate(rows):
                     if not valid_record(self.source_id, self.validate_search_row, row, error=LeidosResponseError):
                         invalid_rows += 1
@@ -204,10 +216,13 @@ class LeidosSource:
                     path = row.get('externalPath')
                     req = row['bulletFields'][0]
                     identity = path or 'missing-path:' + req
+                    record = {k: row.get(k) for k in ('externalPath', 'title', 'bulletFields')}
+                    if identity in seen and seen[identity] == record:
+                        continue
                     if identity in seen:
                         raise LeidosSearchResponseError('unique posting identities across pages',
                             f'repeated posting requisition={req}', page_evidence, context)
-                    seen.add(identity)
+                    seen[identity] = record
                     missing = [k for k in ('title', 'externalPath') if row.get(k) is None]
                     if missing:
                         skipped.setdefault(req, set()).update(missing)
@@ -223,8 +238,7 @@ class LeidosSource:
                         raise LeidosSearchResponseError('consistent identity across queries',
                             f'conflicting posting requisition={req}', page_evidence, context)
                     unique[path] = record
-                if offset + len(rows) == total:
-                    break
+                offset += len(rows)
             else:
                 raise LeidosSearchResponseError('complete inventory within page limit',
                     'page limit exceeded', page_evidence, context)

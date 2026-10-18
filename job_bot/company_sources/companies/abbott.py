@@ -120,17 +120,16 @@ class AbbottSource:
 
     async def fetch(self) -> CompanySourceResult:
         rows, seen, responses = [], {}, []
-        total = None
+        total, offset = None, 0
         evidence = self._unavailable_evidence()
         metrics = dict(search_requests=0, detail_requests=0, rows_before_page=0, unique_ids=0,
-                       expected_total="unavailable", page_limit=self.max_pages, detail_limit=self.max_details)
+                       advertised_total="unavailable", page_limit=self.max_pages, detail_limit=self.max_details)
         context = "search/pagination before first page"
-        for page_number in range(1, self.max_pages + 1):
-            offset = len(rows)
+        for page_number in range(1, self.max_pages + 2):
             context = (f"search/pagination ddoKey=refineSearch page={page_number} from={offset} "
                        f"size={self.page_size} country=United_States sort=postedDate:desc")
             metrics.update(search_requests=page_number, rows_before_page=offset, unique_ids=len(seen),
-                           expected_total=total if total is not None else "unavailable",
+                           advertised_total=total if total is not None else "unavailable",
                            page_rows="unavailable", reported_total="unavailable", reported_hits="unavailable")
             data, evidence = await self._post(self.search_body(offset), context, metrics)
             result = self._result(data, "refineSearch", context, evidence, metrics)
@@ -138,58 +137,42 @@ class AbbottSource:
             metrics.update(page_rows=len(jobs) if isinstance(jobs, list) else "unavailable",
                            reported_total=count if type(count) is int else type(count).__name__,
                            reported_hits=hits if type(hits) is int else type(hits).__name__)
-            if (not isinstance(jobs, list)
-                    or type(count) is not int or count < 0 or type(hits) is not int
-                    or hits != len(jobs) or len(jobs) > self.page_size):
-                raise AbbottResponseError(context, f"object jobs array of at most {self.page_size} rows; nonnegative integer totalHits; hits equal page rows",
-                    f"jobs_type={type(jobs).__name__}; page_rows={metrics['page_rows']}; "
-                    f"totalHits={metrics['reported_total']}; hits={metrics['reported_hits']}; "
-                    f"invalid_rows={sum(not isinstance(j, Mapping) for j in jobs) if isinstance(jobs, list) else 'unavailable'}", evidence, metrics)
+            if not isinstance(jobs, list) or len(jobs) > self.page_size:
+                raise AbbottResponseError(context, f'jobs array of at most {self.page_size} rows',
+                    f'jobs_type={type(jobs).__name__}; page_rows={metrics["page_rows"]}', evidence, metrics)
             selections = result["data"].get("ui_selections")
             if not isinstance(selections, Mapping) or selections.get("country") != ["United States"]:
                 raise AbbottResponseError(context, "ui_selections.country=['United States']", "U.S. country filter not confirmed", evidence, metrics)
-            if total is not None and total != count:
-                raise AbbottResponseError(context, f"stable totalHits={total}", f"totalHits={count}", evidence, metrics)
-            total = count
-            metrics["expected_total"] = total
+            total = count if type(count) is int and count >= 0 else None
             jobs = job_rows(jobs)
-            id_rows = [(index, job["jobId"]) for index, job in enumerate(jobs)
-                       if self.valid_id(job.get("jobId"))]
-            ids = [job_id for _, job_id in id_rows]
-            page_seen = {}
-            for index, job_id in id_rows:
-                if job_id in page_seen:
-                    raise AbbottResponseError(context + f" row={index}", "unique jobId within each page",
-                        f"same-page duplicate job_id={job_id}; first_row={page_seen[job_id]}; "
-                        f"duplicate_rows={len(ids)-len(set(ids))}", evidence, metrics)
-                page_seen[job_id] = index
-            overlaps = seen.keys() & page_seen.keys()
-            if overlaps:
-                job_id = next(job_id for job_id in ids if job_id in overlaps)
-                first_page, first_row = seen[job_id]
-                raise AbbottResponseError(context + f" row={page_seen[job_id]}", "unique jobId across pages",
-                    f"cross-page overlap job_id={job_id}; first_page={first_page}; first_row={first_row}; "
-                    f"overlap_ids={len(overlaps)}; new_ids={len(ids)-len(overlaps)}; "
-                    f"unique_ids_with_page={len(seen)+len(ids)-len(overlaps)}", evidence, metrics)
-            if not jobs and offset < total:
-                raise AbbottResponseError(context, f"nonempty page until {total} rows collected",
-                    f"empty page; rows_collected={offset}; missing_rows={total-offset}", evidence, metrics)
-            if offset + len(jobs) > total:
-                raise AbbottResponseError(context, f"at most totalHits={total} rows", f"rows_with_page={offset+len(jobs)}", evidence, metrics)
-            seen.update({job_id: (page_number, index) for index, job_id in id_rows})
-            rows.extend(jobs)
             responses.append(jobs)
-            if len(rows) == total:
+            if not jobs:
                 break
+            if page_number > self.max_pages:
+                raise AbbottResponseError(context, f'empty page within {self.max_pages} data pages',
+                    f'nonempty boundary; page_rows={len(jobs)}; rows_collected={offset}', evidence, metrics)
+            for index, job in enumerate(jobs):
+                job_id = job.get('jobId')
+                if self.valid_id(job_id):
+                    record = self.public_fields(job)
+                    if job_id in seen:
+                        first_page, first_row, previous = seen[job_id]
+                        if previous == record:
+                            continue
+                        raise AbbottResponseError(context + f' row={index}', 'matching public records for repeated IDs',
+                            f'conflicting job_id={job_id}; first_page={first_page}; first_row={first_row}', evidence, metrics)
+                    seen[job_id] = (page_number, index, record)
+                rows.append(job)
+            offset += len(jobs)
         else:
-            metrics.update(rows_collected=len(rows), unique_ids=len(seen))
+            metrics.update(rows_collected=offset, unique_ids=len(seen))
             raise AbbottResponseError(context, f"complete inventory within page_limit={self.max_pages}",
                 f"page limit exhausted; rows_collected={len(rows)}; totalHits={total if total is not None else 'unavailable'}", evidence, metrics)
 
         candidates = [row for row in rows if self.valid_id(row.get('jobId')) and self.candidate(row)]
         observations, rejected = [], len(rows) - len(candidates)
         base_metrics = dict(search_requests=len(responses), inventory_total=total,
-                            rows_collected=len(rows), unique_ids=len(seen), detail_limit=self.max_details)
+                            rows_collected=offset, unique_ids=len(seen), detail_limit=self.max_details)
         if len(candidates) > self.max_details:
             context = f"detail/validation ddoKey=jobDetail job_id={candidates[self.max_details]['jobId']}"
             raise AbbottResponseError(context, f"candidate detail limit={self.max_details}",

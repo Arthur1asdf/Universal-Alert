@@ -38,7 +38,7 @@ It follows this discovery process through integration by default; an explicitly 
 
 | Test | Required evidence |
 | --- | --- |
-| Baseline | Valid response, row path, total path, stable IDs, and visible website examples |
+| Baseline | Valid response, row path, optional reported totals, stable IDs, and visible website examples |
 | Website/API parity | Equivalent filters and complete paginated job-ID sets, compared independently of ordering; matching counts or sampled jobs alone do not prove complete coverage |
 | One filter at a time | Compare result IDs and record values, not only the HTTP status or echoed input |
 | Multiple values | Confirm OR within a facet and AND across facets; preserve repeated query keys when required |
@@ -46,7 +46,7 @@ It follows this discovery process through integration by default; an explicitly 
 | Early career | Confirm internship/new-grad semantics using job metadata or actual requirements; full-time, temporary, academic, junior, and entry-level are not universally equivalent |
 | Technical family | Compare allowed roles across departments; employer categories may hide IT under Business Support or UX outside Technical |
 | Negative case | A known nonmatching facet/keyword should exclude a known record; document ignored parameters and fuzzy search results |
-| Pagination | Verify effective page-size caps from row counts, offset semantics, page two's distinct IDs, final-page termination, and combined unique IDs against a stable total; echoed limits may exceed actual caps |
+| Pagination | Verify effective page-size caps from row counts, offset semantics, page two's distinct IDs, empty-page or explicit end-marker termination, and combined unique IDs; echoed limits may exceed actual caps |
 | Ordering/date | Compare source publication dates across pages; created, updated, relevance, and distance sorts do not establish publication order |
 
 - Do not convert website query parameters into API filters without checking their effect. A dropdown count may be computed in the browser.
@@ -102,7 +102,7 @@ The adapter applies these checks even when the API has filters.
 
 - Map accepted rows into the existing `JobObservation` contract; do not invent new database tables for discovery data.
 - Compare list and detail records by ID and resolve conflicts explicitly. Decode HTML entities and strip tags safely; never execute downloaded JavaScript to extract data.
-- Validate schema, row types, required IDs/URLs, totals, and termination. Distinguish a valid empty inventory from an error object, HTML challenge, truncated response, or missing hydration section.
+- Validate schema, row types, required IDs/URLs and termination. Distinguish a valid empty inventory from an error object, HTML challenge, truncated response, or missing hydration section.
 - Do not replace a missing date with today, discovery time, HTTP Last-Modified, or update time. Follow the shared missing-date policy or explicitly require a source date in the adapter. Document discrepancies between JSON-LD, API, and visible dates.
 - For framework hydration, identify the specific data object and required fields; do not harvest every embedded stale/unpublished record. Prefer a stable JSON endpoint where one exists, and make a changed hydration contract fail visibly.
 - Reuse the shared posting-matching policy in [ARCHITECTURE.md](ARCHITECTURE.md): available company/title/city metadata must agree, with URL/provider identity evidence determining deduplication versus a similarity warning. Preserve provider tenant context; adapters must not introduce their own merging or warning rules.
@@ -112,7 +112,8 @@ The adapter applies these checks even when the API has filters.
 - Re-run the final cURL without browser cookies. Import it into Postman as a separate request, keeping JSON bodies, methods, repeated keys, and one-time URL encoding intact.
 - Save both search and detail requests where necessary, observed facet values, pagination increments, response paths, expected data types, and examples of eligible/rejected records.
 - Use bounded pages/results, timeouts, and concurrency. Detect repeated pages or stalled offsets. If a cap truncates an inventory, report it rather than calling the snapshot complete.
-- For changing totals, fail the snapshot without emitting partial results. Include query, page, expected total, and received total in diagnostics. Do not introduce query restarts based only on an unconfirmed failure cause; keep pagination validation separate from shared HTTP retry handling.
+- All company API totals and total-page counters are optional diagnostics. Missing, malformed, zero, changing, low or high totals must not stop pagination, reject actual records, trigger recovery or change snapshot hashes. Continue through short and duplicate-only pages to an empty array or a verified explicit end marker, advancing offsets by raw rows. Bound actual rows/pages, deduplicate matching job IDs, and reject conflicting public records. Existing explicitly documented polling windows remain bounded windows. First/end checks detect observed movement but cannot prove that an upstream reorder omitted no unseen IDs; never infer completeness from equal counts. Keep record recovery separate from shared HTTP retries.
+- Verified Workday exception: out-of-range offsets can return page one again. An exact match of public first-page records, confirmed by rereading the boundary and page one, can terminate collection without totals. Other duplicate-only pages continue. Test changed boundary records and preserve actual page caps; do not generalize this endpoint behavior to other providers.
 - Stop early on old postings only when publication-date ordering is established. Shared publishing rules still decide whether eligible inventory creates current Discord deliveries.
 - Compare at least one internship, one actual new-grad example when available, a foreign role, an experienced role, and an unrelated role. Mark synthetic examples clearly when no live new-grad role exists.
 - During implementation, add sanitized fixtures, parser/filter tests, a read-only live smoke check, and two-pass database ingestion. Confirm neither the investigation nor smoke checks send Discord messages.

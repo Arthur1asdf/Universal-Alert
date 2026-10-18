@@ -72,7 +72,7 @@ class MicrosoftSource:
                 )
                 positions, total = self._read_page(data)
                 pages_checked += 1
-                all_raw.append(data)
+                all_raw.append(positions)
 
                 for position in positions:
                     observation = self.to_observation(position, track=track)
@@ -81,8 +81,8 @@ class MicrosoftSource:
                     else:
                         observations.append(observation)
 
-                start += self.page_size
-                if start >= total or not positions:
+                start += len(positions)
+                if not positions:
                     break
 
         content = json.dumps(
@@ -109,10 +109,7 @@ class MicrosoftSource:
                 "Microsoft response positions must be a list of objects"
             )
         count = inner.get("count")
-        if not isinstance(count, int) or isinstance(count, bool):
-            raise MicrosoftResponseError(
-                "Microsoft response is missing a numeric count"
-            )
+        count = count if type(count) is int and count >= 0 else None
         return job_rows(positions), count
 
     def to_observation(

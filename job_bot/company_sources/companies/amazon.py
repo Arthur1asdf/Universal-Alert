@@ -129,27 +129,29 @@ class AmazonSource:
                              inventory_total='unavailable', page_size=self.page_size, max_jobs=self.max_jobs)
         merged, invalid = {}, 0
         for query in self.queries:
-            start, total, seen = 0, None, {}
+            start, seen, page_number = 0, {}, 0
             while True:
                 context = f'search/pagination query={query} country=US start={start} size={self.page_size}'
                 self._metrics['search_requests'] += 1
+                page_number += 1
                 data, evidence = await self._request('POST', SEARCH_URL, context, json=self.search_body(query, start))
-                # Official frontend explicitly normalizes this exact empty envelope.
-                if set(data) == {'found', 'start', 'facets', 'searchHits'} and all(v is None for v in data.values()):
+                # Preserve the official null-content empty envelope without trusting found.
+                if (set(data) - {'found'} == {'start', 'facets', 'searchHits'}
+                        and all(data[key] is None for key in ('start', 'facets', 'searchHits'))):
                     data = dict(found=0, start=start, searchHits=[])
                 count, rows = data.get('found'), data.get('searchHits')
-                if type(count) is not int or not 0 <= count <= self.max_jobs or not isinstance(rows, list):
-                    raise self._error('POST', SEARCH_URL, context, f'searchHits array; integer found in 0..{self.max_jobs}',
-                        f'found={count if type(count) is int else type(count).__name__}; searchHits={type(rows).__name__}', evidence)
-                if total is not None and total != count:
-                    raise self._error('POST', SEARCH_URL, context, f'stable found={total}', f'found={count}', evidence)
-                total = count
-                self._metrics['inventory_total'] = total
-                expected = min(self.page_size, total - start)
-                if type(data.get('start')) is not int or data['start'] != start or len(rows) != expected:
-                    raise self._error('POST', SEARCH_URL, context, f'start={start}; page_rows={expected}; found={total}',
-                        f'start={data.get("start") if type(data.get("start")) is int else type(data.get("start")).__name__}; '
-                        f'page_rows={len(rows)}; unique_ids={len(seen)}', evidence)
+                self._metrics['inventory_total'] = count if type(count) is int and count >= 0 else 'unavailable'
+                if not isinstance(rows, list):
+                    raise self._error('POST', SEARCH_URL, context, 'searchHits array',
+                        f'searchHits={type(rows).__name__}', evidence)
+                if type(data.get('start')) is not int or data['start'] != start or len(rows) > self.page_size:
+                    raise self._error('POST', SEARCH_URL, context, f'start={start}; page_rows <= {self.page_size}',
+                        f'start={data.get("start") if type(data.get("start")) is int else type(data.get("start")).__name__}; page_rows={len(rows)}', evidence)
+                if not rows:
+                    break
+                if start + len(rows) > self.max_jobs or page_number > (self.max_jobs + self.page_size - 1) // self.page_size:
+                    raise self._error('POST', SEARCH_URL, context, f'empty boundary within {self.max_jobs} raw rows and bounded pages',
+                        f'rows_collected={start}; page_rows={len(rows)}; page={page_number}', evidence)
                 for index, row in enumerate(rows):
                     record = self.public_record(row.get('fields') if isinstance(row, Mapping) else None)
                     job_id = record.get('icimsJobId')
@@ -157,12 +159,14 @@ class AmazonSource:
                         invalid += 1
                         skip_record(self.source_id, 'icimsJobId')
                         continue
+                    if job_id in seen and seen[job_id][2] == record:
+                        continue
                     if job_id in seen:
-                        old_start, old_index = seen[job_id]
+                        old_start, old_index, _ = seen[job_id]
                         kind = 'duplicate within page' if old_start == start else 'overlap across pages'
                         raise self._error('POST', SEARCH_URL, context, 'unique IDs within and across pages',
                             f'{kind}; ID={job_id}; first_start={old_start}; first_row={old_index}; row={index}', evidence)
-                    seen[job_id] = (start, index)
+                    seen[job_id] = (start, index, record)
                     if (not has_fields(self.source_id, record, *FIELDS) or not self.locations(record)
                             or any(record[k] not in ('0', '1') for k in ('isIntern', 'isConfidential', 'isUnsearchable'))):
                         merged.setdefault(job_id, None)
@@ -174,8 +178,6 @@ class AmazonSource:
                 self._metrics['raw_rows'] += len(rows)
                 self._metrics['unique_ids'] = len(merged)
                 start += len(rows)
-                if start == total:
-                    break
         observations = []
         # Details stay sequential; complete search coverage is validated first.
         for job_id, record in merged.items():
@@ -186,8 +188,8 @@ class AmazonSource:
             data, evidence = await self._request('GET', DETAIL_URL, context,
                 params={'base_query': job_id, 'result_limit': 10, 'offset': 0})
             rows, hits = data.get('jobs'), data.get('hits')
-            if data.get('error') not in (None, '') or type(hits) is not int or hits not in (0, 1) or not isinstance(rows, list) or len(rows) != hits:
-                raise self._error('GET', DETAIL_URL, context, 'error empty; hits=0 or 1; complete matching jobs array',
+            if data.get('error') not in (None, '') or not isinstance(rows, list) or len(rows) > 1:
+                raise self._error('GET', DETAIL_URL, context, 'error empty; zero or one matching job in jobs array',
                     f'hits={hits if type(hits) is int else type(hits).__name__}; '
                     f'rows={len(rows) if isinstance(rows, list) else type(rows).__name__}; provider_error={bool(data.get("error"))}', evidence)
             if not rows:

@@ -37,7 +37,7 @@ class MorganStanleyResponseError(ValueError):
             'Impact: Morgan Stanley stopped before ingestion; no partial observations or deliveries emitted. '
             'Cause: Unknown beyond the recorded evidence. '
             'Next: No adapter retry; the next scheduled poll tries again. '
-            'Check the public feed total and campus detail identity; shared transport retries remain configured separately.'
+            'Check the public feed records and campus detail identity; shared transport retries remain configured separately.'
         )
         self.alert_metrics = dict(evidence)
         super().__init__(f'company_api_morganstanley GET {endpoint}\n{self.scrape_explanation}\n'
@@ -116,7 +116,7 @@ class MorganStanleySource:
         try:
             data = json.loads(body)
         except (ValueError, RecursionError):
-            raise self._error(SEARCH_URL, context, 'JSON status/msg/totalResults/resultSet envelope',
+            raise self._error(SEARCH_URL, context, 'JSON status/msg/resultSet envelope',
                               'JSON decode failed', evidence) from None
         evidence['body_kind'] = 'JSON'
         if (not isinstance(data, Mapping) or type(data.get('status')) is not int
@@ -126,12 +126,9 @@ class MorganStanleySource:
                               'invalid response envelope', evidence)
         total, rows = data.get('totalResults'), data['resultSet']
         self._metrics['rows_collected'] = len(rows)
-        if type(total) is not int or not 0 <= total <= self.max_jobs:
-            raise self._error(SEARCH_URL, context, f'integer totalResults in 0..{self.max_jobs}',
-                              'invalid inventory total or exceeded bound', evidence)
-        self._metrics['inventory_total'] = total
-        if len(rows) != total:
-            raise self._error(SEARCH_URL, context, f'complete resultSet rows={total}',
+        self._metrics['inventory_total'] = total if type(total) is int and total >= 0 else 'unavailable'
+        if len(rows) > self.max_jobs:
+            raise self._error(SEARCH_URL, context, f'at most {self.max_jobs} returned rows',
                               f'rows={len(rows)}; no server pagination advertised', evidence)
         seen, observations = {}, []
         rejected = 0

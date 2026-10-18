@@ -12,6 +12,9 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 
 | Company | Source ID | Image | Provenance | Verified image |
 | --- | --- | --- | --- | --- |
+| Walmart | `company_api_walmart` | [Logo](https://walmart.wd504.myworkdayjobs.com/WalmartExternal/assets/logo) | [Official Workday board](https://walmart.wd504.myworkdayjobs.com/WalmartExternal) | PNG, 324 × 354; yellow spark, centered opaque 256px white tile; visually checked 2026-10-17 |
+| Optiver | `company_api_optiver` | [Logo](https://www.optiver.com/favicon/favicon.png) | [Official careers favicon link](https://www.optiver.com/join-us/jobs/) | PNG, 192 × 192; orange employer mark, centered opaque 256px white tile; checked 2026-10-17 |
+| Publix | `company_api_publix` | [Logo](https://wpvip.publix.com/jobs/wp-content/uploads/sites/17/2022/09/PBX-Logo.png) | [Official job search](https://jobs.publix.com/jobs/) | PNG, 56 × 56, 1,001 bytes; green P centered on 256px white tile; visually checked 2026-10-17; small original scales softly |
 | Amazon | `company_api_amazon` | [Logo](https://assets.aboutamazon.com/2e/d7/ac71f1f344c39f8949f48fc89e71/amazon-logo-squid-ink-smile-orange.png) | [Official press-center download](https://press.aboutamazon.com/logos?p=4) | PNG, 6110 × 2047; centered white tile; checked 2026-10-17 |
 | Shopify | `company_api_shopify` | [Logo](https://cdn.shopify.com/b/shopify-brochure2-assets/c97c60ca19c64a8b5378d9f9e971f7bd.png) | [Official careers touch-icon link](https://www.shopify.com/careers) | PNG, 120 × 120; green bag mark, centered 256px white tile; checked 2026-10-16 |
 | Anduril Industries | `company_api_anduril` | [Logo](https://s7-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/316/500/original/Anduril-Logo-Vertical-Black.png?1701715631) | [Official Greenhouse application](https://job-boards.greenhouse.io/andurilindustries/jobs/5148079007) | PNG, 1507 × 1661; centered 256px white tile; checked 2026-10-16 |

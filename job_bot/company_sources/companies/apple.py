@@ -88,11 +88,9 @@ class AppleSource:
         if not isinstance(data, Mapping):
             raise AppleResponseError("Apple search must be an object")
         rows, total = data.get("searchResults"), data.get("totalRecords")
-        if (not isinstance(rows, list) or type(total) is not int or total < 0):
-            raise AppleResponseError("Apple search rows/total/IDs are malformed")
-        if total > cls.max_pages * cls.page_size:
-            raise AppleResponseError("Apple inventory exceeds pagination limit")
-        return job_rows(rows), total
+        if not isinstance(rows, list) or len(rows) > cls.page_size:
+            raise AppleResponseError(f'Apple searchResults must be an array of at most {cls.page_size} rows')
+        return job_rows(rows), total if type(total) is int and total >= 0 else None
 
     @staticmethod
     def internship_payload(page: int) -> dict:
@@ -157,7 +155,7 @@ class AppleSource:
         try:
             data = json.loads(body)
         except (ValueError, RecursionError):
-            raise AppleAPIError("JSON object with res.searchResults and res.totalRecords",
+            raise AppleAPIError("JSON object with res.searchResults",
                                 "body could not be decoded as JSON", evidence, context) from None
         evidence["body_kind"] = "JSON"
         return data
@@ -190,13 +188,11 @@ class AppleSource:
             elif filters:
                 raise ValueError
             rows, total = self.read_page(data)
-            if len(rows) != min(self.page_size, total) or len({r["id"] for r in rows}) != len(rows):
-                raise ValueError
         except (ValueError, TypeError, KeyError, IndexError, RecursionError):
             raise AppleAPIError("matching query/filters, page=1 and valid HTML hydration inventory",
                                 "missing/malformed or mismatched confirmation data",
                                 evidence, context) from None
-        return total, evidence
+        return len(rows), evidence
 
     async def fetch_inventory(self, query: str | None) -> tuple[list[Mapping], int]:
         start_requests = self._requests_made
@@ -204,9 +200,8 @@ class AppleSource:
         saw_positive = False
         for attempt in range(1, self.inventory_attempts + 1):
             inventory: dict[str | tuple, Mapping] = {}
-            total = None
             try:
-                for page in range(1, self.max_pages + 1):
+                for page in range(1, self.max_pages + 2):
                     context = f"query={label!r} page={page} attempt={attempt}/{self.inventory_attempts}"
                     payload = (self.internship_payload(page) if query is None
                                else self.graduate_payload(query, page))
@@ -240,36 +235,33 @@ class AppleSource:
                             observed["first_invalid_id_row"] = next((i for i, row in enumerate(raw_rows)
                                 if not isinstance(row, Mapping) or not self.valid_id(row.get("id"))), None)
                         raise AppleAPIError(
-                            f"res.searchResults with valid IDs; integer res.totalRecords=0..{self.max_pages * self.page_size}",
+                            f"res.searchResults array with at most {self.page_size} rows",
                             str(exc) + "; " + json.dumps(observed), evidence, context) from None
-                    saw_positive = saw_positive or count > 0
-                    if total is not None and count != total:
-                        raise AppleAPIError(f"stable expected_total={total}",
-                                            f"actual_total={count} rows={len(rows)}", evidence, context,
-                                            retryable=True)
-                    total = count
-                    expected_rows = min(self.page_size, total - len(inventory))
-                    if len(rows) != expected_rows:
-                        raise AppleAPIError(f"expected_rows={expected_rows} total={total}",
-                                            f"rows={len(rows)}", evidence, context)
-                    for index, row in enumerate(rows):
-                        key = inventory_key(row.get("id") if self.valid_id(row.get("id")) else None, page, index)
-                        if key in inventory:
-                            raise AppleAPIError("unique posting IDs across pages", f"repeated posting ID={row['id']}",
-                                                evidence, context)
-                        inventory[key] = {k: row.get(k) for k in self.row_fields}
-                    if count == 0:
-                        confirmed_total, confirmation = await self._confirm_empty(query, context)
-                        saw_positive = saw_positive or confirmed_total > 0
-                        if saw_positive:
-                            raise AppleAPIError("API zero corroborated by HTML and no earlier positive inventory",
-                                                f"API total=0 HTML total={confirmed_total} earlier_positive={saw_positive}",
-                                                evidence | {"confirmation": confirmation}, context, retryable=True)
-                    if len(inventory) == total:
+                    evidence['reported_total'] = count if count is not None else 'unavailable'
+                    evidence.update(page_rows=len(rows), collected_unique=len(inventory), page_limit=self.max_pages)
+                    if not rows:
+                        if page == 1:
+                            confirmed_rows, confirmation = await self._confirm_empty(query, context)
+                            saw_positive = saw_positive or bool(confirmed_rows)
+                            if saw_positive:
+                                raise AppleAPIError('empty API corroborated by empty HTML and no earlier returned records',
+                                    f'API rows=0 HTML rows={confirmed_rows} earlier_positive={saw_positive}',
+                                    evidence | {'confirmation': confirmation}, context, retryable=True)
                         if attempt > 1:
                             logging.getLogger(__name__).info(
-                                "apple_inventory_recovered query=%r attempt=%s total=%s", label, attempt, total)
+                                'apple_inventory_recovered query=%r attempt=%s unique_ids=%s', label, attempt, len(inventory))
                         return list(inventory.values()), self._requests_made - start_requests
+                    saw_positive = True
+                    if page > self.max_pages:
+                        raise AppleAPIError(f'empty page within {self.max_pages} data pages',
+                                            f'nonempty boundary; rows={len(rows)}', evidence, context)
+                    for index, row in enumerate(rows):
+                        key = inventory_key(row.get('id') if self.valid_id(row.get('id')) else None, page, index)
+                        record = {k: row.get(k) for k in self.row_fields}
+                        if key in inventory and inventory[key] != record:
+                            raise AppleAPIError('matching public records for repeated IDs',
+                                                f'conflicting posting ID={row["id"]}', evidence, context, retryable=True)
+                        inventory[key] = record
                 raise AppleAPIError("complete inventory within page limit", "pagination limit reached",
                                     evidence, context)
             except AppleAPIError as exc:

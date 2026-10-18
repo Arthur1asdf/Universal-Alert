@@ -110,7 +110,7 @@ class CoinbaseSource:
         try:
             data = json.loads(body)
         except (ValueError, RecursionError):
-            raise CoinbaseResponseError('JSON object with jobs and meta.total',
+            raise CoinbaseResponseError('JSON object with jobs array',
                                     f'{evidence["body_kind"]} body could not be decoded as JSON', evidence) from None
         evidence['body_kind'] = 'JSON'
         return data, evidence
@@ -123,8 +123,8 @@ class CoinbaseSource:
         jobs, meta = data['jobs'], data.get('meta')
         total = meta.get('total') if isinstance(meta, Mapping) else None
         evidence.update(rows=len(jobs), total=total if type(total) is int else type(total).__name__)
-        if type(total) is not int or total != len(jobs) or not 0 <= total <= self.max_jobs:
-            raise CoinbaseResponseError(f'integer meta.total equal to rows, at most {self.max_jobs}',
+        if len(jobs) > self.max_jobs:
+            raise CoinbaseResponseError(f'at most {self.max_jobs} returned rows',
                 f'total={evidence["total"]}; rows={len(jobs)}', evidence)
         seen, observations = {}, []
         for index, job in enumerate(jobs):
