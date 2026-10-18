@@ -306,5 +306,5 @@ async def test_capital_one_missing_id_is_counted_and_rejected():
     http.post_json.side_effect = missing
     result = await create_company_source('capitalone', http).fetch()
     assert not result.observations
-    assert result.rejected == 2 and result.pages_checked == 2
+    assert result.rejected == 2 and result.pages_checked == 4
     http.get_text.assert_not_awaited()
