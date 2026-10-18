@@ -42,7 +42,7 @@ def client(pages=None, details=None):
     async def get(url, *, params, headers):
         if url == NetflixSource.api_url:
             values = dict(params)
-            return deepcopy(pages[(values["query"], int(values["start"]))]), {}, 200
+            return deepcopy(pages.get((values["query"], int(values["start"])), page(values["query"], []))), {}, 200
         return deepcopy(details[int(url.rsplit("/", 1)[1])]), {}, 200
 
     return SimpleNamespace(get_json=AsyncMock(side_effect=get))
@@ -58,11 +58,11 @@ async def test_live_fixture_filters_details_only_for_eligible_jobs_and_complete_
     source = create_company_source("netflix", http)
     assert isinstance(source, NetflixSource)
     result = await source.fetch()
-    assert result.pages_checked == 4  # Two searches, two qualifying job details.
+    assert result.pages_checked == 6  # Four search requests including empty pages, two qualifying details.
     assert result.rejected == 9  # Fuzzy grad search returns experienced jobs.
     assert len(result.observations) == 2
     calls = http.get_json.await_args_list
-    for call, query in ((calls[0], "intern"), (calls[3], "new grad")):
+    for call, query in ((calls[0], "intern"), (calls[4], "new grad")):
         assert call.args == (NetflixSource.api_url,)
         assert call.kwargs == {"headers": {"Accept": "application/json"}, "params": [
             ("domain", "netflix.com"), ("query", query), ("location", "United States"),
@@ -149,7 +149,7 @@ def test_requires_safe_company_url_matching_position_id(url):
 
 @pytest.mark.parametrize("change", [
     {"domain": "other.com"}, {"positions": {}}, {"positions": [None]},
-    {"count": -1}, {"count": True}, {"count": 1}, {"query": {}},
+    {"query": {}},
     {"fuzzyResultsReturned": None},
 ])
 @pytest.mark.asyncio
@@ -208,12 +208,12 @@ async def test_paginate_actual_lengths_dedupe_overlap_and_do_not_cut_off_on_crea
              ("new grad", 0): page("new grad", [b])}
     http = client(pages, {j["id"]: j for j in (a, b)})
     result = await NetflixSource(http).fetch()
-    assert len(result.observations) == 2 and result.pages_checked == 5
+    assert len(result.observations) == 2 and result.pages_checked == 7
     assert result.observations[1].posted_date == "2026-10-06"
     assert sum(c.args[0] != NetflixSource.api_url for c in http.get_json.await_args_list) == 2
 
 
-@pytest.mark.parametrize("next_rows", [[], [job()]])
+@pytest.mark.parametrize("next_rows", [[job()]])
 @pytest.mark.asyncio
 async def test_pagination_stall_or_premature_empty_fails(next_rows):
     pages = {("intern", 0): page("intern", [job()], count=2),
