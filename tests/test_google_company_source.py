@@ -84,7 +84,7 @@ def freeze_application_deadlines(monkeypatch):
 async def test_verified_inventory_tracks_scope_and_request():
     http = client()
     result = await create_company_source('google', http).fetch()
-    assert result.pages_checked == 11 and result.rejected == 5
+    assert result.pages_checked == 14 and result.rejected == 5
     assert [o.track for o in result.observations].count('internship') == 5
     assert [o.track for o in result.observations].count('new_grad') == 5
     assert {o.external_id for o in result.observations} == {
@@ -183,8 +183,8 @@ async def test_complete_pagination_and_final_page():
     rows = many_rows(23)
     http = client(pages=[payload(rows[:20], 23), payload(rows[20:], 23)])
     result = await GoogleSource(http).fetch()
-    assert result.pages_checked == 10 and len(result.observations) == 23
-    assert http.request.await_count == 10
+    assert result.pages_checked == 11 and len(result.observations) == 23
+    assert http.request.await_count == 11
 
 
 @pytest.mark.asyncio
@@ -212,15 +212,13 @@ async def test_mid_level_graduates_require_explicit_title_and_non_senior_duties(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['moving', 'repeat', 'truncated', 'shape', 'cap', 'bad_row', 'filter'])
+@pytest.mark.parametrize('failure', ['shape', 'oversized', 'page_limit', 'bad_row', 'filter'])
 async def test_no_partial_snapshot_on_pagination_or_schema_failure(failure):
     rows = many_rows(21)
     pages = [payload(rows[:20], 21), payload(rows[20:], 21)]
-    if failure == 'moving': pages[1][2] = 22
-    if failure == 'repeat': pages[1][0][0][0] = rows[0][0]
-    if failure == 'truncated': pages[1][0] = []
     if failure == 'shape': pages[1] = {'secret': 'private-token'}
-    if failure == 'cap': pages[0][2] = 501
+    if failure == 'oversized': pages[1] = payload(rows, 0)
+    if failure == 'page_limit': pages = [payload(rows[:20], 0)] * 26
     if failure == 'bad_row': pages[1][0][0][0] = 'private-token'
     if failure == 'filter': pages[1][0][0][20] = 3
     if failure in {'bad_row', 'filter'}:
@@ -357,12 +355,12 @@ async def test_schema_failure_never_completes_baseline_or_ingests(config_factory
         rows = many_rows(21)
         with pytest.raises(GoogleResponseError) as error:
             await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run(
-                'google', client(pages=[payload(rows[:20], 21), payload(rows[20:], 22)]))
+                'google', client(pages=[payload(rows[:20], 21), {'secret': 'private-token'}]))
         state = await database.get_feed_state(GoogleSource.source_id)
         assert not state['baseline_complete']
         assert await database.get_delivery_counts() == {}
         assert error.value.scrape_stats.observations == error.value.scrape_stats.canonical_created == 0
-        assert 'stable total=21' in state['last_error'] and 'total=22' in error.value.scrape_failure.describe()
+        assert 'root_type=dict' in state['last_error'] and 'page=2' in error.value.scrape_failure.describe()
     finally:
         await database.close()
 
@@ -372,6 +370,8 @@ def query_steps(rows, keyword=None):
     pages = max(1, (len(rows) + 19) // 20)
     steps = [(keyword, page, payload(rows[(page-1)*20:page*20], len(rows)))
              for page in range(1, pages+1)]
+    if rows:
+        steps.append((keyword, pages+1, payload([], len(rows))))
     steps.append((keyword, 1, payload(rows[:20], len(rows))))
     if rows:
         steps.append((keyword, pages+1, payload([], len(rows))))
@@ -396,26 +396,84 @@ def sequence_client(steps):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('drift', ['increase', 'decrease', 'overlap', 'verification_total',
-                                 'verification_new', 'verification_fields', 'cross_query'])
-async def test_recovery_discards_all_queries_and_counts_every_request(drift, recovery_sleep, caplog):
+@pytest.mark.parametrize('reported_total', [0, 1, 133, 135, 10000, None, {'secret': 'private-token'}])
+async def test_totals_are_diagnostic_only(reported_total, recovery_sleep):
+    rows = many_rows(23)
+    steps = inventory_steps(rows)
+    for _, _, data in steps:
+        data[2] = reported_total
+    result = await GoogleSource(sequence_client(steps)).fetch()
+    assert {o.external_id for o in result.observations} == {r[0] for r in rows}
+    assert result.pages_checked == len(steps)
+    recovery_sleep.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_short_and_duplicate_only_pages_continue_until_empty(recovery_sleep):
+    rows = many_rows(25)
+    first = [rows[0], *rows[:19]]  # Same-page duplicate is counted once.
+    steps = [(None, 1, payload(first, 135)),
+             (None, 2, payload(rows[:2], 133)),  # Entire page is already known.
+             (None, 3, payload(rows[18:], 0)),   # New IDs after a short page.
+             (None, 4, payload([], 999)),
+             (None, 1, payload(first, 1)), (None, 4, payload([], 0))]
+    steps += [step for keyword in GoogleSource.graduate_queries
+              for step in query_steps(rows[:1] if keyword == 'graduate' else [], keyword)]
+    result = await GoogleSource(sequence_client(steps)).fetch()
+    baseline = await GoogleSource(sequence_client(inventory_steps(rows))).fetch()
+    assert {o.external_id for o in result.observations} == {r[0] for r in rows}
+    assert result.content_sha == baseline.content_sha and result.rejected == 0
+    assert result.pages_checked == len(steps)
+    recovery_sleep.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_reported_135_to_133_drift_returns_134_unique_ids_without_restarting(recovery_sleep):
+    rows = many_rows(135)
+    rows[100] = rows[99]  # One job straddles the page-five/page-six boundary.
+    steps = inventory_steps(rows)
+    for keyword, page, data in steps:
+        if keyword is None and page == 5:
+            data[2] = 133
+    http = sequence_client(steps)
+    result = await GoogleSource(http).fetch()
+    assert len(result.observations) == 134 and result.rejected == 0
+    assert {o.external_id for o in result.observations} == {r[0] for r in rows}
+    assert result.pages_checked == http.request.await_count == len(steps)
+    recovery_sleep.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_all_invalid_page_does_not_terminate_collection():
+    rows = [job()]
+    bad = [None, *([[]] * 19)]
+    http = client(pages=[payload(bad, 0), payload(rows, 0)])
+    result = await GoogleSource(http).fetch()
+    assert len(result.observations) == 1 and result.rejected == 20
+    assert result.pages_checked == 11
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('drift', ['same_page_conflict', 'cross_page_conflict', 'verification_new',
+                                 'verification_fields', 'verification_empty', 'end_boundary', 'cross_query'])
+async def test_recovery_discards_conflicting_attempts(drift, recovery_sleep, caplog):
     before = many_rows(24)
     fresh = copy.deepcopy(before[1:23])
+    conflict = copy.deepcopy(before[0]); conflict[1] = 'private-token'
     first = (None, 1, payload(before[:20], 23))
-    last = (None, 2, payload(before[20:23], 23))
-    if drift == 'increase':
-        failed = [first, (None, 2, payload(before[20:], 24))]
-    elif drift == 'decrease':
-        failed = [first, (None, 2, payload(before[20:22], 22))]
-    elif drift == 'overlap':
-        failed = [first, (None, 2, payload([before[0], *before[21:23]], 23))]
+    if drift == 'same_page_conflict':
+        failed = [(None, 1, payload([before[0], conflict], 0))]
+    elif drift == 'cross_page_conflict':
+        failed = [first, (None, 2, payload([conflict, *before[20:23]], 0))]
     elif drift.startswith('verification'):
         check = copy.deepcopy(before[:20])
         if drift == 'verification_new': check[0] = before[23]
-        if drift == 'verification_fields': check[0][1] = 'private-token'
-        failed = [first, last, (None, 1, payload(check, 24 if drift == 'verification_total' else 23))]
+        if drift == 'verification_fields': check[0] = conflict
+        if drift == 'verification_empty': check = []
+        failed = query_steps(before[:23])[:-2] + [(None, 1, payload(check, 0))]
+    elif drift == 'end_boundary':
+        failed = query_steps(before[:23])[:-1] + [(None, 3, payload(before[23:], 0))]
     else:
-        conflict = copy.deepcopy(before[1]); conflict[1] = 'private-token'
         failed = query_steps(before[:23]) + query_steps([], '"early career"') + query_steps([conflict], 'graduate')
     good = inventory_steps(fresh, {'graduate': [fresh[0]]})
     http = sequence_client(failed + good)
@@ -423,7 +481,6 @@ async def test_recovery_discards_all_queries_and_counts_every_request(drift, rec
         result = await GoogleSource(http).fetch()
     baseline = await GoogleSource(sequence_client(good)).fetch()
     assert {o.external_id for o in result.observations} == {r[0] for r in fresh}
-    assert before[0][0] not in {o.external_id for o in result.observations}
     assert result.content_sha == baseline.content_sha
     assert result.pages_checked == http.request.await_count == len(failed + good)
     assert recovery_sleep.await_args_list == [call(1)]
@@ -447,13 +504,14 @@ async def test_verified_boundaries_and_hash_independent_of_order(count, recovery
 
 
 @pytest.mark.asyncio
-async def test_positive_query_cannot_disappear_on_retry_and_state_resets_between_fetches(recovery_sleep):
+async def test_returned_rows_prevent_empty_retry_and_state_resets_between_fetches(recovery_sleep):
     rows = many_rows(21)
-    failed = [(None, 1, payload(rows[:20], 21)), (None, 2, payload([], 0))]
-    failed += [(None, 1, payload([], 0))] * 3
+    conflict = copy.deepcopy(rows[0]); conflict[1] = 'Changed title'
+    failed = [(None, 1, payload(rows[:20], 0)), (None, 2, payload([conflict], 0))]
+    failed += [(None, 1, payload([], 999))] * 3
     http = sequence_client(failed + inventory_steps([]))
     source = GoogleSource(http)
-    with pytest.raises(GoogleInventoryChanged, match='total=0 after a positive earlier attempt') as caught:
+    with pytest.raises(GoogleInventoryChanged, match='empty first page after a nonempty earlier attempt') as caught:
         await source.fetch()
     assert 'exhausted after 4 attempts' in str(caught.value)
     assert caught.value.http_diagnostics['search_requests'] == 5
@@ -463,36 +521,38 @@ async def test_positive_query_cannot_disappear_on_retry_and_state_resets_between
 
 
 @pytest.mark.asyncio
-async def test_empty_verification_detects_jobs_before_accepting_zero(recovery_sleep):
+async def test_empty_verification_detects_jobs_before_accepting_empty(recovery_sleep):
     rows = [job()]
-    steps = [(None, 1, payload([])), (None, 1, payload(rows))] + inventory_steps(rows)
+    steps = [(None, 1, payload([], 99)), (None, 1, payload(rows, 0))] + inventory_steps(rows)
     result = await GoogleSource(sequence_client(steps)).fetch()
     assert len(result.observations) == 1 and result.pages_checked == len(steps)
-    recovery_sleep.assert_awaited_once_with(1)
+    assert recovery_sleep.await_args_list == [call(1)]
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['schema', 'same_page_duplicate', 'short', 'http', 'timeout', '429', 'cancel'])
+@pytest.mark.parametrize('failure', ['schema', 'oversized', 'http', 'timeout', '429', 'cancel'])
 async def test_non_inventory_failures_stop_even_after_a_retry(failure, recovery_sleep):
     rows = many_rows(21)
+    conflict = copy.deepcopy(rows[0]); conflict[1] = 'Changed title'
     bad = {
         'schema': {'secret': 'private-token'},
-        # Count drift on the same response must not hide its invalid records.
-        'same_page_duplicate': payload([rows[0], rows[0], *rows[2:20]], 22),
-        'short': payload(rows[:19], 21),
+        'oversized': payload(rows, 0),
         'http': response(status=503, body='private-token'),
         'timeout': TimeoutError('private-token'),
         '429': response(status=429, body='private-token', headers={'Retry-After': '7200'}),
         'cancel': asyncio.CancelledError(),
     }[failure]
-    http = sequence_client([(None, 1, payload(rows[:20], 21)),
-                            (None, 2, payload([], 0)), (None, 1, bad)])
+    http = sequence_client([(None, 1, payload(rows[:20], 0)),
+                            (None, 2, payload([conflict], 0)), (None, 1, bad)])
     expected = {'cancel': asyncio.CancelledError, '429': RateLimitError}.get(failure, GoogleResponseError)
     with pytest.raises(expected) as caught:
         await GoogleSource(http).fetch()
     assert http.request.await_count == 3
     assert recovery_sleep.await_args_list == [call(1)]
     assert 'private-token' not in str(caught.value)
+    if failure != 'cancel':
+        assert caught.value.http_diagnostics['inventory_attempt'] == 2
+        assert caught.value.http_diagnostics['search_requests'] == 3
     if failure == '429': assert caught.value.retry_after_seconds == 7200
 
 
@@ -500,23 +560,11 @@ async def test_non_inventory_failures_stop_even_after_a_retry(failure, recovery_
 async def test_cancellation_during_inventory_backoff_stops(recovery_sleep):
     recovery_sleep.side_effect = asyncio.CancelledError()
     rows = many_rows(21)
-    http = client(pages=[payload(rows[:20], 21), payload(rows[20:], 22)])
+    conflict = copy.deepcopy(rows[0]); conflict[1] = 'Changed title'
+    http = client(pages=[payload(rows[:20], 0), payload([conflict], 0)])
     with pytest.raises(asyncio.CancelledError):
         await GoogleSource(http).fetch()
     assert http.request.await_count == 2
-
-
-@pytest.mark.asyncio
-async def test_reported_page_seven_drift_recovers_on_fourth_attempt(recovery_sleep):
-    rows = many_rows(136)
-    failed = [(None, page, payload(rows[(page-1)*20:page*20], 136)) for page in range(1, 7)]
-    failed.append((None, 7, payload(rows[120:135], 135)))
-    fresh = rows[1:]
-    http = sequence_client(failed * 3 + inventory_steps(fresh))
-    result = await GoogleSource(http).fetch()
-    assert {o.external_id for o in result.observations} == {r[0] for r in fresh}
-    assert result.pages_checked == http.request.await_count == 36
-    assert recovery_sleep.await_args_list == [call(1), call(2), call(4)]
 
 
 @pytest.mark.asyncio
@@ -535,8 +583,8 @@ async def test_cross_query_conflict_diagnostics_count_completed_verification_req
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('drift', ['count', 'overlap'])
-async def test_exhausted_recovery_operator_attachment_and_no_partial_ingestion(drift, config_factory, recovery_sleep):
+@pytest.mark.parametrize('failure', ['conflict', 'page_limit', 'oversized', 'end_boundary'])
+async def test_pagination_failure_operator_attachment_and_no_partial_ingestion(failure, config_factory, recovery_sleep):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
@@ -544,8 +592,26 @@ async def test_exhausted_recovery_operator_attachment_and_no_partial_ingestion(d
 
     rows = many_rows(21)
     rows[0][1] = 'private-token'
-    last = rows[20:] if drift == 'count' else rows[:1]
-    http = client(pages=[payload(rows[:20], 21), payload(last, 22 if drift == 'count' else 21)])
+    if failure == 'page_limit':
+        http = client(pages=[payload(rows[:20], {'secret': 'private-token'})] * 26)
+        specifics = ('empty boundary by page=26', 'nonempty page after 25 inventory pages',
+                     'unique_ids=20', 'reported_total=unavailable')
+        requests, waits = 26, []
+    elif failure == 'oversized':
+        http = client(pages=[payload(rows[:20], 135), payload(rows, 133)])
+        specifics = ('at most 20 rows on a page', 'rows=21', 'collected=20', 'reported_total=133')
+        requests, waits = 2, []
+    elif failure == 'end_boundary':
+        failed = query_steps(rows)[:-1] + [(None, 3, payload(rows[20:], 0))]
+        http = sequence_client(failed * 4)
+        specifics = ('empty end boundary on verification', 'previously empty page returned rows=1', 'page=3')
+        requests, waits = len(failed) * 4, [call(1), call(2), call(4)]
+    else:
+        conflict = copy.deepcopy(rows[0]); conflict[1] = 'Changed title'
+        http = client(pages=[payload(rows[:20], 135), payload([conflict], 133)])
+        specifics = (f'conflicting job_id={rows[0][0]}', 'first occurrence:', 'page=1', 'page=2',
+                     'row=0', 'unique_ids=20', 'reported_total=133')
+        requests, waits = 8, [call(1), call(2), call(4)]
     config = config_factory()
     config.discord_log_channel_id = 123
     database = Database(config.sqlite_db_path)
@@ -566,7 +632,7 @@ async def test_exhausted_recovery_operator_attachment_and_no_partial_ingestion(d
         thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
     reporter.client = object()
     try:
-        with pytest.raises(GoogleInventoryChanged) as caught:
+        with pytest.raises(GoogleResponseError) as caught:
             await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('google', http)
         pipeline.ingest_observations.assert_not_awaited()
         assert not (await database.get_feed_state(GoogleSource.source_id))['baseline_complete']
@@ -575,16 +641,15 @@ async def test_exhausted_recovery_operator_attachment_and_no_partial_ingestion(d
         run = await database.get_latest_source_run(GoogleSource.source_id)
         await reporter.report(feed_group='company_sources', elapsed_seconds=1,
                               stats=caught.value.scrape_stats, unexpected_error=caught.value)
-        specifics = ('stable total=21', 'total=22') if drift == 'count' else (
-            f'repeated job_id={rows[0][0]}', 'first occurrence:', 'page=1', 'page=2', 'row=0', 'unique_ids=20')
-        for text in (*specifics, 'inventory_attempt=4/4', 'exhausted after 4 attempts',
-                     'No partial', 'next scheduled poll', 'HTTP/body evidence', 'search_requests',
-                     'source=', 'request=', 'timeout=', 'attempts=', 'body_chars', 'Cause:'):
+        for text in (*specifics, 'No partial', 'next scheduled poll', 'HTTP/body evidence',
+                     'search_requests', 'inventory_page_limit', 'source=', 'request=',
+                     'timeout=', 'attempts=', 'body_chars', 'Cause:'):
             assert text in sent['attachment']
-        assert 'exhausted after 4 attempts' in sent['embed']
         assert 'private-token' not in sent['attachment'] + sent['embed'] + run['error']
-        assert 'No adapter or body-read retry' not in sent['attachment']
-        assert http.request.await_count == caught.value.http_diagnostics['search_requests'] == 8
-        assert recovery_sleep.await_args_list == [call(1), call(2), call(4)]
+        if waits:
+            assert 'inventory_attempt=4/4' in sent['attachment']
+            assert 'exhausted after 4 attempts' in sent['embed']
+        assert http.request.await_count == caught.value.http_diagnostics['search_requests'] == requests
+        assert recovery_sleep.await_args_list == waits
     finally:
         await database.close()
