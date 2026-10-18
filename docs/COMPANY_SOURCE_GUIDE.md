@@ -586,7 +586,7 @@ company-source interval.
 
 - Shopify demonstrates selective React Router hydration decoding without executing scripts or retaining hiring-team/form metadata. Run its adapter tests plus the shared incomplete-record and two-pass publishing workflows; positive internship/graduate cases are synthetic because the checked live inventory has neither. The source and logo smoke commands accept `shopify`.
 
-- Northrop Grumman’s unregistered adapter is exercised by `tests/test_northropgrumman_company_source.py`, with registration and logo catalog entries patched only inside isolated tests. Real internship/graduate samples cover degree-versus-tenure alternatives; hardware/date/identity variants are synthetic. Complete live source smoke, remaining website parity and sustainable request volume must pass after the HTTP 429 cooldown before adding production registry, logo catalog and notification options. Do not treat local fixture success as activation.
+- Northrop Grumman is registered with sitemap discovery, persistent fingerprints and paced details. Its tests cover both tracks, real qualification excerpts, hardware/date controls, checkpoint restarts and safe operator errors. Live sitemap verification completed without 429, and the unchanged checkpointed run took 1.28 seconds; full search/sitemap parity and production activation remain separate checks.
 
 Add sanitized JSON fixtures under `tests/fixtures/company_sources/` and test with a
 fake async HTTP client. Unit tests must not depend on a live external API.
@@ -847,3 +847,19 @@ strategies merge into the rest of the application.
 
 - Run the shared source and logo smokes with `morganstanley`. The campus API returns a complete array; validate the actual array, row limit and unique IDs; `totalResults` is optional diagnostic metadata, before inspecting candidate applications. Corporate U.S. metadata can contradict campus cities, so retain list/detail checks and do not replace publication dates with application deadlines.
 - The 13-record public sample includes real internship/graduate positives and foreign, operations, marketing and conflicting-city controls; hardware, failure and historical-date mutations are synthetic. Run adapter, record-skip, two-pass workflow, HTTP recovery, logo and reaction-notification tests. The SQLite/fake-Discord workflow checks duplicate suppression, synthetic historical suppression, both tracks and direct/category/All Jobs copies. Scope expansion to the separate experienced board needs its own complete verification.
+
+Northrop registration includes the companies-3 / 🇫 choice. Its XML fixture, real scope excerpts and operator/publishing tests cover complete sitemap validation and paced PCS details; no search-pagination totals are required.
+
+Northrop checkpoints include accepted and rejected entries, use a seven-day refresh, and reset on version changes. Bump the version for eligibility changes needing immediate rechecks. Existing job rows cannot supply sitemap fingerprints; the initial scan remains complete.
+
+Batch continuation requires a checkpoint and restore hook. Request it only while an initial scan remains unfinished; never advance state before shared ingestion and success recording complete. Preserve pacing across batch boundaries and test restart, write failure and partial ingestion.
+
+Meta public JSON-LD fixtures retain only job fields and exclude session configuration. Do not treat sitemap generation times as posting dates or professional experience as an academic requirement.
+
+Meta version 4 preserves version-3 fingerprints when upgrading and rebuilds older seen-ID-only state. Parser fixtures exclude session fields; original JobPosting dates, U.S. alternatives and technical early-career gates remain required.
+
+Meta is registered with companies-3 / 🇬. Initial collection drains batches under the shared runner; later polls are limited to one batch. HTTP/schema errors and rate limits preserve earlier commits. The initial 1,215-URL scan is approximately 40 minutes at two-second pacing; the full initial orchestration was verified with isolated tests, not a live full-board run.
+
+Isolated sitemap release validation: 5,523 tests passed, 28 skipped; unrelated in-progress edits were excluded. Northrop discovery/checkpoints, shared continuation, Meta parsing/collection/registration each have focused implementation and documentation commits.
+
+Final combined release validation against current main: **5,541 tests passed, 28 skipped**. The merge retains already-reviewed advisory totals, newly registered employers and Netflix overlap handling. Only the obsolete Northrop search-total test was removed; sitemap hint/metadata regression coverage replaces it. Notification registry coverage, documentation generation, local links and whitespace checks pass. Runtime deployment and live panel verification remain pending.

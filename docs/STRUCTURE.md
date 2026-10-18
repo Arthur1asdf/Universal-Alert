@@ -77,11 +77,12 @@ Core application code.
 - `companies/janestreet.py` -- Jane Street complete first-party JSON feeds, published-ID parity, local eligibility and safe diagnostics
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
+- `companies/meta.py` -- Meta resumable full initial scan, capped follow-up polls and paced JSON-LD details
 - `companies/micron.py` -- Micron empty-page collection, record recovery, bounded detail batches and safe diagnostics
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
-- `companies/northropgrumman.py` -- Unregistered Northrop Grumman PCS adapter pending full live verification after HTTP 429
+- `companies/northropgrumman.py` -- Northrop Grumman checkpointed sitemap discovery with paced PCS detail deltas and inventory validation
 - `companies/notion.py` -- Notion Ashby board with U.S. technical tracks and explicit not-new-grad exclusions
 - `companies/nvidia.py` -- NVIDIA bounded U.S. early-career discovery and offending-pair ordering diagnostics
 - `companies/optiver.py` -- Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors
@@ -123,6 +124,7 @@ Core application code.
 - `logo_assets/janestreet.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/leidos.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/lockheed.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/meta.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/micron.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/microsoft.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/morganstanley.png` -- bundled 256px centered logo on opaque white
@@ -170,6 +172,7 @@ Core application code.
 - `logo_assets/originals/janestreet.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/leidos.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/lockheed.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/meta.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/micron.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/microsoft.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/morganstanley.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -232,6 +235,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_cisco_company_source.py` -- Cisco real graduate/future-opportunity fixtures, synthetic internships, pagination and operator/HTTP/cooldown regressions
 - `test_coinbase_company_source.py` -- Coinbase live internships, synthetic graduates, record skips, privacy, HTTP and cooldown regressions
 - `test_company_advisory_totals.py` -- Advisory totals across adapters, Workday rewind verification and actual-row limit diagnostics
+- `test_company_batch_continuation.py` -- Shared batch commits, continuation ordering and preserved progress on failure
 - `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
 - `test_company_http_recovery.py` -- Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns
 - `test_company_logo_tiles.py` -- logo tile contrast, centering, padding, upload and hidden-attachment regression tests
@@ -273,13 +277,14 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
+- `test_meta_company_source.py` -- Meta incremental batches, restart/retry safety, eligibility and both-track publishing
 - `test_micron_company_source.py` -- Micron advisory totals, raw offsets, record recovery, concurrency and safe errors
 - `test_microsoft_company_source.py`
 - `test_morganstanley_company_source.py` -- real campus tracks, location corrections, quiet skips, safe errors and HTTP cooldown regressions
 - `test_mvp_runtime.py`
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
 - `test_new_company_source_workflow.py` -- fixture-backed company adapters through two-pass persistence, date suppression, both tracks and direct copies
-- `test_northropgrumman_company_source.py` -- Northrop Grumman real intern/graduate fixtures, safe errors, cooldowns and isolated publishing tests
+- `test_northropgrumman_company_source.py` -- Northrop sitemap checkpoints, restart/failure recovery, paced details and both-track publishing tests
 - `test_nvidia_company_source.py` -- NVIDIA eligibility, pagination, ordering alerts, date boundaries, and SQLite workflow
 - `test_operator_alert_contract.py` -- audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence
 - `test_optiver_company_source.py` -- Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns
@@ -362,6 +367,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/leidos_jobs.json` -- sanitized Leidos public Workday search rows and candidate details
 - `company_sources/lockheed_intern.json` -- sanitized Lockheed internship-only search page
 - `company_sources/lockheed_page_1.json` -- sanitized Lockheed college/intern filtered search page
+- `company_sources/meta_jobs.json` -- Restored sanitized public Meta JobPosting samples for both career tracks
 - `company_sources/micron_jobs.json` -- sanitized Micron public search/detail samples including graduates omitted by seniority filters
 - `company_sources/microsoft_empty.json`
 - `company_sources/microsoft_malformed.json`
@@ -371,6 +377,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/netflix_intern.json` -- sanitized Netflix technical internship search response
 - `company_sources/netflix_new_grad.json` -- sanitized Netflix fuzzy new-grad search with experienced false positives
 - `company_sources/northropgrumman_jobs.json` -- Selected sanitized Northrop Grumman public listing/detail records; not a complete inventory
+- `company_sources/northropgrumman_scope.json` -- Real Northrop duty/tenure excerpts covering manufacturing, physical security, GNC and graduate alternatives
+- `company_sources/northropgrumman_sitemap.xml` -- Selected real Northrop job sitemap URLs; lastmod is not used as the publication date
 - `company_sources/notion_jobs.json` -- Notion internship, graduate, and explicitly ineligible Early Career public rows
 - `company_sources/nvidia_empty.json` -- valid empty NVIDIA search response
 - `company_sources/nvidia_page_1.json` -- NVIDIA-format jobs with synthetic eligibility and malformed-record cases

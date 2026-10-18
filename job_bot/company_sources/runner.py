@@ -165,6 +165,7 @@ class CompanySourceRunner:
             )
             started = time.monotonic()
             rate_limit_attempts = 0
+            committed_batches = 0
             retry_limit = max(0, self.config.request_retries)
             deferred_rate_limits = proxy_route is not None or getattr(source, "defers_rate_limits", False)
             try:
@@ -198,96 +199,103 @@ class CompanySourceRunner:
                 if restore_checkpoint is not None:
                     context.stage = "read company source checkpoint"
                     restore_checkpoint(await self.database.get_company_source_checkpoint(source.source_id))
-                context.stage = "fetch company source"
-                counters = {key: getattr(http_client, key, 0)
-                            for key in ("request_count", "request_attempts", "retry_attempts")}
-                try:
-                    with _measure(stats, "fetch_seconds"):
-                        result = await source.fetch()
-                finally:
-                    for key, before in counters.items():
-                        setattr(stats, key, getattr(http_client, key, 0) - before)
-                stats.pages_checked = result.pages_checked
-                stats.rejected += result.rejected
+                while True:
+                    context.stage = "fetch company source"
+                    counters = {key: getattr(http_client, key, 0)
+                                for key in ("request_count", "request_attempts", "retry_attempts")}
+                    try:
+                        with _measure(stats, "fetch_seconds"):
+                            result = await source.fetch()
+                    finally:
+                        for key, before in counters.items():
+                            setattr(stats, key, getattr(stats, key) + getattr(http_client, key, 0) - before)
+                    stats.pages_checked += result.pages_checked
+                    stats.rejected += result.rejected
 
-                # Process eligible rows first so a historical variant of the same
-                # canonical cannot create a suppressed delivery before the
-                # current, future, or undated observation gets a chance to queue it.
-                eligible_observations = []
-                historical_observations = []
-                for observation in result.observations:
-                    logo_url = company_logo_for_sources(observation.company, [observation.source_id])
-                    if logo_url:
-                        observation = replace(observation, raw_data={
-                            **observation.raw_data, "company_logo_url": logo_url,
-                        })
-                    target = (
-                        eligible_observations
-                        if is_publishable_date(
-                            observation.posted_date,
-                            self.config.schedule_timezone,
+                    # Process eligible rows first so a historical variant of the same
+                    # canonical cannot create a suppressed delivery before the
+                    # current, future, or undated observation gets a chance to queue it.
+                    eligible_observations = []
+                    historical_observations = []
+                    for observation in result.observations:
+                        logo_url = company_logo_for_sources(observation.company, [observation.source_id])
+                        if logo_url:
+                            observation = replace(observation, raw_data={
+                                **observation.raw_data, "company_logo_url": logo_url,
+                            })
+                        target = (
+                            eligible_observations
+                            if is_publishable_date(
+                                observation.posted_date,
+                                self.config.schedule_timezone,
+                            )
+                            else historical_observations
                         )
-                        else historical_observations
-                    )
-                    target.append(observation)
+                        target.append(observation)
 
-                # Stable priority within each complete company snapshot: SWE first,
-                # every other eligible family retained in provider order. Keep
-                # publishable rows ahead of historical rows regardless of category.
-                for batch in (eligible_observations, historical_observations):
-                    batch.sort(key=lambda observation: classify_role(observation.title).key != "swe")
+                    # Stable priority within each complete company snapshot: SWE first,
+                    # every other eligible family retained in provider order. Keep
+                    # publishable rows ahead of historical rows regardless of category.
+                    for batch in (eligible_observations, historical_observations):
+                        batch.sort(key=lambda observation: classify_role(observation.title).key != "swe")
 
-                context.stage = "ingest observations"
-                ingest_errors: list[str] = []
-                for observations, suppress_delivery in (
-                    (eligible_observations, False),
-                    (historical_observations, True),
-                ):
-                    if not observations:
-                        continue
-                    with _measure(stats, "ingest_seconds"):
-                        ingest = await self.pipeline.ingest_observations(
-                            observations,
-                            suppress_delivery=suppress_delivery,
+                    context.stage = "ingest observations"
+                    ingest_errors: list[str] = []
+                    for observations, suppress_delivery in (
+                        (eligible_observations, False),
+                        (historical_observations, True),
+                    ):
+                        if not observations:
+                            continue
+                        with _measure(stats, "ingest_seconds"):
+                            ingest = await self.pipeline.ingest_observations(
+                                observations,
+                                suppress_delivery=suppress_delivery,
+                            )
+                        stats.add_ingest(ingest)
+                        ingest_errors.extend(ingest.errors)
+
+                    if ingest_errors:
+                        raise RuntimeError(
+                            f"{len(ingest_errors)} observation ingestion error(s); "
+                            f"first: {ingest_errors[0]}"
                         )
-                    stats.add_ingest(ingest)
-                    ingest_errors.extend(ingest.errors)
-
-                if ingest_errors:
-                    raise RuntimeError(
-                        f"{len(ingest_errors)} observation ingestion error(s); "
-                        f"first: {ingest_errors[0]}"
+                    context.stage = "record source success"
+                    await self.database.record_feed_success(
+                        source_id=source.source_id,
+                        repository=source_repository,
+                        path=source_path,
+                        etag=None,
+                        content_sha=result.content_sha,
+                        last_modified=None,
+                        baseline_complete=True,
                     )
-                context.stage = "record source success"
-                await self.database.record_feed_success(
-                    source_id=source.source_id,
-                    repository=source_repository,
-                    path=source_path,
-                    etag=None,
-                    content_sha=result.content_sha,
-                    last_modified=None,
-                    baseline_complete=True,
-                )
-                await self.database.record_source_run(
-                    source_name=source.source_id,
-                    track="company_api",
-                    status="success",
-                    jobs_fetched=stats.observations,
-                    jobs_filtered=stats.rejected,
-                    jobs_new=stats.canonical_created,
-                    jobs_duplicates=stats.duplicates,
-                    metadata={
-                        "source_key": source_key,
-                        **stats.timing_metadata(),
-                        "pages_checked": stats.pages_checked,
-                        "canonicals_merged": stats.canonicals_merged,
-                        "deliveries_queued": stats.deliveries_queued,
-                        "deliveries_suppressed": stats.deliveries_suppressed,
-                    },
-                )
-                if result.checkpoint is not None:
-                    context.stage = "save company source checkpoint"
-                    await self.database.set_company_source_checkpoint(source.source_id, result.checkpoint)
+                    await self.database.record_source_run(
+                        source_name=source.source_id,
+                        track="company_api",
+                        status="success",
+                        jobs_fetched=stats.observations,
+                        jobs_filtered=stats.rejected,
+                        jobs_new=stats.canonical_created,
+                        jobs_duplicates=stats.duplicates,
+                        metadata={
+                            "source_key": source_key,
+                            **stats.timing_metadata(),
+                            "pages_checked": stats.pages_checked,
+                            "canonicals_merged": stats.canonicals_merged,
+                            "deliveries_queued": stats.deliveries_queued,
+                            "deliveries_suppressed": stats.deliveries_suppressed,
+                        },
+                    )
+                    if result.checkpoint is not None:
+                        context.stage = "save company source checkpoint"
+                        await self.database.set_company_source_checkpoint(source.source_id, result.checkpoint)
+                        committed_batches += 1
+                    if not result.continue_after_checkpoint:
+                        break
+                    if result.checkpoint is None or restore_checkpoint is None:
+                        raise RuntimeError("Source continuation requires a durable checkpoint and restore hook")
+                    restore_checkpoint(result.checkpoint)
                 stats.baseline_completed = not source_baselined
                 if rate_limit_attempts:
                     stats.warning_details.append(ScrapeFailure(
@@ -339,12 +347,15 @@ class CompanySourceRunner:
                           f"(fetch {stats.fetch_seconds:.2f}s, ingestion {stats.ingest_seconds:.2f}s; "
                           f"queue wait {queue_wait_seconds:.2f}s excluded).")
                 explanation = failure.explanation
+                if committed_batches:
+                    explanation += (f" Earlier {committed_batches} batch(es) were already ingested and checkpointed; "
+                                    "that progress remains saved. The next run resumes from the last committed checkpoint.")
                 if context.stage == "fetch company source" and getattr(exc, "http_diagnostics", None):
                     explanation += (" Impact: This source stopped before ingestion; no partial observations or deliveries. "
                                     "The scheduler will try this source again when it is next due.")
                 exc.scrape_failure = replace(
                     failure, timing=timing, explanation=explanation,
-                    metrics={**failure.metrics, "source_elapsed_seconds": round(stats.elapsed_seconds, 3),
+                    metrics={**failure.metrics, "committed_batches": committed_batches, "source_elapsed_seconds": round(stats.elapsed_seconds, 3),
                              "requests": stats.request_count, "network_attempts": stats.request_attempts,
                              "transport_retries": stats.retry_attempts, "observations": stats.observations,
                              "queued_deliveries": stats.deliveries_queued},

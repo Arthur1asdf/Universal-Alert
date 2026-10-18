@@ -106,18 +106,6 @@ async def test_actual_jobs_are_independent_of_reported_totals(key, mode):
     assert result.content_sha == expected.content_sha
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize('mode', ['missing', 'wrong_type', 'drift'])
-async def test_unregistered_northrop_totals_are_advisory(mode):
-    from test_northropgrumman_company_source import client
-    from job_bot.company_sources.companies.northropgrumman import NorthropGrummanSource
-    expected = await NorthropGrummanSource(client()).fetch()
-    http = AdvisoryTotals(client(), mode)
-    result = await NorthropGrummanSource(http).fetch()
-    assert http.changed > 0
-    assert result == expected
-
-
 class WorkdayRewind(OmitTitle):
     """Live Workday behavior: an out-of-range offset returns page one again."""
     def __init__(self, http, changed_boundary=False):

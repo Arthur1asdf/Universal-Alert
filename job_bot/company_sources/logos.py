@@ -116,6 +116,18 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://www.voloridge.com/join-our-team',
         '2026-10-16',
     ),
+    'company_api_northropgrumman': CompanyLogo(
+        'Northrop Grumman',
+        'https://static.vscdn.net/images/careers/demo/ngc-sandbox/1721198072::Sample+NG+PCS+Logo+Large',
+        'https://jobs.northropgrumman.com/careers',
+        '2026-10-17',
+    ),
+    'company_api_meta': CompanyLogo(
+        'Meta',
+        'https://static.xx.fbcdn.net/rsrc.php/y3/r/7ngPh_7s-rQ.webp',
+        'https://www.metacareers.com/profile/job_details/1098116586180702/',
+        '2026-10-18',
+    ),
     'company_api_ebay': CompanyLogo(
         'eBay',
         'https://static.ebayinc.com/static/assets/Uploads/PressRoom/Local/eBay-Logo.png?dl=1',
