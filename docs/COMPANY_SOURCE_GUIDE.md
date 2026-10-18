@@ -468,6 +468,8 @@ the configured channels. Never commit or screenshot `.env` or a bot token.
 
 - Publix uses the generic source/logo smoke commands with `publix`. Its WordPress fixtures retain real experienced/student controls; accepted internship, graduate and hardware variants are synthetic. Test raw-row pagination across incomplete records, duplicate IDs before rejection, first-page changes, header identity conflicts, mandatory versus preferred tenure, safe operator output, body retries, durable cooldowns and two-pass SQLite/fake-Discord publishing. See [Publix request evidence](DIRECT_SCRAPER_CURLS.md#publix).
 
+- Optiver uses generic source/logo smoke commands with `optiver`. Its real intern/graduate/control fixtures test structured Greenhouse stages, advertised versus administrative locations, broader role-specific duties, original dates, quiet incomplete records, operator-safe failures, shared body recovery and durable cooldowns. The shared SQLite/fake-Discord workflow covers both tracks, historical suppression and repeat-safe primary/direct/All Jobs publishing; [discovery evidence](DIRECT_SCRAPER_CURLS.md#optiver) records complete equivalent-scope application-ID parity.
+
 ## 9. Scheduling, concurrency, and failure behavior
 
 The same long-running bot process runs all registered company sources. When the

@@ -24,6 +24,8 @@ Each feed has a `FeedDefinition` with source ID, parser, provider, and poll inte
 
 ### Company Source Loop (`CompanySourcePipeline`)
 
+Optiver (`optiver` / `company_api_optiver`) reads one complete Greenhouse board with buffered-body HTTP recovery and actual row limits and unique-ID validation. Structured stages, advertised U.S. locations and local role/qualification checks feed the existing ingestion, original-date suppression and publishing paths. It opts into durable 429 cooldowns; its catalog logo and stable `companies-3` / 🇩 notification choice use the existing startup/60-second panel synchronization. No new scheduler, credentials, destinations or database schema are required. [Scope and evidence](SOURCES.md#optiver).
+
 Publix (`publix` / `company_api_publix`) reads complete public WordPress pages with embedded job details, verifies pagination and a final first-page recheck, then applies local eligibility. Incomplete records are quiet rejections; HTTP, envelope, actual-limit and conflicting record/header failures stop before ingestion. Shared body retries, durable 429 cooldowns, original-date suppression, logos and both-track publishing apply. Its company-page-3 🇨 reaction uses existing startup/60-second synchronization; activation and live channel verification remain pending deployment.
 
 
