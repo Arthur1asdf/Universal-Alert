@@ -357,6 +357,8 @@ curl --get 'https://jobs.nvidia.com/api/pcsx/search' \
 
 ## Netflix
 
+- Follow-up verification on 2026-10-17: `intern` returned two IDs at offset 0, one matching repeated ID at offset 2, then an empty array at offset 3; reported counts changed 2 → 3. `new grad` returned eight rows then empty at offset 8. Continue matching overlaps rather than treating them as a stalled cursor. The corrected full adapter returned two internships/eight rejected in seven requests without database or Discord writes.
+
 [Careers](https://explore.jobs.netflix.net/careers) · [Adapter](../job_bot/company_sources/companies/netflix.py)
 
 Internship search:
