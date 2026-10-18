@@ -40,6 +40,10 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/logo_assets/optiver.png": "Centered Optiver orange mark on an opaque white 256px tile",
+    "job_bot/company_sources/logo_assets/originals/optiver.png": "Reviewed official Optiver orange brand mark from careers favicon",
+    "tests/fixtures/company_sources/optiver_detail.json": "Sanitized Optiver software internship detail matched to the board",
+    "tests/fixtures/company_sources/optiver_jobs.json": "Sanitized Optiver 14 live U.S. early-career jobs and five rejection controls; sample envelope",
     "job_bot/company_sources/companies/publix.py": "Publix full WordPress inventory, header identity validation, local eligibility and safe diagnostics",
     "job_bot/company_sources/logo_assets/originals/publix.png": "Reviewed official Publix careers raster mark",
     "job_bot/company_sources/logo_assets/publix.png": "Centered Publix green P mark on a white tile",
