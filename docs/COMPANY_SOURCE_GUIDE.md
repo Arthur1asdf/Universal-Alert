@@ -844,3 +844,5 @@ Northrop registration includes the companies-3 / 🇫 choice. Its XML fixture, r
 Northrop checkpoints include accepted and rejected entries, use a seven-day refresh, and reset on version changes. Bump the version for eligibility changes needing immediate rechecks. Existing job rows cannot supply sitemap fingerprints; the initial scan remains complete.
 
 Batch continuation requires a checkpoint and restore hook. Request it only while an initial scan remains unfinished; never advance state before shared ingestion and success recording complete. Preserve pacing across batch boundaries and test restart, write failure and partial ingestion.
+
+Meta public JSON-LD fixtures retain only job fields and exclude session configuration. Do not treat sitemap generation times as posting dates or professional experience as an academic requirement.
