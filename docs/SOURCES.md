@@ -453,7 +453,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 ### Twilio (public Eightfold PCS inventory)
 
 - Collects every U.S. result in ten-row windows, then fetches nonsenior technical candidates' details. Seniority and keyword facets are unsuitable eligibility gates; generic company career encouragement does not establish graduate status. All supported technical families remain in scope.
-- Validates complete stable totals, unique IDs, paired country/location fields, list/detail identity and application availability before returning a snapshot. Limits are 2,000 records and 200 details; failures emit no partial observations. Shared HTTP retries and durable 429 cooldowns apply without adapter restarts.
+- Ignores reported totals and validates actual row limits, IDs, paired country/location fields, list/detail identity and application availability before returning a snapshot. Limits are 2,000 records and 200 details; failures emit no partial observations. Shared HTTP retries and durable 429 cooldowns apply without adapter restarts.
 - Detail `efcustomTextPostDate[0]` is the displayed Date posted; zero search `postedTs` and creation-based card ages are not used. Missing/unreadable dates remain unknown. Initial publication before employer refreshes is unverified.
 - On 2026-10-16, all 57 U.S. API IDs matched all six rendered website pages. Seven technical details yielded zero eligible internships and zero new grads. Both positive tracks are synthetic in tests. Full requests, filter comparisons and limitations are in [the Twilio reference](DIRECT_SCRAPER_CURLS.md#twilio).
 
