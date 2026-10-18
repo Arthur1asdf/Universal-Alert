@@ -125,19 +125,14 @@ class VisaSource:
         count = data.get('total') if isinstance(data, Mapping) else None
         facets = data.get('facets') if isinstance(data, Mapping) else None
         evidence.update(rows=len(rows) if isinstance(rows, list) else type(rows).__name__,
-                        total=count if type(count) is int else type(count).__name__, expected_total=total)
-        if not isinstance(rows, list) or type(count) is not int or count < 0 or not isinstance(facets, list):
-            raise VisaResponseError('jobPostings array, nonnegative integer total, facets array',
-                                          'missing/invalid inventory fields', evidence, context)
-        if total is None:
-            total = count
-        # Verified Workday continuation sentinel: total=0, facets=[]; not an empty inventory.
-        elif count != total and not (offset > 0 and count == 0 and facets == []):
-            raise VisaResponseError(f'stable total={total}', f'changed total={count}', evidence, context)
-        if total > cls.page_size * cls.max_pages or len(rows) != min(cls.page_size, total - offset):
-            raise VisaResponseError(f'complete page rows={min(cls.page_size, total-offset)}; total <= {cls.page_size*cls.max_pages}',
-                                          f'rows={len(rows)}; total={total}', evidence, context)
-        return rows, total
+                        total=count if type(count) is int else type(count).__name__, previous_reported_total=total)
+        if not isinstance(rows, list) or not isinstance(facets, list):
+            raise VisaResponseError('jobPostings array and facets array',
+                                      'missing/invalid inventory fields', evidence, context)
+        if len(rows) > cls.page_size:
+            raise VisaResponseError(f'page rows <= {cls.page_size}; actual rows <= {cls.page_size*cls.max_pages}',
+                                      f'rows={len(rows)}; offset={offset}', evidence, context)
+        return rows, count if type(count) is int and count >= 0 else None
 
     @staticmethod
     def validate_search_row(row, evidence, context):
@@ -179,13 +174,30 @@ class VisaSource:
         skipped = requests = 0
         for board in BOARDS:
             total, first = None, None
-            for page in range(self.max_pages):
-                offset = page * self.page_size
+            offset = 0
+            wrapped = False
+            for page in range(self.max_pages + 1):
                 context = f'search board={board} country=US query=empty page={page+1} offset={offset} limit={self.page_size}'
                 data, evidence, context = await self.request_json('POST', API + '/' + board + '/jobs',
                     context, started, json=self.body(offset))
                 requests += 1
                 rows, total = self.read_page(data, total, offset, evidence, context)
+                if not rows:
+                    break
+                # Workday rewinds out-of-range offsets to the first page.
+                if first is not None and [self.search_record(r) for r in rows] == first:
+                    data, evidence, context = await self.request_json('POST', API + '/' + board + '/jobs',
+                        f'verification of wrapped boundary offset={offset} limit={self.page_size}', started, json=self.body(offset))
+                    requests += 1
+                    boundary, _ = self.read_page(data, total, offset, evidence, context)
+                    if [self.search_record(r) for r in boundary] != first:
+                        raise VisaResponseError('stable first-page rewind at terminal offset',
+                            f'wrapped boundary changed; offset={offset}', evidence, context)
+                    wrapped = True
+                    break
+                if page == self.max_pages:
+                    raise VisaResponseError(f'empty page or confirmed first-page rewind within {self.max_pages} data pages; actual rows <= {self.page_size*self.max_pages}',
+                        f'nonempty boundary; rows={len(rows)}; offset={offset}', evidence, context)
                 if first is None:
                     first = [self.search_record(r) for r in rows]
                 for index, row in enumerate(rows):
@@ -196,10 +208,12 @@ class VisaSource:
                         key = (board, path)
                         evidence['unique_ids'] = len(seen)
                         if key in seen:
-                            raise VisaResponseError('unique posting paths within board',
-                                f'repeated ID={PATH.fullmatch(path)[1]}; first_position={seen[key]}; repeated_position={offset+index}',
+                            if seen[key][1] == self.search_record(row):
+                                continue
+                            raise VisaResponseError('matching records for repeated posting paths',
+                                f'repeated ID={PATH.fullmatch(path)[1]}; first_position={seen[key][0]}; repeated_position={offset+index}',
                                 evidence, context)
-                        seen[key] = offset + index
+                        seen[key] = (offset + index, self.search_record(row))
                     if not valid_record(self.source_id, self.validate_search_row, row, evidence, context, error=VisaResponseError):
                         skipped += 1
                         continue
@@ -210,10 +224,9 @@ class VisaSource:
                                 f'conflicting posting ID={PATH.fullmatch(path)[1]}', evidence, context)
                     else:
                         unique[path] = (board, record)
-                if offset + len(rows) == total:
-                    break
-            # Workday continuation pages omit totals; require a stable bookend.
-            if total > self.page_size:
+                offset += len(rows)
+            # Recheck first-page content after a multi-page scan; totals are advisory.
+            if page > 1 or wrapped:
                 data, evidence, context = await self.request_json('POST', API + '/' + board + '/jobs',
                     f'verification board={board} country=US query=empty offset=0 limit={self.page_size}',
                     started, json=self.body(0))
