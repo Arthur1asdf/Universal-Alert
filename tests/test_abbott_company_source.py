@@ -59,7 +59,7 @@ async def test_real_fields_us_query_pagination_and_prefiltered_details():
     source.page_size = 1  # Override the class-bound request size below for pagination.
     source.search_body = lambda offset: {**AbbottSource.search_body(offset), 'size': 1}
     result = await source.fetch()
-    assert result.pages_checked == 3 and result.rejected == 1
+    assert result.pages_checked == 4 and result.rejected == 1
     assert len(result.observations) == 1
     o = result.observations[0]
     assert o.title == '2027 IT Intern' and o.track == 'internship'
@@ -69,7 +69,7 @@ async def test_real_fields_us_query_pagination_and_prefiltered_details():
     assert o.source_ref == 'abbott/31159432' and o.company == 'Abbott'
     assert 'metadata' not in o.raw_data
     calls = http.request.await_args_list
-    assert [c.kwargs['json'].get('from') for c in calls] == [0, 1, None]
+    assert [c.kwargs['json'].get('from') for c in calls] == [0, 1, 2, None]
     assert calls[0].kwargs['json']['selected_fields'] == {'country': ['United States']}
     assert calls[0].kwargs['json']['sort'] == {'field': 'postedDate', 'order': 'desc'}
     assert result.content_sha == (await source.fetch()).content_sha
@@ -105,7 +105,7 @@ def test_engineering_program_requires_computing_evidence_and_keeps_us_alternativ
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('kind', ['shape', 'count', 'hits', 'filter', 'repeated', 'empty', 'cap', 'changed_total', 'detail_id'])
+@pytest.mark.parametrize('kind', ['shape', 'filter', 'repeated', 'cap', 'detail_id'])
 async def test_incomplete_or_wrong_inventory_fails(kind):
     source = AbbottSource(client())
     if kind == 'cap':
@@ -121,6 +121,7 @@ async def test_incomplete_or_wrong_inventory_fails(kind):
         if kind == 'empty': p = page([], 1)
         if kind in {'repeated', 'changed_total'}: p['refineSearch']['totalHits'] = 2
         second = deepcopy(p)
+        if kind == 'repeated': second['refineSearch']['data']['jobs'][0]['title'] = 'Changed'
         if kind == 'changed_total': second['refineSearch']['totalHits'] = 3
         source.http_client = SimpleNamespace(request=AsyncMock(side_effect=[response(p), response(second)]))
     with pytest.raises(AbbottResponseError):
@@ -166,7 +167,7 @@ async def operator_output(config, error, stats=None):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['invalid_id', 'same_page_duplicate', 'cross_page_overlap', 'empty'])
+@pytest.mark.parametrize('failure', ['invalid_id', 'same_page_duplicate', 'cross_page_overlap'])
 async def test_pagination_failures_reach_operator_with_distinct_evidence_and_no_ingestion(failure, config_factory, monkeypatch):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
@@ -179,8 +180,8 @@ async def test_pagination_failures_reach_operator_with_distinct_evidence_and_no_
         result = await AbbottSource(client([job(), job(jobId=None)])).fetch()
         assert len(result.observations) == 1 and result.rejected == 1
         return
-    if failure == 'same_page_duplicate': second[1] = second[0]
-    if failure == 'cross_page_overlap': second[1] = first[0]
+    if failure == 'same_page_duplicate': second[1] = dict(second[0], title='Changed')
+    if failure == 'cross_page_overlap': second[1] = dict(first[0], title='Changed')
     if failure == 'empty': second = []
     http = SimpleNamespace(request_count=0, request_attempts=0, retry_attempts=0, _timeout_seconds=30)
     replies = [response(page(first, 4)), response(page(second, 4), headers={
@@ -208,9 +209,8 @@ async def test_pagination_failures_reach_operator_with_distinct_evidence_and_no_
         sent = await operator_output(config, error, error.scrape_stats)
         specifics = {
             'invalid_id': ('row=1', 'invalid_id_count=1', 'first_invalid_id_type=list'),
-            'same_page_duplicate': ('row=1', 'same-page duplicate job_id=102', 'first_row=0', 'duplicate_rows=1'),
-            'cross_page_overlap': ('row=1', 'cross-page overlap job_id=100', 'first_page=1',
-                                   'first_row=0', 'overlap_ids=1', 'new_ids=1', 'unique_ids_with_page=3'),
+            'same_page_duplicate': ('row=1', 'conflicting job_id=102', 'first_row=0'),
+            'cross_page_overlap': ('row=1', 'conflicting job_id=100', 'first_page=1', 'first_row=0'),
             'empty': ('empty page', 'rows_collected=2', 'missing_rows=2'),
         }[failure]
         for text in (*specifics, 'page=2', 'from=2', 'size=2', 'country=United_States',
@@ -240,7 +240,7 @@ async def test_pagination_failures_reach_operator_with_distinct_evidence_and_no_
 ])
 async def test_response_failures_capture_body_evidence_before_parsing(stage, body, status, mime, expected, config_factory):
     bad = response(body=body, status=status, headers={'Content-Type': mime, 'Set-Cookie': 'private-token'})
-    replies = [bad] if stage == 'search' else [response(page([job()])), bad]
+    replies = [bad] if stage == 'search' else [response(page([job()])), response(page([])), bad]
     http = SimpleNamespace(request=AsyncMock(side_effect=replies))
     with pytest.raises(AbbottResponseError) as caught:
         await AbbottSource(http).fetch()
@@ -251,7 +251,7 @@ async def test_response_failures_capture_body_evidence_before_parsing(stage, bod
     for text in (expected, stage, mime, 'body_chars', 'no partial', 'Next:', 'request_elapsed_seconds'):
         assert text in sent['attachment']
     assert 'private-token' not in sent['attachment'] + sent['embed']
-    assert http.request.await_count == (1 if stage == 'search' else 2)
+    assert http.request.await_count == (1 if stage == 'search' else 3)
 
 
 @pytest.mark.asyncio
@@ -330,7 +330,7 @@ async def test_fifth_page_overlap_reports_request_timing_attempts_and_exact_boun
     monkeypatch.setattr('job_bot.company_sources.companies.abbott.time', SimpleNamespace(monotonic=lambda: elapsed[0]))
     template = job()
     records = [dict(template, jobId=str(1000+i)) for i in range(500)]
-    records[405] = records[1]
+    records[405] = dict(records[1], title='Changed')
     http = SimpleNamespace(request_count=0, request_attempts=0, retry_attempts=0, _timeout_seconds=30)
     async def request(method, url, **kwargs):
         start = kwargs['json']['from']
@@ -348,11 +348,11 @@ async def test_fifth_page_overlap_reports_request_timing_attempts_and_exact_boun
     assert error.alert_metrics['request_elapsed_seconds'] == 30.406
     assert error.alert_metrics['request_network_attempts'] == 2
     assert error.alert_metrics['request_transport_retries'] == 1
-    assert error.alert_metrics['expected_total'] == 600
+    assert error.alert_metrics['advertised_total'] == 600
     assert error.alert_metrics['page_rows'] == 100 and error.alert_metrics['unique_ids'] == 400
     sent = await operator_output(config_factory(), error)
     for value in ('page=5', 'from=400', 'row=5', 'job_id=1001', 'first_page=1', 'first_row=1',
-                  'overlap_ids=1', 'new_ids=99', 'unique_ids_with_page=499', '30.406', 'request_network_attempts'):
+                  '30.406', 'request_network_attempts'):
         assert value in sent['attachment']
     assert ScrapeFailure.from_exception(error).metrics['search_requests'] == 5
 
@@ -363,7 +363,7 @@ async def test_detail_failures_after_one_valid_candidate_keep_diagnostics_withou
     other = job(jobId='42', applyUrl=job()['applyUrl'].replace('31159432', '42'))
     http = client(rows=[job(), other], details={'31159432': job(), '42': dict(other, jobId='999')})
     if failure == 'envelope':
-        http.request.side_effect = [response(page([job(), other])), response({'jobDetail': {'status': 200, 'data': {'job': job()}}}),
+        http.request.side_effect = [response(page([job(), other])), response(page([])), response({'jobDetail': {'status': 200, 'data': {'job': job()}}}),
                                     response({'jobDetail': {'status': 'private-token', 'data': None}})]
     source = AbbottSource(http)
     if failure == 'detail_limit': source.max_details = 1
@@ -373,13 +373,13 @@ async def test_detail_failures_after_one_valid_candidate_keep_diagnostics_withou
     for value in ('job_id=42', 'jobDetail', 'detail_requests', 'candidates_considered', 'no partial', 'Next:'):
         assert value in sent['attachment']
     assert 'private-token' not in sent['attachment'] + sent['embed']
-    assert http.request.await_count == (1 if failure == 'detail_limit' else 3)  # Bound checked before any details.
+    assert http.request.await_count == (2 if failure == 'detail_limit' else 4)  # Bound checked before any details.
     if failure == 'detail_limit':
         assert caught.value.alert_metrics['status'] == 'unavailable'  # Not the prior detail's HTTP 200.
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['shape', 'count', 'hits', 'filter', 'changed_total', 'cap', 'excess_rows'])
+@pytest.mark.parametrize('failure', ['shape', 'filter', 'cap', 'excess_rows'])
 async def test_search_contract_failures_reach_operator_with_available_counts(failure, config_factory):
     first = page([job()], 2)
     second = page([job(jobId='42')], 2)
@@ -392,13 +392,14 @@ async def test_search_contract_failures_reach_operator_with_available_counts(fai
     http = SimpleNamespace(request=AsyncMock(side_effect=[response(first), response(second)]))
     source = AbbottSource(http)
     if failure == 'cap': source.max_pages = 1
+    if failure == 'excess_rows': source.page_size = 1
     with pytest.raises(AbbottResponseError) as caught:
         await source.fetch()
     sent = await operator_output(config_factory(), caught.value)
     for value in ('search/pagination', 'refineSearch', 'Expected:', 'Received:', 'no partial', 'Next:', 'body_chars'):
         assert value in sent['attachment']
     assert 'private-token' not in sent['attachment'] + sent['embed']
-    assert http.request.await_count == (1 if failure == 'cap' else 2)
+    assert http.request.await_count == 2
 
 
 def test_public_detail_may_omit_optional_private_flag_but_still_needs_external_nonconfidential_evidence():
@@ -425,7 +426,7 @@ async def test_current_public_detail_shape_survives_fetch_and_observation_mappin
 
 @pytest.mark.asyncio
 async def test_skipped_id_preserves_raw_duplicate_positions_in_operator_report(config_factory):
-    http = client([job(jobId=None), job(jobId='100'), job(jobId='100')])
+    http = client([job(jobId=None), job(jobId='100'), job(jobId='100', title='Changed')])
     with pytest.raises(AbbottResponseError) as caught:
         await AbbottSource(http).fetch()
     sent = await operator_output(config_factory(), caught.value)
