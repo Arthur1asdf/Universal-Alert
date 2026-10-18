@@ -315,7 +315,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - Registry key `capitalone`; POST two searches with U.S. country ID `6252001`: Internship industry, and campus Graduates. Parse validated result-fragment pagination counters, applied facets, posting IDs, titles, and same-host links. Union IDs across queries before candidate details; unrelated banking roles and full-time roles without explicit early-career evidence are excluded.
 - Details require one JobPosting JSON-LD object, matching title/URL, an `R...` requisition ID, U.S. structured locations, and a valid original `datePosted`. Normalize unpadded dates without inventing timezones; list refresh dates are not publication dates. Internships require student/enrollment evidence; applied research requires computing duties. Campus tags alone do not admit new grads; unlabelled development programs remain outside the reviewed mapping.
-- Pagination is bounded to ten 100-row pages per query and 100 candidate details. Missing/ignored facets, repeated IDs, changing totals, and cross-query identity disagreement fail the snapshot. Missing or malformed individual details reject only that job. The full scoped inventory is checked because publication ordering is not verified.
+- Pagination is bounded to ten 100-row pages per query and 100 candidate details. Missing/ignored facets, conflicting records, and cross-query identity disagreement fail the snapshot. Matching IDs deduplicate; reported totals and total pages never stop collection before an empty result array. Missing or malformed individual details reject only that job. The full scoped inventory is checked because publication ordering is not verified.
 
 ### Adobe (Phenom university inventory)
 
