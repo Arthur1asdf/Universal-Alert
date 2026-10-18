@@ -295,3 +295,5 @@ Environment settings are loaded at startup. Pending and suppressed deliveries fo
 
 - Leidos excludes identifiable search rows with null/missing titles or external URLs and logs a bounded diagnostic for each occurrence. Rejected totals count affected requisitions once per fetch; skips contribute only requisition/null-field evidence to the content hash. Overlapping queries can still recover a valid version.
 - Page termination uses the offset plus raw response row count, including exclusions. Remaining records proceed through the normal eligibility, ingestion and publishing pipeline. Unusable identities and other incomplete search/detail jobs are also rejected. Malformed response envelopes, truncated pagination and HTTP/JSON detail failures retain source-failure behavior; job skips do not introduce retries or additional Discord alerts.
+
+Northrop version-1 source checkpoints persist URL/update-hint hashes and check times after successful ingestion. Unchanged jobs skip details; new/changed entries and seven-day refreshes use the existing paced requests. Removed IDs are pruned, returning IDs rechecked, and failed runs leave uncommitted work retryable.

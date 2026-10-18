@@ -196,3 +196,5 @@ has started. See the [deployment guide](deploy/single-vps.md) before enabling th
 - [Source codes](docs/SOURCE_CODES.md): Discord footer attribution.
 
 Northrop Grumman now uses official sitemap discovery and paced details; see [coverage and deployment status](docs/SOURCES.md#northrop-grumman).
+
+Northrop saves sitemap fingerprints in the existing database checkpoint store: its verified unchanged follow-up took 1.28 seconds with zero detail requests.
