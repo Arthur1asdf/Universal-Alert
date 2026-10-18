@@ -65,19 +65,19 @@ Core application code.
 - `companies/cisco.py` -- Cisco public Phenom early-career inventory with open-role, qualification and future-opportunity gates
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
 - `companies/deshaw.py` -- D. E. Shaw public careers hydration, complete card-ID parity, candidate details and eligibility
-- `companies/docusign.py` -- Docusign complete U.S. Jibe inventory, local early-career gates, original dates and safe diagnostics
+- `companies/docusign.py` -- Docusign bounded empty-page collection, ID deduplication, local early-career gates and original dates
 - `companies/doordash.py` -- DoorDash complete USA Greenhouse board, local eligibility, experience ceilings and safe diagnostics
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
 - `companies/ebay.py` -- eBay Phenom and RippleMatch inventories, public details, local eligibility and safe diagnostics
 - `companies/epic.py` -- Epic Systems title-scope inventory reconciliation, safe mismatch evidence and U.S. Avature details
 - `companies/f5.py` -- F5 complete U.S. Workday inventory, technical early-career details and actionable failures
-- `companies/google.py` -- Google public RPC with shared 5xx retries, bounded inventory recovery, eligibility and safe diagnostics
+- `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/ibm.py` -- IBM careers API adapter
 - `companies/janestreet.py` -- Jane Street complete first-party JSON feeds, published-ID parity, local eligibility and safe diagnostics
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
-- `companies/micron.py` -- Micron Company priority coverage/repair, ten-request batches, bad-date skips and safe diagnostics
+- `companies/micron.py` -- Micron empty-page collection, record recovery, bounded detail batches and safe diagnostics
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
@@ -222,6 +222,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_category_mirror.py`
 - `test_cisco_company_source.py` -- Cisco real graduate/future-opportunity fixtures, synthetic internships, pagination and operator/HTTP/cooldown regressions
 - `test_coinbase_company_source.py` -- Coinbase live internships, synthetic graduates, record skips, privacy, HTTP and cooldown regressions
+- `test_company_advisory_totals.py` -- Advisory totals across adapters, Workday rewind verification and actual-row limit diagnostics
 - `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
 - `test_company_http_recovery.py` -- Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns
 - `test_company_logo_tiles.py` -- logo tile contrast, centering, padding, upload and hidden-attachment regression tests
@@ -236,7 +237,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_dev_smoke.py`
 - `test_direct_categories.py` -- direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle
 - `test_docs.py`
-- `test_docusign_company_source.py` -- Docusign live internships, synthetic graduate and hardware cases, pagination, operator reports and durable cooldowns
+- `test_docusign_company_source.py` -- Docusign eligibility, advisory totals, ID deduplication, pagination bounds, operator reports and durable cooldowns
 - `test_doordash_company_source.py` -- DoorDash live early-career fixtures, scope, complete snapshots, operator diagnostics and cooldowns
 - `test_dropbox_company_source.py` -- Dropbox real-format rejected inventory, synthetic eligible tracks, and operator error coverage
 - `test_ebay_company_source.py` -- eBay live tracks, synthetic hardware, schema/pagination failures, privacy and cooldown regressions
@@ -253,7 +254,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_feed_pipeline_mvp.py`
 - `test_feed_publisher_mvp.py`
 - `test_github_feeds_mvp.py`
-- `test_google_company_source.py` -- Google eligibility, inventory restarts, verified boundaries, safe operator attachments and cooldowns
+- `test_google_company_source.py` -- Google advisory totals, empty-page termination, ID deduplication, boundaries, operator reports and cooldowns
 - `test_greenhouse_body_recovery.py` -- DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup
 - `test_hrt_company_source.py` -- HRT metadata, technical programs, date and location validation, and two-pass SQLite workflow
 - `test_http.py`
@@ -263,7 +264,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
-- `test_micron_company_source.py` -- Micron count-split regression, coverage/repair, concurrency, bad-date skips and safe errors
+- `test_micron_company_source.py` -- Micron advisory totals, raw offsets, record recovery, concurrency and safe errors
 - `test_microsoft_company_source.py`
 - `test_morganstanley_company_source.py` -- real campus tracks, location corrections, quiet skips, safe errors and HTTP cooldown regressions
 - `test_mvp_runtime.py`
@@ -400,7 +401,7 @@ Utility and smoke-test scripts.
 - `smoke_nvidia_source.py` -- live NVIDIA adapter verification without database writes or Discord
 - `smoke_pinterest_source.py` -- live Pinterest adapter verification without credentials, database writes, or Discord
 - `smoke_ramp_source.py` -- live Ramp adapter verification without credentials, database writes, or Discord
-- `stress_micron_source.py` -- paced Micron Company priority/Distance ID comparisons, ten-request concurrency and budgets
+- `stress_micron_source.py` -- paced Micron Company priority/Distance ID comparisons, bounded verification concurrency and request budgets
 - `test_ibm_database_workflow.py`
 - `test_microsoft_api.py`
 - `wait_for_postgres.py`

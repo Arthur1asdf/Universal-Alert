@@ -50,6 +50,8 @@ See [the generated file map](docs/STRUCTURE.md) for individual modules.
 
 ## How it works
 
+Company scrapers treat API totals as optional diagnostics. Pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Existing bounded polling windows retain their documented scope.
+
 1. Core feeds poll on their own schedules: Jobright every minute and GitHub lists every
    five minutes. Company APIs run independently, hourly by default.
    Amazon combines U.S. university, internship and campus inventories with original posting dates; [scope and request evidence](docs/DIRECT_SCRAPER_CURLS.md#amazon) describe its coverage.
