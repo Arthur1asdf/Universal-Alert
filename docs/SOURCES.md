@@ -560,3 +560,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Registration includes the prepared logo and `companies-3` / 🇫 Northrop Grumman option. Production runtime activation and verification in channel `1560513991669846156` remain pending deployment. See [current sitemap evidence and historical API investigation](DIRECT_SCRAPER_CURLS.md#northrop-grumman) for live verification, inventory comparisons and their limits.
 
 Meta sitemap and JobPosting parsing are restored as an unregistered prerequisite. The parser ignores globally shared sitemap timestamps, validates numeric employer URLs, retains distinct per-job hints, and applies U.S. technical internship/graduate eligibility to original posting dates. Restored sanitized fixtures cover both tracks; collection and registration follow separately.
+
+## Meta adapter preparation
+
+The restored Meta adapter uses version-4 URL/update fingerprints and an initial-completion flag. It ignores shared sitemap generation timestamps, preserves distinct per-job hints, and rechecks unmarked edits weekly. It returns validated batches of up to 100 details with two-second pacing and requests continuation during its initial scan. Registration is a separate integration step; no runtime activation occurs yet.

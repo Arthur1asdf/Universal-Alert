@@ -846,3 +846,5 @@ Northrop checkpoints include accepted and rejected entries, use a seven-day refr
 Batch continuation requires a checkpoint and restore hook. Request it only while an initial scan remains unfinished; never advance state before shared ingestion and success recording complete. Preserve pacing across batch boundaries and test restart, write failure and partial ingestion.
 
 Meta public JSON-LD fixtures retain only job fields and exclude session configuration. Do not treat sitemap generation times as posting dates or professional experience as an academic requirement.
+
+Meta version 4 preserves version-3 fingerprints when upgrading and rebuilds older seen-ID-only state. Parser fixtures exclude session fields; original JobPosting dates, U.S. alternatives and technical early-career gates remain required.
