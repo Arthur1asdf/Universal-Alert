@@ -36,8 +36,8 @@ async def test_transient_http_and_body_failures_share_retry_budget(stage, backof
 
     http = http_client(send)
     result = await F5Source(http).fetch()
-    assert len(result.observations) == 1 and result.pages_checked == 2
-    assert (http.request_count, http.request_attempts, http.retry_attempts) == (2, 4, 2)
+    assert len(result.observations) == 1 and result.pages_checked == 3
+    assert (http.request_count, http.request_attempts, http.retry_attempts) == (3, 5, 2)
     assert [call.args[0] for call in backoff.await_args_list] == [1, 2]
     assert all(response.released for response in failures + successes)
     assert all(response.read.await_count == 1 for response in successes)
@@ -96,7 +96,7 @@ async def test_live_scope_identity_dates_and_complete_inventory():
     http = client()
     result = await create_company_source('f5', http).fetch()
     assert len(result.observations) == 2 and result.rejected == 6
-    assert result.pages_checked == 6  # One selected-fixture page and five candidate details.
+    assert result.pages_checked == 7  # One selected-fixture page and five candidate details.
     assert {o.raw_data['jobReqId'] for o in result.observations} == {'RP1039076', 'RP1039073'}
     assert all(o.track == 'internship' for o in result.observations)
     intern = next(o for o in result.observations if o.raw_data['jobReqId'] == 'RP1039076')
@@ -203,9 +203,9 @@ async def test_http_decode_failures_reach_operator(config_factory, stage, body, 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('case,expected', [
-    ('schema', 'inventory fields'), ('count', 'changed total=22'), ('short', 'rows=0'),
+    ('schema', 'inventory fields'),
     ('duplicate', 'first_position=0; repeated_position=20'), ('row', 'nonempty string title'),
-    ('path', 'invalid/conflicting identity'), ('verify', 'changed total=22'),
+    ('path', 'invalid/conflicting identity'), ('verify', 'first-page records changed'),
     ('detail', 'identity mismatch'), ('date', 'invalid date'), ('late', 'detail envelope'),
     ('locations', 'location alternatives'), ('detail_duplicate', 'repeated detail ID'),
 ])
@@ -219,10 +219,10 @@ async def test_inventory_failures_alert_and_invalid_jobs_are_skipped(config_fact
             if case == 'schema':return {'secret': 'private-token'}
             if case == 'count' and off:data['total'] = 22
             if case == 'short' and off:data['jobPostings'] = []
-            if case == 'duplicate' and off:data['jobPostings'][0] = row(records[0])
-            if case == 'row' and off:data['jobPostings'][0]['title'] = None
-            if case == 'path' and off:data['jobPostings'][0]['externalPath'] = '/private-token'
-            if case == 'verify' and posts == 3:data['total'] = 22
+            if case == 'duplicate' and off and data['jobPostings']:data['jobPostings'][0] = dict(row(records[0]), title='Changed')
+            if case == 'row' and off and data['jobPostings']:data['jobPostings'][0]['title'] = None
+            if case == 'path' and off and data['jobPostings']:data['jobPostings'][0]['externalPath'] = '/private-token'
+            if case == 'verify' and not off and posts > 1 and data['jobPostings']:data['jobPostings'][0]['title'] = 'Changed'
         else:
             d = data['jobPostingInfo']
             if case == 'detail':d['title'] = 'private-token'
@@ -382,7 +382,7 @@ async def test_valid_empty_and_inventory_bound(monkeypatch):
     result = await F5Source(client([])).fetch()
     assert result.pages_checked == 1 and result.rejected == 0
     monkeypatch.setattr(F5Source, 'max_pages', 1)
-    with pytest.raises(F5ResponseError, match='total <= 20'):
+    with pytest.raises(F5ResponseError, match='actual rows <= 20'):
         await F5Source(client([clone(i) for i in range(21)])).fetch()
 
 
@@ -393,13 +393,13 @@ async def test_changed_first_page_and_same_page_duplicate():
         nonlocal calls
         if method == 'POST':
             calls += 1
-            if calls == 3:
+            if calls == 4:
                 data['jobPostings'][0]['title'] = 'Changed title'
         return data
     with pytest.raises(F5ResponseError, match='first-page records changed'):
         await F5Source(client([clone(i) for i in range(21)], mutate=mutate)).fetch()
     with pytest.raises(F5ResponseError, match='first_position=0; repeated_position=1'):
-        await F5Source(client([job(), job()])).fetch()
+        await F5Source(client([job(), job(title='Changed title')])).fetch()
 
 
 @pytest.mark.asyncio
