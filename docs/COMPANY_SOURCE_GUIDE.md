@@ -466,6 +466,8 @@ the configured channels. Never commit or screenshot `.env` or a bot token.
 
 - The optional `direct_scraper_intern_channel` and `direct_scraper_new_grad_channel` settings add destinations for individual direct-source posts by track; non-production uses their `_DEV` variants without production fallback. Blank settings disable only the corresponding track. Adapters do not send copies or move posts themselves. The publisher uses the same permanent categories as consolidated, mirrors each posting into All Jobs, and reuses the legacy `old jobs` thread without age-based card deletion. Retry and deduplication behavior is documented in [ARCHITECTURE.md](ARCHITECTURE.md#publishing).
 
+- Publix uses the generic source/logo smoke commands with `publix`. Its WordPress fixtures retain real experienced/student controls; accepted internship, graduate and hardware variants are synthetic. Test raw-row pagination across incomplete records, duplicate IDs before rejection, first-page changes, header identity conflicts, mandatory versus preferred tenure, safe operator output, body retries, durable cooldowns and two-pass SQLite/fake-Discord publishing. See [Publix request evidence](DIRECT_SCRAPER_CURLS.md#publix).
+
 ## 9. Scheduling, concurrency, and failure behavior
 
 The same long-running bot process runs all registered company sources. When the

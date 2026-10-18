@@ -24,6 +24,8 @@ Each feed has a `FeedDefinition` with source ID, parser, provider, and poll inte
 
 ### Company Source Loop (`CompanySourcePipeline`)
 
+Publix (`publix` / `company_api_publix`) reads complete public WordPress pages with embedded job details, verifies pagination and a final first-page recheck, then applies local eligibility. Incomplete records are quiet rejections; HTTP, envelope, actual-limit and conflicting record/header failures stop before ingestion. Shared body retries, durable 429 cooldowns, original-date suppression, logos and both-track publishing apply. Its company-page-3 🇨 reaction uses existing startup/60-second synchronization; activation and live channel verification remain pending deployment.
+
 
 Amazon (`amazon` / `company_api_amazon`) validates three country-scoped inventories before sequential public date/detail lookups. Its original calendar publication dates enter the existing historical suppression, deduplication, SWE-first ordering and primary/consolidated/direct/All Jobs publishing paths. Complete-body transport retries, durable 429 cooldowns and safe operator attachments use the shared infrastructure; no new scheduler, credentials, configuration or tables are required. The Amazon reaction choice uses existing startup/60-second panel synchronization, pending deployment and live verification.
 
