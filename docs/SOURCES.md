@@ -234,6 +234,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Split location alternatives on semicolons and keep only explicit U.S. countries, checked by shared foreign-location validation. Overseas alternatives are discarded; office addresses and description boilerplate do not establish eligibility.
 - Positive post and internal job IDs are required. Validate employer HTTPS `/careers/job` URLs with one matching `gh_jid`, preserving it for shared posting comparison. Distinct post URLs remain distinct even when internal requisition IDs match. Require an offset-bearing `first_published`; never substitute `updated_at` or discovery time. Complete inventory counts are validated before ingestion.
 - Verified 2026-10-06: 87 raw posts, 12 accepted U.S. technical roles (seven internships, five new-grad). Live data through temporary SQLite created 12 suppressed historical records and no queued deliveries; a second pass detected 12 duplicates. Counts are observations, not hard-coded limits.
+- Reported totals are optional diagnostics. Validate the actual returned job array and its existing row/identity limits; missing, malformed or changing totals never fail the snapshot.
 
 ### Lockheed Martin (public Eightfold search)
 
