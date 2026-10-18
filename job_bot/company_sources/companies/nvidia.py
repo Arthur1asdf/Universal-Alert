@@ -132,9 +132,7 @@ class NvidiaSource:
                 self.api_url, params=self.build_params(start=start), headers=self.headers
             )
             positions, total = self._read_page(data)
-            pages.append(data)
-            if not positions and start < total:
-                raise NvidiaResponseError("NVIDIA returned an empty page before its count")
+            pages.append(positions)
 
             page_dates = [self._posted_date(position.get("postedTs")) for position in positions]
             for index, (position, posted_date) in enumerate(zip(positions, page_dates)):
@@ -180,7 +178,7 @@ class NvidiaSource:
 
             # Use the actual returned length: NVIDIA currently returns 10/page.
             start += len(positions)
-            if start >= total or start >= self.result_limit or not positions:
+            if start >= self.result_limit or not positions:
                 break
             if page_dates and all(page_dates) and page_dates[-1] < oldest_day:
                 break
@@ -209,10 +207,7 @@ class NvidiaSource:
         if not isinstance(positions, list):
             raise NvidiaResponseError("NVIDIA positions must be a list of objects")
         count = inner.get("count")
-        if not isinstance(count, int) or isinstance(count, bool) or count < 0:
-            raise NvidiaResponseError("NVIDIA response is missing a nonnegative numeric count")
-        if len(positions) > count:
-            raise NvidiaResponseError("NVIDIA positions exceed its count")
+        count = count if type(count) is int and count >= 0 else None
         if inner.get("sortBy") != "timestamp":
             raise NvidiaResponseError("NVIDIA response must confirm timestamp sorting")
         filters = inner.get("appliedFilters")
