@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 from collections.abc import Mapping
 from datetime import datetime
 from typing import Any, ClassVar
@@ -73,35 +74,51 @@ class NetflixSource:
         ]
 
     async def fetch(self) -> CompanySourceResult:
+        started = time.monotonic()
         observations = {}
-        seen_jobs: set[int] = set()
+        seen_jobs: dict[int, tuple[dict, str, int, int]] = {}
         responses = []
         rejected = 0
         for query in self.queries:
             start = 0
-            seen_pages: set[str] = set()
-            query_ids: set[int] = set()
-            for _ in range(self.max_pages):
-                data, _, _ = await self.http_client.get_json(
+            for page_number in range(1, self.max_pages + 1):
+                request_started = time.monotonic()
+                data, headers, status = await self.http_client.get_json(
                     self.api_url, params=self.build_params(query, start=start), headers=self.headers,
                 )
-                positions, total = self._read_page(data, query)
+                mime = headers.get("Content-Type", "").split(";", 1)[0] if isinstance(headers, Mapping) else ""
+                evidence = dict(query=query, start=start, page=page_number,
+                    status=status if type(status) is int else "unavailable",
+                    content_type=mime if mime in {"application/json", "text/plain", "text/html"} else "unavailable",
+                    body_kind="decoded JSON", body_chars="unavailable from decoded JSON helper",
+                    request_elapsed_seconds=round(time.monotonic() - request_started, 3),
+                    source_elapsed_seconds=round(time.monotonic() - started, 3),
+                    page_limit=self.max_pages, row_limit=self.result_limit,
+                    timeout_total_seconds=getattr(self.http_client, "_timeout_seconds", "unavailable"))
+                try:
+                    positions, _ = self._read_page(data, query)
+                except NetflixResponseError as error:
+                    raise self._pagination_error("valid search envelope and actual page bounds", str(error), evidence) from error
                 # Exclude branding and other unrelated site configuration from
                 # hashing; only job inventory and search metadata describe a poll.
                 responses.append({"query": data["query"], "positions": positions,
                                   "fuzzy": data["fuzzyResultsReturned"]})
-                signature = json.dumps(positions, sort_keys=True)
-                ids = {p["id"] for p in positions if self._valid_id(p.get("id"))}
-                if positions and (signature in seen_pages or (start and ids and ids <= query_ids)):
-                    raise NetflixResponseError("Netflix pagination did not advance")
-                seen_pages.add(signature)
-                query_ids.update(ids)
-                for position in positions[: self.result_limit - start]:
+                for row_index, position in enumerate(positions[: self.result_limit - start]):
                     job_id = position.get("id")
                     if self._valid_id(job_id):
+                        record = {key: position.get(key) for key in (
+                            "id", "name", "locations", "canonicalPositionUrl", "isPrivate",
+                            "type", "department", "job_description")}
                         if job_id in seen_jobs:
+                            previous, first_query, first_start, first_row = seen_jobs[job_id]
+                            if record != previous:
+                                evidence.update(job_id=job_id, row=row_index, first_query=first_query,
+                                                first_start=first_start, first_row=first_row,
+                                                conflicting_fields=[key for key in record if record[key] != previous[key]])
+                                raise self._pagination_error("matching public records for repeated job IDs",
+                                    f"conflicting repeated job ID={job_id}", evidence)
                             continue
-                        seen_jobs.add(job_id)
+                        seen_jobs[job_id] = (record, query, start, row_index)
                     if not self._eligible(position):
                         rejected += 1
                         continue
@@ -133,12 +150,30 @@ class NetflixSource:
         )
 
     @classmethod
-    def _read_page(cls, data: object, query: str) -> tuple[list[Mapping[str, Any]], int]:
+    def _pagination_error(cls, expected: str, observed: str, evidence: dict) -> NetflixResponseError:
+        explanation = (f"Expected: {expected}. Received: {observed}. "
+            "Impact: Netflix stopped before ingestion; no partial observations or deliveries. "
+            "Cause: Unknown beyond the recorded response and validation evidence. "
+            "Next: No adapter retry; the next scheduled poll tries again. "
+            "Shared HTTP retry and cooldown policies are unchanged.")
+        error = NetflixResponseError(
+            f"company_api_netflix search/pagination GET {cls.api_url} "
+            f"query={evidence['query']} start={evidence['start']} page={evidence['page']}\n"
+            + explanation + "\nHTTP/body and pagination evidence: " + json.dumps(evidence, sort_keys=True))
+        error.scrape_summary = "Netflix returned conflicting records or an invalid search page."
+        error.scrape_explanation = explanation
+        error.alert_metrics = evidence
+        return error
+
+    @classmethod
+    def _read_page(cls, data: object, query: str) -> tuple[list[Mapping[str, Any]], int | None]:
         if not isinstance(data, Mapping) or data.get("domain") != "netflix.com":
             raise NetflixResponseError("Netflix response must identify its domain")
         jobs, count, applied = data.get("positions"), data.get("count"), data.get("query")
         if not isinstance(jobs, list):
             raise NetflixResponseError("Netflix positions must be a list of objects")
+        if len(jobs) > cls.page_size:
+            raise NetflixResponseError(f"Netflix page rows must be <= {cls.page_size}; received {len(jobs)}")
         count = count if type(count) is int and count >= 0 else None
         if (not isinstance(applied, Mapping) or applied.get("query") != query
                 or applied.get("location") != "United States"):
