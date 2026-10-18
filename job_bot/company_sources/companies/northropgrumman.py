@@ -52,9 +52,42 @@ class NorthropGrummanSource:
     max_jobs = 6000
     max_details = 1500
     defers_rate_limits = True
+    checkpoint_version = 1
+    refresh_seconds = 7 * 24 * 60 * 60
+    max_checkpoint_chars = 2_000_000
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
         self.http_client = http_client
+        self._checkpoint: dict[str, list] = {}
+
+    def restore_checkpoint(self, value: str | None) -> None:
+        """Restore only committed inventory; never promote a successful HTTP fetch alone."""
+        self._checkpoint = {}
+        if value is None:
+            return
+        try:
+            if not isinstance(value, str) or len(value) > self.max_checkpoint_chars:
+                raise ValueError
+            saved = json.loads(value)
+            if not isinstance(saved, dict) or type(saved.get('version')) is not int:
+                raise ValueError
+            # Old formats/policy versions require a fresh baseline, never guessed IDs.
+            if saved['version'] != self.checkpoint_version:
+                return
+            entries = saved.get('entries')
+            if not isinstance(entries, dict) or len(entries) > self.max_jobs:
+                raise ValueError
+            for identity, entry in entries.items():
+                if (not re.fullmatch(r'[1-9][0-9]{0,19}', identity)
+                        or not isinstance(entry, list) or len(entry) != 2
+                        or not isinstance(entry[0], str) or not re.fullmatch(r'[0-9a-f]{64}', entry[0])
+                        or type(entry[1]) is not int or not 0 <= entry[1] <= 4102444800):
+                    raise ValueError
+        except (ValueError, TypeError, RecursionError):
+            # The runner adds timings, impact and retry behavior; never expose state values.
+            raise ValueError('Northrop Grumman checkpoint validation failed: expected bounded versioned '
+                             'JSON with hashed sitemap identities and check times; saved content omitted.') from None
+        self._checkpoint = entries
 
     def _error(self, endpoint: str, context: str, expected: str, observed: str, evidence: Mapping) -> NorthropGrummanResponseError:
         return NorthropGrummanResponseError(endpoint, context, expected, observed, {
@@ -142,7 +175,7 @@ class NorthropGrummanSource:
         if len(row['locations']) != len(row['standardizedLocations']):
             raise self._error(endpoint, context, 'paired locations/standardizedLocations', 'location array lengths differ', evidence)
 
-    async def _sitemap(self, phase: str) -> tuple[dict[int, str], int, dict]:
+    async def _sitemap(self, phase: str) -> tuple[dict[int, tuple[str, str]], int, dict]:
         context = f'sitemap/{phase} domain=ngc.com'
         self._metrics['sitemap_requests'] += 1
         body, evidence = await self._read(SITEMAP_URL, {'domain': 'ngc.com'}, context, 'application/xml')
@@ -181,22 +214,37 @@ class NorthropGrummanSource:
                 skip_record(self.source_id, 'sitemap_identity')
                 continue
             job_id, slug = int(match[1]), unquote(match[2] or '')
-            if job_id in records and records[job_id] != slug:
-                raise self._error(SITEMAP_URL, context, 'matching slug for repeated job ID',
+            # Hash the exact validated URL and update hint; lastmod is never a posting date.
+            modified = [n.text or '' for n in node.findall(SITEMAP_NS + 'lastmod')]
+            fingerprint = hashlib.sha256(json.dumps([url, modified]).encode()).hexdigest()
+            entry = (slug, fingerprint)
+            if job_id in records and records[job_id] != entry:
+                raise self._error(SITEMAP_URL, context, 'matching URL and update hints for repeated job ID',
                                   f'conflicting job_id={job_id}', evidence)
-            records[job_id] = slug
+            records[job_id] = entry
         return records, rejected, evidence
 
     async def fetch(self) -> CompanySourceResult:
         self._started = time.monotonic()
         self._metrics = dict(sitemap_requests=0, detail_requests=0, sitemap_entries=0, unique_ids=0,
                              max_jobs=self.max_jobs, max_details=self.max_details, max_sitemap_chars=self.max_sitemap_chars,
-                             detail_interval_seconds=self.detail_interval_seconds)
+                             detail_interval_seconds=self.detail_interval_seconds, cached_jobs=0, refresh_seconds=self.refresh_seconds)
         inventory, invalid, evidence = await self._sitemap('initial')
         self._metrics['unique_ids'] = len(inventory)
         records, observations = [], []
         previous_start = None
-        for job_id, slug in inventory.items():
+        now = int(datetime.now(UTC).timestamp())
+        proposed = {}
+        for job_id, (slug, fingerprint) in inventory.items():
+            identity = str(job_id)
+            cached = self._checkpoint.get(identity)
+            if cached and cached[0] == fingerprint and 0 <= now - cached[1] < self.refresh_seconds:
+                proposed[identity] = cached
+                self._metrics['cached_jobs'] += 1
+                continue
+            # This proposal is persisted only after the complete run is ingested.
+            # Remember filtered/incomplete records too; changes or expiry recheck them.
+            proposed[identity] = [fingerprint, now]
             # Slugs are discovery hints only. Never infer country/date/eligibility from them.
             # ID-only links must reach detail validation too.
             if slug and not self.candidate_title(slug.replace('-', ' ')):
@@ -232,11 +280,14 @@ class NorthropGrummanSource:
         # A changing discovery list must not turn a partially collected run into success.
         current, current_invalid, evidence = await self._sitemap('verification')
         if current != inventory or current_invalid != invalid:
-            raise self._error(SITEMAP_URL, 'sitemap/verification domain=ngc.com', 'unchanged job IDs and slugs',
-                f'changed sitemap; added={len(current.keys() - inventory.keys())}; removed={len(inventory.keys() - current.keys())}', evidence)
+            raise self._error(SITEMAP_URL, 'sitemap/verification domain=ngc.com', 'unchanged job URLs and update hints',
+                f'changed sitemap; added={len(current.keys() - inventory.keys())}; '
+                f'removed={len(inventory.keys() - current.keys())}; '
+                f'updated={sum(current[key] != inventory[key] for key in current.keys() & inventory.keys())}', evidence)
         return CompanySourceResult(source_id=self.source_id, observations=observations,
             pages_checked=self._metrics['sitemap_requests'] + self._metrics['detail_requests'],
-            rejected=len(inventory) + invalid - len(observations),
+            rejected=len(inventory) + invalid - len(observations) - self._metrics['cached_jobs'],
+            checkpoint=json.dumps({'version': self.checkpoint_version, 'entries': proposed}, sort_keys=True, separators=(',', ':')),
             content_sha=hashlib.sha256(json.dumps(sorted(records, key=lambda row: row['id']), sort_keys=True).encode()).hexdigest())
 
     @staticmethod

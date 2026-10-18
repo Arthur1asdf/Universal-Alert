@@ -404,7 +404,8 @@ async def test_two_pass_real_tracks_hardware_history_and_all_copies(config_facto
         assert first.baseline_completed and first.canonical_created == 5
         assert first.deliveries_suppressed == 1 and first.deliveries_queued == 4
         second = await runner.run('northropgrumman', http)
-        assert second.duplicates == 5 and second.canonical_created == second.deliveries_queued == 0
+        assert second.pages_checked == 2 and second.observations == 0
+        assert second.duplicates == second.canonical_created == second.deliveries_queued == 0
         assert all(not c.sent for c in channels.values())
         assert await publisher.publish_pending() == (4, 0)
         for primary, direct, consolidated in ((111,333,555),(222,444,666)):
@@ -672,3 +673,200 @@ def test_real_fellow_tenure_applies_to_both_ms_and_phd():
 def test_degree_names_sharing_tenure_are_not_zero_experience_alternatives(qualification):
     assert NorthropGrummanSource.incompatible(qualification)
     assert not NorthropGrummanSource.degree_alternative(qualification)
+
+
+def restored_client(rows, checkpoint, *, lastmod=None, details=None):
+    http = client(rows, details)
+    if lastmod is not None:
+        original = http.request.side_effect
+        async def request(method, url, **kwargs):
+            if url == SITEMAP_URL:
+                return Response(body=sitemap(rows).replace('2099-01-01', lastmod), mime='application/xml')
+            return await original(method, url, **kwargs)
+        http.request.side_effect = request
+    source = NorthropGrummanSource(http)
+    source.restore_checkpoint(checkpoint)
+    return source, http
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_skips_unchanged_and_finds_new_ids_anywhere():
+    rows = [job(id=2), job(id=4)]
+    first = await NorthropGrummanSource(client(rows)).fetch()
+    source, http = restored_client(list(reversed(rows)), first.checkpoint)
+    same = await source.fetch()
+    assert same.pages_checked == 2 and same.observations == [] and same.rejected == 0
+    assert same.checkpoint == first.checkpoint
+    source, http = restored_client([job(id=1), rows[0], job(id=3), rows[1], job(id=5)], first.checkpoint)
+    added = await source.fetch()
+    assert [o.external_id for o in added.observations] == ['1', '3', '5']
+    assert added.pages_checked == 5
+    # A fetch result is only a proposal. Without the runner committing it, retry all new IDs.
+    assert len((await source.fetch()).observations) == 3
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('change', ['lastmod', 'slug', 'expiry', 'future_clock', 'version', 'removed'])
+async def test_checkpoint_refreshes_changes_expiry_and_reappearing_jobs(change):
+    row = job(id=1)
+    first = await NorthropGrummanSource(client([row])).fetch()
+    checkpoint = first.checkpoint
+    kwargs = {}
+    if change == 'lastmod': kwargs['lastmod'] = '2026-10-18'
+    if change == 'slug': row['name'] = 'Software Engineer Intern'
+    if change in {'expiry', 'future_clock', 'version'}:
+        state = json.loads(checkpoint)
+        if change == 'version': state['version'] = 0
+        else: state['entries']['1'][1] += -NorthropGrummanSource.refresh_seconds if change == 'expiry' else 3600
+        checkpoint = json.dumps(state)
+    if change == 'removed':
+        source, _ = restored_client([], checkpoint)
+        checkpoint = (await source.fetch()).checkpoint
+        assert json.loads(checkpoint)['entries'] == {}
+    source, _ = restored_client([row], checkpoint, **kwargs)
+    refreshed = await source.fetch()
+    assert refreshed.pages_checked == 3 and len(refreshed.observations) == 1
+    assert refreshed.observations[0].posted_date == '2026-10-16T00:00:00+00:00'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('rejection', ['qualifications', 'missing_fields', 'title'])
+async def test_checkpoint_remembers_rejections_but_rechecks_corrections(rejection):
+    row = job(id=1)
+    detail = copy.deepcopy(row)
+    if rejection == 'qualifications': detail['jobDescription'] = '<p>Not a new graduate position.</p>'
+    if rejection == 'missing_fields': detail['publicUrl'] = None
+    if rejection == 'title': row['name'] = 'Senior Software Engineer'
+    first = await NorthropGrummanSource(client([row], {'1': detail})).fetch()
+    assert not first.observations
+    source, _ = restored_client([row], first.checkpoint, details={'1': detail})
+    assert (await source.fetch()).pages_checked == 2
+    source, _ = restored_client([job(id=1)], first.checkpoint, lastmod='2026-10-18')
+    assert len((await source.fetch()).observations) == 1
+
+
+@pytest.mark.asyncio
+async def test_changed_lastmod_during_fetch_fails_without_checkpoint():
+    http = client([job(id=1)])
+    original = http.request.side_effect
+    count = 0
+    async def request(method, url, **kwargs):
+        nonlocal count
+        if url == SITEMAP_URL:
+            count += 1
+            return Response(body=sitemap([job(id=1)]).replace('2099-01-01', str(count)), mime='application/xml')
+        return await original(method, url, **kwargs)
+    http.request.side_effect = request
+    source = NorthropGrummanSource(http)
+    with pytest.raises(NorthropGrummanResponseError, match='changed sitemap'):
+        await source.fetch()
+    assert source._checkpoint == {}
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_survives_database_and_runner_restart(config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    config = config_factory()
+    for iteration in range(2):
+        database = Database(config.sqlite_db_path)
+        await database.initialize()
+        try:
+            pipeline = FeedPipeline(config=config, database=database,
+                publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+            stats = await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run(
+                'northropgrumman', client([job(id=1)]))
+            assert stats.pages_checked == (3 if iteration == 0 else 2)
+            assert stats.observations == (1 if iteration == 0 else 0)
+            assert await database.get_company_source_checkpoint(NorthropGrummanSource.source_id)
+        finally:
+            await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['ingest', 'record', 'save', 'read', 'invalid', 'timeout', 'cancel', '429'])
+async def test_checkpoint_failure_is_retryable_and_operator_safe(failure, config_factory, monkeypatch):
+    import asyncio
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    config.request_retries = 1
+    first = await NorthropGrummanSource(client([job(id=1)])).fetch()
+    saved = first.checkpoint
+    await database.set_company_source_checkpoint(NorthropGrummanSource.source_id, saved)
+    http = client([job(id=1), job(id=2), job(id=3)])
+    try:
+        with monkeypatch.context() as patch:
+            if failure in {'read', 'save', 'record'}:
+                method = {'read': 'get_company_source_checkpoint', 'save': 'set_company_source_checkpoint',
+                          'record': 'record_feed_success'}[failure]
+                patch.setattr(database, method, AsyncMock(side_effect=RuntimeError('private-token')))
+            elif failure == 'invalid':
+                patch.setattr(database, 'get_company_source_checkpoint', AsyncMock(return_value='private-token'))
+            elif failure == 'ingest':
+                original_ingest = pipeline.ingest_observations
+                async def partial_ingest(observations, **kwargs):
+                    result = await original_ingest(observations[:1], **kwargs)
+                    result.errors.append('controlled ingestion failure')
+                    return result
+                patch.setattr(pipeline, 'ingest_observations', partial_ingest)
+            else:
+                original_request = http.request.side_effect
+                async def request(method, url, **kwargs):
+                    if url == DETAIL_URL and kwargs['params']['position_id'] == '3':
+                        if failure == 'cancel': raise asyncio.CancelledError
+                        if failure == '429': raise RateLimitError(DETAIL_URL, 3600)
+                        raise TimeoutError('controlled request timeout')
+                    return await original_request(method, url, **kwargs)
+                http.request.side_effect = request
+            if failure == '429':
+                assert (await runner.run('northropgrumman', http)).retry_pending
+            else:
+                with pytest.raises(asyncio.CancelledError if failure == 'cancel' else Exception) as caught:
+                    await runner.run('northropgrumman', http)
+                if failure in {'read', 'save', 'invalid'}:
+                    output = await operator_output(config, caught.value)
+                    assert 'checkpoint' in output and 'private-token' not in output
+                    assert 'next scheduled poll' in output
+        assert await database.get_company_source_checkpoint(NorthropGrummanSource.source_id) == saved
+        # Independent next process sees the same old state and requests both uncommitted IDs.
+        source, _ = restored_client([job(id=1), job(id=2), job(id=3)], saved)
+        assert [o.external_id for o in (await source.fetch()).observations] == ['2', '3']
+    finally:
+        await database.close()
+
+
+@pytest.mark.parametrize('value', ['[]', '{}', '{"version":true}',
+    '{"version":1,"entries":{"1":["private-token",0]}}',
+    '{"version":1,"entries":{"1":["' + 'a' * 64 + '",true]}}'])
+def test_checkpoint_validation_omits_saved_content(value):
+    with pytest.raises(ValueError, match='checkpoint validation failed') as caught:
+        NorthropGrummanSource(None).restore_checkpoint(value)
+    assert 'private-token' not in str(caught.value)
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_fetches_only_the_job_with_a_changed_update_hint():
+    rows = [job(id=1), job(id=2), job(id=3)]
+    first = await NorthropGrummanSource(client(rows)).fetch()
+    source, http = restored_client(rows, first.checkpoint)
+    original = http.request.side_effect
+    async def request(method, url, **kwargs):
+        if url == SITEMAP_URL:
+            from xml.etree import ElementTree
+            root = ElementTree.fromstring(sitemap(rows))
+            root[2].find('{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod').text = '2026-10-18'
+            return Response(body=ElementTree.tostring(root, encoding='unicode'), mime='application/xml')
+        return await original(method, url, **kwargs)
+    http.request.side_effect = request
+    changed = await source.fetch()
+    assert [o.external_id for o in changed.observations] == ['2']
+    assert changed.pages_checked == 3 and changed.rejected == 0
+    assert source._metrics['cached_jobs'] == 2
