@@ -128,6 +128,7 @@ Core application code.
 - `logo_assets/northropgrumman.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/notion.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/nvidia.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/optiver.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/pinterest.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/publix.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/ramp.png` -- bundled 256px centered logo on opaque white
@@ -173,6 +174,7 @@ Core application code.
 - `logo_assets/originals/northropgrumman.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/notion.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/nvidia.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/optiver.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/pinterest.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/publix.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ramp.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -367,6 +369,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/nvidia_empty.json` -- valid empty NVIDIA search response
 - `company_sources/nvidia_page_1.json` -- NVIDIA-format jobs with synthetic eligibility and malformed-record cases
 - `company_sources/nvidia_page_2.json` -- NVIDIA-format pagination boundary fixture
+- `company_sources/optiver_detail.json` -- Sanitized Optiver software internship detail matched to the board
+- `company_sources/optiver_jobs.json` -- Sanitized Optiver 14 live U.S. early-career jobs and five rejection controls; sample envelope
 - `company_sources/pinterest_jobs.json` -- sanitized Pinterest university jobs including U.S. and foreign alternatives
 - `company_sources/publix_jobs.json` -- Sanitized Publix job headers and qualification excerpts; real rejected controls
 - `company_sources/ramp_jobs.json` -- sanitized Ramp public internship inventory

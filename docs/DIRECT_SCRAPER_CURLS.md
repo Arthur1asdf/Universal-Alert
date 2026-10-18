@@ -2228,3 +2228,44 @@ curl -fsSL --max-time 40 'https://wpvip.publix.com/jobs/wp-json/wp/v2/job_openin
 - **Data/identity:** selected fields omit author/admin/SEO metadata. JSON-decode only the `data-wp-block` attribute for `publix/job-header`; match header title/requisition/application against the row. Preserve WordPress post ID as observation identity and BR requisition in raw evidence. Require published `job_opening` status and explicit U.S. city/state locations; generic Remote/site locale is insufficient. Allow only the verified BrassRing tenant's `HomeWithPreLoad` job-details path; remove unrelated tracking parameters. Missing fields reject one job; conflicting usable identity fields fail the snapshot with safe page/job evidence.
 - **Future scope edits:** retain full pagination and broad technical eligibility; use title or role-specific required qualifications for stage, and preserve mandatory/preferred experience distinctions. Do not switch to an Engineering-only facet or match internship boilerplate. Verify any new application host, taxonomy or multi-location format against official data before broadening. No country/multi-value facet semantics are claimed because runtime uses none. Full-ID parity is with the official public WordPress search; a separate complete BrassRing inventory comparison was not performed.
 - **Activation:** registry, verified bundled logo and `companies-3` 🇨 Publix option are included. Live synchronization in channel `1560513991669846156` remains pending deployment; this work sends no Discord messages and does not restart the bot.
+
+## Optiver
+
+Checked **2026-10-17**; registered as `optiver` / `company_api_optiver`. [Official careers](https://www.optiver.com/join-us/jobs/), [students](https://www.optiver.com/join-us/students/) and [internships](https://www.optiver.com/join-us/students/internships/) point to the same jobs inventory. Public application HTML explicitly embeds Greenhouse `for=optiverus` and the matching numeric job ID. No cookies, tokens or special browser headers are needed.
+
+Production collection — complete board with descriptions:
+
+```bash
+curl --request GET --url 'https://boards-api.greenhouse.io/v1/boards/optiverus/jobs?content=true' \
+  --header 'Accept: application/json'
+```
+
+Separate detail request, tested for list/detail parity; not needed on each runtime poll:
+
+```bash
+curl --request GET --url 'https://boards-api.greenhouse.io/v1/boards/optiverus/jobs/8401052002' \
+  --header 'Accept: application/json'
+```
+
+Website listing API, used for independent scope/pagination comparison:
+
+```bash
+curl --request GET --url 'https://www.optiver.com/en/api/v1/jobs?from=0&size=16&level=internship&level=graduate&location=chicago&location=austin&location=new-york&location=philadelphia'
+```
+
+Representative public detail and application identity:
+
+```bash
+curl --request GET --url 'https://www.optiver.com/join-us/jobs/technology/austin/software-engineer-intern-summer-2027-austin/'
+curl --request GET --url 'https://www.optiver.com/join-us/jobs/technology/austin/software-engineer-intern-summer-2027-austin/apply'
+```
+
+- **Greenhouse response:** `jobs[]`, exact integer `meta.total`; stable `id`, real `internal_job_id`, `title`, `company_name`, `location.name`, `absolute_url`, encoded HTML `content`, `first_published`, nullable `application_deadline`, and metadata named `Website Level Mapping`. Only that public stage metadata is retained; other metadata can contain employee/contact fields. The detail's ID/title/location/content/application URL/original date matched its list record exactly.
+- **Pagination:** Greenhouse returns all 164 rows in one response. The diagnostic `?content=true&page=2&per_page=1` returned the identical 164-ID set, confirming those pagination parameters are ignored. Do not loop over Greenhouse pages. Runtime checks unique IDs and a 5,000-actual-job cap, ignoring the reported total; incomplete envelopes fail visibly.
+- **Website pagination:** its `Components.JobsFiltered` hydration names `/en/api/v1/jobs`; public `SortFilterList` JavaScript constructs GET parameters `from` and `size`, and `JobsFiltered` sets size 16. `size=200` still returned 16. Full scan: offsets 0–144 returned 16 each, 160 returned 4, 176 returned 0, stable total 164 and 164 unique component IDs. Component IDs are CMS IDs, not Greenhouse posting IDs.
+- **Filters:** no filter 164; Internship 23; Graduate 12; Chicago 30; Chicago + Internship 5. Repeated stage/location values are OR within a facet and AND across facets: the combined U.S. Internship/Graduate request returned exactly 14 IDs matching local filtering of the complete site inventory. Early Careers contains four Amsterdam campus programs; it does not add U.S. jobs. No department filter is used. Country and publication-date filters were not established on either endpoint.
+- **Parity:** browser Internship results were loaded through 23/23, and Graduate showed 12/12. Their U.S. hrefs matched the site API. All 14 U.S. application pages were read, their `Grnhse.Iframe.load(...)` IDs extracted as data, and the full ID set equaled Greenhouse's equivalent U.S. Internship/Graduate set (0 missing, 0 extra). IDs: `8401052002`, `8402079002`, `8402114002`, `8402215002`, `8451762002`, `8451763002`, `8451764002`, `8451781002`, `8451782002`, `8489582002`, `8604760002`, `8616003002`, `8641352002`, `8682750002`. Titles/locations and all 14 JobPosting calendar dates agreed with Greenhouse. Complete non-U.S./experienced application-ID parity was not checked; it is outside delivery scope. Browser request/response bodies were not available through the browser tool; method/parameters were established from public scripts, reproduced anonymously and checked against rendered results.
+- **Eligibility and dates:** 9 internships + 5 graduates, spanning SWE, hardware, quant, financial analysis and trading automation. Two software internships, three FPGA postings, seven quant internships/graduates, one equity analyst and one automation intern remain distinct by posting ID/city. Original dates range from 2026-06-16 to 2026-09-23; zero current-day deliveries on the check date. Never substitute `updated_at`, discovery time, or the upcoming program year for publication time.
+- **Live validation:** generic source smoke completed one request, 14 adapted, 150 rejected; logo smoke returned HTTP 200/image-PNG. Fixtures keep the 14 real eligible rows plus five foreign/experienced/event/interest controls, with a sample-sized envelope; tests mutate dates/failures separately. SQLite/fake-Discord workflows cover both tracks, historical suppression, deduplication and primary/direct/category/All Jobs copies.
+- **Future edits:** retain broad collection and defensive country/stage checks. Update role-specific duty exceptions only with evidence, keep administrative offices separate from advertised locations, and recheck CMS/Greenhouse IDs if the website migrates. Keep duplicate/truncated snapshots fatal and isolated bad rows quiet. Public response bodies and private metadata must never enter error attachments.
+- **Activation:** registration, bundled logo and notification `companies-3` / 🇩 Optiver are prepared locally. No restart/deployment or live notification-channel verification was performed.
