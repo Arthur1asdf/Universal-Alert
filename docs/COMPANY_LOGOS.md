@@ -122,3 +122,5 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 - Checked 2026-10-16: the [official careers navigation](https://jobs.northropgrumman.com/careers) supplies [this PNG wordmark](https://static.vscdn.net/images/careers/demo/ngc-sandbox/1721198072::Sample+NG+PCS+Logo+Large), anonymously returned as HTTP 200/image-PNG, 385×131, opaque white lettering on black. The reviewed original and centered 256px opaque white tile are bundled as `northropgrumman.png`; visual identity and padding were checked. The runtime catalog remains unchanged while source registration is pending; see [Northrop Grumman status](DIRECT_SCRAPER_CURLS.md#northrop-grumman).
 
 Northrop Grumman is locally registered with its reviewed bundled tile and official logo URL; live activation remains pending deployment.
+
+Meta’s reviewed blue infinity tile and official image-WebP URL are restored locally; the shared logo smoke passed on 2026-10-18. Live activation remains pending deployment.

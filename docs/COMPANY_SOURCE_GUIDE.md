@@ -848,3 +848,7 @@ Batch continuation requires a checkpoint and restore hook. Request it only while
 Meta public JSON-LD fixtures retain only job fields and exclude session configuration. Do not treat sitemap generation times as posting dates or professional experience as an academic requirement.
 
 Meta version 4 preserves version-3 fingerprints when upgrading and rebuilds older seen-ID-only state. Parser fixtures exclude session fields; original JobPosting dates, U.S. alternatives and technical early-career gates remain required.
+
+Meta is registered with companies-3 / 🇬. Initial collection drains batches under the shared runner; later polls are limited to one batch. HTTP/schema errors and rate limits preserve earlier commits. The initial 1,215-URL scan is approximately 40 minutes at two-second pacing; the full initial orchestration was verified with isolated tests, not a live full-board run.
+
+Isolated sitemap release validation: 5,523 tests passed, 28 skipped; unrelated in-progress edits were excluded. Northrop discovery/checkpoints, shared continuation, Meta parsing/collection/registration each have focused implementation and documentation commits.
