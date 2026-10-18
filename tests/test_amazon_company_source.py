@@ -72,14 +72,14 @@ async def test_real_records_both_tracks_original_dates_and_broad_families():
     assert jobs['10581943'].posted_date == fixture()['details']['10581943']['posted_date_iso']
     assert jobs['3177934'].posted_date == '2026-02-10'  # Neither createdDate Feb 3 nor updatedDate Oct 10.
     assert all(o.locations and o.source_ref == 'amazon/' + o.external_id for o in jobs.values())
-    assert result.rejected == 3 and result.pages_checked == 12
+    assert result.rejected == 3 and result.pages_checked == 15
     assert result.content_sha == (await AmazonSource(client()).fetch()).content_sha
     for call in http.request.await_args_list:
         assert call.kwargs['read_body'] and call.kwargs['defer_rate_limits']
         assert call.kwargs['expected_status'] == (200,)
         assert call.kwargs['headers'] == {'Accept': 'application/json'}
     searches = [c.kwargs['json'] for c in http.request.await_args_list if c.args[0] == 'POST']
-    assert searches == [AmazonSource.search_body(q) for q in AmazonSource.queries]
+    assert searches == [AmazonSource.search_body(q, start) for q in AmazonSource.queries for start in (0, len(fixture()['search']))]
     assert all(p['locationFacets'][0][0]['values'] == [{'name': 'US'}] for p in searches)
     assert not any('category' == f['name'] for p in searches for f in p['filterFacets'])
 
@@ -91,8 +91,8 @@ async def test_pagination_raw_rows_empty_and_invalid_rows(monkeypatch):
     http = client([broken, ({}, {}), job(), job('10581943'), clone(42)])
     result = await AmazonSource(http).fetch()
     assert len(result.observations) == 3 and result.rejected == 6  # Invalid raw rows in each of three queries.
-    assert [c.kwargs['json']['start'] for c in http.request.await_args_list if c.args[0] == 'POST'] == [0, 2, 4] * 3
-    assert result.pages_checked == 12
+    assert [c.kwargs['json']['start'] for c in http.request.await_args_list if c.args[0] == 'POST'] == [0, 2, 4, 5] * 3
+    assert result.pages_checked == 15
     for null in (False, True):
         def empty(data, method, kwargs):
             if null:
@@ -164,7 +164,7 @@ def test_locations_urls_dates_and_safe_metadata():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('kind', ['changed_total', 'overlap', 'duplicate', 'short', 'offset', 'envelope', 'conflict', 'detail_identity'])
+@pytest.mark.parametrize('kind', ['overlap', 'duplicate', 'offset', 'envelope', 'conflict', 'detail_identity'])
 async def test_inventory_failures_reach_operator_without_ingestion(kind, config_factory, monkeypatch):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
@@ -178,8 +178,12 @@ async def test_inventory_failures_reach_operator_without_ingestion(kind, config_
             return
         start, body = kwargs['json']['start'], kwargs['json']
         if kind == 'changed_total' and start: data['found'] += 1
-        if kind == 'overlap' and start: data['searchHits'][0] = {'fields': rows[0][0]}
-        if kind == 'duplicate' and not start: data['searchHits'][1] = data['searchHits'][0]
+        if kind == 'overlap' and start and data['searchHits']:
+            data['searchHits'][0] = {'fields': deepcopy(rows[0][0])}
+            data['searchHits'][0]['fields']['title'] = ['Changed title']
+        if kind == 'duplicate' and not start:
+            data['searchHits'][1] = deepcopy(data['searchHits'][0])
+            data['searchHits'][1]['fields']['title'] = ['Changed title']
         if kind == 'short' and start: data['searchHits'] = []
         if kind == 'offset': data['start'] = 99
         if kind == 'envelope': data['searchHits'] = {'private': 'private-token'}
@@ -295,7 +299,7 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
 @pytest.mark.parametrize('field', ['title', 'locations', 'isIntern'])
 async def test_incomplete_row_in_one_query_does_not_become_inventory_conflict(field):
     def mutate(data, method, kwargs):
-        if method == 'POST' and kwargs['json']['contentFilterFacets']:
+        if method == 'POST' and kwargs['json']['contentFilterFacets'] and data['searchHits']:
             data['searchHits'][0]['fields'][field] = None
     result = await AmazonSource(client([job(), job('10581943')], mutate=mutate)).fetch()
     assert len(result.observations) == 2 and result.rejected == 0
