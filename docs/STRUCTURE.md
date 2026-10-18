@@ -96,6 +96,7 @@ Core application code.
 - `companies/uber.py` -- Uber Oracle U.S. pagination, candidate qualification checks, original dates and safe diagnostics
 - `companies/visa.py` -- Visa dual Workday boards with complete U.S. pagination, local graduate/intern gates and actionable diagnostics
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
+- `companies/walmart.py` -- Walmart bounded U.S. Workday queries, complete inventory checks and local technical/student/graduate gates
 - `companies/waymo.py` -- Waymo complete public Greenhouse board with local technical early-career and original-date checks
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
 - `logo_assets/abbott.png` -- bundled 256px centered logo on opaque white
@@ -304,6 +305,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_uber_company_source.py` -- Uber live-format graduates, synthetic internships, pagination, operator privacy and cooldown tests
 - `test_visa_company_source.py` -- Visa live graduate fixtures, synthetic internships, pagination, record skips, HTTP recovery and operator regressions
 - `test_voloridge_company_source.py` -- Voloridge live tracks, fellowship evidence, schema/privacy, HTTP recovery and operator regressions
+- `test_walmart_company_source.py`
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns
 

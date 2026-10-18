@@ -580,3 +580,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Validate unique posting IDs and the 5,000 actual-row bound; ignore `meta.total` when deciding success. Incomplete individual records are quiet rejections; malformed bodies/envelopes, duplicates and truncation fail without partial ingestion. Shared complete-body HTTP retries and durable 429 cooldowns remain in force. Raw evidence retains only public job fields and stage metadata, excluding hiring-owner names/emails and form metadata.
 - Checked 2026-10-17: 164 global jobs, 14 eligible U.S. jobs (9 internships, 5 graduates), 150 rejected. All 14 application IDs matched the complete equivalent careers-site scope; all original dates predate the check day, so none qualify for current-day delivery. Source/logo smoke passed. Reproducible requests, scope checks and limits are in [Optiver curl evidence](DIRECT_SCRAPER_CURLS.md#optiver).
 - Notification page `companies-3` adds Optiver at 🇩 while preserving existing/retired choices. Runtime activation and live panel synchronization in channel `1560513991669846156` remain pending deployment.
+
+## Walmart
+
+- The prepared Workday adapter collects broad U.S. technical and internship/analyst inventories using actual returned records and confirmed empty/rewind boundaries. Local technical, student/graduate, qualification and original-date checks are covered by fixture tests; registration and notification integration follow separately. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#walmart).
