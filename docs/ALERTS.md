@@ -48,3 +48,5 @@ Every operational message that can mention the configured operator must follow t
 - Anduril reports its effective inventory deadline rather than the shorter shared session default. Regression coverage checks a delayed HTTP 200 body, higher configured deadlines, immediate 429 deferral, and exhausted body retries through the runner/operator attachment with measured attempt/request durations and no partial ingestion or secret exposure.
 
 Northrop sitemap failures retain safe XML/HTTP evidence, actual counts and timing, and stop before ingestion. Conflicting identities, changed ending inventories and transport failures emit no partial observations; isolated incomplete records remain quiet rejections.
+
+Checkpointed batch failures include `committed_batches` and state that earlier ingested/checkpointed progress remains saved. The failed batch is retried from the last committed checkpoint.

@@ -842,3 +842,5 @@ strategies merge into the rest of the application.
 Northrop registration includes the companies-3 / 🇫 choice. Its XML fixture, real scope excerpts and operator/publishing tests cover complete sitemap validation and paced PCS details; no search-pagination totals are required.
 
 Northrop checkpoints include accepted and rejected entries, use a seven-day refresh, and reset on version changes. Bump the version for eligibility changes needing immediate rechecks. Existing job rows cannot supply sitemap fingerprints; the initial scan remains complete.
+
+Batch continuation requires a checkpoint and restore hook. Request it only while an initial scan remains unfinished; never advance state before shared ingestion and success recording complete. Preserve pacing across batch boundaries and test restart, write failure and partial ingestion.
