@@ -12,6 +12,7 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 
 | Company | Source ID | Image | Provenance | Verified image |
 | --- | --- | --- | --- | --- |
+| Walmart | `company_api_walmart` | [Logo](https://walmart.wd504.myworkdayjobs.com/WalmartExternal/assets/logo) | [Official Workday board](https://walmart.wd504.myworkdayjobs.com/WalmartExternal) | PNG, 324 × 354; yellow spark, centered opaque 256px white tile; visually checked 2026-10-17 |
 | Optiver | `company_api_optiver` | [Logo](https://www.optiver.com/favicon/favicon.png) | [Official careers favicon link](https://www.optiver.com/join-us/jobs/) | PNG, 192 × 192; orange employer mark, centered opaque 256px white tile; checked 2026-10-17 |
 | Publix | `company_api_publix` | [Logo](https://wpvip.publix.com/jobs/wp-content/uploads/sites/17/2022/09/PBX-Logo.png) | [Official job search](https://jobs.publix.com/jobs/) | PNG, 56 × 56, 1,001 bytes; green P centered on 256px white tile; visually checked 2026-10-17; small original scales softly |
 | Amazon | `company_api_amazon` | [Logo](https://assets.aboutamazon.com/2e/d7/ac71f1f344c39f8949f48fc89e71/amazon-logo-squid-ink-smile-orange.png) | [Official press-center download](https://press.aboutamazon.com/logos?p=4) | PNG, 6110 × 2047; centered white tile; checked 2026-10-17 |

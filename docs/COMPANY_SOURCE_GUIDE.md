@@ -470,6 +470,8 @@ the configured channels. Never commit or screenshot `.env` or a bot token.
 
 - Optiver uses generic source/logo smoke commands with `optiver`. Its real intern/graduate/control fixtures test structured Greenhouse stages, advertised versus administrative locations, broader role-specific duties, original dates, quiet incomplete records, operator-safe failures, shared body recovery and durable cooldowns. The shared SQLite/fake-Discord workflow covers both tracks, historical suppression and repeat-safe primary/direct/All Jobs publishing; [discovery evidence](DIRECT_SCRAPER_CURLS.md#optiver) records complete equivalent-scope application-ID parity.
 
+- Walmart uses the generic source/logo smoke commands with `walmart`. Selected real internship/graduate/control fixtures retain qualification excerpts; hardware, dates and pagination mutations are synthetic. Cover numbered degree alternatives without erasing additional mandatory tenure, cross-query overlap, continuation zero totals, list/detail agreement, original dates, quiet incomplete records and safe operator output. Shared concurrency, complete-body recovery, durable cooldown, two-pass SQLite/fake-Discord and notification tests cover integration. [Walmart evidence](DIRECT_SCRAPER_CURLS.md#walmart) distinguishes complete Workday parity from the newer site's unreliable broader pagination.
+
 ## 9. Scheduling, concurrency, and failure behavior
 
 The same long-running bot process runs all registered company sources. When the
