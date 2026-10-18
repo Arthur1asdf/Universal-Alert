@@ -55,6 +55,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/northropgrumman.py": "Unregistered Northrop Grumman PCS adapter pending full live verification after HTTP 429",
     "tests/test_northropgrumman_company_source.py": "Northrop Grumman real intern/graduate fixtures, safe errors, cooldowns and isolated publishing tests",
     "tests/fixtures/company_sources/northropgrumman_jobs.json": "Selected sanitized Northrop Grumman public listing/detail records; not a complete inventory",
+    "tests/fixtures/company_sources/northropgrumman_scope.json": "Real Northrop duty/tenure excerpts covering manufacturing, physical security, GNC and graduate alternatives",
+    "tests/fixtures/company_sources/northropgrumman_sitemap.xml": "Selected real Northrop job sitemap URLs; lastmod is not used as the publication date",
     "job_bot/reaction_notifications.py": "letter-only company mappings, explicit retired-reaction cleanup, preference reconciliation and subscriber pings",
     "job_bot/notification_mappings.json": "stable track/category slots, company letter assignments and explicitly removed company emojis",
     "tests/test_reaction_notifications.py": "selection intersection, company letter validation, reaction replacement/recovery and safe operator errors",

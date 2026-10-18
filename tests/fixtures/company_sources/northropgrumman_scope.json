@@ -1,0 +1,40 @@
+{
+  "note": "Selected verbatim duty/qualification excerpts from public October 17 detail responses. Omissions are marked [...]. This is not a complete inventory.",
+  "records": {
+    "1340074229057": {
+      "id": 1340074229057,
+      "name": "Industrial Security Analyst - 19136",
+      "description": "• Develop and administer security programs and procedures for classified or proprietary materials, documents, and equipment.\n[...]\n• Manage and maintain access control, including UL-2050 Compliant Intrusion Detection Systems (IDS) and automated Access Control Systems (ACS).\n[...]\nA bachelor’s degree and at least 2 years of experience; OR a master's degree and 0 years of experience. High School diploma or equivalent and 6 years additional education and/or related experience"
+    },
+    "1340073571372": {
+      "id": 1340073571372,
+      "name": "Quality Engineer",
+      "description": "Develops, modifies, applies, and maintains quality evaluation and control systems and protocols for processing materials into partially finished or finished materials product.\n[...]\nA bachelor’s degree in a STEM field with 2 years’ experience OR a master’s degree in a STEM field."
+    },
+    "1340074793585": {
+      "id": 1340074793585,
+      "name": "Tooling Engineer 1",
+      "description": "Manufacturing Methods - Knowledge of manufacturing, methods, fabrication processes (e.g., forming, stamping, machining, heat treatment, machines/machine tools, cutting tools and fluids, N/C programming, instrumentation, data acquisition and control systems). Ability to select the best method of producing parts, tools or assemblies\n[...]\nLevel 1: Bachelor’s STEM Degree with years of experience OR a Master's STEM Degree with 0+ years of experience in medium to large scale tooling fabrication and/or production fabrication including composites, metallic, coatings application, and/or production manufacturing operations"
+    },
+    "1340072596928": {
+      "id": 1340072596928,
+      "name": "Structures Engineer Mechanical - Level 2 - Dulles",
+      "description": "Perform detailed design tasks using Computer Aided Design (CAD) and other software tools to develop and document designs for manufacturing and ultimately assembly into spacecraft.\n[...]\nBachelor’s degree with 2 years of professional experience – OR – Master’s degree with 0 years of professional experience."
+    },
+    "1340074518805": {
+      "id": 1340074518805,
+      "name": "NG Fellow 1 – Weapons Systems Software Architect",
+      "description": "Bachelors, Master’s, and/or PhD in a relevant STEM degree and robust industry related experience; 20 years of experience with a BS or 18 years of experience with an MS or PhD."
+    },
+    "1340074811354": {
+      "id": 1340074811354,
+      "name": "2027 Intern - Guidance Navigation and Control Engineer",
+      "description": "Embedded flight control software design/code/test\n[...]\nDesign, analysis and integration of control systems"
+    },
+    "1340073348252": {
+      "id": 1340073348252,
+      "name": "Aeronautics Engineer – Responsible RE",
+      "description": "Provide technical oversight and guidance to the multiple software development and test teams to include software architecture and design. Also provide technical solutions to the team's software needs\n[...]\nBachelor’s Degree in a STEM (Science, Technology, Engineering or Mathematics) discipline and 2 years of related engineering experience; OR a Master’s degree in a STEM discipline and 0 years of related engineering experience."
+    }
+  }
+}

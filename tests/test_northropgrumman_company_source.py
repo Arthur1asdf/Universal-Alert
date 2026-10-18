@@ -1,6 +1,8 @@
 """Real Northrop Grumman intern/graduate samples; mutations are synthetic controls."""
 import copy
 import json
+from xml.sax.saxutils import escape
+from urllib.parse import quote
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -8,7 +10,7 @@ from unittest.mock import AsyncMock
 import aiohttp
 import pytest
 
-from job_bot.company_sources.companies.northropgrumman import DETAIL_URL, SEARCH_URL, NorthropGrummanResponseError, NorthropGrummanSource
+from job_bot.company_sources.companies.northropgrumman import DETAIL_URL, SITEMAP_URL, NorthropGrummanResponseError, NorthropGrummanSource
 from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import HttpResponseError, HttpTimeoutError, RateLimitError
 
@@ -26,20 +28,25 @@ def job(identity='1340074770889', **changes):
 
 
 @pytest.fixture(autouse=True)
-def pending_source(monkeypatch):
-    # Kept out of production registration until the rate-limited live smoke passes.
-    from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
-    monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, 'northropgrumman', NorthropGrummanSource)
+def fast_fixture_requests(monkeypatch):
+    # Fixture transport must not spend wall-clock time pacing public requests.
+    monkeypatch.setattr(NorthropGrummanSource, "detail_interval_seconds", 0)
 
 
 def envelope(data):
     return {'status': 200, 'error': {'message': '', 'body': ''}, 'metadata': None, 'data': data}
 
 
-def page(rows, total=None):
-    return envelope({'positions': rows, 'count': len(rows) if total is None else total,
-        'sortBy': 'timestamp', 'appliedFilters': {'includeRemote': ['1'], 'includeRelocation': ['0']},
-        'resultsMetaData': {'usedFuzzSearch': False}})
+def sitemap(rows):
+    urls = ['https://jobs.northropgrumman.com/careers?domain=ngc.com']
+    for row in rows:
+        # Synthetic slugs exercise the same URL shape as the saved real XML sample.
+        identity = row.get('id')
+        title = row.get('name')
+        slug = '-' + quote(title.replace(' ', '-'), safe='') if isinstance(title, str) else ''
+        urls.append(f'https://jobs.northropgrumman.com/careers/job/{identity}{slug}?domain=ngc.com')
+    return '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(
+        f'<url><loc>{escape(url)}</loc><lastmod>2099-01-01</lastmod></url>' for url in urls) + '</urlset>'
 
 
 class Response:
@@ -58,14 +65,14 @@ def client(rows=None, details=None):
     http = SimpleNamespace(request_attempts=0, retry_attempts=0, _timeout_seconds=30)
     async def request(method, url, **kwargs):
         http.request_attempts += 1
-        assert method == 'GET' and kwargs['headers'] == {'Accept': 'application/json'}
+        assert method == 'GET'
+        assert kwargs['headers'] == {'Accept': 'application/xml' if url == SITEMAP_URL else 'application/json'}
         assert kwargs['expected_status'] == (200,) and kwargs['defer_rate_limits'] is True
         assert kwargs['read_body'] is True
         p = kwargs['params']
-        if url == SEARCH_URL:
-            start = int(p['start'])
-            assert p == NorthropGrummanSource.search_params(start)
-            return Response(page(records[start:start+NorthropGrummanSource.page_size], len(records)))
+        if url == SITEMAP_URL:
+            assert p == {'domain': 'ngc.com'}
+            return Response(body=sitemap(records), mime='application/xml')
         assert url == DETAIL_URL and p['domain'] == 'ngc.com' and p['hl'] == 'en'
         return Response(envelope(details[p['position_id']]))
     http.request = AsyncMock(side_effect=request)
@@ -97,13 +104,13 @@ async def operator_output(config, error):
 
 
 @pytest.mark.asyncio
-async def test_real_samples_complete_pagination_and_empty():
+async def test_real_samples_complete_sitemap_and_empty():
     http = client()
     result = await NorthropGrummanSource(http).fetch()
     assert {o.track for o in result.observations} == {'internship', 'new_grad'}
     assert len(result.observations) + result.rejected == 27
-    starts = [int(c.kwargs['params']['start']) for c in http.request.call_args_list if c.args[1] == SEARCH_URL]
-    assert starts == [0, 10, 20]
+    assert sum(c.args[1] == SITEMAP_URL for c in http.request.call_args_list) == 2
+    assert all('/api/pcsx/search' not in c.args[1] for c in http.request.call_args_list)
     assert result.content_sha == (await NorthropGrummanSource(client()).fetch()).content_sha
     assert (await NorthropGrummanSource(client([])).fetch()).observations == []
 
@@ -179,51 +186,54 @@ async def test_hash_and_raw_evidence_exclude_profile_and_ranking_data():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure,expected', [
-    ('invalid_id', 'invalid row/id'), ('duplicate', 'first_row=0'), ('overlap', 'first_start=0'),
-    ('empty', 'page_rows=0'), ('short', 'page_rows=1'), ('extra', 'page_rows=3'),
-    ('total', 'stable count=4'), ('count', 'count=bool'), ('cap', '0..6000'),
-    ('filters', 'metadata mismatch'), ('fallback', 'fallback/error envelope'), ('envelope', 'status/data'),
-    ('locations', 'location array lengths differ'), ('url', 'invalid ATS ID/position URL'),
+    ('root', 'unexpected XML root'), ('dtd', 'unsafe or oversized'),
+    ('oversized', 'unsafe or oversized'), ('cap', 'actual sitemap entries'),
+    ('conflict', 'conflicting job_id=1'), ('changed', 'changed sitemap'),
 ])
-async def test_pagination_schema_diagnostics_at_operator_output(failure, expected, config_factory, monkeypatch):
-    monkeypatch.setattr(NorthropGrummanSource, 'page_size', 2)
-    first, second = page([job(id=1), job(id=2)], 4), page([job(id=3), job(id=4)], 4)
-    rows = second['data']['positions']
-    if failure == 'invalid_id': rows[1]['id'] = 'private-token'
-    if failure == 'duplicate': rows[1] = rows[0]
-    if failure == 'overlap': rows[1] = job(id=1)
-    if failure == 'empty': rows.clear()
-    if failure == 'short': rows.pop()
-    if failure == 'extra': rows.append(job(id=5))
-    if failure == 'total': second['data']['count'] = 5
-    if failure == 'count': second['data']['count'] = True
-    if failure == 'cap': second['data']['count'] = 6001
-    if failure == 'filters': second['data']['resultsMetaData']['usedFuzzSearch'] = True
-    if failure == 'fallback': second['metadata'] = {'isFallback': True}
-    if failure == 'envelope': second['data'] = []
-    if failure == 'locations': rows[1]['standardizedLocations'] = ['US', 'CA']
-    if failure == 'url': rows[1]['positionUrl'] = 'https://evil.example/private-token'
-    if failure in {'invalid_id', 'locations', 'url'}:
-        records = first['data']['positions'] + rows
-        http = client(records)
-        result = await NorthropGrummanSource(http).fetch()
-        assert result.rejected == 1 and len(result.observations) == 3
-        return
-    http = client()
-    http.request.side_effect = [Response(first), Response(second)]
-    with pytest.raises(NorthropGrummanResponseError) as caught:
-        await NorthropGrummanSource(http).fetch()
-    attachment = await operator_output(config_factory(), caught.value)
-    for value in (expected, 'page=2', 'start=2', 'GET ' + SEARCH_URL, 'no partial', 'next scheduled poll',
-                  'body_chars', 'request_elapsed_seconds', 'timeout_total_seconds', 'rows_collected', 'unique_ids'):
-        assert value in attachment
-    assert http.request.await_count == 2
+async def test_sitemap_errors_reach_operator_without_partial_ingestion(failure, expected, config_factory, monkeypatch):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    rows = [job(id=1), job(id=2)]
+    body = sitemap(rows)
+    if failure == 'root': body = '<html>private-token</html>'
+    if failure == 'dtd': body = '<!DOCTYPE urlset [<!ENTITY x "private-token">]>' + body
+    if failure == 'oversized': monkeypatch.setattr(NorthropGrummanSource, 'max_sitemap_chars', 10)
+    if failure == 'cap': monkeypatch.setattr(NorthropGrummanSource, 'max_jobs', 1)
+    if failure == 'conflict': body = sitemap([rows[0], job(id=1, name='Changed Software Engineer')])
+    http = client(rows)
+    original = http.request.side_effect
+    seen = 0
+    async def changed(method, url, **kwargs):
+        nonlocal seen
+        if url == SITEMAP_URL:
+            seen += 1
+            xml = sitemap([rows[0]]) if failure == 'changed' and seen == 2 else body
+            return Response(body=xml, mime='application/xml')
+        return await original(method, url, **kwargs)
+    http.request.side_effect = changed
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    try:
+        with pytest.raises(NorthropGrummanResponseError) as caught:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('northropgrumman', http)
+        assert caught.value.scrape_stats.observations == 0
+        assert await database.get_delivery_counts() == {}
+        attachment = await operator_output(config, caught.value)
+        for value in (expected, 'sitemap/', 'GET ' + SITEMAP_URL, 'no partial', 'next scheduled poll',
+                      'body_chars', 'request_elapsed_seconds', 'timeout_total_seconds', 'sitemap_entries', 'unique_ids'):
+            assert value in attachment
+    finally:
+        await database.close()
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('body,status,mime,expected', [
-    ('', 200, 'application/json', 'empty'), ('<html>private-token</html>', 200, 'text/html', 'HTML'),
-    ('{"private-token":', 200, 'application/json', 'non-HTML'), ('', 304, 'text/plain', '304'),
+    ('', 200, 'application/json', 'invalid XML'), ('<html>private-token</html>', 200, 'text/html', 'unexpected XML root'),
+    ('{"private-token":', 200, 'application/json', 'invalid XML'), ('', 304, 'text/plain', '304'),
 ])
 async def test_decode_evidence_survives_operator_report(body, status, mime, expected, config_factory):
     http = client()
@@ -231,20 +241,20 @@ async def test_decode_evidence_survives_operator_report(body, status, mime, expe
     with pytest.raises(NorthropGrummanResponseError) as caught:
         await NorthropGrummanSource(http).fetch()
     attachment = await operator_output(config_factory(), caught.value)
-    for value in (expected, mime, 'body_chars', 'no partial', SEARCH_URL): assert value in attachment
+    for value in (expected, mime, 'body_chars', 'no partial', SITEMAP_URL): assert value in attachment
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('kind', ['headers', 'body', 'http', 'rate', 'transport'])
 async def test_shared_http_failures_keep_ownership_metrics_and_next_behavior(kind, config_factory):
     if kind in {'headers', 'body'}:
-        error = HttpTimeoutError('GET', SEARCH_URL, phase='reading response body' if kind == 'body' else 'waiting for response headers',
+        error = HttpTimeoutError('GET', SITEMAP_URL, phase='reading response body' if kind == 'body' else 'waiting for response headers',
             elapsed=61.25, attempt_elapsed=30, attempts=2, timeout=aiohttp.ClientTimeout(total=30),
             status=200 if kind == 'body' else None, content_type='application/json')
     elif kind == 'http':
-        error = HttpResponseError('GET', SEARCH_URL, phase='HTTP response', observed='HTTP 504', elapsed=2,
+        error = HttpResponseError('GET', SITEMAP_URL, phase='HTTP response', observed='HTTP 504', elapsed=2,
             attempts=3, timeout=30, status=504, body='private-token', next_step='Configured HTTP retries exhausted.')
-    elif kind == 'rate': error = RateLimitError(SEARCH_URL, 7200, method='GET', elapsed=.2, attempts=1, timeout=30)
+    elif kind == 'rate': error = RateLimitError(SITEMAP_URL, 7200, method='GET', elapsed=.2, attempts=1, timeout=30)
     else: error = ConnectionError('private-token')
     http = client()
     http.request.side_effect = error
@@ -316,7 +326,7 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
     def runner():
         return CompanySourceRunner(config=config, database=database, pipeline=pipeline)
     http = client()
-    http.request.side_effect = RateLimitError(SEARCH_URL, 7200)
+    http.request.side_effect = RateLimitError(SITEMAP_URL, 7200)
     try:
         first = await runner().run('northropgrumman', http)
         assert first.retry_pending and not first.baseline_completed
@@ -426,17 +436,13 @@ def test_unresolved_or_mandatory_experience_and_high_school_excluded(description
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('stage', ['search', 'detail'])
 @pytest.mark.parametrize('field', ['name', 'id', 'atsJobId', 'positionUrl', 'locations', 'standardizedLocations', 'postedTs'])
 @pytest.mark.parametrize('value', [None, '', [], {'private':'private-token'}])
-async def test_incomplete_records_are_quiet_and_rechecked(stage, field, value, caplog):
+async def test_incomplete_records_are_quiet_and_rechecked(field, value, caplog):
     good, bad = job(id=1), job(id=2)
     changed = copy.deepcopy(bad)
     changed[field] = value
-    if stage == 'search':
-        http = client([good, changed], {'1':good, '2':bad})
-    else:
-        http = client([good, bad], {'1':good, '2':changed})
+    http = client([good, bad], {'1':good, '2':changed})
     result = await NorthropGrummanSource(http).fetch()
     assert len(result.observations) == result.rejected == 1
     assert 'private-token' not in caplog.text
@@ -445,13 +451,12 @@ async def test_incomplete_records_are_quiet_and_rechecked(stage, field, value, c
 
 
 @pytest.mark.asyncio
-async def test_all_invalid_first_page_preserves_raw_offsets_and_duplicate_checks(monkeypatch):
-    monkeypatch.setattr(NorthropGrummanSource, 'page_size', 2)
-    first, second = job(id=1, name=None), job(id=2, name=None)
-    result = await NorthropGrummanSource(client([first, second, job(id=3)])).fetch()
-    assert result.rejected == 2 and [o.external_id for o in result.observations] == ['3']
-    with pytest.raises(NorthropGrummanResponseError, match='repeated job_id=1'):
-        await NorthropGrummanSource(client([first,second,job(id=1)])).fetch()
+async def test_duplicate_sitemap_ids_and_invalid_links_do_not_duplicate_details():
+    first, second = job(id=1), job(id=2)
+    http = client([first, first, second, job(id='invalid')])
+    result = await NorthropGrummanSource(http).fetch()
+    assert result.rejected == 1 and len(result.observations) == 2
+    assert sum(c.args[1] == DETAIL_URL for c in http.request.call_args_list) == 2
 
 
 @pytest.mark.asyncio
@@ -461,10 +466,11 @@ async def test_real_http_body_retries_and_rate_deferral(monkeypatch, config_fact
     monkeypatch.setattr('job_bot.utils.http.asyncio', SimpleNamespace(**(vars(asyncio) | {'sleep': AsyncMock()})))
     for error in (TimeoutError, aiohttp.ClientPayloadError):
         failed = NetworkResponse(error=error('private-token'))
-        ok = NetworkResponse(json.dumps(page([])))
-        http = http_client([failed,ok])
+        ok = NetworkResponse(sitemap([]))
+        verified = NetworkResponse(sitemap([]))
+        http = http_client([failed,ok,verified])
         assert (await NorthropGrummanSource(http).fetch()).observations == []
-        assert http.request_attempts == 2 and http.retry_attempts == 1
+        assert http.request_attempts == 3 and http.retry_attempts == 1
         assert failed.released and ok.released
     limited = NetworkResponse(status=429)
     http = http_client([limited])
@@ -488,3 +494,181 @@ async def test_real_body_timeout_exhaustion_retains_operator_evidence(monkeypatc
     assert 'HTTP 200' in report and '3' in report and 'body' in report
     assert all(r.released for r in responses)
     assert http.request_attempts == 3 and http.retry_attempts == 2
+
+
+@pytest.mark.asyncio
+async def test_saved_real_sitemap_keeps_ids_without_search_pagination():
+    body = Path('tests/fixtures/company_sources/northropgrumman_sitemap.xml').read_text()
+    http = client()
+    original = http.request.side_effect
+    async def request(method, url, **kwargs):
+        if url == SITEMAP_URL:
+            return Response(body=body, mime='application/xml')
+        return await original(method, url, **kwargs)
+    http.request.side_effect = request
+    result = await NorthropGrummanSource(http).fetch()
+    assert {o.external_id for o in result.observations} == {
+        '1340074770889', '1340074810317', '1340074810831', '1340074812042'}
+    assert {o.track for o in result.observations} == {'internship', 'new_grad'}
+    assert result.pages_checked == 6
+
+
+@pytest.mark.asyncio
+async def test_sitemap_lastmod_order_and_detail_totals_do_not_change_dates_or_hash():
+    rows = [job(id=1), job('1340074810317', id=2)]
+    expected = await NorthropGrummanSource(client(rows)).fetch()
+    http = client(rows)
+    original = http.request.side_effect
+    async def request(method, url, **kwargs):
+        if url == SITEMAP_URL:
+            return Response(body=sitemap(list(reversed(rows))).replace('2099-01-01', 'invalid'), mime='application/xml')
+        response = await original(method, url, **kwargs)
+        data = json.loads(await response.text())
+        data['data']['count'] = {'private': 'private-token'}
+        return Response(data)
+    http.request.side_effect = request
+    result = await NorthropGrummanSource(http).fetch()
+    assert result.content_sha == expected.content_sha
+    assert sorted((o.external_id, o.posted_date) for o in result.observations) == sorted(
+        (o.external_id, o.posted_date) for o in expected.observations)
+    assert all(not o.posted_date.startswith('2099') for o in result.observations)
+
+
+@pytest.mark.asyncio
+async def test_id_only_link_and_foreign_slug_still_require_structured_detail_country():
+    first = job(id=1)
+    foreign = job(id=2, name='US Software Intern', locations=['London, United Kingdom'], standardizedLocations=['GB'])
+    http = client([first, foreign])
+    original = http.request.side_effect
+    body = sitemap([dict(first, name=None), foreign])
+    async def request(method, url, **kwargs):
+        if url == SITEMAP_URL:
+            return Response(body=body, mime='application/xml')
+        return await original(method, url, **kwargs)
+    http.request.side_effect = request
+    result = await NorthropGrummanSource(http).fetch()
+    assert [o.external_id for o in result.observations] == ['1']
+    assert result.rejected == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('location', [
+    'https://evil.example/private-token',
+    'https://jobs.northropgrumman.com@evil.example/careers/job/1',
+    'https://jobs.northropgrumman.com/careers/job/1?domain=private-token',
+    'https://jobs.northropgrumman.com/careers/job/1#private-token',
+])
+async def test_unsafe_sitemap_urls_are_quiet_rejections_never_followed(location, caplog):
+    http = client([])
+    body = sitemap([]).replace('</urlset>', f'<url><loc>{escape(location)}</loc></url></urlset>')
+    http.request.side_effect = lambda *a, **kw: Response(body=body, mime='application/xml')
+    result = await NorthropGrummanSource(http).fetch()
+    assert result.rejected == 1 and result.observations == []
+    assert all(c.args[1] == SITEMAP_URL for c in http.request.call_args_list)
+    assert 'private-token' not in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('body', ['<html>private-token</html>', '{"private-token":', '[]', '{"status":200,"data":{}}'])
+async def test_detail_envelope_errors_keep_http_evidence(body, config_factory):
+    http = client([job()])
+    http.request.side_effect = [Response(body=sitemap([job()]), mime='application/xml'), Response(body=body)]
+    with pytest.raises(NorthropGrummanResponseError) as caught:
+        await NorthropGrummanSource(http).fetch()
+    report = await operator_output(config_factory(), caught.value)
+    for expected in ('detail/validation', DETAIL_URL, 'body_chars', 'detail_requests', 'no partial'):
+        assert expected in report
+
+
+@pytest.mark.asyncio
+async def test_detail_requests_are_sequential_and_paced(monkeypatch):
+    import time
+    monkeypatch.setattr(NorthropGrummanSource, 'detail_interval_seconds', .03)
+    http = client([job(id=1), job(id=2)])
+    original = http.request.side_effect
+    starts = []
+    async def request(method, url, **kwargs):
+        if url == DETAIL_URL: starts.append(time.monotonic())
+        return await original(method, url, **kwargs)
+    http.request.side_effect = request
+    await NorthropGrummanSource(http).fetch()
+    assert len(starts) == 2 and starts[1] - starts[0] >= .029
+
+
+@pytest.mark.asyncio
+async def test_late_detail_transport_failure_reaches_operator_without_ingestion(config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    first, second = job(id=1), job(id=2)
+    http = client([first, second])
+    original = http.request.side_effect
+    failure = HttpResponseError('GET', DETAIL_URL, phase='HTTP response', observed='HTTP 503', elapsed=2,
+        attempts=3, timeout=30, status=503, body='private-token', next_step='Configured HTTP retries exhausted.')
+    async def request(method, url, **kwargs):
+        if url == DETAIL_URL and kwargs['params']['position_id'] == '2':
+            raise failure
+        return await original(method, url, **kwargs)
+    http.request.side_effect = request
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    try:
+        with pytest.raises(HttpResponseError) as caught:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('northropgrumman', http)
+        assert caught.value is failure and failure.scrape_stats.observations == 0
+        assert await database.get_delivery_counts() == {}
+        report = await operator_output(config, failure)
+        for expected in ('job_id=2', 'detail_requests', '503', 'no partial', 'Configured HTTP retries exhausted'):
+            assert expected in report
+        assert sum(c.args[1] == SITEMAP_URL for c in http.request.call_args_list) == 1
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_cancellation_during_pacing_stops_later_requests(monkeypatch):
+    import asyncio
+    http = client([job(id=1), job(id=2)])
+    sleeper = AsyncMock(side_effect=asyncio.CancelledError)
+    monkeypatch.setattr('job_bot.company_sources.companies.northropgrumman.asyncio', SimpleNamespace(sleep=sleeper))
+    with pytest.raises(asyncio.CancelledError):
+        await NorthropGrummanSource(http).fetch()
+    assert sum(c.args[1] == DETAIL_URL for c in http.request.call_args_list) == 1
+    assert sum(c.args[1] == SITEMAP_URL for c in http.request.call_args_list) == 1
+
+
+def scope_sample(identity):
+    return json.loads(Path('tests/fixtures/company_sources/northropgrumman_scope.json').read_text())['records'][identity]
+
+
+@pytest.mark.parametrize('identity', ['1340074229057', '1340073571372', '1340074793585', '1340072596928'])
+def test_real_physical_security_manufacturing_and_cad_controls_are_not_technical(identity):
+    row = scope_sample(identity)
+    assert not (NorthropGrummanSource.candidate_title(row['name'])
+                and NorthropGrummanSource.technical_role(row['name'], row['description']))
+
+
+@pytest.mark.parametrize('identity', ['1340074811354', '1340073348252'])
+def test_real_gnc_software_and_electrical_duties_remain_supported(identity):
+    row = scope_sample(identity)
+    assert NorthropGrummanSource.candidate_title(row['name'])
+    assert NorthropGrummanSource.technical_role(row['name'], row['description'])
+
+
+def test_real_fellow_tenure_applies_to_both_ms_and_phd():
+    row = scope_sample('1340074518805')
+    assert not NorthropGrummanSource.candidate_title(row['name'])
+    assert not NorthropGrummanSource.degree_alternative(row['description'])
+    assert NorthropGrummanSource.incompatible(row['description'])
+
+
+@pytest.mark.parametrize('qualification', [
+    '20 years of experience with a BS or 18 years of experience with an MS or PhD.',
+    '5 years of experience with a bachelors or masters degree.',
+])
+def test_degree_names_sharing_tenure_are_not_zero_experience_alternatives(qualification):
+    assert NorthropGrummanSource.incompatible(qualification)
+    assert not NorthropGrummanSource.degree_alternative(qualification)
