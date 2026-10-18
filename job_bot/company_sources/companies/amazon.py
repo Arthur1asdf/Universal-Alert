@@ -135,8 +135,9 @@ class AmazonSource:
                 self._metrics['search_requests'] += 1
                 page_number += 1
                 data, evidence = await self._request('POST', SEARCH_URL, context, json=self.search_body(query, start))
-                # Official frontend explicitly normalizes this exact empty envelope.
-                if set(data) == {'found', 'start', 'facets', 'searchHits'} and all(v is None for v in data.values()):
+                # Preserve the official null-content empty envelope without trusting found.
+                if (set(data) - {'found'} == {'start', 'facets', 'searchHits'}
+                        and all(data[key] is None for key in ('start', 'facets', 'searchHits'))):
                     data = dict(found=0, start=start, searchHits=[])
                 count, rows = data.get('found'), data.get('searchHits')
                 self._metrics['inventory_total'] = count if type(count) is int and count >= 0 else 'unavailable'

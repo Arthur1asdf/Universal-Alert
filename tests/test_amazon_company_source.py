@@ -303,3 +303,16 @@ async def test_incomplete_row_in_one_query_does_not_become_inventory_conflict(fi
             data['searchHits'][0]['fields'][field] = None
     result = await AmazonSource(client([job(), job('10581943')], mutate=mutate)).fetch()
     assert len(result.observations) == 2 and result.rejected == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('reported', ['missing', None, 0, 999999, {'private': 'private-token'}])
+async def test_null_empty_content_does_not_depend_on_reported_total(reported):
+    def empty(data, method, kwargs):
+        data.update(start=None, searchHits=None, facets=None)
+        if reported == 'missing':
+            data.pop('found', None)
+        else:
+            data['found'] = reported
+    result = await AmazonSource(client([], mutate=empty)).fetch()
+    assert result.observations == [] and result.rejected == 0 and result.pages_checked == 3
