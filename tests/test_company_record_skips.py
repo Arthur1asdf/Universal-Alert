@@ -12,6 +12,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    'walmart',
     'optiver',
     'publix',
     'amazon',
@@ -268,7 +269,7 @@ async def test_skipped_job_reaches_runner_as_success_without_operator_ping(confi
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['amazon', 'abbott', 'adobe', 'apple', 'f5', 'axiomspace', 'blueorigin',
+@pytest.mark.parametrize('key', ['walmart', 'amazon', 'abbott', 'adobe', 'apple', 'f5', 'axiomspace', 'blueorigin',
                                 'capitalone', 'ebay', 'epic', 'leidos', 'micron',
                                 'netflix', 'twilio', 'uber'])
 @pytest.mark.parametrize('mode', ['missing', 'null', 'blank', 'wrong_type'])

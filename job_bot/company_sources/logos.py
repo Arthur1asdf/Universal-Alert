@@ -20,6 +20,12 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_walmart': CompanyLogo(
+        'Walmart',
+        'https://walmart.wd504.myworkdayjobs.com/WalmartExternal/assets/logo',
+        'https://walmart.wd504.myworkdayjobs.com/WalmartExternal',
+        '2026-10-17',
+    ),
     'company_api_optiver': CompanyLogo(
         'Optiver',
         'https://www.optiver.com/favicon/favicon.png',

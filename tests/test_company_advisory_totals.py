@@ -14,7 +14,7 @@ SOURCES = (
     'capitalone', 'cisco', 'coinbase', 'docusign', 'doordash', 'dropbox', 'ebay',
     'f5', 'google', 'hrt', 'ibm', 'leidos', 'lockheed', 'micron', 'microsoft', 'morganstanley',
     'netflix', 'nvidia', 'optiver', 'pinterest', 'publix', 'riot', 'robinhood',
-    'spacex', 'twilio', 'uber', 'visa', 'voloridge', 'waymo', 'xai',
+    'spacex', 'twilio', 'uber', 'visa', 'voloridge', 'walmart', 'waymo', 'xai',
 )
 TOTAL_KEYS = {'total', 'totalCount', 'totalRecords', 'totalHits', 'TotalJobsCount',
               'totalResults', 'found', 'count', 'hits'}
@@ -149,7 +149,7 @@ class WorkdayRewind(OmitTitle):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['f5', 'axiomspace', 'blueorigin', 'visa', 'leidos'])
+@pytest.mark.parametrize('key', ['f5', 'axiomspace', 'blueorigin', 'visa', 'walmart', 'leidos'])
 async def test_workday_first_page_rewind_terminates_without_totals(key):
     expected = await create_company_source(key, fixture_client(key)).fetch()
     http = WorkdayRewind(fixture_client(key))
@@ -162,7 +162,7 @@ async def test_workday_first_page_rewind_terminates_without_totals(key):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['f5', 'axiomspace', 'blueorigin', 'visa', 'leidos'])
+@pytest.mark.parametrize('key', ['f5', 'axiomspace', 'blueorigin', 'visa', 'walmart', 'leidos'])
 async def test_workday_changed_rewind_fails_before_ingestion_with_operator_evidence(key, config_factory):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
