@@ -40,6 +40,9 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/logo_assets/originals/walmart.png": "Reviewed official Walmart Workday raster spark",
+    "job_bot/company_sources/logo_assets/walmart.png": "Centered Walmart yellow spark on an opaque white 256px tile",
+    "tests/fixtures/company_sources/walmart_jobs.json": "Selected Walmart live internships, graduate and rejected controls with sanitized qualification excerpts",
     "job_bot/company_sources/companies/optiver.py": "Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors",
     "job_bot/company_sources/logo_assets/optiver.png": "Centered Optiver orange mark on an opaque white 256px tile",
     "job_bot/company_sources/logo_assets/originals/optiver.png": "Reviewed official Optiver orange brand mark from careers favicon",

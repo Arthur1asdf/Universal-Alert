@@ -1,0 +1,359 @@
+{
+  "_note": "Selected real Walmart Workday records, captured 2026-10-17; visible duty and mandatory qualification excerpts; not a full inventory. Synthetic mutations are labeled in tests.",
+  "search": [
+    {
+      "title": "Data Analyst II",
+      "externalPath": "/job/Hoboken-NJ/Data-Analyst-II_R-2618399",
+      "locationsText": "Hoboken, NJ",
+      "bulletFields": [
+        "R-2618399"
+      ]
+    },
+    {
+      "title": "Summer 2027 Intern: Cybersecurity Undergrad",
+      "externalPath": "/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern--Cybersecurity-Undergrad_R-2630025",
+      "locationsText": "(USA) ISD Office - DGTC AR BENTONVILLE Home Office",
+      "bulletFields": [
+        "R-2630025"
+      ]
+    },
+    {
+      "title": "Summer 2027 Intern: Cybersecurity Masters",
+      "externalPath": "/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern--Cybersecurity-Masters_R-2630026",
+      "locationsText": "(USA) ISD Office - DGTC AR BENTONVILLE Home Office",
+      "bulletFields": [
+        "R-2630026"
+      ]
+    },
+    {
+      "title": "Summer 2027 Intern:: Software Engineer II",
+      "externalPath": "/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern---Software-Engineer-II_R-2630029-1",
+      "locationsText": "(USA) ISD Office - DGTC AR BENTONVILLE Home Office",
+      "bulletFields": [
+        "R-2630029"
+      ]
+    },
+    {
+      "title": "Summer 2027 Intern:: Data Science III",
+      "externalPath": "/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern---Data-Science-III_R-2630030",
+      "locationsText": "(USA) ISD Office - DGTC AR BENTONVILLE Home Office",
+      "bulletFields": [
+        "R-2630030"
+      ]
+    },
+    {
+      "title": "Summer 2027 Intern: Intern: Sr Data Science",
+      "externalPath": "/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern--Intern--Sr-Data-Science_R-2630032",
+      "locationsText": "(USA) ISD Office - DGTC AR BENTONVILLE Home Office",
+      "bulletFields": [
+        "R-2630032"
+      ]
+    },
+    {
+      "title": "2026 Intern Conversion: 2027 Field Supply Chain - Process Engineer",
+      "externalPath": "/job/USA-Change-Building-AR-Bentonville-Home-Office/XMLNAME-2026-Intern-Conversion--2027-Field-Supply-Chain---Process-Engineer_R-2630040",
+      "locationsText": "(USA) Change Building AR Bentonville Home Office",
+      "bulletFields": [
+        "R-2630040"
+      ]
+    },
+    {
+      "title": "2027 FT Manager, Economist",
+      "externalPath": "/job/USA-121-HOBOKEN-NJ-HOBOKEN-Home-Office/XMLNAME-2027-FT-Manager--Economist_R-2630120",
+      "locationsText": "(USA) 121 HOBOKEN NJ HOBOKEN Home Office",
+      "bulletFields": [
+        "R-2630120"
+      ]
+    },
+    {
+      "title": "Summer 2027 Corporate Intern: Economist",
+      "externalPath": "/job/USA-121-HOBOKEN-NJ-HOBOKEN-Home-Office/Summer-2027-Corporate-Intern--Economist_R-2630169",
+      "locationsText": "(USA) 121 HOBOKEN NJ HOBOKEN Home Office",
+      "bulletFields": [
+        "R-2630169"
+      ]
+    },
+    {
+      "title": "(USA) Systems Administrator, Technology Support",
+      "externalPath": "/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/XMLNAME--USA--Systems-Administrator--Technology-Support_R-2633838-1",
+      "locationsText": "(USA) ISD Office - DGTC AR BENTONVILLE Home Office",
+      "bulletFields": [
+        "R-2633838"
+      ]
+    },
+    {
+      "title": "(USA) Systems and Infrastructure Engineer II, Information Security",
+      "externalPath": "/job/USA-HERNDON-VA-TECH-FACILITY-VA-Herndon-Home-Office/XMLNAME--USA--Systems-and-Infrastructure-Engineer-II--Information-Security_R-2652887-1",
+      "locationsText": "(USA) HERNDON, VA TECH FACILITY VA Herndon Home Office",
+      "bulletFields": [
+        "R-2652887"
+      ]
+    }
+  ],
+  "details": {
+    "/job/Hoboken-NJ/Data-Analyst-II_R-2618399": {
+      "jobPostingInfo": {
+        "id": "2e01426fc728100123b2a4645cfb0000",
+        "title": "Data Analyst II",
+        "jobDescription": "Understanding Business Context Requires knowledge of Industry and environmental factors Common business vernacular Business practices across two or more domains such as product finance marketing sales technology business systems and human resources and indepth knowledge of related practices Directly relevant business metrics and business areas To Support the development of business cases and recommendations Drive delivery of project activity and tasks assigned by others Support process updates and changes Support under guidance in solving business issues\nMinimum Qualifications...\nOutlined below are the required minimum qualifications for this position. If none are listed, there are no minimum qualifications.\nOption 1: Bachelor's degree in Business, Engineering, Statistics, Economics, Analytics, Mathematics, Arts, Finance or related field Option 2: 2 years' experience in data analysis, data science, statistics, or related field.",
+        "location": "Hoboken, NJ",
+        "jobReqId": "R-2618399",
+        "jobPostingId": "Data-Analyst-II_R-2618399",
+        "externalUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal/job/Hoboken-NJ/Data-Analyst-II_R-2618399",
+        "startDate": "2026-09-28",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern--Cybersecurity-Undergrad_R-2630025": {
+      "jobPostingInfo": {
+        "id": "d66efa2f85cb1000e5d9d7f314c10000",
+        "title": "Summer 2027 Intern: Cybersecurity Undergrad",
+        "jobDescription": "Each summer, we select the best and brightest to look under the hood of the world's largest retailer at our Walmart Home Offices across multiple locations. During the 11-week program, our interns work directly with teams who are changing the way the world shops. This is the beginning of what could be an exciting career with Walmart!\nMinimum Qualifications\nMust be enrolled in a bachelor's degree program currently\nExpected graduation date between December 2027-August 2028\n0-2 years of full-time relevant experience (excludes internship and research-based roles)\nHousing and relocation available for those living outside a 50-mile radius of the Walmart Home Office\n#ECTech\nMinimum Qualifications...\nOutlined below are the required minimum qualifications for this position. If none are listed, there are no minimum qualifications.",
+        "location": "(USA) ISD Office - DGTC AR BENTONVILLE Home Office",
+        "jobReqId": "R-2630025",
+        "jobPostingId": "Summer-2027-Intern--Cybersecurity-Undergrad_R-2630025",
+        "externalUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern--Cybersecurity-Undergrad_R-2630025",
+        "startDate": "2026-09-14",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern--Cybersecurity-Masters_R-2630026": {
+      "jobPostingInfo": {
+        "id": "d66efa2f85cb1000e6c54da2d4760000",
+        "title": "Summer 2027 Intern: Cybersecurity Masters",
+        "jobDescription": "Each summer, we select the best and brightest to look under the hood of the world's largest retailer at our Walmart Home Offices across multiple locations. During the 11-week program, our interns work directly with teams who are changing the way the world shops. This is the beginning of what could be an exciting career with Walmart!\nMinimum Qualifications\nMust be enrolled in a Master's degree program currently\nExpected graduation date between December 2027-August 2028\n0-2 years of full-time relevant experience (excludes internship and research-based roles)\nHousing and relocation available for those living outside a 50-mile radius of the Walmart Home Office\n#ECTech\nMinimum Qualifications...\nOutlined below are the required minimum qualifications for this position. If none are listed, there are no minimum qualifications.",
+        "location": "(USA) ISD Office - DGTC AR BENTONVILLE Home Office",
+        "jobReqId": "R-2630026",
+        "jobPostingId": "Summer-2027-Intern--Cybersecurity-Masters_R-2630026",
+        "externalUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern--Cybersecurity-Masters_R-2630026",
+        "startDate": "2026-09-14",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern---Software-Engineer-II_R-2630029-1": {
+      "jobPostingInfo": {
+        "id": "b3ef9ba4f7901001beeb098a21000001",
+        "title": "Summer 2027 Intern:: Software Engineer II",
+        "jobDescription": "U.S. Tech Hub Location: Primary locations will be in Bentonville, AR & Sunnyvale, CA\nMinimum Qualifications\nGraduating December 2027- August 2028\nUndergrad Enrolled in CS, EE, Math, Stats, or related field\nStrong programming skills in Python (experience with Java/Scala a plus)\nAI fluency is a key skill requirement\nSolid understanding of machine learning fundamentals\nExperience implementing ML models from scratch or using frameworks\nCoursework or projects demonstrating applied AI skills\nOffice Environment: Corporate\nU.S. Tech Hub Location: Primary locations will be in Bentonville, AR & Sunnyvale, CA\n*Location availability is based on job profile and business needs.\nDesired Majors: Computer Science, Computer Engineering, Information Systems, Software Development, AI/ML or other relevant majors\nHousing and relocation available for those living outside a 50-mile radius of the Walmart Home Office\nIMMIGRATION SPONSORSHIP IS NOT AVAILABLE FOR THIS ROLE\n#ECTech\nMinimum Qualifications...\nOutlined below are the required minimum qualifications for this position. If none are listed, there are no minimum qualifications.",
+        "location": "(USA) ISD Office - DGTC AR BENTONVILLE Home Office",
+        "jobReqId": "R-2630029",
+        "jobPostingId": "Summer-2027-Intern---Software-Engineer-II_R-2630029-1",
+        "externalUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern---Software-Engineer-II_R-2630029-1",
+        "startDate": "2026-09-10",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern---Data-Science-III_R-2630030": {
+      "jobPostingInfo": {
+        "id": "e5ef94d6dc441001bd05f1e7c9080000",
+        "title": "Summer 2027 Intern:: Data Science III",
+        "jobDescription": "****IMMIGRATION SPONSORSHIP IS NOT AVAILABLE FOR THIS ROLE****\nMinimum Qualifications Must be enrolled in a Master\u2019s degree program currently\nExpected graduation date between December 2027-August 2028\n0-1 years of relevant full-time experience (excludes internship and research-based roles)\nHousing and relocation available for those living outside a 50-mile radius of the Walmart Home Office.\n#ECTech\nRespect the Individual: Demonstrates and encourages respect for all builds a highperforming team seeks and embraces differences in people cultures ideas and experiences creates a workplace where all associates feel seen supported and connected through culture of belonging so associates thrive and perform drives a positive associate and customermember experience for all identifies attracts and retains the best team members\nRespect the Individual: Creates a discipline and focus around developing talent through feedback coaching mentoring and developmental opportunities promotes an environment allowing everyone to bring their best selves to work empowers associates and partners to act in the best interest of the customermember and company and regularly recognizes others contributions and accomplishments\nRespect the Individual: Builds strong and trusting relationships with team members and business partners works collaboratively and crossfunctionally to achieve objectives and communicates and listens attentively with energy and positivity to motivate influence and inspire commitment and action\nAct with Integrity: Maintains and promotes the highest standards of integrity ethics and compliance models the Walmart values and leads by example to foster our culture supports Walmarts goal of becoming a regenerative company by making a positive impact for associates customers and the world around us eg creating a sense of belonging eliminating waste participating in local giving\nAct with Integrity: Follows the law our code of conduct and company policies and sets expectations for others to do the same promotes an environment where associates feel comfortable sharing concerns and reinforces our culture of nonretaliation listens to concerns raised by associates takes action and encourages others to do the same holds self and others accountable for achieving results in a way that is consistent with our values\nAct with Integrity: Acts as an altruistic servant leader and is consistently humble selfaware honest and transparent\nServe our Customers and Members Delivers expected business results while putting the customermember first and consistently applying an omnimerchant mindset and acts with an Every Day LowCost mindset to drive value and Every Day Low Prices for customersmembers\nServe our Customers and Members Adopts a holistic perspective that considers data analytics customermember insights and different parts of the business when making plans and shaping the teams strategy\nStrive for Excellence Consistently raises the bar and seeks to improve demonstrates curiosity and a growth mindset seeks feedback asks thoughtful questions fosters an environment that supports learning innovation and learning from mistakes and intelligent risktaking and exhibits resilience in the face of setbacks\nStrive for Excellence Seeks and implements continuous improvements and encourages the team to leverage new digital tools and ways of working\nMinimum Qualifications...\nOutlined below are the required minimum qualifications for this position. If none are listed, there are no minimum qualifications.",
+        "location": "(USA) ISD Office - DGTC AR BENTONVILLE Home Office",
+        "jobReqId": "R-2630030",
+        "jobPostingId": "Summer-2027-Intern---Data-Science-III_R-2630030",
+        "externalUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern---Data-Science-III_R-2630030",
+        "startDate": "2026-09-29",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern--Intern--Sr-Data-Science_R-2630032": {
+      "jobPostingInfo": {
+        "id": "2ece9270a4d11001bd28f88a75640000",
+        "title": "Summer 2027 Intern: Intern: Sr Data Science",
+        "jobDescription": "****IMMIGRATION SPONSORSHIP IS NOT AVAILABLE FOR THIS ROLE****\nMinimum Qualifications Must be enrolled in a PhD degree program currently\nExpected graduation date between December 2027-August 2028\n0-1 years of relevant full-time experience (excludes internship and research-based roles)\nHousing and relocation available for those living outside a 50-mile radius of the Walmart Home Office.\n#ECTech\nRespect the Individual: Demonstrates and encourages respect for all builds a highperforming team seeks and embraces differences in people cultures ideas and experiences creates a workplace where all associates feel seen supported and connected through culture of belonging so associates thrive and perform drives a positive associate and customermember experience for all identifies attracts and retains the best team members\nRespect the Individual: Creates a discipline and focus around developing talent through feedback coaching mentoring and developmental opportunities promotes an environment allowing everyone to bring their best selves to work empowers associates and partners to act in the best interest of the customermember and company and regularly recognizes others contributions and accomplishments\nRespect the Individual: Builds strong and trusting relationships with team members and business partners works collaboratively and crossfunctionally to achieve objectives and communicates and listens attentively with energy and positivity to motivate influence and inspire commitment and action\nAct with Integrity Maintains and promotes the highest standards of integrity ethics and compliance models the Walmart values and leads by example to foster our culture supports Walmarts goal of becoming a regenerative company by making a positive impact for associates customers and the world around us eg creating a sense of belonging eliminating waste participating in local giving\nAct with Integrity Follows the law our code of conduct and company policies and sets expectations for others to do the same promotes an environment where associates feel comfortable sharing concerns and reinforces our culture of nonretaliation listens to concerns raised by associates takes action and encourages others to do the same holds self and others accountable for achieving results in a way that is consistent with our values\nAct with Integrity Acts as an altruistic servant leader and is consistently humble selfaware honest and transparent\nServe our Customers and Members Delivers expected business results while putting the customermember first and consistently applying an omnimerchant mindset and acts with an Every Day LowCost mindset to drive value and Every Day Low Prices for customersmembers\nServe our Customers and Members Adopts a holistic perspective that considers data analytics customermember insights and different parts of the business when making plans and shaping the teams strategy\nStrive for Excellence Consistently raises the bar and seeks to improve demonstrates curiosity and a growth mindset seeks feedback asks thoughtful questions fosters an environment that supports learning innovation and learning from mistakes and intelligent risktaking and exhibits resilience in the face of setbacks\nStrive for Excellence Seeks and implements continuous improvements and encourages the team to leverage new digital tools and ways of working\nMinimum Qualifications...\nOutlined below are the required minimum qualifications for this position. If none are listed, there are no minimum qualifications.",
+        "location": "(USA) ISD Office - DGTC AR BENTONVILLE Home Office",
+        "jobReqId": "R-2630032",
+        "jobPostingId": "Summer-2027-Intern--Intern--Sr-Data-Science_R-2630032",
+        "externalUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern--Intern--Sr-Data-Science_R-2630032",
+        "startDate": "2026-09-28",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/USA-Change-Building-AR-Bentonville-Home-Office/XMLNAME-2026-Intern-Conversion--2027-Field-Supply-Chain---Process-Engineer_R-2630040": {
+      "jobPostingInfo": {
+        "id": "2bd2cc3b30d71001fc485b99289e0000",
+        "title": "2026 Intern Conversion: 2027 Field Supply Chain - Process Engineer",
+        "jobDescription": "MUST HAVE COMPLETED A SUMMER 2026 WALMART OR SAMS CLUB INTERNSHIP TO BE ELIGIBLE.\nMinimum Qualifications...\nOutlined below are the required minimum qualifications for this position. If none are listed, there are no minimum qualifications.\nBachelor\u2019s Degree in Engineering or prior experience in Process Improvement OR 2 years' of process improvement, or relevant work experience.\nMicrosoft Office Suite, analytical skills.",
+        "location": "(USA) Change Building AR Bentonville Home Office",
+        "jobReqId": "R-2630040",
+        "jobPostingId": "XMLNAME-2026-Intern-Conversion--2027-Field-Supply-Chain---Process-Engineer_R-2630040",
+        "externalUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal/job/USA-Change-Building-AR-Bentonville-Home-Office/XMLNAME-2026-Intern-Conversion--2027-Field-Supply-Chain---Process-Engineer_R-2630040",
+        "startDate": "2026-09-04",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/USA-121-HOBOKEN-NJ-HOBOKEN-Home-Office/XMLNAME-2027-FT-Manager--Economist_R-2630120": {
+      "jobPostingInfo": {
+        "id": "6f1b13dd3b601001b812f70ebc8e0000",
+        "title": "2027 FT Manager, Economist",
+        "jobDescription": "Walmart sells hundreds of billions of dollars a year in merchandise and employs more than one million people. The scale and the complexity of its problems necessitate careful, sophisticated analysis. The Walmart Economics team is responsible for applying the latest insights and methods from academia to drive Walmart\u2019s decision making and use a scientific approach to solve problems across the business.\nMinimum Qualifications:\nMust be actively enrolled in a Bachelor\u2019s degree program.\nExpected graduation date between December 2026 - August 2027.\nExperience with analyzing large datasets (ideally coding in SQL, R, or Python) is a plus\nPassion for economics or experience assisting with academic research\nYou\u2019re curious and a self-starter, naturally interested in learning more\nYou\u2019re collaborative and uplift your team when you partner with others\nYou enjoy hard problems\nYou have knowledge of experimentation and causal inference methods\nJob Location:\nThis role is in Hoboken, N J.\nWalmart and Sams Club does offer housing and relocation benefits to students that meet qualifications.\nA successful candidate will not require sponsorship from Walmart for authorization to work now or in the future.\nMinimum Qualifications...\nOutlined below are the required minimum qualifications for this position. If none are listed, there are no minimum qualifications.\nOption 1: Bachelor\u2019s degree in economics, math, statistics, engineering, computer science, or related area and 2 years\u2019 experience in a role using\ndata, statistics, or economics. Option 2: Doctoral degree in economics, math, statistics, engineering, computer science, or related area",
+        "location": "(USA) 121 HOBOKEN NJ HOBOKEN Home Office",
+        "jobReqId": "R-2630120",
+        "jobPostingId": "XMLNAME-2027-FT-Manager--Economist_R-2630120",
+        "externalUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal/job/USA-121-HOBOKEN-NJ-HOBOKEN-Home-Office/XMLNAME-2027-FT-Manager--Economist_R-2630120",
+        "startDate": "2026-09-03",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/USA-121-HOBOKEN-NJ-HOBOKEN-Home-Office/Summer-2027-Corporate-Intern--Economist_R-2630169": {
+      "jobPostingInfo": {
+        "id": "87f12cbb997d1001bafe316e6a600000",
+        "title": "Summer 2027 Corporate Intern: Economist",
+        "jobDescription": "Held over an 11-week period during the summer of 2027 for undergrad students graduating between December 2027 and August 2028. The paid internship will prepare associates for a career with Walmart Economics team. Work on a meaningful project, network with industry experts, and develop your skills while having an epic summer!\nMinimum Qualifications :\nMust be actively enrolled in a Bachelor's degree program.\nExpected graduation date between December 2027 - August 2028.\nExperience with analyzing large datasets (ideally coding in SQL, R, or Python) is a plus\nPassion for economics or experience assisting with academic research\nYou're curious and a self-starter, naturally interested in learning more\nYou're collaborative and uplift your team when you partner with others\nYou enjoy hard problems\nYou have knowledge of experimentation and causal inference methods\nWalmart and Sams Club does offer housing and relocation benefits to students that meet qualifications.\nA successful candidate will not require sponsorship from Walmart for authorization to work now or in the future.\nMinimum Qualifications...\nOutlined below are the required minimum qualifications for this position. If none are listed, there are no minimum qualifications.",
+        "location": "(USA) 121 HOBOKEN NJ HOBOKEN Home Office",
+        "jobReqId": "R-2630169",
+        "jobPostingId": "Summer-2027-Corporate-Intern--Economist_R-2630169",
+        "externalUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal/job/USA-121-HOBOKEN-NJ-HOBOKEN-Home-Office/Summer-2027-Corporate-Intern--Economist_R-2630169",
+        "startDate": "2026-09-03",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/XMLNAME--USA--Systems-Administrator--Technology-Support_R-2633838-1": {
+      "jobPostingInfo": {
+        "id": "61254c8d10891000d6383fcaa3ab0000",
+        "title": "(USA) Systems Administrator, Technology Support",
+        "jobDescription": "The Systems Administrator, Technology Support applies advanced technical expertise to develop and execute action plans that align with business objectives and customer needs. This role is responsible for managing incident, configuration, and asset management processes while providing technical guidance and support across the organization. The position requires effective collaboration with stakeholders to identify requirements, resolve issues, and implement solutions. The successful candidate will ensure compliance with company policies, support continuous improvement initiatives, and contribute to a positive work environment by building strong relationships and demonstrating integrity, accountability, and professionalism in all responsibilities.\nMinimum Qualifications...\nOutlined below are the required minimum qualifications for this position. If none are listed, there are no minimum qualifications.\nOption 1: Bachelor's degree in computer science, information technology, engineering, computer information systems, or related area.\nOption 2: 2 years\u2019 experience in production support, software Support, or technical support.",
+        "location": "(USA) ISD Office - DGTC AR BENTONVILLE Home Office",
+        "jobReqId": "R-2633838",
+        "jobPostingId": "XMLNAME--USA--Systems-Administrator--Technology-Support_R-2633838-1",
+        "externalUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/XMLNAME--USA--Systems-Administrator--Technology-Support_R-2633838-1",
+        "startDate": "2026-10-12",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/USA-HERNDON-VA-TECH-FACILITY-VA-Herndon-Home-Office/XMLNAME--USA--Systems-and-Infrastructure-Engineer-II--Information-Security_R-2652887-1": {
+      "jobPostingInfo": {
+        "id": "ec796318b3901001efa0c2c4eef90000",
+        "title": "(USA) Systems and Infrastructure Engineer II, Information Security",
+        "jobDescription": "As a Systems and Infrastructure Engineer II specializing in Information Security, you will design, implement, and maintain secure infrastructure solutions aligned with business requirements and compliance standards. This role involves automating processes, supporting system scalability, and ensuring robust security controls across distributed systems. You will collaborate with stakeholders to analyze requirements, develop detailed designs, and contribute to capacity planning and issue resolution. Your expertise will support continuous improvement in infrastructure performance while adhering to security frameworks and coding best practices, ensuring resilient and compliant technology environments.\nMinimum Qualifications...\nOutlined below are the required minimum qualifications for this position. If none are listed, there are no minimum qualifications.\nOption 1: Bachelor's degree in computer science, information technology, engineering, information systems, cybersecurity, or related area\nOption 2: 3 years\u2019 experience in systems and infrastructure engineering or related area at a technology, retail, or data-driven company.",
+        "location": "(USA) HERNDON, VA TECH FACILITY VA Herndon Home Office",
+        "jobReqId": "R-2652887",
+        "jobPostingId": "XMLNAME--USA--Systems-and-Infrastructure-Engineer-II--Information-Security_R-2652887-1",
+        "externalUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal/job/USA-HERNDON-VA-TECH-FACILITY-VA-Herndon-Home-Office/XMLNAME--USA--Systems-and-Infrastructure-Engineer-II--Information-Security_R-2652887-1",
+        "startDate": "2026-10-02",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    }
+  }
+}
