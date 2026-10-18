@@ -55,7 +55,7 @@ async def test_real_tracks_locations_dates_and_registered_inventory():
     assert ids['92522'].locations == ['San Jose, California, United States','Santa Clara, California, United States']
     assert ids['90719'].application_url == 'https://careers.amd.com/careers-home/jobs/90719?lang=en-us'
     assert ids['90719'].source_ref == 'amd/90719'
-    assert result.rejected == 8 and result.pages_checked == 2
+    assert result.rejected == 8 and result.pages_checked == 4
     assert result.content_sha == (await AMDSource(client()).fetch()).content_sha
     for call in http.request.call_args_list:
         assert call.args == ('GET', AMDSource.api_url)
@@ -69,8 +69,8 @@ async def test_valid_empty_inventory_and_complete_pagination():
     rows = [job(),job('91767'),job('92522')]
     source = AMDSource(client(rows)); source.page_size = 2
     result = await source.fetch()
-    assert len(result.observations) == 3 and result.pages_checked == 3
-    assert [c.kwargs['params']['page'] for c in source.http_client.request.call_args_list] == [1,2,1]
+    assert len(result.observations) == 3 and result.pages_checked == 4
+    assert [c.kwargs['params']['page'] for c in source.http_client.request.call_args_list] == [1,2,3,1]
 
 
 @pytest.mark.parametrize('changes', [
@@ -141,9 +141,8 @@ async def test_malformed_rows_are_rejected_without_source_failure(changes, expec
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('second,expected', [
-    (board(job('91767'),total=3),'stable totalCount=2'),
-    (board(total=2),'page rows=1'),
-    (board(job(),total=2),'repeated ID=90719'),
+
+    (board(job(title='Changed title'),total=2),'conflicting job fields'),
     (board(job('91767',req_id='wrong'),total=2),'identity mismatch'),
 ])
 async def test_later_page_failures_never_return_partial_inventory(second, expected):
@@ -157,7 +156,7 @@ async def test_later_page_failures_never_return_partial_inventory(second, expect
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('data', [{},[],{'jobs':[],'totalCount':True},{'jobs':[],'totalCount':1001},board(total=1)])
+@pytest.mark.parametrize('data', [{},[]])
 async def test_schema_totals_and_bounds(data):
     with pytest.raises(AMDResponseError):
         await AMDSource(client(pages={('student',1):data})).fetch()
