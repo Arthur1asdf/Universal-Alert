@@ -484,7 +484,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Coinbase public Greenhouse inventory
 
-- One complete anonymous board response per poll, bounded at 2,000 rows; validate exact `meta.total`, raw rows and unique posting IDs before ingestion. Ignored page/limit parameters are not pagination.
+- One complete anonymous board response per poll, bounded at 2,000 rows; validate actual rows and unique posting IDs, treating `meta.total` as advisory before ingestion. Ignored page/limit parameters are not pagination.
 - Require explicit technical internship/new-grad evidence, compatible qualifications, U.S. structured office plus explicit U.S. display location, positive job identities, active application URL/deadline and original offset-bearing `first_published`. Never substitute the update date. Role-specific duty checks retain UX research, forward-deployed software, risk analytics and financial analysis beyond the shared title vocabulary.
 - Missing record fields reject individual jobs; HTTP/decode/envelope/count/duplicate failures return no partial snapshot and preserve safe operator diagnostics. Shared complete-body retries and persistent 429 cooldowns control recovery.
 - On 2026-10-16, all 226 website IDs matched the API; 14 internships and no new grads passed local gates. All were historical. Graduate/hardware positives are synthetic tests. Browser network capture and Postman execution were unavailable; the official UI, standalone API and logo were verified. [Requests and scope evidence](DIRECT_SCRAPER_CURLS.md#coinbase).
