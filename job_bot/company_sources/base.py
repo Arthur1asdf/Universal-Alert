@@ -18,6 +18,8 @@ class CompanySourceResult:
     content_sha: str | None = None
     # Only the runner persists this, after all returned observations are ingested.
     checkpoint: str | None = None
+    # Continue only after this batch has been ingested and its checkpoint committed.
+    continue_after_checkpoint: bool = False
 
 
 class CompanySource(Protocol):
