@@ -257,3 +257,275 @@ async def test_pacing_and_bounded_batch(monkeypatch):
     result = await source.fetch()
     assert result.pages_checked == 4 and source.inventory_metrics['pending_details'] == 14
     assert sleep.await_count == 1 and 1.9 < sleep.await_args.args[0] <= 2
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_database_restart_and_both_tracks(config_factory, monkeypatch):
+    config = config_factory()
+    rows = {INTERN: job(), GRAD: job(GRAD)}
+    for iteration in range(2):
+        async with meta_runner(config) as (database, pipeline, runner):
+            stats = await runner.run('meta', client(rows))
+            assert stats.observations == (2 if iteration == 0 else 0)
+            assert stats.pages_checked == (4 if iteration == 0 else 2)
+            if iteration == 0:
+                assert stats.deliveries_suppressed == 2
+            assert await database.get_company_source_checkpoint(MetaSource.source_id)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('operation', ['ingest', 'record', 'read', 'save', 'invalid'])
+async def test_runner_failure_keeps_checkpoint_retryable(operation, config_factory, monkeypatch):
+    config = config_factory()
+    async with meta_runner(config) as (database, pipeline, runner):
+        initial = (await MetaSource(client({INTERN: job()})).fetch()).checkpoint
+        await database.set_company_source_checkpoint(MetaSource.source_id, initial)
+        with monkeypatch.context() as patch:
+            if operation in {'record', 'read', 'save'}:
+                method = {'record': 'record_feed_success', 'read': 'get_company_source_checkpoint',
+                          'save': 'set_company_source_checkpoint'}[operation]
+                patch.setattr(database, method, AsyncMock(side_effect=RuntimeError(CANARY)))
+            elif operation == 'invalid':
+                patch.setattr(database, 'get_company_source_checkpoint', AsyncMock(return_value=CANARY))
+            else:
+                original = pipeline.ingest_observations
+                async def partial(rows, **kwargs):
+                    result = await original(rows[:1], **kwargs)
+                    result.errors.append('controlled partial failure')
+                    return result
+                patch.setattr(pipeline, 'ingest_observations', partial)
+            with pytest.raises(Exception) as caught:
+                await runner.run('meta', client({INTERN: job(), GRAD: job(GRAD), '1234567': job()}))
+            if operation in {'read', 'save', 'invalid'}:
+                from test_northropgrumman_company_source import operator_output
+                output = await operator_output(config, caught.value)
+                assert CANARY not in output and 'checkpoint' in output and 'next scheduled poll' in output
+        assert await database.get_company_source_checkpoint(MetaSource.source_id) == initial
+
+
+@pytest.mark.parametrize('value', ['[]', '{}', '{"version":3,"entries":{"private-token-cookie-value":[]}}'])
+def test_corrupt_checkpoint_is_safe(value):
+    with pytest.raises(ValueError) as caught:
+        MetaSource(None).restore_checkpoint(value)
+    assert CANARY not in str(caught.value)
+
+
+@pytest.mark.asyncio
+async def test_late_rate_limit_preserves_checkpoint_and_defers_retry(config_factory):
+    config = config_factory()
+    config.request_retries = 1
+    async with meta_runner(config) as (database, pipeline, runner):
+        first = (await MetaSource(client({INTERN: job()})).fetch()).checkpoint
+        await database.set_company_source_checkpoint(MetaSource.source_id, first)
+        http = client({INTERN: job(), GRAD: job(GRAD), '1234567': job()}, overrides={
+            DETAIL_ROOT + '1234567/': RateLimitError(DETAIL_ROOT, 3600)})
+        stats = await runner.run('meta', http)
+        assert stats.retry_pending and stats.observations == 0
+        assert await database.get_company_source_checkpoint(MetaSource.source_id) == first
+        attempts = http.request.await_count
+        assert (await runner.run('meta', http)).skipped
+        assert http.request.await_count == attempts
+
+
+@pytest.mark.asyncio
+async def test_current_both_tracks_publish_once_with_checkpoint(config_factory, monkeypatch):
+    from dataclasses import replace
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    from job_bot.feed_publisher import TrackChannelPublisher
+    from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
+    config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444,
+                     consolidated_internship_channel_id=555, consolidated_new_grad_channel_id=666)
+    now = datetime.now(ZoneInfo(config.schedule_timezone)).isoformat()
+    rows = {INTERN: job(datePosted=now), GRAD: job(GRAD, datePosted=now),
+            '1234567': job(title='Electrical Engineering Intern', datePosted=now),
+            '7654321': job()}
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    channels = {i: FakeChannel([], channel_id=i) for i in (111,222,333,444,555,666)}
+    publisher = TrackChannelPublisher(config, db)
+    publisher.bind_client(FakeClient(channels))
+    publisher.branding.resolve_logo_url_for_job = AsyncMock(side_effect=AssertionError('no network logo lookup'))
+    pipeline = FeedPipeline(config=config, database=db, publisher=publisher, feeds=())
+    runner = CompanySourceRunner(config=config, database=db, pipeline=pipeline)
+    try:
+        first = await runner.run('meta', client(rows))
+        assert first.deliveries_queued == 3 and first.deliveries_suppressed == 1
+        assert (await runner.run('meta', client(rows))).observations == 0
+        assert await publisher.publish_pending() == (3, 0)
+        for primary, direct, consolidated, count in ((111,333,555,2),(222,444,666,1)):
+            assert len(channels[primary].sent) == len(direct_posts(channels[direct])) == count
+            assert len(direct_posts(channels[consolidated])) == count
+            assert sum(len(t.sent) for t in channels[direct].extra_threads) == count
+            assert all(e.thumbnail.url.startswith('attachment://') for e in channels[primary].sent)
+        assert await publisher.publish_pending() == (0, 0)
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_global_timestamp_churn_does_not_refetch_all_jobs():
+    rows = {INTERN: job(), GRAD: job(GRAD)}
+    first = await MetaSource(client(rows)).fetch()
+    changed = await restored(rows, first.checkpoint,
+        xml=sitemap(rows).replace('2099-01-01', '2026-10-18')).fetch()
+    assert changed.pages_checked == 2 and changed.observations == []
+    assert changed.checkpoint == first.checkpoint
+
+
+@pytest.mark.asyncio
+async def test_global_timestamp_churn_during_batch_is_usable():
+    rows = {INTERN: job(), GRAD: job(GRAD)}
+    http = client(rows)
+    original = http.request.side_effect
+    count = 0
+    async def request(method, url, **kwargs):
+        nonlocal count
+        response = await original(method, url, **kwargs)
+        if url == SITEMAP:
+            count += 1
+            response.text = AsyncMock(return_value=sitemap(rows).replace('2099-01-01', str(count)))
+        return response
+    http.request.side_effect = request
+    result = await MetaSource(http).fetch()
+    assert len(result.observations) == 2 and len(json.loads(result.checkpoint)['entries']) == 2
+
+
+@pytest.mark.asyncio
+async def test_distinct_per_job_timestamp_fetches_only_changed_job():
+    rows = {INTERN: job(), GRAD: job(GRAD), '1234567': job()}
+    original_xml = sitemap(rows).replace('2099-01-01', '2026-10-17', 1)
+    first = await MetaSource(client(rows, xml=original_xml)).fetch()
+    updated_xml = original_xml.replace('2026-10-17', '2026-10-18')
+    result = await restored(rows, first.checkpoint, xml=updated_xml).fetch()
+    assert result.pages_checked == 3
+    assert [o.external_id for o in result.observations] == [INTERN]
+
+
+@pytest.mark.parametrize('xml', [
+    '<urlset/>',
+    '<!DOCTYPE urlset [<!ENTITY x "private-token-cookie-value">]><urlset/>',
+    sitemap(['bad-id']),
+    sitemap([INTERN]).replace('www.metacareers.com', 'untrusted.example'),
+    sitemap([INTERN]).replace('/</loc>', '/?private=token</loc>'),
+    sitemap([INTERN, INTERN]).replace('2099-01-01', '2026-10-18', 1),
+])
+def test_invalid_sitemap_identity_and_xml_fail_safely(xml):
+    with pytest.raises(MetaResponseError) as caught:
+        MetaSource.read_sitemap(xml, {})
+    assert CANARY not in str(caught.value) and 'untrusted.example' not in str(caught.value)
+
+
+def test_sitemap_actual_bound_and_identical_duplicates(monkeypatch):
+    assert len(MetaSource.read_sitemap(sitemap([INTERN, INTERN]), {})) == 1
+    monkeypatch.setattr(MetaSource, 'max_jobs', 1)
+    with pytest.raises(MetaResponseError, match='rows=2'):
+        MetaSource.read_sitemap(sitemap([INTERN, GRAD]), {})
+
+
+@pytest.mark.asyncio
+async def test_wrong_type_title_is_quiet_rejection():
+    result = await MetaSource(client({INTERN: job(title={'private': CANARY}), GRAD: job(GRAD)})).fetch()
+    assert [o.external_id for o in result.observations] == [GRAD]
+    assert result.rejected == 1
+
+
+@pytest.mark.asyncio
+async def test_runner_drains_initial_scan_then_caps_later_polls(config_factory, monkeypatch):
+    monkeypatch.setattr(MetaSource, 'max_details', 1)
+    config = config_factory()
+    rows = {INTERN: job(), GRAD: job(GRAD), '1234567': job()}
+    async with meta_runner(config) as (database, pipeline, runner):
+        commits = []
+        original = database.set_company_source_checkpoint
+        async def save(source_id, value):
+            commits.append(json.loads(value))
+            await original(source_id, value)
+        monkeypatch.setattr(database, 'set_company_source_checkpoint', save)
+        stats = await runner.run('meta', client(rows))
+        assert stats.observations == 3 and stats.pages_checked == 9
+        assert [len(s['entries']) for s in commits] == [1, 2, 3]
+        assert [s['initial_complete'] for s in commits] == [False, False, True]
+    # New process must respect the persisted initial-completion flag.
+    async with meta_runner(config) as (database, pipeline, runner):
+        rows.update({'2345678': job(), '3456789': job()})
+        stats = await runner.run('meta', client(rows))
+        assert stats.observations == 1 and stats.pages_checked == 3
+        state = json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))
+        assert len(state['entries']) == 4 and state['initial_complete']
+        assert (await runner.run('meta', client(rows))).observations == 1
+        assert (await runner.run('meta', client(rows))).pages_checked == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['timeout', 'cancel', 'save', 'ingest'])
+async def test_interrupted_initial_scan_keeps_prior_committed_batches(config_factory, monkeypatch, failure):
+    monkeypatch.setattr(MetaSource, 'max_details', 1)
+    config = config_factory()
+    rows = {INTERN: job(), GRAD: job(GRAD), '1234567': job()}
+    async with meta_runner(config) as (database, pipeline, runner):
+        with monkeypatch.context() as patch:
+            if failure in {'save', 'ingest'}:
+                target, method = (database, 'set_company_source_checkpoint') if failure == 'save' else (pipeline, 'ingest_observations')
+                original = getattr(target, method)
+                calls = 0
+                async def fail_second(*args, **kwargs):
+                    nonlocal calls
+                    calls += 1
+                    if calls == 2: raise RuntimeError('controlled second-batch failure')
+                    return await original(*args, **kwargs)
+                patch.setattr(target, method, fail_second)
+                http = client(rows)
+            else:
+                error = asyncio.CancelledError() if failure == 'cancel' else TimeoutError()
+                http = client(rows, overrides={DETAIL_ROOT + GRAD + '/': error})
+            with pytest.raises(asyncio.CancelledError if failure == 'cancel' else Exception) as caught:
+                await runner.run('meta', http)
+            if failure != 'cancel':
+                assert 'Earlier 1 batch(es)' in caught.value.scrape_failure.describe()
+        state = json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))
+        assert set(state['entries']) == {INTERN} and state['initial_complete'] is False
+    async with meta_runner(config) as (database, pipeline, runner):
+        http = client(rows)
+        stats = await runner.run('meta', http)
+        assert stats.observations == 2
+        assert DETAIL_ROOT + INTERN + '/' not in [c.args[1] for c in http.request.await_args_list]
+        assert json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))['initial_complete']
+
+
+@pytest.mark.asyncio
+async def test_v3_checkpoint_keeps_progress_and_finishes_initial_scan(config_factory, monkeypatch):
+    monkeypatch.setattr(MetaSource, 'max_details', 1)
+    first = await MetaSource(client({INTERN: job(), GRAD: job(GRAD), '1234567': job()})).fetch()
+    legacy = json.loads(first.checkpoint)
+    legacy['version'] = 3
+    del legacy['initial_complete']
+    async with meta_runner(config_factory()) as (database, pipeline, runner):
+        await database.set_company_source_checkpoint(MetaSource.source_id, json.dumps(legacy))
+        http = client({INTERN: job(), GRAD: job(GRAD), '1234567': job()})
+        assert (await runner.run('meta', http)).observations == 2
+        assert DETAIL_ROOT + INTERN + '/' not in [c.args[1] for c in http.request.await_args_list]
+        saved = json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))
+        assert saved['version'] == 4 and saved['initial_complete']
+
+
+@pytest.mark.asyncio
+async def test_initial_batches_preserve_pacing_and_accumulate_request_counts(config_factory, monkeypatch):
+    import job_bot.company_sources.companies.meta as module
+    monkeypatch.setattr(MetaSource, 'max_details', 1)
+    monkeypatch.setattr(MetaSource, 'detail_interval_seconds', 2)
+    sleep = AsyncMock()
+    monkeypatch.setattr(module, 'asyncio', SimpleNamespace(sleep=sleep))
+    http = client({INTERN: job(), GRAD: job(GRAD)})
+    http.request_count = http.request_attempts = http.retry_attempts = 0
+    original = http.request.side_effect
+    async def request(*args, **kwargs):
+        http.request_count += 1
+        http.request_attempts += 1
+        return await original(*args, **kwargs)
+    http.request.side_effect = request
+    async with meta_runner(config_factory()) as (_, _, runner):
+        result = await runner.run('meta', http)
+        assert result.pages_checked == result.request_count == result.request_attempts == 6
+    assert sleep.await_count == 1 and 1 < sleep.await_args.args[0] <= 2

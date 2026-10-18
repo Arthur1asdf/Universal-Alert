@@ -12,6 +12,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    'meta',
     'northropgrumman',
     'amazon',
     'morganstanley',
@@ -178,7 +179,7 @@ def test_skip_policy_covers_every_registered_company():
 @pytest.mark.parametrize('key', SOURCES)
 @pytest.mark.parametrize('mode', ['missing', 'null', 'blank', 'wrong_type'])
 async def test_incomplete_job_does_not_abort_other_jobs(key, mode, caplog, monkeypatch):
-    if key == "northropgrumman":
+    if key in {"northropgrumman", "meta"}:
         monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], "detail_interval_seconds", 0)
     baseline = await create_company_source(key, fixture_client(key)).fetch()
     assert baseline.observations, key
