@@ -95,6 +95,116 @@ class MetaSource:
     max_response_chars = 2_000_000
     defers_rate_limits = True
 
+    def __init__(self, http_client: AsyncHttpClient):
+        self.http_client = http_client
+        self.inventory_metrics: dict = {}
+        self._checkpoint: dict[str, list] = {}
+        self._initial_complete = False
+        self._previous_detail_start: float | None = None
+
+    def restore_checkpoint(self, value: str | None) -> None:
+        """Restore only committed inventory; never promote a successful HTTP fetch alone."""
+        self._checkpoint = {}
+        self._initial_complete = False
+        if value is None:
+            return
+        try:
+            if not isinstance(value, str) or len(value) > self.max_checkpoint_chars:
+                raise ValueError
+            saved = json.loads(value)
+            if not isinstance(saved, dict) or type(saved.get('version')) is not int:
+                raise ValueError
+            # Old formats/policy versions require a fresh baseline, never guessed IDs.
+            if saved['version'] not in (3, self.checkpoint_version):
+                return
+            initial_complete = saved.get('initial_complete', False)
+            if type(initial_complete) is not bool or (saved['version'] == self.checkpoint_version and 'initial_complete' not in saved):
+                raise ValueError
+            entries = saved.get('entries')
+            if not isinstance(entries, dict) or len(entries) > self.max_jobs:
+                raise ValueError
+            for identity, entry in entries.items():
+                if (not re.fullmatch(r'[1-9][0-9]{5,24}', identity)
+                        or not isinstance(entry, list) or len(entry) != 2
+                        or not isinstance(entry[0], str) or not re.fullmatch(r'[0-9a-f]{64}', entry[0])
+                        or type(entry[1]) is not int or not 0 <= entry[1] <= 4102444800):
+                    raise ValueError
+        except (ValueError, TypeError, RecursionError):
+            # The runner adds timings, impact and retry behavior; never expose state values.
+            raise ValueError('Meta checkpoint validation failed: expected bounded versioned '
+                             'JSON with hashed sitemap identities and check times; saved content omitted.') from None
+        self._checkpoint = entries
+        self._initial_complete = initial_complete if saved['version'] == self.checkpoint_version else False
+
+    async def _read(self, endpoint: str, context: str, started: float) -> tuple[str, dict]:
+        request_started = time.monotonic()
+        evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
+                        body_chars='unavailable', attempts='unavailable', timeout_total_seconds='unavailable',
+                        phase='waiting for response headers')
+        def timings():
+            evidence.update(request_elapsed_seconds=round(time.monotonic() - request_started, 3),
+                            source_elapsed_seconds=round(time.monotonic() - started, 3), **self.inventory_metrics)
+        try:
+            response = await self.http_client.request(
+                'GET', endpoint, headers={'Accept': 'application/xml, text/xml' if endpoint == SITEMAP else 'text/html'},
+                allow_redirects=False, expected_status=(200,), read_body=True, defer_rate_limits=True,
+            )
+            async with response:
+                evidence['status'] = response.status
+                mime = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
+                evidence['content_type'] = mime if mime in {'application/xml', 'text/xml', 'text/html', 'text/plain'} else 'other/missing'
+                evidence['phase'] = 'reading response body'
+                timing = getattr(response, '_job_bot_request_context', None)
+                if isinstance(timing, tuple) and len(timing) == 5:
+                    evidence['attempts'] = timing[4].attempts
+                    evidence['timeout_total_seconds'] = timing[3].total
+                body = await response.text()
+                evidence['body_chars'] = len(body)
+                evidence['body_kind'] = 'empty' if not body.strip() else 'markup' if body.lstrip().startswith('<') else 'non-markup'
+                evidence['phase'] = 'validating response'
+                if response.status == 429:
+                    raise RateLimitError(endpoint, max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS,
+                                         retry_after_seconds(response.headers.get('Retry-After'))))
+        except Exception as exc:
+            timings()
+            diagnostics = getattr(exc, 'http_diagnostics', {})
+            if isinstance(diagnostics, Mapping):
+                for key in ('request_elapsed_seconds', 'attempt_elapsed_seconds', 'attempts',
+                            'timeout_total_seconds', 'timeout_connect_seconds', 'timeout_sock_connect_seconds',
+                            'timeout_sock_read_seconds', 'status'):
+                    value = diagnostics.get(key)
+                    if type(value) in (int, float) or value == 'disabled':
+                        evidence[key] = value
+                if diagnostics.get('content_type') in ('application/xml', 'text/xml', 'text/html', 'text/plain'):
+                    evidence['content_type'] = diagnostics['content_type']
+                if diagnostics.get('phase') in ('waiting for response headers', 'reading response body'):
+                    evidence['phase'] = diagnostics['phase']
+            if isinstance(exc, RateLimitError):
+                delay = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, exc.retry_after_seconds)
+                error = RateLimitError(endpoint, delay)
+                error.http_diagnostics = evidence
+                error.scrape_summary = 'Meta collection was rate limited (HTTP 429).'
+                error.scrape_explanation = (
+                    f'Expected: HTTP 200. Received: HTTP client reported 429; cooldown={delay:g}s. '
+                    f'Metrics: source={evidence["source_elapsed_seconds"]}s; request={evidence["request_elapsed_seconds"]}s; '
+                    f'attempts={evidence["attempts"]}; timeout={evidence["timeout_total_seconds"]}s per attempt. '
+                    'Impact: No observations from this fetch emitted. Cause: Rate limit reported; upstream reason unknown. '
+                    'Next: The shared scheduler honors the cooldown and deferred retry budget; no immediate adapter retry.')
+                error.args = (f'company_api_meta {context} GET {endpoint} returned 429\n{error.scrape_explanation}'
+                              + '\nHTTP/body evidence: ' + json.dumps(evidence),)
+                raise error from None
+            if evidence['phase'] == 'reading response body':
+                evidence['body_kind'] = 'incomplete'
+            observed = 'client-side timeout' if isinstance(exc, (HttpTimeoutError, TimeoutError)) else f'request/read failure ({type(exc).__name__}); HTTP={evidence["status"]}'
+            raise MetaResponseError('HTTP 200 complete public response', observed, evidence, context, endpoint) from None
+        timings()
+        if evidence['status'] != 200:
+            raise MetaResponseError('HTTP 200', f'HTTP {evidence["status"]}', evidence, context, endpoint)
+        if not body.strip() or len(body) > self.max_response_chars:
+            raise MetaResponseError(f'nonempty body of at most {self.max_response_chars} characters',
+                                    f'characters={len(body)}', evidence, context, endpoint)
+        return body, evidence
+
     @staticmethod
     def job_id(url: object) -> str | None:
         if not isinstance(url, str):
@@ -199,6 +309,67 @@ class MetaSource:
         record['locations'] = [{'name': loc['name'], 'country': loc['address']['addressCountry']} for loc in locations]
         record['id'] = job_id
         return record, None
+
+    async def fetch(self) -> CompanySourceResult:
+        started = time.monotonic()
+        self.inventory_metrics = dict(detail_requests=0, sitemap_ids=0, pending_details=0,
+            max_jobs=self.max_jobs, max_details=self.max_details,
+            max_response_chars=self.max_response_chars, detail_interval_seconds=self.detail_interval_seconds)
+        body, evidence = await self._read(SITEMAP, 'sitemap/initial', started)
+        inventory = self.read_sitemap(body, evidence)
+        now = int(datetime.now(UTC).timestamp())
+        # Keep prior successful checks for present IDs; pending work remains pending
+        # across process restarts. Old fingerprints are never advanced without details.
+        proposed = {jid: entry for jid, entry in self._checkpoint.items() if jid in inventory}
+        pending = [jid for jid, fingerprint in inventory.items()
+                   if jid not in proposed or proposed[jid][0] != fingerprint
+                   or not 0 <= now - proposed[jid][1] < self.refresh_seconds]
+        # New IDs first, then changed entries, then oldest periodic refreshes.
+        pending.sort(key=lambda jid: (0 if jid not in proposed else
+                     1 if proposed[jid][0] != inventory[jid] else 2,
+                     proposed.get(jid, ['', 0])[1]))
+        self.inventory_metrics.update(sitemap_ids=len(inventory), pending_details=len(pending))
+        selected = pending[:self.max_details]
+        records, observations = [], []
+        previous_start = self._previous_detail_start
+        for jid in selected:
+            if previous_start is not None:
+                await asyncio.sleep(max(0, self.detail_interval_seconds - (time.monotonic() - previous_start)))
+            previous_start = time.monotonic()
+            self._previous_detail_start = previous_start
+            self.inventory_metrics['detail_requests'] += 1
+            context = f'detail job_id={jid} batch_limit={self.max_details} pending={len(pending)}'
+            body, evidence = await self._read(DETAIL_ROOT + jid + '/', context, started)
+            record, reason = self.read_detail(body, jid, evidence)
+            if record is not None:
+                records.append(record)
+                if observation := self.to_observation(record):
+                    observations.append(observation)
+            else:
+                # Explicit missing public fields are quiet rejects, not HTTP success
+                # substitutes for rate limits, timeouts, or identity/schema failures.
+                LOGGER.info('meta_detail_incomplete job_id=%s reason=%s next=changed-hint-or-weekly-refresh', jid, reason)
+            proposed[jid] = [inventory[jid], now]
+        body, evidence = await self._read(SITEMAP, 'sitemap/verification', started)
+        current = self.read_sitemap(body, evidence)
+        if current != inventory:
+            raise MetaResponseError('unchanged sitemap URLs and update hints',
+                f'added={len(current.keys() - inventory.keys())}; removed={len(inventory.keys() - current.keys())}; '
+                f'updated={sum(current[jid] != inventory[jid] for jid in current.keys() & inventory.keys())}',
+                evidence, 'sitemap/verification', SITEMAP)
+        self.inventory_metrics = dict(sitemap_ids=len(inventory), validated_details=len(records),
+            skipped_details=len(selected) - len(records), known_ids=len(inventory) - len(pending),
+            pending_details=len(pending) - len(selected), detail_requests=len(selected), requests=2 + len(selected))
+        LOGGER.info('meta_inventory_finished metrics=%s elapsed_seconds=%.3f',
+                    json.dumps(self.inventory_metrics, sort_keys=True), time.monotonic() - started)
+        initial_complete = self._initial_complete or len(pending) == len(selected)
+        checkpoint = json.dumps({'version': self.checkpoint_version, 'entries': proposed,
+                                 'initial_complete': initial_complete},
+                                sort_keys=True, separators=(',', ':'))
+        return CompanySourceResult(source_id=self.source_id, observations=observations,
+            pages_checked=2 + len(selected), rejected=len(selected) - len(observations),
+            checkpoint=checkpoint, continue_after_checkpoint=not initial_complete, content_sha=hashlib.sha256(
+                json.dumps(records, sort_keys=True).encode()).hexdigest())
 
     @staticmethod
     def text(value: str | None) -> str:
