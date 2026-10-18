@@ -102,7 +102,7 @@ class DoorDashSource:
         try:
             data = json.loads(body)
         except (ValueError, RecursionError):
-            raise DoorDashResponseError('JSON object with jobs and meta.total',
+            raise DoorDashResponseError('JSON object with jobs array',
                                        f'{evidence["body_kind"]} body could not be decoded as JSON', evidence) from None
         evidence['body_kind'] = 'JSON'
         if not isinstance(data, Mapping) or not isinstance(data.get('jobs'), list):
@@ -111,9 +111,9 @@ class DoorDashSource:
         jobs = data['jobs']
         meta = data.get('meta')
         total = meta.get('total') if isinstance(meta, Mapping) else None
-        if type(total) is not int or total != len(jobs) or not 0 <= total <= self.max_jobs:
+        if len(jobs) > self.max_jobs:
             observed_total = total if type(total) is int else type(total).__name__
-            raise DoorDashResponseError(f'integer meta.total = row count, at most {self.max_jobs}',
+            raise DoorDashResponseError(f'at most {self.max_jobs} returned rows',
                                        f'total={observed_total}; rows={len(jobs)}', evidence)
         usable = []
         seen = set()
