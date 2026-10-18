@@ -141,6 +141,7 @@ Core application code.
 - `logo_assets/uber.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/visa.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/voloridge.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/walmart.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/waymo.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/xai.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/originals/abbott.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -187,6 +188,7 @@ Core application code.
 - `logo_assets/originals/uber.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/visa.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/voloridge.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/walmart.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/waymo.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/xai.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 
@@ -387,6 +389,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/visa_jobs.json` -- sanitized complete Visa U.S. boards and public candidate details checked against website identities
 - `company_sources/voloridge_detail.json` -- sanitized Voloridge graduate detail for list identity and original-date parity
 - `company_sources/voloridge_jobs.json` -- sanitized complete Voloridge board with real internships, graduates and rejected controls
+- `company_sources/walmart_jobs.json` -- Selected Walmart live internships, graduate and rejected controls with sanitized qualification excerpts
 - `company_sources/waymo_jobs.json` -- sanitized Waymo public Greenhouse jobs and eligibility metadata
 - `company_sources/xai_details.json` -- sanitized xAI internship and two graduate details for original-date and identity parity
 - `company_sources/xai_jobs.json` -- sanitized complete xAI / SpaceXSI board with real internship and graduate jobs

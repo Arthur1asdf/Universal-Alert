@@ -2269,3 +2269,43 @@ curl --request GET --url 'https://www.optiver.com/join-us/jobs/technology/austin
 - **Live validation:** generic source smoke completed one request, 14 adapted, 150 rejected; logo smoke returned HTTP 200/image-PNG. Fixtures keep the 14 real eligible rows plus five foreign/experienced/event/interest controls, with a sample-sized envelope; tests mutate dates/failures separately. SQLite/fake-Discord workflows cover both tracks, historical suppression, deduplication and primary/direct/category/All Jobs copies.
 - **Future edits:** retain broad collection and defensive country/stage checks. Update role-specific duty exceptions only with evidence, keep administrative offices separate from advertised locations, and recheck CMS/Greenhouse IDs if the website migrates. Keep duplicate/truncated snapshots fatal and isolated bad rows quiet. Public response bodies and private metadata must never enter error attachments.
 - **Activation:** registration, bundled logo and notification `companies-3` / 🇩 Optiver are prepared locally. No restart/deployment or live notification-channel verification was performed.
+
+## Walmart
+
+**Registered:** `walmart` / `company_api_walmart`. Checked **2026-10-17 America/New_York**. Official [careers](https://careers.walmart.com/), [Students](https://careers.walmart.com/student), and [Global Tech careers](https://tech.walmart.com/content/walmart-global-tech/en_us/careers.html). The Global Tech country-search builder links to the public `walmart.wd504.myworkdayjobs.com/WalmartExternal` board. The board itself offers verified U.S. jobs; do not guess the older `wd5` hostname.
+
+### Broad technical search — used by the adapter
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"],"jobFamilyGroup":["e83ebdbd2a0a01e7e1477a8948e904c6","e83ebdbd2a0a01af0185848948e94dc6","e83ebdbd2a0a01769a8c8b8948e96cc6","e83ebdbd2a0a01050ff47e8948e912c6","e83ebdbd2a0a013a8ab5778948e9fcc5","e83ebdbd2a0a01471ea1838948e946c6","e83ebdbd2a0a01eed84c8c8948e96ec6","e83ebdbd2a0a01ea72c2808948e924c6","e83ebdbd2a0a01421ec9888948e964c6","e83ebdbd2a0a01cc71e67f8948e91ac6"]},"limit":20,"offset":0,"searchText":""}'
+```
+
+- `jobPostings` holds rows; `total` on offset zero is advisory metadata. `bulletFields[0]` is the requisition, `externalPath` the public posting path. Same-facet values are OR; country and group facets combine as AND. The ten groups are Technology, Data Analytics and Management, Project and Program Management, Investigations and Security, Continuous Improvement, Support Services, Finance, Engineering and Design, Other, and Research and Development. Local gates reject unrelated/experienced rows.
+- Verified **1,152 rows / 1,152 unique IDs** over **58 pages**. Use `limit:20`, offsets `0,20,40,...,1140`; the final page has **12** rows. Continuation responses return `total:0, facets:[]` even with valid rows: continue from actual rows through empty or verified rewind boundaries. Offsets 0, 20 and 1140 were retested with the exact curl. Limits 50 and 100 returned HTTP 400; unfiltered search caps its reported total at 2,000 despite larger country facets. Runtime fails above 1,980 rows per query rather than treating that cap as complete coverage.
+
+### Additional Intern and Business Analysis inventory — also used
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"],"jobFamily":["e83ebdbd2a0a017e7530ee5947e9e0c3","e83ebdbd2a0a01629c279b5a47e94ac4"]},"limit":20,"offset":0,"searchText":""}'
+```
+
+- This independently captures eligible roles outside the ten groups. Verified **28 unique IDs**, pages 20+8 at offsets 0 and 20; currently all overlap the technical query. Distinct new postings are retained; conflicting cross-query records fail the snapshot.
+- Controls: the Intern family alone returned 18 globally and 17 for the U.S.; all 17 U.S. IDs matched the newer careers site's two-page Students inventory and rendered Workday listings. Keyword `intern` was fuzzy (1,314 U.S. matches, many experienced jobs), and `graduate` included pharmacy roles. Neither keyword nor a campus page alone establishes eligibility.
+
+### Public candidate detail — used by the adapter
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern---Software-Engineer-II_R-2630029-1 -H 'Accept: application/json'
+```
+
+- Append each validated `externalPath` to the CXS API base. `jobPostingInfo` supplies stable 32-character posting `id`, `jobReqId`, title, description, primary/additional locations, country, `startDate`, `posted`, `canApply` and official `externalUrl`. No cookies, token, Origin or Referer are needed for either search or detail; JSON searches need Content-Type. Only public role fields are retained; questionnaire/configuration fields and HTML tracking attributes are discarded.
+- SWE `R-2630029` matches the new careers GraphQL detail and rendered hydration by requisition, title, description and September 10 publication date. Workday lists Bentonville; the newer site also advertises Bellevue/Sunnyvale. Preserve Workday's current advertised locations rather than inventing additional alternatives. Workday `posted/canApply` validates availability; the newer GraphQL `active:false` is not a reliable closure signal because this open, apply-enabled role carries it.
+
+### Coverage, result and scope changes
+
+- The actual browser Workday request was captured after U.S./group selection. Replaying that observed request in the browser context across **all 58 pages** produced exactly the standalone technical ID set; the additional two-page family query also matched all **28 IDs**. This proves parity within the selected Workday scopes, not every retail/healthcare or newer-site posting.
+- The newer site uses POST `https://careers.walmart.com/api/graphql`, search queryId `b0467c1f-f578-4261-9280-0ea4614f251c`, and detail queryId `db54b06d-3bde-432b-a303-cf94499f261a`. Diagnostic search probes returned repeated job IDs across pages under both relevance and newest sorts, matching the browser responses; 4 of 10 IDs overlapped relevance pages 0 and 1. Structured Intern facets yielded 473 matches, while plain employment/population strings were ignored and an OR expression became a zero-result `OR` filter. A fresh anonymous thread ID is necessary; omitting it gave HTTP 400. This broader search is **not used**, and complete parity with it remains unverified. The Students area alone had 17 distinct IDs and did match Workday Intern coverage.
+- Live adapter smoke: **94 requests = 62 list/verification + 32 details**, **1,152 unique postings**, **1,146 rejected**, **5 internships and 1 graduate accepted**. Internships: Software Engineer II, Data Science III, Cybersecurity Undergrad, Cybersecurity Masters, and Economist. Graduate: `2027 FT Manager, Economist`, with expected graduation dates and an explicit doctoral-degree alternative to the bachelor's-plus-experience route. Numeric II/III grades alone do not imply experience; the Senior Data Science internship is excluded by the shared senior-title rule. Return/conversion roles and incompatible mandatory tenure remain excluded.
+- All six accepted records have September 2026 publication dates, so **zero are date-eligible on the checked day** under normal delivery policy. Hardware eligibility is covered with labeled synthetic tests. No production database or Discord writes were made; the isolated two-pass test covers both tracks, old-date suppression, repeat deduplication and primary/direct/category/All Jobs routes.
+- To expand scope, inspect live Workday facets and verify new ID sets in both browser and standalone clients. Keep U.S. country checks and local technical/student/graduate gates; split an over-cap query into disjoint verified scopes instead of increasing limits or silently truncating. Preserve source posting IDs, original dates and independent location evidence.
+- Registration, verified logo and `companies-3` / 🇪 Walmart choice are included. Live synchronization/verification in channel `1560513991669846156` remains pending deployment through the existing startup/60-second mechanism.
