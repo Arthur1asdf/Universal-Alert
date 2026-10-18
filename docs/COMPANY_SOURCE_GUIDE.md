@@ -856,7 +856,7 @@ Batch continuation requires a checkpoint and restore hook. Request it only while
 
 Meta public JSON-LD fixtures retain only job fields and exclude session configuration. Do not treat sitemap generation times as posting dates or professional experience as an academic requirement.
 
-Meta version 4 preserves version-3 fingerprints when upgrading and rebuilds older seen-ID-only state. Parser fixtures exclude session fields; original JobPosting dates, U.S. alternatives and technical early-career gates remain required.
+Meta version 5 fingerprints canonical job URLs and ignores all sitemap generation hints, including mixed, missing and singleton timestamps. Version-3/4 checkpoints migrate validated IDs while preserving check times; version 4 retains its initial-completion flag and version 3 resumes initial coverage. Older seen-ID-only state rebuilds the baseline. Existing details refresh weekly. Regression coverage must distinguish timestamp churn from real URL additions/removals and verify safe operator diagnostics without partial ingestion. Parser fixtures exclude session fields; original JobPosting dates, U.S. alternatives and technical early-career gates remain required.
 
 Meta is registered with companies-3 / 🇬. Initial collection drains batches under the shared runner; later polls are limited to one batch. HTTP/schema errors and rate limits preserve earlier commits. The initial 1,215-URL scan is approximately 40 minutes at two-second pacing; the full initial orchestration was verified with isolated tests, not a live full-board run.
 

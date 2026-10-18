@@ -77,7 +77,7 @@ Core application code.
 - `companies/janestreet.py` -- Jane Street complete first-party JSON feeds, published-ID parity, local eligibility and safe diagnostics
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
-- `companies/meta.py` -- Meta resumable full initial scan, capped follow-up polls and paced JSON-LD details
+- `companies/meta.py` -- Meta URL-only sitemap checkpoints, resumable initial scan and paced JSON-LD details
 - `companies/micron.py` -- Micron empty-page collection, record recovery, bounded detail batches and safe diagnostics
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
@@ -277,7 +277,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
-- `test_meta_company_source.py` -- Meta incremental batches, restart/retry safety, eligibility and both-track publishing
+- `test_meta_company_source.py` -- Meta timestamp-churn isolation, checkpoint migration, safe URL-boundary alerts and both-track publishing
 - `test_micron_company_source.py` -- Micron advisory totals, raw offsets, record recovery, concurrency and safe errors
 - `test_microsoft_company_source.py`
 - `test_morganstanley_company_source.py` -- real campus tracks, location corrections, quiet skips, safe errors and HTTP cooldown regressions
