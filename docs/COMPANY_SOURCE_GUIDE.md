@@ -586,7 +586,7 @@ company-source interval.
 
 - Shopify demonstrates selective React Router hydration decoding without executing scripts or retaining hiring-team/form metadata. Run its adapter tests plus the shared incomplete-record and two-pass publishing workflows; positive internship/graduate cases are synthetic because the checked live inventory has neither. The source and logo smoke commands accept `shopify`.
 
-- Northrop Grumman’s unregistered adapter is exercised by `tests/test_northropgrumman_company_source.py`, with registration and logo catalog entries patched only inside isolated tests. Real internship/graduate samples cover degree-versus-tenure alternatives; hardware/date/identity variants are synthetic. Complete live source smoke, remaining website parity and sustainable request volume must pass after the HTTP 429 cooldown before adding production registry, logo catalog and notification options. Do not treat local fixture success as activation.
+- Northrop Grumman is registered with sitemap discovery, persistent fingerprints and paced details. Its tests cover both tracks, real qualification excerpts, hardware/date controls, checkpoint restarts and safe operator errors. Live sitemap verification completed without 429, and the unchanged checkpointed run took 1.28 seconds; full search/sitemap parity and production activation remain separate checks.
 
 Add sanitized JSON fixtures under `tests/fixtures/company_sources/` and test with a
 fake async HTTP client. Unit tests must not depend on a live external API.
@@ -861,3 +861,5 @@ Meta version 4 preserves version-3 fingerprints when upgrading and rebuilds olde
 Meta is registered with companies-3 / 🇬. Initial collection drains batches under the shared runner; later polls are limited to one batch. HTTP/schema errors and rate limits preserve earlier commits. The initial 1,215-URL scan is approximately 40 minutes at two-second pacing; the full initial orchestration was verified with isolated tests, not a live full-board run.
 
 Isolated sitemap release validation: 5,523 tests passed, 28 skipped; unrelated in-progress edits were excluded. Northrop discovery/checkpoints, shared continuation, Meta parsing/collection/registration each have focused implementation and documentation commits.
+
+Final combined release validation against current main: **5,541 tests passed, 28 skipped**. The merge retains already-reviewed advisory totals, newly registered employers and Netflix overlap handling. Only the obsolete Northrop search-total test was removed; sitemap hint/metadata regression coverage replaces it. Notification registry coverage, documentation generation, local links and whitespace checks pass. Runtime deployment and live panel verification remain pending.

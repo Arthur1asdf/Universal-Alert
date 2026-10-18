@@ -182,6 +182,8 @@ curl --silent --show-error --max-time 40 \
 
 ## Meta investigation
 
+- Final commit/push validation against current main: **5,541 tests passed, 28 skipped**; notification coverage, documentation generation/check and local links passed. These checks do not deploy the bot or synchronize the live panel.
+
 - Removed on 2026-10-16 for heavy rate limiting; restored locally on **2026-10-18** with bounded checkpointed batches. The official [job sitemap](https://www.metacareers.com/jobsearch/sitemap.xml) returned HTTP 200, **159,243 bytes / 1,215 job URLs** in **1.15 seconds**. A sampled [detail](https://www.metacareers.com/profile/job_details/1098116586180702/) returned HTTP 200 in **0.86 seconds** with matching canonical URL and valid public JobPosting JSON-LD (Preconstruction Manager; original October 1 date; not an eligible technical early-career example).
 - Exact anonymous discovery request; no pagination, authentication or cookies:
 
