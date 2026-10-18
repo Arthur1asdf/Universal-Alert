@@ -139,8 +139,6 @@ async def test_unnecessary_metadata_is_neither_persisted_nor_hashed():
 @pytest.mark.asyncio
 @pytest.mark.parametrize('data, reason', [
     ({}, 'jobs array'), ([], 'jobs array'),
-    ({'jobs': [], 'meta': {'total': 1}}, 'expected_total=1 received_rows=0'),
-    ({'jobs': [], 'meta': {'total': True}}, 'expected_total=True'),
     ({'jobs': [None], 'meta': {'total': 1}}, 'invalid posting ID'),
     ({'jobs': [job(id=True)], 'meta': {'total': 1}}, 'invalid posting ID'),
     ({'jobs': [job(), job()], 'meta': {'total': 2}}, 'repeated posting ID=8202801'),
@@ -161,7 +159,7 @@ async def test_schema_and_incomplete_inventory_fail_without_partial_results(data
 async def test_inventory_over_bound_fails_instead_of_truncating():
     source = WaymoSource(client())
     source.max_jobs = 1
-    with pytest.raises(WaymoResponseError, match='limit=1; no partial jobs emitted'):
+    with pytest.raises(WaymoResponseError, match='at most 1 actual rows'):
         await source.fetch()
 
 

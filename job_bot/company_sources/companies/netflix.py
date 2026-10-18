@@ -89,13 +89,11 @@ class NetflixSource:
                 # Exclude branding and other unrelated site configuration from
                 # hashing; only job inventory and search metadata describe a poll.
                 responses.append({"query": data["query"], "positions": positions,
-                                  "count": total, "fuzzy": data["fuzzyResultsReturned"]})
+                                  "fuzzy": data["fuzzyResultsReturned"]})
                 signature = json.dumps(positions, sort_keys=True)
                 ids = {p["id"] for p in positions if self._valid_id(p.get("id"))}
                 if positions and (signature in seen_pages or (start and ids and ids <= query_ids)):
                     raise NetflixResponseError("Netflix pagination did not advance")
-                if not positions and start < total:
-                    raise NetflixResponseError("Netflix returned an empty page before its count")
                 seen_pages.add(signature)
                 query_ids.update(ids)
                 for position in positions[: self.result_limit - start]:
@@ -123,7 +121,7 @@ class NetflixSource:
                     else:
                         observations[observation.application_url] = observation
                 start += len(positions)
-                if not positions or start >= total or start >= self.result_limit:
+                if not positions or start >= self.result_limit:
                     break
                 # Search t_create/t_update are NOT the displayed posting date.
                 # No safe age cutoff can be inferred from rejected search rows;
@@ -141,8 +139,7 @@ class NetflixSource:
         jobs, count, applied = data.get("positions"), data.get("count"), data.get("query")
         if not isinstance(jobs, list):
             raise NetflixResponseError("Netflix positions must be a list of objects")
-        if not isinstance(count, int) or isinstance(count, bool) or count < len(jobs):
-            raise NetflixResponseError("Netflix response requires a valid nonnegative count")
+        count = count if type(count) is int and count >= 0 else None
         if (not isinstance(applied, Mapping) or applied.get("query") != query
                 or applied.get("location") != "United States"):
             raise NetflixResponseError("Netflix response must confirm query and U.S. location")

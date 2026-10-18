@@ -71,7 +71,7 @@ async def test_live_scope_identity_dates_and_complete_queries():
     assert len(result.observations) == 30
     assert sum(o.track == 'internship' for o in result.observations) == 16
     assert sum(o.track == 'new_grad' for o in result.observations) == 14
-    assert result.pages_checked == 81 and result.rejected == 139
+    assert result.pages_checked == 85 and result.rejected == 139
     by_req = {o.raw_data['jobReqId']: o for o in result.observations}
     assert {'R71425', 'R71437', 'R71548', 'R71326', 'R71330', 'R70802'} <= by_req.keys()
     assert {'R72538', 'R71542', 'R71427', 'R71709', 'R71500'}.isdisjoint(by_req)
@@ -82,7 +82,7 @@ async def test_live_scope_identity_dates_and_complete_queries():
     calls = http.request.await_args_list
     assert calls[0].kwargs['json'] == BlueOriginSource.body('', 0)
     assert calls[1].kwargs['json']['offset'] == 20
-    assert calls[2].kwargs['json']['offset'] == 0  # Stable total/first-page verification.
+    assert calls[3].kwargs['json']['offset'] == 0  # First-page record verification after the empty page.
     assert not any('questionnaire' in json.dumps(o.raw_data).lower() for o in result.observations)
     assert result.content_sha == (await BlueOriginSource(client()).fetch()).content_sha
 
@@ -180,9 +180,9 @@ async def test_http_decode_failures_reach_operator(config_factory, stage, body, 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('case,expected', [
-    ('schema', 'inventory fields'), ('count', 'changed total=22'), ('short', 'rows=0'),
+    ('schema', 'inventory fields'),
     ('duplicate', 'first_position=0; repeated_position=20'), ('row', 'nonempty string title'),
-    ('path', 'invalid/conflicting identity'), ('verify', 'changed total=22'),
+    ('path', 'invalid/conflicting identity'), ('verify', 'first-page records changed'),
     ('detail', 'identity mismatch'), ('date', 'invalid date'), ('late', 'jobPostingInfo object'),
     ('locations', 'location alternatives'), ('detail_duplicate', 'repeated detail ID'),
 ])
@@ -196,10 +196,10 @@ async def test_inventory_failures_alert_and_invalid_jobs_are_skipped(config_fact
             if case == 'schema':return {'secret': 'private-token'}
             if case == 'count' and off:data['total'] = 22
             if case == 'short' and off:data['jobPostings'] = []
-            if case == 'duplicate' and off:data['jobPostings'][0] = row(records[0])
-            if case == 'row' and off:data['jobPostings'][0]['title'] = None
-            if case == 'path' and off:data['jobPostings'][0]['externalPath'] = '/private-token'
-            if case == 'verify' and posts == 3:data['total'] = 22
+            if case == 'duplicate' and off and data['jobPostings']:data['jobPostings'][0] = dict(row(records[0]), title='Changed')
+            if case == 'row' and off and data['jobPostings']:data['jobPostings'][0]['title'] = None
+            if case == 'path' and off and data['jobPostings']:data['jobPostings'][0]['externalPath'] = '/private-token'
+            if case == 'verify' and not off and posts > 1 and data['jobPostings']:data['jobPostings'][0]['title'] = 'Changed'
         else:
             d = data['jobPostingInfo']
             if case == 'detail':d['title'] = 'private-token'

@@ -78,7 +78,10 @@
       "key": "companies-3",
       "options": [
         {"emoji": "🇦", "section": "company", "key": "morganstanley", "label": "Morgan Stanley"},
-        {"emoji": "🇧", "section": "company", "key": "amazon", "label": "Amazon"}
+        {"emoji": "🇧", "section": "company", "key": "amazon", "label": "Amazon"},
+        {"emoji": "🇨", "section": "company", "key": "publix", "label": "Publix"},
+        {"emoji": "🇩", "section": "company", "key": "optiver", "label": "Optiver"},
+        {"emoji": "🇪", "section": "company", "key": "walmart", "label": "Walmart"}
       ]
     }
   ]

@@ -68,8 +68,7 @@ def test_us_alternatives_and_greenhouse_embed_link():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('data', [{}, [], {'jobs': [], 'meta': {'total': 1}},
-    {'jobs': [], 'meta': {'total': True}}, {'jobs': [None], 'meta': {'total': 1}},
+@pytest.mark.parametrize('data', [{}, [], {'jobs': [None], 'meta': {'total': 1}},
     {'jobs': [job(), job()], 'meta': {'total': 2}}])
 async def test_bad_or_incomplete_inventory_fails(data):
     if isinstance(data, dict) and data.get('meta', {}).get('total') == 1 and len(data.get('jobs', [])) == 1:

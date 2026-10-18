@@ -73,19 +73,16 @@ class PinterestSource:
         return CompanySourceResult(
             source_id=self.source_id, observations=observations, pages_checked=1,
             rejected=rejected,
-            content_sha=hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+            content_sha=hashlib.sha256(json.dumps(jobs, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
         )
 
     @staticmethod
     def _read_jobs(data: object) -> list[Mapping[str, Any]]:
         if not isinstance(data, Mapping):
             raise PinterestResponseError("Pinterest response must be a JSON object")
-        jobs, meta = data.get("jobs"), data.get("meta")
+        jobs = data.get("jobs")
         if not isinstance(jobs, list):
             raise PinterestResponseError("Pinterest jobs must be a list of objects")
-        total = meta.get("total") if isinstance(meta, Mapping) else None
-        if not isinstance(total, int) or isinstance(total, bool) or total != len(jobs):
-            raise PinterestResponseError("Pinterest total must match its complete inventory")
         return job_rows(jobs)
 
     def to_observation(self, job: Mapping[str, Any]) -> JobObservation | None:

@@ -71,7 +71,7 @@ async def test_real_both_tracks_original_dates_and_local_scope():
     result = await create_company_source('leidos', http).fetch()
     assert len(result.observations) == 7
     assert result.rejected == 3
-    assert result.pages_checked == 14  # Five overlapping inventories; one detail per candidate.
+    assert result.pages_checked == 19  # Five overlapping inventories; one detail per candidate.
     assert [o.track for o in result.observations].count('internship') == 3
     assert [o.track for o in result.observations].count('new_grad') == 4
     dates = {o.title: o.posted_date for o in result.observations}
@@ -88,7 +88,7 @@ async def test_page_two_zero_total_does_not_stop_collection(monkeypatch):
     http = client()
     result = await LeidosSource(http).fetch()
     assert len(result.observations) == 7
-    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 3, 6, 9] * 5
+    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 3, 6, 9, 10] * 5
     assert http.get_text.await_count == 9
 
 
@@ -159,23 +159,25 @@ def test_original_date_required_no_startdate_fallback(replacement):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['schema', 'negative', 'truncated', 'cap', 'duplicate', 'path', 'detail', 'count'])
+@pytest.mark.parametrize('failure', ['schema', 'cap', 'duplicate', 'path', 'detail'])
 async def test_fetch_rejects_broken_snapshots(failure, monkeypatch):
     http = client()
     row, _ = record()
     data = {'total': 1, 'jobPostings': [row], 'facets': []}
     if failure == 'schema': data = {'error': 'unavailable'}
-    elif failure == 'negative': data['total'] = -1
-    elif failure == 'truncated': data['total'] = 2
-    elif failure == 'cap': data['total'] = 2000
-    elif failure == 'duplicate': data.update(total=2, jobPostings=[row, row])
+    elif failure == 'cap': monkeypatch.setattr(LeidosSource, 'max_pages', 1)
+    elif failure == 'duplicate': data.update(total=2, jobPostings=[row, dict(row, title='Changed')])
     elif failure == 'path': row['externalPath'] = '/job/../../account'
     elif failure == 'detail': http.get_text = AsyncMock(return_value=('{}', {}, 200))
-    elif failure == 'count':
-        monkeypatch.setattr(LeidosSource, 'page_size', 1)
-        http.post_json = AsyncMock(side_effect=[({'total': 2, 'jobPostings': [row], 'facets': []}, {}, 200),
-            ({'total': 3, 'jobPostings': [row], 'facets': []}, {}, 200)])
-    if failure != 'count': http.post_json = AsyncMock(return_value=(data, {}, 200))
+    if failure in {'path', 'detail'}:
+        async def post(url, **kwargs):
+            return (data if kwargs['json']['offset'] == 0 else {'jobPostings': [], 'facets': []}, {}, 200)
+        http.post_json = AsyncMock(side_effect=post)
+    elif failure == 'cap':
+        changed = deepcopy(data)
+        changed['jobPostings'][0]['title'] = 'Changed second page'
+        http.post_json = AsyncMock(side_effect=[(data, {}, 200), (changed, {}, 200)])
+    else: http.post_json = AsyncMock(return_value=(data, {}, 200))
     if failure in {'path', 'detail'}:
         result = await LeidosSource(http).fetch()
         assert result.rejected > 0
@@ -304,8 +306,8 @@ async def test_null_rows_are_skipped_without_losing_later_pages_or_tracks(monkey
     assert len(result.observations) == 2
     assert {o.track for o in result.observations} == {'internship', 'new_grad'}
     assert result.rejected == 1  # Count the affected requisition once across queries.
-    assert result.pages_checked == 17
-    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 1, 2] * 5
+    assert result.pages_checked == 22
+    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 1, 2, 3] * 5
     assert http.get_text.await_count == 2
     for value in ['R-00190248', 'offset=1', 'observed_null=', 'row-skipped', 'cause=unknown', 'recheck-next-poll']:
         assert value in caplog.text
@@ -317,7 +319,7 @@ async def test_all_null_rows_terminate_with_rejection_count():
     bad = {'title': None, 'externalPath': None, 'bulletFields': ['R-00183979']}
     http = client([(bad, {})])
     result = await LeidosSource(http).fetch()
-    assert not result.observations and result.rejected == 1 and result.pages_checked == 5
+    assert not result.observations and result.rejected == 1 and result.pages_checked == 10
     http.get_text.assert_not_called()
 
 
@@ -328,7 +330,7 @@ async def test_later_query_valid_record_is_not_suppressed_by_earlier_null():
     original = http.post_json.side_effect
     async def post(url, **kwargs):
         data, headers, status = await original(url, **kwargs)
-        if not kwargs['json']['searchText']:
+        if not kwargs['json']['searchText'] and data['jobPostings']:
             data['jobPostings'][0]['title'] = None
         return data, headers, status
     http.post_json.side_effect = post
@@ -384,10 +386,10 @@ async def test_search_rate_limit_defers_without_skipping_inventory():
 
 
 @pytest.mark.asyncio
-async def test_repeated_null_identity_still_fails_after_valid_row():
+async def test_matching_repeated_null_identity_is_rejected_once():
     row, detail = record()
     bad = {'title': None, 'externalPath': None, 'bulletFields': ['R-00183979']}
     http = client([(row, detail), (bad, {}), (bad, {})])
-    with pytest.raises(LeidosResponseError, match='repeated posting'):
-        await LeidosSource(http).fetch()
-    http.get_text.assert_not_called()
+    result = await LeidosSource(http).fetch()
+    assert len(result.observations) == 1 and result.rejected == 1
+    assert http.get_text.await_count == 1

@@ -1,5 +1,14 @@
 # Direct Scraper curl Reference
 
+Runtime policy updated 2026-10-17: every company's reported total and total-page counter is advisory. Historical measurements and count-based checks below describe discovery at that date, not runtime guarantees. Current pagination uses actual rows, empty pages or verified end markers, matching-ID deduplication and bounded actual requests/rows; metadata changes do not fail or restart a fetch. See [current source behavior](SOURCES.md#company-api-sources).
+
+- Workday boundary verification: F5 returned 125 actual rows (six pages of 20 plus five); offsets 125, 126, 140, 145, 240 and 1000 returned the same public first-page records. Axiom Space returned eight rows at offset 100, one at 107, and its first page again at 120/1000. Runtime recognizes and rechecks this content-based rewind without trusting counts. Adobe and Capital One returned empty pages after 18 and four actual rows respectively; both scopes remained valid.
+
+- Updated adapters passed live reads: F5 125 actual rows, two accepted/123 rejected in 25 requests; Axiom Space 108 actual rows, two accepted/106 rejected in 28 requests. Micron inventory-only validation collected 815 unique rows with 85 search requests in 32.806s, including the empty boundary and two verification reads, with no retries or repair. These checks wrote no database records or Discord messages.
+
+- Google verification: two complete reads each made 20 requests, collecting the same 159 unique IDs across four queries (15 internships, 53 new grads, 91 rejected) with identical hashes. The primary query had 135 IDs and an empty page eight; totals did not control termination.
+- Docusign verification: two complete reads each collected 137 unique rows on pages of 100, 37 and zero, then checked the first and empty pages. Each made five requests and returned 12 internships, zero new grads and 125 rejections with identical hashes.
+
 Request examples for all adapters currently registered in
 [the company registry](../job_bot/company_sources/registry.py), matched to the local
 implementation on 2026-10-08. These commands fetch public job data only; they do not
@@ -1344,7 +1353,7 @@ curl --fail --silent --show-error 'https://www.google.com/about/careers/applicat
 
 - The nested request is an array containing one search record. Field `[0]` is the keyword, `[4]` is language `en`, `[6]` is `[["United States"]]`, `[7]` is the **one-based page**, and optional `[16]` is experience levels `[1,5]` (Early OR Intern & Apprentice). The keyword searches omit the level field. Change only the page integer after the country array to request page two; preserve the nested JSON escaping. All scope strings come from the observed public search UI/request.
 - The response begins with the XSSI prefix `)]}'`. Remove the prefix, JSON-decode the envelope, select its single `wrb.fr` entry whose `[1]` is `r06xKb`, then JSON-decode that entry's `[2]`. The nested result is `[jobs, metadata, total, page_size]`; a valid empty result uses null jobs, zero total, and size 20. No script execution is needed.
-- Pages contain 20 records, with a shorter final page. `page_size=100` on the public search URL still returned 20; no larger API page-size control was established. The adapter caps each query at 25 inventory pages/500 candidates, requires constant totals/exact page lengths/unique IDs, and verifies the first page and empty end boundary. Overlapping query IDs must have identical normalized public fields; observed drift restarts all queries within the bounded recovery policy below. Same-page duplicates and malformed/incomplete pages fail immediately.
+- Pages contain up to 20 records; `page_size=100` on the public search URL still returned 20. Continue through short and duplicate-only pages until an empty result, then confirm the first page and empty boundary. Deduplicate matching IDs within/across pages and queries; conflicting public fields still fail the attempt. Reported totals never drive termination, length checks, caps or retries. Enforce 25 nonempty pages/500 raw rows and require an empty page by page 26; malformed envelopes and oversized pages remain failures. See [current bounds and coverage limits](ARCHITECTURE.md#google-inventory-recovery).
 - The browser's initial jobs come from `AF_initDataCallback` hydration; filter and pagination changes call POST `r06xKb`. Browser request bodies and network Responses were inspected. The stripped anonymous RPC has the same record format and IDs. No private browser headers or session identifiers are saved.
 
 **Verified controls and coverage:**
@@ -1374,8 +1383,15 @@ curl --fail --silent --show-error 'https://www.google.com/about/careers/applicat
 
 - Production evidence: Early/Intern total changed from 136 to 135 on page seven after 120 collected rows; HTTP 200, request 0.471 seconds, source 2.867 seconds. This establishes inconsistent page totals, not a particular upstream cause, rate limit or timeout. Micron's inventory-recovery approach is relevant, but its offset-based complementary scan is not transferred to Google's page-number RPC.
 - Two anonymous RPC scans, paced with one-second waits and 20-second per-request limits, each returned 136 unique IDs across seven pages (20 × 6 + 16), no repeated IDs, and identical allowlisted public records between scans. Each rechecked page one (20 known unchanged rows) and page eight (zero rows, total still 136), for 18 requests overall. No accounts, cookies, database writes or publishing were used; current browser/UI parity was not rechecked.
-- The adapter now discards unstable attempts and restarts all four queries, at most four attempts with 1/2/4-second waits. Every successful query verifies first-page membership/public fields and an empty page after its end; initial zeros require a second read, and previous positives cannot become accepted zeros within one fetch. All requests count toward diagnostics. Detailed bounds and immediate-failure rules: [Google inventory recovery](ARCHITECTURE.md#google-inventory-recovery).
+- The October 16 implementation discarded count/record disagreements and restarted all four queries, at most four attempts with 1/2/4-second waits. It added first-page and empty-end verification plus initial-empty confirmation. The October 17 policy below supersedes count-based failures while retaining record/boundary recovery and request accounting.
 - The patched live smoke completed 17 requests, 160 unique candidates, 15 internships, 52 new-grad-track roles and 93 rejections. It did not reproduce drift; controlled tests prove discarded attempts never contribute observations, recovery preserves complete IDs, errors/cancellation/429 stop correctly, and exhaustion reaches the operator without private data. The endpoint, scope filters and public headers remain the same as the cURLs above.
+
+**Repeated count mismatch investigation (2026-10-17):**
+
+- The reported fourth attempt changed 135 → 133 on page five after 80 rows, with HTTP 200. Two anonymous eight-request scans reproduced changing counts: the first returned totals 135/133, 135 raw rows, one repeated ID and only 134 unique IDs; the second returned 133 unique IDs. Their ID sets differed, while shared public records agreed. This demonstrates page movement; deduplication cannot recover IDs never returned. Neither the reported total nor an empty boundary independently establishes complete board coverage. The internal upstream cause remains unknown.
+- The website's Date sort maps to search field `[10]=1`, verified from its public page request metadata. Two Date scans returned identical 135-ID/public-record sets, but the second still alternated totals 135/134. Date sorting is not a reliable count fix and was not adopted; the existing relevance order and all scope filters remain unchanged.
+- The final policy removes total-based recovery: collect until empty, deduplicate matching job IDs, confirm first/end pages, and preserve strict page limits and record-conflict checks. Tests reproduce 135 raw rows with one cross-page duplicate and a 135 → 133 total change: all 134 observed unique IDs return once, without restarting or claiming a missing 135th job was found. Short pages, entirely duplicate pages, unusable totals, malformed jobs, record conflicts and looping endpoints have separate regression cases.
+- Two final read-only runs of empty-page pagination each completed 20 requests with identical content hashes: 159 unique candidates, 15 internships, 53 new-grad roles and 91 rejections, in 5.909/4.765 seconds. The primary query returned 135 unique IDs and ended on page eight; supplemental searches returned 8/20/0 IDs and ended on pages 2/2/1. Counts were stable during these live checks; controlled tests verify changing totals and duplicates through two-pass SQLite/fake-Discord publishing. Operator-attachment tests verify record/boundary conflicts and page/row limits stop ingestion. No production database, Discord publishing or deployment was involved. Current complete browser/API parity was not rechecked.
 
 **Detail validation (not requested at runtime):**
 
@@ -2186,3 +2202,112 @@ curl 'https://www.amazon.jobs/en/search?base_query=3177934&result_limit=10&offse
 ```
 
 Use the numeric `icimsJobId[0]` from search as `base_query`; expect exactly that ID. The adapter retains the public `job_path` and does not submit the Apply form.
+
+## Publix
+
+**Registered:** `publix` / `company_api_publix`. Checked **2026-10-17 America/New_York**. Official [job search](https://jobs.publix.com/jobs/), [technology](https://jobs.publix.com/department/publix-technology/), [corporate](https://jobs.publix.com/department/corporate-careers/) and [internship program](https://jobs.publix.com/internships/). The program page says summer 2027 openings go live in late January and directs applicants to the Publix Job Center; there is no separate open technical graduate inventory linked on the inspected pages. Candidate Apply links establish BrassRing partner `26173`, site `5197`.
+
+Tested public list (complete descriptions included; no credentials/cookies required):
+
+```bash
+curl -fsSL --max-time 50 'https://wpvip.publix.com/jobs/wp-json/wp/v2/job_opening?per_page=100&page=1&_fields=id,job_id,title,content,status,type,link,apply_url,date_gmt'
+```
+
+Separate tested detail (diagnostic parity check; runtime already receives the details in list rows):
+
+```bash
+curl -fsSL --max-time 40 'https://wpvip.publix.com/jobs/wp-json/wp/v2/job_opening/45095?_fields=id,job_id,title,content,status,type,link,apply_url,date_gmt'
+```
+
+- **Discovery:** official HTML identifies the WordPress `job_opening` endpoint and embeds the website's `publix/job-search-results` data inside `__NEXT_DATA__.props.pageProps.fallback` → page `content.rendered`. The browser's Results per page control changed the URL to `?per_page=100&pg=1`; direct website GETs for `pg=1..5` supplied all actual website IDs. Browser network request/Response capture was unavailable; evidence is rendered UI, public HTML/scripts and credential-free HTTP. No downloaded scripts were executed.
+- **Pagination:** API `page` is one-based (website uses `pg`); requests for pages 1–5 returned **100, 100, 100, 100, 5** rows, **405 unique IDs**, matching all **405** website `post_id` values with zero missing/extra IDs. Page two's minimized request also returned 100 distinct rows. `per_page=101` is a **failing diagnostic** returning HTTP 400 `rest_invalid_param`, explicitly limiting size to 1–100. Use `curl -i` to inspect optional `X-WP-Total` and `X-WP-TotalPages` diagnostics. Continue through short pages and matching repeated IDs until an empty array or HTTP 400 with `code=rest_post_invalid_page_number` and `data.status=400` after page one. Runtime caps actual rows at 2,000, deduplicates matching IDs and rechecks page one plus the terminal boundary; malformed responses, actual limits and conflicting records fail without partial ingestion.
+- **Scope and counts:** no department, country or career facet is sent, so technical families outside Technology remain discoverable. All 405 records are candidates, not deliverable jobs; 13 are blank/incomplete in both website and API. Current local result: **0 internship / 0 new_grad**, hence zero date-eligible deliveries. The initial six-request discovery smoke completed successfully; the release smoke made eight requests including both boundary checks. General technology descriptions advertise “internships through technical leadership”; this is employer boilerplate, not stage evidence.
+- **Filter controls:** the same endpoint with `search=intern&per_page=100&page=1&_fields=id,title` returned 27 records, including Internal Audit/maintenance false positives; adding the website-autocomplete parameter `job_title=intern` returned the identical 27 IDs. `search=new%20graduate` returned 97, including pharmacists and the operational student role. These are broad keyword matches, not defensible career-stage filters, so none is used for collection. The unscoped custom `/publix/v1/jobsearch?per_page=100&page=1` diagnostic returned blog posts rather than a verified job-only envelope and is also unused.
+- **Eligibility controls:** `45095` / `39206BR` Generative AI Engineer requires 1+ years of software experience and has no graduate evidence; `44013` / `38681BR` Software Engineer also requires experience. `44760` / `39101BR` Student Industrial Engineer is a genuine year-round internship in process/time studies, capacity planning and operational decision support, outside supported technical families; its mention of pharmacy robots describes the facility, not robotics-engineering duties. `43803` / `38665BR` Purchasing Analyst is procurement/supplier work and is also excluded. Accepted internship/new-grad/hardware tests are explicitly synthetic.
+- **Detail/date parity:** `45095` list/detail agree on post and BR IDs, title, description text, header location, Apply identity and original visible date **2026-10-14**. Detail JSON additionally includes presentation-only `content.block_styles`; it does not change job content. The public [job page](https://jobs.publix.com/job-opening/generative-ai-engineer-hybrid/) shows the same date/location/requisition, and its anonymous BrassRing Apply GET returns HTTP 200 with the same title. No application was submitted. No JobPosting JSON-LD was present on that page. Use `job-header.date_posted`, never modification time, response time or discovery date; missing/unusable original dates reject the record. A pinned Cashier posting from 2023 heads the inventory, so default sorting cannot support a date-based early stop.
+- **Data/identity:** selected fields omit author/admin/SEO metadata. JSON-decode only the `data-wp-block` attribute for `publix/job-header`; match header title/requisition/application against the row. Preserve WordPress post ID as observation identity and BR requisition in raw evidence. Require published `job_opening` status and explicit U.S. city/state locations; generic Remote/site locale is insufficient. Allow only the verified BrassRing tenant's `HomeWithPreLoad` job-details path; remove unrelated tracking parameters. Missing fields reject one job; conflicting usable identity fields fail the snapshot with safe page/job evidence.
+- **Future scope edits:** retain full pagination and broad technical eligibility; use title or role-specific required qualifications for stage, and preserve mandatory/preferred experience distinctions. Do not switch to an Engineering-only facet or match internship boilerplate. Verify any new application host, taxonomy or multi-location format against official data before broadening. No country/multi-value facet semantics are claimed because runtime uses none. Full-ID parity is with the official public WordPress search; a separate complete BrassRing inventory comparison was not performed.
+- **Activation:** registry, verified bundled logo and `companies-3` 🇨 Publix option are included. Live synchronization in channel `1560513991669846156` remains pending deployment; this work sends no Discord messages and does not restart the bot.
+
+## Optiver
+
+Checked **2026-10-17**; registered as `optiver` / `company_api_optiver`. [Official careers](https://www.optiver.com/join-us/jobs/), [students](https://www.optiver.com/join-us/students/) and [internships](https://www.optiver.com/join-us/students/internships/) point to the same jobs inventory. Public application HTML explicitly embeds Greenhouse `for=optiverus` and the matching numeric job ID. No cookies, tokens or special browser headers are needed.
+
+Production collection — complete board with descriptions:
+
+```bash
+curl --request GET --url 'https://boards-api.greenhouse.io/v1/boards/optiverus/jobs?content=true' \
+  --header 'Accept: application/json'
+```
+
+Separate detail request, tested for list/detail parity; not needed on each runtime poll:
+
+```bash
+curl --request GET --url 'https://boards-api.greenhouse.io/v1/boards/optiverus/jobs/8401052002' \
+  --header 'Accept: application/json'
+```
+
+Website listing API, used for independent scope/pagination comparison:
+
+```bash
+curl --request GET --url 'https://www.optiver.com/en/api/v1/jobs?from=0&size=16&level=internship&level=graduate&location=chicago&location=austin&location=new-york&location=philadelphia'
+```
+
+Representative public detail and application identity:
+
+```bash
+curl --request GET --url 'https://www.optiver.com/join-us/jobs/technology/austin/software-engineer-intern-summer-2027-austin/'
+curl --request GET --url 'https://www.optiver.com/join-us/jobs/technology/austin/software-engineer-intern-summer-2027-austin/apply'
+```
+
+- **Greenhouse response:** `jobs[]`, exact integer `meta.total`; stable `id`, real `internal_job_id`, `title`, `company_name`, `location.name`, `absolute_url`, encoded HTML `content`, `first_published`, nullable `application_deadline`, and metadata named `Website Level Mapping`. Only that public stage metadata is retained; other metadata can contain employee/contact fields. The detail's ID/title/location/content/application URL/original date matched its list record exactly.
+- **Pagination:** Greenhouse returns all 164 rows in one response. The diagnostic `?content=true&page=2&per_page=1` returned the identical 164-ID set, confirming those pagination parameters are ignored. Do not loop over Greenhouse pages. Runtime checks unique IDs and a 5,000-actual-job cap, ignoring the reported total; incomplete envelopes fail visibly.
+- **Website pagination:** its `Components.JobsFiltered` hydration names `/en/api/v1/jobs`; public `SortFilterList` JavaScript constructs GET parameters `from` and `size`, and `JobsFiltered` sets size 16. `size=200` still returned 16. Full scan: offsets 0–144 returned 16 each, 160 returned 4, 176 returned 0, stable total 164 and 164 unique component IDs. Component IDs are CMS IDs, not Greenhouse posting IDs.
+- **Filters:** no filter 164; Internship 23; Graduate 12; Chicago 30; Chicago + Internship 5. Repeated stage/location values are OR within a facet and AND across facets: the combined U.S. Internship/Graduate request returned exactly 14 IDs matching local filtering of the complete site inventory. Early Careers contains four Amsterdam campus programs; it does not add U.S. jobs. No department filter is used. Country and publication-date filters were not established on either endpoint.
+- **Parity:** browser Internship results were loaded through 23/23, and Graduate showed 12/12. Their U.S. hrefs matched the site API. All 14 U.S. application pages were read, their `Grnhse.Iframe.load(...)` IDs extracted as data, and the full ID set equaled Greenhouse's equivalent U.S. Internship/Graduate set (0 missing, 0 extra). IDs: `8401052002`, `8402079002`, `8402114002`, `8402215002`, `8451762002`, `8451763002`, `8451764002`, `8451781002`, `8451782002`, `8489582002`, `8604760002`, `8616003002`, `8641352002`, `8682750002`. Titles/locations and all 14 JobPosting calendar dates agreed with Greenhouse. Complete non-U.S./experienced application-ID parity was not checked; it is outside delivery scope. Browser request/response bodies were not available through the browser tool; method/parameters were established from public scripts, reproduced anonymously and checked against rendered results.
+- **Eligibility and dates:** 9 internships + 5 graduates, spanning SWE, hardware, quant, financial analysis and trading automation. Two software internships, three FPGA postings, seven quant internships/graduates, one equity analyst and one automation intern remain distinct by posting ID/city. Original dates range from 2026-06-16 to 2026-09-23; zero current-day deliveries on the check date. Never substitute `updated_at`, discovery time, or the upcoming program year for publication time.
+- **Live validation:** generic source smoke completed one request, 14 adapted, 150 rejected; logo smoke returned HTTP 200/image-PNG. Fixtures keep the 14 real eligible rows plus five foreign/experienced/event/interest controls, with a sample-sized envelope; tests mutate dates/failures separately. SQLite/fake-Discord workflows cover both tracks, historical suppression, deduplication and primary/direct/category/All Jobs copies.
+- **Future edits:** retain broad collection and defensive country/stage checks. Update role-specific duty exceptions only with evidence, keep administrative offices separate from advertised locations, and recheck CMS/Greenhouse IDs if the website migrates. Keep duplicate/truncated snapshots fatal and isolated bad rows quiet. Public response bodies and private metadata must never enter error attachments.
+- **Activation:** registration, bundled logo and notification `companies-3` / 🇩 Optiver are prepared locally. No restart/deployment or live notification-channel verification was performed.
+
+## Walmart
+
+**Registered:** `walmart` / `company_api_walmart`. Checked **2026-10-17 America/New_York**. Official [careers](https://careers.walmart.com/), [Students](https://careers.walmart.com/student), and [Global Tech careers](https://tech.walmart.com/content/walmart-global-tech/en_us/careers.html). The Global Tech country-search builder links to the public `walmart.wd504.myworkdayjobs.com/WalmartExternal` board. The board itself offers verified U.S. jobs; do not guess the older `wd5` hostname.
+
+### Broad technical search — used by the adapter
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"],"jobFamilyGroup":["e83ebdbd2a0a01e7e1477a8948e904c6","e83ebdbd2a0a01af0185848948e94dc6","e83ebdbd2a0a01769a8c8b8948e96cc6","e83ebdbd2a0a01050ff47e8948e912c6","e83ebdbd2a0a013a8ab5778948e9fcc5","e83ebdbd2a0a01471ea1838948e946c6","e83ebdbd2a0a01eed84c8c8948e96ec6","e83ebdbd2a0a01ea72c2808948e924c6","e83ebdbd2a0a01421ec9888948e964c6","e83ebdbd2a0a01cc71e67f8948e91ac6"]},"limit":20,"offset":0,"searchText":""}'
+```
+
+- `jobPostings` holds rows; `total` on offset zero is advisory metadata. `bulletFields[0]` is the requisition, `externalPath` the public posting path. Same-facet values are OR; country and group facets combine as AND. The ten groups are Technology, Data Analytics and Management, Project and Program Management, Investigations and Security, Continuous Improvement, Support Services, Finance, Engineering and Design, Other, and Research and Development. Local gates reject unrelated/experienced rows.
+- Verified **1,152 rows / 1,152 unique IDs** over **58 pages**. Use `limit:20`, offsets `0,20,40,...,1140`; the final page has **12** rows. Continuation responses return `total:0, facets:[]` even with valid rows: continue from actual rows through empty or verified rewind boundaries. Offsets 0, 20 and 1140 were retested with the exact curl. Limits 50 and 100 returned HTTP 400; unfiltered search caps its reported total at 2,000 despite larger country facets. Runtime fails above 1,980 rows per query rather than treating that cap as complete coverage.
+
+### Additional Intern and Business Analysis inventory — also used
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"],"jobFamily":["e83ebdbd2a0a017e7530ee5947e9e0c3","e83ebdbd2a0a01629c279b5a47e94ac4"]},"limit":20,"offset":0,"searchText":""}'
+```
+
+- This independently captures eligible roles outside the ten groups. Verified **28 unique IDs**, pages 20+8 at offsets 0 and 20; currently all overlap the technical query. Distinct new postings are retained; conflicting cross-query records fail the snapshot.
+- Controls: the Intern family alone returned 18 globally and 17 for the U.S.; all 17 U.S. IDs matched the newer careers site's two-page Students inventory and rendered Workday listings. Keyword `intern` was fuzzy (1,314 U.S. matches, many experienced jobs), and `graduate` included pharmacy roles. Neither keyword nor a campus page alone establishes eligibility.
+
+### Public candidate detail — used by the adapter
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/job/USA-ISD-Office---DGTC-AR-BENTONVILLE-Home-Office/Summer-2027-Intern---Software-Engineer-II_R-2630029-1 -H 'Accept: application/json'
+```
+
+- Append each validated `externalPath` to the CXS API base. `jobPostingInfo` supplies stable 32-character posting `id`, `jobReqId`, title, description, primary/additional locations, country, `startDate`, `posted`, `canApply` and official `externalUrl`. No cookies, token, Origin or Referer are needed for either search or detail; JSON searches need Content-Type. Only public role fields are retained; questionnaire/configuration fields and HTML tracking attributes are discarded.
+- SWE `R-2630029` matches the new careers GraphQL detail and rendered hydration by requisition, title, description and September 10 publication date. Workday lists Bentonville; the newer site also advertises Bellevue/Sunnyvale. Preserve Workday's current advertised locations rather than inventing additional alternatives. Workday `posted/canApply` validates availability; the newer GraphQL `active:false` is not a reliable closure signal because this open, apply-enabled role carries it.
+
+### Coverage, result and scope changes
+
+- The actual browser Workday request was captured after U.S./group selection. Replaying that observed request in the browser context across **all 58 pages** produced exactly the standalone technical ID set; the additional two-page family query also matched all **28 IDs**. This proves parity within the selected Workday scopes, not every retail/healthcare or newer-site posting.
+- The newer site uses POST `https://careers.walmart.com/api/graphql`, search queryId `b0467c1f-f578-4261-9280-0ea4614f251c`, and detail queryId `db54b06d-3bde-432b-a303-cf94499f261a`. Diagnostic search probes returned repeated job IDs across pages under both relevance and newest sorts, matching the browser responses; 4 of 10 IDs overlapped relevance pages 0 and 1. Structured Intern facets yielded 473 matches, while plain employment/population strings were ignored and an OR expression became a zero-result `OR` filter. A fresh anonymous thread ID is necessary; omitting it gave HTTP 400. This broader search is **not used**, and complete parity with it remains unverified. The Students area alone had 17 distinct IDs and did match Workday Intern coverage.
+- Initial discovery smoke: **94 requests = 62 list/verification + 32 details**, **1,152 unique postings**, **1,146 rejected**, **5 internships and 1 graduate accepted**. Internships: Software Engineer II, Data Science III, Cybersecurity Undergrad, Cybersecurity Masters, and Economist. Graduate: `2027 FT Manager, Economist`, with expected graduation dates and an explicit doctoral-degree alternative to the bachelor's-plus-experience route. Numeric II/III grades alone do not imply experience; the Senior Data Science internship is excluded by the shared senior-title rule. Return/conversion roles and incompatible mandatory tenure remain excluded.
+- All six accepted records have September 2026 publication dates, so **zero are date-eligible on the checked day** under normal delivery policy. Hardware eligibility is covered with labeled synthetic tests. No production database or Discord writes were made; the isolated two-pass test covers both tracks, old-date suppression, repeat deduplication and primary/direct/category/All Jobs routes.
+- To expand scope, inspect live Workday facets and verify new ID sets in both browser and standalone clients. Keep U.S. country checks and local technical/student/graduate gates; split an over-cap query into disjoint verified scopes instead of increasing limits or silently truncating. Preserve source posting IDs, original dates and independent location evidence.
+- Registration, verified logo and `companies-3` / 🇪 Walmart choice are included. Live synchronization/verification in channel `1560513991669846156` remains pending deployment through the existing startup/60-second mechanism.
+
+- Release verification on 2026-10-17: Walmart returned the same six eligible records and 1,146 rejections in **98 requests**, including content-based terminal rewinds and their verification; reported totals did not control collection.

@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import re
+import time
 from collections.abc import Mapping
 from urllib.parse import urlsplit, urlunsplit
 
@@ -46,38 +47,63 @@ class AdobeSource:
                 "selected_fields": {"country": ["United States of America"],
                                     "experienceLevel": ["University Graduate", "University Intern"]}}
 
+    def _pagination_error(self, expected: str, observed: str) -> AdobeResponseError:
+        error = AdobeResponseError(
+            f'company_api_adobe search/pagination POST {self.api_url}\n'
+            f'Expected: {expected}. Received: {observed}. '
+            'Impact: Adobe stopped before ingestion; no partial observations or deliveries. '
+            'Cause: Unknown beyond the recorded response. '
+            'Next: No adapter retry; the next scheduled poll retries. Check returned page records and scope.\n'
+            + 'HTTP/body evidence: ' + json.dumps(self._search_evidence, sort_keys=True))
+        error.scrape_summary = 'Adobe returned an invalid search inventory.'
+        error.scrape_explanation = str(error).split('\n', 1)[1]
+        return error
+
     async def fetch(self) -> CompanySourceResult:
-        rows, seen, responses = [], set(), []
-        total = None
-        for _ in range(self.max_pages):
-            data, _, _ = await self.http_client.post_json(
-                self.api_url, json=self.search_body(len(rows)), headers={"Accept": "application/json"},
+        started = time.monotonic()
+        rows, seen, responses = [], {}, []
+        offset = 0
+        for page in range(self.max_pages + 1):
+            request_started = time.monotonic()
+            data, headers, status = await self.http_client.post_json(
+                self.api_url, json=self.search_body(offset), headers={"Accept": "application/json"},
             )
-            result = self._result(data, "refineSearch")
+            self._search_evidence = dict(page=page + 1, offset=offset, page_limit=self.max_pages,
+                page_size=self.page_size, status=status, body_kind='decoded JSON',
+                body_chars='unavailable: successful post_json body is not exposed',
+                content_type='application/json' if headers.get('Content-Type', '').startswith('application/json') else 'other/missing',
+                source_elapsed_seconds=round(time.monotonic() - started, 3),
+                request_elapsed_seconds=round(time.monotonic() - request_started, 3),
+                requests=page + 1, timeout_total_seconds=getattr(self.http_client, '_timeout_seconds', 'unavailable'))
+            try:
+                result = self._result(data, "refineSearch")
+            except AdobeResponseError:
+                raise self._pagination_error('refineSearch.status=200 with object data', 'invalid response envelope') from None
             jobs, count = result["data"].get("jobs"), result.get("totalHits")
-            if (not isinstance(jobs, list)
-                    or type(count) is not int or count < 0 or type(result.get("hits")) is not int
-                    or result["hits"] != len(jobs) or len(jobs) > self.page_size):
-                raise AdobeResponseError("Adobe search count/rows are invalid")
+            if not isinstance(jobs, list) or len(jobs) > self.page_size:
+                raise self._pagination_error(f'jobs array with at most {self.page_size} rows',
+                    f'rows={len(jobs) if isinstance(jobs, list) else type(jobs).__name__}')
             selections = result["data"].get("ui_selections")
             if not isinstance(selections, Mapping) or (selections.get("country") != ["United States of America"]
                     or set(selections.get("experienceLevel", [])) != {"University Graduate", "University Intern"}):
-                raise AdobeResponseError("Adobe did not confirm the U.S. filter")
-            if total is not None and total != count:
-                raise AdobeResponseError("Adobe inventory total changed during pagination")
-            total = count
+                raise self._pagination_error('confirmed U.S. university filters', 'missing/mismatched scope')
             jobs = job_rows(jobs)
-            ids = [j["jobId"] for j in jobs if self.valid_id(j.get("jobId"))]
-            if (len(set(ids)) != len(ids)
-                    or seen.intersection(ids) or (not jobs and len(rows) < total)):
-                raise AdobeResponseError("Adobe pagination has invalid IDs or did not advance")
-            seen.update(ids)
-            rows.extend(jobs)
             responses.append(jobs)
-            if len(rows) > total:
-                raise AdobeResponseError("Adobe inventory exceeds its reported total")
-            if len(rows) == total:
+            if not jobs:
                 break
+            if page == self.max_pages:
+                raise self._pagination_error(f'empty boundary within {self.max_pages} data pages', f'nonempty page={page + 1}; rows={len(jobs)}')
+            for index, job in enumerate(jobs):
+                ident = job.get('jobId')
+                if self.valid_id(ident):
+                    record = self.public_fields(job)
+                    if ident in seen:
+                        if seen[ident] == record:
+                            continue
+                        raise self._pagination_error('matching public fields for repeated IDs', f'conflicting jobId={ident}; page={page + 1}; offset={offset}')
+                    seen[ident] = record
+                rows.append(job)
+            offset += len(jobs)
         else:
             raise AdobeResponseError("Adobe inventory exceeds the page limit; snapshot incomplete")
 

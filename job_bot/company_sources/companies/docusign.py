@@ -1,4 +1,4 @@
-"""Docusign's public Jibe inventory, with complete U.S. coverage and local gates."""
+"""Docusign's public Jibe pages, with bounded ID deduplication and local gates."""
 from __future__ import annotations
 
 import hashlib
@@ -109,61 +109,92 @@ class DocusignSource:
         try:
             data = json.loads(body)
         except (ValueError, RecursionError):
-            raise self._error(endpoint, context, 'JSON object with jobs and totalCount', f'{evidence["body_kind"]} body could not be decoded as JSON', evidence) from None
+            raise self._error(endpoint, context, 'JSON object with jobs array', f'{evidence["body_kind"]} body could not be decoded as JSON', evidence) from None
         evidence['body_kind'] = 'JSON'
         if not isinstance(data, Mapping) or not isinstance(data.get('jobs'), list):
-            raise self._error(endpoint, context, 'JSON object with jobs array and totalCount',
+            raise self._error(endpoint, context, 'JSON object with jobs array',
                               'missing/invalid root or jobs array', evidence)
         return data, evidence
 
+    async def _page(self, page: int, *, scan: str = 'collection') -> tuple[list, dict, str]:
+        context = (f'search/pagination page={page} limit={self.page_size} country=United_States '
+                   f'internal=false sort=relevance scan={scan}')
+        self._metrics['search_requests'] += 1
+        self._metrics.update(reported_total='unavailable', page_rows='unavailable')
+        data, evidence = await self._get(SEARCH_URL, self.search_params(page), context)
+        total, rows = data.get('totalCount'), data['jobs']
+        # Jibe's advertised total can change independently of the returned rows.
+        self._metrics.update(reported_total=total if type(total) is int and total >= 0 else 'unavailable',
+                             page_rows=len(rows))
+        if len(rows) > self.page_size:
+            raise self._error(SEARCH_URL, context, f'page_rows <= {self.page_size}',
+                              f'page_rows={len(rows)}', evidence)
+        return rows, evidence, context
+
+    @classmethod
+    def inventory_record(cls, row: object) -> tuple[str | None, dict | None]:
+        job = row.get('data') if isinstance(row, Mapping) else None
+        job_id = job.get('slug') if isinstance(job, Mapping) else None
+        if not isinstance(job_id, str) or not re.fullmatch(r'[1-9][0-9]{0,15}', job_id):
+            return None, None
+        return job_id, cls.public_record(job) if cls.valid_job(job) else None
+
     async def fetch(self) -> CompanySourceResult:
         self._started = time.monotonic()
-        self._metrics = dict(search_requests=0, rows_collected=0, unique_ids=0,
-                             inventory_total='unavailable', max_jobs=self.max_jobs, page_size=self.page_size)
+        max_pages = (self.max_jobs + self.page_size - 1) // self.page_size
+        self._metrics = dict(search_requests=0, rows_collected=0, unique_ids=0, duplicate_rows=0,
+                             reported_total='unavailable', max_jobs=self.max_jobs, page_size=self.page_size,
+                             inventory_page_limit=max_pages)
         records, observations, seen = [], [], {}
-        total, collected, page = None, 0, 1
-        while True:
-            context = f'search/pagination page={page} limit={self.page_size} country=United_States internal=false sort=relevance'
-            self._metrics['search_requests'] += 1
-            data, evidence = await self._get(SEARCH_URL, self.search_params(page), context)
-            count, rows = data.get('totalCount'), data['jobs']
-            if type(count) is not int or not 0 <= count <= self.max_jobs:
-                raise self._error(SEARCH_URL, context, f'integer totalCount in 0..{self.max_jobs}',
-                                  f'totalCount={count if type(count) is int else type(count).__name__}', evidence)
-            if total is not None and total != count:
-                raise self._error(SEARCH_URL, context, f'stable totalCount={total}', f'totalCount={count}', evidence)
-            total = count
-            self._metrics['inventory_total'] = total
-            expected = min(self.page_size, total - collected)
-            if len(rows) != expected:
-                raise self._error(SEARCH_URL, context, f'page_rows={expected}; totalCount={total}',
-                                  f'page_rows={len(rows)}; rows_collected={collected}; unique_ids={len(seen)}', evidence)
+        unidentified = 0
+        # Allow one empty terminal page after the bounded data pages, even at the row cap.
+        for page in range(1, max_pages + 2):
+            rows, evidence, context = await self._page(page)
+            if not rows:
+                break
+            if page > max_pages or self._metrics['rows_collected'] + len(rows) > self.max_jobs:
+                raise self._error(SEARCH_URL, context,
+                    f'empty terminal page within {max_pages} data pages and {self.max_jobs} raw rows',
+                    f'nonempty page={page}; page_rows={len(rows)}', evidence)
+            self._metrics['rows_collected'] += len(rows)
             for index, row in enumerate(rows):
-                job = row.get('data') if isinstance(row, Mapping) else None
-                job_id = job.get('slug') if isinstance(job, Mapping) else None
-                # Detect repeats even when another required field is unusable.
-                if isinstance(job_id, str) and re.fullmatch(r'[1-9][0-9]{0,15}', job_id):
+                job_id, record = self.inventory_record(row)
+                if job_id is not None:
                     if job_id in seen:
-                        first_page, first_row = seen[job_id]
-                        kind = 'duplicate within page' if first_page == page else 'overlap across pages'
-                        raise self._error(SEARCH_URL, context, 'unique IDs within and across pages',
-                            f'{kind}; job_id={job_id}; row={index}; first_page={first_page}; first_row={first_row}; '
-                            f'page_rows={len(rows)}; unique_ids={len(seen)}', evidence)
-                    seen[job_id] = (page, index)
-                if not self.valid_job(job):
+                        previous, first_page, first_row = seen[job_id]
+                        if record != previous:
+                            raise self._error(SEARCH_URL, context, 'matching public records for repeated job IDs',
+                                f'conflicting job_id={job_id}; row={index}; first_page={first_page}; first_row={first_row}', evidence)
+                        self._metrics['duplicate_rows'] += 1
+                        continue
+                    seen[job_id] = (record, page, index)
+                    self._metrics['unique_ids'] = len(seen)
+                else:
+                    unidentified += 1
+                if record is None:
                     skip_record(self.source_id, 'required_job_fields')
                     continue
-                record = self.public_record(job)
                 records.append(record)
                 if observation := self.to_observation(record):
                     observations.append(observation)
-            collected += len(rows)
-            self._metrics.update(rows_collected=collected, unique_ids=len(seen))
-            if collected == total:
-                break
-            page += 1
+
+        # Catch visible movement at both ends without relying on the advertised total.
+        # This cannot recover IDs that a reshuffling API never returned during the scan.
+        if page > 1:
+            rows, evidence, context = await self._page(1, scan='verification')
+            if not rows:
+                raise self._error(SEARCH_URL, context, 'nonempty first page after collection', 'page_rows=0', evidence)
+            for row in rows:
+                job_id, record = self.inventory_record(row)
+                if job_id is not None and (job_id not in seen or record != seen[job_id][0]):
+                    raise self._error(SEARCH_URL, context, 'known IDs with matching public records on first page',
+                                      f'new or conflicting job_id={job_id}', evidence)
+        rows, evidence, context = await self._page(page, scan='verification')
+        if rows:
+            raise self._error(SEARCH_URL, context, 'empty terminal page on verification',
+                              f'page_rows={len(rows)}', evidence)
         return CompanySourceResult(source_id=self.source_id, observations=observations,
-            pages_checked=self._metrics['search_requests'], rejected=collected - len(observations),
+            pages_checked=self._metrics['search_requests'], rejected=len(seen) + unidentified - len(observations),
             content_sha=hashlib.sha256(json.dumps(sorted(records, key=lambda j: j['slug']), sort_keys=True).encode()).hexdigest())
 
     @staticmethod

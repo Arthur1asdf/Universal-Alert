@@ -270,44 +270,45 @@ class EbaySource:
     async def fetch(self) -> CompanySourceResult:
         started, requests, details = time.monotonic(), 0, 0
         rows, seen, total = [], {}, None
-        received = 0
+        received = duplicates = 0
         snapshots, observations = [], []
-        for page in range(1, self.max_pages + 1):
+        for page in range(1, self.max_pages + 2):
             offset = received
             requests += 1
             data, evidence, context = await self.request_json('POST', PHENOM,
                 f'Phenom search page={page} from={offset} size={self.page_size} country=United_States_of_America', started,
-                dict(requests=requests, rows_collected=offset, unique_ids=len(seen), expected_total=total if total is not None else 'unavailable'), json=self.search_body(offset))
+                dict(requests=requests, rows_collected=offset, unique_ids=len(seen), previous_reported_total=total if total is not None else 'unavailable'), json=self.search_body(offset))
             result = self.result(data, 'refineSearch', evidence, context)
             jobs, count = result['data'].get('jobs'), result.get('totalHits')
             evidence.update(page_rows=len(jobs) if isinstance(jobs, list) else 'unavailable',
                             total=count if type(count) is int else 'invalid', hits=result.get('hits') if type(result.get('hits')) is int else 'invalid')
-            if (not isinstance(jobs, list) or type(count) is not int or count < 0
-                    or type(result.get('hits')) is not int or result['hits'] != len(jobs)):
-                raise EbayResponseError(context, 'jobs array, nonnegative integer totalHits and hits=rows', 'invalid page/count schema', evidence)
-            if total is not None and count != total:
-                raise EbayResponseError(context, f'stable totalHits={total}', f'totalHits={count}', evidence)
-            total = count
-            if count > self.page_size * self.max_pages or len(jobs) != min(self.page_size, count-offset):
-                raise EbayResponseError(context, f'page rows={min(self.page_size, count-offset)} and bounded total', f'page rows={len(jobs)} total={count}', evidence)
+            if not isinstance(jobs, list) or len(jobs) > self.page_size:
+                raise EbayResponseError(context, f'jobs array with at most {self.page_size} rows', 'invalid page schema/size', evidence)
+            total = count if type(count) is int and count >= 0 else None
             selection = result['data'].get('ui_selections')
             if not isinstance(selection, Mapping) or selection.get('country') != [US]:
                 raise EbayResponseError(context, 'ui_selections.country confirms U.S. filter', 'country filter not confirmed', evidence)
+            if not jobs:
+                break
+            if page > self.max_pages:
+                raise EbayResponseError(context, f'empty page within {self.max_pages} data pages',
+                    f'nonempty boundary; page_rows={len(jobs)}; rows_collected={received}', evidence)
             for index, job in enumerate(jobs):
                 row = read_record(self.source_id, self.phenom_row, job, evidence, context + f' row={index}', error=EbayResponseError)
                 if row is None:
                     continue
                 key = row['jobId']
+                if key in seen and seen[key][2] == row:
+                    duplicates += 1
+                    continue
                 if key in seen:
-                    first_page, first_row = seen[key]
+                    first_page, first_row, _ = seen[key]
                     kind = 'same-page duplicate' if first_page == page else 'cross-page overlap'
                     raise EbayResponseError(context, 'unique jobId within/across pages',
                         f'{kind} job_id={key} first_page={first_page} first_row={first_row} repeated_row={index}', evidence)
-                seen[key] = (page, index)
+                seen[key] = (page, index, row)
                 rows.append(row)
             received += len(jobs)
-            if received == total:
-                break
         snapshots.append(rows)
         candidates = [row for row in rows if self.technical(row['title'])]
         if len(candidates) > self.max_details:
@@ -355,7 +356,7 @@ class EbaySource:
             if observation:
                 observations.append(observation)
         return CompanySourceResult(source_id=self.source_id, observations=observations, pages_checked=requests,
-            rejected=received+student_count-len(observations),
+            rejected=received-duplicates+student_count-len(observations),
             content_sha=hashlib.sha256(json.dumps(snapshots, sort_keys=True).encode()).hexdigest())
 
     @classmethod

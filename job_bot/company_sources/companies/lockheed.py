@@ -90,9 +90,7 @@ class LockheedSource:
                 self.api_url, params=self.build_params(start=start), headers=self.headers
             )
             positions, total = self._read_page(data)
-            pages.append(data)
-            if not positions and start < total:
-                raise LockheedResponseError("Lockheed Martin returned an empty page before its count")
+            pages.append(positions)
 
             new_ids = {
                 clean_feed_text(position.get("id")) for position in positions
@@ -115,7 +113,7 @@ class LockheedSource:
 
             # Use the actual returned length: Lockheed Martin currently returns 10/page.
             start += len(positions)
-            if start >= total or start >= self.result_limit or not positions:
+            if start >= self.result_limit or not positions:
                 break
             # Live timestamp-sorted results contain out-of-order timestamps.
             # A date cutoff could skip fresh roles; retain the bounded window.
@@ -144,10 +142,7 @@ class LockheedSource:
         if not isinstance(positions, list):
             raise LockheedResponseError("Lockheed Martin positions must be a list of objects")
         count = inner.get("count")
-        if not isinstance(count, int) or isinstance(count, bool) or count < 0:
-            raise LockheedResponseError("Lockheed Martin response is missing a nonnegative numeric count")
-        if len(positions) > count:
-            raise LockheedResponseError("Lockheed Martin positions exceed its count")
+        count = count if type(count) is int and count >= 0 else None
         if inner.get("sortBy") != "timestamp":
             raise LockheedResponseError("Lockheed Martin response must confirm timestamp sorting")
         filters = inner.get("appliedFilters")

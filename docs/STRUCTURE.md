@@ -65,26 +65,28 @@ Core application code.
 - `companies/cisco.py` -- Cisco public Phenom early-career inventory with open-role, qualification and future-opportunity gates
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
 - `companies/deshaw.py` -- D. E. Shaw public careers hydration, complete card-ID parity, candidate details and eligibility
-- `companies/docusign.py` -- Docusign complete U.S. Jibe inventory, local early-career gates, original dates and safe diagnostics
+- `companies/docusign.py` -- Docusign bounded empty-page collection, ID deduplication, local early-career gates and original dates
 - `companies/doordash.py` -- DoorDash complete USA Greenhouse board, local eligibility, experience ceilings and safe diagnostics
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
 - `companies/ebay.py` -- eBay Phenom and RippleMatch inventories, public details, local eligibility and safe diagnostics
 - `companies/epic.py` -- Epic Systems title-scope inventory reconciliation, safe mismatch evidence and U.S. Avature details
 - `companies/f5.py` -- F5 complete U.S. Workday inventory, technical early-career details and actionable failures
-- `companies/google.py` -- Google public RPC with shared 5xx retries, bounded inventory recovery, eligibility and safe diagnostics
+- `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/ibm.py` -- IBM careers API adapter
 - `companies/janestreet.py` -- Jane Street complete first-party JSON feeds, published-ID parity, local eligibility and safe diagnostics
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
-- `companies/micron.py` -- Micron Company priority coverage/repair, ten-request batches, bad-date skips and safe diagnostics
+- `companies/micron.py` -- Micron empty-page collection, record recovery, bounded detail batches and safe diagnostics
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
 - `companies/northropgrumman.py` -- Unregistered Northrop Grumman PCS adapter pending full live verification after HTTP 429
 - `companies/notion.py` -- Notion Ashby board with U.S. technical tracks and explicit not-new-grad exclusions
 - `companies/nvidia.py` -- NVIDIA bounded U.S. early-career discovery and offending-pair ordering diagnostics
+- `companies/optiver.py` -- Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors
 - `companies/pinterest.py` -- Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates
+- `companies/publix.py` -- Publix full WordPress inventory, header identity validation, local eligibility and safe diagnostics
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
 - `companies/riot.py` -- Riot Greenhouse board with bounded body-transfer recovery, local eligibility and safe diagnostics
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
@@ -94,6 +96,7 @@ Core application code.
 - `companies/uber.py` -- Uber Oracle U.S. pagination, candidate qualification checks, original dates and safe diagnostics
 - `companies/visa.py` -- Visa dual Workday boards with complete U.S. pagination, local graduate/intern gates and actionable diagnostics
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
+- `companies/walmart.py` -- Walmart bounded U.S. Workday queries, complete inventory checks and local technical/student/graduate gates
 - `companies/waymo.py` -- Waymo complete public Greenhouse board with local technical early-career and original-date checks
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
 - `logo_assets/abbott.png` -- bundled 256px centered logo on opaque white
@@ -127,7 +130,9 @@ Core application code.
 - `logo_assets/northropgrumman.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/notion.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/nvidia.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/optiver.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/pinterest.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/publix.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/ramp.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/riot.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/robinhood.png` -- bundled 256px centered logo on opaque white
@@ -137,6 +142,7 @@ Core application code.
 - `logo_assets/uber.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/visa.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/voloridge.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/walmart.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/waymo.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/xai.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/originals/abbott.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -171,7 +177,9 @@ Core application code.
 - `logo_assets/originals/northropgrumman.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/notion.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/nvidia.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/optiver.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/pinterest.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/publix.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ramp.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/riot.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/robinhood.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -181,6 +189,7 @@ Core application code.
 - `logo_assets/originals/uber.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/visa.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/voloridge.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/walmart.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/waymo.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/xai.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 
@@ -222,6 +231,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_category_mirror.py`
 - `test_cisco_company_source.py` -- Cisco real graduate/future-opportunity fixtures, synthetic internships, pagination and operator/HTTP/cooldown regressions
 - `test_coinbase_company_source.py` -- Coinbase live internships, synthetic graduates, record skips, privacy, HTTP and cooldown regressions
+- `test_company_advisory_totals.py` -- Advisory totals across adapters, Workday rewind verification and actual-row limit diagnostics
 - `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
 - `test_company_http_recovery.py` -- Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns
 - `test_company_logo_tiles.py` -- logo tile contrast, centering, padding, upload and hidden-attachment regression tests
@@ -236,7 +246,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_dev_smoke.py`
 - `test_direct_categories.py` -- direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle
 - `test_docs.py`
-- `test_docusign_company_source.py` -- Docusign live internships, synthetic graduate and hardware cases, pagination, operator reports and durable cooldowns
+- `test_docusign_company_source.py` -- Docusign eligibility, advisory totals, ID deduplication, pagination bounds, operator reports and durable cooldowns
 - `test_doordash_company_source.py` -- DoorDash live early-career fixtures, scope, complete snapshots, operator diagnostics and cooldowns
 - `test_dropbox_company_source.py` -- Dropbox real-format rejected inventory, synthetic eligible tracks, and operator error coverage
 - `test_ebay_company_source.py` -- eBay live tracks, synthetic hardware, schema/pagination failures, privacy and cooldown regressions
@@ -253,7 +263,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_feed_pipeline_mvp.py`
 - `test_feed_publisher_mvp.py`
 - `test_github_feeds_mvp.py`
-- `test_google_company_source.py` -- Google eligibility, inventory restarts, verified boundaries, safe operator attachments and cooldowns
+- `test_google_company_source.py` -- Google advisory totals, empty-page termination, ID deduplication, boundaries, operator reports and cooldowns
 - `test_greenhouse_body_recovery.py` -- DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup
 - `test_hrt_company_source.py` -- HRT metadata, technical programs, date and location validation, and two-pass SQLite workflow
 - `test_http.py`
@@ -263,7 +273,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
-- `test_micron_company_source.py` -- Micron count-split regression, coverage/repair, concurrency, bad-date skips and safe errors
+- `test_micron_company_source.py` -- Micron advisory totals, raw offsets, record recovery, concurrency and safe errors
 - `test_microsoft_company_source.py`
 - `test_morganstanley_company_source.py` -- real campus tracks, location corrections, quiet skips, safe errors and HTTP cooldown regressions
 - `test_mvp_runtime.py`
@@ -272,12 +282,14 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_northropgrumman_company_source.py` -- Northrop Grumman real intern/graduate fixtures, safe errors, cooldowns and isolated publishing tests
 - `test_nvidia_company_source.py` -- NVIDIA eligibility, pagination, ordering alerts, date boundaries, and SQLite workflow
 - `test_operator_alert_contract.py` -- audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence
+- `test_optiver_company_source.py` -- Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns
 - `test_pinterest_company_source.py` -- Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
 - `test_posting_identity.py` -- posting-ID parsing, verified company acronyms, conflicting metadata, and warning evidence
 - `test_posting_warnings.py` -- warning reasons, local message links, deleted targets, and unavailable history
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
+- `test_publix_company_source.py` -- Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
 - `test_reaction_notifications.py` -- selection intersection, company letter validation, reaction replacement/recovery and safe operator errors
 - `test_repair_direct_logos.py` -- historical logo repair scope, preservation, idempotence and verification tests
@@ -293,6 +305,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_uber_company_source.py` -- Uber live-format graduates, synthetic internships, pagination, operator privacy and cooldown tests
 - `test_visa_company_source.py` -- Visa live graduate fixtures, synthetic internships, pagination, record skips, HTTP recovery and operator regressions
 - `test_voloridge_company_source.py` -- Voloridge live tracks, fellowship evidence, schema/privacy, HTTP recovery and operator regressions
+- `test_walmart_company_source.py` -- Walmart real tracks, degree alternatives, query overlap, pagination, HTTP recovery and safe operator reports
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns
 
@@ -362,7 +375,10 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/nvidia_empty.json` -- valid empty NVIDIA search response
 - `company_sources/nvidia_page_1.json` -- NVIDIA-format jobs with synthetic eligibility and malformed-record cases
 - `company_sources/nvidia_page_2.json` -- NVIDIA-format pagination boundary fixture
+- `company_sources/optiver_detail.json` -- Sanitized Optiver software internship detail matched to the board
+- `company_sources/optiver_jobs.json` -- Sanitized Optiver 14 live U.S. early-career jobs and five rejection controls; sample envelope
 - `company_sources/pinterest_jobs.json` -- sanitized Pinterest university jobs including U.S. and foreign alternatives
+- `company_sources/publix_jobs.json` -- Sanitized Publix job headers and qualification excerpts; real rejected controls
 - `company_sources/ramp_jobs.json` -- sanitized Ramp public internship inventory
 - `company_sources/riot_detail.json` -- sanitized Riot internship detail for list/detail parity and original date verification
 - `company_sources/riot_jobs.json` -- sanitized Riot live internship, experienced, foreign and unrelated control posts
@@ -375,6 +391,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/visa_jobs.json` -- sanitized complete Visa U.S. boards and public candidate details checked against website identities
 - `company_sources/voloridge_detail.json` -- sanitized Voloridge graduate detail for list identity and original-date parity
 - `company_sources/voloridge_jobs.json` -- sanitized complete Voloridge board with real internships, graduates and rejected controls
+- `company_sources/walmart_jobs.json` -- Selected Walmart live internships, graduate and rejected controls with sanitized qualification excerpts
 - `company_sources/waymo_jobs.json` -- sanitized Waymo public Greenhouse jobs and eligibility metadata
 - `company_sources/xai_details.json` -- sanitized xAI internship and two graduate details for original-date and identity parity
 - `company_sources/xai_jobs.json` -- sanitized complete xAI / SpaceXSI board with real internship and graduate jobs
@@ -400,7 +417,7 @@ Utility and smoke-test scripts.
 - `smoke_nvidia_source.py` -- live NVIDIA adapter verification without database writes or Discord
 - `smoke_pinterest_source.py` -- live Pinterest adapter verification without credentials, database writes, or Discord
 - `smoke_ramp_source.py` -- live Ramp adapter verification without credentials, database writes, or Discord
-- `stress_micron_source.py` -- paced Micron Company priority/Distance ID comparisons, ten-request concurrency and budgets
+- `stress_micron_source.py` -- paced Micron Company priority/Distance ID comparisons, bounded verification concurrency and request budgets
 - `test_ibm_database_workflow.py`
 - `test_microsoft_api.py`
 - `wait_for_postgres.py`

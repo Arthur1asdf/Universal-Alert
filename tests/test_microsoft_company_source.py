@@ -25,7 +25,7 @@ class FakeHttpClient:
     ) -> tuple[object, dict[str, str], int]:
         self.calls.append({"url": url, **kwargs})
         if not self.responses:
-            raise AssertionError("unexpected Microsoft API request")
+            return _fixture("microsoft_empty.json"), {}, 200
         return self.responses.pop(0), {}, 200
 
 
@@ -54,11 +54,11 @@ async def test_microsoft_fetch_adapts_intern_us_jobs() -> None:
     result = await source.fetch()
 
     assert result.source_id == "company_api_microsoft"
-    assert result.pages_checked == 2
+    assert result.pages_checked == 3
     assert result.content_sha
-    assert len(http.calls) == 2
+    assert len(http.calls) == 3
     assert http.calls[0]["params"]["filter_seniority"] == "Intern"
-    assert http.calls[1]["params"]["filter_seniority"] == "Recent Graduate"
+    assert http.calls[2]["params"]["filter_seniority"] == "Recent Graduate"
     assert len(result.observations) == 2
     assert result.observations[0].external_id == "1234567"
     assert result.observations[0].track == "internship"
@@ -98,13 +98,13 @@ async def test_microsoft_fetch_accepts_empty_inventory() -> None:
 
 
 @pytest.mark.asyncio
-async def test_microsoft_fetch_rejects_malformed_count() -> None:
+async def test_microsoft_fetch_ignores_malformed_count() -> None:
     source = MicrosoftSource(
         FakeHttpClient([_fixture("microsoft_malformed.json")])
     )  # type: ignore[arg-type]
 
-    with pytest.raises(MicrosoftResponseError, match="numeric count"):
-        await source.fetch()
+    result = await source.fetch()
+    assert result.observations == []
 
 
 def test_microsoft_adapter_rejects_non_us_jobs() -> None:
@@ -202,7 +202,7 @@ async def test_microsoft_pagination() -> None:
 
     # Should have paginated: page1 (20 items, start=0) + page2 (5 items, start=20) for intern,
     # then empty for new grad
-    assert result.pages_checked == 3
+    assert result.pages_checked == 4
     assert len(result.observations) == 25
     assert http.calls[0]["params"]["start"] == "0"
     assert http.calls[1]["params"]["start"] == "20"

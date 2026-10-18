@@ -18,7 +18,7 @@ from job_bot.feed_pipeline import FeedPipeline
 from job_bot.utils.http import AsyncHttpClient, RateLimitError
 from test_riot_company_source import operator_output
 
-SOURCES = ('leidos', 'blueorigin', 'visa', 'f5', 'axiomspace', 'uber', 'abbott')
+SOURCES = ('walmart', 'leidos', 'blueorigin', 'visa', 'f5', 'axiomspace', 'uber', 'abbott')
 
 
 def case(name, count=9):
@@ -26,7 +26,7 @@ def case(name, count=9):
     if name == 'leidos':
         original = json.dumps(module.record())
         records = [json.loads(original.replace('R-00193933', f'R-{90000+i:08d}')) for i in range(count)]
-    elif name in ('blueorigin', 'visa', 'f5', 'axiomspace'):
+    elif name in ('walmart', 'blueorigin', 'visa', 'f5', 'axiomspace'):
         records = [module.clone(90000+i) for i in range(count)]
     elif name == 'uber':
         records = [module.intern(Id=str(90000+i)) for i in range(count)]
@@ -56,7 +56,7 @@ class ControlledDetails:
             http.request_count += 1
             http.request_attempts += 1
             reply = await request(method, endpoint, **kwargs)
-            is_detail = (method == 'GET' if name in ('blueorigin', 'visa', 'f5', 'axiomspace')
+            is_detail = (method == 'GET' if name in ('walmart', 'blueorigin', 'visa', 'f5', 'axiomspace')
                          else 'recruitingCEJobRequisitionDetails' in endpoint if name == 'uber'
                          else kwargs.get('json', {}).get('ddoKey') == 'jobDetail' if name == 'abbott'
                          else False)
@@ -195,7 +195,7 @@ async def test_failed_second_batch_drains_bodies_without_ingesting_partial_snaps
         assert 'private-token' not in output
         if failure == 'rate_limit':
             assert '7200' in output
-        elif name in ('blueorigin', 'visa', 'f5', 'axiomspace'):
+        elif name in ('walmart', 'blueorigin', 'visa', 'f5', 'axiomspace'):
             assert caught.value.alert_metrics['request_attempts'] == 1
             assert caught.value.alert_metrics['retry_attempts'] == 0
         elif name == 'abbott':

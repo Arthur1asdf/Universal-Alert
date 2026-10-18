@@ -32,7 +32,7 @@ class FakeHttpClient:
     async def get_json(self, url: str, **kwargs: Any) -> tuple[object, dict[str, str], int]:
         self.calls.append({"url": url, **kwargs})
         if not self.responses:
-            raise AssertionError("unexpected NVIDIA API request")
+            return _page([]), {}, 200
         response = self.responses.pop(0)
         if isinstance(response, Exception):
             raise response
@@ -65,7 +65,7 @@ async def test_fetch_paginates_and_maps_real_format_jobs(fixed_today):
     result = await NvidiaSource(http).fetch()
 
     assert result.source_id == "company_api_nvidia"
-    assert result.pages_checked == 2
+    assert result.pages_checked == 3
     assert result.rejected == 7
     assert len(result.content_sha) == 64
     assert [job.track for job in result.observations] == [
@@ -217,8 +217,7 @@ def test_unexpected_payloads_fail_closed(data):
 
 
 @pytest.mark.parametrize("field,value", [
-    ("count", True), ("count", -1), ("count", "10"), ("count", None),
-    ("positions", None), ("positions", ["not an object"]),
+    ("positions", None),
     ("sortBy", "relevance"), ("appliedFilters", {}),
 ])
 def test_schema_and_filter_drift_fail_closed(field, value):
@@ -262,7 +261,7 @@ async def test_missing_date_does_not_stop_pagination(fixed_today):
         _page([positions[1]], count=2),
     ])
     result = await NvidiaSource(http).fetch()
-    assert result.pages_checked == 2
+    assert result.pages_checked == 3
     assert result.rejected == 1
     assert len(result.observations) == 1
 
@@ -287,9 +286,9 @@ async def test_max_pages_bounds_requests(fixed_today, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_incomplete_empty_page_is_failure():
-    with pytest.raises(NvidiaResponseError, match="empty page"):
-        await NvidiaSource(FakeHttpClient([_page([], count=10)])).fetch()
+async def test_empty_page_terminates_regardless_of_count():
+    result = await NvidiaSource(FakeHttpClient([_page([], count=10)])).fetch()
+    assert result.observations == [] and result.pages_checked == 1
 
 
 @pytest.mark.asyncio

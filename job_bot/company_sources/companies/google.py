@@ -33,7 +33,7 @@ class GoogleResponseError(ValueError):
 
     def __init__(self, expected: str, observed: str, evidence: Mapping, context: str,
                  *, next_step: str | None = None) -> None:
-        self.scrape_summary = 'Google job collection could not validate a complete inventory.'
+        self.scrape_summary = 'Google job collection could not validate its paginated results.'
         self.scrape_explanation = (
             f'Expected: {expected}. Received: {observed}. '
             f'Metrics: source={evidence["source_elapsed_seconds"]}s; request={evidence["request_elapsed_seconds"]}s; '
@@ -95,6 +95,7 @@ class GoogleSource:
                         body_chars='unavailable', attempts='unavailable', timeout_total_seconds='unavailable',
                         phase='waiting for response headers', request_elapsed_seconds=0.0, source_elapsed_seconds=0.0,
                         inventory_attempt=self._inventory_attempt, inventory_attempt_limit=self.inventory_attempts,
+                        inventory_page_limit=self.max_pages,
                         search_requests=self._requests_made)
         context = (f'page={page} query={keyword or "EARLY,INTERN_AND_APPRENTICE"} '
                    f'inventory_attempt={self._inventory_attempt}/{self.inventory_attempts}')
@@ -268,7 +269,7 @@ class GoogleSource:
             if attempt < self.inventory_attempts else
             f'Inventory recovery exhausted after {self.inventory_attempts} attempts; '
             'the next scheduled poll will try again. Compare the same country/experience searches on '
-            'Google Careers and check totals, unique IDs and repeated-record consistency.'
+            'Google Careers and check empty pages, unique IDs and repeated-record consistency.'
         )
         return GoogleInventoryChanged(expected, observed, evidence, context, next_step=next_step)
 
@@ -291,78 +292,85 @@ class GoogleSource:
         return [all_rows[job_id][0] for job_id in sorted(all_rows, key=str)]
 
     async def _collect(self, keyword: str | None, started: float) -> list:
-        rows, seen, expected_total = [], {}, None
-        for page in range(1, self.max_pages + 1):
-            batch, total, evidence, context = await self._page(
-                page, started, keyword, expected_total, len(rows), 'collection')
-            expected_total = total
+        rows, seen = [], {}
+        # Only an empty result page terminates collection. A short page or a
+        # page containing only previously seen IDs can still precede new jobs.
+        for page in range(1, self.max_pages + 2):
+            batch, evidence, context = await self._page(page, started, keyword, len(rows), 'collection')
+            if not batch:
+                if page == 1 and keyword in self._positive_queries:
+                    raise self._inventory_changed('nonempty query after earlier returned rows',
+                        'empty first page after a nonempty earlier attempt', evidence, context)
+                break
+            if page > self.max_pages:
+                raise GoogleResponseError(f'empty boundary by page={self.max_pages + 1}',
+                    f'nonempty page after {self.max_pages} inventory pages; '
+                    f'unique_ids={sum(isinstance(key, str) for key in seen)}',
+                    evidence, context)
             for index, row in enumerate(batch):
                 row_context = context + f' row={index}'
                 key = inventory_key(row[0] if row else None, page, index)
-                if key in seen:
-                    raise self._inventory_changed('unique job IDs across pages',
-                        f'repeated job_id={row[0]}; first occurrence: {seen[key][1]}; '
-                        f'unique_ids={len(seen)}; total={total}', evidence, row_context)
-                seen[key] = (self.public_record(row), row_context)
-                rows.append((row, evidence, row_context))
-            if len(rows) == total:
-                break
-        # Verify known first-page membership/fields and the empty end boundary.
-        # This detects observed drift; Google does not provide an atomic snapshot.
-        for check_page in ((1, page + 1) if expected_total else (1,)):
-            batch, _, evidence, context = await self._page(
-                check_page, started, keyword, expected_total, len(rows), 'verification')
-            for index, row in enumerate(batch):
-                key = inventory_key(row[0] if row else None, check_page, index)
+                public = self.public_record(row)
                 previous = seen.get(key)
-                if previous is None or previous[0] != self.public_record(row):
-                    raise self._inventory_changed('known unchanged records on first-page verification',
-                        f'{"new" if previous is None else "conflicting"} verification job_id={row[0]}',
-                        evidence, context + f' row={index}')
+                if previous is not None:
+                    if previous[0] != public:
+                        raise self._inventory_changed('identical public fields for repeated job IDs',
+                            f'conflicting job_id={row[0]}; first occurrence: {previous[1]}; '
+                            f'unique_ids={sum(isinstance(key, str) for key in seen)}', evidence, row_context)
+                    continue
+                seen[key] = (public, row_context)
+                rows.append((row, evidence, row_context))
+        # Check for observable movement without treating the reported total as
+        # a coverage guarantee. Offset pagination can still omit unseen IDs.
+        batch, evidence, context = await self._page(1, started, keyword, len(rows), 'verification')
+        if rows and not batch:
+            raise self._inventory_changed('nonempty first page after returned rows',
+                'empty first page during verification', evidence, context)
+        for index, row in enumerate(batch):
+            key = inventory_key(row[0] if row else None, 1, index)
+            previous = seen.get(key)
+            if previous is None or previous[0] != self.public_record(row):
+                raise self._inventory_changed('known unchanged records on first-page verification',
+                    f'{"new" if previous is None else "conflicting"} verification job_id={row[0]}',
+                    evidence, context + f' row={index}')
+        if page != 1:
+            batch, evidence, context = await self._page(page, started, keyword, len(rows), 'verification')
+            if batch:
+                raise self._inventory_changed('empty end boundary on verification',
+                    f'previously empty page returned rows={len(batch)}', evidence, context)
         return rows
 
     async def _page(self, page: int, started: float, keyword: str | None,
-                    expected_total: int | None, collected: int, phase: str) -> tuple[list, int, dict, str]:
+                    collected: int, phase: str) -> tuple[list, dict, str]:
         data, evidence = await self._read(page, started, keyword)
         context = (f'page={page} collected={collected} query={keyword or "EARLY,INTERN_AND_APPRENTICE"} '
                    f'inventory_attempt={self._inventory_attempt}/{self.inventory_attempts} scan={phase}')
-        if (not isinstance(data, list) or len(data) != 4 or type(data[2]) is not int
-                or data[2] < 0 or type(data[3]) is not int or data[3] != self.page_size
+        if (not isinstance(data, list) or len(data) != 4
+                or type(data[3]) is not int or data[3] != self.page_size
                 or not (isinstance(data[0], list) or data[0] is None)):
             shape = f'root_type={type(data).__name__}'
             if isinstance(data, list):
                 shape += f'; fields={len(data)}'
                 if len(data) == 4:
-                    shape += f'; rows_type={type(data[0]).__name__}; total_type={type(data[2]).__name__}'
+                    shape += f'; rows_type={type(data[0]).__name__}'
                     shape += f'; page_size={data[3] if type(data[3]) is int else type(data[3]).__name__}'
-            raise GoogleResponseError('[jobs, metadata, integer total, page size 20]', shape, evidence, context)
-        batch, total = [row if isinstance(row, list) else [] for row in data[0] or []], data[2]
-        if total > self.page_size * self.max_pages:
-            raise GoogleResponseError(f'at most {self.page_size * self.max_pages} candidates',
-                                      f'total={total}', evidence, context)
-        page_ids = {}
+            raise GoogleResponseError('[jobs, metadata, reported total, page size 20]', shape, evidence, context)
+        batch = [row if isinstance(row, list) else [] for row in data[0] or []]
+        # Counts vary across identical requests. Retain safe numeric evidence,
+        # but never use it for termination, page length, bounds or recovery.
+        total = data[2] if type(data[2]) is int and data[2] >= 0 else 'unavailable'
+        evidence.update(reported_total=total, page_rows=len(batch), collected_records=collected)
+        context += f' reported_total={total}'
+        if len(batch) > self.page_size:
+            raise GoogleResponseError(f'at most {self.page_size} rows on a page',
+                                      f'rows={len(batch)}', evidence, context)
         for index, row in enumerate(batch):
             if not valid_record(self.source_id, self._validate_row, row, evidence, context + f' row={index}', filtered=keyword is None, error=GoogleResponseError):
                 job_id = row[0] if row and isinstance(row[0], str) and re.fullmatch(r'[1-9][0-9]{5,24}', row[0]) else None
-                row = [job_id]
-                batch[index] = row
-            key = inventory_key(row[0] if row else None, page, index)
-            if key in page_ids:
-                raise GoogleResponseError('unique job IDs within each page',
-                    f'repeated job_id={row[0]}; first_row={page_ids[key]}; page_rows={len(batch)}',
-                    evidence, context + f' row={index}')
-            page_ids[key] = index
-        if total:
+                batch[index] = [job_id]
+        if batch:
             self._positive_queries.add(keyword)
-        if expected_total is not None and total != expected_total:
-            raise self._inventory_changed(f'stable total={expected_total}', f'total={total}', evidence, context)
-        if not total and keyword in self._positive_queries:
-            raise self._inventory_changed('nonempty query after an earlier positive count',
-                'total=0 after a positive earlier attempt', evidence, context)
-        count = max(0, min(self.page_size, total - (page - 1) * self.page_size))
-        if len(batch) != count:
-            raise GoogleResponseError(f'{count} rows on page', f'rows={len(batch)} total={total}', evidence, context)
-        return batch, total, evidence, context
+        return batch, evidence, context
 
     @staticmethod
     def text(value: str) -> str:

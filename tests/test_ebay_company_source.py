@@ -79,7 +79,7 @@ def client(students=None, main=None, *, mutate=None, failure=None):
 async def test_live_inventory_both_tracks_dates_and_privacy():
     http = client()
     result = await create_company_source('ebay', http).fetch()
-    assert result.pages_checked == 15 and result.rejected == 84
+    assert result.pages_checked == 16 and result.rejected == 84
     assert [(o.external_id, o.track, o.posted_date) for o in result.observations] == [
         ('ripplematch/7b3baea4', 'internship', '2026-10-15'),
         ('ripplematch/20f54c3a', 'new_grad', '2026-10-08')]
@@ -109,8 +109,8 @@ async def test_full_pagination_and_empty(monkeypatch):
     http = client()
     result = await EbaySource(http).fetch()
     searches = [c.kwargs['json'] for c in http.request.await_args_list if c.args[1] == PHENOM and c.kwargs['json']['ddoKey'] == 'refineSearch']
-    assert [p['from'] for p in searches] == [0, 20, 40, 60, 80]
-    assert result.pages_checked == 19 and len(result.observations) == 2
+    assert [p['from'] for p in searches] == [0, 20, 40, 60, 80, 82]
+    assert result.pages_checked == 20 and len(result.observations) == 2
     empty = await EbaySource(client([], [])).fetch()
     assert empty.pages_checked == 2 and empty.rejected == 0 and not empty.observations
 
@@ -181,7 +181,7 @@ async def test_http_decode_failure_reaches_operator(config_factory, target, resp
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('fault', ['total', 'overlap', 'duplicate', 'short', 'id', 'filter', 'main_identity', 'url',
+@pytest.mark.parametrize('fault', ['overlap', 'duplicate', 'id', 'filter', 'main_identity', 'url',
                                   'student_identity', 'student_locations', 'student_date', 'student_flags', 'student_schema', 'student_duplicate', 'main_schema', 'limit'])
 async def test_schema_pagination_failures_reach_operator_without_partial_ingestion(config_factory, monkeypatch, fault):
     monkeypatch.setattr(EbaySource, 'page_size', 20)
@@ -192,12 +192,14 @@ async def test_schema_pagination_failures_reach_operator_without_partial_ingesti
         if p.get('ddoKey') == 'refineSearch':
             result = d['refineSearch']; rows = result['data']['jobs']
             if fault == 'total' and p['from'] == 20: result['totalHits'] += 1
-            if fault == 'overlap' and p['from'] == 20: rows[0] = first
-            if fault == 'duplicate': rows[1] = rows[0]
+            if fault == 'overlap' and p['from'] == 20:
+                rows[0] = dict(first); rows[0]['title'] = 'Changed'
+            if fault == 'duplicate' and len(rows) > 1:
+                rows[1] = dict(rows[0]); rows[1]['title'] = 'Changed'
             if fault == 'short': rows.pop(); result['hits'] -= 1
-            if fault == 'id': rows[0]['jobId'] = 'private-token'
+            if fault == 'id' and rows: rows[0]['jobId'] = 'private-token'
             if fault == 'filter': result['data']['ui_selections'] = {}
-            if fault == 'url': rows[0]['applyUrl'] = 'https://evil.invalid/private-token'
+            if fault == 'url' and rows: rows[0]['applyUrl'] = 'https://evil.invalid/private-token'
         if p.get('ddoKey') == 'jobDetail':
             if fault == 'main_identity': d['jobDetail']['data']['job']['title'] = 'private-token'
             if fault == 'main_schema': d['jobDetail']['data']['job']['multi_location'] = None

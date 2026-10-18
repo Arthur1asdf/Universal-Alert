@@ -103,7 +103,7 @@ async def test_real_samples_complete_pagination_and_empty():
     assert {o.track for o in result.observations} == {'internship', 'new_grad'}
     assert len(result.observations) + result.rejected == 27
     starts = [int(c.kwargs['params']['start']) for c in http.request.call_args_list if c.args[1] == SEARCH_URL]
-    assert starts == [0, 10, 20]
+    assert starts == [0, 10, 20, 27]
     assert result.content_sha == (await NorthropGrummanSource(client()).fetch()).content_sha
     assert (await NorthropGrummanSource(client([])).fetch()).observations == []
 
@@ -179,9 +179,9 @@ async def test_hash_and_raw_evidence_exclude_profile_and_ranking_data():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure,expected', [
-    ('invalid_id', 'invalid row/id'), ('duplicate', 'first_row=0'), ('overlap', 'first_start=0'),
-    ('empty', 'page_rows=0'), ('short', 'page_rows=1'), ('extra', 'page_rows=3'),
-    ('total', 'stable count=4'), ('count', 'count=bool'), ('cap', '0..6000'),
+    ('invalid_id', 'invalid row/id'), ('duplicate', 'conflicting job_id=3'), ('overlap', 'first_start=0'),
+    ('extra', 'page_rows=3'),
+    ('cap', 'actual rows <= 2'),
     ('filters', 'metadata mismatch'), ('fallback', 'fallback/error envelope'), ('envelope', 'status/data'),
     ('locations', 'location array lengths differ'), ('url', 'invalid ATS ID/position URL'),
 ])
@@ -190,14 +190,14 @@ async def test_pagination_schema_diagnostics_at_operator_output(failure, expecte
     first, second = page([job(id=1), job(id=2)], 4), page([job(id=3), job(id=4)], 4)
     rows = second['data']['positions']
     if failure == 'invalid_id': rows[1]['id'] = 'private-token'
-    if failure == 'duplicate': rows[1] = rows[0]
-    if failure == 'overlap': rows[1] = job(id=1)
+    if failure == 'duplicate': rows[1] = dict(rows[0], name='Changed title')
+    if failure == 'overlap': rows[1] = job(id=1, name='Changed title')
     if failure == 'empty': rows.clear()
     if failure == 'short': rows.pop()
     if failure == 'extra': rows.append(job(id=5))
     if failure == 'total': second['data']['count'] = 5
     if failure == 'count': second['data']['count'] = True
-    if failure == 'cap': second['data']['count'] = 6001
+    if failure == 'cap': monkeypatch.setattr(NorthropGrummanSource, 'max_jobs', 2)
     if failure == 'filters': second['data']['resultsMetaData']['usedFuzzSearch'] = True
     if failure == 'fallback': second['metadata'] = {'isFallback': True}
     if failure == 'envelope': second['data'] = []
@@ -450,7 +450,7 @@ async def test_all_invalid_first_page_preserves_raw_offsets_and_duplicate_checks
     first, second = job(id=1, name=None), job(id=2, name=None)
     result = await NorthropGrummanSource(client([first, second, job(id=3)])).fetch()
     assert result.rejected == 2 and [o.external_id for o in result.observations] == ['3']
-    with pytest.raises(NorthropGrummanResponseError, match='repeated job_id=1'):
+    with pytest.raises(NorthropGrummanResponseError, match='conflicting job_id=1'):
         await NorthropGrummanSource(client([first,second,job(id=1)])).fetch()
 
 

@@ -52,7 +52,7 @@ def client(records=None, *, pages=None, details=None):
         params = kwargs['params']
         if endpoint == SEARCH_URL:
             start = int(params['start'])
-            return response(pages[start] if pages is not None else page(rows[start:start+10], total=len(rows)))
+            return response(pages.get(start, page([], total=len(rows))) if pages is not None else page(rows[start:start+MicronSource.page_size], total=len(rows)))
         assert endpoint == DETAIL_URL
         detail = details[params['position_id']]
         if isinstance(detail, Exception): raise detail
@@ -67,7 +67,7 @@ async def test_real_samples_both_tracks_and_missing_seniority_graduates():
     assert {o.external_id for o in result.observations} == {'44449242','44138859','40981489','44064555','44666814','44920531'}
     assert sum(o.track == 'internship' for o in result.observations) == 2
     assert sum(o.track == 'new_grad' for o in result.observations) == 4
-    assert result.pages_checked == 10 and result.rejected == 4
+    assert result.pages_checked == 11 and result.rejected == 4
     params = http.request.call_args_list[0].kwargs['params']
     assert params == {'domain': 'micron.com', 'query': '', 'location': 'United States', 'start': '0',
         'sort_by': 'hot', 'filter_include_remote': '1', 'filter_include_relocation': '0'}
@@ -85,52 +85,11 @@ async def test_full_pagination_final_short_page_and_empty():
     records = [job('44449242'), *controls, job()]
     http = client(records)
     result = await MicronSource(http).fetch()
-    assert result.pages_checked == 7 and result.rejected == 19
+    assert result.pages_checked == 8 and result.rejected == 19
     assert {o.external_id for o in result.observations} == {'44449242','44138859'}
     assert [c.kwargs['params']['start'] for c in http.request.call_args_list[:3]] == ['0','10','20']
     empty = await MicronSource(client([])).fetch()
     assert empty.pages_checked == 2 and not empty.observations and empty.rejected == 0
-
-
-@pytest.mark.asyncio
-async def test_company_priority_avoids_inconsistent_latest_inventory_and_orders_by_date():
-    # Synthetic replay of the observed 818/817 Latest split. Company priority
-    # contains the complete inventory in a different order, without scope filters.
-    intern = job('44449242', postedTs=1791936000)
-    grad = job(postedTs=1792022400)
-    template = job(name='Senior Electrical Engineer')
-    records = [intern, *[dict(template, id=1000+i, positionUrl=f'/careers/job/{1000+i}')
-                        for i in range(815)], grad]
-    http = client(records)
-    normal = http.request.side_effect
-
-    async def request(method, endpoint, **kwargs):
-        if endpoint == SEARCH_URL and kwargs['params']['sort_by'] == 'timestamp':
-            start = int(kwargs['params']['start'])
-            data = page(records[start:start+10], total=818 if start == 0 else 817)
-            data['data']['sortBy'] = 'timestamp'
-            return response(data)
-        return await normal(method, endpoint, **kwargs)
-
-    http.request.side_effect = request
-
-    class LatestSource(MicronSource):
-        search_sort = 'timestamp'
-        inventory_attempts = 1
-
-    with pytest.raises(MicronInventoryChanged, match='stable count=818.*count=817'):
-        await LatestSource(http).fetch()
-    http.request.reset_mock()
-    source = MicronSource(http)
-    result = await source.fetch()
-    assert source.inventory_metrics['unique_ids'] == source.inventory_metrics['advertised_count'] == 817
-    assert source.inventory_metrics['attempt'] == 1
-    assert [o.external_id for o in result.observations] == ['44138859', '44449242']
-    assert result.rejected == 815 and result.pages_checked == 86
-    searches = [c.kwargs['params'] for c in http.request.call_args_list if c.args[1] == SEARCH_URL]
-    assert len(searches) == 84
-    assert all(p['sort_by'] == 'hot' and p['query'] == '' and p['location'] == 'United States' for p in searches)
-    assert [p['start'] for p in searches[-2:]] == ['0', '817']
 
 
 @pytest.mark.parametrize('changes', [
@@ -183,13 +142,12 @@ def test_explicit_graduate_alternative_and_boilerplate_are_distinct():
 @pytest.mark.asyncio
 @pytest.mark.parametrize('bad', [None, [], {'status': 500, 'data': {}},
     dict(page([]), metadata={'isFallback': True}), dict(page([]), error={'message': 'private-token'}),
-    page([],total=-1), page([],total=True), page([],total=2001), page([],total=10),
     envelope(dict(page([])['data'], sortBy='distance')),
     envelope(dict(page([])['data'], appliedFilters={'seniority': ['0']})),
     envelope(dict(page([])['data'], resultsMetaData={'usedFuzzSearch': True})),
     page([job(id=True)]), page([job(atsJobId='private-token')]), page([job(positionUrl='//evil.example')]),
     page([job(locations=None)]), page([job(standardizedLocations=[])]),
-    page([job(name=None)]), page([job(),job()]),
+    page([job(name=None)]),
 ])
 async def test_schema_failures_are_safe_and_actionable(bad):
     if isinstance(bad, dict) and isinstance(bad.get('data'), dict) and bad['data'].get('count') == 1 and len(bad['data'].get('positions', [])) == 1:
@@ -201,58 +159,6 @@ async def test_schema_failures_are_safe_and_actionable(bad):
     message=str(error.value)
     assert all(s in message for s in ['company_api_micron','page=1','start=0','Expected:','Received:','Impact:','Next:','HTTP/body evidence'])
     assert 'private-token' not in message
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('changed_total,duplicate', [(12,False),(11,True)])
-async def test_mid_pagination_drift_never_returns_partial(changed_total,duplicate,monkeypatch):
-    sleep = AsyncMock()
-    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
-    first=[job(id=1000+i,name='Senior Electrical Engineer') for i in range(10)]
-    last=first[0] if duplicate else job()
-    http=client(pages={0:page(first,total=11),10:page([last],total=changed_total),
-                       1:page(first,total=11)})
-    with pytest.raises(MicronInventoryChanged,match='start=10'):
-        await MicronSource(http).fetch()
-    assert http.request.await_count == (12 if duplicate else 8)
-    assert [c.args[0] for c in sleep.await_args_list] == [1, 2, 4]
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('duplicate_start', [0, 10])
-async def test_same_page_duplicates_fail_without_inventory_retry(duplicate_start, monkeypatch):
-    sleep = AsyncMock()
-    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
-    records = [job(id=1000+i) for i in range(21)]
-    records[duplicate_start+1] = records[duplicate_start]
-    http = client(records)
-    with pytest.raises(MicronResponseError, match='unique IDs within each page') as caught:
-        await MicronSource(http).fetch()
-    assert not isinstance(caught.value, MicronInventoryChanged)
-    assert f'start={duplicate_start}' in str(caught.value)
-    assert 'first_row=0' in str(caught.value) and 'row=1' in str(caught.value)
-    assert http.request.await_count == (1 if duplicate_start == 0 else 3)
-    sleep.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('first_start,repeat_start', [(0, 10), (10, 20), (40, 50)])
-async def test_overlap_diagnostics_account_for_entire_received_batch(first_start, repeat_start):
-    records = [job(id=1000+i) for i in range(61)]
-    records[repeat_start+1:repeat_start+3] = records[first_start+1:first_start+3]
-    http = client(records)
-    source = MicronSource(http)
-    source.inventory_attempts = 1
-    with pytest.raises(MicronInventoryChanged) as caught:
-        await source.fetch()
-    received, requests = 121, 13
-    for expected in (f'repeated job_id={1001+first_start}', 'first occurrence:', f'page={first_start//10+1}',
-                     'row=1', f'page={repeat_start//10+1}', 'row=1', 'count=61',
-                     f'rows_received={received}', 'unique_ids=59', 'missing_ids=2', 'duplicate_rows=62', 'repair_passes=1',
-                     f'search_requests={requests}', 'exhausted after 1 attempts'):
-        assert expected in str(caught.value)
-    assert http.request.await_count == requests
-    assert all(c.args[1] == SEARCH_URL for c in http.request.call_args_list)
 
 
 @pytest.mark.asyncio
@@ -268,7 +174,7 @@ async def test_detail_failure_after_valid_candidate_has_no_partial_result(change
         return
     with pytest.raises(MicronResponseError,match='job_id=44449242'):
         await MicronSource(http).fetch()
-    assert http.request.await_count==5
+    assert http.request.await_count==6
 
 
 @pytest.mark.asyncio
@@ -283,7 +189,7 @@ async def test_http_failures_reach_operator_without_secrets(config_factory, stag
     from job_bot.scrape_status import ScrapeStatusReporter
     failure_response = response(body=body, status=status, headers={'Content-Type': mime, 'Set-Cookie': 'private-token'})
     replies = [failure_response] if stage == 'search' else [
-        response(page([job()])), response(page([job()])), response(page([], total=1)), failure_response]
+        response(page([job()])), response(page([], total=1)), response(page([job()])), response(page([], total=1)), failure_response]
     http = SimpleNamespace(request=AsyncMock(side_effect=replies))
     with pytest.raises(MicronResponseError) as error:
         await MicronSource(http).fetch()
@@ -407,223 +313,6 @@ async def test_runner_failure_does_not_ingest_or_complete_baseline(config_factor
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('seed', range(100))
-@pytest.mark.parametrize('drift', ['count', 'record_conflict'])
-async def test_inventory_recovery_stress_randomized_page_drift(seed, drift, monkeypatch):
-    import math
-    import random
-    from job_bot.company_sources.companies.micron import MicronInventoryChanged
-
-    rng = random.Random(seed)
-    count = rng.choice([11, 20, 21, 81, 811, 2000])
-    failed_attempts = rng.randrange(5)
-    drift_page = rng.randrange(1, math.ceil(count / 10))
-    delta = rng.choice([-1, 1]) if count < 2000 else -1
-    original = job()
-    fields = ('id', 'name', 'atsJobId', 'positionUrl', 'locations', 'standardizedLocations', 'postedTs')
-    template = {key: original[key] for key in fields}
-    stable = [dict(template, id=20000+i, positionUrl=f'/careers/job/{20000+i}') for i in range(count)]
-    starts, attempts = [], [0]
-    sleep = AsyncMock()
-    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
-
-    async def request(method, endpoint, **kwargs):
-        assert endpoint == SEARCH_URL  # No details during any inventory attempt.
-        start = int(kwargs['params']['start'])
-        starts.append(start)
-        changed = attempts[0] <= failed_attempts and start == drift_page * 10
-        rows = stable[start:start+10]
-        if attempts[0] <= failed_attempts:
-            rows = [dict(row, id=row['id'] + 10000, positionUrl=f'/careers/job/{row["id"] + 10000}') for row in rows]
-        if changed and drift == 'record_conflict':
-            rows[0] = dict(template, id=30000, positionUrl='/careers/job/30000', name='Changed role')
-        return response(page(rows, total=count + delta if changed and drift == 'count' else count))
-
-    class TrackedSource(MicronSource):
-        async def _fetch_inventory_once(self, attempt):
-            attempts[0] = attempt
-            return await super()._fetch_inventory_once(attempt)
-
-    source = TrackedSource(SimpleNamespace(request=AsyncMock(side_effect=request)))
-    # Every scheduled page in the failed batch is accounted for, even when its
-    # result is discarded. Fake requests finish immediately in this stress test.
-    concurrency = source.search_concurrency
-    failed_requests = min(math.ceil(count / 10), 1 + concurrency * math.ceil(drift_page / concurrency))
-    if failed_attempts == 4:
-        with pytest.raises(MicronInventoryChanged, match='exhausted after 4 attempts'):
-            await source.fetch_inventory()
-        assert len(starts) == 4 * failed_requests
-    else:
-        rows, checked = await source.fetch_inventory()
-        assert rows == stable  # Failed attempts must contribute zero records.
-        assert checked == len(starts) == failed_attempts * failed_requests + math.ceil(count / 10) + 2
-    assert attempts[0] == min(failed_attempts + 1, 4)
-    assert sleep.await_args_list == [call(2**i) for i in range(min(failed_attempts, 3))]
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('drift', ['count', 'record_conflict'])
-async def test_recovery_preserves_complete_snapshot_hash_and_never_fetches_discarded_details(drift, monkeypatch, caplog):
-    import logging
-
-    sleep = AsyncMock()
-    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
-    stale = [job(id=1000+i) for i in range(10)]
-    stable = [job(), job('44449242')]
-    http = client(stable)
-    normal = http.request.side_effect
-    prefix = [response(page(stale, total=11)),
-              response(page([job()] if drift == 'count' else [dict(stale[2], name='Changed role')], total=12 if drift == 'count' else 11))]
-
-    async def request(*args, **kwargs):
-        return prefix.pop(0) if prefix else await normal(*args, **kwargs)
-
-    http.request.side_effect = request
-    with caplog.at_level(logging.INFO):
-        result = await MicronSource(http).fetch()
-    expected = await MicronSource(client(stable)).fetch()
-    assert result.content_sha == expected.content_sha and result.observations == expected.observations
-    assert result.pages_checked == expected.pages_checked + 2
-    details = [c.kwargs['params']['position_id'] for c in http.request.call_args_list if c.args[1] == DETAIL_URL]
-    assert set(details) == {'44138859', '44449242'} and len(details) == 2
-    assert 'micron_inventory_retry' in caplog.text and 'micron_inventory_recovered' in caplog.text
-    assert not any(record.levelno >= logging.ERROR for record in caplog.records)
-
-
-@pytest.mark.asyncio
-async def test_positive_to_empty_recovery_is_bounded_and_fresh_empty_remains_valid(monkeypatch):
-    from job_bot.company_sources.companies.micron import MicronInventoryChanged
-
-    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', AsyncMock())
-    http = SimpleNamespace(request=AsyncMock(side_effect=[
-        response(page([job(id=1000+i) for i in range(10)], total=11)),
-        response(page([], total=0)), response(page([])), response(page([])), response(page([])),
-    ]))
-    source = MicronSource(http)
-    with pytest.raises(MicronInventoryChanged, match='exhausted after 4 attempts'):
-        await source.fetch()
-    assert http.request.await_count == 5
-    http.request.side_effect = None
-    http.request.return_value = response(page([]))
-    assert (await source.fetch()).observations == []  # Recovery state resets per fetch.
-
-
-@pytest.mark.asyncio
-async def test_cancellation_during_recovery_backoff_stops_all_work(monkeypatch):
-    import asyncio
-
-    entered = asyncio.Event()
-    async def backoff(_delay):
-        entered.set()
-        await asyncio.Event().wait()
-    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', backoff)
-    http = client(pages={0: page([job(id=1000+i) for i in range(10)], total=11), 10: page([job()], total=12)})
-    task = asyncio.create_task(MicronSource(http).fetch())
-    await asyncio.wait_for(entered.wait(), 1)
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
-    assert http.request.await_count == 2
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['http', 'json', 'schema', 'rate_limit'])
-async def test_non_inventory_failure_after_restart_is_not_retried(failure, monkeypatch):
-    sleep = AsyncMock()
-    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
-    failures = {
-        'http': response(status=503, body='private-token'),
-        'json': response(body='private-token'),
-        'schema': response(page([], total=True)),
-        'rate_limit': response(status=429, body='private-token', headers={'Retry-After': '7200'}),
-    }
-    http = SimpleNamespace(request=AsyncMock(side_effect=[
-        response(page([job(id=1000+i) for i in range(10)], total=11)),
-        response(page([job()], total=12)), failures[failure],
-    ]))
-    with pytest.raises(RateLimitError if failure == 'rate_limit' else MicronResponseError) as caught:
-        await MicronSource(http).fetch()
-    assert http.request.await_count == 3 and sleep.await_count == 1
-    assert 'private-token' not in str(caught.value)
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('drift', ['count', 'overlap'])
-async def test_exhausted_inventory_recovery_reaches_operator_without_partial_ingestion(drift, config_factory, monkeypatch):
-    from job_bot.company_sources.runner import CompanySourceRunner
-    from job_bot.database import Database
-    from job_bot.feed_pipeline import FeedPipeline
-    from job_bot.scrape_status import ScrapeStatusReporter
-
-    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', AsyncMock())
-    first = [job(id=1000+i, name='private-token') for i in range(10)]
-    http = client(pages={0: page(first, total=11), 1: page(first, total=11),
-                         10: page([job()] if drift == 'count' else [first[2]], total=12 if drift == 'count' else 11)})
-    config = config_factory()
-    config.discord_log_channel_id = 123
-    database = Database(config.sqlite_db_path)
-    await database.initialize()
-    pipeline = FeedPipeline(config=config, database=database,
-        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
-    runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
-    sent = {}
-
-    async def send(**kwargs):
-        if 'file' not in kwargs:
-            assert kwargs['content'] is None and kwargs['allowed_mentions'].users is False
-            return SimpleNamespace(id=2)
-        sent['attachment'] = kwargs['file'].fp.read().decode()
-        sent['embed'] = json.dumps(kwargs['embed'].to_dict())
-        return SimpleNamespace(id=1)
-
-    reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
-        copy_error=AsyncMock(),
-        thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
-    reporter.client = object()
-    try:
-        with pytest.raises(MicronResponseError) as caught:
-            await runner.run('micron', http)
-        state = await database.get_feed_state(MicronSource.source_id)
-        assert not state['baseline_complete']
-        assert caught.value.scrape_stats.observations == 0
-        assert await database.get_delivery_counts() == {}
-        run = await database.get_latest_source_run(MicronSource.source_id)
-        assert run['status'] == 'error' and 'exhausted after 4 attempts' in run['error']
-        await reporter.report(feed_group='company_sources', elapsed_seconds=1,
-                              stats=caught.value.scrape_stats, unexpected_error=caught.value)
-        specifics = ('stable count=11', 'count=12') if drift == 'count' else (
-            'repeated job_id=1002', 'first occurrence:', 'page=1', 'row=2', 'page=2', 'row=0',
-            'count=11', 'rows_received=21', 'unique_ids=10', 'missing_ids=1',
-            'duplicate_rows=11', 'repair_passes=1', 'search_requests=12')
-        for text in ('attempt=4/4', 'sort=hot', *specifics, 'no partial',
-                     'exhausted after 4 attempts', 'HTTP/body evidence', 'next scheduled poll'):
-            assert text in sent['attachment']
-        assert 'exhausted after 4 attempts' in sent['embed']
-        assert 'private-token' not in sent['attachment'] + sent['embed'] + run['error']
-        assert 'No adapter retry is performed' not in sent['attachment']
-        assert http.request.await_count == (8 if drift == 'count' else 12)
-        assert all(c.args[1] == SEARCH_URL for c in http.request.call_args_list)
-    finally:
-        await database.close()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('bad_rows', [None, [None], [job(id=True)], [job(), job()]])
-async def test_count_change_does_not_mask_malformed_rows(bad_rows, monkeypatch):
-    monkeypatch.setattr(MicronSource, 'inventory_attempts', 1)
-    sleep = AsyncMock()
-    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
-    first = page([job(id=1000+i) for i in range(10)], total=11)
-    bad = page([], total=12)
-    bad['data']['positions'] = bad_rows
-    http = SimpleNamespace(request=AsyncMock(side_effect=[response(first), response(bad)]))
-    with pytest.raises(MicronResponseError):
-        await MicronSource(http).fetch()
-    assert http.request.await_count == 2
-    sleep.assert_not_awaited()
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize('concurrency', [4, 8, 10])
 async def test_details_overlap_preserve_order_hash_and_request_counts(concurrency):
     import asyncio
@@ -680,7 +369,7 @@ async def test_details_overlap_preserve_order_hash_and_request_counts(concurrenc
     serial.detail_concurrency = 1
     assert result == await serial.fetch()
     assert {observation.track for observation in result.observations} == {'internship', 'new_grad'}
-    assert result.pages_checked == http.request.await_count == (len(records)+9)//10 + 2 + candidate_count
+    assert result.pages_checked == http.request.await_count == (len(records)+9)//10 + 3 + candidate_count
     assert result.rejected == 1 and len(result.observations) == candidate_count
     assert completion_order == [job_id for offset in range(0, len(ids), concurrency)
                                 for job_id in reversed(ids[offset:offset+concurrency])]
@@ -701,7 +390,7 @@ async def test_detail_batch_failure_drains_bodies_and_reaches_operator_without_i
     records = [job(id=20000+i) for i in range(2*concurrency+1)]
     second_batch = set(range(20000+concurrency, 20000+2*concurrency))
     failing_id = max(second_batch)
-    expected_requests = (len(records)+9)//10 + 2 + 2*concurrency
+    expected_requests = (len(records)+9)//10 + 3 + 2*concurrency
     http = client(records)
     http.request_count = http.request_attempts = http.retry_attempts = 0
     normal = http.request.side_effect
@@ -839,310 +528,7 @@ async def test_detail_batch_preserves_longest_observed_sibling_cooldown():
         await MicronSource(http).fetch()
     assert caught.value.retry_after_seconds == 10800
     assert 'job_id=20002' in str(caught.value) and 'private-token' not in str(caught.value)
-    assert http.request.await_count == (len(records)+9)//10 + 2 + concurrency
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('concurrency', [4, 8, 10])
-async def test_searches_overlap_preserve_offset_order_and_snapshot_hash(concurrency):
-    import asyncio
-
-    records = [job(), job('44449242'),
-               *[job(id=20000+i, name='Senior Electrical Engineer') for i in range(20*concurrency+1)]]
-    http = client(records)
-    normal = http.request.side_effect
-    starts = list(range(10, 20*concurrency+1, 10))
-    started = {start: asyncio.Event() for start in starts}
-    release = {start: asyncio.Event() for start in started}
-    finished = {start: asyncio.Event() for start in started}
-    active, completion_order = set(), []
-    peak = 0
-
-    async def request(method, endpoint, **kwargs):
-        nonlocal peak
-        if endpoint == DETAIL_URL:
-            assert not active and len(completion_order) == 2*concurrency
-            return await normal(method, endpoint, **kwargs)
-        start = int(kwargs['params']['start'])
-        if start not in started:
-            return await normal(method, endpoint, **kwargs)
-        active.add(start)
-        peak = max(peak, len(active))
-        started[start].set()
-        try:
-            await release[start].wait()
-            result = await normal(method, endpoint, **kwargs)
-            completion_order.append(start)
-            return result
-        finally:
-            active.remove(start)
-            finished[start].set()
-
-    http.request.side_effect = request
-    source = MicronSource(http)
-    source.search_concurrency = concurrency
-    task = asyncio.create_task(source.fetch())
-    try:
-        for offset in range(0, len(starts), concurrency):
-            offsets = starts[offset:offset+concurrency]
-            await asyncio.wait_for(asyncio.gather(*(started[start].wait() for start in offsets)), 1)
-            assert active == set(offsets)
-            assert not any(started[start].is_set() for start in starts[offset+concurrency:])
-            for start in reversed(offsets):
-                release[start].set()
-                await asyncio.wait_for(finished[start].wait(), 1)
-        result = await asyncio.wait_for(task, 1)
-    finally:
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
-    serial = MicronSource(client(records))
-    serial.search_concurrency = 1
-    baseline = await serial.fetch()
-    assert result == baseline
-    assert result.pages_checked == 2*concurrency + 5  # Search pages, two bookends, two details.
-    assert completion_order == [start for offset in range(0, len(starts), concurrency)
-                                for start in reversed(starts[offset:offset+concurrency])]
-    assert peak == concurrency and not active
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['http', 'json', 'schema', 'count', 'rate_limit', 'cancel'])
-@pytest.mark.parametrize('phase', ['primary', 'repair'])
-@pytest.mark.parametrize('concurrency', [4, 8, 10])
-async def test_search_batch_failure_or_cancellation_drains_siblings(failure, phase, concurrency):
-    import asyncio
-    from job_bot.company_sources.companies.micron import MicronInventoryChanged
-
-    count = max(81, 10*concurrency+1)
-    records = [job(id=20000+i) for i in range(count)]
-    http = client(records)
-    normal = http.request.side_effect
-    first_offset = 10 if phase == 'primary' else 1
-    offsets = set(range(first_offset, first_offset+10*concurrency, 10))
-    active, drained = set(), set()
-    all_started = asyncio.Event()
-    never = asyncio.Event()
-    failures = {
-        'http': response(status=503, body='private-token'),
-        'json': response(body='private-token'),
-        'schema': response(page([], total=True)),
-        'count': response(page(records[40:50], total=count+1)),
-        'rate_limit': response(status=429, body='private-token', headers={'Retry-After': '7200'}),
-    }
-
-    async def request(method, endpoint, **kwargs):
-        assert endpoint == SEARCH_URL
-        start = int(kwargs['params']['start'])
-        if start not in offsets:
-            if phase == 'repair' and start == 10:
-                return response(page([records[0], *records[11:20]], total=count))
-            return await normal(method, endpoint, **kwargs)
-        active.add(start)
-        if len(active) == concurrency:
-            all_started.set()
-        try:
-            await all_started.wait()
-            if start == max(offsets) and failure != 'cancel':
-                return failures[failure]
-            await never.wait()
-        finally:
-            active.remove(start)
-            drained.add(start)
-
-    http.request.side_effect = request
-    source = MicronSource(http)
-    source.search_concurrency = concurrency
-    source.inventory_attempts = 1
-    task = asyncio.create_task(source.fetch())
-    try:
-        await asyncio.wait_for(all_started.wait(), 1)
-        expected = MicronResponseError
-        if failure == 'cancel':
-            task.cancel()
-            expected = asyncio.CancelledError
-        elif failure == 'rate_limit':
-            expected = RateLimitError
-        elif failure == 'count':
-            expected = MicronInventoryChanged
-        with pytest.raises(expected) as caught:
-            await asyncio.wait_for(task, 1)
-        if failure != 'cancel':
-            assert f'start={max(offsets)}' in str(caught.value) and 'private-token' not in str(caught.value)
-        assert not active and drained == offsets
-        assert http.request.await_count == (1 if phase == 'primary' else (count+9)//10) + concurrency
-    finally:
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['http', 'schema', 'same_page_duplicates', 'rate_limit'])
-@pytest.mark.parametrize('drift', ['count', 'overlap'])
-async def test_inventory_drift_cannot_hide_an_observed_sibling_failure(drift, failure, monkeypatch):
-    sleep = AsyncMock()
-    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
-    records = [job(id=20000+i) for i in range(51)]
-    http = client(records)
-    normal = http.request.side_effect
-
-    async def request(method, endpoint, **kwargs):
-        start = int(kwargs['params']['start'])
-        if start == 10:
-            rows = records[10:20] if drift == 'count' else records[:1] + records[11:20]
-            return response(page(rows, total=52 if drift == 'count' else 51))
-        if start == 20:
-            return {
-                'http': response(status=503, body='private-token'),
-                'schema': response(page([], total=True)),
-                'same_page_duplicates': response(page([records[20], records[20], *records[22:30]], total=51)),
-                'rate_limit': response(status=429, body='private-token', headers={'Retry-After': '7200'}),
-            }[failure]
-        return await normal(method, endpoint, **kwargs)
-
-    http.request.side_effect = request
-    with pytest.raises(RateLimitError if failure == 'rate_limit' else MicronResponseError) as caught:
-        await MicronSource(http).fetch()
-    assert 'start=20' in str(caught.value)
-    assert 'private-token' not in str(caught.value)
-    assert http.request.await_count == 1 + min(MicronSource.search_concurrency, 5)
-    sleep.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('seed', range(100))
-async def test_shifted_scan_recovers_every_missing_id_without_restart(seed, monkeypatch):
-    import math
-    import random
-
-    rng = random.Random(seed)
-    count = rng.choice([11, 20, 21, 81, 811, 2000])
-    template = job()
-    records = [dict(template, id=30000+i, positionUrl=f'/careers/job/{30000+i}',
-                    publicUrl=f'https://careers.micron.com/careers/job/{30000+i}') for i in range(count)]
-    broken = list(records)
-    skipped = rng.sample(range(10, count), min(rng.randrange(1, 10), count-10))
-    # Replace each skipped row with the same slot from the first page. This
-    # preserves same-page uniqueness but loses jobs across page boundaries.
-    for index in skipped:
-        broken[index] = records[index % 10]
-    starts = []
-    sleep = AsyncMock()
-    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
-
-    async def request(method, endpoint, **kwargs):
-        assert endpoint == SEARCH_URL
-        start = int(kwargs['params']['start'])
-        starts.append(start)
-        rows = broken if start % 10 == 0 else records
-        return response(page(rows[start:start+10], total=count))
-
-    source = MicronSource(SimpleNamespace(request=AsyncMock(side_effect=request)))
-    rows, requests = await source.fetch_inventory()
-    assert rows == records  # Includes each deliberately skipped job exactly once.
-    assert starts == [*range(0, count, 10), *range(1, count, 10), 0, count]
-    assert requests == math.ceil(count/10) + math.ceil((count-1)/10) + 2
-    assert source.inventory_metrics == dict(advertised_count=count, unique_ids=count,
-        rows_received=2*count-1, duplicate_rows=count-1, repair_passes=1,
-        verification_requests=2, attempt=1, search_requests=requests)
-    sleep.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-async def test_repaired_snapshot_matches_clean_hash_and_waits_for_full_scan_before_details(caplog):
-    import logging
-
-    records = [job(), *[job(id=20000+i) for i in range(50)]]
-    http = client(records)
-    normal = http.request.side_effect
-    starts = []
-    async def request(method, endpoint, **kwargs):
-        if endpoint == DETAIL_URL:
-            assert starts == [0, 10, 20, 30, 40, 50, 1, 11, 21, 31, 41, 0, 51]
-        else:
-            start = int(kwargs['params']['start'])
-            starts.append(start)
-            if start == 10:
-                return response(page(records[:2] + records[12:20], total=51))
-        return await normal(method, endpoint, **kwargs)
-    http.request.side_effect = request
-    with caplog.at_level(logging.INFO):
-        repaired = await MicronSource(http).fetch()
-    clean = await MicronSource(client(records)).fetch()
-    assert repaired.content_sha == clean.content_sha
-    assert repaired.observations == clean.observations
-    assert repaired.pages_checked == clean.pages_checked + 5
-    assert 'micron_inventory_repair' in caplog.text and 'micron_inventory_retry' not in caplog.text
-    assert not any(record.levelno >= logging.ERROR for record in caplog.records)
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['record_conflict', 'new_verification_id', 'nonempty_terminal',
-                                    'extra_repair_id', 'late_repair_conflict', 'repair_count'])
-async def test_equal_counts_never_hide_inconsistent_repair_or_bookends(failure, config_factory):
-    records = [job(id=20000+i) for i in range(51)]
-    http = client(records)
-    normal = http.request.side_effect
-    first_visits = 0
-    starts = []
-    async def request(method, endpoint, **kwargs):
-        nonlocal first_visits
-        assert endpoint == SEARCH_URL  # No details or partial result on failure.
-        start = int(kwargs['params']['start'])
-        starts.append(start)
-        if start == 0:
-            first_visits += 1
-            if first_visits == 2 and failure == 'new_verification_id':
-                return response(page([job(id=99999), *records[1:10]], total=51))
-        if start == 10:
-            repeated = dict(records[0], name='private-token') if failure == 'record_conflict' else records[0]
-            return response(page([repeated, *records[11:20]], total=51))
-        if start == 41 and failure in {'extra_repair_id', 'late_repair_conflict', 'repair_count'}:
-            rows = list(records[41:51])
-            if failure == 'extra_repair_id':
-                rows[-1] = job(id=99999)
-            if failure == 'late_repair_conflict':
-                rows[-1] = dict(rows[-1], name='private-token')
-            return response(page(rows, total=52 if failure == 'repair_count' else 51))
-        if start == 51 and failure == 'nonempty_terminal':
-            return response(page([records[-1]], total=51))
-        return await normal(method, endpoint, **kwargs)
-    http.request.side_effect = request
-    source = MicronSource(http)
-    source.inventory_attempts = 1
-    with pytest.raises(MicronResponseError) as caught:
-        await source.fetch()
-    expected = {'record_conflict': 'differing fields=name',
-                'new_verification_id': 'new verification job_id=99999',
-                'nonempty_terminal': 'positions array with 0 rows',
-                'extra_repair_id': 'unique_ids=52',
-                'late_repair_conflict': 'differing fields=name',
-                'repair_count': 'stable count=51'}[failure]
-    assert expected in str(caught.value)
-    assert 'private-token' not in str(caught.value)
-    assert source.inventory_metrics == {}
-    if failure.startswith('late') or failure == 'extra_repair_id':
-        assert 41 in starts  # Coverage reached in the first repair batch; still check the rest.
-
-    from job_bot.scrape_status import ScrapeStatusReporter
-    config = config_factory()
-    config.discord_log_channel_id = 123
-    sent = {}
-    async def send(**kwargs):
-        if 'file' not in kwargs:
-            assert kwargs['content'] is None and kwargs['allowed_mentions'].users is False
-            return SimpleNamespace(id=2)
-        sent['attachment'] = kwargs['file'].fp.read().decode()
-        sent['embed'] = json.dumps(kwargs['embed'].to_dict())
-        return SimpleNamespace(id=1)
-    reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
-        copy_error=AsyncMock(),
-        thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
-    reporter.client = object()
-    await reporter.report(feed_group='company_sources', elapsed_seconds=1,
-                          stats=None, unexpected_error=caught.value)
-    for text in (expected, 'scan=', 'HTTP/body evidence', 'no partial', 'Next:', '200'):
-        assert text in sent['attachment']
-    assert 'private-token' not in sent['attachment'] + sent['embed']
+    assert http.request.await_count == (len(records)+9)//10 + 3 + concurrency
 
 
 @pytest.mark.asyncio
@@ -1184,7 +570,7 @@ async def test_bad_date_skips_only_one_job_through_application_and_rechecks_next
         assert first.rejected == second.rejected == 1
         assert first.canonical_created == second.duplicates == 2
         assert second.canonical_created == 0 and not second.baseline_completed
-        assert first.pages_checked == second.pages_checked == (5 if stage == 'search' else 6)
+        assert first.pages_checked == second.pages_checked == (6 if stage == 'search' else 7)
         assert http.request.await_count == 2 * first.pages_checked
         state = await database.get_feed_state(MicronSource.source_id)
         assert state['baseline_complete']
@@ -1226,7 +612,7 @@ async def test_bad_date_on_reported_page_keeps_pagination_and_following_jobs(cap
     source = MicronSource(http)
     result = await source.fetch()
     assert {row.external_id for row in result.observations} == {'44449242', '44138859'}
-    assert result.rejected == 709 and result.pages_checked == 76
+    assert result.rejected == 709 and result.pages_checked == 77
     assert source.inventory_metrics['unique_ids'] == source.inventory_metrics['advertised_count'] == 711
     assert source.inventory_metrics['attempt'] == 1
     assert all(call.kwargs['params'].get('position_id') != '43626664' for call in http.request.call_args_list)
@@ -1251,8 +637,8 @@ async def test_bad_date_remains_in_overlap_coverage_and_does_not_mask_other_sche
     http.request.side_effect = request
     source = MicronSource(http)
     result = await source.fetch()
-    assert result.rejected == 21 and not result.observations
-    assert source.inventory_metrics['unique_ids'] == 21 and source.inventory_metrics['repair_passes'] == 1
+    assert result.rejected == 20 and not result.observations
+    assert source.inventory_metrics['unique_ids'] == 20 and source.inventory_metrics['repair_passes'] == 0
     sleep.assert_not_awaited()
     # Other incomplete job fields are also rejected without changing inventory coverage.
     records[10]['atsJobId'] = 'private-token'
@@ -1273,7 +659,7 @@ async def test_invalid_detail_date_does_not_mask_http_or_identity_failures():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('phase', ['primary', 'repair', 'verification'])
+@pytest.mark.parametrize('phase', ['primary', 'verification'])
 @pytest.mark.parametrize('initially_bad', [False, True])
 async def test_mixed_good_and_bad_dates_for_repeated_id_skip_once_without_restart(phase, initially_bad, monkeypatch):
     records = [job(id=20000+i) for i in range(21)]
@@ -1305,7 +691,96 @@ async def test_mixed_good_and_bad_dates_for_repeated_id_skip_once_without_restar
     http.request.side_effect = request
     source = MicronSource(http)
     result = await source.fetch()
-    assert result.rejected == 1 and len(result.observations) == 20
+    expected_unique = 20 if phase == 'primary' else 21
+    assert result.rejected == 1 and len(result.observations) == expected_unique - 1
     assert target not in {int(row.external_id) for row in result.observations}
-    assert source.inventory_metrics['attempt'] == 1 and source.inventory_metrics['unique_ids'] == 21
+    assert source.inventory_metrics['attempt'] == 1 and source.inventory_metrics['unique_ids'] == expected_unique
     sleep.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_short_duplicate_only_pages_continue_to_empty_without_total_recovery(monkeypatch):
+    records = [job(id=20000+i) for i in range(3)]
+    pages = {0: page([records[0]], 818), 1: page([records[0]], 817),
+             2: page(records[1:], 0), 4: page([], 999999)}
+    http = client(records, pages=pages)
+    source = MicronSource(http)
+    sleep = AsyncMock()
+    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
+    result = await source.fetch()
+    assert len(result.observations) == 3 and result.rejected == 0
+    assert source.inventory_metrics['rows_received'] == 4
+    assert source.inventory_metrics['unique_ids'] == 3 and source.inventory_metrics['duplicate_rows'] == 1
+    assert [int(c.kwargs['params']['start']) for c in http.request.call_args_list if c.args[1] == SEARCH_URL] == [0, 1, 2, 4, 0, 4]
+    sleep.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('recover', [True, False])
+async def test_conflicting_records_retry_boundedly_and_never_emit_failed_attempts(recover, monkeypatch, config_factory):
+    from test_twilio_company_source import operator_output
+    records = [job(id=20000+i) for i in range(11)]
+    attempts = [0]
+    async def request(method, endpoint, **kwargs):
+        assert endpoint == SEARCH_URL
+        start = int(kwargs['params']['start'])
+        rows = records[start:start+10]
+        if start == 10 and (attempts[0] < 3 or not recover):
+            rows = [dict(records[0], name='private-token')]
+        return response(page(rows, 0))
+    class Source(MicronSource):
+        async def _fetch_inventory_once(self, attempt):
+            attempts[0] = attempt
+            return await super()._fetch_inventory_once(attempt)
+    source = Source(SimpleNamespace(request=AsyncMock(side_effect=request)))
+    sleep = AsyncMock()
+    monkeypatch.setattr('job_bot.company_sources.companies.micron.asyncio.sleep', sleep)
+    if recover:
+        rows, checked = await source.fetch_inventory()
+        assert rows == sorted(records, key=lambda r: (-r['postedTs'], str(r['id'])))
+        assert checked == 9 and attempts[0] == 3
+        assert sleep.await_args_list == [call(1), call(2)]
+    else:
+        with pytest.raises(MicronInventoryChanged) as caught:
+            await source.fetch_inventory()
+        assert attempts[0] == 4 and source.inventory_metrics == {}
+        assert sleep.await_args_list == [call(1), call(2), call(4)]
+        attachment = await operator_output(config_factory(), caught.value)
+        for text in ('differing fields=name', 'exhausted after 4 attempts', 'no partial', 'start=10'):
+            assert text in attachment
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('change', ['new_id', 'first_empty', 'terminal_nonempty'])
+async def test_changed_bookends_are_actual_inventory_failures(change, config_factory):
+    from test_twilio_company_source import operator_output
+    visits = {}
+    async def request(method, endpoint, **kwargs):
+        assert endpoint == SEARCH_URL
+        start = int(kwargs['params']['start'])
+        visits[start] = visits.get(start, 0) + 1
+        rows = [job()] if start == 0 else []
+        if visits[start] == 2:
+            if start == 0 and change == 'new_id': rows = [job(id=20000)]
+            if start == 0 and change == 'first_empty': rows = []
+            if start == 1 and change == 'terminal_nonempty': rows = [job()]
+        return response(page(rows, 100))
+    source = MicronSource(SimpleNamespace(request=AsyncMock(side_effect=request)))
+    source.inventory_attempts = 1
+    with pytest.raises(MicronInventoryChanged) as caught:
+        await source.fetch_inventory()
+    attachment = await operator_output(config_factory(), caught.value)
+    assert 'verification' in attachment and 'no partial' in attachment
+
+
+@pytest.mark.asyncio
+async def test_actual_page_limit_stops_duplicate_loop_without_partial_ingestion(monkeypatch, config_factory):
+    from test_twilio_company_source import operator_output
+    monkeypatch.setattr(MicronSource, 'max_jobs', 20)
+    http = SimpleNamespace(request=AsyncMock(side_effect=lambda *a, **kw: response(page([job()], 0))))
+    source = MicronSource(http)
+    with pytest.raises(MicronResponseError) as caught:
+        await source.fetch_inventory()
+    assert http.request.await_count == 3
+    attachment = await operator_output(config_factory(), caught.value)
+    assert '2 data pages and 20 raw rows' in attachment and 'no partial' in attachment

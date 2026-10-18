@@ -90,7 +90,7 @@ class AMDSource:
         try:
             data = json.loads(body)
         except (ValueError, RecursionError):
-            raise AMDResponseError('JSON object with jobs and totalCount',
+            raise AMDResponseError('JSON object with jobs array',
                                    f'{evidence["body_kind"]} body could not be decoded as JSON', evidence, context) from None
         evidence['body_kind'] = 'JSON'
         if not isinstance(data, dict) or not isinstance(data.get('jobs'), list):
@@ -103,26 +103,21 @@ class AMDSource:
         skipped = 0
         for query, facet in QUERIES:
             seen: set[str] = set()
-            expected_total = None
             collected = 0
-            for page in range(1, self.max_pages + 1):
+            for page in range(1, self.max_pages + 2):
                 params = dict(page=page, limit=self.page_size, internal='false', country='United States', **facet)
                 context = f'query={query} page={page} limit={self.page_size} internal=false country=United States {facet}'
                 data, evidence = await self._page(params, context)
                 requests += 1
-                total = data.get('totalCount')
-                if type(total) is not int or not 0 <= total <= self.page_size * self.max_pages:
-                    actual = total if type(total) is int else type(total).__name__
-                    raise AMDResponseError(f'integer totalCount from 0 to {self.page_size * self.max_pages}',
-                                           f'totalCount={actual}', evidence, context)
-                if expected_total is not None and total != expected_total:
-                    raise AMDResponseError(f'stable totalCount={expected_total}', f'totalCount={total}', evidence, context)
-                expected_total = total
                 rows = data['jobs']
-                expected_rows = min(self.page_size, total - collected)
-                if len(rows) != expected_rows:
-                    raise AMDResponseError(f'page rows={expected_rows}; totalCount={total}',
-                                           f'rows={len(rows)}; collected={len(seen)}', evidence, context)
+                total = data.get('totalCount')
+                evidence.update(reported_total=total if type(total) is int and total >= 0 else 'unavailable',
+                                rows_collected=collected, page_rows=len(rows), page_limit=self.max_pages)
+                if not rows:
+                    break
+                if len(rows) > self.page_size or page > self.max_pages:
+                    raise AMDResponseError(f'at most {self.page_size} rows/page and {self.max_pages} data pages',
+                                           f'page_rows={len(rows)}; page={page}', evidence, context)
                 for index, row in enumerate(rows):
                     job = row.get('data') if isinstance(row, Mapping) else None
                     row_context = f'{context} row={index}'
@@ -131,16 +126,12 @@ class AMDSource:
                         continue
                     job_id = job['slug']
                     row_context += f' job_id={job_id}'
-                    if job_id in seen:
-                        raise AMDResponseError('unique IDs within each query', f'repeated ID={job_id}', evidence, row_context)
                     seen.add(job_id)
                     record = self.public_record(job)
                     if job_id in inventory and inventory[job_id] != record:
                         raise AMDResponseError('consistent overlapping records across queries', 'conflicting job fields', evidence, row_context)
                     inventory[job_id] = record
                 collected += len(rows)
-                if collected == total:
-                    break
             else:
                 raise AMDResponseError('complete bounded inventory', 'page bound reached', evidence, context)
         observations = [o for j in inventory.values() if (o := self.to_observation(j)) is not None]

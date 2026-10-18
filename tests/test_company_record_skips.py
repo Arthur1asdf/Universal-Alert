@@ -12,6 +12,9 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    'walmart',
+    'optiver',
+    'publix',
     'amazon',
     'morganstanley',
     'shopify',
@@ -64,6 +67,13 @@ class OmitTitle:
         value = deepcopy(value)
         if isinstance(value, dict):
             for key, item in list(value.items()):
+                if key == 'title' and isinstance(item, dict) and item.get('rendered') == self.title:
+                    self.changed += 1
+                    if self.mode == 'missing':
+                        del item['rendered']
+                    else:
+                        item['rendered'] = self.value()
+                    continue
                 if key == 'title' and item == [self.title]:
                     self.changed += 1
                     if self.mode == 'missing':
@@ -259,7 +269,7 @@ async def test_skipped_job_reaches_runner_as_success_without_operator_ping(confi
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['amazon', 'abbott', 'adobe', 'apple', 'f5', 'axiomspace', 'blueorigin',
+@pytest.mark.parametrize('key', ['walmart', 'amazon', 'abbott', 'adobe', 'apple', 'f5', 'axiomspace', 'blueorigin',
                                 'capitalone', 'ebay', 'epic', 'leidos', 'micron',
                                 'netflix', 'twilio', 'uber'])
 @pytest.mark.parametrize('mode', ['missing', 'null', 'blank', 'wrong_type'])
@@ -306,5 +316,5 @@ async def test_capital_one_missing_id_is_counted_and_rejected():
     http.post_json.side_effect = missing
     result = await create_company_source('capitalone', http).fetch()
     assert not result.observations
-    assert result.rejected == 2 and result.pages_checked == 2
+    assert result.rejected == 2 and result.pages_checked == 4
     http.get_text.assert_not_awaited()

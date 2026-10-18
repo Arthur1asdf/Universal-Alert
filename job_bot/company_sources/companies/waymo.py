@@ -4,6 +4,7 @@ import hashlib
 import html
 import json
 import re
+import time
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from urllib.parse import parse_qs, urlsplit
@@ -41,18 +42,29 @@ class WaymoSource:
     async def fetch(self) -> CompanySourceResult:
         # The published Greenhouse board is one complete response. Career-site
         # country/experience filters and page=2 do not filter/paginate this API.
-        data, _, _ = await self.http_client.get_json(
+        started = time.monotonic()
+        data, headers, status = await self.http_client.get_json(
             self.api_url, params={"content": "true"}, headers={"Accept": "application/json"},
         )
         if not isinstance(data, Mapping) or not isinstance(data.get("jobs"), list):
             raise WaymoResponseError("Waymo full-board response must contain a jobs array")
-        jobs, meta = data["jobs"], data.get("meta")
-        total = meta.get("total") if isinstance(meta, Mapping) else None
-        if type(total) is not int or total != len(jobs) or not 0 <= total <= self.max_jobs:
-            raise WaymoResponseError(
-                f"Waymo full-board inventory incomplete: expected_total={total!r} "
-                f"received_rows={len(jobs)} limit={self.max_jobs}; no partial jobs emitted"
-            )
+        jobs = data["jobs"]
+        if len(jobs) > self.max_jobs:
+            evidence = dict(status=status, rows=len(jobs), row_limit=self.max_jobs,
+                body_kind='decoded JSON', body_chars='unavailable: successful get_json body is not exposed',
+                content_type='application/json' if headers.get('Content-Type', '').startswith('application/json') else 'other/missing',
+                request_elapsed_seconds=round(time.monotonic() - started, 3),
+                timeout_total_seconds=getattr(self.http_client, '_timeout_seconds', 'unavailable'))
+            error = WaymoResponseError(
+                f'company_api_waymo search GET {self.api_url} content=true\n'
+                f'Expected: at most {self.max_jobs} actual rows. Received: rows={len(jobs)}. '
+                'Impact: Waymo stopped before ingestion; no partial observations or deliveries. '
+                'Cause: Unknown beyond the received row count. '
+                'Next: No adapter retry; the next scheduled poll retries. Check the public board inventory.\n'
+                + 'HTTP/body evidence: ' + json.dumps(evidence, sort_keys=True))
+            error.scrape_summary = 'Waymo actual inventory exceeds its row limit.'
+            error.scrape_explanation = str(error).split('\n', 1)[1]
+            raise error
         usable = []
         seen = set()
         for index, job in enumerate(jobs):

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 import re
+import time
 from collections.abc import Mapping
 from datetime import date
 from urllib.parse import urljoin, urlsplit
@@ -61,11 +61,7 @@ class CapitalOneSource:
         soup = BeautifulSoup(data['results'], 'html.parser')
         section = soup.select_one('#search-results')
         try:
-            total = int(section['data-total-job-results'])
-            pages = int(section['data-total-pages'])
-            if (int(section['data-current-page']) != page or int(section['data-records-per-page']) != cls.page_size
-                    or total < 0 or pages not in ({0, 1} if total == 0 else {math.ceil(total / cls.page_size)})
-                    or pages > cls.max_pages):
+            if int(section['data-current-page']) != page or int(section['data-records-per-page']) != cls.page_size:
                 raise ValueError("invalid page counters")
             applied = {(b.get('data-id'), b.get('data-field-name', '')) for b in section.select('#applied-filters button[data-id]')}
             expected = {(f['ID'], f.get('FieldName', '')) for f in cls.body(campus, page)['FacetFilters']}
@@ -80,7 +76,8 @@ class CapitalOneSource:
             url = cls.safe_url(link.get('href'), job_id)
             title = link.select_one('h2')
             rows.append({'id': job_id, 'title': title.get_text(' ', strip=True) if title else '', 'url': url})
-        return rows, total
+        total = section.get('data-total-job-results', '')
+        return rows, int(total) if re.fullmatch(r'\d{1,9}', total) else None
 
     @staticmethod
     def read_detail(html: str) -> Mapping:
@@ -100,33 +97,56 @@ class CapitalOneSource:
     def candidate(title: str) -> bool:
         return bool(career_track(title) and (technical_title(title) or re.search(r'\bapplied research\b', title, re.I)))
 
+    def _pagination_error(self, expected: str, observed: str) -> CapitalOneResponseError:
+        error = CapitalOneResponseError(
+            f'company_api_capitalone search/pagination POST {self.api_url}\n'
+            f'Expected: {expected}. Received: {observed}. '
+            'Impact: Capital One stopped before ingestion; no partial observations or deliveries. '
+            'Cause: Unknown beyond the recorded response. '
+            'Next: No adapter retry; the next scheduled poll retries. Check returned page records and scope.\n'
+            + 'HTTP/body evidence: ' + json.dumps(self._search_evidence, sort_keys=True))
+        error.scrape_summary = 'Capital One returned an invalid search inventory.'
+        error.scrape_explanation = str(error).split('\n', 1)[1]
+        return error
+
     async def fetch(self) -> CompanySourceResult:
+        started = time.monotonic()
         unique, requests = {}, 0
         skipped = 0
         for campus in (False, True):
-            seen, total = set(), None
-            for page in range(1, self.max_pages + 1):
-                data, _, _ = await self.http_client.post_json(self.api_url, json=self.body(campus, page))
+            seen = {}
+            for page in range(1, self.max_pages + 2):
+                request_started = time.monotonic()
+                data, headers, status = await self.http_client.post_json(self.api_url, json=self.body(campus, page))
                 requests += 1
-                rows, count = self.read_page(data, campus, page)
-                if total is not None and total != count:
-                    raise CapitalOneResponseError("Capital One total changed during pagination")
-                total = count
-                if len(rows) != min(self.page_size, total - len(seen)):
-                    raise CapitalOneResponseError("Capital One page is truncated or exceeds its total")
+                self._search_evidence = dict(page=page, campus=campus, page_limit=self.max_pages,
+                    page_size=self.page_size, status=status, body_kind='decoded JSON with results HTML',
+                    body_chars='unavailable: successful post_json body is not exposed',
+                    content_type='application/json' if headers.get('Content-Type', '').startswith('application/json') else 'other/missing',
+                    source_elapsed_seconds=round(time.monotonic() - started, 3),
+                    request_elapsed_seconds=round(time.monotonic() - request_started, 3),
+                    requests=requests, timeout_total_seconds=getattr(self.http_client, '_timeout_seconds', 'unavailable'))
+                try:
+                    rows, count = self.read_page(data, campus, page)
+                except CapitalOneResponseError:
+                    raise self._pagination_error('results HTML with matching page and filters', 'invalid response/page/filter envelope') from None
+                if not rows:
+                    break
+                if len(rows) > self.page_size or page > self.max_pages:
+                    raise self._pagination_error(f'page rows <= {self.page_size}; empty boundary within {self.max_pages} data pages', f'page={page}; rows={len(rows)}')
                 for index, row in enumerate(rows):
                     key = inventory_key(row.get('id'), page, index)
+                    if key in seen and seen[key] == row:
+                        continue
                     if key in seen:
-                        raise CapitalOneResponseError("Capital One pagination repeated an ID")
-                    seen.add(key)
+                        raise self._pagination_error('matching public fields for repeated IDs', f'conflicting repeated ID; page={page}; row={index}')
+                    seen[key] = row
                     if not has_fields(self.source_id, row, 'id', 'title', 'url'):
                         skipped += 1
                         continue
                     if row['id'] in unique and unique[row['id']] != row:
-                        raise CapitalOneResponseError("Capital One campus inventories disagree")
+                        raise self._pagination_error('matching records across campus inventories', f'conflicting record; page={page}; row={index}')
                     unique[row['id']] = row
-                if len(seen) == total:
-                    break
             else:
                 raise CapitalOneResponseError("Capital One page limit exceeded")
         observations, evidence, rejected, details = [], [], skipped, 0

@@ -131,19 +131,14 @@ class CiscoSource:
         rows = payload.get('jobs') if isinstance(payload, Mapping) else None
         count, hits = result.get('totalHits'), result.get('hits')
         evidence.update(raw_rows=len(rows) if isinstance(rows, list) else 'unavailable',
-                        total=count if type(count) is int else 'unavailable', expected_total=total,
+                        total=count if type(count) is int else 'unavailable', previous_reported_total=total,
                         offset=offset, page_size=cls.page_size)
-        if (not isinstance(rows, list) or type(count) is not int or count < 0
-                or type(hits) is not int or hits != len(rows)):
-            raise CiscoResponseError('jobs array, nonnegative integer totalHits and hits=len(jobs)',
-                                     'invalid inventory fields/counts', evidence, context)
-        if total is not None and total != count:
-            raise CiscoResponseError(f'stable total={total}', f'changed total={count}', evidence, context)
-        expected = min(cls.page_size, max(0, count-offset))
-        if count > cls.page_size * cls.max_pages or len(rows) != expected:
-            raise CiscoResponseError(f'rows={expected}; total <= {cls.page_size*cls.max_pages}',
-                                     f'rows={len(rows)}; total={count}', evidence, context)
-        return rows, count
+        if not isinstance(rows, list):
+            raise CiscoResponseError('jobs array', 'invalid inventory fields', evidence, context)
+        if len(rows) > cls.page_size or offset + len(rows) > cls.page_size * cls.max_pages:
+            raise CiscoResponseError(f'rows <= {cls.page_size}; actual rows <= {cls.page_size*cls.max_pages}',
+                                     f'rows={len(rows)}; offset={offset}', evidence, context)
+        return rows, count if type(count) is int and count >= 0 else None
 
     @staticmethod
     def public_record(row):
@@ -195,29 +190,36 @@ class CiscoSource:
         total, first = None, None
         seen, rows, records, observations = {}, [], [], []
         requests = 0
-        for page in range(self.max_pages):
-            offset = page * self.page_size
+        offset = duplicates = 0
+        for page in range(self.max_pages + 1):
             context = f'search country=US stages=Intern,Co-Op,Entry-Level-Talent,Apprentice page={page+1} offset={offset} limit={self.page_size}'
             data, evidence, context = await self.request_json('POST', self.api_url, context, started,
                                                              json=self.search_body(offset))
             requests += 1
             batch, total = self.read_page(data, total, offset, evidence, context)
+            if not batch:
+                break
+            if page == self.max_pages:
+                raise CiscoResponseError(f'empty page within {self.max_pages} data pages',
+                    f'nonempty boundary; rows={len(batch)}', evidence, context)
             if first is None:
                 first = [self.public_record(row) for row in batch]
             for index, row in enumerate(batch):
                 identifier = row.get('jobId') if isinstance(row, Mapping) else None
                 if isinstance(identifier, str) and re.fullmatch(r'\d{6,9}', identifier):
+                    if identifier in seen and seen[identifier][1] == self.public_record(row):
+                        duplicates += 1
+                        continue
                     if identifier in seen:
-                        kind = 'within page' if seen[identifier] // self.page_size == page else 'across pages'
+                        kind = 'within page' if seen[identifier][0] // self.page_size == page else 'across pages'
                         raise CiscoResponseError('unique job IDs',
-                            f'duplicate {kind} ID={identifier}; first_position={seen[identifier]}; repeated_position={offset+index}',
+                            f'duplicate {kind} ID={identifier}; first_position={seen[identifier][0]}; repeated_position={offset+index}',
                             dict(evidence, unique_ids=len(seen)), context)
-                    seen[identifier] = offset + index
+                    seen[identifier] = (offset + index, self.public_record(row))
                 if self.valid_row(row):
                     rows.append(row)
-            if offset + len(batch) == total:
-                break
-        if total > self.page_size:
+            offset += len(batch)
+        if page > 1:
             data, evidence, context = await self.request_json('POST', self.api_url,
                 'verification country=US offset=0', started, json=self.search_body(0))
             requests += 1
@@ -252,7 +254,7 @@ class CiscoSource:
                 observations.append(observation)
         content = {'search': [self.public_record(row) for row in rows], 'details': records}
         return CompanySourceResult(source_id=self.source_id, observations=observations, pages_checked=requests,
-            rejected=total-len(observations), content_sha=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest())
+            rejected=offset-duplicates-len(observations), content_sha=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest())
 
     @staticmethod
     def application_url(value, identifier):

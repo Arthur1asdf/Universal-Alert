@@ -110,7 +110,7 @@ class IBMSource:
                 observations.append(observation)
 
         content = json.dumps(
-            data, sort_keys=True, separators=(",", ":"), default=str
+            raw_jobs, sort_keys=True, separators=(",", ":"), default=str
         )
         return CompanySourceResult(
             source_id=self.source_id,
@@ -134,18 +134,11 @@ class IBMSource:
         return job_rows(raw_hits), total
 
     @staticmethod
-    def _read_total(hits_container: Mapping[str, Any]) -> int:
-        total_container = hits_container.get("total")
-        if isinstance(total_container, int) and not isinstance(total_container, bool):
-            return total_container
-        if isinstance(total_container, Mapping):
-            value = total_container.get("value")
-            relation = total_container.get("relation", "eq")
-            if relation != "eq":
-                raise IBMResponseError("IBM response hit total must be exact")
-            if isinstance(value, int) and not isinstance(value, bool):
-                return value
-        raise IBMResponseError("IBM response is missing a numeric hit total")
+    def _read_total(hits_container: Mapping[str, Any]) -> int | None:
+        total = hits_container.get("total")
+        if isinstance(total, Mapping):
+            total = total.get("value")
+        return total if type(total) is int and total >= 0 else None
 
     def to_observation(self, raw_job: Mapping[str, Any]) -> JobObservation | None:
         if not isinstance(raw_job, Mapping):

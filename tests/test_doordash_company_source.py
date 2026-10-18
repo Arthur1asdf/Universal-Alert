@@ -123,8 +123,6 @@ async def test_private_metadata_does_not_affect_observations_or_hash():
 @pytest.mark.asyncio
 @pytest.mark.parametrize('data,expected', [
     ({}, 'jobs_type=NoneType'), ([], 'root_type=list'),
-    ({'jobs': [], 'meta': {'total': 1}}, 'total=1; rows=0'),
-    ({'jobs': [], 'meta': {'total': True}}, 'total=bool'),
     (board(None), 'invalid row/id'), (board(job(id=True)), 'invalid row/id'),
     (board(job(), job()), 'repeated ID=8171041'),
     (board(job(content='')), 'content missing/empty'),

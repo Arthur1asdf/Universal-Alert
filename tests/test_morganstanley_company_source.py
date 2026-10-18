@@ -154,8 +154,7 @@ async def test_optional_and_zero_inclusive_experience(description):
 @pytest.mark.asyncio
 @pytest.mark.parametrize('mutation', [
     lambda d: {**d, 'status': 503}, lambda d: {**d, 'msg': 'private-token'},
-    lambda d: {**d, 'totalResults': True}, lambda d: {**d, 'totalResults': 2001},
-    lambda d: {**d, 'totalResults': 2}, lambda d: {**d, 'resultSet': {}},
+    lambda d: {**d, 'resultSet': {}},
     lambda d: board([d['resultSet'][0], d['resultSet'][0]]),
 ])
 async def test_inventory_failures_reach_operator(config_factory, mutation):

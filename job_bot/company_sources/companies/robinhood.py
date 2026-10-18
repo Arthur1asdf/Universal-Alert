@@ -36,10 +36,6 @@ class RobinhoodSource:
         if not isinstance(data, Mapping) or not isinstance(data.get("jobs"), list):
             raise RobinhoodResponseError("Robinhood jobs must be a list")
         jobs = data["jobs"]
-        meta = data.get("meta")
-        total = meta.get("total") if isinstance(meta, Mapping) else None
-        if type(total) is not int or total != len(jobs):
-            raise RobinhoodResponseError("Robinhood inventory count/rows are invalid")
         jobs = job_rows(jobs)
         ids = [j["id"] for j in jobs if type(j.get("id")) is int and j["id"] > 0]
         if len(set(ids)) != len(ids):
