@@ -194,3 +194,5 @@ has started. See the [deployment guide](deploy/single-vps.md) before enabling th
 - [Company logos](docs/COMPANY_LOGOS.md): verified direct-scraper image URLs, provenance and read-only checks.
 - [Direct scraper curl reference](docs/DIRECT_SCRAPER_CURLS.md): Postman-ready requests and filters to change for future career levels.
 - [Source codes](docs/SOURCE_CODES.md): Discord footer attribution.
+
+Northrop Grumman now uses official sitemap discovery and paced details; see [coverage and deployment status](docs/SOURCES.md#northrop-grumman).

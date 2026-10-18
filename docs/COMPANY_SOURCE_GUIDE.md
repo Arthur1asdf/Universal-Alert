@@ -838,3 +838,5 @@ strategies merge into the rest of the application.
 
 - Run the shared source and logo smokes with `morganstanley`. The campus API returns a complete array; validate raw count/unique IDs against `totalResults`, including zero, before inspecting candidate applications. Corporate U.S. metadata can contradict campus cities, so retain list/detail checks and do not replace publication dates with application deadlines.
 - The 13-record public sample includes real internship/graduate positives and foreign, operations, marketing and conflicting-city controls; hardware, failure and historical-date mutations are synthetic. Run adapter, record-skip, two-pass workflow, HTTP recovery, logo and reaction-notification tests. The SQLite/fake-Discord workflow checks duplicate suppression, synthetic historical suppression, both tracks and direct/category/All Jobs copies. Scope expansion to the separate experienced board needs its own complete verification.
+
+Northrop registration includes the companies-3 / 🇫 choice. Its XML fixture, real scope excerpts and operator/publishing tests cover complete sitemap validation and paced PCS details; no search-pagination totals are required.

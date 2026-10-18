@@ -80,7 +80,7 @@ Company sources queue current-day, future, and undated observations before suppr
 
 ## Processing Pipeline
 
-Northrop Grumman has a local PCS adapter and isolated runner/publisher tests, but remains outside `COMPANY_SOURCE_REGISTRY` pending a complete live check after a discovery-time HTTP 429. It creates no scheduled polling or production deliveries. Its intended path uses the existing ingestion/publishing pipeline, complete-snapshot validation, shared body retries and persisted 429 cooldowns; incomplete individual records remain quiet rejections. See [source status](SOURCES.md#investigated-but-not-registered).
+Northrop Grumman is locally registered with official sitemap discovery and one-second paced PCS details. It validates the full inventory again before returning observations, preserves original dates and U.S./technical eligibility, and uses shared retries, ingestion and publishing. The logo and companies-3 / 🇫 mapping are prepared; deployment and live synchronization remain pending.
 
 Anduril (`anduril` / `company_api_anduril`) joins the existing company runner with a single validated Greenhouse snapshot per poll. Both early-career tracks enter `JobObservation` → `FeedPipeline` → `TrackChannelPublisher`; shared historical suppression, deduplication and primary/direct/category/All Jobs delivery apply. A malformed inventory produces no partial ingestion, while incomplete individual records are rejected quietly. Its large inventory has a request-local 60-second minimum total deadline per attempt, preserving higher configured limits; the shared session's deadline is unchanged. Shared HTTP body retries and persisted 429 cooldowns retain their existing ownership. No additional credentials, scheduler or channel configuration is introduced.
 

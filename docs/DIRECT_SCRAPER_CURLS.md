@@ -1967,7 +1967,29 @@ curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/xa
 
 ## Northrop Grumman
 
-**Checked 2026-10-16; local adapter and fixture tests prepared, unregistered pending complete live verification after HTTP 429.** No bot restart, deployment, real Discord messages, application submission, account access or production database was used.
+**Updated 2026-10-17: sitemap discovery replaces paginated search; registration, logo and notification choice are prepared locally. Production activation awaits deployment.** No bot restart, deployment, real Discord messages, application submission, account access or production database was used.
+
+### Sitemap discovery replacing search pagination (checked 2026-10-17)
+
+- [Public robots.txt](https://jobs.northropgrumman.com/robots.txt) advertises [the sitemap index](https://jobs.northropgrumman.com/careers/sitemap_index.xml?domain=ngc.com). Its job sitemap returned HTTP 200/application-XML, 977,701 bytes and 3,838 distinct job URLs plus the careers homepage in one request. The second index member contains 281 category-navigation URLs, not another job inventory.
+- The adapter reads the complete job sitemap, validates same-host job identities, deduplicates identical IDs/slugs and rechecks the sitemap after details. It no longer calls `/api/pcsx/search`. XML must have the expected sitemap namespace; DTD/entities, oversized documents, conflicting identities and changed ending inventories fail before ingestion. Invalid individual URLs are quiet rejections, never arbitrary fetch destinations.
+- Slugs are candidate-title hints only, with ID-only URLs also checked. Details remain public PCS requests, sequential and spaced at least one second between starts. Country, original `postedTs`, technical/student/graduate qualifications, requisition identity and application availability come from details; XML `lastmod` is never a posting date. Shared body retries and durable 429 cooldowns still apply. Sitemap discovery reduces listing requests but does not remove detail requests or guarantee freedom from rate limits.
+- Compared with the saved October 16 complete U.S. API inventory, 3,748 of 3,761 IDs remain in the sitemap; 13 older IDs are absent and 90 sitemap IDs are outside that older U.S. set. Fresh paced detail checks returned HTTP 404 with envelope status 404 for all 13 absent IDs, resolving those specific differences as unavailable postings. This comparison spans different times and global/U.S. scopes, so it is not a current complete website/API parity claim. Across all 3,748 matching rows, sitemap-slug and original-title candidate checks select identical IDs. The sample graduate page `1340074810317` also contains JobPosting JSON-LD with the same title, U.S. location and October 16 date as its current PCS detail.
+
+```bash
+curl -sS --max-time 40 'https://jobs.northropgrumman.com/careers/sitemap.xml?domain=ngc.com'
+```
+
+- Full-snapshot review also exposed pre-existing eligibility false positives. Physical/industrial security and senior Fellow titles are excluded; manufacturing “control systems” and using CAD/software tools alone do not establish supported technical work. Explicit GNC software-design duties remain eligible. A credential sharing an existing tenure requirement (“18 years with an MS or PhD”) is not a fresh-degree alternative. Selected real public excerpts and synthetic controls cover these distinctions without changing shared eligibility rules for other employers.
+
+- This exact anonymous curl was tested. There is no `start`, page number or batch-size parameter; each `<url><loc>` contains a public job link, with a numeric identity before its optional slug. The index and category sitemap are discovery evidence, not additional per-poll requests. A second job-sitemap request verifies stability after candidate details. The detail curl below remains applicable.
+
+### Final sitemap verification
+
+- The shared read-only source smoke completed the final adapter in **487.4 seconds**: **3,838 distinct sitemap jobs**, **486 candidate details**, **488 logical requests** (two sitemap reads and 486 detail calls), **9 internships**, **80 new grads**, and **3,749 rejected records**. The ending sitemap matched the initial IDs/slugs; no HTTP 429 was observed. An earlier full collection also completed, but its eligibility counts were superseded after the real-data scope corrections above.
+- All 89 accepted source dates were June 11–October 16, 2026, preceding the October 17 check date. These are role-eligible inventory counts, not new Discord deliveries; the existing date policy suppresses historical backfill. Eleven otherwise qualifying details lacked `publicUrl` and were quietly rejected under the required-field policy; their original metadata is rechecked when the sitemap URL/update hint changes or the seven-day refresh is due. No missing public URL or publication date is synthesized.
+- Coverage is the complete employer-published sitemap, with 13 missing IDs from the older U.S. API scan independently confirmed unavailable by HTTP 404. A fresh complete current browser/search-API comparison was not rerun, so this is not proof that the sitemap includes every posting in every current website view. Sequential pacing succeeded in these checks; it is not a provider rate-limit guarantee.
+- Validation: **127 Northrop tests passed**; the final full repository suite passed **5,418 tests with 28 environment-dependent skips**, including registration, reaction notifications, logo coverage, shared recovery and both-track publishing. The shared logo smoke passed; the existing bundled tile was visually reviewed. `make docs`, `make docs-check`, local Markdown target checks and `git diff --check` passed. No production database, Discord message, runtime restart or deployment was used.
 
 ### Official inventories and public request discovery
 
@@ -1980,7 +2002,7 @@ curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/xa
 - Browser UI, anonymous HTML, the public request builder and cookie-free curl/aiohttp requests were inspected. Full browser network request/response capture was unavailable; visible cards came from client-side search, while HTML contained configuration rather than a hydrated job inventory. Downloaded JavaScript was read, never executed locally.
 - External student and graduate CTAs share the same tenant. Employee-only links were not used. No additional officially linked U.S. student inventory was found.
 
-### Search request — tested HTTP 200 before the later rate limit
+### Historical search request — replaced by sitemap discovery
 
 ```bash
 curl -sS -G --max-time 40 'https://jobs.northropgrumman.com/api/pcsx/search' \
@@ -1994,7 +2016,7 @@ curl -sS -G --max-time 40 'https://jobs.northropgrumman.com/api/pcsx/search' \
 - Import directly into Postman as GET query parameters. No cookies, tokens or credentials are required. `Accept: application/json` was also tested successfully and is sent by the adapter.
 - Envelope: integer `status=200`, object `data`, empty `error.message`/`error.body`, and no fallback metadata. Rows are `data.positions[]`; total is integer `data.count`. Stable provider identity is integer `id`; `atsJobId`/`displayJobId` expose requisitions such as `R10248680`. Public paths are `/careers/job/<id>`.
 - Advance `start` by **10**, not by a requested `num`. Both omitted size and `num=200` returned only ten rows. The complete U.S. scan returned **3,761 distinct IDs in 377 pages**, with final `start=3760` returning one row. All totals stayed 3,761; no repeated IDs were observed. Global baseline: 3,847, so the U.S. location query changes scope. Local paired `locations`/`standardizedLocations` validation still removes foreign or contradictory alternatives.
-- `sort_by=timestamp` matches the site’s Latest control. The implementation scans the full bounded inventory; no publication-order assumption or early date cutoff is used. Limits are 6,000 raw rows and 1,500 candidate details. Moving totals, duplicate IDs, short/extra pages and exceeded limits fail before ingestion, with safe evidence.
+- `sort_by=timestamp` matches the site’s Latest control. This historical investigation scanned the complete inventory without a publication-order assumption or early date cutoff. The current adapter instead reads the sitemap, bounds actual entries to 6,000 jobs plus the homepage and candidate details to 1,500, and does not consume search totals.
 
 | Control probe | API total | Returned first-page rows | Interpretation |
 | --- | ---: | ---: | --- |
@@ -2009,7 +2031,7 @@ curl -sS -G --max-time 40 'https://jobs.northropgrumman.com/api/pcsx/search' \
 - The UI selected both experience options and showed 796 global jobs. Its public JavaScript appends each selected API facet value separately. Multi-value API OR/AND behavior was not independently verified; the adapter uses neither experience nor department filters, so this ambiguity does not narrow collection.
 - Website parity: all **182 unique IDs** from the internship UI’s **19 pages** occurred in the complete broad U.S. API inventory (zero missing). Separately, the first **160 general-search UI pages / 1,600 unique IDs** matched the API’s corresponding prefix using sorted-ID FNV-1a-64 digests (`c1feaf60f38b388c`). Complete general-search browser parity and full graduate-keyword parity remain unverified because live requests stopped after the rate limit. Matching totals alone are not claimed as complete parity.
 
-### Detail request — tested HTTP 200 before the later rate limit
+### Detail request — retained by the sitemap adapter, rechecked 2026-10-17
 
 ```bash
 curl -sS -G --max-time 40 'https://jobs.northropgrumman.com/api/pcsx/position_details' \
@@ -2024,14 +2046,13 @@ curl -sS -G --max-time 40 'https://jobs.northropgrumman.com/api/pcsx/position_de
 - Local gates retain supported technical families, including GNC/control-algorithm duties when established in role-specific text. Generic engineering, degree requirements and company boilerplate do not alone prove technical or graduate eligibility. Explicit seniority, management, incompatible required experience, negative graduate text and high-school internships are excluded. Preferred/academic experience and explicit degree alternatives are distinguished. Multi-level or ambiguous requirements remain conservative.
 - The retained **27 public sample records** yield **7 internships and 6 new grads**. These are sample eligibility counts, not complete company totals or date-eligible deliveries. Hardware/date/identity mutations in tests are labeled synthetic. Candidate prefiltering found 483 potential detail requests in the complete list, before final qualification checks.
 
-### Rate-limit evidence and remaining work
+### Historical rate-limit evidence (2026-10-16)
 
 - The bounded detail investigation used concurrency three. Its progress reached 300 cached detail records before **HTTP 429 TOO MANY REQUESTS** on GET `/api/pcsx/position_details?domain=ngc.com&position_id=1340073329540&hl=en`. The total attempted count, response body, Retry-After header, provider threshold and triggering rule were not retained; do not infer an IP ban or a specific provider limit. Only the earlier 27-record sample was saved as a fixture; no partial detail snapshot was presented as complete.
 - Live API and UI pagination stopped after that failure. With Retry-After unavailable, the repository’s one-hour default applies; no immediate retry or alternate host/proxy was used. Future collection uses sequential detail calls, complete-body shared transport retries and `defers_rate_limits=True` for durable cooldowns. No recovery loop or request restart is added inside the adapter.
-- Before enabling: allow the cooldown, finish full browser/API parity and a complete shared live smoke, measure sustainable sequential request volume, inspect live eligibility and displayed dates, then add the registry entry, verified logo catalog entry and a fresh reaction mapping option. Re-run shared registry coverage tests and the live logo smoke. A narrower future query must be compared against this full inventory so it does not discard supported technical families or graduates.
-- Source implementation: `job_bot/company_sources/companies/northropgrumman.py`; selected sanitized fixtures and operator/HTTP/SQLite/fake-Discord tests: `tests/test_northropgrumman_company_source.py`. Production registration and runtime activation remain pending. Tests temporarily register the class and prepared logo only within isolated test scopes.
-
-- Local verification: 140 Northrop Grumman tests passed, including both-track two-pass SQLite/fake-Discord routing, historical suppression, category/direct/All Jobs copies, incomplete-record rechecks, body-retry recovery, durable cooldowns and operator attachments. The full repository suite passed 4,774 tests with 28 skipped (external database integration disabled); `make docs`, `make docs-check`, new local-link checks and `git diff --check` passed. These checks are separate from the pending full live smoke.
+- The sitemap migration above replaces this historical search path. The old 429 does not establish a current ban or provider threshold; paced detail collection must still honor any new cooldown.
+- Source implementation: `job_bot/company_sources/companies/northropgrumman.py`; sanitized detail and XML samples plus operator/HTTP/SQLite/fake-Discord tests: `tests/test_northropgrumman_company_source.py`. Registration, logo catalog and `companies-3` / 🇫 Northrop Grumman mapping are prepared locally. No deployment or live panel synchronization has been performed.
+- Historical local verification on October 16: 140 Northrop tests and the then-current repository suite (4,774 passed, 28 skipped) passed. Those fixture results did not establish a successful full live run; current sitemap validation is recorded separately above.
 
 ## Shopify
 

@@ -358,6 +358,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/netflix_intern.json` -- sanitized Netflix technical internship search response
 - `company_sources/netflix_new_grad.json` -- sanitized Netflix fuzzy new-grad search with experienced false positives
 - `company_sources/northropgrumman_jobs.json` -- Selected sanitized Northrop Grumman public listing/detail records; not a complete inventory
+- `company_sources/northropgrumman_scope.json` -- Real Northrop duty/tenure excerpts covering manufacturing, physical security, GNC and graduate alternatives
+- `company_sources/northropgrumman_sitemap.xml` -- Selected real Northrop job sitemap URLs; lastmod is not used as the publication date
 - `company_sources/notion_jobs.json` -- Notion internship, graduate, and explicitly ineligible Early Career public rows
 - `company_sources/nvidia_empty.json` -- valid empty NVIDIA search response
 - `company_sources/nvidia_page_1.json` -- NVIDIA-format jobs with synthetic eligibility and malformed-record cases
