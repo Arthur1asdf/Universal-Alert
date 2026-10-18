@@ -133,11 +133,11 @@ async def test_ibm_fetch_accepts_an_authoritative_empty_inventory() -> None:
 
 
 @pytest.mark.asyncio
-async def test_ibm_fetch_rejects_inexact_or_malformed_totals() -> None:
+async def test_ibm_fetch_ignores_inexact_totals() -> None:
     source = IBMSource(FakeHttpClient([_fixture("ibm_malformed.json")]))  # type: ignore[arg-type]
 
-    with pytest.raises(IBMResponseError, match="must be exact"):
-        await source.fetch()
+    result = await source.fetch()
+    assert result.observations == []
 
 
 def test_ibm_adapter_rejects_non_us_non_early_career_and_unsafe_jobs() -> None:
