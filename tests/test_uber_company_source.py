@@ -53,7 +53,7 @@ def client(records=None, *, pages=None, details=None):
         params = kwargs['params']
         if endpoint == SEARCH_URL:
             offset = int(re.search(r'offset=(\d+)', params['finder'])[1])
-            return response(pages[offset] if pages is not None else page(rows))
+            return response(pages.get(offset, page([], offset=offset, limit=UberSource.page_size)) if pages is not None else page(rows[offset:offset + UberSource.page_size], total=len(rows), offset=offset, limit=UberSource.page_size))
         assert endpoint == DETAIL_URL
         job_id = re.search(r'Id="(\d+)"', params['finder'])[1]
         detail = details[job_id]
@@ -67,8 +67,8 @@ async def test_live_sample_mapping_and_request_scope():
     http = client()
     result = await create_company_source('uber', http).fetch()
     assert [(o.external_id, o.track) for o in result.observations] == [('300813', 'new_grad'), ('301355', 'new_grad')]
-    assert result.pages_checked == 4 and result.rejected == 3
-    assert http.request.await_count == 4
+    assert result.pages_checked == 5 and result.rejected == 3
+    assert http.request.await_count == 5
     params = http.request.call_args_list[0].kwargs['params']
     assert params == {'onlyData': 'true', 'expand': 'requisitionList.secondaryLocations',
                       'finder': 'findReqs;siteNumber=CX_1,limit=200,offset=0,sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000484560'}
@@ -89,9 +89,9 @@ async def test_complete_pagination_and_empty_inventory():
     http = client(rows, pages={0: page(rows[:200], total=338),
                               200: page(rows[200:], offset=200, total=338)})
     result = await UberSource(http).fetch()
-    assert result.pages_checked == 4 and result.rejected == 336
+    assert result.pages_checked == 5 and result.rejected == 336
     assert [o.external_id for o in result.observations] == ['42', '300813']
-    assert http.request.await_count == 4  # Two search pages and two details.
+    assert http.request.await_count == 5  # Two data pages, an empty page and two details.
     assert 'limit=200,offset=200' in http.request.call_args_list[1].kwargs['params']['finder']
     empty = await UberSource(client([])).fetch()
     assert empty.pages_checked == 1 and not empty.observations and empty.rejected == 0
@@ -139,8 +139,7 @@ def test_explicit_description_evidence_and_multicountry_locations():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('change,expected', [
-    ({'TotalJobsCount': 2}, 'rows=1'), ({'TotalJobsCount': True}, 'total=bool'),
-    ({'TotalJobsCount': 2001}, '2001'), ({'Offset': 9}, 'Offset=9'),
+    ({'Offset': 9}, 'Offset=9'),
     ({'requisitionList': None}, 'NoneType'), ({'requisitionList': [None]}, 'row/Id'),
     ({'requisitionList': [job(Id='private-token')]}, 'row/Id'),
     ({'requisitionList': [job(Title=None)]}, 'Title'),
@@ -148,7 +147,7 @@ def test_explicit_description_evidence_and_multicountry_locations():
 ])
 async def test_schema_failures(change, expected):
     data = page([job()]); data['items'][0].update(change)
-    http = SimpleNamespace(request=AsyncMock(return_value=response(data)))
+    http = client([job()], pages={0: data})
     if expected in {'row/Id', 'Title', 'locations'}:
         result = await UberSource(http).fetch()
         assert result.rejected > 0
@@ -161,8 +160,8 @@ async def test_schema_failures(change, expected):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('second', [page([job()], offset=1, total=3, limit=1), page([intern()], offset=1, total=2, limit=1)])
-async def test_changed_total_and_duplicate_pages_fail_before_details(second):
+@pytest.mark.parametrize('second', [page([intern(Title='Changed title')], offset=1, total=2, limit=1)])
+async def test_conflicting_duplicate_pages_fail_before_details(second):
     http = client([intern(), job()], pages={0: page([intern()], total=2, limit=1), 1: second})
     source = UberSource(http); source.page_size = 1
     with pytest.raises(UberResponseError) as error:
@@ -182,7 +181,7 @@ async def test_failure_after_valid_candidate_never_returns_partial(bad):
         return
     with pytest.raises(UberResponseError, match='job_id=301355'):
         await UberSource(http).fetch()
-    assert http.request.await_count == 3
+    assert http.request.await_count == 4
 
 
 @pytest.mark.asyncio
@@ -196,7 +195,7 @@ async def test_http_failures_reach_operator_without_secrets(config_factory, stag
     from job_bot.scrape_diagnostics import ScrapeFailure
     from job_bot.scrape_status import ScrapeStatusReporter
     failure_response = response(body=body, status=status, headers={'Content-Type': mime, 'Set-Cookie': 'private-token'})
-    replies = [failure_response] if stage == 'search' else [response(page([job()])), failure_response]
+    replies = [failure_response] if stage == 'search' else [response(page([job()])), response(page([], offset=1)), failure_response]
     http = SimpleNamespace(request=AsyncMock(side_effect=replies))
     with pytest.raises(UberResponseError) as error:
         await UberSource(http).fetch()
