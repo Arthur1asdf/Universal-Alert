@@ -282,14 +282,14 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_northropgrumman_company_source.py` -- Northrop Grumman real intern/graduate fixtures, safe errors, cooldowns and isolated publishing tests
 - `test_nvidia_company_source.py` -- NVIDIA eligibility, pagination, ordering alerts, date boundaries, and SQLite workflow
 - `test_operator_alert_contract.py` -- audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence
-- `test_optiver_company_source.py`
+- `test_optiver_company_source.py` -- Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns
 - `test_pinterest_company_source.py` -- Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
 - `test_posting_identity.py` -- posting-ID parsing, verified company acronyms, conflicting metadata, and warning evidence
 - `test_posting_warnings.py` -- warning reasons, local message links, deleted targets, and unavailable history
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
-- `test_publix_company_source.py`
+- `test_publix_company_source.py` -- Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
 - `test_reaction_notifications.py` -- selection intersection, company letter validation, reaction replacement/recovery and safe operator errors
 - `test_repair_direct_logos.py` -- historical logo repair scope, preservation, idempotence and verification tests
@@ -305,7 +305,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_uber_company_source.py` -- Uber live-format graduates, synthetic internships, pagination, operator privacy and cooldown tests
 - `test_visa_company_source.py` -- Visa live graduate fixtures, synthetic internships, pagination, record skips, HTTP recovery and operator regressions
 - `test_voloridge_company_source.py` -- Voloridge live tracks, fellowship evidence, schema/privacy, HTTP recovery and operator regressions
-- `test_walmart_company_source.py`
+- `test_walmart_company_source.py` -- Walmart real tracks, degree alternatives, query overlap, pagination, HTTP recovery and safe operator reports
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns
 
