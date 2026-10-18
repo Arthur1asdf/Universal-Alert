@@ -213,13 +213,60 @@ async def test_paginate_actual_lengths_dedupe_overlap_and_do_not_cut_off_on_crea
     assert sum(c.args[0] != NetflixSource.api_url for c in http.get_json.await_args_list) == 2
 
 
-@pytest.mark.parametrize("next_rows", [[job()]])
 @pytest.mark.asyncio
-async def test_pagination_stall_or_premature_empty_fails(next_rows):
-    pages = {("intern", 0): page("intern", [job()], count=2),
-             ("intern", 1): page("intern", next_rows, count=2)}
-    with pytest.raises(NetflixResponseError):
-        await NetflixSource(client(pages)).fetch()
+async def test_duplicate_only_pages_continue_to_later_jobs_and_empty_boundary():
+    a, b = fixture("details")
+    pages = {("intern", 0): page("intern", [a], count=1),
+             ("intern", 1): page("intern", [a], count=999999),
+             ("intern", 2): page("intern", [a, b], count=0)}
+    http = client(pages)
+    result = await NetflixSource(http).fetch()
+    assert len(result.observations) == 2 and result.rejected == 0
+    searches = [dict(call.kwargs["params"]) for call in http.get_json.await_args_list
+                if call.args[0] == NetflixSource.api_url]
+    assert [(p["query"], p["start"]) for p in searches] == [
+        ("intern", "0"), ("intern", "1"), ("intern", "2"), ("intern", "4"), ("new grad", "0")]
+    assert result.pages_checked == 7  # Five searches plus two unique details.
+
+
+@pytest.mark.asyncio
+async def test_live_format_short_page_overlap_then_empty():
+    a, b = fixture("details")
+    pages = {("intern", 0): page("intern", [a, b], count=2),
+             ("intern", 2): page("intern", [b], count=3)}
+    result = await NetflixSource(client(pages)).fetch()
+    assert len(result.observations) == 2 and result.rejected == 0 and result.pages_checked == 6
+
+
+@pytest.mark.parametrize("scope", ["same_page", "next_page", "other_query", "oversized"])
+@pytest.mark.asyncio
+async def test_conflicts_and_actual_page_limits_keep_safe_operator_evidence(scope, config_factory):
+    from test_riot_company_source import operator_output
+    a = job()
+    changed = job(name="private-token")
+    pages = {("intern", 0): page("intern", [a])}
+    if scope == "same_page": pages[("intern", 0)] = page("intern", [a, changed])
+    elif scope == "next_page": pages[("intern", 1)] = page("intern", [changed])
+    elif scope == "other_query": pages[("new grad", 0)] = page("new grad", [changed])
+    else: pages[("intern", 0)] = page("intern", [a] * 11)
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    try:
+        runner = CompanySourceRunner(config=config, database=db, pipeline=pipeline)
+        with pytest.raises(NetflixResponseError) as error:
+            await runner.run("netflix", client(pages))
+        pipeline.ingest_observations.assert_not_awaited()
+        output = await operator_output(config, error.value)
+        for text in ("company_api_netflix", "Expected:", "Received:", "Impact:", "Next:",
+                     "query=", "start=", "request_elapsed_seconds", "source_elapsed_seconds", "body_chars"):
+            assert text in output["attachment"]
+        assert "private-token" not in json.dumps(output)
+        state = await db.get_feed_state(NetflixSource.source_id)
+        assert "private-token" not in json.dumps(dict(state), default=str)
+    finally:
+        await db.close()
 
 
 @pytest.mark.parametrize("max_pages,limit,expected", [(1, 200, 2), (20, 1, 2)])
@@ -267,3 +314,17 @@ async def test_two_pass_sqlite_current_dates_historical_suppression_tracks_and_u
         publisher.publish_pending.assert_not_awaited()
     finally:
         await db.close()
+
+
+@pytest.mark.parametrize("max_pages,limit", [(3, 200), (20, 3)])
+@pytest.mark.asyncio
+async def test_repeating_matching_pages_remain_inside_existing_polling_window(max_pages, limit):
+    pages = {(query, offset): page(query, [job()], count=0)
+             for query in NetflixSource.queries for offset in range(5)}
+    http = client(pages)
+    source = NetflixSource(http)
+    source.max_pages, source.result_limit = max_pages, limit
+    result = await source.fetch()
+    assert len(result.observations) == 1 and result.rejected == 0 and result.pages_checked == 7
+    assert [dict(c.kwargs["params"])["start"] for c in http.get_json.await_args_list
+            if c.args[0] == NetflixSource.api_url] == ["0", "1", "2"] * 2
