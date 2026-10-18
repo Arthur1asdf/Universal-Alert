@@ -13,7 +13,7 @@ SOURCES = (
     'abbott', 'adobe', 'amd', 'amazon', 'anduril', 'apple', 'axiomspace', 'blueorigin',
     'capitalone', 'cisco', 'coinbase', 'docusign', 'doordash', 'dropbox', 'ebay',
     'f5', 'google', 'hrt', 'ibm', 'leidos', 'lockheed', 'micron', 'microsoft', 'morganstanley',
-    'netflix', 'nvidia', 'pinterest', 'riot', 'robinhood',
+    'netflix', 'nvidia', 'pinterest', 'publix', 'riot', 'robinhood',
     'spacex', 'twilio', 'uber', 'visa', 'voloridge', 'waymo', 'xai',
 )
 TOTAL_KEYS = {'total', 'totalCount', 'totalRecords', 'totalHits', 'TotalJobsCount',
@@ -65,6 +65,31 @@ class AdvisoryTotals(OmitTitle):
             return re.sub(r'data-total-(?:job-results|pages)=["\'][^"\']*["\']', '', text)
         return super().body(text)
 
+    async def request(self, *args, **kwargs):
+        response = await super().request(*args, **kwargs)
+        owner = self
+
+        class Headers:
+            async def __aenter__(self):
+                self.inner = await response.__aenter__()
+                return self
+
+            async def __aexit__(self, *args):
+                return await response.__aexit__(*args)
+
+            def __getattr__(self, key):
+                value = getattr(self.inner, key)
+                if key == 'headers':
+                    value = dict(value)
+                    for header in ('X-WP-Total', 'X-WP-TotalPages'):
+                        if header in value:
+                            owner.changed += 1
+                            if owner.mode == 'missing':
+                                del value[header]
+                            else:
+                                value[header] = str(owner.value())
+                return value
+        return Headers()
 
 
 @pytest.mark.asyncio

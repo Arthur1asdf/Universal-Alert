@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/companies/publix.py": "Publix full WordPress inventory, header identity validation, local eligibility and safe diagnostics",
     "job_bot/company_sources/logo_assets/originals/publix.png": "Reviewed official Publix careers raster mark",
     "job_bot/company_sources/logo_assets/publix.png": "Centered Publix green P mark on a white tile",
     "tests/fixtures/company_sources/publix_jobs.json": "Sanitized Publix job headers and qualification excerpts; real rejected controls",

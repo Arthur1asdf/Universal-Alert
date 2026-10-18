@@ -11,6 +11,7 @@ from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
 from test_amazon_company_source import client as amazon_client, job as amazon_job, clone as amazon_clone
+from test_publix_company_source import client as publix_client, job as publix_job
 from test_shopify_company_source import client as shopify_client, job as shopify_job
 from test_morganstanley_company_source import client as morganstanley_client, job as morganstanley_job, clone as morganstanley_clone
 from test_deshaw_company_source import client as deshaw_client, job as deshaw_job
@@ -49,12 +50,19 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'amazon':
+    if source_key == 'publix':
+        # Both tracks and current/historical dates are synthetic; live inventory is ineligible.
+        date = lambda value: datetime.fromisoformat(value).strftime('%b %d, %Y')
+        http = publix_client([publix_job(posted=date(today)),
+            publix_job(2, title='Hardware Engineer New Grad', posted=date(today)),
+            publix_job(3, posted=date(yesterday))])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'amazon':
         # Both live tracks; only dates/third identity are synthetic.
         date = lambda value: datetime.fromisoformat(value).strftime('%B %d, %Y')
         http = amazon_client([amazon_job(posted_date=date(today)),

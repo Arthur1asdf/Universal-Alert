@@ -12,6 +12,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    'publix',
     'amazon',
     'morganstanley',
     'shopify',
@@ -64,6 +65,13 @@ class OmitTitle:
         value = deepcopy(value)
         if isinstance(value, dict):
             for key, item in list(value.items()):
+                if key == 'title' and isinstance(item, dict) and item.get('rendered') == self.title:
+                    self.changed += 1
+                    if self.mode == 'missing':
+                        del item['rendered']
+                    else:
+                        item['rendered'] = self.value()
+                    continue
                 if key == 'title' and item == [self.title]:
                     self.changed += 1
                     if self.mode == 'missing':

@@ -20,6 +20,12 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_publix': CompanyLogo(
+        'Publix',
+        'https://wpvip.publix.com/jobs/wp-content/uploads/sites/17/2022/09/PBX-Logo.png',
+        'https://jobs.publix.com/jobs/',
+        '2026-10-17',
+    ),
     'company_api_amazon': CompanyLogo(
         'Amazon',
         'https://assets.aboutamazon.com/2e/d7/ac71f1f344c39f8949f48fc89e71/amazon-logo-squid-ink-smile-orange.png',
