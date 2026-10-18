@@ -107,7 +107,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 IBM uses a POST JSON search API with career area filters (Software Engineering, Infrastructure & Technology, Data & Analytics, Cloud). IBM treats Elasticsearch totals as optional diagnostics, continues its existing bounded polling window from actual hits, and hashes returned records without total metadata.
 
-Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page, up to 200 results per seniority level), sorted by timestamp.
+Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page, up to 200 results per seniority level), sorted by timestamp. Microsoft ignores advertised counts and follows actual position arrays within its existing 200-result per-seniority polling window; metadata alone never ends or invalidates a fetch.
 
 ### Concurrent candidate details
 
