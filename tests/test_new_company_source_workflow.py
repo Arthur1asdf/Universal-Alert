@@ -34,9 +34,9 @@ from test_voloridge_company_source import client as voloridge_client, job as vol
 from test_xai_company_source import client as xai_client, job as xai_job, board as xai_board
 from test_spacex_company_source import client as spacex_client, job as spacex_job, board as spacex_board
 from test_riot_company_source import client as riot_client, job as riot_job, board as riot_board
-from test_google_company_source import client as google_client, job as google_job
+from test_google_company_source import client as google_client, job as google_job, payload as google_payload
 from test_dropbox_company_source import client as dropbox_client, job as dropbox_job, board as dropbox_board
-from test_docusign_company_source import client as docusign_client, job as docusign_job, graduate as docusign_graduate, clone as docusign_clone
+from test_docusign_company_source import client as docusign_client, job as docusign_job, graduate as docusign_graduate, clone as docusign_clone, page as docusign_page
 from test_twilio_company_source import client as twilio_client, job as twilio_job
 from test_micron_company_source import client as micron_client, job as micron_job
 from test_uber_company_source import client as uber_client, job as uber_job, intern as uber_intern
@@ -172,8 +172,10 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'docusign':
         # Real intern; synthetic graduate, historical identity and controlled dates.
-        http = docusign_client([docusign_job(posted_date=today),
-            docusign_graduate(posted_date=today), docusign_clone(43, posted_date=yesterday)])
+        intern, grad = docusign_job(posted_date=today), docusign_graduate(posted_date=today)
+        old = docusign_clone(43, posted_date=yesterday)
+        http = docusign_client(pages={1: docusign_page([intern, intern, grad], 136),
+                                    2: docusign_page([grad, old], 137)})
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'twilio':
         # Both positive tracks are synthetic; current live roles require experience.
@@ -282,7 +284,10 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         monkeypatch.setattr(GoogleSource, 'to_observation', classmethod(
             lambda cls, row: replace(original(row), posted_date=yesterday)
             if row[0] == old[0] else original(row)))
-        http = google_client([intern, grad, old])
+        # Moving API totals and repeated IDs must still yield one observation
+        # per job and preserve two-pass publishing/deduplication behavior.
+        http = google_client([intern, grad, old], pages=[
+            google_payload([intern, intern, grad], 135), google_payload([grad, old], 133)])
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'dropbox':
         # Both positive tracks are synthetic; live inventory has no eligible roles.
