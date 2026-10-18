@@ -1,5 +1,6 @@
 """Sanitized public Meta JSON-LD; mutations below are synthetic regression cases."""
 import asyncio
+import hashlib
 import json
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -169,13 +170,11 @@ async def test_checkpoint_batches_resume_and_unchanged_jobs_skip_details(monkeyp
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('change', ['update', 'expire', 'clock', 'reappear', 'legacy1', 'legacy2'])
+@pytest.mark.parametrize('change', ['expire', 'clock', 'reappear', 'legacy1', 'legacy2'])
 async def test_checkpoint_refresh_rules(change):
     rows = {INTERN: job()}
     first = await MetaSource(client(rows)).fetch()
     state = json.loads(first.checkpoint)
-    kwargs = {}
-    if change == 'update': kwargs['xml'] = sitemap(rows).replace('2099-01-01', '2026-10-18')
     if change == 'expire': state['entries'][INTERN][1] -= MetaSource.refresh_seconds
     if change == 'clock': state['entries'][INTERN][1] += 1000
     if change.startswith('legacy'):
@@ -184,39 +183,62 @@ async def test_checkpoint_refresh_rules(change):
         empty = await restored({}, first.checkpoint).fetch()
         assert json.loads(empty.checkpoint)['entries'] == {}
         state = json.loads(empty.checkpoint)
-    result = await restored(rows, json.dumps(state), **kwargs).fetch()
+    result = await restored(rows, json.dumps(state)).fetch()
     assert result.pages_checked == 3 and len(result.observations) == 1
     assert result.observations[0].posted_date == datetime.fromisoformat(job()['datePosted']).isoformat()
 
 
 @pytest.mark.asyncio
-async def test_incomplete_and_rejected_jobs_recheck_only_when_changed_or_due():
+async def test_incomplete_and_rejected_jobs_recheck_when_due_not_on_hint_churn():
     rows = {INTERN: None, GRAD: job(GRAD, title='Senior Software Engineer')}
     first = await MetaSource(client(rows)).fetch()
     assert first.rejected == 2
     corrected = {INTERN: job(), GRAD: job(GRAD)}
     assert (await restored(corrected, first.checkpoint).fetch()).pages_checked == 2
-    result = await restored(corrected, first.checkpoint,
-                            xml=sitemap(corrected).replace('2099-01-01', '2026-10-18', 1)).fetch()
+    churned = sitemap(corrected).replace('2099-01-01', '2026-10-18', 1)
+    assert (await restored(corrected, first.checkpoint, xml=churned).fetch()).pages_checked == 2
+    state = json.loads(first.checkpoint)
+    for entry in state['entries'].values():
+        entry[1] -= MetaSource.refresh_seconds
+    result = await restored(corrected, json.dumps(state), xml=churned).fetch()
     assert len(result.observations) == 2
 
 
 @pytest.mark.asyncio
-async def test_changed_ending_sitemap_has_no_result_or_checkpoint():
-    source = MetaSource(client({INTERN: job()}))
-    original = source.http_client.request.side_effect
+@pytest.mark.parametrize('ending_ids,counts', [([INTERN], 'added=0; removed=1'),
+                                             ([INTERN, GRAD, '1234567'], 'added=1; removed=0')])
+async def test_changed_ending_urls_preserve_checkpoint_and_report_no_ingestion(config_factory, monkeypatch, ending_ids, counts):
+    from test_northropgrumman_company_source import operator_output
+    config = config_factory()
+    first = await MetaSource(client({INTERN: job()})).fetch()
+    http = client({INTERN: job(), GRAD: job(GRAD)})
+    original = http.request.side_effect
     count = 0
     async def request(method, url, **kwargs):
         nonlocal count
         response = await original(method, url, **kwargs)
         if url == SITEMAP:
             count += 1
-            if count == 2: response.text = AsyncMock(return_value=sitemap([GRAD]))
+            if count == 2:
+                response.text = AsyncMock(return_value=sitemap(ending_ids) + f'<!--{CANARY}-->')
         return response
-    source.http_client.request.side_effect = request
-    with pytest.raises(MetaResponseError, match='unchanged sitemap'):
-        await source.fetch()
-    assert source._checkpoint == {}
+    http.request.side_effect = request
+    async with meta_runner(config) as (database, pipeline, runner):
+        await database.set_company_source_checkpoint(MetaSource.source_id, first.checkpoint)
+        ingest = AsyncMock(wraps=pipeline.ingest_observations)
+        monkeypatch.setattr(pipeline, 'ingest_observations', ingest)
+        with pytest.raises(MetaResponseError, match='unchanged sitemap job URLs') as caught:
+            await runner.run('meta', http)
+        ingest.assert_not_awaited()
+        assert await database.get_company_source_checkpoint(MetaSource.source_id) == first.checkpoint
+        output = await operator_output(config, caught.value)
+        for phrase in ('company_api_meta', 'sitemap/verification', SITEMAP, counts,
+                       'HTTP=200', 'request_elapsed_seconds', 'source_elapsed_seconds',
+                       'detail_requests', 'max_details', 'attempts=unavailable',
+                       'Expected:', 'Impact:', 'Next:', 'Cause:', 'next scheduled poll',
+                       'no partial observations or deliveries'):
+            assert phrase in output
+        assert CANARY not in output
 
 
 @pytest.mark.asyncio
@@ -365,8 +387,9 @@ async def test_current_both_tracks_publish_once_with_checkpoint(config_factory, 
 
 
 @pytest.mark.asyncio
-async def test_global_timestamp_churn_does_not_refetch_all_jobs():
-    rows = {INTERN: job(), GRAD: job(GRAD)}
+@pytest.mark.parametrize('count', [1, 2])
+async def test_global_timestamp_churn_does_not_refetch_all_jobs(count):
+    rows = dict(list({INTERN: job(), GRAD: job(GRAD)}.items())[:count])
     first = await MetaSource(client(rows)).fetch()
     changed = await restored(rows, first.checkpoint,
         xml=sitemap(rows).replace('2099-01-01', '2026-10-18')).fetch()
@@ -375,8 +398,9 @@ async def test_global_timestamp_churn_does_not_refetch_all_jobs():
 
 
 @pytest.mark.asyncio
-async def test_global_timestamp_churn_during_batch_is_usable():
-    rows = {INTERN: job(), GRAD: job(GRAD)}
+@pytest.mark.parametrize('row_count', [1, 2, 1215])
+async def test_mixed_timestamp_churn_during_batch_commits_progress(row_count):
+    rows = {str(1000000 + index): job() for index in range(row_count)}
     http = client(rows)
     original = http.request.side_effect
     count = 0
@@ -385,22 +409,41 @@ async def test_global_timestamp_churn_during_batch_is_usable():
         response = await original(method, url, **kwargs)
         if url == SITEMAP:
             count += 1
-            response.text = AsyncMock(return_value=sitemap(rows).replace('2099-01-01', str(count)))
+            xml = sitemap(rows).replace('2099-01-01', f'2026-10-18T00:0{count}:00Z')
+            if count == 2:
+                xml = xml.replace('00:02:00Z', '00:02:01Z', 1)
+            response.text = AsyncMock(return_value=xml)
         return response
     http.request.side_effect = request
     result = await MetaSource(http).fetch()
-    assert len(result.observations) == 2 and len(json.loads(result.checkpoint)['entries']) == 2
+    selected = min(row_count, MetaSource.max_details)
+    state = json.loads(result.checkpoint)
+    assert len(result.observations) == len(state['entries']) == selected
+    assert result.pages_checked == selected + 2
+    assert result.continue_after_checkpoint is (row_count > selected)
+    second = await restored(rows, result.checkpoint).fetch()
+    assert len(json.loads(second.checkpoint)['entries']) == min(row_count, selected * 2)
+    assert len(second.observations) == min(row_count - selected, MetaSource.max_details)
+    assert not ({o.external_id for o in result.observations} & {o.external_id for o in second.observations})
 
 
 @pytest.mark.asyncio
-async def test_distinct_per_job_timestamp_fetches_only_changed_job():
+async def test_mixed_hint_changes_do_not_refetch_jobs():
     rows = {INTERN: job(), GRAD: job(GRAD), '1234567': job()}
     original_xml = sitemap(rows).replace('2099-01-01', '2026-10-17', 1)
     first = await MetaSource(client(rows, xml=original_xml)).fetch()
     updated_xml = original_xml.replace('2026-10-17', '2026-10-18')
     result = await restored(rows, first.checkpoint, xml=updated_xml).fetch()
-    assert result.pages_checked == 3
-    assert [o.external_id for o in result.observations] == [INTERN]
+    assert result.pages_checked == 2 and not result.observations
+    assert result.checkpoint == first.checkpoint
+
+
+@pytest.mark.parametrize('hint', ['', '<lastmod/>', f'<lastmod>{CANARY}</lastmod>',
+                                '<lastmod>2026-10-18</lastmod><lastmod>2026-10-19</lastmod>'])
+def test_sitemap_hint_shape_and_duplicate_rows_do_not_change_identity(hint):
+    original = sitemap([INTERN, GRAD])
+    changed = sitemap([GRAD, INTERN, INTERN]).replace('<lastmod>2099-01-01</lastmod>', hint, 2)
+    assert MetaSource.read_sitemap(changed, {}) == MetaSource.read_sitemap(original, {})
 
 
 @pytest.mark.parametrize('xml', [
@@ -409,7 +452,6 @@ async def test_distinct_per_job_timestamp_fetches_only_changed_job():
     sitemap(['bad-id']),
     sitemap([INTERN]).replace('www.metacareers.com', 'untrusted.example'),
     sitemap([INTERN]).replace('/</loc>', '/?private=token</loc>'),
-    sitemap([INTERN, INTERN]).replace('2099-01-01', '2026-10-18', 1),
 ])
 def test_invalid_sitemap_identity_and_xml_fail_safely(xml):
     with pytest.raises(MetaResponseError) as caught:
@@ -495,19 +537,46 @@ async def test_interrupted_initial_scan_keeps_prior_committed_batches(config_fac
 
 
 @pytest.mark.asyncio
-async def test_v3_checkpoint_keeps_progress_and_finishes_initial_scan(config_factory, monkeypatch):
+@pytest.mark.parametrize('version', [3, 4])
+async def test_legacy_fingerprints_keep_progress_and_finish_initial_scan(config_factory, monkeypatch, version):
     monkeypatch.setattr(MetaSource, 'max_details', 1)
     first = await MetaSource(client({INTERN: job(), GRAD: job(GRAD), '1234567': job()})).fetch()
     legacy = json.loads(first.checkpoint)
-    legacy['version'] = 3
-    del legacy['initial_complete']
+    legacy['version'] = version
+    if version == 3:
+        del legacy['initial_complete']
+    legacy['entries'][INTERN][0] = hashlib.sha256(json.dumps(
+        [DETAIL_ROOT + INTERN + '/', ['2026-10-18T00:00:00Z']]).encode()).hexdigest()
     async with meta_runner(config_factory()) as (database, pipeline, runner):
         await database.set_company_source_checkpoint(MetaSource.source_id, json.dumps(legacy))
         http = client({INTERN: job(), GRAD: job(GRAD), '1234567': job()})
         assert (await runner.run('meta', http)).observations == 2
         assert DETAIL_ROOT + INTERN + '/' not in [c.args[1] for c in http.request.await_args_list]
         saved = json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))
-        assert saved['version'] == 4 and saved['initial_complete']
+        assert saved['version'] == 5 and saved['initial_complete']
+        assert saved['entries'][INTERN][1] == legacy['entries'][INTERN][1]
+
+
+@pytest.mark.asyncio
+async def test_v4_completed_checkpoint_preserves_times_and_later_poll_batch_cap(config_factory, monkeypatch):
+    rows = {INTERN: job(), GRAD: job(GRAD)}
+    legacy = json.loads((await MetaSource(client(rows)).fetch()).checkpoint)
+    legacy['version'] = 4
+    for jid, entry in legacy['entries'].items():
+        entry[0] = hashlib.sha256(json.dumps([DETAIL_ROOT + jid + '/', []]).encode()).hexdigest()
+    monkeypatch.setattr(MetaSource, 'max_details', 1)
+    rows.update({'1234567': job(), '7654321': job()})
+    async with meta_runner(config_factory()) as (database, _, runner):
+        await database.set_company_source_checkpoint(MetaSource.source_id, json.dumps(legacy))
+        http = client(rows)
+        stats = await runner.run('meta', http)
+        assert stats.observations == 1 and stats.pages_checked == 3
+        assert [c.args[1] for c in http.request.await_args_list] == [SITEMAP, DETAIL_ROOT + '1234567/', SITEMAP]
+        saved = json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))
+        assert saved['version'] == 5 and saved['initial_complete']
+        assert len(saved['entries']) == 3
+        for jid in (INTERN, GRAD):
+            assert saved['entries'][jid][1] == legacy['entries'][jid][1]
 
 
 @pytest.mark.asyncio

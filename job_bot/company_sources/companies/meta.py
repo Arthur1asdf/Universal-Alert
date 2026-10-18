@@ -1,4 +1,4 @@
-"""Meta sitemap deltas with durable URL/update fingerprints and paced detail batches."""
+"""Meta sitemap URL deltas with durable checkpoints and paced detail batches."""
 from __future__ import annotations
 
 import asyncio
@@ -89,7 +89,7 @@ class MetaSource:
     max_jobs = 2000
     max_details = 100
     detail_interval_seconds = 2.0
-    checkpoint_version = 4
+    checkpoint_version = 5
     refresh_seconds = 7 * 24 * 60 * 60
     max_checkpoint_chars = 1_000_000
     max_response_chars = 2_000_000
@@ -115,10 +115,10 @@ class MetaSource:
             if not isinstance(saved, dict) or type(saved.get('version')) is not int:
                 raise ValueError
             # Old formats/policy versions require a fresh baseline, never guessed IDs.
-            if saved['version'] not in (3, self.checkpoint_version):
+            if saved['version'] not in (3, 4, self.checkpoint_version):
                 return
             initial_complete = saved.get('initial_complete', False)
-            if type(initial_complete) is not bool or (saved['version'] == self.checkpoint_version and 'initial_complete' not in saved):
+            if type(initial_complete) is not bool or (saved['version'] >= 4 and 'initial_complete' not in saved):
                 raise ValueError
             entries = saved.get('entries')
             if not isinstance(entries, dict) or len(entries) > self.max_jobs:
@@ -133,8 +133,12 @@ class MetaSource:
             # The runner adds timings, impact and retry behavior; never expose state values.
             raise ValueError('Meta checkpoint validation failed: expected bounded versioned '
                              'JSON with hashed sitemap identities and check times; saved content omitted.') from None
-        self._checkpoint = entries
-        self._initial_complete = initial_complete if saved['version'] == self.checkpoint_version else False
+        # Versions 3/4 mixed URL and untrustworthy lastmod hints. Their validated
+        # IDs still establish the same canonical URLs: preserve check times and
+        # initial-scan progress without refetching the board during migration.
+        self._checkpoint = ({jid: [self.url_fingerprint(jid), entry[1]] for jid, entry in entries.items()}
+                            if saved['version'] < self.checkpoint_version else entries)
+        self._initial_complete = initial_complete if saved['version'] >= 4 else False
 
     async def _read(self, endpoint: str, context: str, started: float) -> tuple[str, dict]:
         request_started = time.monotonic()
@@ -220,6 +224,10 @@ class MetaSource:
             pass
         return None
 
+    @staticmethod
+    def url_fingerprint(job_id: str) -> str:
+        return hashlib.sha256((DETAIL_ROOT + job_id + '/').encode()).hexdigest()
+
     @classmethod
     def read_sitemap(cls, body: str, evidence: dict) -> dict[str, str]:
         def fail(expected, observed):
@@ -234,21 +242,17 @@ class MetaSource:
             fail('one sitemap urlset containing url rows', 'unexpected root or row type')
         if len(root) > cls.max_jobs:
             fail(f'at most {cls.max_jobs} sitemap rows', f'rows={len(root)}')
-        # Meta currently stamps every URL with the same sitemap-generation time.
-        # That value changed globally during a live batch with no URL changes.
-        # It is not per-job edit evidence; retain distinct hints if the feed gains them.
-        hints = [tuple(n.text or '' for n in row.findall(XML_NS + 'lastmod')) for row in root]
-        shared_hint = len(root) > 1 and len(set(hints)) == 1
+        # Live lastmod values track sitemap generation, not individual edits.
+        # Ignore them consistently, including mixed/missing hints and one-row
+        # inventories. Inferring meaning from equal hints changes every hash
+        # when even one row differs. Weekly detail refreshes detect job edits.
         ids = {}
         for index, row in enumerate(root):
             locs = row.findall(XML_NS + 'loc')
             job_id = cls.job_id(locs[0].text) if len(locs) == 1 else None
             if job_id is None:
                 fail('one official detail URL with a numeric posting ID per row', f'invalid identity at row={index}')
-            fingerprint = hashlib.sha256(json.dumps([locs[0].text, [] if shared_hint else hints[index]]).encode()).hexdigest()
-            if job_id in ids and ids[job_id] != fingerprint:
-                fail('matching duplicate URL/update hints', f'conflicting job_id={job_id} row={index}')
-            ids[job_id] = fingerprint
+            ids[job_id] = cls.url_fingerprint(job_id)
         return ids
 
     @classmethod
@@ -324,7 +328,7 @@ class MetaSource:
         pending = [jid for jid, fingerprint in inventory.items()
                    if jid not in proposed or proposed[jid][0] != fingerprint
                    or not 0 <= now - proposed[jid][1] < self.refresh_seconds]
-        # New IDs first, then changed entries, then oldest periodic refreshes.
+        # New IDs first, then stale fingerprints, then oldest periodic refreshes.
         pending.sort(key=lambda jid: (0 if jid not in proposed else
                      1 if proposed[jid][0] != inventory[jid] else 2,
                      proposed.get(jid, ['', 0])[1]))
@@ -348,14 +352,13 @@ class MetaSource:
             else:
                 # Explicit missing public fields are quiet rejects, not HTTP success
                 # substitutes for rate limits, timeouts, or identity/schema failures.
-                LOGGER.info('meta_detail_incomplete job_id=%s reason=%s next=changed-hint-or-weekly-refresh', jid, reason)
+                LOGGER.info('meta_detail_incomplete job_id=%s reason=%s next=weekly-refresh', jid, reason)
             proposed[jid] = [inventory[jid], now]
         body, evidence = await self._read(SITEMAP, 'sitemap/verification', started)
         current = self.read_sitemap(body, evidence)
         if current != inventory:
-            raise MetaResponseError('unchanged sitemap URLs and update hints',
-                f'added={len(current.keys() - inventory.keys())}; removed={len(inventory.keys() - current.keys())}; '
-                f'updated={sum(current[jid] != inventory[jid] for jid in current.keys() & inventory.keys())}',
+            raise MetaResponseError('unchanged sitemap job URLs',
+                f'added={len(current.keys() - inventory.keys())}; removed={len(inventory.keys() - current.keys())}',
                 evidence, 'sitemap/verification', SITEMAP)
         self.inventory_metrics = dict(sitemap_ids=len(inventory), validated_details=len(records),
             skipped_details=len(selected) - len(records), known_ids=len(inventory) - len(pending),

@@ -204,4 +204,4 @@ Northrop Grumman now uses official sitemap discovery and paced details; see [cov
 
 Northrop saves sitemap fingerprints in the existing database checkpoint store: its verified unchanged follow-up took 1.28 seconds with zero detail requests.
 
-Meta performs one full initial scan with durable 100-job batch commits, then checks at most 100 new/changed or refresh-due jobs per poll. See [Meta coverage and limits](docs/SOURCES.md#meta); deployment remains pending.
+Meta performs one full initial scan with durable 100-job batch commits, then checks at most 100 new or refresh-due jobs per poll. Sitemap generation timestamps are ignored; existing jobs receive a weekly detail refresh. See [Meta coverage and limits](docs/SOURCES.md#meta); deployment remains pending.
