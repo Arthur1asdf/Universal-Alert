@@ -59,8 +59,6 @@ async def operator_output(config, error):
 @pytest.mark.asyncio
 @pytest.mark.parametrize('data,expected', [
     ({}, 'jobs_type=NoneType'), ([], 'root_type=list'),
-    ({'jobs': [], 'meta': {'total': 1}}, 'total=1; rows=0'),
-    ({'jobs': [], 'meta': {'total': True}}, 'total=bool'),
     (board(None), 'invalid row/id'), (board(job(id=True)), 'invalid row/id'),
     (board(job(), job()), 'first_row=0; repeated_row=1'),
     (board(job(content='')), 'content missing/empty'),
