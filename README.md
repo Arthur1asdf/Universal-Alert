@@ -64,7 +64,7 @@ Every company scraper skips unknown or malformed individual jobs while continuin
 3. Every available company, title, and city must agree for a duplicate. Missing fields,
    including omitted U.S. states, are neutral; a matching URL (ignoring capitalization) or supported job ID confirms
    identity. Conflicting known states stay separate. Matching metadata without confirmed
-   link identity produces a warning.
+   link identity, or matching links with conflicting metadata, produces a warning.
    Jobright's detail resolver supplies the employer URL when available.
 4. New eligible jobs are queued on their job rows. `TrackChannelPublisher` sends them and
    records the Discord receipt. Message markers allow recovery after interrupted sends.

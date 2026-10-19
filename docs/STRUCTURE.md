@@ -37,7 +37,7 @@ Core application code.
 - `models.py` -- shared data models (AppConfig, JobPosting)
 - `mvp_runtime.py` -- Discord client, poll loops, startup; leaves application commands untouched
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
-- `posting_warnings.py` -- short similarity reasons and destination-local links for copied job cards
+- `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
 - `reaction_notifications.py` -- letter-only company mappings, explicit retired-reaction cleanup, preference reconciliation and subscriber pings
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
 - `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
@@ -294,7 +294,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
 - `test_posting_identity.py` -- posting-ID parsing, company acronyms, missing/conflicting states, and warning evidence
-- `test_posting_warnings.py` -- warning reasons, local message links, deleted targets, and unavailable history
+- `test_posting_warnings.py` -- metadata-conflict warnings, local message links, deleted targets, and unavailable history
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
 - `test_publix_company_source.py` -- Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
