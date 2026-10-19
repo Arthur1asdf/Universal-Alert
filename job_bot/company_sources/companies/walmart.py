@@ -257,10 +257,11 @@ class WalmartSource:
             'collected_unique_ids': len(seen),
         }
 
-    def reconcile_first_page(self, first, rows, seen, rejected, evidence, context):
+    def reconcile_first_page(self, first, rows, seen, rejected, evidence, context, *, offset=0):
         """Skip unmatched jobs after a proven boundary; fail valid record conflicts."""
         current, skipped_paths, unidentified = {}, set(), 0
-        for row in rows:
+        positions = {}
+        for index, row in enumerate(rows):
             path = row.get('externalPath') if isinstance(row, Mapping) else None
             if not valid_record(self.source_id, self.validate_search_row, row, evidence, context, error=WalmartResponseError):
                 if isinstance(path, str) and PATH.fullmatch(path):
@@ -273,10 +274,14 @@ class WalmartSource:
             record = self.search_record(row)
             previous = current.get(path, seen[path][1] if path in seen else record)
             if previous != record:
-                evidence.update(self.page_change_evidence(first, rows, seen))
-                raise self.inventory_changed('matching public records for collected first-page IDs',
-                    'first-page records changed for a matching ID', evidence, context)
+                evidence.update(self.page_change_evidence(first, rows, seen) if first
+                                else {'collected_unique_ids': len(seen)})
+                first_position = seen[path][0] if path in seen else positions[path]
+                raise self.inventory_changed('matching public records for collected IDs',
+                    f'public records changed for a matching ID={PATH.fullmatch(path)[1]}; '
+                    f'first_position={first_position}; repeated_position={offset+index}', evidence, context)
             current[path] = record
+            positions.setdefault(path, offset + index)
         first_paths = {r['externalPath'] for r in first
                        if isinstance(r.get('externalPath'), str) and PATH.fullmatch(r['externalPath'])}
         skipped_paths.update((first_paths - current.keys()) | (current.keys() - seen.keys()))
@@ -288,8 +293,11 @@ class WalmartSource:
         rejected_paths = set()
         for query in self.queries:
             total, seen, first = None, {}, None
+            first_paths = set()
+            seen_pages = set()
             offset = 0
             wrapped = False
+            rewind_checks = unconfirmed_rewinds = 0
             for page in range(self.max_pages + 1):
                 context = f'search query={query} country=US page={page+1} offset={offset} limit={self.page_size}'
                 self._search_requests += 1
@@ -301,23 +309,71 @@ class WalmartSource:
                             'empty first page during inventory recovery', evidence, context)
                     break
                 self._positive_queries.add(query)
-                # Workday rewinds out-of-range offsets to the first page.
-                if first is not None and self.page_records(rows) == self.page_records(first):
+                # Workday can rewind to a NEW first page. Facets or overlapping
+                # records only trigger a probe; neither proves termination.
+                signature = self.page_records(rows)
+                possible_rewind = first is not None and (
+                    bool(data['facets']) or tuple(signature) in seen_pages
+                    or any(isinstance(r, Mapping) and isinstance(r.get('externalPath'), str)
+                           and r['externalPath'] in first_paths for r in rows))
+                if possible_rewind:
+                    rewind_checks += 1
                     self._search_requests += 1
-                    data, evidence, context = await self.request_json('POST', API + '/jobs',
+                    current_data, current_evidence, current_context = await self.request_json('POST', API + '/jobs',
+                        f'verification of current first page query={query} country=US offset=0 limit={self.page_size}',
+                        started, json=self.body(0, query))
+                    current, _ = self.read_page(current_data, total, 0, current_evidence, current_context)
+                    if not current:
+                        raise self.inventory_changed('nonempty current first page after a populated scan',
+                            'empty first page during rewind verification', current_evidence, current_context)
+                    # Reconcile every fresh first page, including probes that turn
+                    # out to be ordinary data pages. Uncertain jobs stay excluded
+                    # for this attempt; ingestion still waits for proven termination.
+                    unmatched, unidentified = self.reconcile_first_page(
+                        first, current, seen, rejected_paths, current_evidence, current_context)
+                    rejected_paths.update(unmatched)
+                    skipped += len(unmatched) + unidentified
+                    if unmatched or unidentified:
+                        logging.getLogger(__name__).info(
+                            'walmart_first_page_reconciliation query=%s skipped_ids=%s unidentified_rows=%s; '
+                            'continuing matching jobs, reconsidering skipped jobs next poll',
+                            query, len(unmatched), unidentified)
+                    self._search_requests += 1
+                    boundary_data, boundary_evidence, boundary_context = await self.request_json('POST', API + '/jobs',
                         f'verification of wrapped boundary query={query} country=US offset={offset} limit={self.page_size}', started, json=self.body(offset, query))
-                    boundary, _ = self.read_page(data, total, offset, evidence, context)
-                    if self.page_records(boundary) != self.page_records(first):
-                        evidence.update(self.page_change_evidence(first, boundary, seen))
-                        raise self.inventory_changed('stable first-page rewind at terminal offset',
-                            f'wrapped boundary changed; offset={offset}', evidence, context)
-                    wrapped = True
-                    break
+                    boundary, _ = self.read_page(boundary_data, total, offset, boundary_evidence, boundary_context)
+                    boundary_signature = self.page_records(boundary)
+                    if boundary_signature == self.page_records(current):
+                        # A changed candidate must not conceal a valid-record conflict.
+                        unmatched, unidentified = self.reconcile_first_page(
+                            first, rows, seen, rejected_paths, evidence, context, offset=offset)
+                        rejected_paths.update(unmatched)
+                        skipped += len(unmatched) + unidentified
+                        wrapped = True
+                        break
+                    if signature == self.page_records(current):
+                        boundary_evidence.update(self.page_change_evidence(current, boundary, seen),
+                                                 rewind_checks=rewind_checks, unconfirmed_rewinds=unconfirmed_rewinds)
+                        raise self.inventory_changed('same-offset reread matching the freshly observed first-page records',
+                            f'wrapped boundary changed; offset={offset}', boundary_evidence, boundary_context)
+                    # Neither response matched page zero: this is not a proven
+                    # rewind, even if ordinary page membership changed. Keep
+                    # validating known public fields and advance the original page.
+                    invalid, unidentified = self.reconcile_first_page(
+                        [], boundary, seen, rejected_paths, boundary_evidence, boundary_context, offset=offset)
+                    invalid_known = invalid & seen.keys()
+                    rejected_paths.update(invalid_known)
+                    skipped += len(invalid_known) + unidentified
+                    unconfirmed_rewinds += 1
                 if page == self.max_pages:
+                    evidence.update(unique_ids=len(seen), rewind_checks=rewind_checks,
+                                    unconfirmed_rewinds=unconfirmed_rewinds)
                     raise WalmartResponseError(f'empty page or confirmed first-page rewind within {self.max_pages} data pages; actual rows <= {self.page_size*self.max_pages}',
                         f'nonempty boundary; rows={len(rows)}; offset={offset}', evidence, context)
                 if first is None:
                     first = [self.search_record(r) for r in rows]
+                    first_paths = {r['externalPath'] for r in first if isinstance(r.get('externalPath'), str)}
+                seen_pages.add(tuple(signature))
                 for index, row in enumerate(rows):
                     path = row.get('externalPath') if isinstance(row, Mapping) else None
                     if not valid_record(self.source_id, self.validate_search_row, row, evidence, context, error=WalmartResponseError):
@@ -340,7 +396,7 @@ class WalmartSource:
                     unique[path] = record
                 offset += len(rows)
             # Recheck first-page content after a multi-page scan; totals are advisory.
-            if page > 1 or wrapped:
+            if page > 1 and not wrapped:
                 self._search_requests += 1
                 data, evidence, context = await self.request_json('POST', API + '/jobs',
                     f'verification query={query} country=US offset=0 limit={self.page_size}', started, json=self.body(0, query))
