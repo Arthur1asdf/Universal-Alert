@@ -228,4 +228,6 @@ Northrop saves sitemap fingerprints in the existing database checkpoint store: i
 
 Meta performs one full initial scan with durable 100-job batch commits, then checks at most 100 new or refresh-due jobs per poll. Sitemap generation timestamps are ignored; existing jobs receive a weekly detail refresh. See [Meta coverage and limits](docs/SOURCES.md#meta); deployment remains pending.
 
+RTX is registered locally with paced, checkpointed Workday collection for U.S. technical internships and new grads. Initial collection resumes across 40-detail batches; later polls check new/changed jobs and weekly refreshes. [Coverage and deployment status](docs/SOURCES.md#rtx) include the earlier discovery rate limit; runtime activation remains pending deployment.
+
 The eBay RippleMatch adapter bundles its missing issuer intermediate and uses certifi roots alongside system roots, retaining hostname and full-chain TLS verification. See [certificate maintenance](docs/SOURCES.md#ebay-public-phenom-and-ripplematch-inventories); activation requires updated dependencies and a bot restart.
