@@ -85,11 +85,18 @@ class WalmartSource:
         'e83ebdbd2a0a017e7530ee5947e9e0c3',  # Intern
         'e83ebdbd2a0a01629c279b5a47e94ac4',  # Business Analysis and Insights
     )
-    queries = ('technical', 'intern_analyst')
+    # The union is unchanged, but each group has a shorter stability window.
+    # A combined 1,100+ row scan can change twice before either attempt finishes.
+    technical_queries = dict(zip((
+        'technology', 'data_analytics', 'pmo', 'security', 'continuous_improvement',
+        'support', 'finance', 'engineering_design', 'other', 'research',
+    ), technical_groups, strict=True))
+    queries = (*technical_queries, 'intern_analyst')
 
     @classmethod
-    def body(cls, offset: int, query: str = 'technical') -> dict:
-        key, values = ('jobFamilyGroup', cls.technical_groups) if query == 'technical' else ('jobFamily', cls.intern_analyst_families)
+    def body(cls, offset: int, query: str = 'technology') -> dict:
+        key, values = (('jobFamily', cls.intern_analyst_families) if query == 'intern_analyst'
+                       else ('jobFamilyGroup', [cls.technical_queries[query]]))
         return {'appliedFacets': {'locationCountry': [cls.us_id], key: list(values)},
                 'limit': cls.page_size, 'offset': offset, 'searchText': ''}
 
@@ -212,7 +219,7 @@ class WalmartSource:
                     raise
                 logging.getLogger(__name__).info(
                     'walmart_inventory_restart attempt=%s next_attempt=%s search_requests=%s; '
-                    'discarding both queries; no partial ingestion',
+                    'discarding all queries; no partial ingestion',
                     attempt, attempt + 1, self._search_requests)
             else:
                 break
@@ -220,7 +227,7 @@ class WalmartSource:
 
     def inventory_changed(self, expected, observed, evidence, context):
         next_step = (
-            f'Discard both queries and immediately restart at offset=0; inventory attempt '
+            f'Discard all queries and immediately restart at offset=0; inventory attempt '
             f'{self._inventory_attempt + 1}/{self.inventory_attempts}. No ingestion before validation.'
             if self._inventory_attempt < self.inventory_attempts else
             f'Inventory recovery exhausted after {self.inventory_attempts} attempts; '
@@ -229,9 +236,56 @@ class WalmartSource:
         return WalmartInventoryChanged(expected, observed, evidence, context, next_step=next_step +
             ' Configured transport retries belong to the shared HTTP client.')
 
+    @classmethod
+    def page_records(cls, rows):
+        # Workday may reorder the same public records. Preserve multiplicity so
+        # a repeated row cannot conceal an omitted row at a rewind boundary.
+        return sorted(json.dumps(cls.search_record(row), sort_keys=True) for row in rows)
+
+    @classmethod
+    def page_change_evidence(cls, first, rows, seen):
+        def identified(records):
+            return {r['externalPath']: cls.search_record(r) for r in records
+                    if isinstance(r, Mapping) and isinstance(r.get('externalPath'), str)
+                    and PATH.fullmatch(r['externalPath'])}
+        before, after = identified(first), identified(rows)
+        return {
+            'first_page_added_ids': len(after.keys() - before.keys()),
+            'first_page_removed_ids': len(before.keys() - after.keys()),
+            'first_page_changed_records': sum(after[k] != before[k] for k in before.keys() & after.keys()),
+            'unseen_ids': len(after.keys() - seen.keys()),
+            'collected_unique_ids': len(seen),
+        }
+
+    def reconcile_first_page(self, first, rows, seen, rejected, evidence, context):
+        """Skip unmatched jobs after a proven boundary; fail valid record conflicts."""
+        current, skipped_paths, unidentified = {}, set(), 0
+        for row in rows:
+            path = row.get('externalPath') if isinstance(row, Mapping) else None
+            if not valid_record(self.source_id, self.validate_search_row, row, evidence, context, error=WalmartResponseError):
+                if isinstance(path, str) and PATH.fullmatch(path):
+                    skipped_paths.add(path)
+                else:
+                    unidentified += 1
+                continue
+            if path in rejected:
+                continue
+            record = self.search_record(row)
+            previous = current.get(path, seen[path][1] if path in seen else record)
+            if previous != record:
+                evidence.update(self.page_change_evidence(first, rows, seen))
+                raise self.inventory_changed('matching public records for collected first-page IDs',
+                    'first-page records changed for a matching ID', evidence, context)
+            current[path] = record
+        first_paths = {r['externalPath'] for r in first
+                       if isinstance(r.get('externalPath'), str) and PATH.fullmatch(r['externalPath'])}
+        skipped_paths.update((first_paths - current.keys()) | (current.keys() - seen.keys()))
+        return skipped_paths - rejected, unidentified
+
     async def fetch_inventory(self, started):
         unique = {}
         skipped = 0
+        rejected_paths = set()
         for query in self.queries:
             total, seen, first = None, {}, None
             offset = 0
@@ -248,12 +302,13 @@ class WalmartSource:
                     break
                 self._positive_queries.add(query)
                 # Workday rewinds out-of-range offsets to the first page.
-                if first is not None and [self.search_record(r) for r in rows] == first:
+                if first is not None and self.page_records(rows) == self.page_records(first):
                     self._search_requests += 1
                     data, evidence, context = await self.request_json('POST', API + '/jobs',
                         f'verification of wrapped boundary query={query} country=US offset={offset} limit={self.page_size}', started, json=self.body(offset, query))
                     boundary, _ = self.read_page(data, total, offset, evidence, context)
-                    if [self.search_record(r) for r in boundary] != first:
+                    if self.page_records(boundary) != self.page_records(first):
+                        evidence.update(self.page_change_evidence(first, boundary, seen))
                         raise self.inventory_changed('stable first-page rewind at terminal offset',
                             f'wrapped boundary changed; offset={offset}', evidence, context)
                     wrapped = True
@@ -265,19 +320,21 @@ class WalmartSource:
                     first = [self.search_record(r) for r in rows]
                 for index, row in enumerate(rows):
                     path = row.get('externalPath') if isinstance(row, Mapping) else None
-                    if isinstance(path, str) and PATH.fullmatch(path):
-                        evidence['unique_ids'] = len(seen)
-                        if path in seen:
-                            if seen[path][1] == self.search_record(row):
-                                continue
-                            raise self.inventory_changed('matching records for repeated posting paths',
-                                f'repeated ID={PATH.fullmatch(path)[1]}; first_position={seen[path][0]}; repeated_position={offset+index}', evidence, context)
-                        seen[path] = (offset + index, self.search_record(row))
                     if not valid_record(self.source_id, self.validate_search_row, row, evidence, context, error=WalmartResponseError):
                         skipped += 1
+                        if isinstance(path, str) and PATH.fullmatch(path):
+                            rejected_paths.add(path)
                         continue
-                    path = row['externalPath']
+                    if path in rejected_paths:
+                        continue
                     record = self.search_record(row)
+                    evidence['unique_ids'] = len(seen)
+                    if path in seen:
+                        if seen[path][1] == record:
+                            continue
+                        raise self.inventory_changed('matching records for repeated posting paths',
+                            f'repeated ID={PATH.fullmatch(path)[1]}; first_position={seen[path][0]}; repeated_position={offset+index}', evidence, context)
+                    seen[path] = (offset + index, record)
                     if path in unique and unique[path] != record:
                         raise self.inventory_changed('matching records across queries', 'conflicting repeated posting', evidence, context)
                     unique[path] = record
@@ -288,9 +345,18 @@ class WalmartSource:
                 data, evidence, context = await self.request_json('POST', API + '/jobs',
                     f'verification query={query} country=US offset=0 limit={self.page_size}', started, json=self.body(0, query))
                 rows, _ = self.read_page(data, total, 0, evidence, context)
-                if [self.search_record(r) for r in rows] != first:
-                    raise self.inventory_changed('unchanged first page after pagination', 'first-page records changed', evidence, context)
-        return unique, skipped
+                if not rows:
+                    raise self.inventory_changed('nonempty first page after a populated scan',
+                        'empty first page during verification', evidence, context)
+                unmatched, unidentified = self.reconcile_first_page(first, rows, seen, rejected_paths, evidence, context)
+                rejected_paths.update(unmatched)
+                skipped += len(unmatched) + unidentified
+                if unmatched or unidentified:
+                    logging.getLogger(__name__).info(
+                        'walmart_first_page_reconciliation query=%s skipped_ids=%s unidentified_rows=%s; '
+                        'continuing matching jobs, reconsidering skipped jobs next poll',
+                        query, len(unmatched), unidentified)
+        return {path: record for path, record in unique.items() if path not in rejected_paths}, skipped
 
     async def fetch_details(self, unique, skipped, started):
         requests = self._search_requests
