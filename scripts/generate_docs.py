@@ -156,7 +156,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/cisco_jobs.json": "sanitized complete Cisco U.S. early-career search and minimal public candidate detail evidence",
     "job_bot/company_sources/logo_assets/cisco.png": "centered official Cisco cyan mark on an opaque white tile",
     "job_bot/company_sources/logo_assets/originals/cisco.png": "reviewed official Cisco careers PNG logo",
-    "job_bot/company_sources/companies/visa.py": "Visa dual Workday boards with complete U.S. pagination, local graduate/intern gates and actionable diagnostics",
+    "job_bot/company_sources/companies/visa.py": "Visa dual Workday boards with validated posting/requisition formats and local eligibility",
     "tests/test_visa_company_source.py": "Visa live graduate fixtures, synthetic internships, pagination, record skips, HTTP recovery and operator regressions",
     "tests/fixtures/company_sources/visa_jobs.json": "sanitized complete Visa U.S. boards and public candidate details checked against website identities",
     "job_bot/company_sources/logo_assets/visa.png": "centered opaque white tile with official blue Visa wordmark",

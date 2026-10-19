@@ -13,7 +13,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 from test_company_record_skips import OmitTitle, fixture_client
 
 
-SOURCES = ('meta', 'northropgrumman', 'walmart', 'optiver', 'publix', 'amazon', 'morganstanley', 'shopify', 'deshaw', 'cisco', 'anduril', 'abbott', 'adobe', 'amd', 'apple', 'f5', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'doordash', 'dropbox', 'ebay', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos', 'lockheed', 'micron', 'microsoft', 'netflix', 'notion', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'twilio', 'uber', 'voloridge')
+SOURCES = ('meta', 'northropgrumman', 'walmart', 'optiver', 'publix', 'amazon', 'morganstanley', 'shopify', 'deshaw', 'cisco', 'visa', 'anduril', 'abbott', 'adobe', 'amd', 'apple', 'f5', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'doordash', 'dropbox', 'ebay', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos', 'lockheed', 'micron', 'microsoft', 'netflix', 'notion', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'twilio', 'uber', 'voloridge')
 
 
 class ChangeJobField(OmitTitle):
@@ -136,7 +136,7 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
     assert 'private-token' not in caplog.text
 
 
-REGRESSIONS = [('adobe', ('experienceLevel',)), ('notion', ('employmentType',)), ('notion', ('jobUrl',)), ('apple', ('locations', 0, 'id')), ('apple', ('locations', 0, 'postLocationId')), ('doordash', ('metadata', 0, 'name')), ('amazon', ('id_icims',)), ('ebay', ('deadline',)), ('walmart', ('jobPostingId',)), ('walmart', ('location',)), ('walmart', ('locationsText',)), ('f5', ('jobPostingId',)), ('f5', ('location',)), ('f5', ('locationsText',)), ('meta', ('directApply',)), ('meta', ('hiringOrganization',)), ('meta', ('hiringOrganization', 'name')), ('meta', ('jobLocation',)), ('meta', ('jobLocation', 0)), ('meta', ('jobLocation', 0, 'name')), ('meta', ('responsibilities',)), ('meta', ('validThrough',))]
+REGRESSIONS = [('adobe', ('experienceLevel',)), ('notion', ('employmentType',)), ('notion', ('jobUrl',)), ('apple', ('locations', 0, 'id')), ('apple', ('locations', 0, 'postLocationId')), ('doordash', ('metadata', 0, 'name')), ('amazon', ('id_icims',)), ('ebay', ('deadline',)), ('walmart', ('jobPostingId',)), ('walmart', ('location',)), ('walmart', ('locationsText',)), ('f5', ('jobPostingId',)), ('f5', ('location',)), ('f5', ('locationsText',)), ('visa', ('jobPostingId',)), ('visa', ('jobReqId',)), ('meta', ('directApply',)), ('meta', ('hiringOrganization',)), ('meta', ('hiringOrganization', 'name')), ('meta', ('jobLocation',)), ('meta', ('jobLocation', 0)), ('meta', ('jobLocation', 0, 'name')), ('meta', ('responsibilities',)), ('meta', ('validThrough',))]
 
 
 @pytest.mark.asyncio
@@ -202,7 +202,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('walmart', 'f5', 'axiomspace', 'blueorigin', 'leidos', 'amazon', 'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw', 'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'uber', 'netflix', 'abbott')
+DETAIL_SOURCES = ('walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon', 'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw', 'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'uber', 'netflix', 'abbott')
 
 
 @pytest.mark.asyncio
