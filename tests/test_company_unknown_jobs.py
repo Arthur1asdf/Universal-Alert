@@ -13,7 +13,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 from test_company_record_skips import OmitTitle, fixture_client
 
 
-SOURCES = ('walmart', 'optiver', 'publix', 'morganstanley', 'shopify', 'cisco', 'anduril', 'abbott', 'amd', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'dropbox', 'google', 'hrt', 'ibm', 'leidos', 'lockheed', 'microsoft', 'netflix', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'voloridge')
+SOURCES = ('walmart', 'optiver', 'publix', 'morganstanley', 'shopify', 'cisco', 'anduril', 'abbott', 'amd', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'dropbox', 'google', 'hrt', 'ibm', 'janestreet', 'leidos', 'lockheed', 'microsoft', 'netflix', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'voloridge')
 
 
 class ChangeJobField(OmitTitle):

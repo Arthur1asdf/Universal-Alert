@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import logging
 import re
 import time
 from collections.abc import Mapping
@@ -156,15 +157,14 @@ class JaneStreetSource:
             evidence['unique_ids'] = len(seen)
         missing = published - seen.keys()
         extra = seen.keys() - published
-        evidence.update(rows=len(jobs), directory_rows=len(directories), unique_ids=len(seen),
-                        directory_unique_ids=len(published), invalid_job_ids=invalid_jobs,
-                        invalid_directory_ids=invalid_directories,
-                        missing_records=len(missing), unpublished_records=len(extra))
-        if (len(jobs) != len(directories) or len(missing) > invalid_jobs
-                or len(extra) > invalid_directories):
-            raise JaneStreetResponseError('matching complete job and published-directory inventories',
-                f'jobs={len(jobs)}; directory={len(directories)}; missing_records={len(missing)}; '
-                f'unpublished_records={len(extra)}', evidence)
+        # Membership uncertainty belongs to the individual job. Only matching
+        # records can proceed to eligibility; unmatched IDs are rechecked next poll.
+        if missing or extra:
+            logging.getLogger(__name__).info(
+                'janestreet_unmatched_jobs_skipped jobs=%s directory=%s missing_records=%s '
+                'unpublished_records=%s invalid_job_ids=%s invalid_directory_ids=%s; '
+                'continue matching valid jobs; recheck skipped jobs next poll',
+                len(jobs), len(directories), len(missing), len(extra), invalid_jobs, invalid_directories)
         observations = []
         for job in jobs:
             if not isinstance(job, Mapping) or type(job.get('id')) is not int or str(job['id']) not in published:
@@ -175,8 +175,11 @@ class JaneStreetSource:
         content = [self.public_record(job) for job in jobs if isinstance(job, Mapping)
                    and type(job.get('id')) is int and str(job['id']) in published]
         content.sort(key=lambda job: job['id'])
+        # Invalid feed IDs are already counted as rejected rows and can account
+        # for directory IDs without a match; do not count those twice.
+        missing_without_record = max(0, len(missing) - invalid_jobs)
         return CompanySourceResult(source_id=self.source_id, observations=observations,
-            pages_checked=2, rejected=len(jobs) - len(observations),
+            pages_checked=2, rejected=len(jobs) - len(observations) + missing_without_record,
             content_sha=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest())
 
     def to_observation(self, job: Mapping) -> JobObservation | None:
