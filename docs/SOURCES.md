@@ -334,6 +334,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Adobe (Phenom university inventory)
 
+- Missing, unknown or non-string experience levels reject only that job before selecting an internship/graduate track.
 - Registry key `adobe`; POST `refineSearch` with country `United States of America` and both University Graduate/University Intern levels. Treat totals as advisory; validate echoed facets, actual page bounds, matching `R...` records and empty-page offset termination; no narrow department filter, since technical roles can be tagged Other or Design.
 - Candidate details must agree on ID/title/career level, have external visibility, an Adobe Workday tenant URL matching the requisition, U.S. locations, an original offset-bearing date, and relevant technical duties. University metadata provides track evidence even for Research Engineer/Scientist and Computer Scientist titles; contradictory intern titles or experienced requirements are rejected. Computing evidence is required for generic research/consulting/architecture titles.
 - Up to thirty 100-row pages and 100 candidate details. Preserve only public job fields. MBA product roles remain eligible when their actual qualifications fit; optional experience, zero-inclusive ranges, and a graduate degree explicitly offered instead of industry tenure are not mandatory professional-experience requirements.
