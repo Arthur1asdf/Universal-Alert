@@ -55,7 +55,7 @@ See [the generated file map](docs/STRUCTURE.md) for individual modules.
 
 Company scrapers treat API totals as optional diagnostics. Pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Existing bounded polling windows retain their documented scope.
 
-Every company scraper skips unknown or malformed individual jobs while continuing valid jobs. Unmatched IDs between otherwise valid inventories are skipped too; broken HTTP responses, envelopes and pagination still fail the source. Walmart retries a changing search inventory once before fetching details. See the [source contracts](docs/SOURCES.md#company-api-sources).
+Every company scraper skips unknown or malformed individual jobs while continuing valid jobs. Unmatched IDs between otherwise valid inventories are skipped too; broken HTTP responses, envelopes and pagination still fail the source. Walmart scans its role groups separately, skips unmatched jobs at the final first-page check, and retries conflicting records or unstable boundaries once before fetching details. See the [source contracts](docs/SOURCES.md#company-api-sources).
 
 1. Core feeds poll on their own schedules: Jobright every minute and GitHub lists every
    five minutes. Company APIs run independently, hourly by default.
