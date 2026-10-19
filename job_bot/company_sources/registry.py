@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from job_bot.company_sources.companies.meta import MetaSource
+from job_bot.company_sources.companies.rtx import RTXSource
 
 from job_bot.company_sources.companies.northropgrumman import NorthropGrummanSource
 from job_bot.company_sources.companies.walmart import WalmartSource
@@ -54,6 +55,7 @@ from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "meta": MetaSource,
+    "rtx": RTXSource,
     "northropgrumman": NorthropGrummanSource,
     "walmart": WalmartSource,
     "optiver": OptiverSource,

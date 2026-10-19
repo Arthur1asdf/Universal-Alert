@@ -40,6 +40,11 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/companies/rtx.py": "RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics",
+    "tests/test_rtx_company_source.py": "RTX real tracks, pagination, checkpoint/cooldown recovery, operator reports and isolated publishing",
+    "tests/fixtures/company_sources/rtx_jobs.json": "Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory",
+    "job_bot/company_sources/logo_assets/originals/rtx.png": "Reviewed official RTX Workday black wordmark raster",
+    "job_bot/company_sources/logo_assets/rtx.png": "Centered RTX black wordmark on an opaque white 256px tile",
     "tests/test_walmart_company_source.py": "Walmart current-page rewinds, nonterminal overlaps, quiet job skips, bounded recovery and operator reports",
     "tests/test_optiver_company_source.py": "Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns",
     "tests/test_publix_company_source.py": "Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns",

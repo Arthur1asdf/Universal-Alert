@@ -20,6 +20,12 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_rtx': CompanyLogo(
+        'RTX',
+        'https://globalhr.wd5.myworkdayjobs.com/en-US/REC_RTX_Ext_Gateway/assets/logo',
+        'https://globalhr.wd5.myworkdayjobs.com/en-US/REC_RTX_Ext_Gateway',
+        '2026-10-19',
+    ),
     'company_api_walmart': CompanyLogo(
         'Walmart',
         'https://walmart.wd504.myworkdayjobs.com/WalmartExternal/assets/logo',
