@@ -504,7 +504,7 @@ async def test_second_query_can_add_a_distinct_job():
 @pytest.mark.asyncio
 @pytest.mark.parametrize('query', ['technology', 'engineering_design', 'intern_analyst'])
 @pytest.mark.parametrize('totals', ['missing', 'wrong_type', 'drift'])
-async def test_changed_rewind_restarts_all_queries_and_discards_old_records(query, totals, caplog):
+async def test_conflicting_rewind_restarts_all_queries_and_discards_old_records(query, totals, caplog):
     records = [clone(1), clone(2)]
     active = records[0]
     boundaries = 0
@@ -525,6 +525,9 @@ async def test_changed_rewind_restarts_all_queries_and_discards_old_records(quer
             if boundaries == 2:
                 active = records[1]
         data['jobPostings'] = [row(active)]
+        if current == query and body['offset'] and boundaries == 2:
+            data['jobPostings'] = [row(records[0])]
+            data['jobPostings'][0]['title'] = 'Changed public title'
         data.pop('total', None)
         if totals != 'missing':
             data['total'] = {'private': 'private-token'} if totals == 'wrong_type' else boundaries % 2 * 99999
@@ -549,7 +552,7 @@ async def test_changed_rewind_restarts_all_queries_and_discards_old_records(quer
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['moving_boundary', 'empty_restart', 'malformed_restart', 'transport_restart'])
+@pytest.mark.parametrize('failure', ['conflicting_boundary', 'empty_restart', 'malformed_restart', 'transport_restart'])
 async def test_inventory_recovery_failure_stops_before_details_and_ingestion(config_factory, failure):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
@@ -573,7 +576,9 @@ async def test_inventory_recovery_failure_stops_before_details_and_ingestion(con
             data['jobPostings'] = [row(records[0])]
         else:
             boundaries += 1
-            data['jobPostings'] = [row(records[boundaries % 2 == 0])]
+            data['jobPostings'] = [row(records[0])]
+            if boundaries % 2 == 0:
+                data['jobPostings'][0]['title'] = 'Changed public title'
         return data
 
     config = config_factory()
@@ -587,14 +592,14 @@ async def test_inventory_recovery_failure_stops_before_details_and_ingestion(con
         pipeline.ingest_observations.assert_not_awaited()
         assert await database.get_delivery_counts() == {}
         assert not (await database.get_feed_state(WalmartSource.source_id))['baseline_complete']
-        expected_requests = 8 if failure == 'moving_boundary' else 5
+        expected_requests = 8 if failure == 'conflicting_boundary' else 5
         assert http.request.await_count == expected_requests
-        assert starts == (4 if failure == 'moving_boundary' else 3)
+        assert starts == (4 if failure == 'conflicting_boundary' else 3)
         metrics = caught.value.alert_metrics
         assert metrics['inventory_attempt'] == metrics['inventory_attempt_limit'] == 2
         assert metrics['search_requests'] == expected_requests
         await assert_operator(config, caught.value, 'inventory_attempt', 'search_requests', 'query=technology',
-            'Inventory recovery exhausted after 2 attempts' if failure in {'moving_boundary', 'empty_restart'} else 'No adapter retry')
+            'Inventory recovery exhausted after 2 attempts' if failure in {'conflicting_boundary', 'empty_restart'} else 'No adapter retry')
     finally:
         await database.close()
 
@@ -663,7 +668,7 @@ async def test_identical_records_reordered_at_bookends_do_not_restart(rewind, ca
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('stage,change', [
-    ('first_page', 'record'), ('rewind', 'record'), ('rewind', 'membership'), ('rewind', 'duplicate'),
+    ('first_page', 'record'), ('rewind', 'record'),
 ])
 async def test_changed_bookends_retain_safe_differences_at_operator(config_factory, stage, change):
     from job_bot.company_sources.runner import CompanySourceRunner
@@ -678,12 +683,7 @@ async def test_changed_bookends_retain_safe_differences_at_operator(config_facto
         if stage == 'rewind' and kwargs['json']['offset'] == 21:
             data['jobPostings'] = [row(d) for d in records[:20]]
         if posts % (5 if stage == 'rewind' else 4) == 0:
-            if change == 'membership':
-                data['jobPostings'][:2] = [row(clone(91)), row(clone(92))]
-            elif change == 'duplicate':
-                data['jobPostings'][0] = deepcopy(data['jobPostings'][1])
-            else:
-                data['jobPostings'][0]['title'] = 'Changed public title'
+            data['jobPostings'][0]['title'] = 'Changed public title'
             data['private'] = 'private-token'
         return data
 
@@ -699,10 +699,10 @@ async def test_changed_bookends_retain_safe_differences_at_operator(config_facto
         assert await database.get_delivery_counts() == {}
         metrics = caught.value.alert_metrics
         expected = {
-            'first_page_added_ids': 2 if change == 'membership' else 0,
-            'first_page_removed_ids': {'membership': 2, 'duplicate': 1, 'record': 0}[change],
-            'first_page_changed_records': int(change == 'record'),
-            'unseen_ids': 2 if change == 'membership' else 0,
+            'first_page_added_ids': 0,
+            'first_page_removed_ids': 0,
+            'first_page_changed_records': 1,
+            'unseen_ids': 0,
             'collected_unique_ids': 21,
         }
         assert {k: metrics[k] for k in expected} == expected
@@ -714,18 +714,18 @@ async def test_changed_bookends_retain_safe_differences_at_operator(config_facto
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('rewind', [False, True])
+@pytest.mark.parametrize('stage', ['first_page', 'rewind', 'boundary_reread'])
 @pytest.mark.parametrize('change,removed,rejected', [
     ('membership', {0, 1}, 4), ('known_later_page', {0}, 1),
-    ('malformed', {0}, 1), ('duplicate', {0}, 1), ('unidentified', {0}, 2),
+    ('malformed', {0}, 1), ('duplicate', {0}, 1), ('unidentified', {0}, 2), ('nonobject', {0}, 2),
 ])
-async def test_first_page_unmatched_or_unknown_jobs_are_skipped_for_entire_poll(change, removed, rejected, rewind, caplog, config_factory):
+async def test_first_page_unmatched_or_unknown_jobs_are_skipped_for_entire_poll(change, removed, rejected, stage, caplog, config_factory):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
     from job_bot.scrape_status import ScrapeStatusReporter
     records = [clone(i) for i in range(21)]
-    starts = 0
+    starts = boundaries = 0
     details = []
 
     def changed(rows):
@@ -737,20 +737,23 @@ async def test_first_page_unmatched_or_unknown_jobs_are_skipped_for_entire_poll(
             rows[0]['title'] = None
         elif change == 'duplicate':
             rows[0] = row(records[1])
+        elif change == 'nonobject':
+            rows[0] = None
         else:
             rows[0] = {'private': 'private-token'}
         return rows
 
     def mutate(method, url, kwargs, data):
-        nonlocal starts
+        nonlocal starts, boundaries
         if method == 'GET':
             details.append(data['jobPostingInfo']['jobReqId'])
-        elif rewind and kwargs['json'] == WalmartSource.body(21, 'technology'):
+        elif stage != 'first_page' and kwargs['json'] == WalmartSource.body(21, 'technology'):
+            boundaries += 1
             rows = [row(d) for d in records[:20]]
-            data['jobPostings'] = changed(rows) if starts >= 2 else rows
+            data['jobPostings'] = changed(rows) if boundaries == 2 else rows
         elif kwargs['json'] == WalmartSource.body(0, 'technology'):
             starts += 1
-            if starts == 2:
+            if starts == 2 and stage != 'boundary_reread':
                 changed(data['jobPostings'])
         return data
 
@@ -762,11 +765,12 @@ async def test_first_page_unmatched_or_unknown_jobs_are_skipped_for_entire_poll(
     assert len(details) == 21 - len(removed)  # Later overlapping queries cannot reintroduce rejected jobs.
     assert result.rejected == rejected
     assert starts == 2 and source._inventory_attempt == 1
-    assert 'walmart_first_page_reconciliation' in caplog.text
+    event = 'walmart_boundary_reconciliation' if stage == 'boundary_reread' else 'walmart_first_page_reconciliation'
+    assert event in caplog.text
     assert 'walmart_inventory_restart' not in caplog.text
     assert 'private-token' not in caplog.text
     assert all(record.levelno < 40 for record in caplog.records)
-    starts = 0
+    starts = boundaries = 0
     config = config_factory()
     config.discord_log_channel_id = 123
     config.discord_alert_user_id = 456

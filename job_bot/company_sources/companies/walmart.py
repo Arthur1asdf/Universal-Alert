@@ -283,7 +283,8 @@ class WalmartSource:
             current[path] = record
             positions.setdefault(path, offset + index)
         first_paths = {r['externalPath'] for r in first
-                       if isinstance(r.get('externalPath'), str) and PATH.fullmatch(r['externalPath'])}
+                       if isinstance(r, Mapping) and isinstance(r.get('externalPath'), str)
+                       and PATH.fullmatch(r['externalPath'])}
         skipped_paths.update((first_paths - current.keys()) | (current.keys() - seen.keys()))
         return skipped_paths - rejected, unidentified
 
@@ -343,19 +344,27 @@ class WalmartSource:
                         f'verification of wrapped boundary query={query} country=US offset={offset} limit={self.page_size}', started, json=self.body(offset, query))
                     boundary, _ = self.read_page(boundary_data, total, offset, boundary_evidence, boundary_context)
                     boundary_signature = self.page_records(boundary)
-                    if boundary_signature == self.page_records(current):
+                    if boundary_signature == self.page_records(current) or signature == self.page_records(current):
+                        # Either observation at this offset can establish the rewind.
+                        # A later membership change is individual-job uncertainty,
+                        # not evidence that the already observed rewind disappeared.
                         # A changed candidate must not conceal a valid-record conflict.
                         unmatched, unidentified = self.reconcile_first_page(
                             first, rows, seen, rejected_paths, evidence, context, offset=offset)
                         rejected_paths.update(unmatched)
                         skipped += len(unmatched) + unidentified
+                        if boundary_signature != self.page_records(current):
+                            unmatched, unidentified = self.reconcile_first_page(
+                                current, boundary, seen, rejected_paths, boundary_evidence, boundary_context, offset=offset)
+                            rejected_paths.update(unmatched)
+                            skipped += len(unmatched) + unidentified
+                            if unmatched or unidentified:
+                                logging.getLogger(__name__).info(
+                                    'walmart_boundary_reconciliation query=%s offset=%s skipped_ids=%s unidentified_rows=%s; '
+                                    'continuing matching jobs, reconsidering skipped jobs next poll',
+                                    query, offset, len(unmatched), unidentified)
                         wrapped = True
                         break
-                    if signature == self.page_records(current):
-                        boundary_evidence.update(self.page_change_evidence(current, boundary, seen),
-                                                 rewind_checks=rewind_checks, unconfirmed_rewinds=unconfirmed_rewinds)
-                        raise self.inventory_changed('same-offset reread matching the freshly observed first-page records',
-                            f'wrapped boundary changed; offset={offset}', boundary_evidence, boundary_context)
                     # Neither response matched page zero: this is not a proven
                     # rewind, even if ordinary page membership changed. Keep
                     # validating known public fields and advance the original page.
