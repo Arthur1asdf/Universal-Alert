@@ -185,6 +185,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### DoorDash (public Greenhouse USA inventory)
 
+- Ignore malformed metadata names when selecting public Job Location/Job Family fields; missing usable eligibility evidence rejects only that job.
 - One anonymous GET with `content=true` returns the complete published `doordashusa` board. Validate the returned array and a 2,000-actual-post bound, unique post IDs, required fields, matching employer/application identity and country metadata before returning observations. No site keyword, department, date or pagination parameters are used; collection includes every technical family.
 - Requires the provider employer `DoorDash USA`, `Job Location` metadata containing the exact country token `USA`, individually verified U.S. display locations, a technical internship/new-grad title and compatible requirements. Observations use canonical company `DoorDash`. Generic remote, foreign countries, senior/business roles, prospect posts and contradictory eligibility are excluded. Full-time alone does not establish career stage.
 - DoorDash's live SWE requirements set a maximum of two years' experience. Only that ceiling phrase is removed before checking mandatory tenure; other required minima still reject the job. Optional and academic experience remain distinct from professional requirements. Hardware/other-family acceptance tests are synthetic where no live early-career example exists.
