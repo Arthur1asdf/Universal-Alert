@@ -477,6 +477,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### eBay public Phenom and RippleMatch inventories
 
+- A malformed RippleMatch deadline rejects only its job; type checks run before date parsing so another valid listing can continue.
 - Registry key `ebay` combines the main careers board and the distinct student inventory linked by eBay. Phenom uses the verified U.S. country facet only; no department/SWE/keyword filter discards supported families. RippleMatch returns its entire public company role array, including foreign roles rejected locally.
 - Phenom pages use 100 rows and a 20-page bound; actual page/row bounds, unique requisitions, confirmed country selections and list/detail identity must agree. At most 150 candidate details across both providers and 500 student-list rows are allowed. RippleMatch has no pagination in its verified company-list contract.
 - Technical titles, explicit student/new-grad evidence, role qualifications, U.S. locations, active/public availability and safe application identity are local gates. Generic technical titles require explicit graduate/zero-experience evidence in required qualifications. The real financial analyst internship includes business-performance analytics and SQL; general accounting and marketing titles remain excluded. Hardware, security, data/AI, PM and design use the existing supported-family gates.
