@@ -198,6 +198,9 @@ class AmazonSource:
             if not has_fields(self.source_id, detail, 'id_icims', 'title', 'posted_date', 'job_path',
                               'url_next_step', 'basic_qualifications', 'description'):
                 continue
+            if not self.valid_id(detail['id_icims']):
+                skip_record(self.source_id, 'detail.id_icims')
+                continue
             if detail['id_icims'] != job_id or clean_feed_text(detail['title']) != clean_feed_text(record['title']):
                 safe_id = detail['id_icims'] if self.valid_id(detail['id_icims']) else 'unusable'
                 raise self._error('GET', DETAIL_URL, context, f'detail ID={job_id}; matching title',
