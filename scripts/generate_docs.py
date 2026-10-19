@@ -40,10 +40,10 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
-    "tests/test_walmart_company_source.py": "Walmart real tracks, degree alternatives, query overlap, pagination, HTTP recovery and safe operator reports",
+    "tests/test_walmart_company_source.py": "Walmart real tracks, query overlap, bounded inventory recovery, HTTP recovery and safe operator reports",
     "tests/test_optiver_company_source.py": "Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns",
     "tests/test_publix_company_source.py": "Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns",
-    "job_bot/company_sources/companies/walmart.py": "Walmart bounded U.S. Workday queries, complete inventory checks and local technical/student/graduate gates",
+    "job_bot/company_sources/companies/walmart.py": "Walmart bounded U.S. Workday queries, whole-inventory recovery and local technical/student/graduate gates",
     "job_bot/company_sources/logo_assets/originals/walmart.png": "Reviewed official Walmart Workday raster spark",
     "job_bot/company_sources/logo_assets/walmart.png": "Centered Walmart yellow spark on an opaque white 256px tile",
     "tests/fixtures/company_sources/walmart_jobs.json": "Selected Walmart live internships, graduate and rejected controls with sanitized qualification excerpts",

@@ -131,7 +131,7 @@ class WorkdayRewind(OmitTitle):
         elif self.query in self.first:
             self.boundaries[self.query] = self.boundaries.get(self.query, 0) + 1
             data['jobPostings'] = deepcopy(self.first[self.query])
-            if self.changed_boundary and self.boundaries[self.query] == 2:
+            if self.changed_boundary and self.boundaries[self.query] % 2 == 0:
                 data['jobPostings'][0]['title'] = 'Changed boundary record'
         return data
 

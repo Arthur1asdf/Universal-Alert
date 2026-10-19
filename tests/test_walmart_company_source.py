@@ -226,7 +226,7 @@ async def test_inventory_failures_alert_and_invalid_jobs_are_skipped(config_fact
                 data['jobPostings'][0] = row(records[0]); data['jobPostings'][0]['title'] = 'Changed'
             if case == 'row' and off and data['jobPostings']:data['jobPostings'][0]['title'] = None
             if case == 'path' and off and data['jobPostings']:data['jobPostings'][0]['externalPath'] = '/private-token'
-            if case == 'verify' and off == 0 and posts > 1:data['jobPostings'][0]['title'] = 'Changed'
+            if case == 'verify' and off == 0 and posts > 1:data['jobPostings'][0]['title'] = f'Changed {posts}'
         else:
             d = data['jobPostingInfo']
             if case == 'detail':d['title'] = 'private-token'
@@ -391,7 +391,7 @@ async def test_valid_empty_and_inventory_bound(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_changed_first_page_and_same_page_duplicate():
+async def test_changed_first_page_recovers_and_same_page_conflict_exhausts():
     calls = 0
     def mutate(method, url, kwargs, data):
         nonlocal calls
@@ -400,8 +400,12 @@ async def test_changed_first_page_and_same_page_duplicate():
             if calls == 4:
                 data['jobPostings'][0]['title'] = 'Changed title'
         return data
-    with pytest.raises(WalmartResponseError, match='first-page records changed'):
-        await WalmartSource(client([clone(i) for i in range(21)], mutate=mutate)).fetch()
+    records = [clone(i) for i in range(21)]
+    expected = await WalmartSource(client(records)).fetch()
+    recovered = await WalmartSource(client(records, mutate=mutate)).fetch()
+    assert recovered.observations == expected.observations
+    assert recovered.content_sha == expected.content_sha
+    assert recovered.pages_checked == expected.pages_checked + 4
     with pytest.raises(WalmartResponseError, match='first_position=0; repeated_position=1'):
         await WalmartSource(client([job(), job(title='Changed title')])).fetch()
 
@@ -494,3 +498,100 @@ async def test_second_query_can_add_a_distinct_job():
     result = await WalmartSource(client(records, mutate=mutate)).fetch()
     assert len(result.observations) == 2 and result.rejected == 0
     assert result.pages_checked == 6
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('query', ['technical', 'intern_analyst'])
+@pytest.mark.parametrize('totals', ['missing', 'wrong_type', 'drift'])
+async def test_changed_rewind_restarts_both_queries_and_discards_old_records(query, totals, caplog):
+    records = [clone(1), clone(2)]
+    active = records[0]
+    boundaries = 0
+    query_starts = []
+    detail_ids = []
+
+    def mutate(method, url, kwargs, data):
+        nonlocal active, boundaries
+        if method == 'GET':
+            detail_ids.append(data['jobPostingInfo']['jobReqId'])
+            return data
+        body = kwargs['json']
+        current = 'intern_analyst' if 'jobFamily' in body['appliedFacets'] else 'technical'
+        if body['offset'] == 0:
+            query_starts.append(current)
+        elif current == query:
+            boundaries += 1
+            if boundaries == 2:
+                active = records[1]
+        data['jobPostings'] = [row(active)]
+        data.pop('total', None)
+        if totals != 'missing':
+            data['total'] = {'private': 'private-token'} if totals == 'wrong_type' else boundaries % 2 * 99999
+        return data
+
+    caplog.set_level('INFO')
+    http = client(records, mutate=mutate)
+    source = WalmartSource(http)
+    result = await source.fetch()
+    expected = await WalmartSource(client([records[1]])).fetch()
+    assert result.observations == expected.observations
+    assert result.content_sha == expected.content_sha
+    assert result.rejected == expected.rejected == 0
+    assert detail_ids == ['R-2']
+    assert query_starts == (['technical', 'technical', 'technical', 'intern_analyst', 'intern_analyst']
+        if query == 'technical' else
+        ['technical', 'technical', 'intern_analyst', 'technical', 'technical', 'intern_analyst', 'intern_analyst'])
+    assert result.pages_checked == http.request.await_count == (12 if query == 'technical' else 16)
+    assert 'walmart_inventory_restart' in caplog.text
+    assert 'private-token' not in caplog.text
+    assert all(record.levelno < 40 for record in caplog.records)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['moving_boundary', 'empty_restart', 'malformed_restart', 'transport_restart'])
+async def test_inventory_recovery_failure_stops_before_details_and_ingestion(config_factory, failure):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    records = [clone(1), clone(2)]
+    boundaries = 0
+    starts = 0
+
+    def mutate(method, url, kwargs, data):
+        nonlocal boundaries, starts
+        assert method == 'POST'
+        if kwargs['json']['offset'] == 0:
+            starts += 1
+            if starts > 1:
+                if failure == 'empty_restart':
+                    data['jobPostings'] = []
+                    return data
+                if failure == 'malformed_restart':
+                    return {'private': 'private-token'}
+                if failure == 'transport_restart':
+                    return TimeoutError('private-token')
+            data['jobPostings'] = [row(records[0])]
+        else:
+            boundaries += 1
+            data['jobPostings'] = [row(records[boundaries % 2 == 0])]
+        return data
+
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    http = client(records, mutate=mutate)
+    try:
+        with pytest.raises(WalmartResponseError) as caught:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('walmart', http)
+        pipeline.ingest_observations.assert_not_awaited()
+        assert await database.get_delivery_counts() == {}
+        assert not (await database.get_feed_state(WalmartSource.source_id))['baseline_complete']
+        expected_requests = 6 if failure == 'moving_boundary' else 4
+        assert http.request.await_count == expected_requests and starts == 2
+        metrics = caught.value.alert_metrics
+        assert metrics['inventory_attempt'] == metrics['inventory_attempt_limit'] == 2
+        assert metrics['search_requests'] == expected_requests
+        await assert_operator(config, caught.value, 'inventory_attempt', 'search_requests', 'query=technical',
+            'Inventory recovery exhausted after 2 attempts' if failure in {'moving_boundary', 'empty_restart'} else 'No adapter retry')
+    finally:
+        await database.close()
