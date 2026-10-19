@@ -473,6 +473,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Twilio (public Eightfold PCS inventory)
 
+- Unusable individual detail data is rejected after checking the response status and provider-error/fallback envelope; other valid jobs continue.
 - Collects every U.S. result in ten-row windows, then fetches nonsenior technical candidates' details. Seniority and keyword facets are unsuitable eligibility gates; generic company career encouragement does not establish graduate status. All supported technical families remain in scope.
 - Ignores reported totals and validates actual row limits, IDs, paired country/location fields, list/detail identity and application availability before returning a snapshot. Limits are 2,000 records and 200 details; failures emit no partial observations. Shared HTTP retries and durable 429 cooldowns apply without adapter restarts.
 - Detail `efcustomTextPostDate[0]` is the displayed Date posted; zero search `postedTs` and creation-based card ages are not used. Missing/unreadable dates remain unknown. Initial publication before employer refreshes is unverified.
