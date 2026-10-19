@@ -43,6 +43,7 @@ Core application code.
 - `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
 - `source_codes.py`
 - `track_classification.py` -- internship/new-grad classification from title and employment type
+- `workday_link_mirror.py` -- personal Workday URL copies from one selected consolidated track/thread with safe failure reporting
 
 ### job_bot/company_sources/
 
@@ -312,6 +313,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_voloridge_company_source.py` -- Voloridge live tracks, fellowship evidence, schema/privacy, HTTP recovery and operator regressions
 - `test_walmart_company_source.py` -- Walmart real tracks, degree alternatives, query overlap, pagination, HTTP recovery and safe operator reports
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
+- `test_workday_link_mirror.py` -- Workday host and track/thread selection, delivery isolation and operator-facing failure coverage
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns
 
 ### tests/fixtures/

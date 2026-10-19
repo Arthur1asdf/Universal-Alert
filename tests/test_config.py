@@ -13,7 +13,7 @@ def isolated_environment(monkeypatch):
     # These tests must never inherit the developer's destinations or credentials.
     import os
     for key in list(os.environ):
-        if key.startswith(("DISCORD_", "DIRECT_NOTIFICATION_", "CONSOLIDATED_", "DATABASE_URL")) or key == "JOBRIGHT_ALERT_USER_ID":
+        if key.startswith(("DISCORD_", "DIRECT_NOTIFICATION_", "CONSOLIDATED_", "DATABASE_URL", "WORKDAY_COPY_")) or key == "JOBRIGHT_ALERT_USER_ID":
             monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("BOT_ENV", "prod")
 
@@ -266,6 +266,53 @@ def test_company_source_poll_interval_has_safe_minimum(monkeypatch, tmp_path) ->
     monkeypatch.setenv("COMPANY_SOURCE_POLL_INTERVAL_SECONDS", "5")
 
     assert load_config().company_source_poll_interval_seconds == 300
+
+
+@pytest.mark.parametrize("environment,source", [("prod", 333), ("dev", 444), ("arthur_dev", 444)])
+@pytest.mark.parametrize("track,expected", [("intern", "internship"), ("Internship", "internship"),
+                                           ("new_grad", "new_grad"), ("New Grad", "new_grad")])
+def test_personal_workday_settings_are_shared_but_source_follows_environment(
+    monkeypatch, tmp_path, environment, source, track, expected,
+):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("PYTHON_DOTENV_DISABLED", raising=False)
+    monkeypatch.setenv("BOT_ENV", environment)
+    Path(".env").write_text(
+        f"WORKDAY_COPY_CHANNEL_ID=555\nWORKDAY_COPY_TRACK={track}\nWORKDAY_COPY_THREAD=SWE\n"
+        "CONSOLIDATED_INTERNSHIP_CHANNEL_ID=333\nCONSOLIDATED_INTERNSHIP_CHANNEL_ID_DEV=444\n"
+        "WORKDAY_COPY_CHANNEL_ID_DEV=999\nWORKDAY_COPY_TRACK_DEV=invalid\nWORKDAY_COPY_THREAD_DEV=invalid\n"
+    )
+    config = load_config()
+    assert config.workday_copy_channel_id == 555
+    assert config.workday_copy_track == expected
+    assert config.workday_copy_thread == "swe"
+    assert config.consolidated_channel_id_for_track("internship") == source
+
+
+@pytest.mark.parametrize("channel", [None, "", "  "])
+def test_blank_personal_destination_disables_workday_copies(monkeypatch, tmp_path, channel):
+    monkeypatch.chdir(tmp_path)
+    if channel is not None:
+        monkeypatch.setenv("WORKDAY_COPY_CHANNEL_ID", channel)
+    assert load_config().workday_copy_channel_id is None
+
+
+@pytest.mark.parametrize("key,value", [("CHANNEL_ID", "-1"), ("CHANNEL_ID", "private-invalid"),
+                                      ("TRACK", "both"), ("THREAD", "unknown"), ("THREAD", "0")])
+def test_invalid_enabled_workday_settings_fail_without_echoing_values(monkeypatch, tmp_path, key, value):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("WORKDAY_COPY_CHANNEL_ID", "555")
+    monkeypatch.setenv(f"WORKDAY_COPY_{key}", value)
+    with pytest.raises(ValueError, match=f"WORKDAY_COPY_{key}") as error:
+        load_config()
+    assert "private-invalid" not in str(error.value)
+
+
+def test_personal_workday_exact_thread_id(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("WORKDAY_COPY_CHANNEL_ID", "555")
+    monkeypatch.setenv("WORKDAY_COPY_THREAD", "123456789012345678")
+    assert load_config().workday_copy_thread == "123456789012345678"
 
 
 def test_load_config_prefers_database_url_over_sqlite_path(monkeypatch, tmp_path) -> None:

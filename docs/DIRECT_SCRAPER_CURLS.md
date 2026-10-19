@@ -65,6 +65,58 @@ Date validation, URL validation, and shared delivery rules also apply. Full prov
 behavior is in [SOURCES.md](SOURCES.md); this file focuses on reproducible requests
 and where to edit discovery scope.
 
+## RTX investigation
+
+**Checked 2026-10-18 (America/New_York); investigated only, unregistered.** The public Workday search and a graduate detail are reproducible without credentials. A broad detail scan later returned HTTP 429; verification stopped and no runtime adapter, notification choice, database state or Discord messages were retained. Eligible internship/new-grad totals are **unverified**, not zero.
+
+### Official routes and verified scope
+
+| Official route | Evidence and limits |
+| --- | --- |
+| [RTX careers](https://careers.rtx.com/global/en) / [campus programs](https://careers.rtx.com/global/en/campusprograms) | Campus links separate internship and college-graduate searches; includes Collins Aerospace, Pratt & Whitney and Raytheon. The careers navigation's My Account link confirms Workday tenant `globalhr`, site `REC_RTX_Ext_Gateway`. |
+| [Internship search](https://careers.rtx.com/global/en/internship-search-results) | In-app browser showed 304 global Intern results and 197 with United States of America selected. All 10 first-page U.S. requisition IDs occurred in the complete Workday inventory. Complete Phenom/Workday parity is unverified. The 294 Workday Intern/Co-op total uses a different field; differing counts alone do not establish missing jobs or their cause. |
+| [College-graduate search](https://careers.rtx.com/global/en/entry-level-search-results) | The network-capable browser received an HTTP 403 challenge. Standalone main/internship HTML requests also returned HTTP 403 `Just a moment...` challenge pages. No challenge bypass or copied credentials were used. |
+| [Public Workday board](https://globalhr.wd5.myworkdayjobs.com/en-US/REC_RTX_Ext_Gateway) | Browser network captured POST `/wday/cxs/globalhr/REC_RTX_Ext_Gateway/jobs` with the exact unfiltered body below. The public Workday client script independently confirmed method/body and JSON headers. |
+
+### Search — tested successfully before the cooldown
+
+```bash
+curl --silent --show-error --max-time 40 \
+  'https://globalhr.wd5.myworkdayjobs.com/wday/cxs/globalhr/REC_RTX_Ext_Gateway/jobs' \
+  --header 'Accept: application/json' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}'
+```
+
+- Rows: `jobPostings[]`; identity: `externalPath` and `bulletFields[0]`; title/location: `title` / `locationsText`. `total` and facet counts are diagnostic only.
+- Advance `offset` by the raw page length, including unusable rows; keep `limit=20`. Both standalone and browser-context scans returned 242 pages of 20, a final page of 11 at offset 4840, then an empty array at offset 4851. A `limit=100` probe returned HTTP 400; no larger page size is verified.
+- Both complete scans contained **4,851 raw rows / 4,850 usable distinct posting paths**, with exactly matching path sets, titles, locations and requisitions. One row lacked a usable path. Browser verification replayed the captured request through the browser's actual data source across all pages; it did not manually click 243 pagination buttons. Equal snapshots cannot prove an upstream reorder omitted no unseen jobs.
+- No country or career-stage filter is sent in the complete-board request. Returned facets contained job type, job category, time type and individual locations, with no country facet. Local structured U.S., technical-family and internship/graduate checks remain necessary.
+- The independently tested internship control replaced `appliedFacets` with `{"workerSubType":["bac5186f63f2103219f0c765df903245"]}` and returned 294 reported matches / 20 rows on its first page. That control was not collected through its boundary, so it is not a verified standalone full collector. No multi-value OR semantics or graduate keyword scope was established.
+
+### Detail — tested successfully before the cooldown
+
+```bash
+curl --silent --show-error --max-time 40 \
+  'https://globalhr.wd5.myworkdayjobs.com/wday/cxs/globalhr/REC_RTX_Ext_Gateway/job/US-IA-CEDAR-RAPIDS-137--855-35Th-St-NE--BLDG-137/Software-Engineer-I--Onsite_01878662' \
+  --header 'Accept: application/json'
+```
+
+- Detail route is the API base plus a returned `externalPath`. `jobPostingInfo` contains the stable public posting `id`, `jobReqId`, `jobPostingId`, title, description, application URL, locations, structured country, `startDate`, and boolean `posted` / `canApply`.
+- Requisition `01878662` is an active, apply-enabled U.S. Software Engineer I role in Cedar Rapids. Its required qualifications explicitly permit a STEM degree and less than two years of prior relevant experience. This is defensible graduate evidence; Engineer I or Full time alone is insufficient. Employer-wide introductory references to internships are not student eligibility.
+- The detail's original `Date Posted` text and `startDate` both said **2026-10-16**. That job is historical relative to this check and would not be delivered by the existing current-day policy. Dates across the remaining inventory were not fully reconciled; never substitute discovery time or a refresh date.
+- Country ID `bc33aa3152ec42d4995f4791a106ed09`, descriptor `United States of America` and `jobRequisitionLocation.country.alpha2Code=US` agree. RTX facility labels have `US-STATE-...` prefixes; validate each alternative independently and reject generic Remote or contradictory countries.
+- The official board's [logo asset](https://globalhr.wd5.myworkdayjobs.com/en-US/REC_RTX_Ext_Gateway/assets/logo) returned HTTP 200, PNG 1884×722, and visually matched the black RTX mark. A centered white tile was inspected, but no unused logo/catalog entry is registered.
+
+### Rate-limit evidence and remaining work
+
+- The broad local candidate filter selected 1,149 details. A four-request batch encountered **HTTP 429** on candidate 724, requisition `01874386`, after **121.972 seconds** of detail collection; the failing request took **0.063 seconds**, one attempt, with a configured 30-second per-attempt timeout. Other requests in that batch are not represented by that attempt count.
+- The shared HTTP client reported an effective **3,600-second cooldown** and deferred immediately. The raw Retry-After header was not retained, so the evidence does not distinguish a provider-supplied hour from the client's fallback. Response body/content type were unavailable on this deferred error path. No immediate Workday retry was made; live verification stopped when this failure was surfaced; a conservative retry floor for this investigation is **2026-10-18 21:58 America/New_York**.
+- This establishes rate limiting during discovery, not its precise quota, key, or a guaranteed safe request rate. Earlier search/browser probes also occurred; do not infer that every standalone adapter run fails after exactly 724 details.
+- A complete source smoke, eligible counts by track, original-date reconciliation and full Phenom parity remain unverified. No deployment, source activation or notification synchronization occurred in channel `1560513991669846156`.
+- After the cooldown, verify a smaller candidate inventory or a paced, checkpointed detail strategy using existing shared infrastructure. Preserve unlabelled graduate roles with explicit zero-inclusive qualifications, optional/academic experience and degree alternatives; retain SWE, hardware/electrical, data/AI and other supported families. Do not silently truncate the broad inventory or use reported totals as completeness bounds. Reverify actual limits, complete ID sets, both tracks, full source/logo smoke, isolated two-pass publishing and operator diagnostics before registration; add its letter notification choice in the same change.
+- These exact anonymous curls were executed in fresh curl processes. Postman GUI import was not exercised. HTTP success before the cooldown does not authorize repeated requests during the cooldown or establish reliable scheduled collection.
+
 ## Blue Origin
 
 **Checked 2026-10-16; implemented and registered as `blueorigin` / `company_api_blueorigin`.** [Official careers](https://www.blueorigin.com/careers) and [interns/early career](https://www.blueorigin.com/careers/internships) link to the public `blueorigin` / `BlueOrigin` Workday tenant. No login, cookies, tokens, country facet, engineering-department restriction or special browser headers are needed for the verified API requests.

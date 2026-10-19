@@ -257,6 +257,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/feed_publisher.py": "TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies",
     "tests/test_direct_categories.py": "direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle",
     "job_bot/direct_scraper_mirror.py": "direct-source category and All Jobs copies with durable recovery and safe legacy-card migration",
+    "job_bot/workday_link_mirror.py": "personal Workday URL copies from one selected consolidated track/thread with safe failure reporting",
+    "tests/test_workday_link_mirror.py": "Workday host and track/thread selection, delivery isolation and operator-facing failure coverage",
     "job_bot/jobright_links.py": "resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions",
     "job_bot/log_threads.py": "permanent Core feeds, Direct scrapers and errors threads, isolated silent error copies, and Jobright notifications",
     "job_bot/database.py": "four-table persistence, serialized worker ingestion/matching, unchanged batches, delivery receipts and notification preferences",

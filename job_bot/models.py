@@ -98,6 +98,9 @@ class AppConfig:
     discord_notification_channel_id: Optional[int] = None
     direct_scraper_intern_channel: Optional[int] = None
     direct_scraper_new_grad_channel: Optional[int] = None
+    workday_copy_channel_id: Optional[int] = None
+    workday_copy_track: str = "internship"
+    workday_copy_thread: str = "swe"
     bot_environment: str = "unknown"
     discord_alert_user_id: Optional[int] = None
 

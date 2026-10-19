@@ -41,6 +41,12 @@ virtualenv launcher paths after a checkout moves.
 - Keep optional category mirrors downstream of successful primary delivery. Preserve
   Daily Brief role pings and disable inherited mentions in copied cards. Only successful
   consolidated copies may trigger separate opt-in notifications for matching subscribers.
+- Personal Workday forwarding must remain downstream of a confirmed consolidated
+  job post and select only the configured track/thread. Keep its three shared
+  settings at the bottom of environment templates, without `_DEV` variants; source
+  channels still follow `BOT_ENV`. Cover track/category isolation, safe host matching,
+  preserved delivery receipts and operator-facing copy errors in
+  `tests/test_workday_link_mirror.py` and configuration coverage in `tests/test_config.py`.
 - Initialize every permanent category card and thread at startup in `CATEGORY_ORDER`,
   with SWE first and OTHER last, independently of incoming listings. Cards and
   threads use only the category name and persist across days. Reuse stable

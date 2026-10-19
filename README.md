@@ -119,6 +119,7 @@ remain running while the bot runs. SQLite is used for isolated tests and legacy 
 Only `BOT_ENV=prod` selects production destinations. Other values, including `dev`
 and `arthur_dev`, select `_DEV` settings. Development destinations never fall back to
 production, and the development database must differ from production.
+The personal Workday destination below is an explicit shared exception.
 
 | Setting | Development setting | Purpose |
 | --- | --- | --- |
@@ -137,6 +138,22 @@ production, and the development database must differ from production.
 | `direct_scraper_new_grad_channel` | `direct_scraper_new_grad_channel_DEV` | Optional new-grad copies in category threads and All Jobs. Blank disables this track. Use underscores for systemd compatibility. |
 
 Direct-scraper destinations also need **Create Public Threads** and **Send Messages in Threads**. The bot creates/reuses the same nine category cards and threads as consolidated. The legacy `old jobs` thread is reused as **All Jobs**, combining copies from every category in publication order. Existing category cards are backfilled; future jobs appear in both places. There is no 24-hour job archival or age-based deletion. Restart the bot to activate these changes.
+
+Keep the personal Workday section at the bottom of `.env`, with exactly three shared
+settings and no `_DEV` variants:
+
+| Personal setting | Purpose |
+| --- | --- |
+| `WORKDAY_COPY_CHANNEL_ID` | Separate text channel receiving Workday URLs; blank disables. Requires View Channel and Send Messages. |
+| `WORKDAY_COPY_TRACK` | `intern` (default; `internship` also accepted) or `new_grad`, selecting one consolidated track. |
+| `WORKDAY_COPY_THREAD` | Category key such as `swe` (default), or an exact Discord thread ID within that selected track. |
+
+Both environments use the same personal settings, while the source consolidated
+channel follows `BOT_ENV`. Only new, successfully posted bot cards in the selected
+thread trigger copies. Each distinct `myworkdayjobs.com` or `myworkdaysite.com` URL
+is sent once per card, with mentions disabled. Other threads, digests and human
+messages are excluded. There is no history backfill or automatic replay after a
+copy failure; original job receipts stay valid. Restart the bot to activate changes.
 
 The notification channel needs **View Channel**, **Send Messages**, **Embed Links**, **Read Message History**, and **Add Reactions**. On startup the bot creates/reuses three sections: Intern/New Grad, job-family threads (including All threads), and paginated directly scraped companies. Users receive a job ping only when all three match. Removing reactions opts out; selecting nothing is silent. Mapping configuration lives in [`job_bot/notification_mappings.json`](job_bot/notification_mappings.json); only user selections are stored in the database. Apply migrations and restart the existing bot to activate the feature. See [reaction subscriptions](docs/ARCHITECTURE.md#reaction-subscriptions) for persistence and recovery.
 
