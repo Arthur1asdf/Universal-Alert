@@ -244,6 +244,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_record_skips.py` -- all-company missing-field and detail rejection, pagination, next-poll correction and quiet runner/reporting regressions
 - `test_company_source_retries.py` -- deferred retry alerts, cooldown restoration across restarts, and recovery budgets
 - `test_company_source_runner.py`
+- `test_company_unknown_jobs.py` -- all-company unusable job records, nested metadata and malformed detail jobs preserving valid observations
 - `test_config.py`
 - `test_core_tables.py` -- core-schema conversion, delivery recovery, URL history, and checkpoint preservation
 - `test_deploy.py` -- deployment order, failure handling, readiness, and unit rendering
