@@ -134,7 +134,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "scripts/smoke_company_logos.py": "read-only bounded HTTP and image-signature checks for the company logo catalog",
     "tests/test_company_logos.py": "mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests",
     "docs/COMPANY_LOGOS.md": "verified company-logo URLs, provenance, maintenance and onboarding contract",
-    "job_bot/company_sources/companies/micron.py": "Micron empty-page collection, record recovery, bounded detail batches and safe diagnostics",
+    "job_bot/company_sources/companies/micron.py": "Micron bounded inventory recovery with separate detail-envelope and individual-record validation",
     "tests/test_micron_company_source.py": "Micron advisory totals, raw offsets, record recovery, concurrency and safe errors",
     "scripts/stress_micron_source.py": "paced Micron Company priority/Distance ID comparisons, bounded verification concurrency and request budgets",
     "tests/test_stress_micron_source.py": "offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup",
