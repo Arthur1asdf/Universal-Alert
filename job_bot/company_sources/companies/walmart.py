@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import time
 from collections.abc import Mapping
@@ -28,18 +29,23 @@ PATH = re.compile(r'/job/[A-Za-z0-9-]+/[A-Za-z0-9-]+_(R-\d+(?:-\d+)?)')
 
 
 class WalmartResponseError(ValueError):
-    def __init__(self, expected: str, observed: str, evidence: Mapping, context: str):
+    def __init__(self, expected: str, observed: str, evidence: Mapping, context: str, *, next_step=None):
         self.scrape_summary = 'Walmart public inventory could not be validated.'
         self.scrape_explanation = (
             f'Expected: {expected}. Received: {observed}. '
             'Impact: Walmart stopped before ingestion; no partial observations or deliveries. '
             'Cause: Unknown beyond the recorded evidence. '
-            'Next: Check the public request and schema; the next scheduled poll will try again. '
-            'No adapter retry; configured transport retries belong to the shared HTTP client.'
+            'Next: ' + (next_step or
+            'Check the public request and schema; the next scheduled poll will try again. '
+            'No adapter retry; configured transport retries belong to the shared HTTP client.')
         )
         self.alert_metrics = dict(evidence)
         super().__init__('company_api_walmart ' + context + '\n' + self.scrape_explanation
                          + '\nHTTP/body and inventory evidence: ' + json.dumps(self.alert_metrics, sort_keys=True))
+
+
+class WalmartInventoryChanged(WalmartResponseError):
+    """Valid search responses disagree; discard the whole search attempt."""
 
 
 class WalmartSource:
@@ -52,11 +58,15 @@ class WalmartSource:
     page_size = 20
     max_pages = 99
     max_details = 200
+    inventory_attempts = 2
     detail_concurrency = 4
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient):
         self.http_client = http_client
+        self._inventory_attempt = 1
+        self._search_requests = 0
+        self._positive_queries = set()
 
     # Public Workday facets verified on 2026-10-17. No SWE-only department gate.
     technical_groups = (
@@ -88,7 +98,9 @@ class WalmartSource:
         response = None
         counters = {k: getattr(self.http_client, k, None) for k in ('request_attempts', 'retry_attempts')}
         evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
-                        body_chars='unavailable', max_pages=self.max_pages, max_details=self.max_details)
+                        body_chars='unavailable', max_pages=self.max_pages, max_details=self.max_details,
+                        inventory_attempt=self._inventory_attempt, inventory_attempt_limit=self.inventory_attempts,
+                        search_requests=self._search_requests)
         context = f'{context} {method} {url}'
 
         def timing():
@@ -189,28 +201,60 @@ class WalmartSource:
 
     async def fetch(self) -> CompanySourceResult:
         started = time.monotonic()
+        self._search_requests = 0
+        self._positive_queries = set()
+        for attempt in range(1, self.inventory_attempts + 1):
+            self._inventory_attempt = attempt
+            try:
+                unique, skipped = await self.fetch_inventory(started)
+            except WalmartInventoryChanged:
+                if attempt == self.inventory_attempts:
+                    raise
+                logging.getLogger(__name__).info(
+                    'walmart_inventory_restart attempt=%s next_attempt=%s search_requests=%s; '
+                    'discarding both queries; no partial ingestion',
+                    attempt, attempt + 1, self._search_requests)
+            else:
+                break
+        return await self.fetch_details(unique, skipped, started)
+
+    def inventory_changed(self, expected, observed, evidence, context):
+        next_step = (
+            f'Discard both queries and immediately restart at offset=0; inventory attempt '
+            f'{self._inventory_attempt + 1}/{self.inventory_attempts}. No ingestion before validation.'
+            if self._inventory_attempt < self.inventory_attempts else
+            f'Inventory recovery exhausted after {self.inventory_attempts} attempts; '
+            'the next scheduled poll will try again. Check the public query records and boundary offsets.'
+        )
+        return WalmartInventoryChanged(expected, observed, evidence, context, next_step=next_step +
+            ' Configured transport retries belong to the shared HTTP client.')
+
+    async def fetch_inventory(self, started):
         unique = {}
         skipped = 0
-        requests = 0
         for query in self.queries:
             total, seen, first = None, {}, None
             offset = 0
             wrapped = False
             for page in range(self.max_pages + 1):
                 context = f'search query={query} country=US page={page+1} offset={offset} limit={self.page_size}'
+                self._search_requests += 1
                 data, evidence, context = await self.request_json('POST', API + '/jobs', context, started, json=self.body(offset, query))
-                requests += 1
                 rows, total = self.read_page(data, total, offset, evidence, context)
                 if not rows:
+                    if offset == 0 and query in self._positive_queries:
+                        raise self.inventory_changed('nonempty first page after a nonempty earlier attempt',
+                            'empty first page during inventory recovery', evidence, context)
                     break
+                self._positive_queries.add(query)
                 # Workday rewinds out-of-range offsets to the first page.
                 if first is not None and [self.search_record(r) for r in rows] == first:
+                    self._search_requests += 1
                     data, evidence, context = await self.request_json('POST', API + '/jobs',
-                        f'verification of wrapped boundary offset={offset} limit={self.page_size}', started, json=self.body(offset, query))
-                    requests += 1
+                        f'verification of wrapped boundary query={query} country=US offset={offset} limit={self.page_size}', started, json=self.body(offset, query))
                     boundary, _ = self.read_page(data, total, offset, evidence, context)
                     if [self.search_record(r) for r in boundary] != first:
-                        raise WalmartResponseError('stable first-page rewind at terminal offset',
+                        raise self.inventory_changed('stable first-page rewind at terminal offset',
                             f'wrapped boundary changed; offset={offset}', evidence, context)
                     wrapped = True
                     break
@@ -226,7 +270,7 @@ class WalmartSource:
                         if path in seen:
                             if seen[path][1] == self.search_record(row):
                                 continue
-                            raise WalmartResponseError('matching records for repeated posting paths',
+                            raise self.inventory_changed('matching records for repeated posting paths',
                                 f'repeated ID={PATH.fullmatch(path)[1]}; first_position={seen[path][0]}; repeated_position={offset+index}', evidence, context)
                         seen[path] = (offset + index, self.search_record(row))
                     if not valid_record(self.source_id, self.validate_search_row, row, evidence, context, error=WalmartResponseError):
@@ -235,17 +279,21 @@ class WalmartSource:
                     path = row['externalPath']
                     record = self.search_record(row)
                     if path in unique and unique[path] != record:
-                        raise WalmartResponseError('matching records across queries', 'conflicting repeated posting', evidence, context)
+                        raise self.inventory_changed('matching records across queries', 'conflicting repeated posting', evidence, context)
                     unique[path] = record
                 offset += len(rows)
             # Recheck first-page content after a multi-page scan; totals are advisory.
             if page > 1 or wrapped:
+                self._search_requests += 1
                 data, evidence, context = await self.request_json('POST', API + '/jobs',
                     f'verification query={query} country=US offset=0 limit={self.page_size}', started, json=self.body(0, query))
-                requests += 1
                 rows, _ = self.read_page(data, total, 0, evidence, context)
                 if [self.search_record(r) for r in rows] != first:
-                    raise WalmartResponseError('unchanged first page after pagination', 'first-page records changed', evidence, context)
+                    raise self.inventory_changed('unchanged first page after pagination', 'first-page records changed', evidence, context)
+        return unique, skipped
+
+    async def fetch_details(self, unique, skipped, started):
+        requests = self._search_requests
         candidates = [r for r in unique.values() if self.candidate(r['title'])]
         if len(candidates) > self.max_details:
             raise WalmartResponseError(f'at most {self.max_details} candidate details',
@@ -301,6 +349,7 @@ class WalmartSource:
             if not isinstance(d.get(key), str) or not d[key].strip():
                 raise WalmartResponseError(f'nonempty jobPostingInfo.{key}', 'missing/invalid field', evidence, context)
         if (not re.fullmatch(r'[a-f0-9]{32}', d['id']) or not re.fullmatch(r'R-\d+', d['jobReqId'])
+                or not PATH.fullmatch('/job/Location/' + d['jobPostingId'])
                 or not cls.application_url(d['externalUrl'])):
             raise WalmartResponseError('valid posting ID, requisition and official application URL', 'invalid required identity field', evidence, context)
         country, location = d.get('country'), d.get('jobRequisitionLocation')
@@ -312,6 +361,10 @@ class WalmartSource:
                 or not isinstance(d.get('additionalLocations', []), list)
                 or not all(isinstance(x, str) and x.strip() for x in d.get('additionalLocations', []))):
             raise WalmartResponseError('structured countries, boolean posted/canApply and string location alternatives', 'missing/invalid detail fields', evidence, context)
+        if (not any(is_us_location(label, trusted_us=False) for label in [d['location'], *d.get('additionalLocations', [])])
+                or not (is_us_location(row['locationsText'], trusted_us=False)
+                        or re.fullmatch(r'\d+ locations', row['locationsText'], re.I))):
+            raise WalmartResponseError('usable U.S. detail/search locations', 'unknown or out-of-scope location', evidence, context)
         try:
             if date.fromisoformat(d['startDate']).isoformat() != d['startDate']:
                 raise ValueError

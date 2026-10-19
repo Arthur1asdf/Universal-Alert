@@ -120,9 +120,10 @@ class MicronSource:
                 'filter_include_relocation': '0', 'start': str(start)}
 
     @staticmethod
-    def _envelope(data: object, evidence: dict, context: str, endpoint: str) -> Mapping:
+    def _envelope(data: object, evidence: dict, context: str, endpoint: str) -> object:
         if (not isinstance(data, Mapping) or type(data.get('status')) is not int
-                or data['status'] != 200 or not isinstance(data.get('data'), Mapping)):
+                or data['status'] != 200 or 'data' not in data
+                or (endpoint != DETAIL_URL and not isinstance(data['data'], Mapping))):
             raise MicronResponseError('status=200 and object data', 'invalid status/data envelope', evidence, context, endpoint)
         metadata = data.get('metadata')
         if metadata is not None and (not isinstance(metadata, Mapping) or metadata.get('isFallback', False) is not False):

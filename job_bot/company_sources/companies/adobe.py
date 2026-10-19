@@ -241,7 +241,8 @@ class AdobeSource:
 
     @staticmethod
     def track(job: Mapping) -> str | None:
-        return {"University Intern": "internship", "University Graduate": "new_grad"}.get(job.get("experienceLevel"))
+        value = job.get("experienceLevel")
+        return {"University Intern": "internship", "University Graduate": "new_grad"}.get(value) if isinstance(value, str) else None
 
     @staticmethod
     def technical(title: str) -> bool:

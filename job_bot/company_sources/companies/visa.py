@@ -288,7 +288,9 @@ class VisaSource:
         for key in ('id', 'title', 'jobDescription', 'location', 'jobReqId', 'jobPostingId', 'externalUrl', 'startDate'):
             if not isinstance(d.get(key), str) or not d[key].strip():
                 raise VisaResponseError(f'nonempty jobPostingInfo.{key}', 'missing/invalid field', evidence, context)
-        if not re.fullmatch(r'[a-f0-9]{32}', d['id']) or not cls.application_url(d['externalUrl']):
+        if (not re.fullmatch(r'[a-f0-9]{32}', d['id']) or not cls.application_url(d['externalUrl'])
+                or not re.fullmatch(r'REF\d+W', d['jobReqId'])
+                or not PATH.fullmatch('/job/Location/' + d['jobPostingId'])):
             raise VisaResponseError('valid posting ID and official application URL', 'invalid identity fields', evidence, context)
         country, location = d.get('country'), d.get('jobRequisitionLocation')
         if (not isinstance(country, Mapping) or not isinstance(location, Mapping)

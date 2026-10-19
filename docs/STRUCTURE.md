@@ -55,36 +55,36 @@ Core application code.
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
 - `runner.py` -- bounded company collection, metrics, ingestion, durable source checkpoints, proxy routes and cooldowns
 - `companies/abbott.py` -- Abbott Phenom U.S. pagination, public visibility validation and safe request/ID diagnostics
-- `companies/adobe.py` -- Adobe Phenom university inventory, bounded detail concurrency, eligibility, and safe detail diagnostics
-- `companies/amazon.py` -- Amazon U.S. university, internship and campus inventories with original-date lookups and local eligibility
+- `companies/adobe.py` -- Adobe Phenom university inventory with safe experience-level gates and bounded candidate details
+- `companies/amazon.py` -- Amazon U.S. inventories with validated detail IDs, original dates and local eligibility
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
-- `companies/apple.py` -- Apple token-initialized JSON searches, bounded inventory recovery, HTML zero confirmation, and qualified details
+- `companies/apple.py` -- Apple token-initialized searches, inventory recovery and safely joined detail location IDs
 - `companies/axiomspace.py` -- Axiom Space complete Workday inventory, technical early-career details and safe diagnostics
 - `companies/blueorigin.py` -- Blue Origin bounded Workday queries, validated details, local eligibility and safe operator evidence
 - `companies/capitalone.py` -- Capital One TalentBrew filtered HTML fragments and original-date JobPosting details
 - `companies/cisco.py` -- Cisco public Phenom early-career inventory with open-role, qualification and future-opportunity gates
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
-- `companies/deshaw.py` -- D. E. Shaw public careers hydration, complete card-ID parity, candidate details and eligibility
+- `companies/deshaw.py` -- D. E. Shaw public hydration/card joins, unmatched-job skips and validated candidate details
 - `companies/docusign.py` -- Docusign bounded empty-page collection, ID deduplication, local early-career gates and original dates
-- `companies/doordash.py` -- DoorDash complete USA Greenhouse board, local eligibility, experience ceilings and safe diagnostics
+- `companies/doordash.py` -- DoorDash USA Greenhouse inventory with safe metadata names, local eligibility and diagnostics
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
-- `companies/ebay.py` -- eBay Phenom and RippleMatch inventories, public details, local eligibility and safe diagnostics
-- `companies/epic.py` -- Epic Systems title-scope inventory reconciliation, safe mismatch evidence and U.S. Avature details
-- `companies/f5.py` -- F5 complete U.S. Workday inventory, technical early-career details and actionable failures
+- `companies/ebay.py` -- eBay Phenom/RippleMatch inventories with individual deadline rejection and local eligibility
+- `companies/epic.py` -- Epic Systems matched public inventories, quiet unknown-job skips and U.S. Avature details
+- `companies/f5.py` -- F5 Workday inventory with safe posting IDs, normalized U.S. locations and early-career details
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/ibm.py` -- IBM careers API adapter
-- `companies/janestreet.py` -- Jane Street complete first-party JSON feeds, published-ID parity, local eligibility and safe diagnostics
+- `companies/janestreet.py` -- Jane Street complete JSON feeds, quiet unmatched-job rejection, local eligibility and safe diagnostics
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
-- `companies/meta.py` -- Meta URL-only sitemap checkpoints, resumable initial scan and paced JSON-LD details
-- `companies/micron.py` -- Micron empty-page collection, record recovery, bounded detail batches and safe diagnostics
+- `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
+- `companies/micron.py` -- Micron bounded inventory recovery with separate detail-envelope and individual-record validation
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
-- `companies/northropgrumman.py` -- Northrop Grumman checkpointed sitemap discovery with paced PCS detail deltas and inventory validation
-- `companies/notion.py` -- Notion Ashby board with U.S. technical tracks and explicit not-new-grad exclusions
+- `companies/northropgrumman.py` -- Northrop checkpointed sitemap discovery with isolated malformed PCS detail rejection
+- `companies/notion.py` -- Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks
 - `companies/nvidia.py` -- NVIDIA bounded U.S. early-career discovery and offending-pair ordering diagnostics
 - `companies/optiver.py` -- Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors
 - `companies/pinterest.py` -- Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates
@@ -94,12 +94,12 @@ Core application code.
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
 - `companies/shopify.py` -- Shopify complete careers hydration, candidate details, local eligibility and safe diagnostics
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
-- `companies/twilio.py` -- Twilio complete U.S. PCS inventory, local early-career gates, detail dates and safe diagnostics
-- `companies/uber.py` -- Uber Oracle U.S. pagination, candidate qualification checks, original dates and safe diagnostics
-- `companies/visa.py` -- Visa dual Workday boards with complete U.S. pagination, local graduate/intern gates and actionable diagnostics
+- `companies/twilio.py` -- Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection
+- `companies/uber.py` -- Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection
+- `companies/visa.py` -- Visa dual Workday boards with validated posting/requisition formats and local eligibility
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
-- `companies/walmart.py` -- Walmart bounded U.S. Workday queries, complete inventory checks and local technical/student/graduate gates
-- `companies/waymo.py` -- Waymo complete public Greenhouse board with local technical early-career and original-date checks
+- `companies/walmart.py` -- Walmart bounded U.S. Workday queries, whole-inventory recovery and local technical/student/graduate gates
+- `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
 - `logo_assets/abbott.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/adobe.png` -- bundled 256px centered logo on opaque white
@@ -244,6 +244,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_record_skips.py` -- all-company missing-field and detail rejection, pagination, next-poll correction and quiet runner/reporting regressions
 - `test_company_source_retries.py` -- deferred retry alerts, cooldown restoration across restarts, and recovery budgets
 - `test_company_source_runner.py`
+- `test_company_unknown_jobs.py` -- all-company unusable job records, nested metadata and malformed detail jobs preserving valid observations
 - `test_config.py`
 - `test_core_tables.py` -- core-schema conversion, delivery recovery, URL history, and checkpoint preservation
 - `test_deploy.py` -- deployment order, failure handling, readiness, and unit rendering
@@ -257,7 +258,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_ebay_company_source.py` -- eBay live tracks, synthetic hardware, schema/pagination failures, privacy and cooldown regressions
 - `test_employer_metadata.py` -- structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries
 - `test_environment.py`
-- `test_epic_company_source.py` -- Epic harmless/eligible inventory differences, operator attachments, U.S. requirements and missing dates
+- `test_epic_company_source.py` -- Epic unmatched-job rejection, quiet valid-job ingestion, U.S. requirements and missing dates
 - `test_error_alerts.py`
 - `test_f5_company_source.py` -- F5 live internships, synthetic graduates/hardware, pagination, retries and operator diagnostics
 - `test_feed_cpu_work.py` -- parser/matcher responsiveness, cancellation-safe transactions, date refresh and identity-first matching
@@ -273,7 +274,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_hrt_company_source.py` -- HRT metadata, technical programs, date and location validation, and two-pass SQLite workflow
 - `test_http.py`
 - `test_ibm_company_source.py`
-- `test_janestreet_company_source.py` -- Jane Street live tracks, record rejection, inventory parity, HTTP recovery and operator regressions
+- `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions
 - `test_jobright_links.py`
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
@@ -311,7 +312,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_uber_company_source.py` -- Uber live-format graduates, synthetic internships, pagination, operator privacy and cooldown tests
 - `test_visa_company_source.py` -- Visa live graduate fixtures, synthetic internships, pagination, record skips, HTTP recovery and operator regressions
 - `test_voloridge_company_source.py` -- Voloridge live tracks, fellowship evidence, schema/privacy, HTTP recovery and operator regressions
-- `test_walmart_company_source.py` -- Walmart real tracks, degree alternatives, query overlap, pagination, HTTP recovery and safe operator reports
+- `test_walmart_company_source.py` -- Walmart real tracks, query overlap, bounded inventory recovery, HTTP recovery and safe operator reports
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
 - `test_workday_link_mirror.py` -- Workday host and track/thread selection, delivery isolation and operator-facing failure coverage
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns

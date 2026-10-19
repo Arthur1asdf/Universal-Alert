@@ -361,13 +361,16 @@ class AppleSource:
             raise AppleResponseError("Apple detail identity/title does not match the search")
         # List rows can omit city/state. Join location IDs before rendering the
         # richer details, preserving this posting's particular location variant.
-        location_ids = {loc.get("postLocationId") for loc in row["locations"]
-                        if isinstance(loc, Mapping) and cls.locations([loc])}
+        listed_locations = [loc for loc in row["locations"] if isinstance(loc, Mapping) and cls.locations([loc])]
+        if any(not isinstance(loc.get("postLocationId"), str) or not loc['postLocationId'].strip()
+               for loc in listed_locations):
+            return None
+        location_ids = {loc['postLocationId'] for loc in listed_locations}
         detail_rows = detail.get("locations")
-        if not isinstance(detail_rows, list) or None in location_ids:
+        if not isinstance(detail_rows, list):
             return None
         matched = [loc for loc in detail_rows if isinstance(loc, Mapping)
-                   and loc.get("id") in location_ids and cls.locations([loc])]
+                   and isinstance(loc.get("id"), str) and loc['id'] in location_ids and cls.locations([loc])]
         if {loc.get("id") for loc in matched} != location_ids:
             return None
         locations = cls.locations(matched)

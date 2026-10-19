@@ -91,9 +91,10 @@ class UberSource:
         return data, evidence
 
     @staticmethod
-    def _item(data: object, evidence: dict, context: str, endpoint: str) -> Mapping:
+    def _item(data: object, evidence: dict, context: str, endpoint: str) -> object:
         if (not isinstance(data, Mapping) or not isinstance(data.get('items'), list)
-                or len(data['items']) != 1 or not isinstance(data['items'][0], Mapping)):
+                or len(data['items']) != 1
+                or (endpoint == SEARCH_URL and not isinstance(data['items'][0], Mapping))):
             count = len(data['items']) if isinstance(data, Mapping) and isinstance(data.get('items'), list) else 'missing/invalid'
             raise UberResponseError('items array with exactly one object', f'items count={count}', evidence, context, endpoint)
         return data['items'][0]

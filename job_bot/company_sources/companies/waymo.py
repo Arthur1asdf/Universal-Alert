@@ -104,7 +104,7 @@ class WaymoSource:
             return None
         fields = {}
         for item in metadata:
-            if item.get("name") in {"Job Group", "Job Level"}:
+            if item.get("name") in ("Job Group", "Job Level"):
                 if item["name"] in fields:
                     return None
                 fields[item["name"]] = item.get("value")
@@ -198,6 +198,6 @@ class WaymoSource:
         record["metadata"] = [
             {"name": item["name"], "value": item.get("value")}
             for item in (metadata if isinstance(metadata, list) else []) if isinstance(item, Mapping)
-            and item.get("name") in {"Job Group", "Job Level"}
+            and item.get("name") in ("Job Group", "Job Level")
         ]
         return record

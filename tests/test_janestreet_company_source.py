@@ -123,8 +123,6 @@ async def test_bad_record_is_quietly_rejected_and_corrected_next_poll(field, mod
 @pytest.mark.asyncio
 @pytest.mark.parametrize('rows,dirs,expected', [
     ({}, [], 'type=dict'), ([], {}, 'type=dict'),
-    ([job()], [], 'jobs=1; directory=0'),
-    ([job()], ['42'], 'missing_records=1; unpublished_records=1'),
     ([job(), job()], ['8599644002', '42'], 'first_row=0; repeated_row=1'),
     ([job(), job(8594541002)], ['8599644002', '8599644002'], 'repeated ID=8599644002'),
 ])
@@ -177,6 +175,86 @@ async def test_transport_cap_and_invalid_directory(config_factory):
         await source.fetch()
     result = await JaneStreetSource(client([job(), job(8594541002)], directories=[None, '8594541002'])).fetch()
     assert len(result.observations) == 1 and result.rejected == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('changes', [
+    {'position': 'MacOS Engineer', 'availability': 'Full-Time: Experienced', 'city': 'HKG'},
+    {'availability': 'Full-Time: Experienced', 'city': 'NYC'},
+    {'availability': 'Summer Internship', 'city': 'HKG/LDN'},
+])
+async def test_known_out_of_scope_feed_only_record_is_rejected_quietly(changes, caplog):
+    caplog.set_level('INFO')
+    published = job()
+    extra = job(id=8884625002, private='private-token', **changes)
+    baseline = await JaneStreetSource(client([published])).fetch()
+    result = await JaneStreetSource(client([published, extra], directories=[str(published['id'])])).fetch()
+    assert result.observations == baseline.observations
+    assert result.content_sha == baseline.content_sha
+    assert result.rejected == 1 and result.pages_checked == 2
+    assert 'unpublished_records=1' in caplog.text
+    assert 'private-token' not in caplog.text
+    assert all(record.levelno < 40 for record in caplog.records)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('changes', [
+    {}, {'city': 'HKG/NYC'}, {'city': 'Unknown'}, {'city': None}, {'city': ''},
+    {'availability': 'unknown'}, {'availability': None}, {'overview': None},
+    {'position': None}, {'city': 'HKG/Unknown'},
+])
+async def test_unknown_feed_only_record_is_skipped_and_rechecked(changes, caplog):
+    caplog.set_level('INFO')
+    published = job()
+    extra = job(id=8884625002, private='private-token', **changes)
+    baseline = await JaneStreetSource(client([published])).fetch()
+    result = await JaneStreetSource(client([published, extra], directories=[str(published['id'])])).fetch()
+    assert result.observations == baseline.observations and result.content_sha == baseline.content_sha
+    assert result.rejected == 1 and result.pages_checked == 2
+    assert 'unpublished_records=1' in caplog.text and 'recheck skipped jobs next poll' in caplog.text
+    assert 'private-token' not in caplog.text
+    assert all(record.levelno < 40 for record in caplog.records)
+    corrected = await JaneStreetSource(client([published, job(id=8884625002)])).fetch()
+    assert len(corrected.observations) == 2 and corrected.rejected == 0
+
+
+@pytest.mark.asyncio
+async def test_unmatched_ids_do_not_block_valid_jobs_or_duplicate_next_poll(config_factory, caplog):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    caplog.set_level('INFO')
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    rows = [job(), job(id=8884625002, city='Unknown', private='private-token')]
+    try:
+        runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+        result = await runner.run('janestreet', client(rows, directories=['8599644002', '42']))
+        assert result.observations == result.canonical_created == 1 and result.rejected == 2
+        assert (await database.get_feed_state(JaneStreetSource.source_id))['baseline_complete']
+        assert (await database.get_latest_source_run(JaneStreetSource.source_id))['status'] == 'success'
+        repeated = await runner.run('janestreet', client(rows, directories=['8599644002', '42']))
+        assert repeated.canonical_created == repeated.deliveries_queued == 0
+        corrected = await runner.run('janestreet', client([job(), job(id=8884625002), job(id=42)]))
+        assert corrected.observations == 3 and corrected.canonical_created == 2
+        assert 'missing_records=1' in caplog.text and 'unpublished_records=1' in caplog.text
+        assert 'private-token' not in caplog.text
+        assert all(record.levelno < 40 for record in caplog.records)
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('rows,directories,rejected', [
+    ([job()], [], 1), ([job()], ['42'], 2), ([], ['42'], 1),
+])
+async def test_all_unmatched_jobs_are_quiet_rejections(rows, directories, rejected, caplog):
+    result = await JaneStreetSource(client(rows, directories=directories)).fetch()
+    assert result.observations == [] and result.rejected == rejected
+    assert all(record.levelno < 40 for record in caplog.records)
 
 
 @pytest.mark.asyncio

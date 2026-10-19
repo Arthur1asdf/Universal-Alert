@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import time
 from collections.abc import Mapping
@@ -158,19 +159,25 @@ class DEShawSource:
         # The server renders every card, including those hidden by Show More.
         # Compare complete ID sets, not the first four visible cards or counts alone.
         cards = soup.select('.job[data-job-id]')
-        rendered = [card.get('data-job-id') for card in cards]
+        rendered = [card.get('data-job-id') for card in cards
+                    if re.fullmatch(r'[1-9][0-9]{0,11}', card.get('data-job-id', ''))]
         expected = {str(job_id) for job_id in seen}
         missing, extra = expected - set(rendered), set(rendered) - expected
         evidence.update(rendered_rows=len(rendered), invalid_ids=invalid, missing_cards=len(missing),
                         extra_cards=len(extra), unique_ids=len(seen))
-        if (len(rendered) != len(rows) or len(set(rendered)) != len(rendered)
-                or missing or len(extra) > invalid):
+        if len(set(rendered)) != len(rendered):
             raise DEShawResponseError('complete matching hydration/card ID sets with unique cards',
                 f'rows={len(rows)}; cards={len(rendered)}; missing={len(missing)}; extra={len(extra)}; '
                 f'unique_cards={len(set(rendered))}', evidence)
+        if missing or extra:
+            logging.getLogger(__name__).info(
+                'deshaw_unmatched_jobs_skipped rows=%s cards=%s missing=%s extra=%s; '
+                'remaining matching jobs continue; recheck skipped jobs next poll',
+                len(rows), len(rendered), len(missing), len(extra))
         observations, requests = [], 1
         for group, row in rows:
-            if not isinstance(row, Mapping) or not self.valid_id(row.get('id')):
+            if (not isinstance(row, Mapping) or not self.valid_id(row.get('id'))
+                    or str(row['id']) not in rendered):
                 continue
             job = row.get('data')
             if not isinstance(job, Mapping) or job.get('id') != row['id']:
@@ -207,7 +214,7 @@ class DEShawSource:
             observations.append(verified)
         content = sorted((o.raw_data for o in observations), key=lambda job: job['id'])
         return CompanySourceResult(source_id=self.source_id, observations=observations,
-            pages_checked=requests, rejected=len(rows) - len(observations),
+            pages_checked=requests, rejected=len(rows) - len(observations) + max(0, len(extra) - invalid),
             content_sha=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest())
 
     @staticmethod

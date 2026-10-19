@@ -234,7 +234,7 @@ class DoorDashSource:
         record['metadata'] = [
             {'name': item['name'], 'value': item.get('value')}
             for item in (job.get('metadata') or []) if isinstance(item, Mapping)
-            and item.get('name') in {'Job Location', 'Job Family'}
+            and item.get('name') in ('Job Location', 'Job Family')
         ]
         record['absolute_url'] = DoorDashSource.application_url(job.get('absolute_url'), job.get('id'))
         location = job.get('location')

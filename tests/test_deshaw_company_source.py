@@ -166,7 +166,7 @@ async def test_incomplete_records_skip_and_recover(field, mode, detail_only, cap
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('case', ['missing_array', 'fetch_flag', 'cap', 'duplicate', 'nested_identity',
-    'missing_card', 'extra_card', 'wrong_card_id', 'duplicate_card', 'detail_identity', 'detail_drift', 'detail_cap'])
+    'duplicate_card', 'detail_identity', 'detail_drift', 'detail_cap'])
 async def test_inventory_failures_reach_operator(case, config_factory):
     data = listing([job(2646), job()])
     details = {'2646': job(2646), '5894': job()}
@@ -175,9 +175,6 @@ async def test_inventory_failures_reach_operator(case, config_factory):
     elif case == 'fetch_flag': data['jobsFetchingError'] = True
     elif case == 'duplicate': data['internships'].append(deepcopy(data['internships'][0])); expected = 'repeated ID=5894'
     elif case == 'nested_identity': data['internships'][0]['data']['id'] = 42; expected = 'nested_ID=42'
-    elif case == 'missing_card': data['rendered_ids'].pop()
-    elif case == 'extra_card': data['rendered_ids'].append('42')
-    elif case == 'wrong_card_id': data['rendered_ids'][0] = '42'
     elif case == 'duplicate_card': data['rendered_ids'][0] = '5894'
     elif case == 'detail_identity': details['5894']['id'] = 42; expected = 'detail_ID=42'
     elif case == 'detail_drift': details['5894']['displayName'] = 'Electrical Engineering Intern'
@@ -344,3 +341,25 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
         assert await database.get_delivery_counts() == {}
     finally:
         await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('case', ['missing_card', 'extra_card', 'wrong_card_id', 'unknown_card'])
+async def test_unmatched_cards_skip_individual_jobs(case, caplog):
+    data = listing([job(2646), job()])
+    if case == 'missing_card':
+        data['rendered_ids'].pop()
+    elif case == 'extra_card':
+        data['rendered_ids'].append('42')
+    elif case == 'unknown_card':
+        data['rendered_ids'][0] = 'private-token'
+    else:
+        data['rendered_ids'][0] = '42'
+    result = await DEShawSource(client(data=data)).fetch()
+    expected = {'2646', '5894'} if case == 'extra_card' else {'2646'} if case == 'missing_card' else {'5894'}
+    assert {o.external_id for o in result.observations} == expected
+    assert result.rejected == (2 if case == 'wrong_card_id' else 1)
+    assert all(record.levelno < 40 for record in caplog.records)
+    assert 'private-token' not in caplog.text
+    corrected = await DEShawSource(client([job(2646), job()])).fetch()
+    assert len(corrected.observations) == 2 and corrected.rejected == 0

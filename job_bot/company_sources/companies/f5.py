@@ -271,6 +271,7 @@ class F5Source:
             if not isinstance(d.get(key), str) or not d[key].strip():
                 raise F5ResponseError(f'nonempty jobPostingInfo.{key}', 'missing/invalid field', evidence, context)
         if (not re.fullmatch(r'[a-f0-9]{32}', d['id']) or not re.fullmatch(r'RP\d+', d['jobReqId'])
+                or not PATH.fullmatch('/job/Location/' + d['jobPostingId'])
                 or not cls.application_url(d['externalUrl'])):
             raise F5ResponseError('valid posting ID, requisition and official application URL', 'invalid required identity field', evidence, context)
         country, location = d.get('country'), d.get('jobRequisitionLocation')
@@ -282,6 +283,11 @@ class F5Source:
                 or not isinstance(d.get('additionalLocations', []), list)
                 or not all(isinstance(x, str) and x.strip() for x in d.get('additionalLocations', []))):
             raise F5ResponseError('structured countries, boolean posted/canApply and string location alternatives', 'missing/invalid detail fields', evidence, context)
+        if (not any(is_us_location(cls.location_label(label), trusted_us=False)
+                    for label in [d['location'], *d.get('additionalLocations', [])])
+                or not (is_us_location(cls.location_label(row['locationsText']), trusted_us=False)
+                        or re.fullmatch(r'\d+ locations', row['locationsText'], re.I))):
+            raise F5ResponseError('usable U.S. detail/search locations', 'unknown or out-of-scope location', evidence, context)
         try:
             if date.fromisoformat(d['startDate']).isoformat() != d['startDate']:
                 raise ValueError
@@ -389,14 +395,7 @@ class F5Source:
             track = 'new_grad'
         locations = []
         for label in [d['location'], *(d.get('additionalLocations') or [])]:
-            label = clean_feed_text(label)
-            # Explicit city/state evidence on F5's internship pages; never
-            # infer foreign or unknown additional locations from the primary country.
-            label = {'Seattle': 'Seattle, WA', 'San Jose': 'San Jose, CA',
-                     'F5 Tower': 'Seattle, WA'}.get(label, label)
-            field = re.fullmatch(r'Field-([A-Z]{2})(?: (?:BAY|SEA|Metro))?', label)
-            if field:
-                label = 'Remote, ' + field[1]
+            label = cls.location_label(label)
             if is_us_location(label, trusted_us=False) and label not in locations:
                 locations.append(label)
         url = cls.application_url(d['externalUrl'])
@@ -407,6 +406,15 @@ class F5Source:
             source_ref='f5/' + d['id'], external_id=d['id'], company=cls.company_name,
             title=title, locations=locations, application_url=url, track=track, posted_date=d['startDate'],
             cycle=cycle.group(0) if cycle else None, raw_data=cls.public_detail(d))
+
+    @staticmethod
+    def location_label(value: str) -> str:
+        # Verified city/office labels do not lend country evidence to unknowns.
+        label = clean_feed_text(value)
+        label = {'Seattle': 'Seattle, WA', 'San Jose': 'San Jose, CA',
+                 'F5 Tower': 'Seattle, WA'}.get(label, label)
+        field = re.fullmatch(r'Field-([A-Z]{2})(?: (?:BAY|SEA|Metro))?', label)
+        return 'Remote, ' + field[1] if field else label
 
     @classmethod
     def public_detail(cls, d):
