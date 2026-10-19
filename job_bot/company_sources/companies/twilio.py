@@ -65,7 +65,7 @@ class TwilioSource:
             **evidence, **self._metrics, 'source_elapsed_seconds': round(time.monotonic() - self._started, 3),
         })
 
-    async def _get(self, endpoint: str, params: dict, context: str) -> tuple[Mapping, dict]:
+    async def _get(self, endpoint: str, params: dict, context: str) -> tuple[object, dict]:
         started = time.monotonic()
         counters = {key: getattr(self.http_client, key, None) for key in ('request_attempts', 'retry_attempts')}
         evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable', body_chars='unavailable')
@@ -114,7 +114,7 @@ class TwilioSource:
             raise self._error(endpoint, context, 'JSON status/data envelope', f'{evidence["body_kind"]} body could not be decoded as JSON', evidence) from None
         evidence['body_kind'] = 'JSON'
         if (not isinstance(data, Mapping) or type(data.get('status')) is not int or data['status'] != 200
-                or not isinstance(data.get('data'), Mapping)):
+                or 'data' not in data or (endpoint != DETAIL_URL and not isinstance(data['data'], Mapping))):
             raise self._error(endpoint, context, 'status=200 and object data', 'invalid status/data envelope', evidence)
         metadata, error = data.get('metadata'), data.get('error')
         if (metadata is not None and (not isinstance(metadata, Mapping) or metadata.get('isFallback', False) is not False)

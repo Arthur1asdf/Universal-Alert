@@ -13,7 +13,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 from test_company_record_skips import OmitTitle, fixture_client
 
 
-SOURCES = ('meta', 'northropgrumman', 'walmart', 'optiver', 'publix', 'amazon', 'morganstanley', 'shopify', 'deshaw', 'cisco', 'anduril', 'abbott', 'adobe', 'amd', 'apple', 'f5', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'doordash', 'dropbox', 'ebay', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos', 'lockheed', 'micron', 'microsoft', 'netflix', 'notion', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'voloridge')
+SOURCES = ('meta', 'northropgrumman', 'walmart', 'optiver', 'publix', 'amazon', 'morganstanley', 'shopify', 'deshaw', 'cisco', 'anduril', 'abbott', 'adobe', 'amd', 'apple', 'f5', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'doordash', 'dropbox', 'ebay', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos', 'lockheed', 'micron', 'microsoft', 'netflix', 'notion', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'twilio', 'voloridge')
 
 
 class ChangeJobField(OmitTitle):
@@ -202,7 +202,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('walmart', 'f5', 'axiomspace', 'blueorigin', 'leidos', 'amazon', 'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw', 'shopify', 'meta', 'northropgrumman', 'micron', 'netflix', 'abbott')
+DETAIL_SOURCES = ('walmart', 'f5', 'axiomspace', 'blueorigin', 'leidos', 'amazon', 'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw', 'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'netflix', 'abbott')
 
 
 @pytest.mark.asyncio

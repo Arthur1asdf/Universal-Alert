@@ -117,7 +117,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/blueorigin.png": "centered Blue Origin feather mark on an opaque white tile",
     "job_bot/company_sources/logo_assets/originals/blueorigin.png": "reviewed official Workday Blue Origin feather logo",
 
-    "job_bot/company_sources/companies/twilio.py": "Twilio complete U.S. PCS inventory, local early-career gates, detail dates and safe diagnostics",
+    "job_bot/company_sources/companies/twilio.py": "Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection",
     "tests/test_twilio_company_source.py": "Twilio live exclusions, synthetic eligible tracks, strict pagination, operator output and cooldowns",
     "tests/fixtures/company_sources/twilio_jobs.json": "sanitized Twilio U.S. inventory and technical candidate details; no live eligible roles",
     "job_bot/company_sources/logo_assets/twilio.png": "centered white tile with Twilio official red four-dot mark",
