@@ -95,7 +95,7 @@ Core application code.
 - `companies/shopify.py` -- Shopify complete careers hydration, candidate details, local eligibility and safe diagnostics
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
 - `companies/twilio.py` -- Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection
-- `companies/uber.py` -- Uber Oracle U.S. pagination, candidate qualification checks, original dates and safe diagnostics
+- `companies/uber.py` -- Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection
 - `companies/visa.py` -- Visa dual Workday boards with complete U.S. pagination, local graduate/intern gates and actionable diagnostics
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
 - `companies/walmart.py` -- Walmart bounded U.S. Workday queries, whole-inventory recovery and local technical/student/graduate gates

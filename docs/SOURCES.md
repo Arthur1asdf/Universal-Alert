@@ -452,6 +452,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Uber (public Oracle inventory)
 
+- A single null or scalar detail item is an individual rejection. Missing/malformed items envelopes, multiple detail items and invalid search-page objects remain source failures.
 - Collects the complete U.S. `CX_1` inventory in pages of 200, capped at 2,000. Country facets retain multi-location U.S. alternatives; local checks still require explicit U.S. countries and compatible location text. No University/Engineering category or fuzzy keyword restricts discovery.
 - Fetches candidate details for U.S. technical titles, including those without career labels. Accepts explicit internship/new-grad titles, Uber's plain Graduate titles, or its verified completing/recent-degree qualification phrase; rejects unrelated/senior roles and contradictory mandatory experience. Preferred/academic experience and zero-inclusive ranges remain eligible. Unresolved career evidence is excluded.
 - Requires list/detail identity agreement, listed hiring requisitions, valid original `ExternalPostedStartDate` with timezone and any unexpired end date. `ApplyWhenNotPostedFlag` is not a closed-state signal for a job present in the public inventory. Generated employer job URLs contain only validated numeric posting IDs.
