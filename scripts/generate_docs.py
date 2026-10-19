@@ -68,7 +68,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/originals/morganstanley.png": "reviewed corporate careers-header raster wordmark",
     "job_bot/company_sources/concurrency.py": "ordered detail batches, cancellation draining, longest observed cooldown and request-local counters",
     "tests/test_company_detail_concurrency.py": "multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions",
-    "job_bot/company_sources/companies/northropgrumman.py": "Northrop Grumman checkpointed sitemap discovery with paced PCS detail deltas and inventory validation",
+    "job_bot/company_sources/companies/northropgrumman.py": "Northrop checkpointed sitemap discovery with isolated malformed PCS detail rejection",
     "tests/test_northropgrumman_company_source.py": "Northrop sitemap checkpoints, restart/failure recovery, paced details and both-track publishing tests",
     "tests/fixtures/company_sources/northropgrumman_jobs.json": "Selected sanitized Northrop Grumman public listing/detail records; not a complete inventory",
     "tests/fixtures/company_sources/northropgrumman_scope.json": "Real Northrop duty/tenure excerpts covering manufacturing, physical security, GNC and graduate alternatives",
