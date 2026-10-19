@@ -10,6 +10,7 @@ from job_bot.models import AppConfig, CanonicalJob
 from job_bot.alert_details import monitor_operation
 from job_bot.company_logo_cards import logo_attachments
 from job_bot.posting_warnings import LocalPostingWarnings
+from job_bot.workday_link_mirror import WorkdayLinkMirror
 from consolidated.categories import CATEGORIES, CATEGORY_ORDER, Category, classify_role
 
 if TYPE_CHECKING:
@@ -33,9 +34,11 @@ class ConsolidatedMirror:
         self._prepared: set[tuple[int, str]] = set()
         self._warnings = LocalPostingWarnings()
         self.notifications: ReactionNotifications | None = None
+        self.workday_links = WorkdayLinkMirror(config)
 
     def bind_client(self, client: discord.Client) -> None:
         self.client = client
+        self.workday_links.client = client
 
     @monitor_operation("consolidated.copy_message")
     async def copy_message(
@@ -106,6 +109,12 @@ class ConsolidatedMirror:
                 exc_info=True,
             )
             return None
+
+        await self.workday_links.copy_links(
+            track=track, category=category.key, source_channel_id=destination_channel_id,
+            source_thread_id=int(thread.id), source_message_id=int(copied.id),
+            content=content, embed=local_embed,
+        )
 
         if job is not None and self.notifications is not None:
             await self.notifications.notify(job=job, category=category.key, thread=thread, message_id=int(copied.id))

@@ -31,6 +31,7 @@ def isolate_jobright_credentials(monkeypatch):
         "PINTEREST_PROXY_FILE", "PINTEREST_PROXY_URLS", "PINTEREST_PROXY_USERNAME", "PINTEREST_PROXY_PASSWORD",
         "direct_scraper_intern_channel", "direct_scraper_intern_channel_DEV",
         "direct_scraper_new-grad_channel", "direct_scraper_new-grad_channel_DEV",
+        "WORKDAY_COPY_CHANNEL_ID",
     ):
         monkeypatch.setenv(key, "")
     for key in ("direct_scraper_new_grad_channel", "direct_scraper_new_grad_channel_DEV"):

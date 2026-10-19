@@ -7,6 +7,7 @@ from typing import List, Optional
 
 from dotenv import load_dotenv
 
+from consolidated.categories import CATEGORIES
 from job_bot.environment import database_url_for_environment, environment_value
 from job_bot.models import AppConfig
 from job_bot.utils.normalization import normalize_company_name
@@ -32,6 +33,24 @@ def _parse_csv(value: Optional[str]) -> List[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
+def _workday_copy_settings() -> tuple[int | None, str, str]:
+    # Personal settings deliberately apply to both environments. Only the
+    # selected source consolidated channel follows normal BOT_ENV routing.
+    channel = os.getenv("WORKDAY_COPY_CHANNEL_ID", "").strip()
+    track = os.getenv("WORKDAY_COPY_TRACK", "internship").strip().casefold().replace("-", "_").replace(" ", "_")
+    track = {"intern": "internship", "newgrad": "new_grad"}.get(track, track)
+    thread = os.getenv("WORKDAY_COPY_THREAD", "swe").strip().casefold()
+    if not channel:
+        return None, track, thread
+    if not channel.isascii() or not channel.isdigit() or int(channel) <= 0:
+        raise ValueError("WORKDAY_COPY_CHANNEL_ID must be a positive Discord channel ID or blank")
+    if track not in {"internship", "new_grad"}:
+        raise ValueError("WORKDAY_COPY_TRACK must select intern/internship or new_grad")
+    if thread not in CATEGORIES and not (thread.isascii() and thread.isdigit() and int(thread) > 0):
+        raise ValueError("WORKDAY_COPY_THREAD must be a category key (for example swe) or a positive thread ID")
+    return int(channel), track, thread
+
+
 def load_config() -> AppConfig:
     load_dotenv(dotenv_path=Path(".env"), override=False)
 
@@ -52,6 +71,7 @@ def load_config() -> AppConfig:
         os.getenv("ENABLE_NEW_GRAD_SOURCE"),
         default=bool(new_grad_channel_id),
     )
+    workday_channel, workday_track, workday_thread = _workday_copy_settings()
 
     config = AppConfig(
         bot_environment=_parse_environment(os.getenv("BOT_ENV")),
@@ -113,6 +133,9 @@ def load_config() -> AppConfig:
         discord_notification_channel_id=int(notification_channel_id) if notification_channel_id else None,
         direct_scraper_intern_channel=int(direct_scraper_intern_channel) if direct_scraper_intern_channel else None,
         direct_scraper_new_grad_channel=int(direct_scraper_new_grad_channel) if direct_scraper_new_grad_channel else None,
+        workday_copy_channel_id=workday_channel,
+        workday_copy_track=workday_track,
+        workday_copy_thread=workday_thread,
     )
 
     return config
