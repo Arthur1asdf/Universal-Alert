@@ -75,7 +75,7 @@ Core application code.
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/ibm.py` -- IBM careers API adapter
-- `companies/janestreet.py` -- Jane Street complete first-party JSON feeds, published-ID parity, local eligibility and safe diagnostics
+- `companies/janestreet.py` -- Jane Street complete JSON feeds, quiet unmatched-job rejection, local eligibility and safe diagnostics
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
 - `companies/meta.py` -- Meta URL-only sitemap checkpoints, resumable initial scan and paced JSON-LD details
@@ -274,7 +274,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_hrt_company_source.py` -- HRT metadata, technical programs, date and location validation, and two-pass SQLite workflow
 - `test_http.py`
 - `test_ibm_company_source.py`
-- `test_janestreet_company_source.py` -- Jane Street live tracks, record rejection, inventory parity, HTTP recovery and operator regressions
+- `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions
 - `test_jobright_links.py`
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
