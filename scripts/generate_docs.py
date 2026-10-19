@@ -110,6 +110,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/records.py": "quiet single-job validation guards and raw-row pagination bookkeeping",
     "tests/test_company_advisory_totals.py": "Advisory totals across adapters, Workday rewind verification and actual-row limit diagnostics",
     "tests/test_company_record_skips.py": "all-company missing-field and detail rejection, pagination, next-poll correction and quiet runner/reporting regressions",
+    "tests/test_company_unknown_jobs.py": "all-company unusable job records, nested metadata and malformed detail jobs preserving valid observations",
     "job_bot/company_sources/companies/blueorigin.py": "Blue Origin bounded Workday queries, validated details, local eligibility and safe operator evidence",
     "tests/test_blueorigin_company_source.py": "Blue Origin live tracks, pagination/identity failure reports, local scope and durable cooldown tests",
     "tests/fixtures/company_sources/blueorigin_jobs.json": "sanitized Blue Origin query inventories and public details for both tracks and rejection controls",

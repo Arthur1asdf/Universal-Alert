@@ -1,0 +1,223 @@
+"""Unknown individual job records must not prevent other jobs from succeeding."""
+from copy import deepcopy
+import json
+import re
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+from bs4 import BeautifulSoup
+
+from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY, create_company_source
+from job_bot.utils.feed_normalization import clean_feed_text
+from test_company_record_skips import OmitTitle, fixture_client
+
+
+SOURCES = ('optiver', 'publix', 'morganstanley', 'shopify', 'cisco', 'anduril', 'abbott', 'amd', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'dropbox', 'google', 'hrt', 'ibm', 'leidos', 'lockheed', 'microsoft', 'netflix', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'voloridge')
+
+
+class ChangeJobField(OmitTitle):
+    """Mutate one real fixture job, retaining HTTP envelopes and other records."""
+    title_fields = {'title', 'Title', 'name', 'jobTitle', 'postingTitle', 'externalName', 'position', 'displayName'}
+
+    def __init__(self, key, title, field, mode, *, detail_only=False):
+        super().__init__(fixture_client(key), title, mode, detail_only=detail_only)
+        self.key, self.field = key, field
+
+    def value(self):
+        return {'missing': None, 'null': None, 'blank': ' ', 'wrong_type': {'private': 'private-token'},
+                'unknown': 'unknown-value'}[self.mode]
+
+    def mutate(self, value):
+        value = deepcopy(value)
+        if isinstance(value, dict):
+            matched = any((isinstance(item, str) and clean_feed_text(item) == self.title)
+                          or item == [self.title]
+                          or (isinstance(item, dict) and item.get('rendered') == self.title)
+                          for key, item in value.items() if key in self.title_fields)
+            if matched:
+                if self.field is None:
+                    self.changed += 1
+                    return self.value()
+                node = value
+                for part in self.field[:-1]:
+                    try:
+                        node = node[part]
+                    except (TypeError, KeyError, IndexError):
+                        break
+                else:
+                    part = self.field[-1]
+                    if ((isinstance(node, dict) and part in node)
+                            or (isinstance(node, list) and type(part) is int and part < len(node))):
+                        self.changed += 1
+                        if self.mode == 'missing' and isinstance(node, dict):
+                            node.pop(part)
+                        else:
+                            node[part] = self.value()
+                return value
+            return {key: self.mutate(item) for key, item in value.items()}
+        if isinstance(value, list):
+            # Google's job arrays are nested inside a JSON-encoded RPC string.
+            if len(value) >= 20 and isinstance(value[1], str) and clean_feed_text(value[1]) == self.title:
+                self.changed += 1
+                if self.field is None:
+                    return self.value()
+                value[self.field[0]] = self.value()
+                return value
+            return [self.mutate(item) for item in value]
+        if isinstance(value, str) and value.startswith('['):
+            try:
+                return json.dumps(self.mutate(json.loads(value)))
+            except ValueError:
+                pass
+        return value
+
+    def body(self, text):
+        prefix = ")]}'\n" if text.startswith(")]}'\n") else ''
+        try:
+            return prefix + json.dumps(self.mutate(json.loads(text[len(prefix):])))
+        except ValueError:
+            pass
+        if 'window.__reactRouterContext.streamController.enqueue(' in text:
+            from test_shopify_company_source import _Hydration, html
+            data = self.mutate(_Hydration(text).decode(0))['loaderData']
+            route = next(iter(data))
+            return html(data[route], route)
+        if 'self.__next_f.push' in text:
+            def flight(match):
+                decoded = json.loads(match[1])
+                offset = decoded.index('{')
+                return 'self.__next_f.push([1,' + json.dumps(decoded[:offset] + json.dumps(
+                    self.mutate(json.loads(decoded[offset:])))) + '])'
+            return re.sub(r'self\.__next_f\.push\(\[1,("(?:\\.|[^"\\])*")\]\)', flight, text)
+        soup = BeautifulSoup(text, 'html.parser')
+        changed = False
+        for script in soup.find_all('script'):
+            if script.get('id') == '__NEXT_DATA__' or script.get('type') == 'application/ld+json':
+                script.string = json.dumps(self.mutate(json.loads(script.string)))
+                changed = True
+        if changed:
+            return str(soup)
+        # Epic's public microdata detail has no JSON record to mutate.
+        if self.key == 'epic' and self.field is None:
+            posting = soup.select_one('.jobDetail[itemtype="http://schema.org/JobPosting"]')
+            if posting is not None and self.title in posting.get_text(' ', strip=True):
+                self.changed += 1
+                posting.decompose()
+                return str(soup)
+        return text
+
+    async def request(self, *args, **kwargs):
+        # Shopify, Meta and D. E. Shaw's HTML detail URLs have no shared /job/ prefix.
+        detail_only = self.detail_only
+        if detail_only and self.key in {'shopify', 'meta', 'deshaw'}:
+            self.detail_only = args[1] == COMPANY_SOURCE_REGISTRY[self.key].source_url or args[1].endswith('/sitemap.xml')
+        try:
+            return await super().request(*args, **kwargs)
+        finally:
+            self.detail_only = detail_only
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('key', SOURCES)
+@pytest.mark.parametrize('mode', ['null', 'wrong_type', 'unknown'])
+async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, caplog):
+    if hasattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds'):
+        monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds', 0)
+    baseline = await create_company_source(key, fixture_client(key)).fetch()
+    title = baseline.observations[0].title
+    http = ChangeJobField(key, title, None, mode)
+    result = await create_company_source(key, http).fetch()
+    assert http.changed > 0
+    assert {o.external_id for o in result.observations} == {
+        o.external_id for o in baseline.observations if o.title != title}
+    assert result.rejected > baseline.rejected
+    assert all(record.levelno < 40 for record in caplog.records)
+    assert 'private-token' not in caplog.text
+
+
+REGRESSIONS = []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('key,field', REGRESSIONS)
+@pytest.mark.parametrize('mode', ['missing', 'null', 'blank', 'wrong_type', 'unknown'])
+async def test_unusable_fields_do_not_fail_the_source(key, field, mode, monkeypatch, caplog):
+    if hasattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds'):
+        monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds', 0)
+    baseline = await create_company_source(key, fixture_client(key)).fetch()
+    title = baseline.observations[0].title
+    http = ChangeJobField(key, title, field, mode)
+    result = await create_company_source(key, http).fetch()
+    assert http.changed > 0
+    # Optional metadata may be absent; regardless, unrelated jobs must survive.
+    assert {o.external_id for o in baseline.observations if o.title != title} <= {
+        o.external_id for o in result.observations}
+    assert all(record.levelno < 40 for record in caplog.records)
+    assert 'private-token' not in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('key', SOURCES)
+async def test_unknown_job_is_reported_as_success_without_operator_ping(key, config_factory, monkeypatch):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    from job_bot.scrape_status import ScrapeStatusReporter
+
+    if hasattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds'):
+        monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds', 0)
+    baseline = await create_company_source(key, fixture_client(key)).fetch()
+    title = baseline.observations[0].title
+    http = ChangeJobField(key, title, None, 'wrong_type')
+    config = config_factory()
+    config.discord_log_channel_id = 123
+    config.discord_alert_user_id = 456
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database, feeds=(),
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))))
+    sent = []
+
+    async def send(**kwargs):
+        sent.append(kwargs)
+        return SimpleNamespace(id=len(sent))
+
+    reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        copy_error=AsyncMock(), thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
+    reporter.client = object()
+    try:
+        result = await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run(key, http)
+        assert http.changed > 0
+        assert result.observations == sum(o.title != title for o in baseline.observations)
+        assert result.rejected > baseline.rejected
+        source_id = COMPANY_SOURCE_REGISTRY[key].source_id
+        state = await database.get_feed_state(source_id)
+        assert state['baseline_complete'] and not state['last_error']
+        assert (await database.get_latest_source_run(source_id))['status'] == 'success'
+        await reporter.report(feed_group='company_sources', elapsed_seconds=1, stats=result)
+        assert sent and all(not message.get('content') and 'file' not in message
+                            and message['allowed_mentions'].users is False for message in sent)
+    finally:
+        await database.close()
+
+
+DETAIL_SOURCES = ('axiomspace', 'blueorigin', 'leidos', 'capitalone', 'cisco', 'shopify', 'netflix', 'abbott')
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('key', DETAIL_SOURCES)
+@pytest.mark.parametrize('mode', ['null', 'wrong_type', 'unknown'])
+async def test_unusable_detail_job_preserves_other_jobs(key, mode, monkeypatch, caplog):
+    if hasattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds'):
+        monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds', 0)
+    baseline = await create_company_source(key, fixture_client(key)).fetch()
+    title = baseline.observations[0].title
+    http = ChangeJobField(key, title, None, mode, detail_only=True)
+    result = await create_company_source(key, http).fetch()
+    assert http.changed > 0
+    assert {o.external_id for o in result.observations} == {
+        o.external_id for o in baseline.observations if o.title != title}
+    assert result.rejected > baseline.rejected
+    assert all(record.levelno < 40 for record in caplog.records)
+    assert 'private-token' not in caplog.text
