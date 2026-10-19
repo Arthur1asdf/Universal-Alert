@@ -577,6 +577,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ## Northrop Grumman
 
+- Unusable individual PCS detail data is a quiet rejection within an otherwise valid response envelope; HTTP, status, provider-error and fallback failures still stop the batch.
 - `northropgrumman` / `company_api_northropgrumman` discovers global job IDs from the official XML job sitemap instead of paginated PCS search. It checks the complete sitemap again after candidate details, requires stable URLs/update hints, deduplicates matching URLs and bounds actual XML size/records. The index’s category sitemap is navigation only.
 - Slugs prefilter candidate titles without SWE-only restrictions; ID-only links also receive details. Sequential PCS details start at least one second apart and establish U.S. location alternatives, technical duties, student/graduate requirements, original `postedTs`, requisition identity and application availability. Sitemap `lastmod` never substitutes for publication date.
 - Version-1 checkpoints in `app_state` store each validated sitemap ID, a hash of its exact URL and `lastmod` hints, and its last check time. Only new/changed entries or entries at least seven days old request candidate details; unchanged jobs produce no observations or rejection counts. Rejected titles/incomplete details are remembered too and can qualify after an update or periodic refresh. Removed IDs are pruned after a successful poll; reappearing IDs are checked again.
