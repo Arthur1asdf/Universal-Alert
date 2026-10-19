@@ -225,7 +225,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/dropbox.py": "Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics",
     "tests/test_dropbox_company_source.py": "Dropbox real-format rejected inventory, synthetic eligible tracks, and operator error coverage",
     "tests/fixtures/company_sources/dropbox_jobs.json": "sanitized Dropbox public board sample; all live sample roles are ineligible",
-    "job_bot/company_sources/companies/waymo.py": "Waymo complete public Greenhouse board with local technical early-career and original-date checks",
+    "job_bot/company_sources/companies/waymo.py": "Waymo Greenhouse board with safe metadata-name selection and local career/date checks",
     "tests/test_waymo_company_source.py": "Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts",
     "tests/fixtures/company_sources/waymo_jobs.json": "sanitized Waymo public Greenhouse jobs and eligibility metadata",
     "job_bot/company_sources/companies/leidos.py": "Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates",
