@@ -79,7 +79,7 @@ Core application code.
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
 - `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
-- `companies/micron.py` -- Micron empty-page collection, record recovery, bounded detail batches and safe diagnostics
+- `companies/micron.py` -- Micron bounded inventory recovery with separate detail-envelope and individual-record validation
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
