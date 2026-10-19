@@ -20,7 +20,9 @@ from job_bot.utils.feed_normalization import (
 from job_bot.utils.normalization import canonicalize_url, normalize_company_name
 from job_bot.utils.async_work import run_sync
 from job_bot.utils.posting_dates import parse_posting_date
-from job_bot.utils.posting_identity import PostingEvidence, metadata_agrees, posting_url_identity, same_posting_url
+from job_bot.utils.posting_identity import (
+    PostingEvidence, enrich_locations, locations_agree, metadata_agrees, posting_url_identity, same_posting_url,
+)
 
 try:
     import psycopg
@@ -511,7 +513,7 @@ class Database:
                 matches = {key for key in ids if metadata_agrees(evidence, evidence_by_id[key])}
                 conflicts = any(
                     previous.company and previous.company != evidence.company
-                    and previous.title == evidence.title and previous.locations == evidence.locations
+                    and previous.title == evidence.title and locations_agree(previous.locations, evidence.locations)
                     for key in ids for previous in [evidence_by_id[key]]
                 )
                 if len(matches) == 1 and not conflicts:
@@ -713,13 +715,13 @@ class Database:
             for field, normalized, old, incoming, value in (
                 ("company", "normalized_company", previous.company, evidence.company, job.company),
                 ("title", "normalized_title", previous.title, evidence.title, job.title),
-                ("location", "normalized_locations", previous.locations, evidence.locations, job.location_display),
             ):
                 if not old and incoming:
                     self._connection.execute(
                         f"UPDATE canonical_jobs SET {field}=?, {normalized}=? WHERE id=?",
-                        (value, _json_dump(sorted(incoming)) if field == "location" else incoming, canonical_id),
+                        (value, incoming, canonical_id),
                     )
+            self._enrich_locations_locked(canonical_id, canonical_row["location"], job.locations)
 
             self._record_observation_locked(canonical_id, {
                 "source_id": source_id, "external_id": external_id,
@@ -762,6 +764,19 @@ class Database:
             raise
 
 
+    def _enrich_locations_locked(self, canonical_id: int, current: str, incoming: Iterable[str]) -> str:
+        locations = enrich_locations(current.split("|"), incoming)
+        # Preserve the original display when no missing city/state was supplied.
+        if locations == current.split("|"):
+            return current
+        display = " | ".join(value.strip() for value in locations)
+        normalized = PostingEvidence.build("", "", locations, "").locations
+        self._connection.execute(
+            "UPDATE canonical_jobs SET location=?, normalized_locations=? WHERE id=?",
+            (display, _json_dump(sorted(normalized)), canonical_id),
+        )
+        return display
+
     def _merge_feed_canonicals_locked(self, canonical_ids: Iterable[int]) -> tuple[int, List[int]]:
         values = sorted(set(int(value) for value in canonical_ids))
         if not values:
@@ -777,7 +792,9 @@ class Database:
         chosen = max(rows, key=lambda row: STATE_RANK[row["state"]])
         urls, sources, provenance = set(), set(), set()
         observations = []
+        location = rows[0]["location"]
         for row in rows:
+            location = self._enrich_locations_locked(survivor, location, row["location"].split("|"))
             urls.update(json.loads(row["known_urls"]))
             urls.add(row["canonical_url"])
             sources.update(json.loads(row["source_names"]))
@@ -1418,7 +1435,7 @@ class Database:
                 continue
             previous = self._row_evidence(row)
             if (previous.company and previous.company != evidence.company
-                    and previous.title == evidence.title and previous.locations == evidence.locations):
+                    and previous.title == evidence.title and locations_agree(previous.locations, evidence.locations)):
                 urls.update(matching_urls)
         return sorted(urls)
 

@@ -11,11 +11,55 @@ from urllib.parse import parse_qs, urlsplit
 
 from job_bot.utils.feed_normalization import sanitize_application_url
 from job_bot.utils.normalization import (
-    canonicalize_url, normalize_company_name, normalize_location, normalize_title,
+    US_STATE_CODES, canonicalize_url, normalize_company_name, normalize_location, normalize_title,
 )
 
 
 _MISSING = {"", "unknown", "n/a", "none", "not specified"}
+
+
+def _location_values(locations: Iterable[str]) -> dict[str, str]:
+    return {value: item for item in locations if item.strip().casefold() not in _MISSING
+            if (value := normalize_location(item)) not in {"", "us", "usa", "united states"}}
+
+
+def _city_without_state(location: str) -> str | None:
+    city, _, state = location.rpartition(" ")
+    return city if city and state in US_STATE_CODES and city not in {"remote", "hybrid", "onsite"} else None
+
+
+def _location_pairs(left: frozenset[str], right: frozenset[str]) -> list[tuple[str, str]] | None:
+    """Pair each location once; only an omitted U.S. state may differ."""
+    if len(left) != len(right):
+        return None
+    common = left & right
+    pairs = [(value, value) for value in sorted(common)]
+    for value in sorted(left - common):
+        city = _city_without_state(value)
+        candidates = [other for other in right - common
+                      if (city is None and value == _city_without_state(other))
+                      or (city == other and _city_without_state(other) is None)]
+        if len(candidates) != 1:
+            return None
+        pairs.append((value, candidates[0]))
+    return pairs if len({other for _, other in pairs}) == len(right) else None
+
+
+def locations_agree(left: frozenset[str], right: frozenset[str]) -> bool:
+    return not left or not right or left == right or _location_pairs(left, right) is not None
+
+
+def enrich_locations(current: Iterable[str], incoming: Iterable[str]) -> list[str]:
+    """Retain known states and fill missing ones without changing other display text."""
+    current, incoming = list(current), list(incoming)
+    old, new = _location_values(current), _location_values(incoming)
+    if not old:
+        return incoming if new else current
+    pairs = _location_pairs(frozenset(old), frozenset(new))
+    if pairs is None:
+        return current
+    replacements = {a: new[b] for a, b in pairs if a == _city_without_state(b)}
+    return [replacements.get(normalize_location(value), value) for value in current]
 
 
 def same_posting_url(left: str, right: str) -> bool:
@@ -75,17 +119,16 @@ class PostingEvidence:
         return cls(
             normalize_company_name(company) if present(company) else "",
             normalize_title(title) if present(title) else "",
-            frozenset(value for item in locations if present(item)
-                      if (value := normalize_location(item)) not in {"", "us", "usa", "united states"}),
+            frozenset(_location_values(locations)),
             canonicalize_url(url),
         )
 
 
 def metadata_agrees(left: PostingEvidence, right: PostingEvidence) -> bool:
-    """Missing fields are neutral; every field present on both sides must agree."""
+    """Missing fields/states are neutral; known metadata must remain compatible."""
     return all(not a or not b or a == b for a, b in (
-        (left.company, right.company), (left.title, right.title), (left.locations, right.locations),
-    ))
+        (left.company, right.company), (left.title, right.title),
+    )) and locations_agree(left.locations, right.locations)
 
 
 def compare_postings(left: PostingEvidence, right: PostingEvidence) -> Literal["duplicate", "similar"] | None:

@@ -67,7 +67,8 @@ def observation(company='Example Source Label', url=URL):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('result', ['verified', 'missing', 'timeout', 'disagrees', 'partial'])
-async def test_pipeline_verifies_conflicts_and_preserves_source_labels(config_factory, result):
+@pytest.mark.parametrize('missing_state', [False, True])
+async def test_pipeline_verifies_conflicts_and_preserves_source_labels(config_factory, result, missing_state):
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
@@ -91,7 +92,8 @@ async def test_pipeline_verifies_conflicts_and_preserves_source_labels(config_fa
                 return page() if result == 'disagrees' else '<html>No metadata</html>'
             resolver._fetch.side_effect = fetch
         second = await pipeline.ingest_observations(
-            [replace(observation('Alternate Source Label', incoming_url), source_id='two')],
+            [replace(observation('Alternate Source Label', incoming_url), source_id='two',
+                     locations=['Austin, US'] if missing_state else ['Austin, TX'])],
             suppress_delivery=False,
         )
         assert second.errors == []

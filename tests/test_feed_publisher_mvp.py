@@ -1468,6 +1468,41 @@ LEIDOS_WORKDAY = 'https://leidos.wd5.myworkdayjobs.com/External/job/Arlington-VA
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('sparse_first', [False, True])
+async def test_ibm_missing_state_does_not_publish_twice_after_restart(config_factory, sparse_first):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary = FakeChannel([])
+    client = FakeClient(primary)
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(client)
+    sources = [('jobright', 'Yorktown Heights, NY'), ('company_api_ibm', 'Yorktown Heights, US')]
+    if sparse_first:
+        sources.reverse()
+    try:
+        for index, (source, location) in enumerate(sources):
+            await _create_pending_delivery(
+                database, company='IBM', title='Quantum Infrastructure Intern 2027 - SRE',
+                application_url='https://careers.ibm.com/en_US/careers/JobDetail?jobId=133504',
+                source_id=source, external_id=source, location=location,
+            )
+            assert await publisher.publish_pending() == (1 if index == 0 else 0, 0)
+            if index == 0:
+                await database.close()
+                database = Database(config.sqlite_db_path)
+                await database.initialize()
+                publisher = TrackChannelPublisher(config, database)
+                publisher._resolve_logo_url = AsyncMock(return_value=None)
+                publisher.bind_client(client)
+        assert len(primary.sent) == 1
+        assert await database.get_delivery_counts() == {'sent': 1}
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('restart', [False, True])
 @pytest.mark.parametrize('historical_duplicate', [False, True])
 async def test_company_acronym_warning_uses_prior_receipt(config_factory, restart, historical_duplicate):
