@@ -518,6 +518,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ## Visa public Workday boards
 
+- Validate the posting slug and REF requisition format before identity comparison; unknown identity fields reject one job, while conflicting valid identities still fail the snapshot.
 - Official careers and early-career links now use Workday sites `Visa` and `Visa_Early_Careers`; SmartRecruiters search results are historical. Collect both country-filtered boards without a department or keyword restriction, preserving software, hardware, data/AI and other supported technical families.
 - POST search pages require `jobPostings` and `facets`; `total` is optional. Advance by raw rows until empty, including short and duplicate-only pages. Bound each board at 1,000 actual rows/50 data pages plus the empty boundary, and recheck first-page records after pagination. Matching paths within/across boards deduplicate; conflicting records fail the snapshot. Candidate details are bounded at 160 and run in batches of four.
 - Detail validation checks posting/requisition identity, title, location alternatives, `posted`/`canApply`, official application URLs, ISO `startDate` and optional closing date. Missing/unusable individual records are quiet rejections; HTTP, malformed envelopes, identity conflicts and pagination failures stop before ingestion with safe operator evidence. Shared complete-body recovery and durable rate-limit deferral apply.
