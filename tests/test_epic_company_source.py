@@ -8,9 +8,8 @@ from unittest.mock import AsyncMock
 import pytest
 
 from consolidated.categories import classify_role
-from job_bot.company_sources.companies.epic import EpicInventoryError, EpicResponseError, EpicSource
+from job_bot.company_sources.companies.epic import EpicResponseError, EpicSource
 from job_bot.company_sources.registry import create_company_source
-from job_bot.scrape_diagnostics import ScrapeFailure
 from job_bot.scrape_status import ScrapeStatusReporter
 
 
@@ -80,10 +79,10 @@ async def test_out_of_scope_cache_differences_keep_all_eligible_jobs(difference,
     http = trades_client(difference)
     result = await EpicSource(http).fetch()
     assert {o.external_id for o in result.observations} == {'30318', '1437'}
-    assert result.rejected == (5 if difference == 'api_only' else 3)
+    assert result.rejected == 5
     assert result.pages_checked == 4
     assert all('/27443' not in c.args[0] and '/28036' not in c.args[0] for c in http.get_text.await_args_list)
-    assert 'epic_inventory_scope_reconciled' in caplog.text
+    assert 'epic_unmatched_jobs_skipped' in caplog.text
     assert 'private-token' not in caplog.text
     assert not any(record.levelno >= logging.ERROR for record in caplog.records)
 
@@ -95,14 +94,14 @@ async def test_out_of_scope_cache_differences_keep_all_eligible_jobs(difference,
     {'externalName': 'User Experience Design Intern', 'referenceNumber': 0},
     {'externalName': 'Data Science Intern', 'shortSummary': ''}])
 @pytest.mark.parametrize('difference', ['api_only', 'page_only'])
-async def test_unmatched_unknown_or_eligible_titles_still_fail(position, difference):
+async def test_unmatched_unknown_or_eligible_titles_are_skipped(position, difference):
     ids, positions = metadata()
     positions['99999'] = position
     http = inventory_client(ids + (['99999'] if difference == 'api_only' else []),
                             ids + (['99999'] if difference == 'page_only' else []), positions)
-    with pytest.raises(EpicInventoryError):
-        await EpicSource(http).fetch()
-    assert http.get_text.await_count == 1  # No detail requests or partial snapshot.
+    result = await EpicSource(http).fetch()
+    assert {o.external_id for o in result.observations} == {"30318", "1437"}
+    assert result.rejected == 4 and http.get_text.await_count == 3
 
 
 @pytest.mark.asyncio
@@ -185,8 +184,9 @@ def test_changed_hydration_fails(html):
 async def test_inventory_disagreement_and_detail_cap_fail():
     http = client()
     http.get_json.return_value = ([{'id': '30318'}], {}, 200)
-    with pytest.raises(EpicResponseError, match='disagree'):
-        await EpicSource(http).fetch()
+    result = await EpicSource(http).fetch()
+    assert [o.external_id for o in result.observations] == ['30318']
+    assert result.rejected == 4
     source = EpicSource(client())
     source.max_details = 1
     with pytest.raises(EpicResponseError, match='limit'):
@@ -195,49 +195,17 @@ async def test_inventory_disagreement_and_detail_cap_fail():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('difference', ['api_only', 'page_only', 'equal_counts'])
-async def test_inventory_alert_explains_missing_jobs_and_impact(difference, config_factory):
+async def test_membership_differences_skip_unmatched_jobs(difference, caplog):
     page_ids, positions = metadata()
     ids = list(page_ids)
     if difference != 'page_only':
         ids.append('99999')
     if difference != 'api_only':
         ids.remove('30318')
-    http = client()
-    http.get_json.return_value = ([{'id': i} for i in ids], {
-        'X-Cache': 'TCP_HIT', 'Cache-Control': 'public, s-maxage=3600',
-        'Set-Cookie': 'must-not-be-logged',
-    }, 200)
-    with pytest.raises(EpicInventoryError) as error:
-        await EpicSource(http).fetch()
-    # Reject the inconsistent join before any candidate detail requests.
-    http.get_text.assert_awaited_once_with(EpicSource.source_url, headers={'Accept': 'text/html'})
-    failure = ScrapeFailure.from_exception(error.value, source='epic', stage='fetch company source')
-    embed = ScrapeStatusReporter(config_factory())._build_embed(
-        feed_group='company_sources', elapsed_seconds=1, stats=None,
-        failures=[failure], failed=True,
-    )
-    assert f'API {len(ids)} jobs, careers page {len(page_ids)} jobs' in embed.description
-    assert 'stopped before ingestion' in embed.description
-    explanation = embed.fields[0].value
-    assert embed.fields[0].name == 'What happened'
-    assert 'No jobs from this Epic fetch were ingested or queued' in explanation
-    assert 'retry Epic on its normal schedule' in explanation
-    assert 'neither is confirmed' in explanation
-    if difference != 'page_only':
-        assert 'Title unavailable (ID 99999)' in explanation
-    if difference != 'api_only':
-        assert positions['30318']['externalName'] in explanation
-        assert 'ID 30318' in explanation
-    assert 'must-not-be-logged' not in str(error.value)
-    assert error.value.details['api_cache_headers']['x-cache'] == 'TCP_HIT'
-    assert 'Diagnostics:' in failure.describe()
-
-
-def test_inventory_diagnostics_keep_all_ids_but_bound_display_examples():
-    error = EpicInventoryError(['1', '2', '3'], ['4', '5', '6'], {'1': None}, {}, {})
-    assert len(error.details['api_only']) == len(error.details['page_only']) == 3
-    assert error.scrape_explanation.count('+1 more in diagnostics') == 2
-    assert 'Title unavailable (ID 1)' in error.scrape_explanation
+    result = await EpicSource(inventory_client(ids, page_ids, positions)).fetch()
+    assert {o.external_id for o in result.observations} == ({'30318', '1437'} if difference == 'api_only' else {'1437'})
+    assert all(record.levelno < 40 for record in caplog.records)
+    assert 'private-token' not in caplog.text
 
 
 @pytest.mark.asyncio
@@ -249,48 +217,41 @@ async def test_valid_empty_inventory():
 
 
 @pytest.mark.asyncio
-async def test_eligible_mismatch_reaches_operator_attachment_without_ingestion(config_factory):
+async def test_unknown_jobs_allow_valid_ingestion_without_operator_ping(config_factory, caplog):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
 
     ids, positions = metadata()
-    positions['99999'] = job(externalName='Electrical Engineering Intern', isOpen=False)
-    positions['27443'] = job(externalName='Facilities Equipment Technician')
-    positions['99999']['private'] = 'private-token'
-    http = inventory_client(ids + ['99999', '27443'], ids, positions)
+    positions['99999'] = {'externalName': None, 'private': 'private-token'}
+    http = inventory_client(ids + ['99999'], ids, positions)
     config = config_factory()
     config.discord_log_channel_id = 123
     database = Database(config.sqlite_db_path)
     await database.initialize()
     pipeline = FeedPipeline(config=config, database=database,
         publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
-    sent = {}
+    sent = []
 
     async def send(**kwargs):
-        if 'file' in kwargs:
-            sent['attachment'] = kwargs['file'].fp.read().decode()
-            sent['embed'] = json.dumps(kwargs['embed'].to_dict())
-        return SimpleNamespace(id=1)
+        sent.append(kwargs)
+        return SimpleNamespace(id=len(sent))
 
     reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
-        copy_error=AsyncMock(),
-        thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
+        copy_error=AsyncMock(), thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
     reporter.client = object()
     try:
-        with pytest.raises(EpicInventoryError) as caught:
-            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('epic', http)
-        assert caught.value.scrape_stats.observations == 0
-        assert await database.get_delivery_counts() == {}
+        runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+        result = await runner.run('epic', http)
+        assert result.observations == result.canonical_created == 2 and result.rejected == 4
         state = await database.get_feed_state(EpicSource.source_id)
-        assert not state['baseline_complete']
-        await reporter.report(feed_group='company_sources', elapsed_seconds=1,
-                              stats=caught.value.scrape_stats, unexpected_error=caught.value)
-        for value in ('company_api_epic', EpicSource.api_url, EpicSource.source_url, '99999',
-                      'Electrical Engineering Intern', 'Expected:', 'Impact:', 'Next:',
-                      'body_chars', '"status": 200', 'source=', 'requests=', 'retry Epic on its normal schedule'):
-            assert value in sent['attachment']
-        assert 'private-token' not in sent['attachment'] + sent['embed'] + state['last_error']
-        assert http.get_text.await_count == 1
+        assert state['baseline_complete'] and not state['last_error']
+        await reporter.report(feed_group='company_sources', elapsed_seconds=1, stats=result)
+        assert sent and all(not message.get('content') and 'file' not in message
+                            and message['allowed_mentions'].users is False for message in sent)
+        repeated = await runner.run('epic', http)
+        assert repeated.canonical_created == repeated.deliveries_queued == 0
+        assert all(record.levelno < 40 for record in caplog.records)
+        assert 'private-token' not in caplog.text
     finally:
         await database.close()
