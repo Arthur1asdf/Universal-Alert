@@ -59,7 +59,7 @@ Core application code.
 - `companies/amazon.py` -- Amazon U.S. inventories with validated detail IDs, original dates and local eligibility
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
-- `companies/apple.py` -- Apple token-initialized JSON searches, bounded inventory recovery, HTML zero confirmation, and qualified details
+- `companies/apple.py` -- Apple token-initialized searches, inventory recovery and safely joined detail location IDs
 - `companies/axiomspace.py` -- Axiom Space complete Workday inventory, technical early-career details and safe diagnostics
 - `companies/blueorigin.py` -- Blue Origin bounded Workday queries, validated details, local eligibility and safe operator evidence
 - `companies/capitalone.py` -- Capital One TalentBrew filtered HTML fragments and original-date JobPosting details
