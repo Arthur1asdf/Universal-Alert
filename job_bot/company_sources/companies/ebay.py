@@ -4,12 +4,16 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import ssl
 import time
 from collections.abc import Mapping
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from functools import cached_property
+from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
+import certifi
 from bs4 import BeautifulSoup
 
 from job_bot.company_sources.records import read_record
@@ -56,6 +60,18 @@ class EbaySource:
     def __init__(self, http_client: AsyncHttpClient):
         self.http_client = http_client
 
+    @cached_property
+    def ripple_ssl_context(self) -> ssl.SSLContext:
+        context = ssl.create_default_context()
+        context.load_verify_locations(cafile=certifi.where())
+        context.load_verify_locations(cafile=str(
+            Path(__file__).resolve().parent.parent / 'certificates' /
+            'sectigo_public_server_authentication_ca_dv_r36.pem'))
+        # The intermediate supplies a missing chain link, never a trust anchor.
+        # Python 3.13+ enables partial-chain verification by default.
+        context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+        return context
+
     @classmethod
     def search_body(cls, offset: int) -> dict:
         return dict(lang='en_us', deviceType='desktop', country='us', pageName='search-results',
@@ -79,7 +95,12 @@ class EbaySource:
                 after = getattr(self.http_client, key, None)
                 evidence[key] = after - before if type(before) is int and type(after) is int else 'unavailable'
 
+        operation = 'request/read'
         try:
+            if url.startswith(RIPPLE + '/'):
+                operation = 'TLS context setup; check installed certifi roots and bundled Sectigo PEM'
+                kwargs['ssl'] = self.ripple_ssl_context
+            operation = 'request/read'
             response = await self.http_client.request(method, url, headers={'Accept': 'application/json'},
                                                       expected_status=(200,), **kwargs)
             async with response:
@@ -105,7 +126,7 @@ class EbaySource:
         except Exception as error:
             timing()
             observed = ('client-side TimeoutError; attempt duration and phase unavailable'
-                        if isinstance(error, TimeoutError) else f'request/read failure ({type(error).__name__})')
+                        if isinstance(error, TimeoutError) else f'{operation} failure ({type(error).__name__})')
             raise EbayResponseError(context, 'complete HTTP 200 JSON response', observed, evidence) from None
         timing()
         if evidence['status'] != 200:
