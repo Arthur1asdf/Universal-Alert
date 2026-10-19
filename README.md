@@ -227,3 +227,5 @@ Northrop Grumman now uses official sitemap discovery and paced details; see [cov
 Northrop saves sitemap fingerprints in the existing database checkpoint store: its verified unchanged follow-up took 1.28 seconds with zero detail requests.
 
 Meta performs one full initial scan with durable 100-job batch commits, then checks at most 100 new or refresh-due jobs per poll. Sitemap generation timestamps are ignored; existing jobs receive a weekly detail refresh. See [Meta coverage and limits](docs/SOURCES.md#meta); deployment remains pending.
+
+The eBay RippleMatch adapter bundles its missing issuer intermediate and uses certifi roots alongside system roots, retaining hostname and full-chain TLS verification. See [certificate maintenance](docs/SOURCES.md#ebay-public-phenom-and-ripplematch-inventories); activation requires updated dependencies and a bot restart.

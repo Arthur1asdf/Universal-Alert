@@ -865,3 +865,5 @@ Meta is registered with companies-3 / 🇬. Initial collection drains batches un
 Isolated sitemap release validation: 5,523 tests passed, 28 skipped; unrelated in-progress edits were excluded. Northrop discovery/checkpoints, shared continuation, Meta parsing/collection/registration each have focused implementation and documentation commits.
 
 Final combined release validation against current main: **5,541 tests passed, 28 skipped**. The merge retains already-reviewed advisory totals, newly registered employers and Netflix overlap handling. Only the obsolete Northrop search-total test was removed; sitemap hint/metadata regression coverage replaces it. Notification registry coverage, documentation generation, local links and whitespace checks pass. Runtime deployment and live panel verification remain pending.
+
+- eBay TLS regressions use in-memory handshakes with temporary OpenSSL-generated certificates to prove that untrusted certificates and wrong hostnames remain rejected. Its RippleMatch-only context disables partial-chain trust; issuer updates must retain root validation, documented provenance, packaged PEM assets and operator-report coverage.
