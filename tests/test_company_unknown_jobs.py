@@ -13,7 +13,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 from test_company_record_skips import OmitTitle, fixture_client
 
 
-SOURCES = ('meta', 'walmart', 'optiver', 'publix', 'amazon', 'morganstanley', 'shopify', 'deshaw', 'cisco', 'anduril', 'abbott', 'adobe', 'amd', 'apple', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'dropbox', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos', 'lockheed', 'microsoft', 'netflix', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'voloridge')
+SOURCES = ('meta', 'walmart', 'optiver', 'publix', 'amazon', 'morganstanley', 'shopify', 'deshaw', 'cisco', 'anduril', 'abbott', 'adobe', 'amd', 'apple', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'doordash', 'dropbox', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos', 'lockheed', 'microsoft', 'netflix', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'voloridge')
 
 
 class ChangeJobField(OmitTitle):
@@ -136,7 +136,7 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
     assert 'private-token' not in caplog.text
 
 
-REGRESSIONS = [('adobe', ('experienceLevel',)), ('apple', ('locations', 0, 'id')), ('apple', ('locations', 0, 'postLocationId')), ('amazon', ('id_icims',)), ('walmart', ('jobPostingId',)), ('walmart', ('location',)), ('walmart', ('locationsText',)), ('meta', ('directApply',)), ('meta', ('hiringOrganization',)), ('meta', ('hiringOrganization', 'name')), ('meta', ('jobLocation',)), ('meta', ('jobLocation', 0)), ('meta', ('jobLocation', 0, 'name')), ('meta', ('responsibilities',)), ('meta', ('validThrough',))]
+REGRESSIONS = [('adobe', ('experienceLevel',)), ('apple', ('locations', 0, 'id')), ('apple', ('locations', 0, 'postLocationId')), ('doordash', ('metadata', 0, 'name')), ('amazon', ('id_icims',)), ('walmart', ('jobPostingId',)), ('walmart', ('location',)), ('walmart', ('locationsText',)), ('meta', ('directApply',)), ('meta', ('hiringOrganization',)), ('meta', ('hiringOrganization', 'name')), ('meta', ('jobLocation',)), ('meta', ('jobLocation', 0)), ('meta', ('jobLocation', 0, 'name')), ('meta', ('responsibilities',)), ('meta', ('validThrough',))]
 
 
 @pytest.mark.asyncio

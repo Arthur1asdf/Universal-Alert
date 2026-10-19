@@ -211,7 +211,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/riot_detail.json": "sanitized Riot internship detail for list/detail parity and original date verification",
     "job_bot/company_sources/logo_assets/riot.png": "centered white tile with Riot Games fist mark",
     "job_bot/company_sources/logo_assets/originals/riot.png": "reviewed Riot Games official Apple touch icon",
-    "job_bot/company_sources/companies/doordash.py": "DoorDash complete USA Greenhouse board, local eligibility, experience ceilings and safe diagnostics",
+    "job_bot/company_sources/companies/doordash.py": "DoorDash USA Greenhouse inventory with safe metadata names, local eligibility and diagnostics",
     "tests/test_doordash_company_source.py": "DoorDash live early-career fixtures, scope, complete snapshots, operator diagnostics and cooldowns",
     "tests/fixtures/company_sources/doordash_jobs.json": "sanitized DoorDash USA posts with both live tracks and experienced/unrelated controls",
     "tests/fixtures/company_sources/doordash_canada_detail.json": "sanitized officially linked Canadian internship rejection control",
