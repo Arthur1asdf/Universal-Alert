@@ -259,6 +259,8 @@ class EbaySource:
         try:
             posted = datetime.strptime(overview['datePosted'], '%b %d, %Y').date().isoformat()
             deadline = overview.get('deadline')
+            if deadline is not None and not isinstance(deadline, str):
+                raise ValueError('invalid deadline type')
             expires = parsedate_to_datetime(deadline) if deadline else None
             if expires is not None and expires.tzinfo is None:
                 raise ValueError('timezone missing')
