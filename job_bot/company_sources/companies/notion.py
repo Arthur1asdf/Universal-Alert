@@ -62,7 +62,8 @@ class NotionSource:
         description = job.get("descriptionPlain")
         if (job.get("isListed") is not True or not cls.valid_id(job.get("id"))
                 or not technical_title(title) or track is None
-                or job.get("employmentType") not in {"Intern", "FullTime"}
+                or job.get("employmentType") not in ("Intern", "FullTime")
+                or not isinstance(job.get("jobUrl"), str)
                 or not isinstance(description, str) or not description.strip()
                 or incompatible_requirements(description)):
             return None
