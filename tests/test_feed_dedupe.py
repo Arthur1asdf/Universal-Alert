@@ -376,3 +376,70 @@ async def test_enriched_sparse_record_does_not_keep_a_stale_identity_key(config_
         assert unknown.created and unknown.canonical_id not in {austin.canonical_id, boston.canonical_id}
     finally:
         await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('sparse_first', [False, True])
+@pytest.mark.parametrize('locations, incoming, enriched, conflict', [
+    (['Yorktown Heights, US'], ['Yorktown Heights, NY'], ['Yorktown Heights, NY'], ['Yorktown Heights, NJ']),
+    (['Austin, TX', 'Boston, US'], ['Austin, US', 'Boston, MA'], ['Austin, TX', 'Boston, MA'], ['Austin, TX', 'Boston, NY']),
+])
+async def test_missing_state_preserves_receipt_and_retains_new_state_after_restart(
+    config_factory, sparse_first, locations, incoming, enriched, conflict,
+):
+    path = config_factory().sqlite_db_path
+    database = Database(path)
+    await database.initialize()
+    url = 'https://careers.ibm.com/en_US/careers/JobDetail?jobId=133504'
+    fields = dict(company='IBM', title='Quantum Infrastructure Intern 2027 - SRE')
+    sparse = _observation('company_api_ibm', '133504', url, locations=locations, **fields)
+    full = _observation('jobright', '6ad64c7452aa6152bb693832', url, locations=incoming, **fields)
+    try:
+        first = await _ingest(database, sparse if sparse_first else full)
+        await database.mark_delivery_sent(delivery_id=first.canonical_id, canonical_id=first.canonical_id,
+                                         track='internship', channel_id=111, message_id=999)
+        await database.close()
+        database = Database(path)
+        await database.initialize()
+        again = await _ingest(database, full if sparse_first else sparse)
+        assert again.duplicate and again.canonical_id == first.canonical_id
+        assert await database.get_delivery_counts() == {'sent': 1}
+        assert await database.list_deliveries_for_send(111) == []
+        stored = (await database.get_canonical_jobs([first.canonical_id]))[0]
+        assert stored.location == ' | '.join(enriched)
+        assert set(stored.source_names) == {'company_api_ibm', 'jobright'}
+        assert (await database.list_sent_postings(111))[0]['message_id'] == '999'
+        await database.close()
+        database = Database(path)
+        await database.initialize()
+        # Once learned, a state must not be forgotten by later city-only input.
+        assert (await _ingest(database, sparse)).duplicate
+        different = await _ingest(database, _observation('other', '3', url, locations=conflict, **fields))
+        assert different.created and different.canonical_id != first.canonical_id
+        # A missing state must not bridge two historical, incompatible states.
+        ambiguous = await _ingest(database, sparse)
+        assert ambiguous.created
+        assert (await database.get_stats())['total_canonical_jobs'] == 3
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_merging_legacy_missing_state_duplicates_retains_known_state(config_factory):
+    database = Database(config_factory().sqlite_db_path)
+    await database.initialize()
+    url = 'https://example.com/jobs/133504'
+    try:
+        sparse = await _ingest(database, _observation('a', '1', url, locations=['Springfield, US']))
+        full = await _ingest(database, _observation('b', '2', 'https://example.com/jobs/133505', locations=['Springfield, IL']))
+        # Reproduce two rows created before missing-state matching was supported.
+        database._connection.execute('UPDATE canonical_jobs SET canonical_url=? WHERE id=?', (url, full.canonical_id))
+        database._connection.commit()
+        merged = await _ingest(database, _observation('a', '1', url, locations=['Springfield, US']))
+        assert merged.canonical_id == sparse.canonical_id
+        assert merged.merged_canonical_ids == [full.canonical_id]
+        assert (await database.find_by_url(url)).location == 'Springfield, IL'
+        conflict = await _ingest(database, _observation('c', '3', url, locations=['Springfield, MA']))
+        assert conflict.created
+    finally:
+        await database.close()

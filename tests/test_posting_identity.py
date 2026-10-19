@@ -98,6 +98,32 @@ def test_posting_evidence_requires_every_available_field_to_agree(changes, expec
     assert compare_postings(PostingEvidence.build(**fields), PostingEvidence.build(**{**fields, **changes})) == expected
 
 
+@pytest.mark.parametrize('left, right, expected', [
+    (['Yorktown Heights, US'], ['Yorktown Heights, NY'], 'duplicate'),
+    (['Yorktown Heights'], ['Yorktown Heights, New York, United States'], 'duplicate'),
+    (['Yorktown Heights, US'], ['Albany, NY'], None),
+    (['Springfield, IL'], ['Springfield, MA'], None),
+    (['New York, NY'], ['York, NY'], None),
+    (['Washington, DC'], ['Washington DC, NY'], None),
+    (['Remote'], ['Remote, NY'], None),
+    (['Yorktown Heights, US'], ['Yorktown Heights, NY', 'Albany, NY'], None),
+    (['Austin, TX', 'Boston, US'], ['Boston, MA', 'Austin, US'], 'duplicate'),
+    (['Springfield, US', 'Boston, MA'], ['Springfield, IL', 'Springfield, MA'], None),
+    (['Springfield, US', 'Springfield, IL'], ['Springfield, MA', 'Springfield, IL'], 'duplicate'),
+])
+def test_missing_state_matches_only_the_same_city_without_losing_known_states(left, right, expected):
+    fields = dict(company='IBM', title='Quantum Infrastructure Intern 2027 - SRE',
+                  url='https://careers.ibm.com/en_US/careers/JobDetail?jobId=133504')
+    a, b = PostingEvidence.build(**fields, locations=left), PostingEvidence.build(**fields, locations=right)
+    assert compare_postings(a, b) == compare_postings(b, a) == expected
+
+
+def test_missing_state_does_not_confirm_different_requisitions():
+    a = PostingEvidence.build('IBM', 'Intern', ['Yorktown Heights, US'], 'https://example.com/jobs/133504')
+    b = PostingEvidence.build('IBM', 'Intern', ['Yorktown Heights, NY'], 'https://example.com/jobs/133505')
+    assert compare_postings(a, b) == 'similar'
+
+
 def test_workday_tenant_and_requisition_suffix_are_not_discarded():
     original = PostingEvidence.build('Leidos', 'Software Engineer Intern', ['Austin, TX'],
         'https://leidos.wd5.myworkdayjobs.com/External/job/Austin/Engineer_R-00193933')

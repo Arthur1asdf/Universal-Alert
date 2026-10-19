@@ -28,7 +28,13 @@ def job_embed(number, *, company='Example', url=None, warning=False):
     ({'url': 'https://example.com/jobs/67890'}, 'Same company, title and location; different application links'),
     ({'company': 'Other'}, 'company names differ'),
     ({'company': '', 'url': 'https://example.com/jobs/67890'}, 'Same title and location'),
-    ({'locations': ['Boston, MA']}, None),
+    ({'locations': ['Boston, MA']}, 'Same application link; locations differ'),
+    ({'title': 'Data Engineer Intern'}, 'Same application link; titles differ'),
+    ({'title': 'Data Engineer Intern', 'locations': ['Boston, MA'], 'company': 'Other'},
+     'Same application link; company names, titles and locations differ'),
+    ({'locations': ['Boston, MA'], 'url': 'https://example.com/details/12345'}, 'Same requisition; locations differ'),
+    ({'locations': ['Austin, US']}, 'Same application link; matching job details'),
+    ({'locations': ['Boston, MA'], 'url': 'https://example.com/jobs/67890'}, None),
     ({'company': 'Other', 'url': 'https://example.com/jobs/67890'}, None),
 ])
 def test_warning_explains_actual_matching_evidence(changes, text):
@@ -81,3 +87,15 @@ async def test_deleted_local_receipt_is_skipped():
     ])
     embed = await LocalPostingWarnings().localize(job_embed(3, warning=True), destination, 42)
     assert f'/333/{previous.id}' in embed.fields[-1].value
+
+
+@pytest.mark.asyncio
+async def test_conflicting_metadata_warning_links_to_local_post_after_restart():
+    destination = FakeChannel([], channel_id=333)
+    previous = await destination.send(embed=job_embed(1))
+    incoming = job_embed(2, url=previous.embeds[0].url, warning=True)
+    incoming.title = 'Data Engineer Intern'
+    localized = await LocalPostingWarnings().localize(incoming, destination, 42)
+    assert 'Same application link; titles differ.' in localized.fields[-1].value
+    assert f'/123/333/{previous.id}' in localized.fields[-1].value
+    assert '/111/' not in localized.fields[-1].value

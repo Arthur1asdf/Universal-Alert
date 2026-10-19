@@ -138,15 +138,41 @@ async def test_delivery_policy_changes_and_rejected_locations_never_shortcut(set
 
 
 @pytest.mark.asyncio
-async def test_new_company_conflict_still_invokes_employer_verification(setup):
+@pytest.mark.parametrize('missing_state', [False, True])
+async def test_new_company_conflict_still_invokes_employer_verification(setup, missing_state):
     db, pipeline, resolver = setup
     item = observation()
     await pipeline.ingest_observations([item], suppress_delivery=False)
-    await db.ingest_feed_job(**vars(request(replace(item, source_id="other", company="Other Corp"))))
+    await db.ingest_feed_job(**vars(request(replace(
+        item, source_id="other", company="Other Corp",
+        locations=['Austin, US'] if missing_state else item.locations,
+    ))))
     resolver.for_conflicts.reset_mock()
     stats = await pipeline.ingest_observations([item], suppress_delivery=False)
     assert stats.unchanged == 0 and stats.duplicates == 1
     resolver.for_conflicts.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_warm_batches_enrich_missing_state_without_reposting_or_hiding_conflicts(setup):
+    db, pipeline, _ = setup
+    sparse = observation(locations=['Yorktown Heights, US'])
+    full = replace(sparse, locations=['Yorktown Heights, NY'])
+    await pipeline.ingest_observations([sparse], suppress_delivery=False)
+    await db.mark_delivery_sent(delivery_id=1, canonical_id=1, track='internship', channel_id=111, message_id=999)
+    assert (await pipeline.ingest_observations([sparse], suppress_delivery=False)).unchanged == 1
+    stats = await pipeline.ingest_observations([full], suppress_delivery=False)
+    assert not stats.errors and (stats.duplicates, stats.unchanged, stats.canonical_created) == (1, 0, 0)
+    assert rows(db)[0]['location'] == 'Yorktown Heights, NY'
+    assert json.loads(rows(db)[0]['normalized_locations']) == ['yorktown heights ny']
+    assert await db.get_delivery_counts() == {'sent': 1}
+    assert (await pipeline.ingest_observations([full], suppress_delivery=False)).unchanged == 1
+    assert (await pipeline.ingest_observations([sparse], suppress_delivery=False)).duplicates == 1
+    conflict = replace(full, locations=['Yorktown Heights, NJ'])
+    assert (await pipeline.ingest_observations([conflict], suppress_delivery=False)).canonical_created == 1
+    # Even a repeated source fingerprint cannot bridge conflicting states.
+    ambiguous = await pipeline.ingest_observations([sparse], suppress_delivery=False)
+    assert ambiguous.unchanged == 0 and ambiguous.canonical_created == 1
 
 
 @pytest.mark.asyncio
