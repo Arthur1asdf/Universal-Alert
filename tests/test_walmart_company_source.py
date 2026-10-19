@@ -969,5 +969,140 @@ async def test_changing_non_first_page_probe_keeps_pagination_and_valid_record_c
         assert all(c.args[0] == 'POST' for c in http.request.await_args_list)
     else:
         result = await WalmartSource(http).fetch()
-        assert len(result.observations) == 41 and result.rejected == 0
+        assert len(result.observations) == 40 and result.rejected == 2
+        assert 'R-20' not in {o.raw_data['jobReqId'] for o in result.observations}
         assert reads == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('change,rejected', [
+    ('malformed', 1), ('invalid_identity', 1), ('unidentified', 2), ('nonobject', 2),
+    ('membership', 2), ('malformed_original', 1), ('conflict', None),
+])
+async def test_ordinary_reread_validates_new_page_jobs_at_runner(change, rejected, config_factory, caplog):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    from job_bot.scrape_status import ScrapeStatusReporter
+    records = [clone(i) for i in range(21)]
+    reads = 0
+    details = []
+
+    def mutate(method, url, kwargs, data):
+        nonlocal reads
+        if method == 'GET':
+            details.append(data['jobPostingInfo']['jobReqId'])
+            return data
+        if kwargs['json'] == WalmartSource.body(20, 'technology'):
+            reads += 1
+            data['facets'] = [{'facetParameter': 'jobFamilyGroup'}]
+            rows = data['jobPostings']
+            if change == 'malformed_original' and reads % 2:
+                rows[0]['title'] = None
+            elif reads % 2 == 0:
+                if change == 'malformed':
+                    rows[0]['title'] = None
+                elif change == 'invalid_identity':
+                    rows[0]['bulletFields'] = []
+                elif change == 'unidentified':
+                    rows[0] = {'private': 'private-token'}
+                elif change == 'nonobject':
+                    rows[0] = None
+                elif change == 'membership':
+                    rows[0] = row(clone(91))
+                elif change == 'conflict':
+                    rows[0]['title'] = 'Different valid public title'
+        return data
+
+    caplog.set_level('INFO')
+    config = config_factory()
+    config.discord_log_channel_id = 123
+    config.discord_alert_user_id = 456
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database, feeds=(),
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))))
+    pipeline.ingest_observations = AsyncMock(wraps=pipeline.ingest_observations)
+    runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    sent = []
+    async def send(**kwargs):
+        sent.append(kwargs)
+        return SimpleNamespace(id=len(sent))
+    reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        copy_error=AsyncMock(), thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
+    reporter.client = object()
+    try:
+        if change == 'conflict':
+            with pytest.raises(WalmartResponseError) as caught:
+                await runner.run('walmart', client(records, mutate=mutate))
+            pipeline.ingest_observations.assert_not_awaited()
+            assert not details and reads == 4
+            assert await database.get_delivery_counts() == {}
+            await assert_operator(config, caught.value, 'matching ID=R-20', 'first_position=20',
+                                  'repeated_position=20', 'Inventory recovery exhausted after 2 attempts')
+        else:
+            stats = await runner.run('walmart', client(records, mutate=mutate))
+            assert stats.observations == 20 and stats.rejected == rejected
+            assert reads == 2 and set(details) == {f'R-{i}' for i in range(20)}
+            assert (await database.get_latest_source_run(WalmartSource.source_id))['status'] == 'success'
+            await reporter.report(feed_group='company_sources', elapsed_seconds=1, stats=stats)
+            assert sent and all(not message.get('content') and 'file' not in message
+                                and message['allowed_mentions'].users is False for message in sent)
+            assert 'walmart_inventory_restart' not in caplog.text
+            # The exclusion applies to all queries in this poll, not future polls.
+            assert len((await WalmartSource(client(records)).fetch()).observations) == 21
+        assert 'private-token' not in caplog.text
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('change,rejected', [('malformed', 1), ('nonobject', 2), ('membership', 2)])
+async def test_rejected_first_page_job_cannot_prevent_rewind_detection(change, rejected):
+    records = [clone(i) for i in range(21)]
+    offsets = []
+    def mutate(method, url, kwargs, data):
+        if method != 'POST':
+            return data
+        offset = kwargs['json']['offset']
+        offsets.append(offset)
+        if offset >= 21:
+            data['jobPostings'] = [row(d) for d in records[:20]]
+        elif offset == 0 and len(offsets) > 1:
+            if change == 'malformed':
+                data['jobPostings'][0]['title'] = None
+            elif change == 'nonobject':
+                data['jobPostings'][0] = None
+            else:
+                data['jobPostings'][0] = row(clone(91))
+        return data
+    source = WalmartSource(client(records, mutate=mutate))
+    source.queries = ('technology',)
+    source.max_pages = 3
+    result = await source.fetch()
+    assert {o.raw_data['jobReqId'] for o in result.observations} == {f'R-{i}' for i in range(1, 21)}
+    assert result.rejected == rejected
+    assert offsets == [0, 20, 21, 0, 21]
+    assert source._inventory_attempt == 1
+
+
+@pytest.mark.asyncio
+async def test_empty_retained_records_do_not_prove_a_rewind():
+    records = [clone(i) for i in range(40)]
+    starts = boundaries = 0
+    def mutate(method, url, kwargs, data):
+        nonlocal starts, boundaries
+        assert method == 'POST'
+        if kwargs['json']['offset'] == 0:
+            starts += 1
+            data['jobPostings'] = [row(d) for d in (records[:20] if starts == 1 else records[20:])]
+        else:
+            boundaries += 1
+            data['jobPostings'] = [row(d) for d in records[:20 if boundaries == 1 else 19]]
+        return data
+    source = WalmartSource(client(records, mutate=mutate))
+    source.queries = ('technology',)
+    source.max_pages = 1
+    with pytest.raises(WalmartResponseError, match='nonempty boundary'):
+        await source.fetch()
+    assert starts == boundaries == 2
