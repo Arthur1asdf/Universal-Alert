@@ -70,7 +70,7 @@ Core application code.
 - `companies/doordash.py` -- DoorDash complete USA Greenhouse board, local eligibility, experience ceilings and safe diagnostics
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
 - `companies/ebay.py` -- eBay Phenom and RippleMatch inventories, public details, local eligibility and safe diagnostics
-- `companies/epic.py` -- Epic Systems title-scope inventory reconciliation, safe mismatch evidence and U.S. Avature details
+- `companies/epic.py` -- Epic Systems matched public inventories, quiet unknown-job skips and U.S. Avature details
 - `companies/f5.py` -- F5 complete U.S. Workday inventory, technical early-career details and actionable failures
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
@@ -258,7 +258,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_ebay_company_source.py` -- eBay live tracks, synthetic hardware, schema/pagination failures, privacy and cooldown regressions
 - `test_employer_metadata.py` -- structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries
 - `test_environment.py`
-- `test_epic_company_source.py` -- Epic harmless/eligible inventory differences, operator attachments, U.S. requirements and missing dates
+- `test_epic_company_source.py` -- Epic unmatched-job rejection, quiet valid-job ingestion, U.S. requirements and missing dates
 - `test_error_alerts.py`
 - `test_f5_company_source.py` -- F5 live internships, synthetic graduates/hardware, pagination, retries and operator diagnostics
 - `test_feed_cpu_work.py` -- parser/matcher responsiveness, cancellation-safe transactions, date refresh and identity-first matching
