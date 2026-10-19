@@ -74,7 +74,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/northropgrumman_scope.json": "Real Northrop duty/tenure excerpts covering manufacturing, physical security, GNC and graduate alternatives",
     "tests/fixtures/company_sources/northropgrumman_sitemap.xml": "Selected real Northrop job sitemap URLs; lastmod is not used as the publication date",
     "tests/test_company_batch_continuation.py": "Shared batch commits, continuation ordering and preserved progress on failure",
-    "job_bot/company_sources/companies/meta.py": "Meta URL-only sitemap checkpoints, resumable initial scan and paced JSON-LD details",
+    "job_bot/company_sources/companies/meta.py": "Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes",
     "tests/test_meta_company_source.py": "Meta timestamp-churn isolation, checkpoint migration, safe URL-boundary alerts and both-track publishing",
     "tests/fixtures/company_sources/meta_jobs.json": "Restored sanitized public Meta JobPosting samples for both career tracks",
     "job_bot/company_sources/logo_assets/meta.png": "Restored blue Meta infinity mark on a white 256px tile",

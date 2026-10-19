@@ -449,9 +449,6 @@ def test_sitemap_hint_shape_and_duplicate_rows_do_not_change_identity(hint):
 @pytest.mark.parametrize('xml', [
     '<urlset/>',
     '<!DOCTYPE urlset [<!ENTITY x "private-token-cookie-value">]><urlset/>',
-    sitemap(['bad-id']),
-    sitemap([INTERN]).replace('www.metacareers.com', 'untrusted.example'),
-    sitemap([INTERN]).replace('/</loc>', '/?private=token</loc>'),
 ])
 def test_invalid_sitemap_identity_and_xml_fail_safely(xml):
     with pytest.raises(MetaResponseError) as caught:
@@ -598,3 +595,18 @@ async def test_initial_batches_preserve_pacing_and_accumulate_request_counts(con
         result = await runner.run('meta', http)
         assert result.pages_checked == result.request_count == result.request_attempts == 6
     assert sleep.await_count == 1 and 1 < sleep.await_args.args[0] <= 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('invalid', ['bad-id', 'foreign-url', 'private-query'])
+async def test_invalid_sitemap_job_is_skipped_with_valid_jobs_preserved(invalid, caplog):
+    xml = sitemap([INTERN, GRAD, 'bad-id'])
+    if invalid == 'foreign-url':
+        xml = xml.replace(DETAIL_ROOT + 'bad-id/', 'https://untrusted.example/private-token')
+    elif invalid == 'private-query':
+        xml = xml.replace(DETAIL_ROOT + 'bad-id/', DETAIL_ROOT + '1234567/?private=private-token')
+    result = await MetaSource(client(xml=xml)).fetch()
+    assert {o.external_id for o in result.observations} == {INTERN, GRAD}
+    assert result.rejected == 1
+    assert all(record.levelno < 40 for record in caplog.records)
+    assert 'private-token' not in caplog.text

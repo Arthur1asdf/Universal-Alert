@@ -15,6 +15,7 @@ from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.records import skip_record
 from job_bot.company_sources.eligibility import career_track, technical_title
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -247,11 +248,14 @@ class MetaSource:
         # inventories. Inferring meaning from equal hints changes every hash
         # when even one row differs. Weekly detail refreshes detect job edits.
         ids = {}
+        evidence['invalid_sitemap_rows'] = 0
         for index, row in enumerate(root):
             locs = row.findall(XML_NS + 'loc')
             job_id = cls.job_id(locs[0].text) if len(locs) == 1 else None
             if job_id is None:
-                fail('one official detail URL with a numeric posting ID per row', f'invalid identity at row={index}')
+                evidence['invalid_sitemap_rows'] += 1
+                skip_record(cls.source_id, 'sitemap_identity')
+                continue
             ids[job_id] = cls.url_fingerprint(job_id)
         return ids
 
@@ -291,24 +295,24 @@ class MetaSource:
                 return None, 'invalid field: ' + key
         if (not isinstance(job['hiringOrganization'], dict)
                 or job['hiringOrganization'].get('name') != cls.company_name):
-            fail('Meta hiring organization', 'employer identity mismatch')
+            return None, 'invalid hiring organization'
         if type(job['directApply']) is not bool:
-            fail('boolean directApply', 'invalid application availability')
+            return None, 'invalid application availability'
         locations = job['jobLocation']
         if not isinstance(locations, list) or any(not isinstance(loc, dict) for loc in locations):
-            fail('jobLocation array with country and display name', 'invalid location schema')
+            return None, 'invalid location schema'
         if any(not loc.get('name') or not isinstance(loc.get('address'), dict)
                or not loc['address'].get('addressCountry') for loc in locations):
             return None, 'missing fields: jobLocation.name/address.addressCountry'
         if any(not isinstance(loc['name'], str) or not isinstance(loc['address']['addressCountry'], str)
                for loc in locations):
-            fail('string location name and country', 'invalid location field type')
+            return None, 'invalid location field type'
         # Allowlist public role fields; discard identifiers, street addresses,
         # image metadata, and all of the page's anonymous session configuration.
         record = {k: job[k] for k in ('title', 'description', 'qualifications', 'datePosted', 'directApply')}
         for key in ('responsibilities', 'validThrough'):
             if job.get(key) is not None and not isinstance(job[key], str):
-                fail(f'optional string {key}', f'invalid {key} type')
+                return None, 'invalid field: ' + key
             record[key] = job.get(key)
         record['locations'] = [{'name': loc['name'], 'country': loc['address']['addressCountry']} for loc in locations]
         record['id'] = job_id
@@ -321,6 +325,7 @@ class MetaSource:
             max_response_chars=self.max_response_chars, detail_interval_seconds=self.detail_interval_seconds)
         body, evidence = await self._read(SITEMAP, 'sitemap/initial', started)
         inventory = self.read_sitemap(body, evidence)
+        invalid_sitemap_rows = evidence['invalid_sitemap_rows']
         now = int(datetime.now(UTC).timestamp())
         # Keep prior successful checks for present IDs; pending work remains pending
         # across process restarts. Old fingerprints are never advanced without details.
@@ -350,8 +355,7 @@ class MetaSource:
                 if observation := self.to_observation(record):
                     observations.append(observation)
             else:
-                # Explicit missing public fields are quiet rejects, not HTTP success
-                # substitutes for rate limits, timeouts, or identity/schema failures.
+                # Individual unknown or unusable fields do not block other jobs.
                 LOGGER.info('meta_detail_incomplete job_id=%s reason=%s next=weekly-refresh', jid, reason)
             proposed[jid] = [inventory[jid], now]
         body, evidence = await self._read(SITEMAP, 'sitemap/verification', started)
@@ -370,7 +374,7 @@ class MetaSource:
                                  'initial_complete': initial_complete},
                                 sort_keys=True, separators=(',', ':'))
         return CompanySourceResult(source_id=self.source_id, observations=observations,
-            pages_checked=2 + len(selected), rejected=len(selected) - len(observations),
+            pages_checked=2 + len(selected), rejected=invalid_sitemap_rows + len(selected) - len(observations),
             checkpoint=checkpoint, continue_after_checkpoint=not initial_complete, content_sha=hashlib.sha256(
                 json.dumps(records, sort_keys=True).encode()).hexdigest())
 
