@@ -206,7 +206,7 @@ Core application code.
 - `normalization.py` -- URL and job-field normalization, bounded field caches, verified acronyms and season/term detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
-- `posting_identity.py` -- bounded scoped-ID cache and available-field comparisons for dedupe and similarity warnings
+- `posting_identity.py` -- scoped-ID cache, compatible city/state comparisons and state enrichment for dedupe and warnings
 - `proxy_routing.py` -- independent company proxy selection, bounded failover, and rate-limit cooldowns
 
 ## consolidated/
@@ -293,7 +293,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_pinterest_company_source.py` -- Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
-- `test_posting_identity.py` -- posting-ID parsing, verified company acronyms, conflicting metadata, and warning evidence
+- `test_posting_identity.py` -- posting-ID parsing, company acronyms, missing/conflicting states, and warning evidence
 - `test_posting_warnings.py` -- warning reasons, local message links, deleted targets, and unavailable history
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
 - `test_publix_company_source.py` -- Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns
