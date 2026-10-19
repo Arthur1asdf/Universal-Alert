@@ -13,7 +13,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 from test_company_record_skips import OmitTitle, fixture_client
 
 
-SOURCES = ('meta', 'walmart', 'optiver', 'publix', 'morganstanley', 'shopify', 'deshaw', 'cisco', 'anduril', 'abbott', 'amd', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'dropbox', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos', 'lockheed', 'microsoft', 'netflix', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'voloridge')
+SOURCES = ('meta', 'walmart', 'optiver', 'publix', 'morganstanley', 'shopify', 'deshaw', 'cisco', 'anduril', 'abbott', 'adobe', 'amd', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'dropbox', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos', 'lockheed', 'microsoft', 'netflix', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'voloridge')
 
 
 class ChangeJobField(OmitTitle):
@@ -136,7 +136,7 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
     assert 'private-token' not in caplog.text
 
 
-REGRESSIONS = [('walmart', ('jobPostingId',)), ('walmart', ('location',)), ('walmart', ('locationsText',)), ('meta', ('directApply',)), ('meta', ('hiringOrganization',)), ('meta', ('hiringOrganization', 'name')), ('meta', ('jobLocation',)), ('meta', ('jobLocation', 0)), ('meta', ('jobLocation', 0, 'name')), ('meta', ('responsibilities',)), ('meta', ('validThrough',))]
+REGRESSIONS = [('adobe', ('experienceLevel',)), ('walmart', ('jobPostingId',)), ('walmart', ('location',)), ('walmart', ('locationsText',)), ('meta', ('directApply',)), ('meta', ('hiringOrganization',)), ('meta', ('hiringOrganization', 'name')), ('meta', ('jobLocation',)), ('meta', ('jobLocation', 0)), ('meta', ('jobLocation', 0, 'name')), ('meta', ('responsibilities',)), ('meta', ('validThrough',))]
 
 
 @pytest.mark.asyncio
@@ -202,7 +202,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('walmart', 'axiomspace', 'blueorigin', 'leidos', 'capitalone', 'epic', 'cisco', 'deshaw', 'shopify', 'meta', 'netflix', 'abbott')
+DETAIL_SOURCES = ('walmart', 'axiomspace', 'blueorigin', 'leidos', 'adobe', 'capitalone', 'epic', 'cisco', 'deshaw', 'shopify', 'meta', 'netflix', 'abbott')
 
 
 @pytest.mark.asyncio
