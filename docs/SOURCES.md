@@ -151,6 +151,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### F5 (public Workday U.S. inventory)
 
+- Malformed posting slugs and unknown location labels reject only the individual job before list/detail agreement checks. Verified office/city aliases and Field-state labels share the same normalization for validation and observations.
 - Registered as `f5` / `company_api_f5`; the [official careers page](https://www.f5.com/company/careers) and U.S. early-careers page link the same `ffive/f5jobs` board. Fetch every U.S. listing with an empty keyword; avoid department or SWE-only filters. Local titles, structured countries, student/graduate qualifications and open applications determine eligibility across supported technical families.
 - Advance 20-row offset pages by actual rows and deduplicate matching paths. Totals are advisory; stop at an empty page or a first-page rewind confirmed by rereading the boundary and page one. Bounds are 50 pages and 160 candidate details; details run in ordered batches of four. Invalid envelopes, changed inventories and conflicting detail identities stop before ingestion; incomplete individual jobs are quiet rejections.
 - Use original `startDate`, opaque detail ID and official application URL. Validate each additional location independently. Strip rich-text attributes and retain only public role fields. Explicit invitation-only return offers, senior/unrelated roles and mandatory professional tenure are excluded; an experience ceiling is not a minimum.
