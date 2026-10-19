@@ -13,7 +13,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 from test_company_record_skips import OmitTitle, fixture_client
 
 
-SOURCES = ('walmart', 'optiver', 'publix', 'morganstanley', 'shopify', 'cisco', 'anduril', 'abbott', 'amd', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'dropbox', 'google', 'hrt', 'ibm', 'janestreet', 'leidos', 'lockheed', 'microsoft', 'netflix', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'voloridge')
+SOURCES = ('walmart', 'optiver', 'publix', 'morganstanley', 'shopify', 'deshaw', 'cisco', 'anduril', 'abbott', 'amd', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'dropbox', 'google', 'hrt', 'ibm', 'janestreet', 'leidos', 'lockheed', 'microsoft', 'netflix', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'voloridge')
 
 
 class ChangeJobField(OmitTitle):
@@ -202,7 +202,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('walmart', 'axiomspace', 'blueorigin', 'leidos', 'capitalone', 'cisco', 'shopify', 'netflix', 'abbott')
+DETAIL_SOURCES = ('walmart', 'axiomspace', 'blueorigin', 'leidos', 'capitalone', 'cisco', 'deshaw', 'shopify', 'netflix', 'abbott')
 
 
 @pytest.mark.asyncio
