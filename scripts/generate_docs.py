@@ -270,9 +270,9 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_core_tables.py": "core-schema conversion, delivery recovery, URL history, and checkpoint preservation",
     "job_bot/branding.py": "automatic ATS logo discovery and website-icon fallback; no database",
     "job_bot/employer_metadata.py": "conflict-only job-page employer verification with bounded public fetches and persistent cache",
-    "job_bot/posting_warnings.py": "short similarity reasons and destination-local links for copied job cards",
+    "job_bot/posting_warnings.py": "similarity and matching-link conflict reasons with destination-local links for copied job cards",
     "tests/test_employer_metadata.py": "structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries",
-    "tests/test_posting_warnings.py": "warning reasons, local message links, deleted targets, and unavailable history",
+    "tests/test_posting_warnings.py": "metadata-conflict warnings, local message links, deleted targets, and unavailable history",
     "job_bot/scrape_diagnostics.py": "per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager",
     "job_bot/scrape_status.py": "three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings",
     # company sources

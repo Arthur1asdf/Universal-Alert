@@ -1503,6 +1503,53 @@ async def test_ibm_missing_state_does_not_publish_twice_after_restart(config_fac
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('changes, reason', [
+    ({'company': 'Other Corp'}, 'company names differ'),
+    ({'title': 'Data Engineer Intern'}, 'titles differ'),
+    ({'location': 'Boston, MA'}, 'locations differ'),
+    ({'company': 'Other Corp', 'title': 'Data Engineer Intern', 'location': 'Boston, MA'},
+     'company names, titles and locations differ'),
+])
+async def test_same_link_metadata_conflicts_warn_on_primary_and_local_copies_after_restart(config_factory, changes, reason):
+    config = replace(config_factory(), direct_scraper_intern_channel=333)
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary, mirror = FakeChannel([]), FakeChannel([], channel_id=333)
+    client = FakeClient({111: primary, 333: mirror})
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(client)
+    url = 'https://example.com/jobs/133504'
+    try:
+        await _create_pending_delivery(database, application_url=url, source_id='company_api_example')
+        assert await publisher.publish_pending() == (1, 0)
+        await database.close()
+        database = Database(config.sqlite_db_path)
+        await database.initialize()
+        publisher = TrackChannelPublisher(config, database)
+        publisher._resolve_logo_url = AsyncMock(return_value=None)
+        publisher.bind_client(client)
+        await _create_pending_delivery(database, application_url=url, external_id='second',
+                                       source_id='company_api_example', **changes)
+        assert await publisher.publish_pending() == (1, 0)
+        assert await database.get_delivery_counts() == {'sent': 2}
+        warning = primary.sent[-1].fields[-1]
+        assert warning.name == '⚠️ Similar posting'
+        assert f'Same application link; {reason}.' in warning.value
+        assert '/123/111/1000' in warning.value
+        # A changed title can route to a different category: All Jobs always has
+        # both posts, and its link must reference its own first copy.
+        all_jobs = next(thread for thread in mirror.extra_threads if thread.name == 'All Jobs')
+        local_warning = all_jobs.sent[-1].fields[-1]
+        assert f'Same application link; {reason}.' in local_warning.value
+        assert f'/123/{all_jobs.id}/1000' in local_warning.value
+        assert '/111/' not in local_warning.value
+        assert await publisher.publish_pending() == (0, 0)
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('restart', [False, True])
 @pytest.mark.parametrize('historical_duplicate', [False, True])
 async def test_company_acronym_warning_uses_prior_receipt(config_factory, restart, historical_duplicate):

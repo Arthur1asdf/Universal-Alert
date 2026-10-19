@@ -9,7 +9,7 @@ from copy import deepcopy
 
 import discord
 
-from job_bot.utils.posting_identity import PostingEvidence, compare_postings, same_posting_url
+from job_bot.utils.posting_identity import PostingEvidence, compare_postings, locations_agree, same_posting_url
 
 
 WARNING_FIELD = "⚠️ Similar posting"
@@ -21,19 +21,23 @@ def warning_reason(left: PostingEvidence, right: PostingEvidence) -> str | None:
         return ("Same application link; matching job details." if left.url.lower() == right.url.lower()
                 else "Same requisition; different application links.")
     if match == "similar":
-        shared = [label for label, a, b in (
-            ("company", left.company, right.company), ("title", left.title, right.title),
-            ("location", left.locations, right.locations),
-        ) if a and a == b]
+        shared = [label for label, agrees in (
+            ("company", left.company and left.company == right.company),
+            ("title", left.title and left.title == right.title),
+            ("location", left.locations and right.locations and locations_agree(left.locations, right.locations)),
+        ) if agrees]
         details = ", ".join(shared[:-1]) + " and " + shared[-1] if len(shared) > 1 else shared[0]
         links = 'different' if len(shared) == 3 else 'similar'
         return f"Same {details}; {links} application links."
-    if (left.company and right.company and left.company != right.company
-            and left.title and left.title == right.title
-            and left.locations and left.locations == right.locations
-            and same_posting_url(left.url, right.url)):
+    if same_posting_url(left.url, right.url):
+        conflicts = [label for label, differs in (
+            ("company names", left.company and right.company and left.company != right.company),
+            ("titles", left.title and right.title and left.title != right.title),
+            ("locations", not locations_agree(left.locations, right.locations)),
+        ) if differs]
+        details = ", ".join(conflicts[:-1]) + " and " + conflicts[-1] if len(conflicts) > 1 else conflicts[0]
         identity = 'application link' if left.url.lower() == right.url.lower() else 'requisition'
-        return f"Same {identity}, title and location; company names differ."
+        return f"Same {identity}; {details} differ."
     return None
 
 
