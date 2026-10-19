@@ -347,6 +347,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Notion (Ashby board)
 
+- Unknown employment types and non-string or absent job URLs reject only the individual job before application URL normalization.
 - Registry key `notion`; fetch the complete version-1 board once, without unsupported filters. Validate unique UUIDs and a 2,000-row cap; every row already includes role descriptions and locations, so no detail calls are needed.
 - Require listed state, a matching Notion Ashby URL, explicit U.S. postal country on each accepted location, a technical intern/new-grad title, compatible requirements, and an offset-bearing publication date. Reuse the Ashby location parser used by Ramp; only U.S. alternatives are retained.
 - Explicit “NOT a new grad role” overrides Early Career metadata. FullTime can describe an internship: the Data Science internship qualifies through its title and current-degree requirements. Generic Early Career titles are not sufficient graduate evidence; senior, recruiting, unrelated, and foreign roles are excluded.
