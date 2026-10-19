@@ -68,6 +68,8 @@ Every company scraper skips unknown or malformed individual jobs while continuin
    Jobright's detail resolver supplies the employer URL when available.
 4. New eligible jobs are queued on their job rows. `TrackChannelPublisher` sends them and
    records the Discord receipt. Message markers allow recovery after interrupted sends.
+   Before sending, it also suppresses confirmed duplicates of jobs already sent to that
+   channel, including older queued duplicates, preventing repeat posts and subscriber pings.
 5. Optional category mirrors organize successful posts into permanent threads. Daily
    Briefs summarize deliveries in the primary channels and may mention an opt-in role.
 
