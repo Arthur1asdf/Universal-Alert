@@ -356,3 +356,99 @@ async def test_structured_internship_does_not_override_graduate_title():
     d = student()
     d['overview']['name'] = 'Software Engineer New Grad'
     assert not (await EbaySource(client([d], [])).fetch()).observations
+
+
+@pytest.mark.asyncio
+async def test_ripple_tls_context_is_scoped_and_reused():
+    import ssl
+    http = client()
+    source = EbaySource(http)
+    await source.fetch()
+    ripple_calls = [c for c in http.request.await_args_list if c.args[1].startswith(RIPPLE + '/')]
+    assert len(ripple_calls) == 3
+    context = source.ripple_ssl_context
+    assert context.check_hostname and context.verify_mode == ssl.CERT_REQUIRED
+    assert not context.verify_flags & ssl.VERIFY_X509_PARTIAL_CHAIN
+    assert all(c.kwargs['ssl'] is context for c in ripple_calls)
+    assert all('ssl' not in c.kwargs for c in http.request.await_args_list if c.args[1] == PHENOM)
+
+
+@pytest.mark.asyncio
+async def test_ripple_tls_setup_failure_reaches_operator(config_factory, monkeypatch):
+    from job_bot.company_sources.companies import ebay
+    def broken_context():
+        raise OSError('private-token')
+    monkeypatch.setattr(ebay.ssl, 'create_default_context', broken_context)
+    http = client()
+    with pytest.raises(EbayResponseError) as caught:
+        await EbaySource(http).fetch()
+    sent = await operator_output(config_factory(), caught.value)
+    for term in ('TLS context setup', 'certifi roots', 'bundled Sectigo PEM', 'RippleMatch role list', 'Impact:', 'Next:', 'Cause:', 'source_elapsed_seconds',
+                 'request_elapsed_seconds', 'status', 'neither inventory emits partial observations'):
+        assert term in sent['attachment']
+    assert 'private-token' not in json.dumps(sent)
+    assert all(call.args[1] == PHENOM for call in http.request.await_args_list)
+
+
+@pytest.mark.parametrize('trusted', [False, True])
+def test_ripple_tls_rejects_untrusted_certificates_and_wrong_hostnames(tmp_path, trusted):
+    """Real in-memory TLS handshake; no external service or socket required."""
+    import shutil
+    import ssl
+    import subprocess
+    openssl = shutil.which('openssl')
+    if openssl is None:
+        pytest.skip('openssl is required to generate a temporary test certificate')
+    cert, key = tmp_path / 'cert.pem', tmp_path / 'key.pem'
+    subprocess.run([openssl, 'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
+        '-keyout', str(key), '-out', str(cert), '-days', '1', '-subj', '/CN=localhost',
+        '-addext', 'subjectAltName=DNS:localhost'], check=True, capture_output=True)
+    context = EbaySource(client()).ripple_ssl_context
+    if trusted:
+        context.load_verify_locations(cafile=str(cert))
+    server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    server_context.load_cert_chain(str(cert), str(key))
+    incoming, outgoing, server_in, server_out = [ssl.MemoryBIO() for _ in range(4)]
+    peer = context.wrap_bio(incoming, outgoing, server_hostname='wrong.invalid' if trusted else 'localhost')
+    server = server_context.wrap_bio(server_in, server_out, server_side=True)
+    with pytest.raises(ssl.SSLCertVerificationError) as caught:
+        for _ in range(10):
+            try:
+                peer.do_handshake()
+            except ssl.SSLWantReadError:
+                pass
+            server_in.write(outgoing.read())
+            try:
+                server.do_handshake()
+            except ssl.SSLWantReadError:
+                pass
+            incoming.write(server_out.read())
+    assert caught.value.verify_code == (62 if trusted else 18)
+
+
+@pytest.mark.asyncio
+async def test_ripple_certificate_failure_still_stops_snapshot(config_factory):
+    import aiohttp
+    import ssl
+    from job_bot.utils.http import AsyncHttpClient, HttpResponseError
+    transport = AsyncHttpClient(timeout_seconds=20, retries=0, user_agent='test')
+    certificate_error = aiohttp.ClientConnectorCertificateError(
+        SimpleNamespace(host='app.ripplematch.com', port=443, ssl=True),
+        ssl.SSLCertVerificationError(1, 'private-token'))
+    transport._session = SimpleNamespace(request=AsyncMock(side_effect=certificate_error))
+    http = client()
+    original = http.request.side_effect
+    async def request(method, url, **kwargs):
+        if url.startswith(RIPPLE + '/'):
+            return await transport.request(method, url, **kwargs)
+        return await original(method, url, **kwargs)
+    http.request.side_effect = request
+    with pytest.raises(HttpResponseError) as caught:
+        await EbaySource(http).fetch()
+    sent = await operator_output(config_factory(), caught.value)
+    for term in ('ClientConnectorCertificateError', 'RippleMatch role list', 'attempts=1',
+                 'timeout_total_seconds', 'request_elapsed_seconds', 'status',
+                 'neither inventory emits partial observations', 'No adapter retry', 'next scheduled source poll'):
+        assert term in sent['attachment']
+    assert 'private-token' not in json.dumps(sent)
+    transport._session.request.assert_awaited_once()

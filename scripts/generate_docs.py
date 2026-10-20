@@ -40,6 +40,11 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/companies/rtx.py": "RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics",
+    "tests/test_rtx_company_source.py": "RTX real tracks, pagination, checkpoint/cooldown recovery, operator reports and isolated publishing",
+    "tests/fixtures/company_sources/rtx_jobs.json": "Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory",
+    "job_bot/company_sources/logo_assets/originals/rtx.png": "Reviewed official RTX Workday black wordmark raster",
+    "job_bot/company_sources/logo_assets/rtx.png": "Centered RTX black wordmark on an opaque white 256px tile",
     "tests/test_walmart_company_source.py": "Walmart boundary/current-page job skips, retained-record rewinds, bounded recovery and operator reports",
     "tests/test_optiver_company_source.py": "Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns",
     "tests/test_publix_company_source.py": "Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns",
@@ -173,7 +178,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/voloridge_detail.json": "sanitized Voloridge graduate detail for list identity and original-date parity",
     "job_bot/company_sources/logo_assets/voloridge.png": "centered opaque white tile with official Voloridge logo",
     "job_bot/company_sources/logo_assets/originals/voloridge.jpg": "reviewed official Voloridge Investment Management JPEG logo",
-    "job_bot/company_sources/companies/ebay.py": "eBay Phenom/RippleMatch inventories with individual deadline rejection and local eligibility",
+    "job_bot/company_sources/companies/ebay.py": "eBay Phenom/RippleMatch inventories with scoped verified TLS chain support and local eligibility",
+    "job_bot/company_sources/certificates/sectigo_public_server_authentication_ca_dv_r36.pem": "Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required",
     "tests/test_ebay_company_source.py": "eBay live tracks, synthetic hardware, schema/pagination failures, privacy and cooldown regressions",
     "tests/fixtures/company_sources/ebay_jobs.json": "sanitized eBay U.S. Phenom board and distinct RippleMatch student jobs with real both-track details",
     "job_bot/company_sources/logo_assets/ebay.png": "centered official eBay wordmark on an opaque white tile",

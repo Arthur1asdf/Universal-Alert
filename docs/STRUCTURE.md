@@ -54,6 +54,7 @@ Core application code.
 - `records.py` -- quiet single-job validation guards and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
 - `runner.py` -- bounded company collection, metrics, ingestion, durable source checkpoints, proxy routes and cooldowns
+- `certificates/sectigo_public_server_authentication_ca_dv_r36.pem` -- Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required
 - `companies/abbott.py` -- Abbott Phenom U.S. pagination, public visibility validation and safe request/ID diagnostics
 - `companies/adobe.py` -- Adobe Phenom university inventory with safe experience-level gates and bounded candidate details
 - `companies/amazon.py` -- Amazon U.S. inventories with validated detail IDs, original dates and local eligibility
@@ -69,7 +70,7 @@ Core application code.
 - `companies/docusign.py` -- Docusign bounded empty-page collection, ID deduplication, local early-career gates and original dates
 - `companies/doordash.py` -- DoorDash USA Greenhouse inventory with safe metadata names, local eligibility and diagnostics
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
-- `companies/ebay.py` -- eBay Phenom/RippleMatch inventories with individual deadline rejection and local eligibility
+- `companies/ebay.py` -- eBay Phenom/RippleMatch inventories with scoped verified TLS chain support and local eligibility
 - `companies/epic.py` -- Epic Systems matched public inventories, quiet unknown-job skips and U.S. Avature details
 - `companies/f5.py` -- F5 Workday inventory with safe posting IDs, normalized U.S. locations and early-career details
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
@@ -92,6 +93,7 @@ Core application code.
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
 - `companies/riot.py` -- Riot Greenhouse board with bounded body-transfer recovery, local eligibility and safe diagnostics
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
+- `companies/rtx.py` -- RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics
 - `companies/shopify.py` -- Shopify complete careers hydration, candidate details, local eligibility and safe diagnostics
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
 - `companies/twilio.py` -- Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection
@@ -139,6 +141,7 @@ Core application code.
 - `logo_assets/ramp.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/riot.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/robinhood.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/rtx.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/shopify.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/spacex.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/twilio.png` -- bundled 256px centered logo on opaque white
@@ -187,6 +190,7 @@ Core application code.
 - `logo_assets/originals/ramp.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/riot.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/robinhood.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/rtx.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/shopify.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/spacex.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/twilio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -302,6 +306,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_repair_direct_logos.py` -- historical logo repair scope, preservation, idempotence and verification tests
 - `test_riot_company_source.py` -- Riot live internship and synthetic graduate eligibility, full inventories, operator errors and cooldowns
 - `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
+- `test_rtx_company_source.py` -- RTX real tracks, pagination, checkpoint/cooldown recovery, operator reports and isolated publishing
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
 - `test_shopify_company_source.py` -- Shopify live-format controls, synthetic tracks, hydration failures and durable cooldowns
@@ -394,6 +399,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/riot_detail.json` -- sanitized Riot internship detail for list/detail parity and original date verification
 - `company_sources/riot_jobs.json` -- sanitized Riot live internship, experienced, foreign and unrelated control posts
 - `company_sources/robinhood_jobs.json` -- sanitized Robinhood early-talent jobs and rejection examples
+- `company_sources/rtx_jobs.json` -- Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory
 - `company_sources/shopify_jobs.json` -- sanitized Shopify inventory and detail controls; no recruiting or application metadata
 - `company_sources/spacex_detail.json` -- sanitized SpaceX software internship detail for list/detail identity and original-date parity
 - `company_sources/spacex_jobs.json` -- sanitized live SpaceX software, silicon, electrical, GNC and robotics jobs with rejected controls

@@ -121,6 +121,8 @@ class ChangeJobField(OmitTitle):
 async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, caplog):
     if hasattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds'):
         monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds', 0)
+    if key == "rtx":
+        monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], "search_interval_seconds", 0)
     baseline = await create_company_source(key, fixture_client(key)).fetch()
     title = baseline.observations[0].title
     http = ChangeJobField(key, title, None, mode)
@@ -134,6 +136,9 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
 
 
 REGRESSIONS = [
+    ('rtx', ('country', 'id')), ('rtx', ('country', 'descriptor')),
+    ('rtx', ('jobRequisitionLocation', 'country', 'alpha2Code')),
+    ('rtx', ('additionalLocations',)), ('rtx', ('canApply',)),
     ('adobe', ('experienceLevel',)), ('notion', ('employmentType',)), ('notion', ('jobUrl',)),
     ('apple', ('locations', 0, 'id')), ('apple', ('locations', 0, 'postLocationId')),
     ('doordash', ('metadata', 0, 'name')), ('waymo', ('metadata', 0, 'name')),
@@ -154,6 +159,8 @@ REGRESSIONS = [
 async def test_unusable_fields_do_not_fail_the_source(key, field, mode, monkeypatch, caplog):
     if hasattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds'):
         monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds', 0)
+    if key == "rtx":
+        monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], "search_interval_seconds", 0)
     baseline = await create_company_source(key, fixture_client(key)).fetch()
     title = baseline.observations[0].title
     http = ChangeJobField(key, title, field, mode)
@@ -176,6 +183,8 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
 
     if hasattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds'):
         monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds', 0)
+    if key == "rtx":
+        monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], "search_interval_seconds", 0)
     baseline = await create_company_source(key, fixture_client(key)).fetch()
     title = baseline.observations[0].title
     http = ChangeJobField(key, title, None, 'wrong_type')
@@ -211,7 +220,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
+DETAIL_SOURCES = ('rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
                   'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw',
                   'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'uber', 'netflix', 'abbott')
 
@@ -222,6 +231,8 @@ DETAIL_SOURCES = ('walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos',
 async def test_unusable_detail_job_preserves_other_jobs(key, mode, monkeypatch, caplog):
     if hasattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds'):
         monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], 'detail_interval_seconds', 0)
+    if key == "rtx":
+        monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], "search_interval_seconds", 0)
     baseline = await create_company_source(key, fixture_client(key)).fetch()
     title = baseline.observations[0].title
     http = ChangeJobField(key, title, None, mode, detail_only=True)

@@ -127,3 +127,5 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 Northrop Grumman is locally registered with its reviewed bundled tile and official logo URL; live activation remains pending deployment.
 
 Meta’s reviewed blue infinity tile and official image-WebP URL are restored locally; the shared logo smoke passed on 2026-10-18. Live activation remains pending deployment.
+
+RTX (`company_api_rtx`) uses the black RTX wordmark from the [official Workday logo](https://globalhr.wd5.myworkdayjobs.com/en-US/REC_RTX_Ext_Gateway/assets/logo). On 2026-10-19 the anonymous response passed HTTP 200/image-PNG signature checks (45,609 bytes); the 1884×722 original and centered opaque white 256px tile were visually verified. Both are bundled as `rtx.png`; deployment remains pending.

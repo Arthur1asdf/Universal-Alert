@@ -865,3 +865,14 @@ Meta is registered with companies-3 / 🇬. Initial collection drains batches un
 Isolated sitemap release validation: 5,523 tests passed, 28 skipped; unrelated in-progress edits were excluded. Northrop discovery/checkpoints, shared continuation, Meta parsing/collection/registration each have focused implementation and documentation commits.
 
 Final combined release validation against current main: **5,541 tests passed, 28 skipped**. The merge retains already-reviewed advisory totals, newly registered employers and Netflix overlap handling. Only the obsolete Northrop search-total test was removed; sitemap hint/metadata regression coverage replaces it. Notification registry coverage, documentation generation, local links and whitespace checks pass. Runtime deployment and live panel verification remain pending.
+
+### RTX verification
+
+- Run the shared source/logo smokes with `rtx`. One source smoke checks a complete listing and one paced detail batch; it does not drain initial continuation or establish full eligible totals. Six real software/electrical/avionics excerpts support both tracks and multiple U.S. locations; date boundaries, additional role variants and failures in tests are explicitly synthetic.
+- Cover raw-offset pagination, advisory totals, quiet incomplete records, safe detail identities, original description dates, required versus preferred/academic experience, batch restart and weekly refreshes. Keep checkpoints behind successful shared ingestion. Exercise late 429 cooldowns, body recovery, operator evidence, both-track SQLite/fake-Discord delivery and notification registry coverage. Production activation and panel verification require deployment.
+
+RTX release validation on 2026-10-19: the full suite passed 6,240 tests with 28 environment-dependent skips using localhost socket access. The final required-experience refinement passed all 127 RTX tests. Notification registry coverage, source/logo smokes, generated documentation, local Markdown file links and whitespace checks passed; deployment and live panel verification remain pending.
+
+- eBay TLS regressions use in-memory handshakes with temporary OpenSSL-generated certificates to prove that untrusted certificates and wrong hostnames remain rejected. Its RippleMatch-only context disables partial-chain trust; issuer updates must retain root validation, documented provenance, packaged PEM assets and operator-report coverage.
+
+PR #44 integration validation after merging the Walmart boundary-reconciliation changes: publisher, posting-warning, Walmart and reaction-notification regressions passed 389 tests with one environment-dependent skip. The generated structure check passed with both RTX entries and the current Walmart descriptions retained; this verification does not establish deployment or live panel synchronization.

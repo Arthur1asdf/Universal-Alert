@@ -1569,7 +1569,7 @@ async def test_company_acronym_warning_uses_prior_receipt(config_factory, restar
         await _create_pending_delivery(database, company='Electronic Arts', external_id='second',
                                        application_url=url + '-different', source_id='company_api_example')
         if historical_duplicate:
-            # A duplicate already queued by the old matcher must receive a warning.
+            # A duplicate already queued by the old matcher must not be sent.
             database._connection.execute(
                 "UPDATE canonical_jobs SET canonical_url=? WHERE state='pending'", (url,),
             )
@@ -1581,7 +1581,12 @@ async def test_company_acronym_warning_uses_prior_receipt(config_factory, restar
             publisher = TrackChannelPublisher(config, database)
             publisher._resolve_logo_url = AsyncMock(return_value=None)
             publisher.bind_client(client)
-        assert await publisher.publish_pending() == (1, 0)
+        assert await publisher.publish_pending() == (0 if historical_duplicate else 1, 0)
+        if historical_duplicate:
+            assert len(primary.sent) == len(direct_posts(mirror)) == 1
+            assert await database.get_delivery_counts() == {'sent': 1, 'suppressed': 1}
+            assert await publisher.publish_pending() == (0, 0)
+            return
         assert len(primary.sent) == len(direct_posts(mirror)) == 2
         warning = primary.sent[-1].fields[-1]
         assert warning.name == '⚠️ Similar posting'
@@ -1717,5 +1722,36 @@ async def test_all_jobs_outbox_retry_keeps_category_copy_and_finishes_without_pr
         assert await restarted.publish_pending() == (0, 0)
         assert len(direct_posts(destination)) == len(feed.sent) == 1
         assert await database.list_pending_direct_copies(333) == []
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('same_requisition', [False, True])
+async def test_queued_duplicates_in_one_batch_do_not_post_or_notify(config_factory, same_requisition):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    primary = FakeChannel([])
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(FakeClient(primary))
+    publisher.consolidated_mirror.copy_message = AsyncMock()
+    url = 'https://jobs.ashbyhq.com/example/12345678-1234-1234-1234-123456789012'
+    try:
+        await _create_pending_delivery(database, application_url=url)
+        await _create_pending_delivery(database, external_id='second')
+        # Reproduce separate canonical rows queued before identity was resolved.
+        second = (await database.list_deliveries_for_send(111))[-1]
+        database._connection.execute(
+            'UPDATE canonical_jobs SET canonical_url=? WHERE id=?',
+            (url + '/application' if same_requisition else url, second['canonical_id']),
+        )
+        database._connection.commit()
+        assert await publisher.publish_pending() == (1, 0)
+        assert len(primary.sent) == 1
+        publisher.consolidated_mirror.copy_message.assert_awaited_once()
+        assert await database.get_delivery_counts() == {'sent': 1, 'suppressed': 1}
+        assert await publisher.publish_pending() == (0, 0)
     finally:
         await database.close()
