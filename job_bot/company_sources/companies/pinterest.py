@@ -147,9 +147,9 @@ class PinterestSource:
         if safe.host not in {"www.pinterestcareers.com", "pinterestcareers.com"} or not safe.url:
             return ""
         parsed = urlsplit(safe.url)
-        if parsed.path != "/jobs" or parse_qs(parsed.query).get("gh_jid") != [str(job_id)]:
+        if parsed.path.rstrip("/") != "/jobs" or parse_qs(parsed.query).get("gh_jid") != [str(job_id)]:
             return ""
-        return f"https://www.pinterestcareers.com/jobs?gh_jid={job_id}"
+        return value.strip()
 
     @staticmethod
     def _us_locations(value: object) -> list[str]:

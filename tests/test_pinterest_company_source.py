@@ -63,7 +63,7 @@ async def test_public_inventory_request_and_complete_observations():
     assert o.company == "Pinterest"
     assert o.title == "Software Engineer Intern 2027 (USA)"
     assert o.locations == ["San Francisco, CA, US", "Remote, US"]
-    assert o.application_url == "https://www.pinterestcareers.com/jobs?gh_jid=7838577"
+    assert o.application_url == "https://www.pinterestcareers.com/jobs/?gh_jid=7838577"
     assert o.posted_date == "2026-10-01T13:03:52-04:00"
     assert o.source_id == "company_api_pinterest"
     assert o.source_ref == "pinterest/7838577"
@@ -150,8 +150,8 @@ def test_application_url_preserves_required_job_identity(url):
     assert adapt(absolute_url=url) is None
 
 
-def test_tracking_does_not_change_job_identity():
-    assert adapt(absolute_url=job()["absolute_url"] + "&utm_source=test").application_url == adapt().application_url
+def test_tracking_is_preserved_in_source_link():
+    assert adapt(absolute_url=job()["absolute_url"] + "&utm_source=test").application_url == job()['absolute_url'] + '&utm_source=test'
 
 
 def test_original_posting_date_and_offset_are_retained():
