@@ -48,7 +48,7 @@ async def test_complete_board_filters_real_records_and_preserves_identity():
     }
     assert {o.track for o in result.observations} == {'internship'}
     http.get_json.assert_awaited_once_with(
-        source.api_url, params={'content': 'true'}, headers={'Accept': 'application/json'})
+        source.api_url, params={'content': 'true'}, headers={'Accept': 'application/json'}, read_body=True)
     observation = next(o for o in result.observations if o.external_id == '8202801')
     assert observation.company == 'Waymo' and observation.source_ref == 'waymo/8202801'
     assert observation.application_url == 'https://careers.withwaymo.com/jobs?gh_jid=8202801'
