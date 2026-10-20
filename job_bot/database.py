@@ -681,11 +681,8 @@ class Database:
             existing_provenance = json.loads(canonical_row["provenance_tags"] or "[]")
             merged_sources = sorted(set(existing_sources + [source_id]))
             merged_provenance = sorted(set(existing_provenance + list(job.provenance_tags)))
-            # Ignore casing for identity without replacing a working link
-            # with a differently cased path or case-sensitive query token.
-            canonical_url = (canonical_row["canonical_url"]
-                             if canonical_row["canonical_url"].lower() == application_url.lower()
-                             else application_url)
+            # Prefer the latest source spelling, including case-sensitive tokens.
+            canonical_url = application_url
             known_urls = set(json.loads(canonical_row["known_urls"]))
             if canonical_row["canonical_url"] != canonical_url:
                 known_urls.add(canonical_row["canonical_url"])

@@ -83,7 +83,7 @@ def test_simplify_parser_keeps_only_active_explicit_us_rows() -> None:
     assert len(jobs) == 1
     assert jobs[0].external_id == "us-1"
     assert jobs[0].cycle == "summer 2027"
-    assert jobs[0].application_url == "https://jobs.example.com/roles/1"
+    assert jobs[0].application_url == "https://jobs.example.com/roles/1?utm_source=github"
     assert rejected == 1
 
 
@@ -137,7 +137,7 @@ def test_markdown_parser_handles_html_and_markdown_apply_links() -> None:
     assert len(jobs) == 1
     assert jobs[0].company == "Example Corp"
     assert jobs[0].locations == ["Austin, TX"]
-    assert jobs[0].application_url == "https://jobs.example.com/roles/1"
+    assert jobs[0].application_url == "https://jobs.example.com/roles/1?ref=board"
     assert rejected == 1
 
 
@@ -193,10 +193,10 @@ def test_markdown_parser_keeps_only_us_parts_of_mixed_location_rows() -> None:
     assert len(jobs) == 3
     assert [job.company for job in jobs] == ["Example Corp"] * 3
     assert jobs[0].locations == ["Austin, TX"]
-    assert jobs[0].application_url == "https://jobs.example.com/roles/one"
+    assert jobs[0].application_url == "https://jobs.example.com/roles/one?utm_source=test"
     assert jobs[1].locations == ["Remote in USA"]
     assert {job.application_url for job in jobs[1:]} == {
-        "https://jobs.example.com/roles/two?gh_jid=2",
+        "https://jobs.example.com/roles/two?gh_jid=2&utm_campaign=x",
         "https://jobs.example.com/roles/three?gh_jid=3",
     }
 
@@ -341,7 +341,7 @@ def test_jobright_parser_uses_public_us_listings_and_keeps_tracks_separate() -> 
     assert internships[0].cycle == "fall 2026"
     assert internships[0].posted_date == "2026-08-14"
     assert internships[0].raw_data["jobright_publish_time"] == "2026-08-14 13:39:51"
-    assert internships[0].application_url == "https://jobright.ai/jobs/info/intern-us-1"
+    assert internships[0].application_url == "https://jobright.ai/jobs/info/intern-us-1?utm_source=example"
 
     assert new_grad_rejected == 2
     assert len(new_grads) == 1
@@ -1068,7 +1068,7 @@ def test_intern_engine_parser_accepts_structured_jobs_object() -> None:
     assert len(jobs) == 1
     assert jobs[0].external_id == "greenhouse:example:123"
     assert jobs[0].posted_date == "2026-08-12"
-    assert jobs[0].application_url.endswith("?gh_jid=123")
+    assert jobs[0].application_url.endswith("?gh_jid=123&utm_source=feed")
 
 
 @pytest.mark.parametrize("payload", ["", "{}", "[]", "not-json"])

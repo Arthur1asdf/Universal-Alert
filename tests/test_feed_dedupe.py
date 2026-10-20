@@ -52,7 +52,7 @@ async def test_url_case_variants_share_one_delivery_and_preserve_link(config_fac
         assert await database.get_delivery_counts() == {"pending": 1}
         stored = await database.find_by_url(second_url)
         assert stored.id == first.canonical_id
-        assert stored.canonical_url == sanitize_application_url(original_url).url
+        assert stored.canonical_url == second_url
         assert url_fingerprint(original_url) == url_fingerprint(second_url)
         assert url_fingerprint(original_url) != url_fingerprint(original_url + "2")
     finally:

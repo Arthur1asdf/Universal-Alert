@@ -18,7 +18,7 @@ from job_bot.utils.feed_normalization import (
     "https://careers.ibm.com/en_US/careers/JobDetail?jobId=131799&src=jobright&jr_id=tracking",
 ])
 def test_ibm_links_preserve_working_parameter_case_and_job_identity(url):
-    expected = "https://careers.ibm.com/en_US/careers/JobDetail?jobId=131799"
+    expected = url
     safe = sanitize_application_url(url)
     assert safe.url == expected
     assert sanitize_application_url(safe.url).url == expected
@@ -26,7 +26,7 @@ def test_ibm_links_preserve_working_parameter_case_and_job_identity(url):
 
 def test_ibm_link_repair_preserves_explicit_locale():
     safe = sanitize_application_url("https://careers.ibm.com/fr_FR/careers/JobDetail?jobid=131799")
-    assert safe.url == "https://careers.ibm.com/fr_FR/careers/JobDetail?jobId=131799"
+    assert safe.url == "https://careers.ibm.com/fr_FR/careers/JobDetail?jobid=131799"
 
 
 @pytest.mark.parametrize("url", [
@@ -40,7 +40,7 @@ def test_ibm_repair_only_changes_valid_ibm_job_detail_links(url):
     assert normalize_ibm_application_url(url) == url
 
 
-def test_application_url_removes_tracking_and_normalizes_scheme() -> None:
+def test_application_url_preserves_scheme_tracking_and_fragment() -> None:
     first = sanitize_application_url(
         "http://job-boards.greenhouse.io/example/jobs/123/apply?utm_source=x&gh_jid=123#apply"
     )
@@ -48,8 +48,8 @@ def test_application_url_removes_tracking_and_normalizes_scheme() -> None:
         "https://job-boards.greenhouse.io/example/jobs/123?gh_jid=123&ref=board"
     )
 
-    assert first.url == second.url
-    assert first.url.startswith("https://")
+    assert first.url == "http://job-boards.greenhouse.io/example/jobs/123/apply?utm_source=x&gh_jid=123#apply"
+    assert second.url == "https://job-boards.greenhouse.io/example/jobs/123?gh_jid=123&ref=board"
 
 
 def test_application_url_preserves_generic_job_identity_query() -> None:
@@ -57,20 +57,20 @@ def test_application_url_preserves_generic_job_identity_query() -> None:
         "https://careers.example.com/opening?utm_source=board&id=REQ-123&session=secret"
     )
 
-    assert safe.url == "https://careers.example.com/opening?id=REQ-123"
+    assert safe.url == "https://careers.example.com/opening?utm_source=board&id=REQ-123&session=secret"
 
 
 def test_greenhouse_embedded_original_link_keeps_board_and_job_id():
     raw = "https://job-boards.greenhouse.io/embed/job_app?for=anthropic&token=5183044008&utm_source=jobright"
     expected = "https://job-boards.greenhouse.io/embed/job_app?for=anthropic&token=5183044008"
-    assert sanitize_application_url(raw).url == expected
+    assert sanitize_application_url(raw).url == raw
     assert sanitize_application_url(expected).url == expected
     other = sanitize_application_url(raw.replace("5183044008", "5183044009")).url
     assert other != expected
     assert not sanitize_application_url("https://job-boards.greenhouse.io/embed/job_app").url
     token_only = "https://boards.greenhouse.io/embed/job_app?token=5213417008"
     assert sanitize_application_url(token_only).url == token_only
-    assert sanitize_application_url("https://example.com/job?token=secret&for=board").url == "https://example.com/job"
+    assert sanitize_application_url("https://example.com/job?token=secret&for=board").url == "https://example.com/job?token=secret&for=board"
 
 
 def test_application_url_rejects_unsafe_destinations() -> None:
@@ -111,7 +111,7 @@ def test_link_warning_handles_host_case_and_subdomains():
 def test_eightfold_original_link_keeps_job_id():
     base = "https://newyorklife.eightfold.ai/careers"
     expected = f"{base}?pid=43624727"
-    assert sanitize_application_url(f"{expected}&utm_source=jobright").url == expected
+    assert sanitize_application_url(f"{expected}&utm_source=jobright").url == f"{expected}&utm_source=jobright"
     assert sanitize_application_url(expected).url == expected
     assert sanitize_application_url(base).reason == "missing-eightfold-job-identity"
 
@@ -135,7 +135,7 @@ def test_ultipro_original_link_keeps_job_id(path, key):
     base = f"https://recruiting.ultipro.com/COM1019/JobBoard/board-id/{path}"
     job_id = "db8a06fc-b2ad-47dd-b6e0-de8466c9b473"
     expected = f"{base}?opportunityId={job_id}"
-    assert sanitize_application_url(f"{base}?{key}={job_id}&utm_source=jobright").url == expected
+    assert sanitize_application_url(f"{base}?{key}={job_id}&utm_source=jobright").url == f"{base}?{key}={job_id}&utm_source=jobright"
     assert sanitize_application_url(expected).url == expected
     assert sanitize_application_url(base).reason == "missing-ultipro-job-identity"
 
@@ -184,3 +184,12 @@ def test_foreign_role_location_is_detected_in_title(title) -> None:
 )
 def test_non_location_title_text_does_not_trigger_foreign_rejection(title) -> None:
     assert not has_explicit_foreign_role_location(title)
+
+
+@pytest.mark.parametrize("url", [
+    "http://Careers.Example.com/Jobs//AbC/apply/?JobID=AbC&Signature=x%2Fy+z&src=Board#Apply",
+    "https://careers.ibm.com/en_US/careers/JobDetail?jobId=131799&customKey=Value",
+])
+def test_application_urls_are_preserved_verbatim(url):
+    assert sanitize_application_url(url).url == url
+    assert canonicalize_url(url) == url

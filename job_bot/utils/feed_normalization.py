@@ -4,7 +4,7 @@ import html
 import ipaddress
 import re
 from dataclasses import dataclass
-from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlsplit
 
 
 # This policy is independently adapted from the deterministic URL and location
@@ -173,6 +173,7 @@ def clean_feed_text(value: object) -> str:
 
 
 def sanitize_application_url(value: str) -> SafeUrl:
+    """Validate destinations without rewriting the source application URL."""
     raw = value.strip()
     if not raw or len(raw) > 4_096:
         return SafeUrl("", "", "empty-or-oversized")
@@ -218,7 +219,7 @@ def sanitize_application_url(value: str) -> SafeUrl:
     segments = [segment.casefold() for segment in path.split("/")]
     if any(segment in {".", "..", "%2e", "%2e%2e", ".%2e", "%2e."} for segment in segments):
         return SafeUrl("", host, "dot-segment")
-    path = quote(path, safe="/%!$&*+,-._~;=:@").rstrip("/")
+    path = path.rstrip("/")
     if path.casefold().endswith("/apply"):
         path = path[:-6]
     if path.casefold().endswith(_DOWNLOAD_SUFFIXES):
@@ -238,11 +239,9 @@ def sanitize_application_url(value: str) -> SafeUrl:
             and hubspot_query.get("redirect_url")
         ):
             return SafeUrl("", host, "missing-application-redirect")
-        signed_path = path + "/" if parsed.path.endswith("/") else path
-        signed_url = urlunsplit(("https", host, signed_path, parsed.query, ""))
-        if len(signed_url) > 2_048:
+        if len(raw) > 2_048:
             return SafeUrl("", host, "oversized-sanitized-url")
-        return SafeUrl(signed_url, host)
+        return SafeUrl(raw, host)
     identity: dict[str, str] = {}
     greenhouse_embed = (
         host in {"boards.greenhouse.io", "job-boards.greenhouse.io"}
@@ -272,48 +271,13 @@ def sanitize_application_url(value: str) -> SafeUrl:
     if (host.endswith(".eightfold.ai") and path == "/careers"
             and not identity.get("pid")):
         return SafeUrl("", host, "missing-eightfold-job-identity")
-    query = urlencode(sorted(identity.items()))
-    sanitized = urlunsplit(("https", host, path or "/", query, ""))
-    if len(sanitized) > 2_048:
+    if len(raw) > 2_048:
         return SafeUrl("", host, "oversized-sanitized-url")
-    return SafeUrl(normalize_ibm_application_url(sanitized), host)
+    return SafeUrl(raw, host)
 
 
 def normalize_ibm_application_url(url: str) -> str:
-    """Use IBM's case-sensitive jobId parameter for clickable job links.
-
-    The general sanitizer lowercases identity keys for comparison, but IBM sends
-    lowercase jobid to its Error page. Also repair previously stored links when
-    choosing a canonical URL or rendering a queued Discord delivery.
-    """
-    try:
-        parsed = urlsplit(url)
-        if (
-            parsed.hostname != "careers.ibm.com"
-            or parsed.scheme not in {"http", "https"}
-            or parsed.username is not None
-            or parsed.password is not None
-            or parsed.port not in {None, 443}
-        ):
-            return url
-        match = re.fullmatch(
-            r"/(?:(?P<locale>[a-z]{2}_[a-z]{2})/)?careers/JobDetail/?",
-            parsed.path,
-            re.IGNORECASE,
-        )
-        if match is None:
-            return url
-        params = parse_qsl(parsed.query, max_num_fields=64)
-    except ValueError:
-        return url
-    for key, value in params:
-        if key.casefold() == "jobid" and _QUERY_VALUE.fullmatch(value):
-            locale = match["locale"] or "en_US"
-            locale = f"{locale[:2].lower()}_{locale[3:].upper()}"
-            return urlunsplit((
-                "https", "careers.ibm.com", f"/{locale}/careers/JobDetail",
-                urlencode({"jobId": value}), "",
-            ))
+    """Compatibility helper: preserve source links without provider rewrites."""
     return url
 
 

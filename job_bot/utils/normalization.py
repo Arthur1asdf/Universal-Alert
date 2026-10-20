@@ -4,10 +4,9 @@ import hashlib
 import re
 from functools import lru_cache
 from typing import Iterable, List, Optional
-from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from job_bot.models import JobPosting
-from job_bot.utils.feed_normalization import sanitize_application_url
 from job_bot.utils.html import collapse_whitespace, strip_html
 
 
@@ -100,8 +99,6 @@ US_STATE_NAME_TO_CODE = {
     "district of columbia": "dc",
 }
 US_STATE_CODES = frozenset(US_STATE_NAME_TO_CODE.values())
-TRACKING_QUERY_PREFIXES = ("utm_",)
-TRACKING_QUERY_KEYS = {"ref", "referrer", "source", "gh_src", "gh_source"}
 SEASON_RE = re.compile(
     r"\b(summer|fall|winter|spring)\s+(20\d{2})\b",
     re.IGNORECASE,
@@ -110,32 +107,18 @@ YEAR_TERM_RE = re.compile(r"\b(20\d{2})\b")
 
 
 def canonicalize_url(url: str) -> str:
-    if not url.strip():
-        return ""
-    parsed = urlparse(url)
-    if parsed.path.rstrip("/") in {"/cs/c", "/ctas/v2/public/cs/c"}:
-        signed = sanitize_application_url(url)
-        if signed.url:
-            return signed.url
-    filtered = []
-    for key, value in parse_qsl(parsed.query, keep_blank_values=True):
-        lowered = key.lower()
-        if lowered in TRACKING_QUERY_KEYS:
-            continue
-        if any(lowered.startswith(prefix) for prefix in TRACKING_QUERY_PREFIXES):
-            continue
-        filtered.append((key, value))
-    path = re.sub(r"/+", "/", parsed.path or "/")
-    return urlunparse(
-        (
-            parsed.scheme.lower(),
-            parsed.netloc.lower(),
-            path.rstrip("/") or "/",
-            "",
-            urlencode(filtered),
-            "",
-        )
-    )
+    """Keep source application URLs intact; comparison keys are separate."""
+    return url.strip()
+
+
+def url_comparison_key(url: str) -> str:
+    """Comparison only: never store or publish this lossy key."""
+    parsed = urlsplit(url)
+    query = [(key.lower(), value) for key, value in parse_qsl(parsed.query)
+             if not key.lower().startswith("utm_")
+             and key.lower() not in {"ref", "referrer", "source", "gh_src", "gh_source"}]
+    return urlunsplit((parsed.scheme, parsed.netloc,
+                      parsed.path.rstrip("/") or "/", urlencode(query), "")).lower()
 
 
 @lru_cache(maxsize=8192)
@@ -275,7 +258,7 @@ def url_fingerprint(url: str) -> str:
     """Case-insensitive URL identity; preserve link casing outside this key."""
     if not url.strip():
         raise ValueError("An application URL is required for deduplication")
-    return "url:" + hashlib.sha256(canonicalize_url(url).lower().encode("utf-8")).hexdigest()
+    return "url:" + hashlib.sha256(url_comparison_key(url).encode("utf-8")).hexdigest()
 
 
 def summarize_text(value: str, limit: int = 280) -> str:
