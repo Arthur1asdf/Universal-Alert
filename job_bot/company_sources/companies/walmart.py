@@ -243,6 +243,19 @@ class WalmartSource:
         return sorted(json.dumps(cls.search_record(row), sort_keys=True) for row in rows)
 
     @classmethod
+    def retained_page_records(cls, rows, rejected):
+        """Compare usable records after reconciliation; counting happens separately."""
+        retained = []
+        for row in rows:
+            try:
+                cls.validate_search_row(row, {}, 'rewind comparison')
+            except WalmartResponseError:
+                continue
+            if row['externalPath'] not in rejected:
+                retained.append(row)
+        return cls.page_records(retained)
+
+    @classmethod
     def page_change_evidence(cls, first, rows, seen):
         def identified(records):
             return {r['externalPath']: cls.search_record(r) for r in records
@@ -283,7 +296,8 @@ class WalmartSource:
             current[path] = record
             positions.setdefault(path, offset + index)
         first_paths = {r['externalPath'] for r in first
-                       if isinstance(r.get('externalPath'), str) and PATH.fullmatch(r['externalPath'])}
+                       if isinstance(r, Mapping) and isinstance(r.get('externalPath'), str)
+                       and PATH.fullmatch(r['externalPath'])}
         skipped_paths.update((first_paths - current.keys()) | (current.keys() - seen.keys()))
         return skipped_paths - rejected, unidentified
 
@@ -343,27 +357,51 @@ class WalmartSource:
                         f'verification of wrapped boundary query={query} country=US offset={offset} limit={self.page_size}', started, json=self.body(offset, query))
                     boundary, _ = self.read_page(boundary_data, total, offset, boundary_evidence, boundary_context)
                     boundary_signature = self.page_records(boundary)
-                    if boundary_signature == self.page_records(current):
+                    current_signature = self.page_records(current)
+                    retained_current = self.retained_page_records(current, rejected_paths)
+                    # A job already rejected by the first-page check cannot force
+                    # endless pagination merely by remaining malformed on page zero.
+                    # An empty retained intersection never proves a rewind.
+                    matches_current = (boundary_signature == current_signature or signature == current_signature
+                        or (retained_current and any(self.retained_page_records(probe, rejected_paths) == retained_current
+                                                   for probe in (rows, boundary))))
+                    if matches_current:
+                        # Either observation at this offset can establish the rewind.
+                        # A later membership change is individual-job uncertainty,
+                        # not evidence that the already observed rewind disappeared.
                         # A changed candidate must not conceal a valid-record conflict.
                         unmatched, unidentified = self.reconcile_first_page(
                             first, rows, seen, rejected_paths, evidence, context, offset=offset)
                         rejected_paths.update(unmatched)
                         skipped += len(unmatched) + unidentified
+                        if boundary_signature != current_signature:
+                            unmatched, unidentified = self.reconcile_first_page(
+                                current, boundary, seen, rejected_paths, boundary_evidence, boundary_context, offset=offset)
+                            rejected_paths.update(unmatched)
+                            skipped += len(unmatched) + unidentified
+                            if unmatched or unidentified:
+                                logging.getLogger(__name__).info(
+                                    'walmart_boundary_reconciliation query=%s offset=%s skipped_ids=%s unidentified_rows=%s; '
+                                    'continuing matching jobs, reconsidering skipped jobs next poll',
+                                    query, offset, len(unmatched), unidentified)
                         wrapped = True
                         break
-                    if signature == self.page_records(current):
-                        boundary_evidence.update(self.page_change_evidence(current, boundary, seen),
-                                                 rewind_checks=rewind_checks, unconfirmed_rewinds=unconfirmed_rewinds)
-                        raise self.inventory_changed('same-offset reread matching the freshly observed first-page records',
-                            f'wrapped boundary changed; offset={offset}', boundary_evidence, boundary_context)
-                    # Neither response matched page zero: this is not a proven
-                    # rewind, even if ordinary page membership changed. Keep
-                    # validating known public fields and advance the original page.
-                    invalid, unidentified = self.reconcile_first_page(
-                        [], boundary, seen, rejected_paths, boundary_evidence, boundary_context, offset=offset)
-                    invalid_known = invalid & seen.keys()
-                    rejected_paths.update(invalid_known)
-                    skipped += len(invalid_known) + unidentified
+                    # Compare the reread with this page as well as earlier pages.
+                    # New page IDs are not in seen yet. Keep malformed originals
+                    # excluded from comparisons; the data loop counts them below.
+                    comparison = dict(seen)
+                    invalid_originals = set()
+                    for index, row in enumerate(rows):
+                        path = row.get('externalPath') if isinstance(row, Mapping) else None
+                        if valid_record(self.source_id, self.validate_search_row, row, evidence, context, error=WalmartResponseError):
+                            comparison.setdefault(path, (offset + index, self.search_record(row)))
+                        elif isinstance(path, str) and PATH.fullmatch(path):
+                            invalid_originals.add(path)
+                    unmatched, unidentified = self.reconcile_first_page(
+                        rows, boundary, comparison, rejected_paths | invalid_originals,
+                        boundary_evidence, boundary_context, offset=offset)
+                    rejected_paths.update(unmatched)
+                    skipped += len(unmatched) + unidentified
                     unconfirmed_rewinds += 1
                 if page == self.max_pages:
                     evidence.update(unique_ids=len(seen), rewind_checks=rewind_checks,
