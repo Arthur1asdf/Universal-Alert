@@ -422,6 +422,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Waymo (public Greenhouse board)
 
+- Incomplete board bodies retry within the shared `REQUEST_RETRIES + 1` attempt budget and unchanged per-attempt timeout. HTTP and body failures share the budget; complete JSON/schema failures are not retried. Exhaustion preserves received HTTP 200, incomplete-body evidence, timings and attempts in operator reports, with no partial ingestion before the next scheduled poll.
+
 - Ignore unusable metadata names before selecting Job Group/Job Level fields; absent or unknown required career metadata rejects only that job.
 - Registry key `waymo`, source ID `company_api_waymo`. The [official careers site](https://careers.withwaymo.com/jobs/search) and public Greenhouse board matched at 373 listings on 2026-10-08. The custom careers site's filtered HTML returned an empty HTTP 202 WAF challenge to standalone requests; the public board works without credentials or browser cookies. Reproducible requests and discovery limitations are in [DIRECT_SCRAPER_CURLS.md](DIRECT_SCRAPER_CURLS.md#waymo).
 - One complete response with `content=true`; country, experience-facet, and `page=2` probes did not filter or paginate it. The adapter validates actual row bounds, unique positive IDs, descriptions, metadata structure, and a 2,000-record bound before emitting any observations. Invalid response envelopes, exceeded actual limits or repeated valid IDs fail the inventory; incomplete job fields reject only that job.

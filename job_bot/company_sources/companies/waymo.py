@@ -45,6 +45,7 @@ class WaymoSource:
         started = time.monotonic()
         data, headers, status = await self.http_client.get_json(
             self.api_url, params={"content": "true"}, headers={"Accept": "application/json"},
+            read_body=True,
         )
         if not isinstance(data, Mapping) or not isinstance(data.get("jobs"), list):
             raise WaymoResponseError("Waymo full-board response must contain a jobs array")

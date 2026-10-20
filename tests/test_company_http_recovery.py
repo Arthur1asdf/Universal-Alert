@@ -8,6 +8,8 @@ from unittest.mock import AsyncMock
 import aiohttp
 import pytest
 
+from job_bot.company_sources.companies.waymo import WaymoSource
+from test_waymo_company_source import payload as waymo_payload
 from job_bot.company_sources.companies.google import GoogleResponseError, GoogleSource
 from job_bot.company_sources.companies.riot import RiotResponseError, RiotSource
 from job_bot.company_sources.runner import CompanySourceRunner
@@ -38,6 +40,9 @@ class Response:
             await self.read()
         return self.buffer.decode()
 
+    async def json(self, **kwargs):
+        return json.loads(await self.text())
+
     def release(self):
         self.released = True
 
@@ -63,15 +68,16 @@ def backoff(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('source', ['riot', 'waymo'])
 @pytest.mark.parametrize('failure', [TimeoutError, aiohttp.ClientPayloadError])
-async def test_riot_body_and_http_failures_share_one_budget(failure, backoff, caplog):
+async def test_riot_body_and_http_failures_share_one_budget(source, failure, backoff, caplog):
     caplog.set_level(logging.INFO)
     unavailable = Response(status=503)
     incomplete = Response(error=failure('private-token'))
-    success = Response(json.dumps(riot_payload()))
+    success = Response(json.dumps(riot_payload() if source == 'riot' else waymo_payload()))
     http = http_client([unavailable, incomplete, success])
-    result = await RiotSource(http).fetch()
-    assert len(result.observations) == 1 and result.pages_checked == 1
+    result = await (RiotSource(http) if source == 'riot' else WaymoSource(http)).fetch()
+    assert len(result.observations) == (1 if source == 'riot' else 9) and result.pages_checked == 1
     assert (http.request_count, http.request_attempts, http.retry_attempts) == (1, 3, 2)
     assert [c.args[0] for c in backoff.await_args_list] == [1, 2]
     assert unavailable.released and incomplete.released and success.released
@@ -112,7 +118,7 @@ async def test_google_retries_same_page_without_restarting_prior_queries(status,
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key,failure', [('riot', 'timeout'), ('riot', 'payload'), ('google', '502')])
+@pytest.mark.parametrize('source_key,failure', [('riot', 'timeout'), ('riot', 'payload'), ('waymo', 'timeout'), ('waymo', 'payload'), ('google', '502')])
 async def test_exhaustion_keeps_metrics_and_no_partial_ingestion(source_key, failure, backoff, config_factory, monkeypatch):
     clock = [100.0]
     monkeypatch.setattr('job_bot.utils.http.time', SimpleNamespace(monotonic=lambda: clock[0]))
@@ -163,7 +169,7 @@ async def test_exhaustion_keeps_metrics_and_no_partial_ingestion(source_key, fai
             assert value in sent['attachment']
         assert 'private-token' not in sent['attachment'] + sent['embed'] + state['last_error']
         assert http.retry_attempts == 2 and all(r.released for r in replies)
-        if source_key == 'riot':
+        if source_key in {'riot', 'waymo'}:
             assert http.request_count == 1 and http.request_attempts == 3
             assert error.http_diagnostics['request_elapsed_seconds'] == 63
             assert error.http_diagnostics['status'] == 200
