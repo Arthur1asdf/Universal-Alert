@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import hashlib
+import json
 import logging
 import time
 from datetime import UTC, datetime, timedelta
@@ -29,7 +30,7 @@ from job_bot.utils.feed_normalization import (
     sanitize_application_url,
 )
 from job_bot.utils.http import AsyncHttpClient
-from job_bot.utils.normalization import normalize_company_name
+from job_bot.utils.normalization import normalize_company_name, url_comparison_key
 from job_bot.utils.posting_dates import is_publishable_date, parse_posting_date
 from job_bot.utils.posting_identity import PostingEvidence, metadata_agrees, same_posting_url
 from consolidated import ConsolidatedMirror
@@ -347,8 +348,9 @@ class TrackChannelPublisher:
         previous_posts: dict[str, list[tuple[int, int, PostingEvidence]]] = {}
         for row in await self.database.list_sent_postings(channel_id):
             if str(row["message_id"]).isdigit():
-                evidence = PostingEvidence.build(row["company"], row["title"], row["location"].split("|"), row["canonical_url"])
-                previous_posts.setdefault(evidence.company, []).append((int(row["id"]), int(row["message_id"]), evidence))
+                for url in [row["canonical_url"], *json.loads(row["known_urls"])]:
+                    evidence = PostingEvidence.build(row["company"], row["title"], row["location"].split("|"), url)
+                    previous_posts.setdefault(evidence.company, []).append((int(row["id"]), int(row["message_id"]), evidence))
         sent = 0
         reconciled = 0
 
@@ -390,8 +392,9 @@ class TrackChannelPublisher:
                 for company_posts in previous_posts.values()
                 for job_id, message_id, previous in company_posts
                 if job_id != canonical_id
-                and same_posting_url(evidence.url, previous.url)
-                and metadata_agrees(evidence, previous)
+                and (url_comparison_key(evidence.url) == url_comparison_key(previous.url)
+                     or (same_posting_url(evidence.url, previous.url)
+                         and metadata_agrees(evidence, previous)))
             ), None)
             if duplicate is not None:
                 await self.database.mark_delivery_suppressed(

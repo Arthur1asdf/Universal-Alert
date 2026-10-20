@@ -67,16 +67,15 @@ async def test_url_case_variants_share_one_delivery_and_preserve_link(config_fac
     {"title": "Completely Different", "company": "Other", "locations": ["Seattle, WA"],
      "track": "new_grad", "cycle": "2029", "posted_date": "2029-08-01"},
 ])
-async def test_same_url_requires_agreement_on_available_metadata(config_factory, changes):
+async def test_same_url_dedupes_even_when_feed_metadata_differs(config_factory, changes):
     database = Database(config_factory().sqlite_db_path)
     await database.initialize()
     try:
         first = await _ingest(database, _observation("a", "1", "https://example.com/jobs/123"))
         second = await _ingest(database, _observation("b", "2", "https://example.com/jobs/123", **changes))
-        conflict = any(field in changes for field in ("title", "company", "locations"))
-        assert first.created and second.created == conflict
-        assert (first.canonical_id == second.canonical_id) == (not conflict)
-        assert await database.get_delivery_counts() == {"pending": 2 if conflict else 1}
+        assert first.created and not second.created
+        assert first.canonical_id == second.canonical_id
+        assert await database.get_delivery_counts() == {"pending": 1}
         assert (await database.get_stats())["total_jobs_found"] == 2
     finally:
         await database.close()
@@ -342,13 +341,13 @@ async def test_missing_metadata_uses_available_fields_and_enriches_record(config
         assert stored.company == full.company and stored.title == full.title
         assert stored.location == 'Austin, TX'
         conflict = await _ingest(database, _observation('c', '3', url, locations=['Boston, MA']))
-        assert conflict.created
+        assert conflict.duplicate
     finally:
         await database.close()
 
 
 @pytest.mark.asyncio
-async def test_missing_city_never_bridges_conflicting_historical_jobs(config_factory):
+async def test_same_link_with_different_or_missing_cities_stays_one_job(config_factory):
     database = Database(config_factory().sqlite_db_path)
     await database.initialize()
     url = 'https://example.com/jobs/12345'
@@ -356,14 +355,14 @@ async def test_missing_city_never_bridges_conflicting_historical_jobs(config_fac
         austin = await _ingest(database, _observation('a', '1', url))
         boston = await _ingest(database, _observation('b', '2', url, locations=['Boston, MA']))
         unknown = await _ingest(database, _observation('c', '3', url, locations=[]))
-        assert len({austin.canonical_id, boston.canonical_id, unknown.canonical_id}) == 3
-        assert (await database.get_stats())['total_canonical_jobs'] == 3
+        assert len({austin.canonical_id, boston.canonical_id, unknown.canonical_id}) == 1
+        assert (await database.get_stats())['total_canonical_jobs'] == 1
     finally:
         await database.close()
 
 
 @pytest.mark.asyncio
-async def test_enriched_sparse_record_does_not_keep_a_stale_identity_key(config_factory):
+async def test_enriched_sparse_record_keeps_same_link_identity(config_factory):
     database = Database(config_factory().sqlite_db_path)
     await database.initialize()
     url = 'https://example.com/jobs/12345'
@@ -373,7 +372,7 @@ async def test_enriched_sparse_record_does_not_keep_a_stale_identity_key(config_
         assert sparse.canonical_id == austin.canonical_id
         boston = await _ingest(database, _observation('c', '3', url, locations=['Boston, MA']))
         unknown = await _ingest(database, _observation('d', '4', url, locations=[]))
-        assert unknown.created and unknown.canonical_id not in {austin.canonical_id, boston.canonical_id}
+        assert unknown.duplicate and unknown.canonical_id == austin.canonical_id == boston.canonical_id
     finally:
         await database.close()
 
@@ -415,11 +414,11 @@ async def test_missing_state_preserves_receipt_and_retains_new_state_after_resta
         # Once learned, a state must not be forgotten by later city-only input.
         assert (await _ingest(database, sparse)).duplicate
         different = await _ingest(database, _observation('other', '3', url, locations=conflict, **fields))
-        assert different.created and different.canonical_id != first.canonical_id
-        # A missing state must not bridge two historical, incompatible states.
+        assert different.duplicate and different.canonical_id == first.canonical_id
+        # Location discrepancies cannot trigger another delivery for this link.
         ambiguous = await _ingest(database, sparse)
-        assert ambiguous.created
-        assert (await database.get_stats())['total_canonical_jobs'] == 3
+        assert ambiguous.duplicate
+        assert (await database.get_stats())['total_canonical_jobs'] == 1
     finally:
         await database.close()
 
@@ -440,6 +439,39 @@ async def test_merging_legacy_missing_state_duplicates_retains_known_state(confi
         assert merged.merged_canonical_ids == [full.canonical_id]
         assert (await database.find_by_url(url)).location == 'Springfield, IL'
         conflict = await _ingest(database, _observation('c', '3', url, locations=['Springfield, MA']))
-        assert conflict.created
+        assert conflict.duplicate
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_netflix_direct_receipt_blocks_jobright_extra_city_after_restart(config_factory):
+    path = config_factory().sqlite_db_path
+    database = Database(path)
+    await database.initialize()
+    url = 'https://explore.jobs.netflix.net/careers/job/790318904468'
+    fields = dict(company='Netflix', title='Software Engineer Intern - Summer 2027')
+    try:
+        direct = await _ingest(database, _observation(
+            'company_api_netflix', '790318904468', url,
+            locations=['Los Gatos,California,United States of America'], **fields,
+        ))
+        await database.mark_delivery_sent(
+            delivery_id=direct.canonical_id, canonical_id=direct.canonical_id,
+            track='internship', channel_id=111, message_id=999,
+        )
+        await database.close()
+        database = Database(path)
+        await database.initialize()
+        jobright = await _ingest(database, _observation(
+            'jobright_internships', 'jobright-netflix', url,
+            locations=['Los Gatos, CA', 'Los Angeles, CA'], **fields,
+        ))
+        assert jobright.duplicate and jobright.canonical_id == direct.canonical_id
+        assert await database.get_delivery_counts() == {'sent': 1}
+        assert await database.list_deliveries_for_send(111) == []
+        stored = (await database.get_canonical_jobs([direct.canonical_id]))[0]
+        assert stored.canonical_url == url
+        assert set(stored.source_names) == {'company_api_netflix', 'jobright_internships'}
     finally:
         await database.close()

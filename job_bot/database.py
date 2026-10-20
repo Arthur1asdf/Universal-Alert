@@ -1376,10 +1376,10 @@ class Database:
             ).fetchall()
 
     async def list_sent_postings(self, channel_id: int) -> List[DbRow]:
-        """Prior primary-channel receipts for provider-independent warnings."""
+        """Prior receipts and URL aliases for duplicate suppression and warnings."""
         async with self._lock:
             return self._connection.execute(
-                "SELECT id, company, title, location, canonical_url, message_id FROM canonical_jobs "
+                "SELECT id, company, title, location, canonical_url, known_urls, message_id FROM canonical_jobs "
                 "WHERE channel_id=? AND state='sent' AND message_id IS NOT NULL",
                 (str(channel_id),),
             ).fetchall()
@@ -1455,6 +1455,10 @@ class Database:
     def _matching_canonical_ids(
         self, evidence: PostingEvidence, verified_employers: Mapping[str, str] | None = None,
     ) -> set[int]:
+        # An already observed application link is authoritative even when feeds
+        # disagree about the company label, title, locations, or track.
+        if direct_matches := self._canonical_ids_for_url(evidence.url):
+            return direct_matches
         verified_employers = verified_employers or {}
         source_company = evidence.company
         if employer := verified_employers.get(evidence.url):
