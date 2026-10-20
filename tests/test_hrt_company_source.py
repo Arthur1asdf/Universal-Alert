@@ -62,7 +62,7 @@ async def test_inventory_request_and_complete_observations():
     assert o.company == 'Hudson River Trading'
     assert o.title == job()['title'] and o.raw_data == job()
     assert o.locations == ['Austin, TX, United States', 'Chicago, Illinois, United States', 'New York, NY, United States']
-    assert o.application_url == 'https://www.hudsonrivertrading.com/careers/job?gh_jid=8052083'
+    assert o.application_url == 'https://www.hudsonrivertrading.com/careers/job/?gh_jid=8052083'
     assert o.posted_date == '2026-07-13T11:35:06-04:00'
     assert o.source_id == 'company_api_hrt' and o.source_ref == 'hrt/8052083'
     assert o.source_label == 'HRT Careers' and o.source_url == HRTSource.source_url
@@ -136,8 +136,8 @@ def test_safe_link_must_identify_this_job(url):
     assert adapt(absolute_url=url) is None
 
 
-def test_tracking_removed_and_original_posting_date_retained():
-    assert adapt(absolute_url=job()['absolute_url'] + '&utm_source=test').application_url == adapt().application_url
+def test_tracking_and_original_posting_date_retained():
+    assert adapt(absolute_url=job()['absolute_url'] + '&utm_source=test').application_url == job()['absolute_url'] + '&utm_source=test'
     o = adapt(first_published='2026-10-05T01:00:00Z', updated_at='2026-10-05T15:00:00Z')
     assert o.posted_date == '2026-10-05T01:00:00+00:00'
     assert not is_publishable_date(o.posted_date, 'America/New_York',

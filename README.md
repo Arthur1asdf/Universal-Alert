@@ -20,7 +20,7 @@ reject unrelated posting identities before normalizing candidate metadata.
 | --- | --- | --- |
 | `job_bot/` | Active application | Feed collection, URL dedupe, database, Discord publishing, and configuration. |
 | `job_bot/company_sources/` | Active application | Direct company adapters, official logo assets, shared runner and registry; see the [source inventory](docs/SOURCES.md#company-api-sources) for coverage. |
-| `job_bot/utils/` | Active application | HTTP requests, URL cleanup, date/location parsing, and notifications. |
+| `job_bot/utils/` | Active application | HTTP requests, URL validation, date/location parsing, and notifications. |
 | `consolidated/` | Active optional feature | Mirrors published jobs into nine role-category threads when configured. |
 | `data/` | Used by the publisher | The company CSV supplies priority-company flair in daily digests; it is not used to crawl ATS boards. |
 | `alembic/` | Required database maintenance | Ordered migration history, including core-schema consolidation and notification preferences. Old revisions are still needed for upgrades. |
@@ -61,11 +61,14 @@ Every company scraper skips unknown or malformed individual jobs while continuin
    five minutes. Company APIs run independently, hourly by default.
    Amazon combines U.S. university, internship and campus inventories with original posting dates; [scope and request evidence](docs/DIRECT_SCRAPER_CURLS.md#amazon) describe its coverage.
 2. Every source produces `JobObservation` records that pass through `FeedPipeline`.
-3. Every available company, title, and city must agree for a duplicate. Missing fields,
-   including omitted U.S. states, are neutral; a matching URL (ignoring capitalization) or supported job ID confirms
-   identity. Conflicting known states stay separate. Matching metadata without confirmed
-   link identity, or matching links with conflicting metadata, produces a warning.
+3. A previously observed application URL dedupes regardless of differences in company,
+   title, location, or track, preserving the existing delivery receipt. Different URLs
+   require a supported shared job ID and agreeing metadata; otherwise similarities
+   may receive a warning. A final send-time check suppresses queued duplicate links
+   before posting, copying, or notifying subscribers.
    Jobright's detail resolver supplies the employer URL when available.
+   Application links preserve source casing, scheme, path, query parameters and fragments;
+   comparison keys never rewrite the clickable URL.
 4. New eligible jobs are queued on their job rows. `TrackChannelPublisher` sends them and
    records the Discord receipt. Message markers allow recovery after interrupted sends.
    Before sending, it also suppresses confirmed duplicates of jobs already sent to that

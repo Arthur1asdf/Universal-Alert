@@ -347,11 +347,11 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/epic_intern.html": "sanitized Epic software internship requirements and application link",
     "tests/fixtures/company_sources/epic_ux.html": "sanitized Epic UX internship requirements and application link",
     # utils
-    "job_bot/utils/feed_normalization.py": "application URL sanitization and advisory host matching, location validation, text cleaning",
+    "job_bot/utils/feed_normalization.py": "application URL validation without rewriting, advisory host matching, location validation, text cleaning",
     "job_bot/utils/http.py": "HTTP clients with opt-in complete-body retries, safe timeout evidence, counters, proxies and cooldowns",
     "job_bot/utils/proxy_routing.py": "independent company proxy selection, bounded failover, and rate-limit cooldowns",
     "job_bot/utils/html.py": "HTML tag stripping",
-    "job_bot/utils/normalization.py": "URL and job-field normalization, bounded field caches, verified acronyms and season/term detection",
+    "job_bot/utils/normalization.py": "preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection",
     "job_bot/utils/posting_identity.py": "scoped-ID cache, compatible city/state comparisons and state enrichment for dedupe and warnings",
     "tests/test_posting_identity.py": "posting-ID parsing, company acronyms, missing/conflicting states, and warning evidence",
     "job_bot/utils/posting_dates.py": "shared date parsing; only known dates before today are ineligible",

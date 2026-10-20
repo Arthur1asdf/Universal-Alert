@@ -681,11 +681,8 @@ class Database:
             existing_provenance = json.loads(canonical_row["provenance_tags"] or "[]")
             merged_sources = sorted(set(existing_sources + [source_id]))
             merged_provenance = sorted(set(existing_provenance + list(job.provenance_tags)))
-            # Ignore casing for identity without replacing a working link
-            # with a differently cased path or case-sensitive query token.
-            canonical_url = (canonical_row["canonical_url"]
-                             if canonical_row["canonical_url"].lower() == application_url.lower()
-                             else application_url)
+            # Prefer the latest source spelling, including case-sensitive tokens.
+            canonical_url = application_url
             known_urls = set(json.loads(canonical_row["known_urls"]))
             if canonical_row["canonical_url"] != canonical_url:
                 known_urls.add(canonical_row["canonical_url"])
@@ -1379,10 +1376,10 @@ class Database:
             ).fetchall()
 
     async def list_sent_postings(self, channel_id: int) -> List[DbRow]:
-        """Prior primary-channel receipts for provider-independent warnings."""
+        """Prior receipts and URL aliases for duplicate suppression and warnings."""
         async with self._lock:
             return self._connection.execute(
-                "SELECT id, company, title, location, canonical_url, message_id FROM canonical_jobs "
+                "SELECT id, company, title, location, canonical_url, known_urls, message_id FROM canonical_jobs "
                 "WHERE channel_id=? AND state='sent' AND message_id IS NOT NULL",
                 (str(channel_id),),
             ).fetchall()
@@ -1458,6 +1455,10 @@ class Database:
     def _matching_canonical_ids(
         self, evidence: PostingEvidence, verified_employers: Mapping[str, str] | None = None,
     ) -> set[int]:
+        # An already observed application link is authoritative even when feeds
+        # disagree about the company label, title, locations, or track.
+        if direct_matches := self._canonical_ids_for_url(evidence.url):
+            return direct_matches
         verified_employers = verified_employers or {}
         source_company = evidence.company
         if employer := verified_employers.get(evidence.url):

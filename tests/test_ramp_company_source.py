@@ -136,10 +136,10 @@ def test_apply_url_fallback_uses_the_same_job_page_identity():
     assert fallback.application_url == original.application_url
 
 
-def test_shared_url_sanitizer_upgrades_http_and_removes_tracking():
+def test_adapter_requires_source_https_without_upgrading_http():
     record = job()
     record["jobUrl"] = record["jobUrl"].replace("https:", "http:") + "?utm_source=board"
-    assert source().to_observation(record).application_url == job()["jobUrl"]
+    assert source().to_observation(record) is None
 
 
 def location(label, country):

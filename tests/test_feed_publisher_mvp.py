@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -608,24 +609,24 @@ async def test_ambiguous_send_stays_uncertain_until_marker_reconciliation(config
 
 
 @pytest.mark.asyncio
-async def test_queued_ibm_delivery_uses_working_link_in_title_and_apply_text(config_factory) -> None:
+async def test_queued_ibm_delivery_preserves_source_link_in_title_and_apply_text(config_factory) -> None:
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
     try:
         await _create_pending_delivery(database, company="IBM", external_id="131799")
         delivery = (await database.list_deliveries_for_send(111))[0]
-        # Simulate a job stored by the old sanitizer before this fix.
+        # Preserve the complete source URL through queued delivery.
         database._connection.execute(
             "UPDATE canonical_jobs SET canonical_url = ? WHERE id = ?",
-            ("https://careers.ibm.com/careers/JobDetail?jobid=131799", delivery["canonical_id"]),
+            ("https://careers.ibm.com/careers/JobDetail?jobId=131799&Signature=AbC%2F123#Apply", delivery["canonical_id"]),
         )
         database._connection.commit()
         channel = FakeChannel([])
         publisher = TrackChannelPublisher(config, database)
         publisher.bind_client(FakeClient(channel))
         sent, _ = await publisher.publish_pending()
-        expected = "https://careers.ibm.com/en_US/careers/JobDetail?jobId=131799"
+        expected = "https://careers.ibm.com/careers/JobDetail?jobId=131799&Signature=AbC%2F123#Apply"
         assert sent == 1
         assert channel.sent[0].url == expected
         assert channel.sent[0].description == f"[Apply here]({expected})"
@@ -1510,7 +1511,7 @@ async def test_ibm_missing_state_does_not_publish_twice_after_restart(config_fac
     ({'company': 'Other Corp', 'title': 'Data Engineer Intern', 'location': 'Boston, MA'},
      'company names, titles and locations differ'),
 ])
-async def test_same_link_metadata_conflicts_warn_on_primary_and_local_copies_after_restart(config_factory, changes, reason):
+async def test_same_link_metadata_conflicts_never_post_or_copy_again_after_restart(config_factory, changes, reason):
     config = replace(config_factory(), direct_scraper_intern_channel=333)
     database = Database(config.sqlite_db_path)
     await database.initialize()
@@ -1529,22 +1530,15 @@ async def test_same_link_metadata_conflicts_warn_on_primary_and_local_copies_aft
         publisher = TrackChannelPublisher(config, database)
         publisher._resolve_logo_url = AsyncMock(return_value=None)
         publisher.bind_client(client)
+        publisher.notifications.notify = AsyncMock()
         await _create_pending_delivery(database, application_url=url, external_id='second',
                                        source_id='company_api_example', **changes)
-        assert await publisher.publish_pending() == (1, 0)
-        assert await database.get_delivery_counts() == {'sent': 2}
-        warning = primary.sent[-1].fields[-1]
-        assert warning.name == '⚠️ Similar posting'
-        assert f'Same application link; {reason}.' in warning.value
-        assert '/123/111/1000' in warning.value
-        # A changed title can route to a different category: All Jobs always has
-        # both posts, and its link must reference its own first copy.
-        all_jobs = next(thread for thread in mirror.extra_threads if thread.name == 'All Jobs')
-        local_warning = all_jobs.sent[-1].fields[-1]
-        assert f'Same application link; {reason}.' in local_warning.value
-        assert f'/123/{all_jobs.id}/1000' in local_warning.value
-        assert '/111/' not in local_warning.value
         assert await publisher.publish_pending() == (0, 0)
+        assert await database.get_delivery_counts() == {'sent': 1}
+        assert len(primary.sent) == 1
+        publisher.notifications.notify.assert_not_awaited()
+        all_jobs = next(thread for thread in mirror.extra_threads if thread.name == 'All Jobs')
+        assert len(all_jobs.sent) == 1
     finally:
         await database.close()
 
@@ -1728,7 +1722,8 @@ async def test_all_jobs_outbox_retry_keeps_category_copy_and_finishes_without_pr
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('same_requisition', [False, True])
-async def test_queued_duplicates_in_one_batch_do_not_post_or_notify(config_factory, same_requisition):
+@pytest.mark.parametrize('conflicting_metadata', [False, True])
+async def test_queued_duplicates_in_one_batch_do_not_post_or_notify(config_factory, same_requisition, conflicting_metadata):
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
@@ -1747,11 +1742,60 @@ async def test_queued_duplicates_in_one_batch_do_not_post_or_notify(config_facto
             'UPDATE canonical_jobs SET canonical_url=? WHERE id=?',
             (url + '/application' if same_requisition else url, second['canonical_id']),
         )
+        if conflicting_metadata and not same_requisition:
+            database._connection.execute(
+                'UPDATE canonical_jobs SET company=?, title=?, location=? WHERE id=?',
+                ('Other label', 'Platform Intern', 'Boston, MA', second['canonical_id']),
+            )
         database._connection.commit()
         assert await publisher.publish_pending() == (1, 0)
         assert len(primary.sent) == 1
         publisher.consolidated_mirror.copy_message.assert_awaited_once()
         assert await database.get_delivery_counts() == {'sent': 1, 'suppressed': 1}
         assert await publisher.publish_pending() == (0, 0)
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_queued_link_matching_prior_alias_is_suppressed_after_restart(config_factory):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    channel = FakeChannel([])
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(FakeClient(channel))
+    publisher.consolidated_mirror.copy_message = AsyncMock()
+    original = 'https://example.com/jobs/OriginalCase?JobID=AbC'
+    try:
+        await _create_pending_delivery(database, application_url=original)
+        assert await publisher.publish_pending() == (1, 0)
+        sent = (await database.list_sent_postings(111))[0]
+        # Simulate a later source replacing the preferred URL, retaining its alias.
+        database._connection.execute(
+            'UPDATE canonical_jobs SET canonical_url=?, known_urls=? WHERE id=?',
+            ('https://example.com/jobs/new-link', json.dumps([original]), sent['id']),
+        )
+        database._connection.commit()
+        await _create_pending_delivery(database, external_id='queued', application_url='https://example.com/jobs/other')
+        pending = (await database.list_deliveries_for_send(111))[0]
+        database._connection.execute(
+            'UPDATE canonical_jobs SET canonical_url=?, title=?, company=? WHERE id=?',
+            (original, 'Different title', 'Different label', pending['canonical_id']),
+        )
+        database._connection.commit()
+        await database.close()
+        database = Database(config.sqlite_db_path)
+        await database.initialize()
+        publisher = TrackChannelPublisher(config, database)
+        publisher.bind_client(FakeClient(channel))
+        publisher.consolidated_mirror.copy_message = AsyncMock()
+        publisher.notifications.notify = AsyncMock()
+        assert await publisher.publish_pending() == (0, 0)
+        assert len(channel.sent) == 1
+        assert await database.get_delivery_counts() == {'sent': 1, 'suppressed': 1}
+        publisher.consolidated_mirror.copy_message.assert_not_awaited()
+        publisher.notifications.notify.assert_not_awaited()
     finally:
         await database.close()

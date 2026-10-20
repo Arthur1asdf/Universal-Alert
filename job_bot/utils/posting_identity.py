@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from job_bot.utils.feed_normalization import sanitize_application_url
 from job_bot.utils.normalization import (
-    US_STATE_CODES, canonicalize_url, normalize_company_name, normalize_location, normalize_title,
+    US_STATE_CODES, url_comparison_key, canonicalize_url, normalize_company_name, normalize_location, normalize_title,
 )
 
 
@@ -63,7 +63,7 @@ def enrich_locations(current: Iterable[str], incoming: Iterable[str]) -> list[st
 
 
 def same_posting_url(left: str, right: str) -> bool:
-    if left and right and left.lower() == right.lower():
+    if left and right and url_comparison_key(left) == url_comparison_key(right):
         return True
     identity = posting_url_identity(left)
     return bool(identity and identity == posting_url_identity(right))

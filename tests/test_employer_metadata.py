@@ -97,8 +97,8 @@ async def test_pipeline_verifies_conflicts_and_preserves_source_labels(config_fa
             suppress_delivery=False,
         )
         assert second.errors == []
-        assert second.duplicates == (1 if result == 'verified' else 0)
-        assert (await database.get_stats())['total_canonical_jobs'] == (1 if result == 'verified' else 2)
+        assert second.duplicates == (1 if incoming_url == URL else 0)
+        assert (await database.get_stats())['total_canonical_jobs'] == (1 if incoming_url == URL else 2)
         first_job = (await database.get_canonical_jobs([1]))[0]
         assert first_job.company == 'Example Source Label'
         if result == 'verified':

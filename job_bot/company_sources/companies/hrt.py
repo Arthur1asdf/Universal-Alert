@@ -165,15 +165,15 @@ class HRTSource:
         safe = sanitize_application_url(value)
         if safe.host not in {"www.hudsonrivertrading.com", "hudsonrivertrading.com"} or not safe.url:
             return ""
-        # Inspect identity before shared cleanup collapses duplicate parameters.
+        # Require an unambiguous source job identity.
         original = urlsplit(value.strip())
         if (original.scheme != "https"
                 or parse_qs(original.query, keep_blank_values=True).get("gh_jid") != [str(job_id)]):
             return ""
         parsed = urlsplit(safe.url)
-        if parsed.scheme != "https" or parsed.path != "/careers/job" or parse_qs(parsed.query).get("gh_jid") != [str(job_id)]:
+        if parsed.scheme != "https" or parsed.path.rstrip("/") != "/careers/job" or parse_qs(parsed.query).get("gh_jid") != [str(job_id)]:
             return ""
-        return f"https://www.hudsonrivertrading.com/careers/job?gh_jid={job_id}"
+        return value.strip()
 
     @staticmethod
     def _us_locations(value: object) -> list[str]:
