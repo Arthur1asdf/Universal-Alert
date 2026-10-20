@@ -131,6 +131,8 @@ Run `BOT_ENV=dev python -m scripts.smoke_dev_delivery --database-url <empty-test
 
 Destructive PostgreSQL tests use `POSTGRES_TEST_DATABASE_URL` (database name starts with `codex_test_` or `codex_table_cleanup_`) and `SCHEMA_CLEANUP_TEST_DATABASE_URL` (`codex_table_cleanup_`). They never select the application database automatically.
 
+- URL-dedupe changes must run `tests/test_schema_cleanup.py` against a disposable UTF-8 PostgreSQL database. Its concurrent-ingestion cases require identical links to create one job despite conflicting company labels; different links still require compatible metadata and supported posting identity. A local suite that skips these tests does not validate PostgreSQL concurrency.
+
 ## Deployment changes
 
 - GitHub Actions uses `.github/workflows/deploy.yml` for pull-request checks and deployment from `main`. Merges do not send a separate Discord notification or require a notification webhook secret.

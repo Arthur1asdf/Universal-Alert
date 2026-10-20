@@ -593,7 +593,9 @@ async def test_postgres_case_insensitive_legacy_url_and_alias_lookup(cleanup_pos
     ("https://example.com/JOBS/1", "Example", 1),
     ("https://example.com/details/1", "Example", 1),
     ("https://example.com/details/1", "Unknown", 1),
-    ("https://example.com/jobs/1", "Other", 2),
+    ("https://example.com/jobs/1", "Other", 1),
+    ("https://example.com/details/1", "Other", 2),
+    ("https://example.com/jobs/2", "Example", 2),
 ])
 async def test_concurrent_posting_matching(cleanup_postgres_url, second_url, second_company, expected):
     from threading import Barrier
