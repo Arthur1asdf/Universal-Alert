@@ -394,6 +394,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ## Application links and branding
 
+- Shared application-link validation preserves the supplied URL, including mixed-case query keys, signed parameters, tracking parameters, `/apply`, and fragments. Destination safety and provider identity checks remain in place; no shared IBM locale or query rewrite runs during ingestion or publishing.
+
 - Unused ATS board discovery and the older source-adapter stack are removed. `data/company_watchlist_seed.csv` supplies only priority-company flair for daily digests. Registered direct sources use the verified [company-logo catalog](COMPANY_LOGOS.md), with mandatory coverage for every registered employer. Logos are selected when building the scraper, stored as centered white PNG tiles with reviewed originals, and their provenance URLs are persisted with observations; direct-source jobs never discover logos at runtime. Aggregator-only sources retain automatic branding.
 - Jobright's native repost flag does not suppress listings. Its detail resolver supplies employer links before the shared [matching policy](ARCHITECTURE.md#deduplication); unresolved wrappers provide no confirmed employer identity.
 - `utils/posting_identity.py` extracts Greenhouse board/post IDs from hosted and embedded URLs, Workday tenant/requisition IDs from job paths (retaining requisition suffixes), Ashby board/UUIDs, and host-scoped numeric IDs in explicit job/detail/position paths or ID query parameters. It rejects ambiguous numeric IDs and ignores campaign/version numbers and bare years; it does not concatenate arbitrary URL digits.

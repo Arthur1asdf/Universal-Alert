@@ -20,7 +20,7 @@ reject unrelated posting identities before normalizing candidate metadata.
 | --- | --- | --- |
 | `job_bot/` | Active application | Feed collection, URL dedupe, database, Discord publishing, and configuration. |
 | `job_bot/company_sources/` | Active application | Direct company adapters, official logo assets, shared runner and registry; see the [source inventory](docs/SOURCES.md#company-api-sources) for coverage. |
-| `job_bot/utils/` | Active application | HTTP requests, URL cleanup, date/location parsing, and notifications. |
+| `job_bot/utils/` | Active application | HTTP requests, URL validation, date/location parsing, and notifications. |
 | `consolidated/` | Active optional feature | Mirrors published jobs into nine role-category threads when configured. |
 | `data/` | Used by the publisher | The company CSV supplies priority-company flair in daily digests; it is not used to crawl ATS boards. |
 | `alembic/` | Required database maintenance | Ordered migration history, including core-schema consolidation and notification preferences. Old revisions are still needed for upgrades. |
@@ -66,6 +66,8 @@ Every company scraper skips unknown or malformed individual jobs while continuin
    identity. Conflicting known states stay separate. Matching metadata without confirmed
    link identity, or matching links with conflicting metadata, produces a warning.
    Jobright's detail resolver supplies the employer URL when available.
+   Application links preserve source casing, scheme, path, query parameters and fragments;
+   comparison keys never rewrite the clickable URL.
 4. New eligible jobs are queued on their job rows. `TrackChannelPublisher` sends them and
    records the Discord receipt. Message markers allow recovery after interrupted sends.
    Before sending, it also suppresses confirmed duplicates of jobs already sent to that
