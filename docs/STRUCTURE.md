@@ -204,10 +204,10 @@ Core application code.
 ### job_bot/utils/
 
 - `async_work.py` -- context-preserving synchronous workers drained before cancellation releases caller locks
-- `feed_normalization.py` -- application URL sanitization and advisory host matching, location validation, text cleaning
+- `feed_normalization.py` -- application URL validation without rewriting, advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
 - `http.py` -- HTTP clients with opt-in complete-body retries, safe timeout evidence, counters, proxies and cooldowns
-- `normalization.py` -- URL and job-field normalization, bounded field caches, verified acronyms and season/term detection
+- `normalization.py` -- preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
 - `posting_identity.py` -- scoped-ID cache, compatible city/state comparisons and state enrichment for dedupe and warnings

@@ -431,7 +431,7 @@ company JSON
 
 ### Dedupe order and identity
 
-- Adapters preserve source company labels and application URLs; shared matching requires compatible company/title/location plus the same normalized URL or supported scoped requisition identity. Track, season, source IDs, and dates do not establish identity.
+- Adapters preserve source company labels and application URLs; a previously observed application URL dedupes regardless of metadata differences. Different URLs require compatible company/title/location plus a supported scoped requisition identity. Track, season, source IDs, and dates do not establish identity.
 - Jobright resolves its employer URL before ingestion. Shared conflict-only employer metadata verification can reconcile company labels; adapters should not invent aliases or replace missing employer names with an ATS platform name.
 - Metadata-only similarity produces a reasoned warning linking within the destination channel/thread. It does not suppress a distinct URL without confirmed job identity. Existing receipts and source attribution are retained on confirmed merges.
 - Full matching, verification, cache, and warning rules are maintained in [Architecture](ARCHITECTURE.md#deduplication) and [Sources](SOURCES.md#application-links-and-branding).

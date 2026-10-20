@@ -61,10 +61,11 @@ Every company scraper skips unknown or malformed individual jobs while continuin
    five minutes. Company APIs run independently, hourly by default.
    Amazon combines U.S. university, internship and campus inventories with original posting dates; [scope and request evidence](docs/DIRECT_SCRAPER_CURLS.md#amazon) describe its coverage.
 2. Every source produces `JobObservation` records that pass through `FeedPipeline`.
-3. Every available company, title, and city must agree for a duplicate. Missing fields,
-   including omitted U.S. states, are neutral; a matching URL (ignoring capitalization) or supported job ID confirms
-   identity. Conflicting known states stay separate. Matching metadata without confirmed
-   link identity, or matching links with conflicting metadata, produces a warning.
+3. A previously observed application URL dedupes regardless of differences in company,
+   title, location, or track, preserving the existing delivery receipt. Different URLs
+   require a supported shared job ID and agreeing metadata; otherwise similarities
+   may receive a warning. A final send-time check suppresses queued duplicate links
+   before posting, copying, or notifying subscribers.
    Jobright's detail resolver supplies the employer URL when available.
    Application links preserve source casing, scheme, path, query parameters and fragments;
    comparison keys never rewrite the clickable URL.
