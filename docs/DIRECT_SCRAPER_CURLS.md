@@ -427,16 +427,14 @@ curl --get 'https://jobs.nvidia.com/api/pcsx/search' \
   --data-urlencode 'start=0' \
   --data-urlencode 'sort_by=timestamp' \
   --data-urlencode 'filter_job_type=intern (fixed term)' \
-  --data-urlencode 'filter_job_type=new college graduate' \
-  --data-urlencode 'filter_job_category=engineering' \
-  --data-urlencode 'filter_job_category=univ employment' \
-  --data-urlencode 'filter_job_category=it - information technology' \
-  --data-urlencode 'filter_job_category=research'
+  --data-urlencode 'filter_job_type=new college graduate'
 ```
 
-- Repeated type values are alternatives within the type filter; repeated categories are alternatives within the category filter. Keep all repeated keys when importing into Postman.
+- Repeated type values are alternatives; no category filter is sent. Keep all repeated keys when importing into Postman.
 - Advance `start` by the actual returned row count. The adapter caps discovery at 20 pages / 200 candidates and can stop at its dated boundary; no page-size parameter is sent.
-- **For experienced roles later:** change `job_types` to current values verified on the careers site, and update `_track`/technical-title exclusions and response-filter validation together. Regular Employee, Academic, and fixed-term employment are not interchangeable with internships or new-grad status. Keep technical categories and U.S. validation.
+- **For experienced roles later:** change `job_types` to current values verified on the careers site, and update `_track`/technical-title exclusions and response-filter validation together. Regular Employee, Academic, and fixed-term employment are not interchangeable with internships or new-grad status. Keep local technical-title and U.S. validation.
+
+- Verified 2026-10-20: unscoped API reported 97 matches and echoed only the requested job types, with no jobCategory. Runtime dated window accepted five/rejected five in one request.
 
 ## Netflix
 
