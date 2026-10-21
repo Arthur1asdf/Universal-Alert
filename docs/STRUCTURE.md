@@ -101,7 +101,7 @@ Core application code.
 - `companies/uber.py` -- Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection
 - `companies/visa.py` -- Visa dual Workday boards with validated posting/requisition formats and local eligibility
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
-- `companies/walmart.py` -- Walmart U.S. queries, retained-record rewinds, candidate-page reread validation and early-career gates
+- `companies/walmart.py` -- Walmart U.S. career-stage queries across departments, retained-record rewinds, candidate-page reread validation and early-career gates
 - `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
 - `logo_assets/abbott.png` -- bundled 256px centered logo on opaque white

@@ -60,6 +60,8 @@ Every company scraper skips unknown or malformed individual jobs while continuin
 1. Core feeds poll on their own schedules: Jobright every minute and GitHub lists every
    five minutes. Company APIs run independently, hourly by default.
    Amazon combines U.S. university, internship and campus inventories with original posting dates; [scope and request evidence](docs/DIRECT_SCRAPER_CURLS.md#amazon) describe its coverage.
+   Direct API discovery uses country and career-stage/employment filters rather than technical department/team/category restrictions.
+   Uber fetches the complete U.S. API inventory, then applies title-only role eligibility; it does not gate on descriptions or requisition types.
 2. Every source produces `JobObservation` records that pass through `FeedPipeline`.
    Jobright and GitHub listings for companies in the direct-scraper registry are discarded before ingestion, even when the specific listing is absent from the database or the direct scraper is temporarily failing. Pending deliveries backed only by these feeds are suppressed; direct-source listings remain eligible. Company matching uses normalized names, registry keys and explicit aliases, never substring matches.
 3. A previously observed application URL dedupes regardless of differences in company,
