@@ -237,3 +237,12 @@ localhost. The scripts have been exercised on the Lightsail host as described be
 - The production checkout now tracks `main` at merge commit `d2a8feb`; updater units target `main`. The bot is enabled for reboot but remains stopped until deployment runs. The timer remains disabled.
 - Refreshed database backup: `/var/backups/job-bot/before-production-activation-20261005.dump`.
 - The merge's tests passed, but deployment failed before SSH because `DEPLOY_SSH_KEY` was empty. Add repository Actions secrets `DEPLOY_HOST`, `DEPLOY_USER`, and `DEPLOY_SSH_KEY`, then rerun the failed Deploy job. The private-key secret contains the complete authorized SSH private key, not its path or public half.
+
+
+## Direct-channel isolation verification — 2026-10-20
+
+- PR #48 deployed through the normal updater as `a6b801a`; production remained on clean `main`, service startup/polling succeeded, and the updater reported success. CI passed, including PostgreSQL migrations and all tests.
+- Read-only Discord audits covered both production parents and all category/All Jobs threads (22 surfaces). The pre-deployment audit found 28 affected internship cards and eight new-grad cards. At 10:17 p.m. America/New_York, repeated audits found zero aggregator-labelled cards, Jobright fallback links or GitHub links; all 683 remaining bot job cards/placeholders resolved to direct provenance by marker or historical application URL.
+- Internship: 370 direct cards and 19 refresh placeholders. New-grad: 294 direct cards, no placeholders. Historical direct-only cards can retain older direct titles/locations; six differed from their latest snapshot. Missing snapshots display no old aggregator fields and wait for a successful direct observation. Counts include copies across category and All Jobs threads and can grow with normal polling.
+- Discord PATCH rate limits delayed cleanup; the SDK retried successfully. No direct-copy or migration failures were observed in the deployment window. Development destinations were untouched.
+- Root-only backups: `/var/backups/job-bot/before-direct-isolation-20261021.dump` and `/var/backups/job-bot/direct-isolation-20261021T020958Z.json`. Final repeated audit: `/var/backups/job-bot/direct-isolation-20261021T021758Z.json` (UTC filenames).
