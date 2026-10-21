@@ -661,6 +661,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Equivalent Workday browser/API ID sets match across all 58 technical pages and both Intern/Business Analysis pages. All 17 U.S. Workday Intern IDs also match the newer site's Students inventory. Full parity with the newer site's broader search is unverified because that API repeats IDs between pages. Workday's SWE detail advertises Bentonville while the newer site lists additional locations; this adapter preserves the verified Workday locations.
 - Registration, bundled logo and `companies-3` / 🇪 Walmart mapping are deployed. The first production poll returned six eligible historical jobs, all suppressed from delivery, and the live label/reaction were verified on 2026-10-17.
 
-### Direct observation snapshots
 
-- Direct observations retain source-specific title, employer, location, application URL, summary, track and cycle fields alongside their date/logo metadata. Aggregator observations do not populate these snapshots.
+## Direct-channel data isolation
+
+- Direct observations persist their own display fields alongside source metadata. Direct category and All Jobs cards use that snapshot exclusively, even when an aggregator originally created the canonical record. Jobright fallback links and GitHub/Jobright attribution are excluded.
+- Existing direct observations refresh their snapshot on their next successful ingestion; missing snapshots never fall back to an aggregator card. Maintenance repairs mixed cards in place, temporarily hides fields awaiting refresh, and removes bot job cards without direct provenance. This change requires deployment and live verification.
