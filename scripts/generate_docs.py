@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    ".github/pull_request_template.md": "required Why and What changed sections for concise PR descriptions",
     "job_bot/company_sources/companies/rtx.py": "RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics",
     "tests/test_rtx_company_source.py": "RTX real tracks, pagination, checkpoint/cooldown recovery, operator reports and isolated publishing",
     "tests/fixtures/company_sources/rtx_jobs.json": "Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory",
@@ -460,7 +461,7 @@ def generate_structure() -> str:
         ("alembic", "Postgres schema migrations."),
         ("data", "Company CSV used for daily-digest priority flair; not an ATS crawl list."),
         ("docs", "Maintained project guides; only STRUCTURE.md is generated."),
-        (".github", "CI/deployment workflows and issue templates."),
+        (".github", "CI/deployment workflows, issue templates, and the required PR description template."),
         (".githooks", "Local documentation maintenance hook."),
     ]
 
