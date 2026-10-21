@@ -91,7 +91,7 @@ The current schema has four application tables:
 
 | Table | Stores |
 | --- | --- |
-| `canonical_jobs` | Job details, application URLs, compact source metadata, delivery status, and Discord receipts. |
+| `canonical_jobs` | Job details, application URLs, compact source metadata and direct-observation display snapshots, delivery status, and Discord receipts. |
 | `feed_state` | Each source's polling checkpoints, baseline, and latest retry/error state. |
 | `app_state` | Bot-wide baseline/digest checkpoints and direct-copy queue/receipts. |
 | `notification_preferences` | User track/category/company reaction selections, scoped to the preference channel and reaction type. |

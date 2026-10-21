@@ -325,3 +325,8 @@ Northrop version-1 source checkpoints persist URL/update-hint hashes and check t
 Company source results may request `continue_after_checkpoint`. The runner ingests and records each batch, persists its checkpoint, then restores that state before continuing under the same source lock. Request, timing and ingestion counts accumulate; errors identify earlier committed batches and preserve their progress. Other sources still return one result per poll.
 
 RTX uses the existing source checkpoint/continuation contract: complete unfiltered Workday listing, 40-detail batches paced two seconds apart, and seven-day detail refreshes. Initial batches reuse a complete in-memory listing for up to 15 minutes; subsequent polls and restarts re-list. Checkpoints contain only path/public-record hashes and check times and commit after shared ingestion/success recording. Source failures preserve earlier commits. Original description dates, both career tracks, logo enrichment and primary/direct/consolidated publishing use existing paths. No new configuration, table or scheduler is added. Its companies-3 / 🇭 notification choice synchronizes through startup/the existing 60-second sweep after deployment; live activation remains pending.
+
+### Direct observation display storage
+
+- Direct observations store their own display fields inside existing observation JSON, independently of merged canonical fields. A direct-card reader returns only those fields and that source’s date/logo metadata. No new table or migration is required.
+- A versioned direct ingestion fingerprint refreshes unchanged pre-upgrade observations once, populating the display snapshot on their next successful ingestion.
