@@ -512,8 +512,9 @@ Maintained project guides; only STRUCTURE.md is generated.
 
 ## .github/
 
-CI/deployment workflows and issue templates.
+CI/deployment workflows, issue templates, and the required PR description template.
 
+- `pull_request_template.md` -- required Why and What changed sections for concise PR descriptions
 
 ### .github/ISSUE_TEMPLATE/
 

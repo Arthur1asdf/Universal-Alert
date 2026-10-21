@@ -121,7 +121,24 @@ restarts, disabled destinations, thread permissions, and unchanged pings. Error-
 
 ## Pull requests and issues
 
-Keep changes scoped and explain user-visible behavior, migrations, and new settings.
+Every pull request must include both exact headings, `## Why` and `## What changed`,
+with a meaningful explanation under each before it is opened. Use the
+[PR template](../.github/pull_request_template.md), including when creating PRs with
+CLI tools or AI agents. When asking an AI to generate or open a PR, use the
+[generate-pr skill](../.claude/skills/generate-pr/SKILL.md); it reads this guide and
+the current template before drafting. `AGENTS.md` directs all coding agents to
+this skill, and Claude Code can invoke it as `/generate-pr`.
+
+- **Why:** explain the problem or reason for the PR and its impact.
+- **What changed:** summarize the fix or change and the resulting behavior.
+- Keep each section to a short sentence or a few bullets in plain language so
+  anyone can skim it. Use longer paragraphs only when the explanation needs them.
+- For example, **Why:** “Uber job fetching failed because the API endpoint changed.”
+  **What changed:** “Updated the API call to use the new endpoint.” State a cause
+  only when verified.
+- Keep changes scoped; mention migrations, new settings, or other details when
+  relevant. Add a brief test plan or verification results as needed.
+
 For source or dedupe issues, include the source URL, representative row, expected
 canonical behavior, actual behavior, and relevant structured logs.
 
