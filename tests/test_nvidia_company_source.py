@@ -408,13 +408,13 @@ async def test_registered_adapter_uses_shared_dates_tracks_dedupe_and_feed_state
         direct = NvidiaSource(FakeHttpClient([])).to_observation(positions[0])
         copy = replace(direct, source_id="jobright_internships", external_id="jobright-copy")
         merged = await pipeline.ingest_observations([copy], suppress_delivery=False)
-        assert merged.duplicates == 1
+        assert merged.rejected == 1 and merged.duplicates == 0
         assert merged.canonical_created == 0
         distinct = replace(copy, external_id="jobright-other",
                            application_url="https://jobs.nvidia.com/careers/job/900000000099")
         separate = await pipeline.ingest_observations([distinct], suppress_delivery=False)
-        assert separate.canonical_created == 1
-        assert await database.get_delivery_counts() == {"pending": 3, "suppressed": 1}
+        assert separate.rejected == 1 and separate.canonical_created == 0
+        assert await database.get_delivery_counts() == {"pending": 2, "suppressed": 1}
     finally:
         await database.close()
 

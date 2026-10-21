@@ -284,6 +284,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     # company sources
     "job_bot/company_sources/base.py": "CompanySource protocol and results with optional post-ingestion checkpoints",
     "job_bot/company_sources/registry.py": "COMPANY_SOURCE_REGISTRY mapping",
+    "job_bot/company_sources/coverage.py": "Registry-derived company coverage and Jobright/GitHub exclusion policy",
     "job_bot/company_sources/runner.py": "bounded company collection, metrics, ingestion, durable source checkpoints, proxy routes and cooldowns",
     "job_bot/company_sources/companies/ibm.py": "IBM careers API adapter",
     "job_bot/company_sources/companies/microsoft.py": "Microsoft careers API adapter",

@@ -1226,7 +1226,7 @@ async def test_simplify_relative_ages_reach_delivery_filter(
     observations, _ = parse_markdown_table(f'''
 | Company | Role | Location | Application | Age |
 |---|---|---|---|---|
-| NVIDIA | Research Scientist New Grad - Electronic Design Automation 🎓 | Santa Clara, CA | [Apply](https://jobs.example.com/nvidia/research) | {age} |
+| Example Research | Research Scientist New Grad - Electronic Design Automation 🎓 | Santa Clara, CA | [Apply](https://jobs.example.com/example/research) | {age} |
 ''', FEED_BY_ID['simplify_new_grad'])
     assert observations[0].posted_date == expected_date
     config = config_factory()
@@ -1797,5 +1797,54 @@ async def test_queued_link_matching_prior_alias_is_suppressed_after_restart(conf
         assert await database.get_delivery_counts() == {'sent': 1, 'suppressed': 1}
         publisher.consolidated_mirror.copy_message.assert_not_awaited()
         publisher.notifications.notify.assert_not_awaited()
+    finally:
+        await database.close()
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("direct_provenance", [False, True])
+@pytest.mark.parametrize("source_id", ["jobright_internships", "simplify_internships"])
+async def test_preexisting_aggregator_queue_obeys_direct_coverage(config_factory, source_id, direct_provenance):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    channel = FakeChannel([])
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(FakeClient(channel))
+    publisher.consolidated_mirror.copy_message = AsyncMock()
+    try:
+        await _create_pending_delivery(database, company="RTX", source_id=source_id)
+        if direct_provenance:
+            await _create_pending_delivery(database, company="RTX", source_id="company_api_rtx")
+        assert await publisher.publish_pending() == (int(direct_provenance), 0)
+        assert len(channel.sent) == int(direct_provenance)
+        assert await database.get_delivery_counts() == {"sent" if direct_provenance else "suppressed": 1}
+        if not direct_provenance:
+            publisher.consolidated_mirror.copy_message.assert_not_awaited()
+    finally:
+        await database.close()
+
+
+
+@pytest.mark.asyncio
+async def test_later_direct_observation_reopens_only_coverage_suppression(config_factory):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    channel = FakeChannel([])
+    publisher = TrackChannelPublisher(config, database)
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.bind_client(FakeClient(channel))
+    publisher.consolidated_mirror.copy_message = AsyncMock()
+    try:
+        await _create_pending_delivery(database, company="RTX", source_id="jobright_internships")
+        assert await publisher.publish_pending() == (0, 0)
+        assert await database.get_delivery_counts() == {"suppressed": 1}
+        await _create_pending_delivery(database, company="RTX", source_id="company_api_rtx")
+        assert await publisher.publish_pending() == (1, 0)
+        assert await database.get_delivery_counts() == {"sent": 1}
+        assert len(channel.sent) == 1
     finally:
         await database.close()

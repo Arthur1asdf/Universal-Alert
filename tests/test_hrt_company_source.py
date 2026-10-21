@@ -188,7 +188,7 @@ async def test_two_pass_sqlite_dates_tracks_source_state_and_url_dedupe(config_f
         original = HRTSource(client(None)).to_observation(next(j for j in payload['jobs'] if j['id'] == 8052083))
         other = replace(original, source_id='jobright_internships', external_id='different-id')
         result = await pipeline.ingest_observations([other], suppress_delivery=False)
-        assert result.duplicates == 1 and result.canonical_created == 0
+        assert result.rejected == 1 and result.duplicates == result.canonical_created == 0
         assert await db.get_delivery_counts() == {'pending': 2, 'suppressed': 10}
         publisher.publish_pending.assert_not_awaited()
     finally:

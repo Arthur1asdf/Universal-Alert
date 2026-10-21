@@ -309,7 +309,7 @@ async def test_two_pass_sqlite_current_dates_historical_suppression_tracks_and_u
         original = NetflixSource(client()).to_observation(a)
         other = replace(original, source_id="jobright_internships", external_id="different-id")
         result = await pipeline.ingest_observations([other], suppress_delivery=False)
-        assert result.duplicates == 1 and result.canonical_created == 0
+        assert result.rejected == 1 and result.duplicates == result.canonical_created == 0
         assert await db.get_delivery_counts() == {"pending": 2, "suppressed": 1}
         publisher.publish_pending.assert_not_awaited()
     finally:

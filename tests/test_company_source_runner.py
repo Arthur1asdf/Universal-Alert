@@ -209,7 +209,7 @@ async def test_company_source_first_snapshot_queues_today_future_and_undated_rol
 
 
 @pytest.mark.asyncio
-async def test_company_source_dedupes_against_resolved_jobright_application_url(
+async def test_new_company_source_dedupes_against_historical_jobright_application_url(
     config_factory,
     monkeypatch,
 ) -> None:
@@ -224,7 +224,6 @@ async def test_company_source_dedupes_against_resolved_jobright_application_url(
         feeds=(),
     )
     runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
-    monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, "test_corp", MutableCompanySource)
     MutableCompanySource.error = None
     MutableCompanySource.observations = [_observation("direct-one")]
     await database.record_feed_success(
@@ -251,6 +250,8 @@ async def test_company_source_dedupes_against_resolved_jobright_application_url(
         assert jobright_result.canonical_created == 1
         assert jobright_result.deliveries_queued == 1
 
+        # The aggregator row predates registration of the direct scraper.
+        monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, "test_corp", MutableCompanySource)
         direct_result = await runner.run("test_corp", DummyHttpClient())  # type: ignore[arg-type]
         assert direct_result.duplicates == 1
         assert direct_result.canonical_created == 0

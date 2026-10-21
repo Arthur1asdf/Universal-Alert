@@ -247,7 +247,7 @@ async def test_ramp_two_pass_database_workflow_and_cross_source_dedupe(config_fa
         observation = source().to_observation(payload["jobs"][0])
         other = replace(observation, source_id="jobright_internships", source_label="Jobright")
         duplicate = await pipeline.ingest_observations([other], suppress_delivery=False)
-        assert duplicate.duplicates == 1
+        assert duplicate.rejected == 1 and duplicate.duplicates == 0
         assert duplicate.canonical_created == duplicate.deliveries_queued == 0
         publisher.publish_pending.assert_not_awaited()
     finally:
