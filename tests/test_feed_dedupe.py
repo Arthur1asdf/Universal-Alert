@@ -475,3 +475,26 @@ async def test_netflix_direct_receipt_blocks_jobright_extra_city_after_restart(c
         assert set(stored.source_names) == {'company_api_netflix', 'jobright_internships'}
     finally:
         await database.close()
+
+
+@pytest.mark.asyncio
+async def test_direct_display_snapshot_excludes_merged_aggregator_fields(config_factory):
+    database = Database(config_factory().sqlite_db_path)
+    await database.initialize()
+    try:
+        url = 'https://example.com/jobs/123'
+        first = await _ingest(database, _observation('jobright_internships', 'a', url,
+            title='Aggregator title', locations=['Boston, MA']))
+        delivery = (await database.list_deliveries_for_send(111))[0]
+        assert await database.get_direct_card(delivery['marker']) is None
+        await _ingest(database, _observation('company_api_example', 'b', url,
+            title='Direct title', locations=['Seattle, WA'], posted_date='2026-10-20',
+            raw_data={'company_logo_url': 'https://example.com/logo.png'}))
+        job, metadata = await database.get_direct_card(delivery['marker'])
+        assert job.id == first.canonical_id
+        assert (job.title, job.location, job.canonical_url) == ('Direct title', 'Seattle, WA', url)
+        assert job.source_names == ['company_api_example']
+        assert metadata == {'posted_date': '2026-10-20', 'company_logo_url': 'https://example.com/logo.png'}
+        assert (await database.get_canonical_job_by_marker(delivery['marker'])).title == 'Aggregator title'
+    finally:
+        await database.close()

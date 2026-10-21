@@ -123,7 +123,7 @@ class TrackChannelPublisher:
         self.consolidated_mirror = consolidated_mirror or ConsolidatedMirror(config)
         self.notifications = ReactionNotifications(config, database)
         self.consolidated_mirror.notifications = self.notifications
-        self.direct_scraper_mirror = DirectScraperMirror(config, database)
+        self.direct_scraper_mirror = DirectScraperMirror(config, database, embed_builder=self.build_embed)
         # The core feeds and company source polling run independently. Keep
         # the stateful pending-delivery claim/send flow single-file so concurrent
         # collectors cannot read the same pending delivery and post it twice.

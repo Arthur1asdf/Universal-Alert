@@ -91,7 +91,7 @@ The current schema has four application tables:
 
 | Table | Stores |
 | --- | --- |
-| `canonical_jobs` | Job details, application URLs, compact source metadata, delivery status, and Discord receipts. |
+| `canonical_jobs` | Job details, application URLs, compact source metadata and direct-observation display snapshots, delivery status, and Discord receipts. |
 | `feed_state` | Each source's polling checkpoints, baseline, and latest retry/error state. |
 | `app_state` | Bot-wide baseline/digest checkpoints and direct-copy queue/receipts. |
 | `notification_preferences` | User track/category/company reaction selections, scoped to the preference channel and reaction type. |
@@ -145,7 +145,7 @@ The personal Workday destination below is an explicit shared exception.
 | `DIRECT_NOTIFICATION_CHANNEL_ID` | `DIRECT_NOTIFICATION_CHANNEL_ID_DEV` | Reaction preference panels. Both require an explicit channel ID; missing or blank disables. No hardcoded default or cross-environment fallback. |
 | `DISCORD_INTERNSHIP_ALERT_ROLE_ID` | `DISCORD_INTERNSHIP_ALERT_ROLE_ID_DEV` | Optional internship digest role. |
 | `DISCORD_NEW_GRAD_ALERT_ROLE_ID` | `DISCORD_NEW_GRAD_ALERT_ROLE_ID_DEV` | Optional new-grad digest role. |
-| `direct_scraper_intern_channel` | `direct_scraper_intern_channel_DEV` | Optional internship copies in permanent role-category threads and All Jobs. Blank disables this track. |
+| `direct_scraper_intern_channel` | `direct_scraper_intern_channel_DEV` | Optional direct-observation-only cards in permanent role-category threads and All Jobs. Blank disables this track. |
 | `direct_scraper_new_grad_channel` | `direct_scraper_new_grad_channel_DEV` | Optional new-grad copies in category threads and All Jobs. Blank disables this track. Use underscores for systemd compatibility. |
 
 Direct-scraper destinations also need **Create Public Threads** and **Send Messages in Threads**. The bot creates/reuses the same nine category cards and threads as consolidated. The legacy `old jobs` thread is reused as **All Jobs**, combining copies from every category in publication order. Existing category cards are backfilled; future jobs appear in both places. There is no 24-hour job archival or age-based deletion. Restart the bot to activate these changes.

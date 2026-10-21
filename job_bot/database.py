@@ -70,6 +70,8 @@ class FeedIngestInput:
             "company_logo_url", "jobright_fallback_url",
         )}
         value = {**vars(self), "job": job}
+        if self.source_id.startswith(("company_api_", "direct_")):
+            value["direct_card_version"] = 1
         return "ingest-v1:" + hashlib.sha256(_json_dump(value).encode()).hexdigest()
 
 
@@ -728,6 +730,12 @@ class Database:
                 "verified_employer": (verified_employers or {}).get(application_url),
                 "company_logo_url": job.raw_data.get("company_logo_url"),
                 "jobright_fallback_url": job.raw_data.get("jobright_fallback_url"),
+                "direct_card": {
+                    "track": job.track, "title": job.title, "company": job.company,
+                    "location": job.location_display, "canonical_url": application_url,
+                    "summary": job.summary, "season_term": job.season_term,
+                    "employment_type": job.employment_type, "remote_status": job.remote_status,
+                } if source_id.startswith(("company_api_", "direct_")) else None,
                 "ingest_fingerprint": None if verified_employers else FeedIngestInput(
                     job, source_id, external_id, source_label, source_url, source_ref,
                     posted_date, channel_id, suppress_delivery, delivery_not_before,
@@ -1309,6 +1317,25 @@ class Database:
             except Exception:
                 self._connection.rollback()
                 raise
+
+    async def get_direct_card(self, marker: str) -> tuple[CanonicalJob, dict] | None:
+        """Return display fields from one direct observation, never merged metadata."""
+        async with self._lock:
+            row = self._connection.execute(
+                "SELECT * FROM canonical_jobs WHERE marker=?", (marker,),
+            ).fetchone()
+        if not row:
+            return None
+        observations = [o for o in json.loads(row["observations"])
+                        if o["source_id"].startswith(("company_api_", "direct_"))
+                        and isinstance(o.get("direct_card"), dict)]
+        if not observations:
+            return None
+        observation = sorted(observations, key=lambda o: (o["source_id"], o["external_id"]))[0]
+        job = replace(self._row_to_canonical(row), **observation["direct_card"],
+                      source_names=[observation["source_id"]], provenance_tags=[])
+        return job, {"posted_date": observation.get("posted_date"),
+                     "company_logo_url": observation.get("company_logo_url")}
 
     async def get_feed_observation_metadata(self, canonical_id: int) -> Dict[str, Any]:
         async with self._lock:
