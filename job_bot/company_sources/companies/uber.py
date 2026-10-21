@@ -1,4 +1,4 @@
-"""Uber's public Oracle inventory, with local technical and early-career gates."""
+"""Uber U.S. inventory with title-only role and career-stage eligibility."""
 from __future__ import annotations
 
 import hashlib
@@ -7,12 +7,10 @@ import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
 
-from bs4 import BeautifulSoup
-
-from job_bot.company_sources.records import has_fields, skip_record, valid_record
+from job_bot.company_sources.records import skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import detail_batches
-from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
+from job_bot.company_sources.eligibility import career_track, technical_title
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 from job_bot.utils.http import AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, retry_after_seconds
@@ -175,11 +173,9 @@ class UberSource:
             if mismatches:
                 raise UberResponseError(f'detail Id={row["Id"]} and title/locations equal listed record',
                     f'detail Id={detail["Id"]}; differing fields={", ".join(mismatches)}', evidence, context, DETAIL_URL)
-            if not has_fields(self.source_id, detail, 'ExternalDescriptionStr'):
-                return None
             return detail
 
-        candidates = [row for row in rows if technical_title(row['Title']) and self.us_locations(row)]
+        candidates = [row for row in rows if technical_title(row['Title']) and self.track(row['Title']) and self.us_locations(row)]
         details = {}
         async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency):
             details.update((row['Id'], detail) for row, detail in batch)
@@ -208,46 +204,25 @@ class UberSource:
                        and name and is_us_location(clean_feed_text(name), trusted_us=True)})
 
     @staticmethod
-    def track(title: str, description: str) -> str | None:
+    def track(title: str) -> str | None:
         track = career_track(title)
         # Oracle has no reliable career-stage field. Uber's verified PhD graduate
         # titles use plain "Graduate" (not necessarily "New Graduate").
         if track is None and technical_title(title) and re.search(r'\bgraduate\b', title, re.I):
             track = career_track('New Grad ' + title)
-        if track is None and re.search(r'\bcompleting or recently completed a (?:phd|master|bachelor)', description, re.I):
-            track = career_track('New Grad ' + title)
         return track
-
-    @staticmethod
-    def incompatible(description: str) -> bool:
-        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school|talent (?:pool|community))\b', description, re.I):
-            return True
-        required = re.split(r'\bPreferred Qualifications\b', description, maxsplit=1, flags=re.I)[0]
-        lines = [line for line in required.splitlines() if not (
-            re.search(r'\byears? (?:of )?(?:academic|project|coursework|research) experience\b', line, re.I)
-            and not re.search(r'\b(?:industry|professional|full.time|work)\b', line, re.I)
-        )]
-        return incompatible_requirements('\n'.join(lines))
 
     def to_observation(self, job: Mapping) -> JobObservation | None:
         title = clean_feed_text(job.get('Title'))
-        content = job.get('ExternalDescriptionStr')
-        if not technical_title(title) or not isinstance(content, str) or not content.strip():
+        if not technical_title(title):
             return None
-        description = BeautifulSoup(content, 'html.parser').get_text(' ', strip=True)
-        # Keep paragraph boundaries for required/optional experience interpretation.
-        soup = BeautifulSoup(content, 'html.parser')
-        for tag in soup.find_all(['p', 'li', 'h2', 'h3', 'h4', 'br']):
-            tag.append('\n')
-        requirements = soup.get_text(' ', strip=False)
-        track = self.track(title, description)
+        track = self.track(title)
         locations = self.us_locations(job)
         date = parse_posting_date(clean_feed_text(job.get('ExternalPostedStartDate')))
         job_id = job.get('Id')
-        if (not track or not locations or self.incompatible(requirements)
+        if (not track or not locations
                 or not isinstance(job_id, str) or not re.fullmatch(r'[0-9]{1,20}', job_id)
-                or date is None or date.tzinfo is None or job.get('RequisitionType') != 'Hiring'
-                or type(job.get('ApplyWhenNotPostedFlag')) is not bool):
+                or date is None or date.tzinfo is None):
             return None
         if job.get('ExternalPostedEndDate') is not None:
             end = parse_posting_date(clean_feed_text(job['ExternalPostedEndDate']))

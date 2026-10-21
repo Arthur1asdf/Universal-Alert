@@ -92,12 +92,6 @@ class NvidiaSource:
         "intern (fixed term)",
         "new college graduate",
     )
-    job_categories: ClassVar[tuple[str, ...]] = (
-        "engineering",
-        "univ employment",
-        "it - information technology",
-        "research",
-    )
     headers: ClassVar[dict[str, str]] = {"Accept": "application/json"}
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
@@ -113,7 +107,6 @@ class NvidiaSource:
             ("start", str(start)),
             ("sort_by", "timestamp"),
             *(("filter_job_type", job_type) for job_type in cls.job_types),
-            *(("filter_job_category", category) for category in cls.job_categories),
         ]
 
     async def fetch(self) -> CompanySourceResult:
@@ -218,13 +211,8 @@ class NvidiaSource:
             or set(job_types) != set(cls.job_types)
         ):
             raise NvidiaResponseError("NVIDIA response must confirm the requested job types")
-        categories = filters.get("jobCategory")
-        if (
-            not isinstance(categories, list)
-            or not all(isinstance(value, str) for value in categories)
-            or set(categories) != set(cls.job_categories)
-        ):
-            raise NvidiaResponseError("NVIDIA response must confirm the requested job categories")
+        if filters.get("jobCategory"):
+            raise NvidiaResponseError("NVIDIA response unexpectedly restricts job categories")
         return job_rows(positions), count
 
     def to_observation(self, position: Mapping[str, Any]) -> JobObservation | None:

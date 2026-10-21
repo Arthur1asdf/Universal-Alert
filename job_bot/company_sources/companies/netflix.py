@@ -53,10 +53,6 @@ class NetflixSource:
     source_url = "https://explore.jobs.netflix.net/careers"
     api_url = "https://explore.jobs.netflix.net/api/apply/v2/jobs"
     queries: ClassVar[tuple[str, ...]] = ("intern", "new grad")
-    teams: ClassVar[tuple[str, ...]] = (
-        "Engineering", "Engineering Operations", "Data & Insights",
-        "Product Design", "Product Management", "Program Management",
-    )
     headers: ClassVar[dict[str, str]] = {"Accept": "application/json"}
     page_size = 10
     max_pages = 20
@@ -69,7 +65,6 @@ class NetflixSource:
     def build_params(cls, query: str, *, start: int = 0) -> list[tuple[str, str]]:
         return [
             ("domain", "netflix.com"), ("query", query), ("location", "United States"),
-            *(("Teams", team) for team in cls.teams),
             ("start", str(start)), ("num", str(cls.page_size)), ("sort_by", "new"),
         ]
 
@@ -178,10 +173,8 @@ class NetflixSource:
         if (not isinstance(applied, Mapping) or applied.get("query") != query
                 or applied.get("location") != "United States"):
             raise NetflixResponseError("Netflix response must confirm query and U.S. location")
-        teams = applied.get("Teams")
-        if (not isinstance(teams, list) or not all(isinstance(t, str) for t in teams)
-                or set(teams) != set(cls.teams)):
-            raise NetflixResponseError("Netflix response must confirm requested teams")
+        if applied.get("Teams"):
+            raise NetflixResponseError("Netflix response unexpectedly restricts teams")
         if not isinstance(data.get("fuzzyResultsReturned"), bool):
             raise NetflixResponseError("Netflix response is missing its search fallback flag")
         # Fuzzy results may still contain a valid role, but never prove seniority.
@@ -234,7 +227,6 @@ class NetflixSource:
     def _eligible(cls, job: Mapping[str, Any]) -> bool:
         return bool(
             cls._valid_id(job.get("id")) and job.get("isPrivate") is False and job.get("type") == "ATS"
-            and job.get("department") in cls.teams
             and cls._track(clean_feed_text(job.get("name")))
             and cls._us_locations(job) and cls._application_url(job)
         )

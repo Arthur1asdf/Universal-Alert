@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    ".github/pull_request_template.md": "required Why and What changed sections for concise PR descriptions",
     "job_bot/company_sources/companies/rtx.py": "RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics",
     "tests/test_rtx_company_source.py": "RTX real tracks, pagination, checkpoint/cooldown recovery, operator reports and isolated publishing",
     "tests/fixtures/company_sources/rtx_jobs.json": "Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory",
@@ -48,7 +49,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_walmart_company_source.py": "Walmart boundary/current-page job skips, retained-record rewinds, bounded recovery and operator reports",
     "tests/test_optiver_company_source.py": "Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns",
     "tests/test_publix_company_source.py": "Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns",
-    "job_bot/company_sources/companies/walmart.py": "Walmart U.S. queries, retained-record rewinds, candidate-page reread validation and early-career gates",
+    "job_bot/company_sources/companies/walmart.py": "Walmart U.S. career-stage queries across departments, retained-record rewinds, candidate-page reread validation and early-career gates",
     "job_bot/company_sources/logo_assets/originals/walmart.png": "Reviewed official Walmart Workday raster spark",
     "job_bot/company_sources/logo_assets/walmart.png": "Centered Walmart yellow spark on an opaque white 256px tile",
     "tests/fixtures/company_sources/walmart_jobs.json": "Selected Walmart live internships, graduate and rejected controls with sanitized qualification excerpts",
@@ -147,7 +148,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/micron.png": "centered white tile with Micron official black m mark",
     "job_bot/company_sources/logo_assets/originals/micron.png": "reviewed Micron corporate raster mark from its university careers page",
     "job_bot/company_sources/companies/uber.py": "Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection",
-    "tests/test_uber_company_source.py": "Uber live-format graduates, synthetic internships, pagination, operator privacy and cooldown tests",
+    "tests/test_uber_company_source.py": "Uber U.S.-only API requests, local title-only eligibility, real internship, pagination and safe failure regressions",
     "tests/fixtures/company_sources/uber_jobs.json": "sanitized Uber graduate, experienced, foreign and unrelated sample records",
     "job_bot/company_sources/logo_assets/uber.png": "centered white tile with official black-backed Uber wordmark",
     "job_bot/company_sources/logo_assets/originals/uber.png": "reviewed Uber wordmark linked by the official Oracle careers tenant",
@@ -284,8 +285,9 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     # company sources
     "job_bot/company_sources/base.py": "CompanySource protocol and results with optional post-ingestion checkpoints",
     "job_bot/company_sources/registry.py": "COMPANY_SOURCE_REGISTRY mapping",
+    "job_bot/company_sources/coverage.py": "Registry-derived company coverage and Jobright/GitHub exclusion policy",
     "job_bot/company_sources/runner.py": "bounded company collection, metrics, ingestion, durable source checkpoints, proxy routes and cooldowns",
-    "job_bot/company_sources/companies/ibm.py": "IBM careers API adapter",
+    "job_bot/company_sources/companies/ibm.py": "IBM U.S. early-career API discovery with local technical-title eligibility",
     "job_bot/company_sources/companies/microsoft.py": "Microsoft careers API adapter",
     "job_bot/company_sources/companies/pinterest.py": "Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates",
     "tests/test_pinterest_company_source.py": "Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion",
@@ -459,7 +461,7 @@ def generate_structure() -> str:
         ("alembic", "Postgres schema migrations."),
         ("data", "Company CSV used for daily-digest priority flair; not an ATS crawl list."),
         ("docs", "Maintained project guides; only STRUCTURE.md is generated."),
-        (".github", "CI/deployment workflows and issue templates."),
+        (".github", "CI/deployment workflows, issue templates, and the required PR description template."),
         (".githooks", "Local documentation maintenance hook."),
     ]
 

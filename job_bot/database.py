@@ -748,6 +748,16 @@ class Database:
                      now, delivery_not_before or "", now, canonical_id),
                 )
 
+            if not suppress_delivery and source_id.startswith(("company_api_", "direct_")):
+                reopened = self._connection.execute(
+                    """UPDATE canonical_jobs SET state='pending', last_error=NULL, updated_at=?
+                       WHERE id=? AND state='suppressed' AND last_error=?""",
+                    (_utc_now(), canonical_id,
+                     "third-party listing covered by registered direct scraper"),
+                )
+                if reopened.rowcount:
+                    delivery_state = "pending"
+
             self._connection.commit()
             return FeedIngestResult(
                 canonical_id=canonical_id,

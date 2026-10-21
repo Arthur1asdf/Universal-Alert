@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from itertools import islice
 from typing import Protocol
 
+from job_bot.company_sources.coverage import aggregator_source_ids, direct_source_for_company
 from job_bot.database import Database, FEED_INGEST_BATCH_SIZE, FeedIngestInput
 from job_bot.employer_metadata import EmployerMetadataResolver
 from job_bot.github_feeds import (
@@ -97,6 +98,7 @@ class FeedPipeline:
         self.database = database
         self.publisher = publisher
         self.feeds = tuple(feeds)
+        self._aggregator_sources = aggregator_source_ids((*FEEDS, *self.feeds))
         self.fetcher = fetcher or GitHubFeedFetcher()
         self.http_client_factory = http_client_factory
         self.employer_resolver = employer_resolver or EmployerMetadataResolver(database, config.user_agent)
@@ -365,6 +367,14 @@ class FeedPipeline:
         stats: ObservationIngestStats,
     ) -> Iterable[tuple[JobObservation, FeedIngestInput]]:
         for observation in observations:
+            if (observation.source_id in self._aggregator_sources
+                    and (direct_source := direct_source_for_company(observation.company))):
+                stats.rejected += 1
+                self.logger.info(
+                    "observation_discarded_direct_coverage source=%s external_id=%s company=%s direct_source=%s",
+                    observation.source_id, observation.external_id, observation.company, direct_source,
+                )
+                continue
             if (
                 has_explicit_foreign_role_location(observation.title)
                 or not observation.locations

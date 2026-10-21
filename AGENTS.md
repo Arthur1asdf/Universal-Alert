@@ -79,6 +79,13 @@ Keep docs concise -- bullet points and tables, no code snippets, no overlap betw
 - `.claude/` -- Claude Code configuration (hooks, skills, settings). Do not edit, delete, or overwrite any files in this directory.
 - `.env` -- local environment variables with secrets
 
+## PR Drafting Skill
+
+When asked to generate, write, or open a pull request, read and follow
+[the generate-pr skill](.claude/skills/generate-pr/SKILL.md). This applies to all AI
+agents, not just Claude Code. The skill must read the current contribution docs
+and PR template before drafting; a draft-only request does not authorize publishing.
+
 ## MANDATORY: Post-Push Pull Request Generation
 
 **CRITICAL RULE: Every time you push a branch that is not `main`, you MUST generate and create a pull request if one doesn't already exist.** This saves the team from writing PR descriptions manually.
@@ -88,7 +95,7 @@ Steps (run after EVERY `git push` to a non-main branch):
 1. Check if a PR already exists: `gh pr view --json url 2>/dev/null`
 2. If no PR exists, generate one:
    - Title: under 70 characters, conventional style (`Add ...`, `Fix ...`, `Update ...`)
-   - Body: Summary bullets (what/why), changed files list, test plan checklist
+   - Body: always include the exact headings `## Why` and `## What changed`, each with a meaningful explanation. Use a short sentence or a few plain-language bullets per section; longer paragraphs only when needed. Follow `.github/pull_request_template.md` and `docs/CONTRIBUTING.md#pull-requests-and-issues` for every PR, including CLI/agent-created PRs. Add concise verification details as needed.
 3. Create with: `gh pr create --title "..." --body "..."`
 4. If `gh` is not available, output the title and description as markdown for copy-paste
 

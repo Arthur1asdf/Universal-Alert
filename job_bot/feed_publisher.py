@@ -15,6 +15,7 @@ import discord
 
 from job_bot.alert_details import monitor_operation
 from job_bot.branding import BrandingResolver
+from job_bot.company_sources.coverage import discard_aggregator_listing
 from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_logo_cards import logo_attachments
 from job_bot.database import Database, DbRow
@@ -384,6 +385,16 @@ class TrackChannelPublisher:
                     canonical_id,
                     channel_id,
                     existing_message_id,
+                )
+                continue
+
+            if discard_aggregator_listing(job.company, job.source_names):
+                await self.database.mark_delivery_suppressed(
+                    int(delivery["id"]), "third-party listing covered by registered direct scraper",
+                )
+                self.logger.info(
+                    "delivery_suppressed_direct_coverage delivery=%s canonical=%s company=%s",
+                    delivery["id"], canonical_id, job.company,
                 )
                 continue
 

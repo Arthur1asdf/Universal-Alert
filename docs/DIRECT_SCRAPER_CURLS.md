@@ -306,12 +306,7 @@ curl --request POST 'https://www-api.ibm.com/search/api/v2' \
       "must": [
         {
           "terms": {
-            "field_keyword_08": [
-              "Software Engineering",
-              "Infrastructure & Technology",
-              "Data & Analytics",
-              "Cloud"
-            ]
+            "field_keyword_05": ["United States"]
           }
         },
         {
@@ -360,7 +355,9 @@ curl --request POST 'https://www-api.ibm.com/search/api/v2' \
 
 - Current adapter examines only the newest 60 hits. For manual paging, increase JSON `from` by `size`; changing the request alone does not expand the adapter's 60-result limit.
 - Country filtering is local in `_us_location`, using `field_keyword_05` and `field_keyword_19`. This request does not include a server-side country restriction.
-- **For experienced roles later:** edit/remove the `field_keyword_18` terms clause after checking the API's current experience values. Also change `to_observation`'s experience-to-track mapping; removing API terms alone will still cause the adapter to reject other experience levels. Keep the `field_keyword_08` technical career areas unless intentionally changing role scope.
+- **For experienced roles later:** edit/remove the `field_keyword_18` terms clause after checking the API's current experience values. Also change `to_observation`'s experience-to-track mapping; removing API terms alone will still cause the adapter to reject other experience levels. Keep the country filter and local technical-title checks; no career-area filter is used.
+
+- Verified 2026-10-20 with country/stage terms only: 338 reported matches; the newest-60 polling window accepted 32 and rejected 28. Career areas include Consulting, Design & UX, Research and Security; titles determine technical relevance.
 
 ## Lockheed Martin
 
@@ -430,16 +427,14 @@ curl --get 'https://jobs.nvidia.com/api/pcsx/search' \
   --data-urlencode 'start=0' \
   --data-urlencode 'sort_by=timestamp' \
   --data-urlencode 'filter_job_type=intern (fixed term)' \
-  --data-urlencode 'filter_job_type=new college graduate' \
-  --data-urlencode 'filter_job_category=engineering' \
-  --data-urlencode 'filter_job_category=univ employment' \
-  --data-urlencode 'filter_job_category=it - information technology' \
-  --data-urlencode 'filter_job_category=research'
+  --data-urlencode 'filter_job_type=new college graduate'
 ```
 
-- Repeated type values are alternatives within the type filter; repeated categories are alternatives within the category filter. Keep all repeated keys when importing into Postman.
+- Repeated type values are alternatives; no category filter is sent. Keep all repeated keys when importing into Postman.
 - Advance `start` by the actual returned row count. The adapter caps discovery at 20 pages / 200 candidates and can stop at its dated boundary; no page-size parameter is sent.
-- **For experienced roles later:** change `job_types` to current values verified on the careers site, and update `_track`/technical-title exclusions and response-filter validation together. Regular Employee, Academic, and fixed-term employment are not interchangeable with internships or new-grad status. Keep technical categories and U.S. validation.
+- **For experienced roles later:** change `job_types` to current values verified on the careers site, and update `_track`/technical-title exclusions and response-filter validation together. Regular Employee, Academic, and fixed-term employment are not interchangeable with internships or new-grad status. Keep local technical-title and U.S. validation.
+
+- Verified 2026-10-20: unscoped API reported 97 matches and echoed only the requested job types, with no jobCategory. Runtime dated window accepted five/rejected five in one request.
 
 ## Netflix
 
@@ -455,12 +450,6 @@ curl --get 'https://explore.jobs.netflix.net/api/apply/v2/jobs' \
   --data-urlencode 'domain=netflix.com' \
   --data-urlencode 'query=intern' \
   --data-urlencode 'location=United States' \
-  --data-urlencode 'Teams=Engineering' \
-  --data-urlencode 'Teams=Engineering Operations' \
-  --data-urlencode 'Teams=Data & Insights' \
-  --data-urlencode 'Teams=Product Design' \
-  --data-urlencode 'Teams=Product Management' \
-  --data-urlencode 'Teams=Program Management' \
   --data-urlencode 'start=0' \
   --data-urlencode 'num=10' \
   --data-urlencode 'sort_by=new'
@@ -474,12 +463,6 @@ curl --get 'https://explore.jobs.netflix.net/api/apply/v2/jobs' \
   --data-urlencode 'domain=netflix.com' \
   --data-urlencode 'query=new grad' \
   --data-urlencode 'location=United States' \
-  --data-urlencode 'Teams=Engineering' \
-  --data-urlencode 'Teams=Engineering Operations' \
-  --data-urlencode 'Teams=Data & Insights' \
-  --data-urlencode 'Teams=Product Design' \
-  --data-urlencode 'Teams=Product Management' \
-  --data-urlencode 'Teams=Program Management' \
   --data-urlencode 'start=0' \
   --data-urlencode 'num=10' \
   --data-urlencode 'sort_by=new'
@@ -495,7 +478,9 @@ curl --get 'https://explore.jobs.netflix.net/api/apply/v2/jobs/790317917022' \
 
 - Two initial searches, plus a detail request for each unique eligible candidate. Search terms are fuzzy keywords, not structured seniority filters; a returned result is not proof of eligibility.
 - Advance `start` by the actual page length; `num=10`, with 20 pages / 200 candidates per query. Search creation/update timestamps are not reliable publication-date ordering. Details supply `custom_JD.data_fields.posting_date`; do not replace it with `t_create`/`t_update`.
-- **For experienced roles later:** change `queries` to suitable role keywords (or a verified broad query), update `_track` and senior-title exclusions, and retain the detail-date checks. Keep `teams`, technical-title evidence, and explicit U.S. locations unless intentionally changing those requirements.
+- **For experienced roles later:** change `queries` to suitable role keywords (or a verified broad query), update `_track` and senior-title exclusions, and retain the detail-date checks. Keep technical-title evidence and explicit U.S. locations; no team restriction is used.
+
+- Verified 2026-10-20 without Teams: response echoed an empty Teams list. Full adapter returned three internships and 14 rejected candidates in nine requests; local department labels do not restrict eligibility.
 
 ## Pinterest
 
@@ -1208,12 +1193,19 @@ curl 'https://careers.amd.com/careers-home/jobs/93175?lang=en-us'
 
 ## Uber
 
-Checked **2026-10-15**. Registered as `uber` / `company_api_uber`.
+Initially checked **2026-10-15**; U.S.-only API/title-only policy verified **2026-10-20**. Registered as `uber` / `company_api_uber`.
 
-- Official [careers search](https://jobs.uber.com/en/jobs/) and [Emerging Talent](https://jobs.uber.com/en/teams/emerging-talent/) both lead to the same inventory. The student page links `?radius=50&team=University`; its eight displayed rows included graduate `300813`, but graduate `301355` appeared under Engineer. Do not restrict discovery to University or Engineering.
+- Official [careers search](https://jobs.uber.com/en/jobs/) and [Emerging Talent](https://jobs.uber.com/en/teams/emerging-talent/) both lead to the same inventory. The student page links `?radius=50&team=University`; its eight displayed rows included graduate `300813`, but graduate `301355` appeared under Engineer. The current policy collects the complete U.S. inventory regardless of category and filters locally by title.
 - The official Apply link for `300813` identifies Oracle tenant `iaziqy.fa.ocs.oraclecloud.com`, alias `UberCareers`. Its public HTML declares `data-sitenumber="CX_1"`. Oracle's linked `main-minimal.js` supplies the GET search/detail contract. Browser DOM and public scripts were inspected; full browser network request/Response capture and an interactive Postman import were unavailable. The exact curls below succeeded in fresh cookie-free clients, including page two.
 - Unfiltered search: **673 total / 673 unique IDs**, seven pages of 100/100/100/100/100/100/73. U.S. country facet: **337 total / 337 unique**, four pages of 100/100/100/37; the IDs exactly matched locally identified U.S. alternatives in the worldwide inventory. No multi-value facet is used or claimed verified.
-- Single keyword controls are fuzzy/full-description matches: `keyword="intern"` returned **303**, `keyword="graduate"` **23**, and U.S. + graduate **6**. Those totals include experienced/unrelated roles. Production uses only the verified country facet, with local technical, career-stage and qualification checks. Details were checked for **26** U.S. technical candidates, yielding **0 internships / 2 new grads**. Both accepted dates are historical, so neither backfills Discord.
+- Single keyword controls are fuzzy/full-description matches: `keyword="intern"` returned **303**, `keyword="graduate"` **23**, and U.S. + graduate **6**. Those totals include experienced/unrelated roles. The original implementation used only the country facet with local qualification checks; this is historical evidence, superseded by the title-only policy below. Details were checked for **26** U.S. technical candidates, yielding **0 internships / 2 new grads**. Both accepted dates are historical, so neither backfills Discord.
+
+### Current country-only search
+
+- Live verification on 2026-10-20: 355 U.S. listings, six requests, one internship (`303922`), two graduates (`301355`, `300813`), and 352 rejected listings. Three search requests include the empty-page boundary; three candidate details supply dates and identity validation. No database ingestion or Discord delivery ran.
+- Apply only the U.S. country facet. No category, keyword or career-stage parameter narrows discovery. Paginate by actual returned rows through an empty page and deduplicate matching IDs before details.
+- Local technical and early-career title checks determine eligibility. Ignore description qualifications and requisition-type/application-setting labels. U.S. location, identity, original date and expiry validation still apply.
+- Fetch details only for title-qualified candidates. Generic technical titles without explicit early-career wording do not qualify from descriptions.
 
 ### Search (production request)
 
@@ -1225,7 +1217,7 @@ curl --get 'https://iaziqy.fa.ocs.oraclecloud.com/hcmRestApi/resources/latest/re
   --data-urlencode 'finder=findReqs;siteNumber=CX_1,limit=200,offset=0,sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000484560'
 ```
 
-- Rows: `items[0].requisitionList`; integer total: `items[0].TotalJobsCount`; validate `Offset`, `Limit`, `SiteNumber`, complete row counts and unique `Id` strings. The adapter requests 200 rows per page. Replace `offset=0` with `offset=200`, then `400`, `600`; this is a row offset, not a page number. The adapter caps total inventory at 2,000 and fails on changing totals or incomplete pages without partial results.
+- Rows: `items[0].requisitionList`; integer total: `items[0].TotalJobsCount`; validate `Offset`, `Limit`, `SiteNumber`, complete row counts and unique `Id` strings. The adapter requests 200 rows per page. Replace `offset=0` with `offset=200`, then `400`, `600`; this is a row offset, not a page number. The adapter caps actual inventory at 2,000 rows and fails on invalid envelopes, pagination bounds or conflicting records without partial results; reported totals do not control termination.
 - Postman pagination recheck later on 2026-10-15: `limit=200,offset=0` returned 200 rows and `limit=200,offset=200` returned 138, totaling 338 unique U.S. IDs with no overlap. All five jobs on [website page 34](https://jobs.uber.com/en/jobs/?countries=United%20States&page=34&pagesize=10) (`302880`, `303162`, `156640`, `302469`, `302628`) were in the first API batch, at positions 65, 90, 127, 158 and 99 respectively. Website pagination/order does not map to this API's posting-date order; Ctrl+F searches only the current Postman response. `limit=500,offset=0` still returned only 200 rows despite echoing `Limit=500`, so do not assume a larger echoed limit covers the inventory. The adapter now uses the verified page size of 200 and advances offsets by the actual returned row count. This verifies the five page-34 records, not complete website/API inventory equality.
 - Country comes from `PrimaryLocationCountry` and `secondaryLocations[].CountryCode`; keep only explicit `US` alternatives and validate location text. `Language="US"` is not location evidence.
 - For a baseline, remove `,selectedLocationsFacet=300000000484560`. For the diagnostic keyword controls, append `,keyword="intern"` or `,keyword="graduate"` inside the single-quoted finder. They must not replace local eligibility gates.
@@ -1241,15 +1233,16 @@ curl --get 'https://iaziqy.fa.ocs.oraclecloud.com/hcmRestApi/resources/latest/re
   --data-urlencode 'finder=ById;Id="300813",siteNumber=CX_1'
 ```
 
+- Rechecked 2026-10-20: `303922` is **2027 Software Engineering Intern, US**, with `RequisitionType=University`, original date `2026-10-20T22:26:46+00:00`, and San Francisco, Sunnyvale and Seattle locations. The pre-fix fetch saw 355 U.S. rows but rejected this internship solely because its type was not Hiring. Substitute `303922` in the detail curl to reproduce. The public description fixture retains text with simplified paragraph markup. After the initial requisition-type fix, the live adapter made 31 requests and emitted three observations: internship 303922 and the two historical graduates; 352 rows were rejected. This was a read-only verification, with no database ingestion or Discord delivery.
 - Replace `300813` with `301355` for the second verified graduate. `items[0]` must match search identity, title and U.S. locations. Public landing links are `https://jobs.uber.com/en/jobs/<Id>/`, with a matching Oracle Apply link verified in the browser.
-- Original dates: `ExternalPostedStartDate` = `2026-09-11T19:55:16+00:00` for `300813`, `2026-09-24T21:30:29+00:00` for `301355`. `ExternalPostedEndDate`, when supplied, must be valid and unexpired; require `RequisitionType="Hiring"`. `ApplyWhenNotPostedFlag` is an application setting, not proof that a currently listed job is closed; `301355` is publicly listed despite `true`.
-- Qualifications come from `ExternalDescriptionStr`; both live graduate roles explicitly accept completing/recent PhDs. Preferred experience does not imply mandatory professional tenure. Only allowlisted public job fields enter fixtures, hashes and observations; contact/internal recruiting fields are discarded.
+- Original dates: `ExternalPostedStartDate` = `2026-09-11T19:55:16+00:00` for `300813`, `2026-09-24T21:30:29+00:00` for `301355`. `ExternalPostedEndDate`, when supplied, must be valid and unexpired; ignore `RequisitionType` for eligibility; title, location and date checks govern acceptance. `ApplyWhenNotPostedFlag` is an application setting, not proof that a currently listed job is closed; `301355` is publicly listed despite `true`.
+- `ExternalDescriptionStr` is retained as public source data but is not required or read for eligibility. Both graduate records qualify from their titles. Only allowlisted public job fields enter fixtures, hashes and observations; contact/internal recruiting fields are discarded.
 
 ### Limitations and scope changes
 
 - The legacy `https://www.uber.com/us/en/careers/` diagnostic GET returned HTTP **406** (14-byte body). Current `https://jobs.uber.com/en/` diagnostic GET returned HTTP **403** with a Cloudflare HTML challenge (5,381 bytes). Neither is a successful empty inventory. No challenge bypass or browser cookies were used; the officially linked Oracle public endpoints worked anonymously.
 - Credential-free diagnostic curls: `curl -i 'https://www.uber.com/us/en/careers/'` and `curl -i 'https://jobs.uber.com/en/'`. These are **failing diagnostic requests**, not collection requests.
-- Future scope changes belong in `UberSource.track`, `technical_title`, and the qualification gates. The source fetches details for ambiguous technical titles, accepts explicit internship/new-grad titles and the verified completing/recent-degree phrase, and rejects unresolved career stages. Broader degree wording requires fresh evidence and tests. Both tracks are supported; positive internship and hardware examples are explicitly synthetic.
+- Role and career-stage scope is controlled by local title checks; only U.S. geography is filtered by the API. The source fetches details only for title-qualified candidates; descriptions never establish a career stage. Generic technical titles without early-career wording remain excluded. Both tracks are supported. The real 2026-10-20 internship fixture `303922` validates `University`; hardware variants remain synthetic.
 - Read-only checks: `.venv/bin/python -m scripts.smoke_company_source uber --show 10` and `.venv/bin/python -m scripts.smoke_company_logos --source uber`. The live smoke after switching to 200-row pages collected 338 postings with 28 requests: two search pages plus 26 candidate details, yielding two historical new grads and no eligible internships. The smoke counts both kinds of request. Local registration does not deploy or restart the hosted bot.
 
 ## Micron
@@ -2389,16 +2382,19 @@ curl --request GET --url 'https://www.optiver.com/join-us/jobs/technology/austin
 
 ## Walmart
 
+- Current department-free policy verified 2026-10-20: 128 requests, five internships, one graduate and 1,761 rejected candidates. Internship-family and four graduate/entry-level keyword searches replace the historical role-group scopes below. No database ingestion or Discord publishing ran.
 **Registered:** `walmart` / `company_api_walmart`. Checked **2026-10-17 America/New_York**. Official [careers](https://careers.walmart.com/), [Students](https://careers.walmart.com/student), and [Global Tech careers](https://tech.walmart.com/content/walmart-global-tech/en_us/careers.html). The Global Tech country-search builder links to the public `walmart.wd504.myworkdayjobs.com/WalmartExternal` board. The board itself offers verified U.S. jobs; do not guess the older `wd5` hostname.
 
-### Individual role-group search — used by the adapter
+### Graduate search — used by the adapter
 
 ```bash
-curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"],"jobFamilyGroup":["e83ebdbd2a0a01e7e1477a8948e904c6"]},"limit":20,"offset":0,"searchText":""}'
+curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"]},"limit":20,"offset":0,"searchText":"graduate"}'
 ```
 
-- Verified 2026-10-19: run this Technology query and repeat with each of the other nine group IDs in the combined discovery request below, keeping exactly one group per request. Retain the separate Intern/Business Analysis query. The union preserves the original OR-facet scope without adding seniority, keyword or SWE-only filters.
-- Advance each query by actual rows, with `limit:20`, until empty or a current-first-page rewind. Nonempty facets, original-first-page ID overlap or an exact repeated page trigger fresh requests at offset zero and the candidate offset. A match between the fresh first page and either observation at the candidate offset confirms the rewind, preserving multiplicity and ignoring ordering; the original page may differ. Unmatched or malformed jobs in a changed reread are excluded individually. Nonmatching pages continue after reconciling ordinary rereads against both the current candidate page and earlier pages; unknown or unmatched jobs are skipped and conflicting valid public fields fail. A nonempty match of retained valid records can also confirm a rewind after job rejection, while an empty filtered comparison cannot. Unmatched/unusable jobs from first-page and candidate checks are skipped for the attempt; matching valid records must agree. Conflicting valid records or falsely empty first pages restart all eleven queries once. Totals remain advisory; each query retains the 99-page/1,980-row bound.
+- Current policy verified 2026-10-20: repeat this country-only request with `graduate`, `entry level`, `early career`, and `new grad`; combine with the Intern-family request below. No technical group/department facet is used. Search matches are candidates, not proof of eligibility.
+- Advance each query by actual rows, with `limit:20`, until empty or a current-first-page rewind. Nonempty facets, original-first-page ID overlap or an exact repeated page trigger fresh requests at offset zero and the candidate offset. A match between the fresh first page and either observation at the candidate offset confirms the rewind, preserving multiplicity and ignoring ordering; the original page may differ. Unmatched or malformed jobs in a changed reread are excluded individually. Nonmatching pages continue after reconciling ordinary rereads against both the current candidate page and earlier pages; unknown or unmatched jobs are skipped and conflicting valid public fields fail. A nonempty match of retained valid records can also confirm a rewind after job rejection, while an empty filtered comparison cannot. Unmatched/unusable jobs from first-page and candidate checks are skipped for the attempt; matching valid records must agree. Conflicting valid records or falsely empty first pages restart all five queries once. Totals remain advisory; each query retains the 99-page/1,980-row bound.
+### Historical department-partition diagnostics (superseded discovery scope)
+
 - A combined-scope probe failed after 60 search requests/71.7 seconds when the terminal reread introduced two IDs absent from the collected inventory, with no changed shared records. The partitioned scan completed in 98 search requests/136.9 seconds, collecting 1,140 valid unique records and rejecting five unusable rows. Technology's 563-row query verified its first page after about 40 seconds; the smaller queries had shorter windows. The additional requests trade total duration for shorter per-query consistency checks. This is not an atomic snapshot and cannot recover jobs the provider never returns. The upstream reason for the observed membership changes remains unknown.
 - Partitioning alone was insufficient: a later smoke exhausted two attempts at Technology's old exact first-page comparison, with three added/removed first-page IDs, one ID absent from the collected query, and zero changed shared records. That evidence prompted individual-job reconciliation after the verified boundary. The shared HTTP client also recovered one HTTP 502 during that diagnostic run; it did not explain the record differences.
 - The final adapter smoke succeeded on 2026-10-19: **178 total requests, five internships, one graduate and 1,136 rejections**. All HTTP calls were anonymous and read-only; no database ingestion or Discord publishing ran. That earlier check preceded the 12:53 production failure described below.
@@ -2416,13 +2412,13 @@ curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.
 - `jobPostings` holds rows; `total` on offset zero is advisory metadata. `bulletFields[0]` is the requisition, `externalPath` the public posting path. Same-facet values are OR; country and group facets combine as AND. The ten groups are Technology, Data Analytics and Management, Project and Program Management, Investigations and Security, Continuous Improvement, Support Services, Finance, Engineering and Design, Other, and Research and Development. Local gates reject unrelated/experienced rows.
 - Verified **1,152 rows / 1,152 unique IDs** over **58 pages**. Use `limit:20`, offsets `0,20,40,...,1140`; the final page has **12** rows. Continuation responses return `total:0, facets:[]` even with valid rows: continue from actual rows through empty or verified rewind boundaries. Offsets 0, 20 and 1140 were retested with the exact curl. Limits 50 and 100 returned HTTP 400; unfiltered search caps its reported total at 2,000 despite larger country facets. Runtime fails above 1,980 rows per query rather than treating that cap as complete coverage.
 
-### Additional Intern and Business Analysis inventory — also used
+### Intern employment-family inventory — used by the adapter
 
 ```bash
-curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"],"jobFamily":["e83ebdbd2a0a017e7530ee5947e9e0c3","e83ebdbd2a0a01629c279b5a47e94ac4"]},"limit":20,"offset":0,"searchText":""}'
+curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"],"jobFamily":["e83ebdbd2a0a017e7530ee5947e9e0c3"]},"limit":20,"offset":0,"searchText":""}'
 ```
 
-- This independently captures eligible roles outside the ten groups. Verified **28 unique IDs**, pages 20+8 at offsets 0 and 20; currently all overlap the technical query. Distinct new postings are retained; conflicting cross-query records fail the snapshot.
+- The Intern employment-family facet is retained; the Business Analysis role-family restriction is removed. Distinct postings across internship/graduate queries are retained; conflicting cross-query records fail the snapshot.
 - Controls: the Intern family alone returned 18 globally and 17 for the U.S.; all 17 U.S. IDs matched the newer careers site's two-page Students inventory and rendered Workday listings. Keyword `intern` was fuzzy (1,314 U.S. matches, many experienced jobs), and `graduate` included pharmacy roles. Neither keyword nor a campus page alone establishes eligibility.
 
 ### Public candidate detail — used by the adapter
@@ -2434,7 +2430,7 @@ curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.
 - Append each validated `externalPath` to the CXS API base. `jobPostingInfo` supplies stable 32-character posting `id`, `jobReqId`, title, description, primary/additional locations, country, `startDate`, `posted`, `canApply` and official `externalUrl`. No cookies, token, Origin or Referer are needed for either search or detail; JSON searches need Content-Type. Only public role fields are retained; questionnaire/configuration fields and HTML tracking attributes are discarded.
 - SWE `R-2630029` matches the new careers GraphQL detail and rendered hydration by requisition, title, description and September 10 publication date. Workday lists Bentonville; the newer site also advertises Bellevue/Sunnyvale. Preserve Workday's current advertised locations rather than inventing additional alternatives. Workday `posted/canApply` validates availability; the newer GraphQL `active:false` is not a reliable closure signal because this open, apply-enabled role carries it.
 
-### Coverage, result and scope changes
+### Historical coverage, result and scope changes
 
 - The actual browser Workday request was captured after U.S./group selection. Replaying that observed request in the browser context across **all 58 pages** produced exactly the standalone technical ID set; the additional two-page family query also matched all **28 IDs**. This proves parity within the selected Workday scopes, not every retail/healthcare or newer-site posting.
 - The newer site uses POST `https://careers.walmart.com/api/graphql`, search queryId `b0467c1f-f578-4261-9280-0ea4614f251c`, and detail queryId `db54b06d-3bde-432b-a303-cf94499f261a`. Diagnostic search probes returned repeated job IDs across pages under both relevance and newest sorts, matching the browser responses; 4 of 10 IDs overlapped relevance pages 0 and 1. Structured Intern facets yielded 473 matches, while plain employment/population strings were ignored and an OR expression became a zero-result `OR` filter. A fresh anonymous thread ID is necessary; omitting it gave HTTP 400. This broader search is **not used**, and complete parity with it remains unverified. The Students area alone had 17 distinct IDs and did match Workday Intern coverage.

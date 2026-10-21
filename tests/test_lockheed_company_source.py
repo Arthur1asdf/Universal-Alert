@@ -223,7 +223,7 @@ async def test_two_pass_sqlite_dates_tracks_and_cross_source_url_dedupe(config_f
         assert (await db.get_latest_source_run(LockheedSource.source_id))['status'] == 'success'
         other = replace(LockheedSource(client()).to_observation(grad), source_id='jobright_new_grad', external_id='another-id')
         result = await pipeline.ingest_observations([other], suppress_delivery=False)
-        assert result.duplicates == 1 and result.canonical_created == 0
+        assert result.rejected == 1 and result.duplicates == result.canonical_created == 0
         assert await db.get_delivery_counts() == {'pending': 2, 'suppressed': 1}
         publisher.publish_pending.assert_not_awaited()
     finally:

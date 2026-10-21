@@ -20,7 +20,11 @@ from job_bot.source_codes import source_codes
 
 
 def fixture(name):
-    return json.loads(Path(f"tests/fixtures/company_sources/netflix_{name}.json").read_text())
+    data = json.loads(Path(f"tests/fixtures/company_sources/netflix_{name}.json").read_text())
+    # Historical job records, current unscoped API envelope.
+    if isinstance(data, dict) and "query" in data:
+        data["query"]["Teams"] = []
+    return data
 
 
 def job(**changes):
@@ -66,9 +70,6 @@ async def test_live_fixture_filters_details_only_for_eligible_jobs_and_complete_
         assert call.args == (NetflixSource.api_url,)
         assert call.kwargs == {"headers": {"Accept": "application/json"}, "params": [
             ("domain", "netflix.com"), ("query", query), ("location", "United States"),
-            ("Teams", "Engineering"), ("Teams", "Engineering Operations"),
-            ("Teams", "Data & Insights"), ("Teams", "Product Design"),
-            ("Teams", "Product Management"), ("Teams", "Program Management"),
             ("start", "0"), ("num", "10"), ("sort_by", "new"),
         ]}
     assert calls[1].args == (f"{NetflixSource.api_url}/790317917022",)
@@ -111,7 +112,7 @@ def test_team_or_query_alone_never_proves_eligibility(title):
 
 @pytest.mark.parametrize("changes", [
     {"id": True}, {"id": 0}, {"id": "790317917022"}, {"id": None},
-    {"department": "Marketing"}, {"department": None}, {"isPrivate": True},
+    {"isPrivate": True},
     {"isPrivate": None}, {"type": "PROSPECT"}, {"name": None},
     {"locations": None}, {"locations": "US"}, {"locations": []},
     {"custom_JD": None}, {"custom_JD": {"data_fields": {"posting_date": []}}},
@@ -309,7 +310,7 @@ async def test_two_pass_sqlite_current_dates_historical_suppression_tracks_and_u
         original = NetflixSource(client()).to_observation(a)
         other = replace(original, source_id="jobright_internships", external_id="different-id")
         result = await pipeline.ingest_observations([other], suppress_delivery=False)
-        assert result.duplicates == 1 and result.canonical_created == 0
+        assert result.rejected == 1 and result.duplicates == result.canonical_created == 0
         assert await db.get_delivery_counts() == {"pending": 2, "suppressed": 1}
         publisher.publish_pending.assert_not_awaited()
     finally:
@@ -328,3 +329,9 @@ async def test_repeating_matching_pages_remain_inside_existing_polling_window(ma
     assert len(result.observations) == 1 and result.rejected == 0 and result.pages_checked == 7
     assert [dict(c.kwargs["params"])["start"] for c in http.get_json.await_args_list
             if c.args[0] == NetflixSource.api_url] == ["0", "1", "2"] * 2
+
+
+@pytest.mark.parametrize('department', ['Marketing', 'Research', None])
+def test_technical_title_can_qualify_in_any_department(department):
+    assert adapt(department=department).track == 'internship'
+    assert adapt(department=department, name='Marketing Intern') is None

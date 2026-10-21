@@ -40,7 +40,10 @@ class FakeHttpClient:
 
 
 def _fixture(name: str = "nvidia_page_1.json") -> dict[str, Any]:
-    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+    data = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+    # Historical records, current unscoped API envelope.
+    data["data"]["appliedFilters"].pop("jobCategory", None)
+    return data
 
 
 def _page(positions: list[dict[str, Any]], *, count: int | None = None) -> dict[str, Any]:
@@ -97,9 +100,7 @@ async def test_fetch_paginates_and_maps_real_format_jobs(fixed_today):
         assert [v for k, v in params if k == "filter_job_type"] == [
             "intern (fixed term)", "new college graduate",
         ]
-        assert [v for k, v in params if k == "filter_job_category"] == [
-            "engineering", "univ employment", "it - information technology", "research",
-        ]
+        assert "filter_job_category" not in dict(params)
 
     repeated = await NvidiaSource(FakeHttpClient([_fixture(), _fixture("nvidia_page_2.json")])).fetch()
     assert repeated.content_sha == result.content_sha
@@ -230,11 +231,6 @@ def test_schema_and_filter_drift_fail_closed(field, value):
 @pytest.mark.parametrize("field,value", [
     ("jobType", ["intern (fixed term)", "new college graduate", "academic (fixed term)"]),
     ("jobType", ["intern (fixed term)", "new college graduate", "regular employee (fixed term)"]),
-    ("jobCategory", None),
-    ("jobCategory", "engineering"),
-    ("jobCategory", []),
-    ("jobCategory", ["engineering", "univ employment", "it - information technology"]),
-    ("jobCategory", ["engineering", "univ employment", "it - information technology", "research", "marketing"]),
 ])
 def test_expanded_or_missing_filters_fail_closed(field, value):
     page = _fixture("nvidia_empty.json")
@@ -408,13 +404,13 @@ async def test_registered_adapter_uses_shared_dates_tracks_dedupe_and_feed_state
         direct = NvidiaSource(FakeHttpClient([])).to_observation(positions[0])
         copy = replace(direct, source_id="jobright_internships", external_id="jobright-copy")
         merged = await pipeline.ingest_observations([copy], suppress_delivery=False)
-        assert merged.duplicates == 1
+        assert merged.rejected == 1 and merged.duplicates == 0
         assert merged.canonical_created == 0
         distinct = replace(copy, external_id="jobright-other",
                            application_url="https://jobs.nvidia.com/careers/job/900000000099")
         separate = await pipeline.ingest_observations([distinct], suppress_delivery=False)
-        assert separate.canonical_created == 1
-        assert await database.get_delivery_counts() == {"pending": 3, "suppressed": 1}
+        assert separate.rejected == 1 and separate.canonical_created == 0
+        assert await database.get_delivery_counts() == {"pending": 2, "suppressed": 1}
     finally:
         await database.close()
 
@@ -435,3 +431,17 @@ async def test_failed_nvidia_snapshot_does_not_complete_baseline(config_factory)
         assert await database.get_delivery_counts() == {}
     finally:
         await database.close()
+
+
+@pytest.mark.parametrize('categories', [None, []])
+def test_unscoped_category_response_is_accepted(categories):
+    data = _fixture('nvidia_empty.json')
+    data['data']['appliedFilters']['jobCategory'] = categories
+    NvidiaSource._read_page(data)
+
+
+def test_unrequested_category_restriction_is_rejected():
+    data = _fixture('nvidia_empty.json')
+    data['data']['appliedFilters']['jobCategory'] = ['engineering']
+    with pytest.raises(NvidiaResponseError, match='unexpectedly restricts'):
+        NvidiaSource._read_page(data)

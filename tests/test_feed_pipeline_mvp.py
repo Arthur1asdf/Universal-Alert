@@ -1272,3 +1272,53 @@ async def test_completed_stage_timings_identify_fetch_ingest_and_publish(config_
         assert all(float(re.search(r'elapsed_seconds=([0-9.]+)', m)[1]) >= 0 for m in messages)
     finally:
         await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source_id", ["jobright_internships", "simplify_internships"])
+@pytest.mark.parametrize("track", ["internship", "new_grad"])
+async def test_direct_company_aggregator_rows_are_discarded_without_database_lookup(config_factory, source_id, track):
+    database = SimpleNamespace(unchanged_feed_hints=AsyncMock(), ingest_feed_job=AsyncMock())
+    pipeline = FeedPipeline(config=config_factory(), database=database, publisher=StubPublisher())
+    stats = await pipeline.ingest_observations([
+        _job(source_id, "01883026", company="RTX, Inc.", track=track),
+        _job(source_id, "unseen-requisition", company="Raytheon Technologies", track=track),
+    ], suppress_delivery=False)
+    assert stats.rejected == 2
+    assert stats.canonical_created == stats.deliveries_queued == 0
+    database.unchanged_feed_hints.assert_not_awaited()
+    database.ingest_feed_job.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source_id,company", [
+    ("company_api_rtx", "RTX"),
+    ("jobright_internships", "Uncovered Employer"),
+    ("simplify_internships", "Apple Valley Labs"),
+])
+async def test_coverage_keeps_direct_sources_and_uncovered_employers(config_factory, source_id, company):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    try:
+        pipeline = FeedPipeline(config=config, database=database, publisher=StubPublisher())
+        stats = await pipeline.ingest_observations([
+            _job(source_id, "new-job", company=company),
+        ], suppress_delivery=False)
+        assert stats.rejected == 0
+        assert stats.canonical_created == 1
+    finally:
+        await database.close()
+
+
+def test_coverage_follows_current_registry(monkeypatch):
+    from job_bot.company_sources.coverage import direct_source_for_company
+    from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
+    for source in COMPANY_SOURCE_REGISTRY.values():
+        assert direct_source_for_company(source.company_name) == source.source_id
+    monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, "newcompany", SimpleNamespace(
+        company_name="New Company", source_id="company_api_newcompany"))
+    assert direct_source_for_company("New Company Inc.") == "company_api_newcompany"
+    monkeypatch.delitem(COMPANY_SOURCE_REGISTRY, "rtx")
+    assert direct_source_for_company("RTX") is None
+    assert direct_source_for_company("Raytheon Technologies") is None
