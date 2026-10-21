@@ -61,11 +61,14 @@ class LocalPostingWarnings:
         if marker := job_marker(embed):
             self._posts.setdefault(channel_id, {})[message_id] = (marker, embed_evidence(embed))
 
-    async def localize(self, embed: discord.Embed, channel, bot_id: int) -> discord.Embed:
+    async def localize(self, embed: discord.Embed, channel, bot_id: int, *, generate=False) -> discord.Embed:
         copied = discord.Embed.from_dict(deepcopy(embed.to_dict()))
         index = next((i for i, field in enumerate(copied.fields) if field.name == WARNING_FIELD), None)
         if index is None:
-            return copied
+            if not generate:
+                return copied
+            index = len(copied.fields)
+            copied.add_field(name=WARNING_FIELD, value="Matching job details.", inline=False)
         # Strip the primary-channel URL even if history is unavailable.
         reason = copied.fields[index].value.split("[View previous posting]")[0].strip().rstrip(".") + "."
         link = None
@@ -74,6 +77,8 @@ class LocalPostingWarnings:
                 async for message in channel.history(limit=None, oldest_first=True):
                     if message.author.id == bot_id:
                         for previous in message.embeds:
+                            if generate and set(re.findall(r"\b(?:DS|GH|JB)-\d+\b", previous.footer.text or "")) != {"DS-1"}:
+                                continue
                             self.remember(channel.id, int(message.id), previous)
                 self._loaded.add(channel.id)
             evidence = embed_evidence(copied)
@@ -94,6 +99,9 @@ class LocalPostingWarnings:
         except (discord.HTTPException, asyncio.TimeoutError, RuntimeError):
             self._loaded.discard(channel.id)
             logging.getLogger(__name__).warning("similarity_history_unavailable channel=%s", channel.id)
+        if generate and link is None:
+            copied.remove_field(index)
+            return copied
         value = reason + (f" [View previous posting]({link})." if link else
                           " Earlier listing unavailable in this channel/thread.")
         copied.set_field_at(index, name=WARNING_FIELD, value=value, inline=False)

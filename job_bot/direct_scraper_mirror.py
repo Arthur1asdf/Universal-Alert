@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from types import SimpleNamespace
 from datetime import datetime, timedelta
 
 import discord
@@ -19,9 +20,10 @@ from job_bot.models import AppConfig
 class DirectScraperMirror(ConsolidatedMirror):
     """Reuse consolidated's permanent cards while retaining the durable outbox."""
 
-    def __init__(self, config: AppConfig, database: Database) -> None:
+    def __init__(self, config: AppConfig, database: Database, *, embed_builder) -> None:
         super().__init__(config)
         self.database = database
+        self.embed_builder = embed_builder
         self.logger = logging.getLogger(self.__class__.__name__)
         self._ready_destinations: set[int] = set()
         self._organized: set[int] = set()
@@ -94,7 +96,12 @@ class DirectScraperMirror(ConsolidatedMirror):
         # Interleave categories by Discord publication order, not category order.
         for message, marker in sorted(messages, key=lambda pair: pair[0].id):
             if marker not in existing:
-                existing[marker] = await self._send_copy(message, all_jobs)
+                original = await self._direct_original(marker)
+                if original is None:
+                    continue
+                if hasattr(original, "job") and self.config.direct_scraper_channel_id_for_track(original.job.track) != destination.id:
+                    continue
+                existing[marker] = await self._send_copy(original, all_jobs)
                 self.logger.info("direct_all_jobs_copied destination=%s source=%s message=%s thread=%s copy=%s",
                                  destination.id, message.channel.id, message.id, all_jobs.id, existing[marker])
 
@@ -130,8 +137,56 @@ class DirectScraperMirror(ConsolidatedMirror):
                 found.setdefault(marker, int(message.id))
         return found
 
+    @staticmethod
+    def _direct_only_card(message) -> bool:
+        # Legacy cards are reusable only with unambiguous direct-only attribution.
+        if not message.embeds:
+            return False
+        for embed in message.embeds:
+            codes = re.findall(r"\b(?:DS|GH|JB)-\d+\b", embed.footer.text or "")
+            if set(codes) != {"DS-1"} or "jobright" in str(embed.to_dict()).casefold():
+                return False
+        return True
+
+    async def _direct_original(self, marker):
+        snapshot = await self.database.get_direct_card(marker)
+        if snapshot is None:
+            # No snapshot means no new card. A later direct poll hydrates old rows.
+            return None
+        job, metadata = snapshot
+        embed = self.embed_builder(job, marker=marker, metadata=metadata,
+                                   logo_url=metadata.get("company_logo_url"))
+        return SimpleNamespace(embeds=[embed], content="", job=job)
+
+    async def _repair_cards(self, channel):
+        async for message in channel.history(limit=None, oldest_first=True):
+            marker = self._marker(message)
+            if not marker or self._direct_only_card(message):
+                continue
+            original = await self._direct_original(marker)
+            if original is None:
+                job = await self.database.get_canonical_job_by_marker(marker)
+                if job is None or not any(s.startswith(("company_api_", "direct_")) for s in job.source_names):
+                    await message.delete()
+                    continue
+                # Retain the marker/receipt while removing unverified display data.
+                placeholder = discord.Embed(description="Waiting for refreshed direct-scraper data.")
+                placeholder.set_footer(text=f"Job Bot • {marker}")
+                if message.embeds[0].to_dict() != placeholder.to_dict() or message.content:
+                    await message.edit(content=None, embeds=[placeholder], attachments=[],
+                                       allowed_mentions=discord.AllowedMentions.none())
+                continue
+            if self.config.direct_scraper_channel_id_for_track(original.job.track) != (
+                getattr(channel, "parent_id", None) or channel.id
+            ):
+                continue
+            with logo_attachments(original.embeds, direct_destination=True) as uploads:
+                files = uploads.get("files", []) or ([uploads["file"]] if "file" in uploads else [])
+                await message.edit(content=None, embeds=original.embeds, attachments=files,
+                                   allowed_mentions=discord.AllowedMentions.none())
+
     async def _send_copy(self, original, thread) -> int:
-        embeds = [await self._warnings.localize(embed, thread, self.client.user.id) for embed in original.embeds]
+        embeds = [await self._warnings.localize(embed, thread, self.client.user.id, generate=True) for embed in original.embeds]
         with logo_attachments(embeds, direct_destination=True) as uploads:
             copied = await thread.send(content=original.content or None, embeds=embeds,
                                        allowed_mentions=discord.AllowedMentions.none(), **uploads)
@@ -171,7 +226,6 @@ class DirectScraperMirror(ConsolidatedMirror):
         # Recover copies accepted under either the legacy parent layout or the
         # new threads before a timeout/restart prevented their receipt commit.
         existing = await self._existing(destination, after=after)
-        locations = {marker: destination for marker in existing}
         all_jobs = await self._all_jobs_thread(destination)
         all_existing = await self._existing(all_jobs)
         threads = {}
@@ -180,26 +234,21 @@ class DirectScraperMirror(ConsolidatedMirror):
             threads[key] = thread
             recovered = await self._existing(thread, after=after)
             existing.update(recovered)
-            locations.update({marker: thread for marker in recovered})
         for item in pending:
             try:
                 job = eligible[item["canonical_id"]]
+                direct_original = await self._direct_original(item["marker"])
+                if direct_original is None:
+                    continue
+                job = direct_original.job
+                if self.config.direct_scraper_channel_id_for_track(job.track) != destination_id:
+                    continue
                 thread = threads[classify_role(job.title, job.summary).key]
                 message_id = existing.get(item["marker"])
-                original = None
-                if message_id is None or item["marker"] not in all_existing:
-                    source = locations.get(item["marker"])
-                    if source is not None:
-                        original = await source.fetch_message(message_id)
-                    else:
-                        source = await self._channel(item["source_channel_id"])
-                        original = await source.fetch_message(item["source_message_id"])
-                    if self._marker(original) != item["marker"]:
-                        raise RuntimeError("Direct copy source is not the expected bot job card")
+                original = direct_original
                 if message_id is None:
                     message_id = await self._send_copy(original, thread)
                     existing[item["marker"]] = message_id
-                    locations[item["marker"]] = thread
                 if item["marker"] not in all_existing:
                     all_existing[item["marker"]] = await self._send_copy(original, all_jobs)
                 await self.database.complete_direct_copy(channel_id=destination_id,
@@ -226,6 +275,10 @@ class DirectScraperMirror(ConsolidatedMirror):
             try:
                 destination = await self._destination(destination_id)
                 all_jobs = await self._all_jobs_thread(destination)
+                await self._repair_cards(destination)
+                await self._repair_cards(all_jobs)
+                for key in CATEGORY_ORDER:
+                    await self._repair_cards(await self._category_thread(destination, CATEGORIES[key], "direct"))
                 if destination_id in self._organized:
                     await self._sync_all_jobs(destination, all_jobs)
                     continue
@@ -251,14 +304,18 @@ class DirectScraperMirror(ConsolidatedMirror):
                     threads[key] = thread
                     existing.update(await self._existing(thread))
                 for message, marker in candidates:
+                    original = await self._direct_original(marker)
+                    if original is None:
+                        continue
                     job = await self.database.get_canonical_job_by_marker(marker)
                     if job and self.config.direct_scraper_channel_id_for_track(job.track) != destination_id:
                         continue
+                    job = getattr(original, "job", job)
                     category = classify_role(job.title, job.summary) if job else classify_role(message.embeds[0].title or "")
                     thread = threads[category.key]
                     message_id = existing.get(marker)
                     if message_id is None:
-                        message_id = await self._send_copy(message, thread)
+                        message_id = await self._send_copy(original, thread)
                         existing[marker] = message_id
                     await self.database.relocate_direct_copy(channel_id=destination_id, marker=marker, message_id=message_id)
                     # Legacy parent cleanup is a one-time layout migration.

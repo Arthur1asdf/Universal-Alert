@@ -1346,7 +1346,9 @@ async def test_reconciled_primary_delivery_also_queues_direct_copy(config_factor
         await database.mark_delivery_sending(delivery['id'])
         assert await publisher.publish_pending() == (0, 1)
         assert len(primary.sent) == len(direct_posts(destination)) == 1
-        assert direct_posts(destination)[0].to_dict() == embed.to_dict()
+        assert direct_posts(destination)[0].title == 'Software Engineer Intern'
+        assert direct_posts(destination)[0].url == 'https://jobs.example.com/job-1'
+        assert direct_posts(destination)[0].footer.text.endswith('DS-1')
     finally:
         await database.close()
 

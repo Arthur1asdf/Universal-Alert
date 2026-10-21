@@ -83,6 +83,11 @@ class Channel:
         async def create_thread(**kwargs):
             m.thread = Channel(self.client, m.id, parent_id=self.id, name=kwargs['name'])
             return m.thread
+        async def edit(**kwargs):
+            m.embeds = kwargs['embeds']
+            m.content = kwargs.get('content') or ''
+            return m
+        m.edit = AsyncMock(side_effect=edit)
         m.delete = AsyncMock(side_effect=delete)
         m.fetch_thread, m.create_thread = fetch_thread, create_thread
         self.messages.append(m)
@@ -109,8 +114,19 @@ def setup_categories(config_factory):
     database = SimpleNamespace(list_pending_direct_copies=AsyncMock(return_value=[]),
                                get_canonical_job_by_marker=AsyncMock(return_value=None),
                                relocate_direct_copy=AsyncMock())
+    async def snapshot(marker):
+        for channel in client.channels.values():
+            for message in channel.messages:
+                if marker in (message.embeds[0].footer.text or '') and DirectScraperMirror._direct_only_card(message):
+                    embed = message.embeds[0]
+                    return SimpleNamespace(title=embed.title, summary='',
+                        track='new_grad' if (channel.parent_id or channel.id) == 444 else 'internship',
+                        embed=embed), {}
+        return None
+    database.get_direct_card = AsyncMock(side_effect=snapshot)
     def build():
-        mirror = DirectScraperMirror(config, database)
+        mirror = DirectScraperMirror(config, database,
+            embed_builder=lambda job, **kwargs: discord.Embed.from_dict(job.embed.to_dict()))
         mirror.bind_client(client)
         return mirror
     return build, intern, grad, database
@@ -385,3 +401,93 @@ async def test_direct_threads_remove_daily_idle_archive_and_reopen_during_mainte
         thread.archived = True
     await mirror.organize_existing()
     assert all(not thread.archived for thread in threads)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("aggregator", ["jobright_internships", "simplify_internships"])
+async def test_direct_snapshot_replaces_aggregator_data_everywhere(config_factory, aggregator):
+    from job_bot.database import Database
+    from test_feed_publisher_mvp import _create_pending_delivery
+    config = replace(config_factory(), direct_scraper_intern_channel=333)
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    client = SimpleNamespace(user=SimpleNamespace(id=42), channels={}, next_id=10000)
+    client.get_channel = lambda key: client.channels.get(key)
+    client.fetch_channel = AsyncMock(side_effect=lambda key: client.channels[key])
+    destination = Channel(client, 333)
+    publisher = TrackChannelPublisher(config, db)
+    publisher.bind_client(client)
+    mirror = publisher.direct_scraper_mirror
+    try:
+        await _create_pending_delivery(db, source_id=aggregator, title="Aggregator title",
+            location="Boston, MA", cycle="Winter 2028", posted_date="2026-10-19",
+            raw_data={"jobright_fallback_url": "https://jobright.ai/jobs/info/secret"})
+        delivery = (await db.list_deliveries_for_send(111))[0]
+        await db.mark_delivery_sent(delivery_id=delivery['id'], canonical_id=delivery['canonical_id'],
+            track='internship', channel_id=111, message_id=123, copy_channel_id=333)
+        # Even an incorrectly queued aggregator-only entry cannot publish.
+        await mirror.publish_pending()
+        assert not category(destination).messages
+        await _create_pending_delivery(db, source_id='company_api_example', title='Direct title',
+            location='Seattle, WA', cycle='Summer 2027', posted_date='2026-10-20')
+        await mirror.publish_pending()
+        thread = category(destination, 'other')
+        for channel in (thread, all_jobs(destination)):
+            embed = channel.messages[0].embeds[0]
+            assert embed.title == 'Direct title'
+            fields = {f.name: f.value for f in embed.fields}
+            assert fields['Location'] == 'Seattle, WA'
+            assert fields['Cycle'] == 'summer 2027'
+            assert fields['Posted'] == '2026-10-20'
+            assert embed.footer.text.endswith('DS-1')
+            assert 'jobright' not in str(embed.to_dict()).lower()
+            assert 'Aggregator' not in str(embed.to_dict())
+            assert channel.messages[0].content == ''
+        # Corrupted legacy cards are edited in place, retaining Discord IDs.
+        existing = thread.messages[0]
+        existing.embeds[0].title = 'Aggregator title'
+        existing.embeds[0].set_footer(text=f"Job Bot • {delivery['marker']} • JB-13")
+        await mirror.organize_existing()
+        assert thread.messages[0] is existing
+        assert existing.embeds[0].title == 'Direct title'
+        existing.edit.assert_awaited_once()
+        assert len(thread.messages) == len(all_jobs(destination).messages) == 1
+        # Original merged canonical fields remain untouched for other feeds.
+        job = await db.get_canonical_job_by_marker(delivery['marker'])
+        assert job.title == 'Aggregator title'
+        # Simulate pre-upgrade observations without display snapshots.
+        import json
+        row = db._connection.execute('SELECT observations FROM canonical_jobs WHERE id=?', (job.id,)).fetchone()
+        observations = json.loads(row['observations'])
+        for observation in observations:
+            observation.pop('direct_card', None)
+        db._connection.execute('UPDATE canonical_jobs SET observations=? WHERE id=?', (json.dumps(observations), job.id))
+        db._connection.commit()
+        existing.embeds[0].title = 'Aggregator title'
+        existing.embeds[0].set_footer(text=f"Job Bot • {delivery['marker']} • JB-13")
+        await mirror.organize_existing()
+        assert existing.embeds[0].title is None
+        assert 'Waiting for refreshed direct-scraper data' in existing.embeds[0].description
+        assert 'Aggregator' not in str(existing.embeds[0].to_dict())
+        await _create_pending_delivery(db, source_id='company_api_example', title='Direct title',
+            location='Seattle, WA', cycle='Summer 2027', posted_date='2026-10-20')
+        await mirror.organize_existing()
+        assert existing.embeds[0].title == 'Direct title'
+        assert thread.messages[0] is existing
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_legacy_migration_does_not_copy_aggregator_cards(setup_categories):
+    build, intern, _, db = setup_categories
+    bad = job_embed(1)
+    bad.set_footer(text=f"Job Bot • jobbot:{1:020x} • DS-1, GH-1")
+    intern.add(bad)
+    mirror = build()
+    await mirror.organize_existing()
+    assert not category(intern).messages
+    assert not all_jobs(intern).messages
+    category(intern).add(bad)
+    await mirror.organize_existing()
+    assert not all_jobs(intern).messages
