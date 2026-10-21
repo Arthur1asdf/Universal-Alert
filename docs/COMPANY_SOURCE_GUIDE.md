@@ -1,5 +1,7 @@
 # First-Party Company Source Developer Guide
 
+Registering a company also excludes its Jobright/GitHub listings at shared ingestion and suppresses old aggregator-only pending deliveries. The coverage policy derives names from the registered source company_name and registry key; add verified alternate employer names to COMPANY_ALIASES in company_sources/coverage.py when needed. Direct-source outages and missing database listings do not enable third-party fallback.
+
 This is the handoff guide for adding company-owned careers APIs to CS-Job-Poster.
 Read it before adding a source. It documents the active runtime, the adapter contract,
 the shared normalization/deduplication path, testing, local operation, and deployment.

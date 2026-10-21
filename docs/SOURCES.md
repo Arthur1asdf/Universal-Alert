@@ -1,5 +1,7 @@
 # Feed Sources
 
+Registered company scrapers exclusively supply their companies: Jobright and GitHub observations for those companies are discarded, including listings the direct scraper has not found. No verification queue or aggregator fallback is created during direct-source outages. Other companies retain normal feed ingestion. Coverage follows registry membership and normalized names/keys plus explicit aliases.
+
 ## GitHub Repository Feeds
 
 Parsed from markdown tables or JSON files in public GitHub repos. Polled every 5 minutes via conditional requests (ETag/Last-Modified). Each feed has a stable source code (e.g. `GH-1` through `GH-10`) shown in Discord footers — see `SOURCE_CODES.md` for the full mapping.

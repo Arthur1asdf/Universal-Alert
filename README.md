@@ -61,6 +61,7 @@ Every company scraper skips unknown or malformed individual jobs while continuin
    five minutes. Company APIs run independently, hourly by default.
    Amazon combines U.S. university, internship and campus inventories with original posting dates; [scope and request evidence](docs/DIRECT_SCRAPER_CURLS.md#amazon) describe its coverage.
 2. Every source produces `JobObservation` records that pass through `FeedPipeline`.
+   Jobright and GitHub listings for companies in the direct-scraper registry are discarded before ingestion, even when the specific listing is absent from the database or the direct scraper is temporarily failing. Pending deliveries backed only by these feeds are suppressed; direct-source listings remain eligible. Company matching uses normalized names, registry keys and explicit aliases, never substring matches.
 3. A previously observed application URL dedupes regardless of differences in company,
    title, location, or track, preserving the existing delivery receipt. Different URLs
    require a supported shared job ID and agreeing metadata; otherwise similarities

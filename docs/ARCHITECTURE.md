@@ -14,8 +14,10 @@ Checks for due feeds every `poll_interval_seconds` (default 60s). Repository fee
 
 - **GitHub markdown feeds** -- parses README tables from repos like SimplifyJobs, SpeedyApply, sndsh404, ApplyGuy
 - **Jobright** -- queries the visitor API taxonomy window for intern/new-grad CS roles, with a listing fallback for failures other than rate limits.
-- **Jobright application links** -- the existing Jobright detail resolver supplies employer URLs before ingestion. A missing employer link keeps the Jobright URL eligible for normal ingestion and publishing without an operator alert; no employer-board or role-metadata guesses are made.
+- **Jobright application links** -- the existing Jobright detail resolver supplies employer URLs before ingestion. For companies without direct coverage, a missing employer link keeps the Jobright URL eligible for normal ingestion and publishing without an operator alert; no employer-board or role-metadata guesses are made.
 - **Internship Engine** -- JSON feed + README fallback
+
+The shared ingestion boundary rejects Jobright/GitHub observations for registered direct-source companies before database lookup or insertion. Coverage is derived from the registry, independent of source health or existing job rows. The publisher also suppresses previously queued aggregator-only listings after crash-marker reconciliation; records with direct-source provenance remain eligible. A later direct observation reopens a delivery suppressed specifically for third-party coverage, while other suppression reasons retain their behavior. Existing sent messages are retained. Coverage uses exact normalized company names, registry keys and explicit aliases in company_sources/coverage.py.
 
 Each feed has a `FeedDefinition` with source ID, parser, provider, and poll interval. `GitHubFeedFetcher` handles provider-specific API calls (conditional requests via ETag/Last-Modified for GitHub, the Jobright visitor API).
 
