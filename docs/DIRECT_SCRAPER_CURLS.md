@@ -450,12 +450,6 @@ curl --get 'https://explore.jobs.netflix.net/api/apply/v2/jobs' \
   --data-urlencode 'domain=netflix.com' \
   --data-urlencode 'query=intern' \
   --data-urlencode 'location=United States' \
-  --data-urlencode 'Teams=Engineering' \
-  --data-urlencode 'Teams=Engineering Operations' \
-  --data-urlencode 'Teams=Data & Insights' \
-  --data-urlencode 'Teams=Product Design' \
-  --data-urlencode 'Teams=Product Management' \
-  --data-urlencode 'Teams=Program Management' \
   --data-urlencode 'start=0' \
   --data-urlencode 'num=10' \
   --data-urlencode 'sort_by=new'
@@ -469,12 +463,6 @@ curl --get 'https://explore.jobs.netflix.net/api/apply/v2/jobs' \
   --data-urlencode 'domain=netflix.com' \
   --data-urlencode 'query=new grad' \
   --data-urlencode 'location=United States' \
-  --data-urlencode 'Teams=Engineering' \
-  --data-urlencode 'Teams=Engineering Operations' \
-  --data-urlencode 'Teams=Data & Insights' \
-  --data-urlencode 'Teams=Product Design' \
-  --data-urlencode 'Teams=Product Management' \
-  --data-urlencode 'Teams=Program Management' \
   --data-urlencode 'start=0' \
   --data-urlencode 'num=10' \
   --data-urlencode 'sort_by=new'
@@ -490,7 +478,9 @@ curl --get 'https://explore.jobs.netflix.net/api/apply/v2/jobs/790317917022' \
 
 - Two initial searches, plus a detail request for each unique eligible candidate. Search terms are fuzzy keywords, not structured seniority filters; a returned result is not proof of eligibility.
 - Advance `start` by the actual page length; `num=10`, with 20 pages / 200 candidates per query. Search creation/update timestamps are not reliable publication-date ordering. Details supply `custom_JD.data_fields.posting_date`; do not replace it with `t_create`/`t_update`.
-- **For experienced roles later:** change `queries` to suitable role keywords (or a verified broad query), update `_track` and senior-title exclusions, and retain the detail-date checks. Keep `teams`, technical-title evidence, and explicit U.S. locations unless intentionally changing those requirements.
+- **For experienced roles later:** change `queries` to suitable role keywords (or a verified broad query), update `_track` and senior-title exclusions, and retain the detail-date checks. Keep technical-title evidence and explicit U.S. locations; no team restriction is used.
+
+- Verified 2026-10-20 without Teams: response echoed an empty Teams list. Full adapter returned three internships and 14 rejected candidates in nine requests; local department labels do not restrict eligibility.
 
 ## Pinterest
 
