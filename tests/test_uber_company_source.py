@@ -1,4 +1,4 @@
-"""Real Uber graduate/experienced controls; internship/pagination variants are synthetic."""
+"""Real Uber university internship and graduate controls; pagination variants are synthetic."""
 import json
 import re
 from pathlib import Path
@@ -23,7 +23,7 @@ def job(job_id='300813', **changes):
 
 
 def intern(**changes):
-    # Synthetic positive; the checked live inventory has no U.S. technical internship.
+    # Synthetic variant; the separate 303922 fixture covers a live University internship.
     row = job(Id='42', Title='Software Engineering Intern', ExternalDescriptionStr='<p>Currently enrolled in a CS degree; develop software.</p>')
     row.update(changes)
     return row
@@ -67,8 +67,8 @@ async def test_live_sample_mapping_and_request_scope():
     http = client()
     result = await create_company_source('uber', http).fetch()
     assert [(o.external_id, o.track) for o in result.observations] == [('300813', 'new_grad'), ('301355', 'new_grad')]
-    assert result.pages_checked == 5 and result.rejected == 3
-    assert http.request.await_count == 5
+    assert result.pages_checked == 4 and result.rejected == 3
+    assert http.request.await_count == 4
     params = http.request.call_args_list[0].kwargs['params']
     assert params == {'onlyData': 'true', 'expand': 'requisitionList.secondaryLocations',
                       'finder': 'findReqs;siteNumber=CX_1,limit=200,offset=0,sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000484560'}
@@ -103,14 +103,10 @@ async def test_complete_pagination_and_empty_inventory():
     {'Title': 'Software Engineer Intern / New Grad'}, {'Title': 'International Software Engineer'},
     {'PrimaryLocationCountry': 'CA'}, {'PrimaryLocation': 'Toronto, Canada'},
     {'PrimaryLocation': 'Remote', 'PrimaryLocationCountry': ''},
-    {'Id': '../private-token'}, {'ExternalDescriptionStr': ''},
+    {'Id': '../private-token'},
     {'ExternalPostedStartDate': None}, {'ExternalPostedStartDate': '2026-02-30T00:00:00Z'},
-    {'ExternalPostedStartDate': '2026-10-15'}, {'RequisitionType': 'Pipeline'},
+    {'ExternalPostedStartDate': '2026-10-15'},
     {'ExternalPostedEndDate': '2020-01-01T00:00:00Z'}, {'ExternalPostedEndDate': 'invalid'},
-    {'ExternalDescriptionStr': '<p>Requires 5 years of professional experience.</p>'},
-    {'ExternalDescriptionStr': '<p>This is not an internship.</p>'},
-    {'ExternalDescriptionStr': '<h3>Preferred Qualifications</h3><p>This is not a new-grad role.</p>'},
-    {'ExternalDescriptionStr': '<p>High school students.</p>'},
 ])
 def test_exclusions(changes):
     assert UberSource(None).to_observation(intern(**changes)) is None
@@ -133,6 +129,9 @@ def test_explicit_description_evidence_and_multicountry_locations():
     row = job(Title='Software Engineer II', PrimaryLocationCountry='CA', PrimaryLocation='Toronto, Canada',
               secondaryLocations=[{'Name': 'New York, NY, United States', 'CountryCode': 'US'},
                                   {'Name': 'Paris, France', 'CountryCode': 'FR'}])
+    observation = UberSource(None).to_observation(row)
+    assert observation is None  # Descriptions no longer supply career-stage evidence.
+    row['Title'] = 'Graduate Software Engineer'
     observation = UberSource(None).to_observation(row)
     assert observation.track == 'new_grad' and observation.locations == ['New York, NY, United States']
 
@@ -177,7 +176,8 @@ async def test_failure_after_valid_candidate_never_returns_partial(bad):
     http = client([job(), job('301355')], details={'300813': job(), '301355': bad})
     if bad.get('ExternalDescriptionStr') is None:
         result = await UberSource(http).fetch()
-        assert result.rejected > 0
+        assert result.rejected == 0
+        assert len(result.observations) == 2
         return
     with pytest.raises(UberResponseError, match='job_id=301355'):
         await UberSource(http).fetch()
@@ -310,3 +310,71 @@ async def test_runner_keeps_valid_jobs_and_completes_baseline_with_rejections(co
         assert 'private-token' not in failure.describe() + state['last_error']
     finally:
         await database.close()
+
+
+
+@pytest.fixture
+def university_intern(monkeypatch):
+    from datetime import UTC, datetime
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 10, 21, tzinfo=UTC)
+    monkeypatch.setattr('job_bot.company_sources.companies.uber.datetime', Clock)
+    return json.loads(Path('tests/fixtures/company_sources/uber_intern_303922.json').read_text())
+
+
+@pytest.mark.asyncio
+async def test_real_university_internship_survives_full_fetch(university_intern):
+    result = await UberSource(client([university_intern])).fetch()
+    assert result.rejected == 0
+    assert len(result.observations) == 1
+    observation = result.observations[0]
+    assert (observation.external_id, observation.track) == ('303922', 'internship')
+    assert observation.title == '2027 Software Engineering Intern, US'
+    assert observation.application_url == 'https://jobs.uber.com/en/jobs/303922/'
+    assert observation.posted_date == '2026-10-20T22:26:46+00:00'
+    assert observation.locations == [
+        'San Francisco, CA, United States', 'Seattle, WA, United States',
+        'Sunnyvale, CA, United States',
+    ]
+
+
+@pytest.mark.parametrize('changes', [
+    {'Title': 'Senior Software Engineer'}, {'Title': 'Sales Intern'},
+    {'ExternalPostedEndDate': '2026-10-20T07:00:00+00:00'},
+])
+def test_university_type_does_not_bypass_other_eligibility(university_intern, changes):
+    assert UberSource(None).to_observation(dict(university_intern, **changes)) is None
+
+
+
+@pytest.mark.parametrize('changes', [
+    {'RequisitionType': 'Pipeline'}, {'RequisitionType': None},
+    {'ApplyWhenNotPostedFlag': None}, {'ExternalDescriptionStr': ''},
+    {'ExternalDescriptionStr': '<p>Requires 5 years of professional experience.</p>'},
+    {'ExternalDescriptionStr': '<p>This is not an internship.</p>'},
+])
+def test_title_eligibility_ignores_description_and_requisition_labels(university_intern, changes):
+    observation = UberSource(None).to_observation(dict(university_intern, **changes))
+    assert observation is not None and observation.track == 'internship'
+
+
+@pytest.mark.asyncio
+async def test_us_inventory_filters_titles_locally_before_details(university_intern):
+    rows = [university_intern, dict(university_intern),
+            intern(Id='43', Title='Data Science Intern'),
+            intern(Id='44', Title='Sales Intern'),
+            intern(Id='45', Title='Senior Software Engineer'),
+            intern(Id='46', Title='Software Engineer')]
+    http = client(rows)
+    result = await UberSource(http).fetch()
+    assert [o.external_id for o in result.observations] == ['303922', '43']
+    assert result.rejected == 3
+    searches = [c.kwargs['params']['finder'] for c in http.request.call_args_list if c.args[1] == SEARCH_URL]
+    assert searches == [
+        f'findReqs;siteNumber=CX_1,limit=200,offset={offset},sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000484560'
+        for offset in (0, len(rows))
+    ]
+    details = [c.kwargs['params']['finder'] for c in http.request.call_args_list if c.args[1] == DETAIL_URL]
+    assert set(details) == {'ById;Id="303922",siteNumber=CX_1', 'ById;Id="43",siteNumber=CX_1'}
