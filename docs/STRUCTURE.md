@@ -76,7 +76,7 @@ Core application code.
 - `companies/f5.py` -- F5 Workday inventory with safe posting IDs, normalized U.S. locations and early-career details
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
-- `companies/ibm.py` -- IBM careers API adapter
+- `companies/ibm.py` -- IBM U.S. early-career API discovery with local technical-title eligibility
 - `companies/janestreet.py` -- Jane Street complete JSON feeds, quiet unmatched-job rejection, local eligibility and safe diagnostics
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination

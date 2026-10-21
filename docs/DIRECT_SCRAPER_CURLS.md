@@ -306,12 +306,7 @@ curl --request POST 'https://www-api.ibm.com/search/api/v2' \
       "must": [
         {
           "terms": {
-            "field_keyword_08": [
-              "Software Engineering",
-              "Infrastructure & Technology",
-              "Data & Analytics",
-              "Cloud"
-            ]
+            "field_keyword_05": ["United States"]
           }
         },
         {
@@ -360,7 +355,9 @@ curl --request POST 'https://www-api.ibm.com/search/api/v2' \
 
 - Current adapter examines only the newest 60 hits. For manual paging, increase JSON `from` by `size`; changing the request alone does not expand the adapter's 60-result limit.
 - Country filtering is local in `_us_location`, using `field_keyword_05` and `field_keyword_19`. This request does not include a server-side country restriction.
-- **For experienced roles later:** edit/remove the `field_keyword_18` terms clause after checking the API's current experience values. Also change `to_observation`'s experience-to-track mapping; removing API terms alone will still cause the adapter to reject other experience levels. Keep the `field_keyword_08` technical career areas unless intentionally changing role scope.
+- **For experienced roles later:** edit/remove the `field_keyword_18` terms clause after checking the API's current experience values. Also change `to_observation`'s experience-to-track mapping; removing API terms alone will still cause the adapter to reject other experience levels. Keep the country filter and local technical-title checks; no career-area filter is used.
+
+- Verified 2026-10-20 with country/stage terms only: 338 reported matches; the newest-60 polling window accepted 32 and rejected 28. Career areas include Consulting, Design & UX, Research and Security; titles determine technical relevance.
 
 ## Lockheed Martin
 

@@ -118,7 +118,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Waymo | `company_api_waymo` | `https://boards-api.greenhouse.io/v1/boards/waymo/jobs` | Complete board; local U.S., technical intern/new-grad title, Job Level metadata, and required qualifications | internship, new_grad |
 | Shopify | `company_api_shopify` | `https://www.shopify.com/careers` | Complete HTML hydration plus candidate details; local U.S., technical, internship/graduate and published/listed gates | internship, new_grad |
 
-IBM uses a POST JSON search API with career area filters (Software Engineering, Infrastructure & Technology, Data & Analytics, Cloud). IBM treats Elasticsearch totals as optional diagnostics, continues its existing bounded polling window from actual hits, and hashes returned records without total metadata.
+IBM uses a POST JSON search API with U.S. country and Internship/Entry Level terms only. Local technical titles determine role relevance, regardless of career-area metadata. The country/stage-only request was verified on 2026-10-20: 338 reported matches; its existing newest-60 window accepted 32 and rejected 28 in one request. IBM treats Elasticsearch totals as optional diagnostics, continues its existing bounded polling window from actual hits, and hashes returned records without total metadata.
 
 Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page, up to 200 results per seniority level), sorted by timestamp. Microsoft ignores advertised counts and follows actual position arrays within its existing 200-result per-seniority polling window; metadata alone never ends or invalidates a fetch.
 
