@@ -68,37 +68,18 @@ class WalmartSource:
         self._search_requests = 0
         self._positive_queries = set()
 
-    # Public Workday facets verified on 2026-10-17. No SWE-only department gate.
-    technical_groups = (
-        'e83ebdbd2a0a01e7e1477a8948e904c6',  # Technology
-        'e83ebdbd2a0a01af0185848948e94dc6',  # Data Analytics and Management
-        'e83ebdbd2a0a01769a8c8b8948e96cc6',  # Project and Program Management (PMO)
-        'e83ebdbd2a0a01050ff47e8948e912c6',  # Investigations and Security
-        'e83ebdbd2a0a013a8ab5778948e9fcc5',  # Continuous Improvement
-        'e83ebdbd2a0a01471ea1838948e946c6',  # Support Services
-        'e83ebdbd2a0a01eed84c8c8948e96ec6',  # Finance
-        'e83ebdbd2a0a01ea72c2808948e924c6',  # Engineering and Design
-        'e83ebdbd2a0a01421ec9888948e964c6',  # Other
-        'e83ebdbd2a0a01cc71e67f8948e91ac6',  # Research and Development
-    )
-    intern_analyst_families = (
-        'e83ebdbd2a0a017e7530ee5947e9e0c3',  # Intern
-        'e83ebdbd2a0a01629c279b5a47e94ac4',  # Business Analysis and Insights
-    )
-    # The union is unchanged, but each group has a shorter stability window.
-    # A combined 1,100+ row scan can change twice before either attempt finishes.
-    technical_queries = dict(zip((
-        'technology', 'data_analytics', 'pmo', 'security', 'continuous_improvement',
-        'support', 'finance', 'engineering_design', 'other', 'research',
-    ), technical_groups, strict=True))
-    queries = (*technical_queries, 'intern_analyst')
+    # Career-stage discovery across every department. Intern is an employment
+    # family; broad graduate keywords discover full-time early-career candidates.
+    internship_family = 'e83ebdbd2a0a017e7530ee5947e9e0c3'
+    queries = ('graduate', 'entry level', 'early career', 'new grad', 'intern')
 
     @classmethod
-    def body(cls, offset: int, query: str = 'technology') -> dict:
-        key, values = (('jobFamily', cls.intern_analyst_families) if query == 'intern_analyst'
-                       else ('jobFamilyGroup', [cls.technical_queries[query]]))
-        return {'appliedFacets': {'locationCountry': [cls.us_id], key: list(values)},
-                'limit': cls.page_size, 'offset': offset, 'searchText': ''}
+    def body(cls, offset: int = 0, query: str = 'graduate') -> dict:
+        facets = {'locationCountry': [cls.us_id]}
+        if query == 'intern':
+            facets['jobFamily'] = [cls.internship_family]
+        return {'appliedFacets': facets, 'limit': cls.page_size, 'offset': offset,
+                'searchText': '' if query == 'intern' else query}
 
     async def request_json(self, method: str, url: str, context: str, started: float, **kwargs):
         request_started = time.monotonic()
