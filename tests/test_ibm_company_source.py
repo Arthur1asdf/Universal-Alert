@@ -30,7 +30,7 @@ def _fixture(name: str) -> object:
     return json.loads((FIXTURES / name).read_text())
 
 
-def test_ibm_build_payload_filters_selected_early_career_areas() -> None:
+def test_ibm_build_payload_filters_country_and_career_stage_only() -> None:
     payload = IBMSource.build_payload()
 
     assert payload["size"] == 60
@@ -41,12 +41,7 @@ def test_ibm_build_payload_filters_selected_early_career_areas() -> None:
             "must": [
                 {
                     "terms": {
-                        "field_keyword_08": [
-                            "Software Engineering",
-                            "Infrastructure & Technology",
-                            "Data & Analytics",
-                            "Cloud",
-                        ]
+                        "field_keyword_05": ["United States"]
                     }
                 },
                 {
@@ -178,39 +173,23 @@ def test_ibm_adapter_rejects_non_us_non_early_career_and_unsafe_jobs() -> None:
         field_keyword_08="Consulting",
         field_keyword_19="Austin, TX",
     )
-    assert source.to_observation(wrong_career_area) is None
+    assert source.to_observation(wrong_career_area) is not None
 
 
-@pytest.mark.parametrize(
-    "career_area",
-    [
-        "Software Engineering",
-        "Infrastructure & Technology",
-        "Data & Analytics",
-        "Cloud",
-    ],
-)
-def test_ibm_adapter_accepts_each_selected_career_area(career_area: str) -> None:
-    source = IBMSource(FakeHttpClient([]))  # type: ignore[arg-type]
-    raw_job = {
-        "_id": "selected-area-intern",
-        "_source": {
-            "title": f"{career_area} Intern",
-            "url": (
-                "https://careers.ibm.com/careers/JobDetail?"
-                "jobId=selected-area-intern"
-            ),
-            "field_keyword_05": "United States",
-            "field_keyword_08": career_area,
-            "field_keyword_18": "Internship",
-            "field_keyword_19": "Austin, TX",
-        },
-    }
+@pytest.mark.parametrize('title', ['Software Engineer Intern', 'Electrical Engineering Intern',
+    'Data Scientist Intern', 'Product Design Intern', 'Security Engineer Intern'])
+@pytest.mark.parametrize('career_area', ['Consulting', 'Research', 'Design & UX', None])
+def test_ibm_uses_technical_title_regardless_of_career_area(title, career_area):
+    raw = _fixture('ibm_page_1.json')['hits']['hits'][0]
+    raw['_source'].update(title=title, field_keyword_08=career_area)
+    assert IBMSource(None).to_observation(raw).track == 'internship'
 
-    observation = source.to_observation(raw_job)
 
-    assert observation is not None
-    assert observation.track == "internship"
+@pytest.mark.parametrize('title', ['Sales Intern', 'Recruiting Intern', 'Senior Software Engineer'])
+def test_ibm_rejects_nonmatching_titles_even_in_engineering(title):
+    raw = _fixture('ibm_page_1.json')['hits']['hits'][0]
+    raw['_source'].update(title=title, field_keyword_08='Software Engineering')
+    assert IBMSource(None).to_observation(raw) is None
 
 
 def test_company_source_registry_constructs_ibm_and_rejects_unknown_keys() -> None:

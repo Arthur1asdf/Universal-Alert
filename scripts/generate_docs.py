@@ -286,7 +286,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/registry.py": "COMPANY_SOURCE_REGISTRY mapping",
     "job_bot/company_sources/coverage.py": "Registry-derived company coverage and Jobright/GitHub exclusion policy",
     "job_bot/company_sources/runner.py": "bounded company collection, metrics, ingestion, durable source checkpoints, proxy routes and cooldowns",
-    "job_bot/company_sources/companies/ibm.py": "IBM careers API adapter",
+    "job_bot/company_sources/companies/ibm.py": "IBM U.S. early-career API discovery with local technical-title eligibility",
     "job_bot/company_sources/companies/microsoft.py": "Microsoft careers API adapter",
     "job_bot/company_sources/companies/pinterest.py": "Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates",
     "tests/test_pinterest_company_source.py": "Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion",
