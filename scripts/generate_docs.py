@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "tests/fixtures/company_sources/boeing_jobs.json": "Twelve selected Boeing public identities and qualification excerpts; not a complete inventory",
     ".github/pull_request_template.md": "required Why and What changed sections for concise PR descriptions",
     "job_bot/company_sources/companies/rtx.py": "RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics",
     "tests/test_rtx_company_source.py": "RTX real tracks, pagination, checkpoint/cooldown recovery, operator reports and isolated publishing",
