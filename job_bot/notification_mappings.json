@@ -84,7 +84,10 @@
         {"emoji": "🇪", "section": "company", "key": "walmart", "label": "Walmart"},
         {"emoji": "🇫", "section": "company", "key": "northropgrumman", "label": "Northrop Grumman"},
         {"emoji": "🇬", "section": "company", "key": "meta", "label": "Meta"},
-        {"emoji": "🇭", "section": "company", "key": "rtx", "label": "RTX"}
+        {"emoji": "🇭", "section": "company", "key": "rtx", "label": "RTX"},
+        {"emoji": "🇮", "section": "company", "key": "boeing", "label": "Boeing"},
+        {"emoji": "🇯", "section": "company", "key": "coleengineering", "label": "Cole Engineering Services"},
+        {"emoji": "🇰", "section": "company", "key": "boozallen", "label": "Booz Allen Hamilton"}
       ]
     }
   ]

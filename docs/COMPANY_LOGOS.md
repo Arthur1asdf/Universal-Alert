@@ -12,6 +12,8 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 
 | Company | Source ID | Image | Provenance | Verified image |
 | --- | --- | --- | --- | --- |
+| Booz Allen Hamilton | `company_api_boozallen` | [Logo](https://bah.wd1.myworkdayjobs.com/BAH_Jobs/assets/logo) | [Official Workday board og:image](https://bah.wd1.myworkdayjobs.com/BAH_Jobs) | PNG, 85 × 85; cyan square/black mark on centered white tile; checked 2026-10-22; enlargement retains source resolution |
+| Cole Engineering Services | `company_api_coleengineering` | [Logo](https://coleengineering.com/wp-content/uploads/2021/09/LOGOs_CESI-222x58.png) | [Official careers header](https://coleengineering.com/careers/) | PNG, 9,246 bytes; CESI triangle mark centered on a white 256px tile, visually checked 2026-10-22 |
 | Walmart | `company_api_walmart` | [Logo](https://walmart.wd504.myworkdayjobs.com/WalmartExternal/assets/logo) | [Official Workday board](https://walmart.wd504.myworkdayjobs.com/WalmartExternal) | PNG, 324 × 354; yellow spark, centered opaque 256px white tile; visually checked 2026-10-17 |
 | Optiver | `company_api_optiver` | [Logo](https://www.optiver.com/favicon/favicon.png) | [Official careers favicon link](https://www.optiver.com/join-us/jobs/) | PNG, 192 × 192; orange employer mark, centered opaque 256px white tile; checked 2026-10-17 |
 | Publix | `company_api_publix` | [Logo](https://wpvip.publix.com/jobs/wp-content/uploads/sites/17/2022/09/PBX-Logo.png) | [Official job search](https://jobs.publix.com/jobs/) | PNG, 56 × 56, 1,001 bytes; green P centered on 256px white tile; visually checked 2026-10-17; small original scales softly |
@@ -129,3 +131,5 @@ Northrop Grumman is locally registered with its reviewed bundled tile and offici
 Meta’s reviewed blue infinity tile and official image-WebP URL are restored locally; the shared logo smoke passed on 2026-10-18. Live activation remains pending deployment.
 
 RTX (`company_api_rtx`) uses the black RTX wordmark from the [official Workday logo](https://globalhr.wd5.myworkdayjobs.com/en-US/REC_RTX_Ext_Gateway/assets/logo). On 2026-10-19 the anonymous response passed HTTP 200/image-PNG signature checks (45,609 bytes); the 1884×722 original and centered opaque white 256px tile were visually verified. Both are bundled as `rtx.png`; deployment remains pending.
+
+- Boeing: `company_api_boeing` uses the [official TalentBrew PNG](https://tbcdn.talentbrew.com/company/185/v2_1/img/Boeing_112x112.png) from [Boeing job metadata](https://jobs.boeing.com/job/tukwila/boeing-engineering-and-technology-innovation-graduate-researcher-program-software-engineering-artif/185/100364523072). Checked 2026-10-22: HTTP 200/image-PNG, 112 × 112, 4,968 bytes; blue symbol/wordmark and generated centered opaque 256px white tile visually verified. Bundled original and tile retain the small source resolution.

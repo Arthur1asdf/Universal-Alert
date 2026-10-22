@@ -2440,3 +2440,125 @@ curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.
 - Registration, verified logo and `companies-3` / 🇪 Walmart choice are included. Live synchronization/verification in channel `1560513991669846156` remains pending deployment through the existing startup/60-second mechanism.
 
 - Release verification on 2026-10-17: Walmart returned the same six eligible records and 1,146 rejections in **98 requests**, including content-based terminal rewinds and their verification; reported totals did not control collection.
+
+## Boeing
+
+Checked **2026-10-22**. Official [careers](https://jobs.boeing.com/), [internships](https://jobs.boeing.com/internships), and [entry-level](https://jobs.boeing.com/entry-level) pages use TalentBrew search. The main Workday board is not the whole website inventory: public site Apply links also identify Spirit iCIMS, Insitu Workday and Boeing Intelligence & Analytics Taleo inventories. The adapter covers jobs actually listed on Boeing's public site; separately indexed, unlisted Workday `INTERN` jobs are not inferred to be current website listings.
+
+### Tested search request
+
+Anonymous GET; no cookies, tokens or additional headers needed. Exact tested, Postman-importable request:
+
+```bash
+curl -sS -G --max-time 40 'https://jobs.boeing.com/search-jobs/results' \
+  --data-urlencode 'CurrentPage=1' \
+  --data-urlencode 'RecordsPerPage=100' \
+  --data-urlencode 'SearchResultsModuleName=Search Results' \
+  --data-urlencode 'SearchFiltersModuleName=Search Filters' \
+  --data-urlencode 'SearchType=5' \
+  --data-urlencode 'SortCriteria=0' \
+  --data-urlencode 'SortDirection=1' \
+  --data-urlencode 'FacetFilters[0].ID=6252001' \
+  --data-urlencode 'FacetFilters[0].FacetType=2' \
+  --data-urlencode 'FacetFilters[0].IsApplied=true'
+```
+
+- JSON `results` contains HTML: `#search-results-list > ul > li`, with `.search-results__job-link` title, `data-job-id` and href. `filters` is facet HTML and is not a job inventory. `hasJobs`, `data-total-results`, `data-total-job-results` and `data-total-pages` do not control completion.
+- Increment `CurrentPage` by one. Verified 100 actual rows on pages 1–8, 52 on page 9 and an empty list on page 10. The website's separate 15-row sweep returned 56 full pages, 12 rows on page 57 and empty page 58. Both complete sets were **852 distinct IDs**, with no missing/extra IDs. Browser network capture verified initial search, the country filter, page two, and the representative detail navigation. The minimized curl was executed outside the browser; no Postman UI session was available.
+- Unfiltered control: 1,058 reported jobs; the complete global category-control sweep also returned 1,058 actual records. Country-only: 852 actual jobs. Internship-only: 46 actual jobs; U.S. plus internship: 25. Entry-level keyword plus U.S.: 175 candidates, many ineligible. Category filters require `FacetFilters[n].ID=9287`, `FacetFilters[n].FacetType=1`, and `FacetFilters[n].IsApplied=true`; use index 1 alongside the country filter. Route-style `FacetTerm=9287`/`FacetType=1` alone were ignored by this endpoint. Across country and category facets the observed behavior is AND; same-facet multi-value OR was not needed or verified.
+- Runtime requests only country, keeping every department and career stage available for local checks. Sort 0 is not proven to be publication order: never stop on old dates. Verified size 100 is used, without claiming it is the server's maximum. Actual limits are 50 nonempty pages and 250 candidate details, four details at a time. Short and duplicate-only pages continue; matching IDs deduplicate; conflicting valid records and nonadvancing page numbers fail before ingestion. A moving feed can still omit unseen IDs; there is no claim of atomic-snapshot coverage.
+
+### Tested detail request
+
+```bash
+curl -L -sS --max-time 40 \
+  'https://jobs.boeing.com/job/tukwila/boeing-engineering-and-technology-innovation-graduate-researcher-program-software-engineering-artif/185/100364523072'
+```
+
+- Parse the `script[type="application/ld+json"]` JobPosting object: `identifier.value`, `title`, `description`, `datePosted`, `url`, `hiringOrganization.name`, and `jobLocation[].address`. Validate visible Apply Now links against the observed employer/ATS hosts and requisition identities. Observations retain the stable TalentBrew posting ID and public Boeing job URL; different posting IDs are not merged by this adapter. Never execute page scripts or retain application/account metadata.
+- Software internship `JR2026523687` (TalentBrew `100364523072`) and FPGA graduate `JR2026524660` (`101919452784`) matched public Workday detail titles, `posted=true`, `canApply=true` and `startDate` values **2026-10-08** and **2026-10-21**, respectively. These are sampled date/application checks, not a full Workday/site ID-set comparison.
+- Read-only adapter smoke: **852 unique listings**, **88 candidate details**, **98 total requests**, **5 internships + 7 new grads**, **840 rejected**. All accepted dates precede October 22: **zero current-day deliveries**, subject to the shared publisher policy, not an empty source. Samples include software/AI, microelectronics, data analytics, IDT&S, FPGA, electronic design, a satellite rotation and product security with explicit entry-level description evidence.
+- Structured U.S. city/state/country, technical duties and explicit internship/graduate or zero-experience evidence are required. General finance/manufacturing/business programs, experienced roles, conversion-only roles, non-jobs and uncertain records are excluded. Preferred/academic experience and degree alternatives are distinguished from mandatory professional tenure. Some BI&A listings have blank structured country/state despite U.S.-looking locality strings; these are rejected and reconsidered next poll. Missing eligibility is not an operator alert.
+- Scope editing: change local technical/career checks with real positive and negative fixtures; do not add a SWE-only category, trust keyword totals, replace missing dates with today, or broaden to separately indexed boards without proving their relationship to the official site.
+- Registered as `boeing` / `company_api_boeing`; company page 3 uses **🇮 Boeing**. Source and logo smoke passed. Deployment, runtime activation and live panel verification in channel `1560513991669846156` remain pending.
+
+## Cole Engineering Services
+
+Checked **2026-10-22 (America/New_York)**. Implemented and registered as `coleengineering` / `company_api_coleengineering`. The [official careers page](https://coleengineering.com/careers/) links to the CESI iCIMS tenant below. This is the Orlando software/simulation employer, not Cole Engineering Solutions. No separate student inventory was linked. The tenant uses shared By Light branding; detail JSON-LD incorrectly names Metova Federal, while the official link, CESI branding and role descriptions identify Cole. Collection uses the verified tenant, never that erroneous organization field.
+
+Exact anonymous list request (HTML, no request body or credentials):
+
+```bash
+curl --request GET --location 'https://jobs-cesi.icims.com/jobs/search?in_iframe=1&pr=0&ss=1' --header 'Accept: text/html'
+```
+
+Exact detail request (replace the complete URL with a listing card's job URL):
+
+```bash
+curl --request GET --location 'https://jobs-cesi.icims.com/jobs/11367/ai-intern/job?in_iframe=1' --header 'Accept: text/html'
+```
+
+- **Pagination:** increment zero-based `pr` by one, independent of eligible or unique counts. `pr=0` returned nine job cards; `pr=1` returned a complete search shell without a results block. That empty boundary terminates collection. A first-page empty inventory instead requires the verified `iCIMS_GenericMessage` containing “no jobs were found.” The HTML's out-of-range `rel=next` continues indefinitely and is not a termination signal. No configurable page size was established; a distinct nonempty second page was unavailable in the current nine-job inventory. Synthetic tests cover short/duplicate-only pages, late new records and caps of 100 nonempty pages/2,000 raw cards. Displayed page totals do not control collection.
+- **Response fields:** `ul.iCIMS_JobsTable > li` supplies the title link/stable numeric ID, explicit `US-state-city`, and the posted-date `span[title]`. Each usable job's detail supplies one `script[type="application/ld+json"]` JobPosting with `title`, `url`, `description`, and `jobLocation[].address`. The visible Apply button must point to the same job. Provider scripts are not executed; no JSON search API was identified. Malformed response envelopes/JSON, conflicting public records and exhausted bounds fail before ingestion; incomplete individual jobs are skipped and reconsidered next poll.
+- **Coverage:** fresh standalone HTML and the actual browser iframe had the identical complete set `{11836,11655,11652,11509,11474,11367,11217,10924,10923}`. Titles and displayed locations/dates agreed. A cached web-search rendering retained an older tenth role, illustrating why cached totals were not used. All nine public detail requests were checked by the live adapter. Full XHR request/response capture and Postman UI import were not exercised; exact curls were executed in fresh clients.
+- **Filter controls:** observed form parameter `searchKeyword=intern&ss=1` returned only `11367`; adding `searchLocation=12781-12793-Orlando` retained the same ID. `searchKeyword=new%20grad` and a nonsense keyword returned the explicit empty message. No multi-value facet semantics were established. Runtime uses neither keywords nor category filters: U.S., technical-family and career-stage checks run locally over the complete board to retain SWE, hardware, data/AI and other supported families.
+- **Career evidence:** AI Intern `11367` requires enrollment toward a technical bachelor's/master's degree. Test Engineer 1 `11652` requires a degree but does not explicitly establish new-grad eligibility; Jr. Cyber Security Engineer `11474` likewise lacks defensible graduate evidence. Both are excluded. Graduate/hardware positive fixtures are explicitly synthetic. Required tenure and negative early-career text override title evidence; preferred qualifications do not imply mandatory experience.
+- **Dates:** use the visible listing's calendar date, not JSON-LD `datePosted` or `validThrough`. AI Intern is displayed as **2026-09-21 1:27 PM**; two fresh details instead generated `2024-10-22T16:27:42.023Z` and `2024-10-22T16:28:56.135Z`. Those request-dependent values are not publication evidence. The listing exposes no verified timezone, so preserve its date only. Missing/invalid displayed dates are individual skips; never substitute today's date.
+- **Live smoke:** 11 requests (two list pages plus nine details), nine unique jobs, **one internship, zero new grads, eight rejected**. The accepted internship is historical and yields **zero current-day deliveries** under the shared policy. This is inventory evidence, not a production delivery result.
+- **Activation:** registry, verified bundled logo and `companies-3` reaction **🇯 Cole Engineering Services** are ready. Existing startup/60-second panel synchronization owns channel `1560513991669846156`; live label/reaction verification remains pending deployment. No bot restart, database write, Discord message or deployment was performed.
+- **Scope changes:** keep the complete tenant inventory; adjust local role evidence only with new verified postings. Do not broaden to all By Light subsidiaries based on shared branding, infer graduates from junior/degree-only language, or reuse request-dependent JSON-LD dates. Changing paginated inventories may omit IDs the provider never returns; current parity does not guarantee future completeness.
+
+## Booz Allen Hamilton
+
+Registered locally as `boozallen` / `company_api_boozallen`; checked **2026-10-22 America/New_York**. Deployment and notification-panel verification remain pending.
+
+### Official surfaces and checked scope
+
+- [Official careers](https://www.boozallen.com/careers.html) links both [Avature job search](https://careers.boozallen.com/jobs/search) and [Workday BAH_Jobs](https://bah.wd1.myworkdayjobs.com/BAH_Jobs) under Returning Applicants. The [early-careers page](https://www.boozallen.com/careers/internships-and-early-careers.html) links [university listings](https://careers.boozallen.com/talent/university), including both internships and graduates.
+- The university HTML returned **74 distinct job IDs**, across pages of **20, 20, 20, 14**, followed by an empty page. Every detail was read to map Avature IDs to Workday requisitions. All **74 requisitions** appeared in the final Workday query union; **zero university requisitions were missing**. The union has **370 distinct postings**, so its other **296** are broader keyword/facet results, not evidence of equivalent university-only scope.
+- The initial seven-query union missed graduate **R0250044, AI and ML Engineer**. Its official requirements say candidates are scheduled to obtain a bachelor's degree by Spring 2027. The added `scheduled to obtain` search includes it and other graduate roles with no university title. Live graduate controls also include R0251336 (Full-Stack Developer) and R0248336 (Data Engineer); live hardware control R0248465 is an FPGA internship.
+- Read-only source smoke: **194 requests**, **370 unique candidates**, **140 candidate details**, **61 internships + 5 new grads accepted**, **304 rejected**. All 66 accepted source dates preceded October 22; these are inventory counts, not current-day Discord deliveries. No database or Discord writes occurred.
+- Qualification discovery is bounded to the eight searches below, across all departments/countries. This is not a full experienced-hire board crawl. All university IDs were compared, but complete equivalent-filter Workday browser/API ID parity and all-board coverage are unverified. Browser university rendering, public HTML, standalone requests and detail fields were checked; a browser network request/response capture was unavailable. No cookie, credential or browser-session header is required by the tested curls.
+
+### Internship search (Postman-importable)
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 60 \
+  'https://bah.wd1.myworkdayjobs.com/wday/cxs/bah/BAH_Jobs/jobs' \
+  -H 'Content-Type: application/json' -H 'Accept: application/json' \
+  --data '{"appliedFacets":{"workerSubType":["12aea2bdfbdb10dbf53be9b8e38a2a1d"]},"limit":20,"offset":0,"searchText":""}'
+```
+
+- `jobPostings[]` holds `title`, `externalPath`, `locationsText`, `postedOn` and one requisition in `bulletFields[]`. `total` and `facets` are advisory. Unfiltered first-page `total` was 2,000; continuation totals were often zero despite nonempty pages. Neither controls pagination.
+- Verified query unique counts: paid-intern subtype **72**, `university` **82**, `graduate` **37**, `entry level` **16**, `junior` **142**, `early career` **41**, `new grad` **20**, `scheduled to obtain` **124**. Cross-query overlap reduces these to 370 postings.
+- Plain `intern` was too broad (reported 2,000), including substring matches; the observed `Intern - Paid` facet is used instead. No department or job-family filter is used. No compound facet OR/AND semantics are assumed. U.S. country and all eligibility gates are local.
+- Set `offset` to previous offset plus **raw returned rows**, retaining limit **20**. Short and duplicate-only pages do not end collection. On this tenant, offsets 72, 82, 37, 16, 142, 41, 20 and 124 respectively returned their query's first page. The adapter rereads the boundary and page zero to confirm that public-record rewind. Empty boundaries are confirmed too. Missing/unusable totals do not affect collection or hashes.
+- Limits: **40 data pages per query**, **300 candidate details**, four simultaneous details. Matching repeated records deduplicate; conflicting valid records fail without a partial snapshot. Missing/malformed/unmatched jobs are rejected and reconsidered next poll. Boundary comparisons reconcile individual missing jobs while requiring retained matching records to establish a rewind; disjoint checks retain the page cap. Moving inventories can still omit IDs the provider never returns.
+
+### Graduate/qualification search
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 60 \
+  'https://bah.wd1.myworkdayjobs.com/wday/cxs/bah/BAH_Jobs/jobs' \
+  -H 'Content-Type: application/json' -H 'Accept: application/json' \
+  --data '{"appliedFacets":{},"limit":20,"offset":0,"searchText":"scheduled to obtain"}'
+```
+
+Use the same body with `searchText` set to `university`, `graduate`, `entry level`, `junior`, `early career`, or `new grad` for the other six keyword searches. Search membership alone never establishes graduate eligibility: locally validate explicit role requirements, title, degree/student evidence and mandatory experience. `Junior`, full time and a degree alone are insufficient. `You Have:` requirements are separated from `Nice If You Have:` preferences. SWE, hardware/electrical/FPGA, data/AI, IT/security and other supported technical families remain discoverable.
+
+### Public detail
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 60 \
+  'https://bah.wd1.myworkdayjobs.com/wday/cxs/bah/BAH_Jobs/job/Fayetteville-NC/University--Software-Engineer-Intern_R0251802' \
+  -H 'Accept: application/json'
+```
+
+- Append a returned `externalPath` to `https://bah.wd1.myworkdayjobs.com/wday/cxs/bah/BAH_Jobs`. `jobPostingInfo` supplies stable posting `id`, `jobReqId`, title, country and location alternatives, `posted`, `canApply`, `externalUrl`, original `startDate`, and role description. Search/detail title, requisition, location and application path must agree. Relative `postedOn`, update time and collection time never replace the original date.
+- R0251802 returned title **University, Software Engineer Intern**, Fayetteville, NC, original date **2026-10-16**, and matching active Workday application URL. R0248465's URL retains its older Summer slug while the live title says Spring; compare current titles independently of slug wording.
+- Preserve public visible role text only, excluding rich-text attributes, questionnaire identifiers and other internal metadata. Tests retain selected real-format records, with explicitly synthetic foreign/negative/date/pagination cases.
+- The [official logo](https://bah.wd1.myworkdayjobs.com/BAH_Jobs/assets/logo), linked by the board's `og:image`, returned HTTP 200, PNG, 85×85, 4,499 bytes. Its cyan square/black Booz Allen mark and generated white tile were visually checked.
+
+For an independent university inventory check, GET `https://careers.boozallen.com/talent/university/?jobRecordsPerPage=20&jobOffset=0`, then offsets 20, 40, 60 and 80. Follow each `tbody` job-detail link and read its Job Number. This is discovery evidence, not a runtime exact-membership dependency. Future query changes must repeat the ID comparison, keep graduate qualifications and hardware coverage, and retain historical suppression.
+
+Validation: full repository suite passed **6,642 tests**, with **30 skips**, after allowing localhost test servers (the restricted run's eight failures were socket-permission errors). The final Booz Allen-focused checks passed **133 tests**; notification/logo coverage passed **184 tests**, with one environment-dependent skip. Final captured-response replay preserved **66 observations / 194 requests / 304 rejections**. Source/logo live smokes, `make docs`, `make docs-check`, local Markdown file-link checks and `git diff --check` passed. No deployment, live notification synchronization, commit or push was performed.

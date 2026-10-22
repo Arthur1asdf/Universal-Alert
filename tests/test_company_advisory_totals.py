@@ -10,6 +10,7 @@ from test_company_record_skips import OmitTitle, fixture_client
 
 
 SOURCES = (
+    'boozallen',
     'abbott', 'adobe', 'amd', 'amazon', 'anduril', 'apple', 'axiomspace', 'blueorigin',
     'capitalone', 'cisco', 'coinbase', 'docusign', 'doordash', 'dropbox', 'ebay',
     'f5', 'google', 'hrt', 'ibm', 'leidos', 'lockheed', 'micron', 'microsoft', 'morganstanley',

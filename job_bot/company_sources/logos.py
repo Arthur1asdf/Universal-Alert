@@ -20,6 +20,19 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_boozallen': CompanyLogo(
+        'Booz Allen Hamilton', 'https://bah.wd1.myworkdayjobs.com/BAH_Jobs/assets/logo',
+        'https://bah.wd1.myworkdayjobs.com/BAH_Jobs', '2026-10-22',
+    ),
+    'company_api_coleengineering': CompanyLogo(
+        'Cole Engineering Services',
+        'https://coleengineering.com/wp-content/uploads/2021/09/LOGOs_CESI-222x58.png',
+        'https://coleengineering.com/careers/', '2026-10-22',
+    ),
+    'company_api_boeing': CompanyLogo(
+        'Boeing', 'https://tbcdn.talentbrew.com/company/185/v2_1/img/Boeing_112x112.png',
+        'https://jobs.boeing.com', '2026-10-22',
+    ),
     'company_api_rtx': CompanyLogo(
         'RTX',
         'https://globalhr.wd5.myworkdayjobs.com/en-US/REC_RTX_Ext_Gateway/assets/logo',

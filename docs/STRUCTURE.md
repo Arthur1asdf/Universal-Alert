@@ -63,10 +63,13 @@ Core application code.
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
 - `companies/apple.py` -- Apple token-initialized searches, inventory recovery and safely joined detail location IDs
 - `companies/axiomspace.py` -- Axiom Space complete Workday inventory, technical early-career details and safe diagnostics
-- `companies/blueorigin.py` -- Blue Origin bounded Workday queries, validated details, local eligibility and safe operator evidence
+- `companies/blueorigin.py` -- Blue Origin progress-guarded Workday pagination, one-shot HTML detail recovery, local eligibility and safe operator evidence
+- `companies/boeing.py` -- Boeing complete U.S. TalentBrew pages, JobPosting eligibility, bounded details and safe failures
+- `companies/boozallen.py` -- Booz Allen Workday internship and graduate searches with local qualifications and confirmed pagination
 - `companies/capitalone.py` -- Capital One TalentBrew filtered HTML fragments and original-date JobPosting details
 - `companies/cisco.py` -- Cisco public Phenom early-career inventory with open-role, qualification and future-opportunity gates
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
+- `companies/coleengineering.py` -- Cole Engineering iCIMS HTML inventory, JobPosting details, displayed dates and safe diagnostics
 - `companies/deshaw.py` -- D. E. Shaw public hydration/card joins, unmatched-job skips and validated candidate details
 - `companies/docusign.py` -- Docusign bounded empty-page collection, ID deduplication, local early-career gates and original dates
 - `companies/doordash.py` -- DoorDash USA Greenhouse inventory with safe metadata names, local eligibility and diagnostics
@@ -112,9 +115,12 @@ Core application code.
 - `logo_assets/apple.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/axiomspace.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/blueorigin.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/boeing.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/boozallen.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/capitalone.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/cisco.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/coinbase.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/coleengineering.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/deshaw.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/docusign.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/doordash.png` -- bundled 256px centered logo on opaque white
@@ -160,9 +166,12 @@ Core application code.
 - `logo_assets/originals/apple.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/axiomspace.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/blueorigin.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/boeing.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/boozallen.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/capitalone.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/cisco.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/coinbase.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/coleengineering.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/deshaw.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/docusign.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/doordash.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -234,12 +243,15 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_anduril_company_source.py` -- Anduril eligibility, record skips, slow-body deadlines, bounded HTTP recovery and operator reports
 - `test_apple_company_source.py` -- Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation
 - `test_axiomspace_company_source.py` -- Axiom Space live internships, synthetic graduate/hardware cases, pagination, operator failures and cooldowns
-- `test_blueorigin_company_source.py` -- Blue Origin live tracks, pagination/identity failure reports, local scope and durable cooldown tests
+- `test_blueorigin_company_source.py` -- Blue Origin tracks, pagination/identity reports, HTML recovery and exhaustion, local scope and cooldown tests
+- `test_boeing_company_source.py` -- Boeing real tracks, record skips, pagination, operator reports, HTTP recovery and cooldowns
+- `test_boozallen_company_source.py` -- Booz Allen live SWE/FPGA interns and SWE/AI graduates, eligibility, pagination and operator regressions
 - `test_branding.py`
 - `test_categories.py`
 - `test_category_mirror.py`
 - `test_cisco_company_source.py` -- Cisco real graduate/future-opportunity fixtures, synthetic internships, pagination and operator/HTTP/cooldown regressions
 - `test_coinbase_company_source.py` -- Coinbase live internships, synthetic graduates, record skips, privacy, HTTP and cooldown regressions
+- `test_coleengineering_company_source.py` -- Cole real internship/controls, synthetic graduates, HTML pagination, errors and cooldowns
 - `test_company_advisory_totals.py` -- Advisory totals across adapters, Workday rewind verification and actual-row limit diagnostics
 - `test_company_batch_continuation.py` -- Shared batch commits, continuation ordering and preserved progress on failure
 - `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
@@ -346,12 +358,16 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/apple_jobs.json` -- sanitized Apple technical early-career search rows and rejection examples
 - `company_sources/axiomspace_jobs.json` -- sanitized Axiom Space complete search and candidate detail records with visible descriptions only
 - `company_sources/blueorigin_jobs.json` -- sanitized Blue Origin query inventories and public details for both tracks and rejection controls
+- `company_sources/boeing_jobs.json` -- Twelve selected Boeing public identities and qualification excerpts; not a complete inventory
+- `company_sources/boozallen_jobs.json` -- selected sanitized Booz Allen internships, graduates and junior control; not the complete inventory
 - `company_sources/capitalone_campus.json` -- minimal Capital One U.S. campus result HTML with overlapping candidates
 - `company_sources/capitalone_detail.html` -- Capital One internship JobPosting JSON-LD and original date
 - `company_sources/capitalone_intern.json` -- minimal Capital One U.S. internship result HTML and applied facets
 - `company_sources/cisco_jobs.json` -- sanitized complete Cisco U.S. early-career search and minimal public candidate detail evidence
 - `company_sources/coinbase_detail.json` -- sanitized Coinbase SWE internship detail for original-date and list parity
 - `company_sources/coinbase_jobs.json` -- sanitized complete Coinbase board with verified website ID parity and real internship controls
+- `company_sources/coleengineering_details.json` -- Sanitized Cole AI internship and two graduate-ineligible JobPosting controls
+- `company_sources/coleengineering_list.html` -- Sanitized complete nine-job Cole iCIMS result markup; no scripts or sessions
 - `company_sources/deshaw_details.json` -- nine live D. E. Shaw candidate details including untrusted generation timestamps
 - `company_sources/deshaw_jobs.json` -- sanitized complete D. E. Shaw public regular/internship hydration and rendered IDs
 - `company_sources/docusign_jobs.json` -- sanitized complete Docusign U.S. inventory and foreign control verified against official listings

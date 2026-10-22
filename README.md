@@ -37,6 +37,7 @@ and `config/sources.yaml` have been removed. `outsource/` was replaced by `conso
 Configuration now comes from `.env`.
 
 To add a company through Codex, use `$add-direct-scraper` with the company name.
+Cole Engineering Services uses its official iCIMS board with local technical/early-career checks and displayed posting dates; see [coverage and date limitations](docs/SOURCES.md#cole-engineering-services).
 Morgan Stanley's registered source covers student/graduate programs, including Parametric, with both tracks and validated campus applications. Its missing publication dates use the shared **No time** policy; see [coverage and limitations](docs/SOURCES.md#morgan-stanley).
 Publix's registered source covers the full public inventory with local technical internship/new-grad gates; see [scope and current availability](docs/SOURCES.md#publix).
 Optiver's registered source covers U.S. technical internships and graduates from its complete public Greenhouse board, preserving original dates and advertised locations; see [Optiver coverage](docs/SOURCES.md#optiver).
@@ -53,7 +54,7 @@ See [the generated file map](docs/STRUCTURE.md) for individual modules.
 
 ## How it works
 
-Company scrapers treat API totals as optional diagnostics. Pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Existing bounded polling windows retain their documented scope.
+Company scrapers treat API totals as optional diagnostics. Pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Blue Origin continues beyond 20 pages while new valid job IDs arrive and stops unverified loops after three consecutive pages without progress. Existing bounded polling windows retain their documented scope.
 
 Every company scraper skips unknown or malformed individual jobs while continuing valid jobs. Unmatched IDs between otherwise valid inventories are skipped too; broken HTTP responses, envelopes and pagination still fail the source. Walmart scans its role groups separately, verifies rewinds against a fresh first page, skips unmatched jobs during those checks, and retries conflicting valid records or false-empty verification once before fetching details. See the [source contracts](docs/SOURCES.md#company-api-sources).
 
@@ -237,3 +238,7 @@ Meta performs one full initial scan with durable 100-job batch commits, then che
 RTX is registered locally with paced, checkpointed Workday collection for U.S. technical internships and new grads. Initial collection resumes across 40-detail batches; later polls check new/changed jobs and weekly refreshes. [Coverage and deployment status](docs/SOURCES.md#rtx) include the earlier discovery rate limit; runtime activation remains pending deployment.
 
 The eBay RippleMatch adapter bundles its missing issuer intermediate and uses certifi roots alongside system roots, retaining hostname and full-chain TLS verification. See [certificate maintenance](docs/SOURCES.md#ebay-public-phenom-and-ripplematch-inventories); activation requires updated dependencies and a bot restart.
+
+Boeing is registered locally through its official public search and job details, with U.S. technical internship/new-grad checks and normal historical suppression. [Coverage and verified requests](docs/DIRECT_SCRAPER_CURLS.md#boeing) include listed subsidiaries and incomplete-location limitations. Its logo and 🇮 notification choice are prepared; runtime activation and live channel synchronization remain pending deployment.
+
+Booz Allen Hamilton is registered locally using its public Workday internship and graduate/qualification searches, with local U.S. and technical-role checks. [Verified scope and requests](docs/DIRECT_SCRAPER_CURLS.md#booz-allen-hamilton) include all 74 checked university requisitions; the broader experienced-hire board is outside the verified scope. Its logo and 🇰 notification choice are ready; activation and live panel verification remain pending deployment.

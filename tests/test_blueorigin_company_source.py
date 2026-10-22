@@ -9,6 +9,9 @@ import pytest
 
 from job_bot.company_sources.companies.blueorigin import BlueOriginSource, BlueOriginResponseError
 from job_bot.company_sources.registry import create_company_source
+from job_bot.company_sources.runner import CompanySourceRunner
+from job_bot.database import Database
+from job_bot.feed_pipeline import FeedPipeline
 from job_bot.utils.http import RateLimitError
 from test_riot_company_source import operator_output
 
@@ -156,7 +159,7 @@ async def assert_operator(config, error, *expected):
     sent = await operator_output(config, error)
     for value in ['Expected:', 'Received:', 'no partial', 'Unknown', 'next scheduled poll',
                   'body_chars', 'status', 'request_elapsed_seconds', 'source_elapsed_seconds',
-                  'timeout_total_seconds', 'request_attempts', 'max_pages', *expected]:
+                  'timeout_total_seconds', 'request_attempts', 'max_stagnant_pages', *expected]:
         assert value in sent['attachment']
     assert 'private-token' not in sent['attachment'] + sent['embed']
     assert 'no partial' in sent['embed']
@@ -173,9 +176,70 @@ async def assert_operator(config, error, *expected):
 async def test_http_decode_failures_reach_operator(config_factory, stage, body, status, mime, kind):
     def mutate(method, url, kwargs, data):
         return (status, body, mime) if method == ('POST' if stage == 'search' else 'GET') else data
+    http = client([job()], mutate=mutate)
     with pytest.raises(BlueOriginResponseError) as error:
-        await BlueOriginSource(client([job()], mutate=mutate)).fetch()
+        await BlueOriginSource(http).fetch()
     await assert_operator(config_factory(), error.value, stage, kind, str(status), mime, BlueOriginSource.api_url)
+    calls = [call for call in http.request.await_args_list if call.args[0] == ('POST' if stage == 'search' else 'GET')]
+    assert len(calls) == (2 if stage == 'detail' and kind == 'HTML' and status == 200 else 1)
+
+
+@pytest.mark.asyncio
+async def test_transient_html_detail_recovers_complete_snapshot():
+    records = [clone(i) for i in range(1, 6)]
+    seen = set()
+    def mutate(method, url, kwargs, data):
+        if method == 'GET' and url not in seen:
+            seen.add(url)
+            return 200, '<html>private-token</html>', 'text/html'
+        return data
+    expected = await BlueOriginSource(client(records)).fetch()
+    http = client(records, mutate=mutate)
+    actual = await BlueOriginSource(http).fetch()
+    assert actual.observations == expected.observations
+    assert actual.content_sha == expected.content_sha
+    assert actual.pages_checked == expected.pages_checked + len(records)
+    assert actual.pages_checked == http.request.await_count
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('final', ['html', 'invalid_json', 'rate_limit'])
+async def test_html_recovery_exhaustion_preserves_both_requests(config_factory, final):
+    calls = 0
+    def mutate(method, url, kwargs, data):
+        nonlocal calls
+        if method != 'GET':
+            return data
+        calls += 1
+        if calls == 1 or final == 'html':
+            return 200, '<html>private-token</html>', 'text/html'
+        if final == 'rate_limit':
+            return RateLimitError(url, 7200)
+        return 200, 'private-token', 'application/json'
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    publisher = SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0)))
+    pipeline = FeedPipeline(config=config, database=database, publisher=publisher, feeds=())
+    runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    try:
+        with pytest.raises((BlueOriginResponseError, RateLimitError)) as error:
+            await runner.run('blueorigin', client([job()], mutate=mutate))
+        assert await database.get_delivery_counts() == {}
+        assert error.value.scrape_stats.observations == 0
+        publisher.publish_pending.assert_not_awaited()
+    finally:
+        await database.close()
+    assert calls == 2
+    sent = await operator_output(config, error.value)
+    for value in ('initial_html_status', 'initial_html_body_chars', 'initial_html_request_elapsed_seconds',
+                  'html_recovery_requests', 'recovery failed', 'No further adapter retry', 'no partial'):
+        assert value in sent['attachment']
+    assert error.value.alert_metrics['initial_html_status'] == 200
+    assert error.value.alert_metrics['html_recovery_requests'] == 1
+    assert 'private-token' not in sent['attachment'] + sent['embed']
+    if final == 'rate_limit':
+        assert error.value.retry_after_seconds == 7200
 
 
 @pytest.mark.asyncio
@@ -339,5 +403,60 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
         assert again.retry_pending
         assert json.loads((await database.get_latest_source_run(BlueOriginSource.source_id))['metadata'])['rate_limit_attempts'] == 1
         assert await database.get_delivery_counts() == {}
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_pagination_continues_past_twenty_pages_and_resets_stagnation():
+    records = [clone(i) for i in range(1, 26)]
+    pages = [row(d) for d in records[:2]]
+    # Two duplicate-only pages do not hide a later new job. Repeat this pattern
+    # beyond the former page cap to exercise resetting the no-progress budget.
+    for d in records[2:]:
+        pages.extend([row(records[1]), row(records[1]), row(d)])
+    def mutate(method, url, kwargs, data):
+        if method == 'POST' and not kwargs['json']['searchText']:
+            offset = kwargs['json']['offset']
+            return {'jobPostings': pages[offset:offset+1], 'facets': [], 'total': 1}
+        return data
+    http = client(records, mutate=mutate)
+    source = BlueOriginSource(http)
+    source.page_size = 1
+    result = await source.fetch()
+    assert len(result.observations) == len(records)
+    offsets = [c.kwargs['json']['offset'] for c in http.request.await_args_list if c.args[0] == 'POST']
+    assert max(offsets) == len(pages) > 20
+    assert result.pages_checked == http.request.await_count
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('mode', ['repeat', 'cycle', 'malformed'])
+async def test_no_progress_loop_stops_before_ingestion(config_factory, mode):
+    records = [clone(i) for i in range(1, 5)]
+    def mutate(method, url, kwargs, data):
+        if method == 'POST':
+            offset = kwargs['json']['offset']
+            if offset >= 4:
+                repeated = row(records[1 + (offset % 2 if mode == 'cycle' else 0)])
+                if mode == 'malformed':
+                    repeated['title'] = None
+                return {'jobPostings': [repeated], 'facets': [], 'total': 1}
+        return data
+    http = client(records, mutate=mutate)
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    # Use the normal page size: four initial rows followed by three stagnant pages.
+    try:
+        with pytest.raises(BlueOriginResponseError) as error:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('blueorigin', http)
+        pipeline.ingest_observations.assert_not_awaited()
+        assert http.request.await_count == 4
+        assert error.value.alert_metrics['unique_ids'] == 4
+        assert error.value.alert_metrics['stagnant_pages'] == 3
+        await assert_operator(config, error.value, 'pagination stopped to prevent a loop',
+                              'new_ids', 'unique_ids', 'stagnant_pages', 'offset=6')
     finally:
         await database.close()
