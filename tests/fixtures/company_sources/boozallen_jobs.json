@@ -1,0 +1,168 @@
+{
+  "search": [
+    {
+      "title": "University, Software Engineer Intern",
+      "externalPath": "/job/Fayetteville-NC/University--Software-Engineer-Intern_R0251802",
+      "locationsText": "Fayetteville, NC",
+      "bulletFields": [
+        "R0251802"
+      ]
+    },
+    {
+      "title": "University - Spring 2027 Electronic Warfare FPGA Engineering Intern",
+      "externalPath": "/job/Beavercreek-OH/University---Summer-2027-Electronic-Warfare-FPGA-Engineering-Intern_R0248465-1",
+      "locationsText": "Beavercreek, OH",
+      "bulletFields": [
+        "R0248465"
+      ]
+    },
+    {
+      "title": "University - Full-Stack Developer",
+      "externalPath": "/job/Huntsville-AL/University---Full-Stack-Developer_R0251336",
+      "locationsText": "Huntsville, AL",
+      "bulletFields": [
+        "R0251336"
+      ]
+    },
+    {
+      "title": "AI and ML Engineer",
+      "externalPath": "/job/McLean-VA/AI-and-ML-Engineer_R0250044",
+      "locationsText": "2 Locations",
+      "bulletFields": [
+        "R0250044"
+      ]
+    },
+    {
+      "title": "Cybersecurity Test Engineer, Junior",
+      "externalPath": "/job/Rome-NY/Cybersecurity-Test-Engineer--Junior_R0241650",
+      "locationsText": "Rome, NY",
+      "bulletFields": [
+        "R0241650"
+      ]
+    }
+  ],
+  "details": {
+    "/job/Fayetteville-NC/University--Software-Engineer-Intern_R0251802": {
+      "jobPostingInfo": {
+        "id": "92e0413b425c100202b585a6273b0000",
+        "title": "University, Software Engineer Intern",
+        "jobDescription": "University, Software Engineer Intern The Opportunity:\nAs a full stack developer, you can resolve a problem with a complete end-to-end solution in a fast, agile environment. If you’re looking for the chance to not just develop software, but to help create a system that will make a difference, we need you on our team. We’re looking for a developer like you with an appetite for learning and the skills needed to develop software and systems from vision to production ready.\nThis role is more than just coding. As a full stack developer at Booz Allen, you’ll use your passion to learn new tools and techniques and identify needed system improvements. You’ll help clients overcome their most difficult challenges using the latest architectural approaches, tools, and technologies. You’ll help make sure the solution developed by the team considers the current architecture and operating environment, as well as future functionality and enhancements. This position is located in Fayetteville, NC. Due to the nature of work performed within this facility, U.S. citizenship is required.\nJoin us. The world can’t wait.\nYou Have:\nExperience using version control software such as Gitlab or Github\nExperience building applications in Java, C++, and or Java Script\nExperience creating solutions to complex problems within a collaborative, cross-functional team\nAbility to create technical documentation\nAbility to learn skills outside of software development\nScheduled to obtain a Bachelor’s degree in Software Engineering, Computer Science, or Systems Engineering by Summer 2028\nNice If You Have:\nExperience working with or in the DOW\nKnowledge of Agile methodologies\nKnowledge of Model and Simulation technologies\nPossession of excellent verbal and written communication skills",
+        "location": "Fayetteville, NC",
+        "jobReqId": "R0251802",
+        "jobPostingId": "University--Software-Engineer-Intern_R0251802",
+        "externalUrl": "https://bah.wd1.myworkdayjobs.com/BAH_Jobs/job/Fayetteville-NC/University--Software-Engineer-Intern_R0251802",
+        "startDate": "2026-10-16",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/Beavercreek-OH/University---Summer-2027-Electronic-Warfare-FPGA-Engineering-Intern_R0248465-1": {
+      "jobPostingInfo": {
+        "id": "f4bca232ec311001a8bfdb0a91410001",
+        "title": "University - Spring 2027 Electronic Warfare FPGA Engineering Intern",
+        "jobDescription": "University - Spring 2027 Electronic Warfare FPGA Engineering Intern The Opportunity:\nJoin a team developing advanced capabilities in electronic warfare and software defined radio systems. As an FPGA Engineering Intern, you will support the design, implementation, integration, and test of HDL modules for FPGA-based solutions used in SDR platforms. You’ll work alongside experienced engineers to help build and evaluate high-performance digital designs that support mission-focused RF and signal processing applications.\nIn this role, you’ll gain hands-on experience with FPGA development workflows, collaborate across engineering disciplines, and contribute to real-world technical challenges in a fast-paced environment. This is an opportunity to build foundational skills in digital design, embedded systems, and defense-related technologies while supporting meaningful work. Due to the nature of work performed within this facility, U.S. citizenship is required.\nJoin us. The world can't wait.\nYou Have:\nExperience with HDL development, including VHDL, Verilog, or SystemVerilog in professional or academic settings\nKnowledge of digital logic design and FPGA fundamentals\nAbility to work effectively in a collaborative technical team environment\nScheduled to obtain a Bachelor’s degree in Electrical Engineering, Computer Engineering, Computer Science, or a Technology field by Spring 2029\nNice If You Have:\nExperience with FPGA development or simulation tools such as Vivado, ModelSim, or similar environments\nExperience with software defined radio, digital signal processing, or wireless communications concepts\nExperience with projects related to RF systems, signal processing, or electronic warfare\nExperience with hardware integration, lab testing, or debug activities\nAbility to display an interest in mission-focused engineering applications supporting national security\nPossession of strong written and verbal communication skills",
+        "location": "Beavercreek, OH",
+        "jobReqId": "R0248465",
+        "jobPostingId": "University---Summer-2027-Electronic-Warfare-FPGA-Engineering-Intern_R0248465-1",
+        "externalUrl": "https://bah.wd1.myworkdayjobs.com/BAH_Jobs/job/Beavercreek-OH/University---Summer-2027-Electronic-Warfare-FPGA-Engineering-Intern_R0248465-1",
+        "startDate": "2026-10-14",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/Huntsville-AL/University---Full-Stack-Developer_R0251336": {
+      "jobPostingInfo": {
+        "id": "3ff0cc3df5bd10010fc3d2f4d3040000",
+        "title": "University - Full-Stack Developer",
+        "jobDescription": "University - Full-Stack Developer The Opportunity:\nAs a Full-Stack Developer, you can resolve a problem with a complete end-to-end solution in a fast, agile environment. If you’re looking for the chance to not just develop sof tware, but to help create a system that will make a difference, we need you on our team. We’re looking for a developer like you with an appetite to learn and the skills needed to develop sof tware and systems from vision to production-ready.\nThis role is more than just coding. As a Full-Stack Developer at Booz Allen, you’ll use your passion to learn new tools and techniques and identify needed system improvements. You’ll help clients overcome their most difficult challenges using the latest architectural approaches, tools, and technologies. You’ll help make sure the solution developed by the team considers the current architecture and operating environment, as well as future functionality and enhancements.\nWork with us as we shape systems for the better.\nJoin us. The world can’t wait.\nYou Have:\nExperience designing, modifying, developing, writing, and implementing sof tware programming applications\nExperience with full-stack sof tware development\nExperience with Java, C#, or Python\nExperience with AWS, Azure, or Google Cloud\nKnowledge of AWS cloud services\nAbility to obtain a Top Secret clearance\nScheduled to obtain a Bachelor's degree by Fall 2027\nNice If You Have:\nActive TS/SCI clearance; willingness to take a polygraph exam\nAWS Cloud Certification s\nClearance:\nApplicants selected will be subject to a security investigation and may need to meet eligibility requirements for access to classified information.",
+        "location": "Huntsville, AL",
+        "jobReqId": "R0251336",
+        "jobPostingId": "University---Full-Stack-Developer_R0251336",
+        "externalUrl": "https://bah.wd1.myworkdayjobs.com/BAH_Jobs/job/Huntsville-AL/University---Full-Stack-Developer_R0251336",
+        "startDate": "2026-10-06",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/McLean-VA/AI-and-ML-Engineer_R0250044": {
+      "jobPostingInfo": {
+        "id": "d6c3ead0fc221000b71fb7388d470000",
+        "title": "AI and ML Engineer",
+        "jobDescription": "AI and ML Engineer The Opportunity:\nAs a programmer, you know that machine learning (ML) is critical to understanding and processing massive datasets. Your ability to conduct statistical analyses on business processes using ML techniques makes you an integral part of delivering a customer-focused solution. We need your technical knowledge and desire to problem-solve to support transforming the federal government with AI. As an AI Engineer on our national security team, you’ll build agentic systems, fine tune models, build RL environments, and make AI a reality for our clients.\nIn this role, you’ll contribute to the direction of mission-critical solutions by applying best-fit AI models and technologies. You’ll grow within a large community of AI engineers across the company and collaborate with product teams, data engineers, and government stakeholders to deliver world-class solutions to build agentic systems. Your skills and technical experience will help your clients navigate the landscape of AI algorithms, tools, and frameworks.\nWork with us to solve real-world challenges and define AI strategy for the intelligence community.\nJoin us. The world can’t wait.\nYou Have:\nExperience working with LLMs, generative AI systems, or agentic frameworks\nKnowledge of AI frameworks, supporting tools, and design patterns such as LangGraph, MCP, or A2A\nAbility to map AI solutions onto customer problems\nTS/SCI clearance with a polygraph\nScheduled to obtain a Bachelor's degree by Spring 2027\nNice If You Have:\nExperience training generative AI systems\nExperience communicating technical solutions to non-technical stakeholders\nExperience deploying generative AI systems into production environments\nExperience working in the Intelligence Community\nExperience with a deep learning framework such as PyTorch or Keras\nKnowledge of Python\nKnowledge of security requirements for production code in government systems\nAbility to translate general user requirements into actionable tasks\nMaster's degree in a Technology field preferred; Doctorate degree in a Technology field a plus\nCloud Certifications such as AWS Certified AI Practitioner Certification\nClearance:\nApplicants selected will be subject to a security investigation and may need to meet eligibility requirements for access to classified information; TS/SCI clearance with polygraph is required.",
+        "location": "McLean, VA",
+        "jobReqId": "R0250044",
+        "jobPostingId": "AI-and-ML-Engineer_R0250044",
+        "externalUrl": "https://bah.wd1.myworkdayjobs.com/BAH_Jobs/job/McLean-VA/AI-and-ML-Engineer_R0250044",
+        "startDate": "2026-10-02",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [
+          "Chantilly, VA"
+        ],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    },
+    "/job/Rome-NY/Cybersecurity-Test-Engineer--Junior_R0241650": {
+      "jobPostingInfo": {
+        "id": "d8095446baf41001621e4119da5b0000",
+        "title": "Cybersecurity Test Engineer, Junior",
+        "jobDescription": "Cybersecurity Test Engineer, Junior The Opportunity:\nCollaborate with a team of creative problem solvers to test and evaluate systems through a Whitebox adversarial approach for the DoD in support of our Air Force clients. Work with systems that are assessed based on the NIST 800-53 Risk Management Framework security controls. Focus on the filtering capabilities and data flows, including low levels, within the architecture of the system, including Mandatory Access Controls and Discretionary Access Controls. Build capabilities by learning from others' expertise within our skilled team.\nJoin us. The world can't wait.\nYou Have:\nExperience with Linux command line, including scripting in Ruby, Python, or Bash and automating basic tasks\nExperience with networking concepts\nExperience with virtualization\nSecret clearance\nHS diploma or GED\nAbility to obtain a DoD IAT Level II Security+ CE Certification within 120 days of start date\nNice If You Have:\nExperience analyzing and executing test plans and procedures\nExperience developing or analyzing technical documentation\nExperience with penetration testing or adversarial emulation\nExperience with NIST 800-53 security controls\nKnowledge of cyber threats and how to appropriately harden a system to prevent them\nKnowledge of vulnerability assessment tools, including Kali Linux, Wireshark, Tripwire, Burp Suite, and Metasploit\nOSCP, CISSP, CASP, Red Hat CSA, or GPEN Certification\nClearance:\nApplicants selected will be subject to a security investigation and may need to meet eligibility requirements for access to classified information; Secret clearance is required.",
+        "location": "Rome, NY",
+        "jobReqId": "R0241650",
+        "jobPostingId": "Cybersecurity-Test-Engineer--Junior_R0241650",
+        "externalUrl": "https://bah.wd1.myworkdayjobs.com/BAH_Jobs/job/Rome-NY/Cybersecurity-Test-Engineer--Junior_R0241650",
+        "startDate": "2026-10-02",
+        "posted": true,
+        "canApply": true,
+        "additionalLocations": [],
+        "country": {
+          "id": "bc33aa3152ec42d4995f4791a106ed09",
+          "descriptor": "United States of America"
+        },
+        "jobRequisitionLocation": {
+          "country": {
+            "alpha2Code": "US"
+          }
+        }
+      }
+    }
+  }
+}

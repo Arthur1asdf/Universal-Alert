@@ -201,6 +201,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/axiomspace_jobs.json": "sanitized Axiom Space complete search and candidate detail records with visible descriptions only",
     "job_bot/company_sources/logo_assets/axiomspace.png": "centered white tile with official Axiom Space wordmark on black",
     "job_bot/company_sources/logo_assets/originals/axiomspace.png": "reviewed 85px Axiom Space Workday header logo",
+    "tests/fixtures/company_sources/boozallen_jobs.json": "selected sanitized Booz Allen internships, graduates and junior control; not the complete inventory",
     "job_bot/company_sources/companies/f5.py": "F5 Workday inventory with safe posting IDs, normalized U.S. locations and early-career details",
     "tests/test_f5_company_source.py": "F5 live internships, synthetic graduates/hardware, pagination, retries and operator diagnostics",
     "tests/fixtures/company_sources/f5_jobs.json": "selected sanitized F5 live internships and rejected controls; not the complete inventory",
