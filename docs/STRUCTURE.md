@@ -63,7 +63,7 @@ Core application code.
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
 - `companies/apple.py` -- Apple token-initialized searches, inventory recovery and safely joined detail location IDs
 - `companies/axiomspace.py` -- Axiom Space complete Workday inventory, technical early-career details and safe diagnostics
-- `companies/blueorigin.py` -- Blue Origin bounded Workday queries, validated details, local eligibility and safe operator evidence
+- `companies/blueorigin.py` -- Blue Origin progress-guarded Workday pagination, one-shot HTML detail recovery, local eligibility and safe operator evidence
 - `companies/capitalone.py` -- Capital One TalentBrew filtered HTML fragments and original-date JobPosting details
 - `companies/cisco.py` -- Cisco public Phenom early-career inventory with open-role, qualification and future-opportunity gates
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
@@ -234,7 +234,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_anduril_company_source.py` -- Anduril eligibility, record skips, slow-body deadlines, bounded HTTP recovery and operator reports
 - `test_apple_company_source.py` -- Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation
 - `test_axiomspace_company_source.py` -- Axiom Space live internships, synthetic graduate/hardware cases, pagination, operator failures and cooldowns
-- `test_blueorigin_company_source.py` -- Blue Origin live tracks, pagination/identity failure reports, local scope and durable cooldown tests
+- `test_blueorigin_company_source.py` -- Blue Origin tracks, pagination/identity reports, HTML recovery and exhaustion, local scope and cooldown tests
 - `test_branding.py`
 - `test_categories.py`
 - `test_category_mirror.py`
