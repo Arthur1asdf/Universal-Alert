@@ -889,7 +889,11 @@ PR #44 integration validation after merging the Walmart boundary-reconciliation 
 - Regressions cover both tracks, hardware/software, uncertain country/record skips, actual empty-page termination, duplicate-only pages, advisory totals, caps/conflicts, safe operator attachments, shared HTTP recovery and persisted cooldowns. The two-pass SQLite/fake-Discord workflow verifies historical suppression, no reposts and primary/direct/All Jobs copies. Run `tests/test_reaction_notifications.py` with adapter and shared record tests; [the request reference](DIRECT_SCRAPER_CURLS.md#boeing) records coverage and deployment limitations.
 
 
+### Booz Allen verification
 
-- Boeing discovery fixtures preserve selected public identities and qualification excerpts for deterministic adapter tests; they are samples, not complete inventories or deployment evidence.
+- Use the shared source smoke with `boozallen` and logo smoke with `--source boozallen`. Its real fixtures include SWE/FPGA interns, SWE/AI graduates and a junior control; synthetic mutations cover foreign/negative qualification and date/pagination cases.
+- Keep the scheduled-degree query: the official university comparison found an eligible AI/ML role absent from title-oriented searches. Test eight-query overlap, total-independent raw offsets, confirmed Workday rewinds, quiet incomplete/unmatched verification records, schema/conflict failures, operator attachments, shared body recovery and durable cooldowns. Shared tests cover nested record mutations, four-detail cancellation/concurrency and two-pass SQLite/fake-Discord delivery with historical suppression.
 
 - Booz Allen discovery fixtures preserve selected public identities and qualification excerpts for deterministic adapter tests; they are samples, not complete inventories or deployment evidence.
+
+- Boeing discovery fixtures preserve selected public identities and qualification excerpts for deterministic adapter tests; they are samples, not complete inventories or deployment evidence.

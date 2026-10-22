@@ -71,6 +71,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
+| Booz Allen Hamilton | `company_api_boozallen` | Public Workday `bah/BAH_Jobs` search and details | Paid-intern facet plus seven graduate/qualification searches; local U.S., technical and explicit student/graduate requirements | internship, new_grad |
 | Cole Engineering Services | `company_api_coleengineering` | Public CESI iCIMS search HTML and JobPosting details | Complete board; local U.S., technical and explicit internship/graduate evidence | internship, new_grad |
 | Boeing | `company_api_boeing` | `jobs.boeing.com/search-jobs/results` and public JobPosting details | Complete country-filtered U.S. site inventory; local technical/student/graduate/qualification gates | internship, new_grad |
 | Walmart | `company_api_walmart` | `walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs` and public details | U.S. Intern family plus graduate/entry-level keywords across all departments; local technical/qualification gates | internship, new_grad |
@@ -685,3 +686,11 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - `coleengineering` scans the official CESI iCIMS board through its verified empty HTML boundary, then validates public JobPosting details and matching Apply links. Page labels are advisory; actual page/row caps and conflicting public identities fail without partial ingestion. Incomplete jobs are quiet rejections.
 - Local gates retain supported technical families and require explicit U.S. locations plus internship/graduate evidence. Employer boilerplate, junior titles and a degree alone do not establish eligibility. The tenant's incorrect Metova organization metadata is not used for employer identity.
 - Displayed listing dates feed historical suppression. Request-dependent JSON-LD dates are ignored; missing displayed dates are rejected. See [discovery, nine-job parity and tested curls](DIRECT_SCRAPER_CURLS.md#cole-engineering-services).
+
+
+### Booz Allen Hamilton
+
+- `boozallen` reads eight complete bounded Workday searches, without department filters: paid internship subtype and university/graduate/entry level/junior/early career/new grad/scheduled-to-obtain keywords. Country, career stage, technical family, original date and active application are validated locally; junior titles alone do not qualify. Broad technologist/product-engineering/quantum titles also require technical duties in role-specific text.
+- Raw-row offsets continue through short/duplicate pages to confirmed empty or first-page rewind boundaries, independent of totals. Forty data pages per query and 300 details bound actual work. Matching records deduplicate; malformed/unmatched jobs skip quietly, while transport, envelopes, conflicting valid records and exhausted pagination fail without partial ingestion. Candidate details run four at a time with shared body retries and durable rate-limit cooldowns.
+- Checked October 22: 370 distinct query candidates, 61 internships and five new grads; all were historical. All 74 official university requisitions were present, including an AI/ML graduate discovered only by its scheduled-degree requirements. Complete experienced-board coverage and equivalent-filter browser/API parity remain unverified. See [requests and scope](DIRECT_SCRAPER_CURLS.md#booz-allen-hamilton).
+- Stable posting IDs, official Workday links and original dates use normal shared deduplication/publishing. The verified logo and companies-3 / 🇰 mapping are ready; deployment and channel verification remain pending. The official short name Booz Allen is an explicit coverage alias.
