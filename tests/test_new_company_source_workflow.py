@@ -10,6 +10,7 @@ from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
+from test_boeing_company_source import client as boeing_client, job as boeing_job
 from test_optiver_company_source import client as optiver_client, job as optiver_job, board as optiver_board
 from test_amazon_company_source import client as amazon_client, job as amazon_job, clone as amazon_clone
 from test_publix_company_source import client as publix_client, job as publix_job
@@ -52,12 +53,18 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'optiver':
+    if source_key == 'boeing':
+        # Real SWE internship and FPGA graduate; only delivery dates change.
+        http = boeing_client([boeing_job(datePosted=today[:10]),
+            boeing_job('101919452784', datePosted=today[:10]),
+            boeing_job('100364523056', datePosted=yesterday[:10])])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'optiver':
         # Real internship/graduate identities; only dates are synthetic.
         http = optiver_client(optiver_board(optiver_job(first_published=today),
             optiver_job(8402079002, first_published=today), optiver_job(8402114002, first_published=yesterday)))
@@ -374,7 +381,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
             if source_key in {'deshaw', 'morganstanley'}:
                 assert all(any('No time' in field.value for field in embed.fields)
                            for embed in channels[primary].sent)
-            if source_key in {'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
+            if source_key in {'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}

@@ -136,6 +136,9 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
 
 
 REGRESSIONS = [
+    ('boeing', ('identifier', 'value')), ('boeing', ('jobLocation', 0, 'address')),
+    ('boeing', ('hiringOrganization', 'name')),
+
     ('rtx', ('country', 'id')), ('rtx', ('country', 'descriptor')),
     ('rtx', ('jobRequisitionLocation', 'country', 'alpha2Code')),
     ('rtx', ('additionalLocations',)), ('rtx', ('canApply',)),
@@ -220,7 +223,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
+DETAIL_SOURCES = ('boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
                   'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw',
                   'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'uber', 'netflix', 'abbott')
 
