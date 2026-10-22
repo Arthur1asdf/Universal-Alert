@@ -71,6 +71,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
+| Boeing | `company_api_boeing` | `jobs.boeing.com/search-jobs/results` and public JobPosting details | Complete country-filtered U.S. site inventory; local technical/student/graduate/qualification gates | internship, new_grad |
 | Walmart | `company_api_walmart` | `walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs` and public details | U.S. Intern family plus graduate/entry-level keywords across all departments; local technical/qualification gates | internship, new_grad |
 | Optiver | `company_api_optiver` | `boards-api.greenhouse.io/v1/boards/optiverus/jobs?content=true` | Complete board; local structured Internship/Graduate, advertised U.S. locations, technical duties and qualifications | internship, new_grad |
 | Publix | `company_api_publix` | Public WordPress `/jobs/wp-json/wp/v2/job_opening` | Full inventory; local U.S., technical internship/graduate evidence and required qualifications | internship, new_grad |
@@ -668,3 +669,10 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - Direct observations persist their own display fields alongside source metadata. Direct category and All Jobs cards use that snapshot exclusively, even when an aggregator originally created the canonical record. Jobright fallback links and GitHub/Jobright attribution are excluded.
 - Existing direct observations refresh their snapshot on their next successful ingestion; missing snapshots never fall back to an aggregator card. Maintenance repairs mixed cards in place, temporarily hides fields awaiting refresh, and removes bot job cards without direct provenance. Deployed as `a6b801a` on 2026-10-20. Live parent/category/All Jobs audits found no remaining Jobright/GitHub cards or fallback links; missing historical snapshots remain hidden behind refresh placeholders.
+
+### Boeing
+
+- Collect the official TalentBrew U.S. inventory in verified 100-row pages through an empty list; ignore totals, continue short/duplicate-only pages, deduplicate stable posting IDs and fail conflicting public records or actual bounds (50 nonempty pages, 250 details). Four candidate details run concurrently using the shared HTTP client, complete-body retries and durable 429 cooldowns.
+- Public JobPosting JSON-LD supplies original dates, explicit U.S. locations and qualifications; validated Apply Now links establish application availability. Both explicit student/graduate titles and role-specific entry-level/zero-experience descriptions are supported. Technical coverage includes SWE, hardware/electrical, data/AI, IT/security and other supported families; general finance/manufacturing and uncertain roles are excluded. Invalid individual records are quiet skips, rechecked next poll.
+- Use the site's full inventory rather than its narrower Workday board, retaining listed subsidiary roles with sufficient metadata. BI&A records with blank structured country/state are skipped. Preserve TalentBrew IDs and Boeing detail URLs; the adapter adds no identity-merging rule.
+- October 22 verification found 852 identical IDs across complete 15-row and 100-row sweeps; live adapter output was five internships and seven new grads, all historical. See [requests, counts and limitations](DIRECT_SCRAPER_CURLS.md#boeing). Boeing's bundled logo and companies-3 / 🇮 mapping are prepared; deployment and live panel verification remain pending.

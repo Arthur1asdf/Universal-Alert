@@ -882,5 +882,11 @@ PR #44 integration validation after merging the Walmart boundary-reconciliation 
 
 - Blue Origin replaces a fixed search-page cap with a three-consecutive-page no-progress budget per query. New valid IDs reset the budget, even beyond page 20 or the reported total; short overlaps continue. Test late new IDs, budget resets, repeated non-first pages, cycles and malformed-only pages. Exhaustion must retain page/offset, unique/new ID counts, HTTP/timing evidence and zero ingestion through the operator report. Confirmed first-page rewinds and empty pages remain valid endings.
 
+### Boeing verification
+
+- Use the shared source smoke with `boeing` and logo smoke with `--source boeing`. Selected real fixtures preserve public job identities and qualification excerpts; pagination envelopes, mutations and publishing dates are synthetic.
+- Regressions cover both tracks, hardware/software, uncertain country/record skips, actual empty-page termination, duplicate-only pages, advisory totals, caps/conflicts, safe operator attachments, shared HTTP recovery and persisted cooldowns. The two-pass SQLite/fake-Discord workflow verifies historical suppression, no reposts and primary/direct/All Jobs copies. Run `tests/test_reaction_notifications.py` with adapter and shared record tests; [the request reference](DIRECT_SCRAPER_CURLS.md#boeing) records coverage and deployment limitations.
+
+
 
 - Boeing discovery fixtures preserve selected public identities and qualification excerpts for deterministic adapter tests; they are samples, not complete inventories or deployment evidence.

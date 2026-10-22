@@ -2440,3 +2440,44 @@ curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.
 - Registration, verified logo and `companies-3` / 🇪 Walmart choice are included. Live synchronization/verification in channel `1560513991669846156` remains pending deployment through the existing startup/60-second mechanism.
 
 - Release verification on 2026-10-17: Walmart returned the same six eligible records and 1,146 rejections in **98 requests**, including content-based terminal rewinds and their verification; reported totals did not control collection.
+
+## Boeing
+
+Checked **2026-10-22**. Official [careers](https://jobs.boeing.com/), [internships](https://jobs.boeing.com/internships), and [entry-level](https://jobs.boeing.com/entry-level) pages use TalentBrew search. The main Workday board is not the whole website inventory: public site Apply links also identify Spirit iCIMS, Insitu Workday and Boeing Intelligence & Analytics Taleo inventories. The adapter covers jobs actually listed on Boeing's public site; separately indexed, unlisted Workday `INTERN` jobs are not inferred to be current website listings.
+
+### Tested search request
+
+Anonymous GET; no cookies, tokens or additional headers needed. Exact tested, Postman-importable request:
+
+```bash
+curl -sS -G --max-time 40 'https://jobs.boeing.com/search-jobs/results' \
+  --data-urlencode 'CurrentPage=1' \
+  --data-urlencode 'RecordsPerPage=100' \
+  --data-urlencode 'SearchResultsModuleName=Search Results' \
+  --data-urlencode 'SearchFiltersModuleName=Search Filters' \
+  --data-urlencode 'SearchType=5' \
+  --data-urlencode 'SortCriteria=0' \
+  --data-urlencode 'SortDirection=1' \
+  --data-urlencode 'FacetFilters[0].ID=6252001' \
+  --data-urlencode 'FacetFilters[0].FacetType=2' \
+  --data-urlencode 'FacetFilters[0].IsApplied=true'
+```
+
+- JSON `results` contains HTML: `#search-results-list > ul > li`, with `.search-results__job-link` title, `data-job-id` and href. `filters` is facet HTML and is not a job inventory. `hasJobs`, `data-total-results`, `data-total-job-results` and `data-total-pages` do not control completion.
+- Increment `CurrentPage` by one. Verified 100 actual rows on pages 1–8, 52 on page 9 and an empty list on page 10. The website's separate 15-row sweep returned 56 full pages, 12 rows on page 57 and empty page 58. Both complete sets were **852 distinct IDs**, with no missing/extra IDs. Browser network capture verified initial search, the country filter, page two, and the representative detail navigation. The minimized curl was executed outside the browser; no Postman UI session was available.
+- Unfiltered control: 1,058 reported jobs; the complete global category-control sweep also returned 1,058 actual records. Country-only: 852 actual jobs. Internship-only: 46 actual jobs; U.S. plus internship: 25. Entry-level keyword plus U.S.: 175 candidates, many ineligible. Category filters require `FacetFilters[n].ID=9287`, `FacetFilters[n].FacetType=1`, and `FacetFilters[n].IsApplied=true`; use index 1 alongside the country filter. Route-style `FacetTerm=9287`/`FacetType=1` alone were ignored by this endpoint. Across country and category facets the observed behavior is AND; same-facet multi-value OR was not needed or verified.
+- Runtime requests only country, keeping every department and career stage available for local checks. Sort 0 is not proven to be publication order: never stop on old dates. Verified size 100 is used, without claiming it is the server's maximum. Actual limits are 50 nonempty pages and 250 candidate details, four details at a time. Short and duplicate-only pages continue; matching IDs deduplicate; conflicting valid records and nonadvancing page numbers fail before ingestion. A moving feed can still omit unseen IDs; there is no claim of atomic-snapshot coverage.
+
+### Tested detail request
+
+```bash
+curl -L -sS --max-time 40 \
+  'https://jobs.boeing.com/job/tukwila/boeing-engineering-and-technology-innovation-graduate-researcher-program-software-engineering-artif/185/100364523072'
+```
+
+- Parse the `script[type="application/ld+json"]` JobPosting object: `identifier.value`, `title`, `description`, `datePosted`, `url`, `hiringOrganization.name`, and `jobLocation[].address`. Validate visible Apply Now links against the observed employer/ATS hosts and requisition identities. Observations retain the stable TalentBrew posting ID and public Boeing job URL; different posting IDs are not merged by this adapter. Never execute page scripts or retain application/account metadata.
+- Software internship `JR2026523687` (TalentBrew `100364523072`) and FPGA graduate `JR2026524660` (`101919452784`) matched public Workday detail titles, `posted=true`, `canApply=true` and `startDate` values **2026-10-08** and **2026-10-21**, respectively. These are sampled date/application checks, not a full Workday/site ID-set comparison.
+- Read-only adapter smoke: **852 unique listings**, **88 candidate details**, **98 total requests**, **5 internships + 7 new grads**, **840 rejected**. All accepted dates precede October 22: **zero current-day deliveries**, subject to the shared publisher policy, not an empty source. Samples include software/AI, microelectronics, data analytics, IDT&S, FPGA, electronic design, a satellite rotation and product security with explicit entry-level description evidence.
+- Structured U.S. city/state/country, technical duties and explicit internship/graduate or zero-experience evidence are required. General finance/manufacturing/business programs, experienced roles, conversion-only roles, non-jobs and uncertain records are excluded. Preferred/academic experience and degree alternatives are distinguished from mandatory professional tenure. Some BI&A listings have blank structured country/state despite U.S.-looking locality strings; these are rejected and reconsidered next poll. Missing eligibility is not an operator alert.
+- Scope editing: change local technical/career checks with real positive and negative fixtures; do not add a SWE-only category, trust keyword totals, replace missing dates with today, or broaden to separately indexed boards without proving their relationship to the official site.
+- Registered as `boeing` / `company_api_boeing`; company page 3 uses **🇮 Boeing**. Source and logo smoke passed. Deployment, runtime activation and live panel verification in channel `1560513991669846156` remain pending.
