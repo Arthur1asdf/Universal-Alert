@@ -355,6 +355,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/axiomspace_jobs.json` -- sanitized Axiom Space complete search and candidate detail records with visible descriptions only
 - `company_sources/blueorigin_jobs.json` -- sanitized Blue Origin query inventories and public details for both tracks and rejection controls
 - `company_sources/boeing_jobs.json` -- Twelve selected Boeing public identities and qualification excerpts; not a complete inventory
+- `company_sources/boozallen_jobs.json` -- selected sanitized Booz Allen internships, graduates and junior control; not the complete inventory
 - `company_sources/capitalone_campus.json` -- minimal Capital One U.S. campus result HTML with overlapping candidates
 - `company_sources/capitalone_detail.html` -- Capital One internship JobPosting JSON-LD and original date
 - `company_sources/capitalone_intern.json` -- minimal Capital One U.S. internship result HTML and applied facets

@@ -891,3 +891,5 @@ PR #44 integration validation after merging the Walmart boundary-reconciliation 
 
 
 - Boeing discovery fixtures preserve selected public identities and qualification excerpts for deterministic adapter tests; they are samples, not complete inventories or deployment evidence.
+
+- Booz Allen discovery fixtures preserve selected public identities and qualification excerpts for deterministic adapter tests; they are samples, not complete inventories or deployment evidence.
