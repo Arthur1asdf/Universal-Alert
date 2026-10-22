@@ -71,6 +71,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
+| Cole Engineering Services | `company_api_coleengineering` | Public CESI iCIMS search HTML and JobPosting details | Complete board; local U.S., technical and explicit internship/graduate evidence | internship, new_grad |
 | Boeing | `company_api_boeing` | `jobs.boeing.com/search-jobs/results` and public JobPosting details | Complete country-filtered U.S. site inventory; local technical/student/graduate/qualification gates | internship, new_grad |
 | Walmart | `company_api_walmart` | `walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs` and public details | U.S. Intern family plus graduate/entry-level keywords across all departments; local technical/qualification gates | internship, new_grad |
 | Optiver | `company_api_optiver` | `boards-api.greenhouse.io/v1/boards/optiverus/jobs?content=true` | Complete board; local structured Internship/Graduate, advertised U.S. locations, technical duties and qualifications | internship, new_grad |
@@ -676,3 +677,11 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Public JobPosting JSON-LD supplies original dates, explicit U.S. locations and qualifications; validated Apply Now links establish application availability. Both explicit student/graduate titles and role-specific entry-level/zero-experience descriptions are supported. Technical coverage includes SWE, hardware/electrical, data/AI, IT/security and other supported families; general finance/manufacturing and uncertain roles are excluded. Invalid individual records are quiet skips, rechecked next poll.
 - Use the site's full inventory rather than its narrower Workday board, retaining listed subsidiary roles with sufficient metadata. BI&A records with blank structured country/state are skipped. Preserve TalentBrew IDs and Boeing detail URLs; the adapter adds no identity-merging rule.
 - October 22 verification found 852 identical IDs across complete 15-row and 100-row sweeps; live adapter output was five internships and seven new grads, all historical. See [requests, counts and limitations](DIRECT_SCRAPER_CURLS.md#boeing). Boeing's bundled logo and companies-3 / 🇮 mapping are prepared; deployment and live panel verification remain pending.
+
+
+### Cole Engineering Services
+
+- Verified employer aliases `Cole Engineering` and `CESI` share this source; By Light and Cole Engineering Solutions do not.
+- `coleengineering` scans the official CESI iCIMS board through its verified empty HTML boundary, then validates public JobPosting details and matching Apply links. Page labels are advisory; actual page/row caps and conflicting public identities fail without partial ingestion. Incomplete jobs are quiet rejections.
+- Local gates retain supported technical families and require explicit U.S. locations plus internship/graduate evidence. Employer boilerplate, junior titles and a degree alone do not establish eligibility. The tenant's incorrect Metova organization metadata is not used for employer identity.
+- Displayed listing dates feed historical suppression. Request-dependent JSON-LD dates are ignored; missing displayed dates are rejected. See [discovery, nine-job parity and tested curls](DIRECT_SCRAPER_CURLS.md#cole-engineering-services).

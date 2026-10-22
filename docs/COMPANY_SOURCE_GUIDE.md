@@ -625,6 +625,7 @@ IBM reference commands:
 
 - Visa uses the generic source and logo smoke commands with `visa`. Keep both Workday boards, advisory totals, raw-offset empty-page termination and post-pagination first-page verification. Real graduate fixtures cover explicit fresh-PhD alternatives; internship/hardware cases are synthetic under the configured seniority policy. Tests verify quiet incomplete records, both-board conflicts, privacy-safe operator attachments, shared body recovery, durable cooldowns and two-pass SQLite/fake-Discord publishing. See [Visa evidence](DIRECT_SCRAPER_CURLS.md#visa).
 
+- Cole Engineering uses the generic source/logo smoke commands with `coleengineering`. Real iCIMS listing/internship/control fixtures and synthetic graduate/hardware cases cover empty HTML boundaries, advisory page labels, incomplete records, required versus preferred tenure, list/detail identity, safe operator attachments, body recovery and durable cooldowns. Its shared SQLite/fake-Discord workflow verifies both tracks, repeat ingestion, historical suppression and primary/direct/All Jobs copies. See [Cole request evidence](DIRECT_SCRAPER_CURLS.md#cole-engineering-services); never substitute its request-dependent JSON-LD dates for displayed posting dates.
 
 ### Live adapter-only smoke test
 
