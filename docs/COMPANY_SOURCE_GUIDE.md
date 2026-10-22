@@ -881,3 +881,6 @@ RTX release validation on 2026-10-19: the full suite passed 6,240 tests with 28 
 PR #44 integration validation after merging the Walmart boundary-reconciliation changes: publisher, posting-warning, Walmart and reaction-notification regressions passed 389 tests with one environment-dependent skip. The generated structure check passed with both RTX entries and the current Walmart descriptions retained; this verification does not establish deployment or live panel synchronization.
 
 - Blue Origin replaces a fixed search-page cap with a three-consecutive-page no-progress budget per query. New valid IDs reset the budget, even beyond page 20 or the reported total; short overlaps continue. Test late new IDs, budget resets, repeated non-first pages, cycles and malformed-only pages. Exhaustion must retain page/offset, unique/new ID counts, HTTP/timing evidence and zero ingestion through the operator report. Confirmed first-page rewinds and empty pages remain valid endings.
+
+
+- Boeing discovery fixtures preserve selected public identities and qualification excerpts for deterministic adapter tests; they are samples, not complete inventories or deployment evidence.
