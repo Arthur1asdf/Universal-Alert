@@ -52,7 +52,7 @@ class BlueOriginSource:
     us_id = 'bc33aa3152ec42d4995f4791a106ed09'
     queries = ('', 'early career', 'graduate', 'entry level')
     page_size = 20
-    max_pages = 20
+    max_stagnant_pages = 3
     max_details = 160
     detail_concurrency = 4
     defers_rate_limits = True
@@ -66,11 +66,36 @@ class BlueOriginSource:
                 'limit': cls.page_size, 'offset': offset, 'searchText': query}
 
     async def request_json(self, method: str, url: str, context: str, started: float, **kwargs):
+        try:
+            return await self._request_json(method, url, context, started, **kwargs)
+        except BlueOriginResponseError as error:
+            first = error.alert_metrics
+            if not (method == 'GET' and url.startswith(API + '/job/')
+                    and first.get('status') == 200 and first.get('body_kind') == 'HTML'):
+                raise
+            recovery = {f'initial_html_{key}': value for key, value in first.items()}
+            recovery.update(html_recovery_requests=1, max_html_recovery_requests=1)
+        # A successful HTML response can be transient. Retry the same public detail
+        # once, after its response has closed; never accept HTML as a job record.
+        try:
+            data, evidence, request_context = await self._request_json(method, url, context, started, **kwargs)
+        except (BlueOriginResponseError, HttpTimeoutError, HttpResponseError, RateLimitError) as error:
+            error.alert_metrics.update(recovery)
+            explanation = (' One detail recovery request followed HTTP 200 HTML; recovery failed. '
+                           'No further adapter retry; final-request metrics and initial_html_* evidence are separate.')
+            error.scrape_explanation = error.scrape_explanation.replace('No adapter retry', 'No further adapter retry') + explanation
+            error.args = (str(error).replace('No adapter retry', 'No further adapter retry') + explanation
+                          + '\nHTML recovery evidence: ' + json.dumps(recovery, sort_keys=True),)
+            raise
+        evidence.update(recovery)
+        return data, evidence, request_context
+
+    async def _request_json(self, method: str, url: str, context: str, started: float, **kwargs):
         request_started = time.monotonic()
         response = None
         counters = {k: getattr(self.http_client, k, None) for k in ('request_attempts', 'retry_attempts')}
         evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
-                        body_chars='unavailable', max_pages=self.max_pages, max_details=self.max_details)
+                        body_chars='unavailable', max_stagnant_pages=self.max_stagnant_pages, max_details=self.max_details)
         context = f'{context} {method} {url}'
 
         def timing():
@@ -130,7 +155,7 @@ class BlueOriginSource:
             raise BlueOriginResponseError('jobPostings array and facets array',
                                       'missing/invalid inventory fields', evidence, context)
         if len(rows) > cls.page_size:
-            raise BlueOriginResponseError(f'page rows <= {cls.page_size}; actual rows <= {cls.page_size*cls.max_pages}',
+            raise BlueOriginResponseError(f'page rows <= {cls.page_size}',
                                       f'rows={len(rows)}; offset={offset}', evidence, context)
         return rows, count if type(count) is int and count >= 0 else None
 
@@ -167,7 +192,8 @@ class BlueOriginSource:
             total, seen, first = None, {}, None
             offset = 0
             wrapped = False
-            for page in range(self.max_pages + 1):
+            page = stagnant_pages = 0
+            while True:
                 context = f'search query={query!r} intern_family={not bool(query)} page={page+1} offset={offset} limit={self.page_size}'
                 data, evidence, context = await self.request_json('POST', API + '/jobs', context, started, json=self.body(query, offset))
                 requests += 1
@@ -185,11 +211,9 @@ class BlueOriginSource:
                             f'wrapped boundary changed; offset={offset}', evidence, context)
                     wrapped = True
                     break
-                if page == self.max_pages:
-                    raise BlueOriginResponseError(f'empty page or confirmed first-page rewind within {self.max_pages} data pages; actual rows <= {self.page_size*self.max_pages}',
-                        f'nonempty boundary; rows={len(rows)}; offset={offset}', evidence, context)
                 if first is None:
                     first = [self.search_record(r) for r in rows]
+                previous_unique = len(seen)
                 for index, row in enumerate(rows):
                     if not valid_record(self.source_id, self.validate_search_row, row, evidence, context, error=BlueOriginResponseError):
                         skipped += 1
@@ -207,7 +231,17 @@ class BlueOriginSource:
                         raise BlueOriginResponseError('consistent public record across queries',
                             f'conflicting posting ID={PATH.fullmatch(path)[1]}', evidence, context)
                     unique[path] = record
+                new_ids = len(seen) - previous_unique
+                stagnant_pages = 0 if new_ids else stagnant_pages + 1
+                if stagnant_pages >= self.max_stagnant_pages:
+                    evidence.update(page=page+1, offset=offset, unique_ids=len(seen),
+                                    new_ids=new_ids, stagnant_pages=stagnant_pages)
+                    raise BlueOriginResponseError(
+                        'new valid job IDs, an empty page or confirmed first-page rewind',
+                        f'no new valid IDs for {stagnant_pages} consecutive pages; pagination stopped to prevent a loop',
+                        evidence, context)
                 offset += len(rows)
+                page += 1
             # Recheck first-page content after a multi-page scan; totals are advisory.
             if page > 1 or wrapped:
                 data, evidence, context = await self.request_json('POST', API + '/jobs',
@@ -236,6 +270,7 @@ class BlueOriginSource:
         async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency):
             requests += len(batch)
             for candidate, (detail, evidence, context) in batch:
+                requests += evidence.get('html_recovery_requests', 0)
                 row = candidate
                 if detail is None:
                     continue
