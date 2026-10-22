@@ -12,6 +12,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    'coleengineering',
     'boeing',
     'rtx',
     'meta',
@@ -160,7 +161,7 @@ class OmitTitle:
         params, body = kwargs.get('params', {}), kwargs.get('json', {})
         url = args[1]
         mutate = not self.detail_only or (
-            '/job/' in url or '/direct-apply/' in url or '/opp/' in url or body.get('ddoKey') == 'jobDetail'
+            '/job/' in url or url.endswith('/job') or '/direct-apply/' in url or '/opp/' in url or body.get('ddoKey') == 'jobDetail'
             or 'position_id' in params or 'ById;' in params.get('finder', '')
             or (url == 'https://www.amazon.jobs/en/search' and 'base_query' in params)
         )

@@ -10,6 +10,7 @@ from job_bot.utils.normalization import normalize_company_name
 
 # Explicit alternate employer names; never infer coverage from substrings.
 COMPANY_ALIASES = {
+    "coleengineering": ("Cole Engineering", "CESI"),
     "rtx": ("Raytheon Technologies",),
     "amd": ("Advanced Micro Devices",),
     "ibm": ("International Business Machines",),
