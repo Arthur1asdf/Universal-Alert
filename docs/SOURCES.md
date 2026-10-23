@@ -760,6 +760,10 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - [Request evidence and limitations](DIRECT_SCRAPER_CURLS.md#t-mobile) distinguish the verified HTML path from the restricted Paradox API and unverified broad Workday coverage. Runtime and notification activation await deployment.
 
 
+### Att adapter prerequisite
+
+The `att` adapter and sanitized fixture tests are available for direct construction. Registry, notification, logo and publishing integration follow in a separate change; the scheduler does not activate this adapter yet.
+
 ### Public JSON collection helper
 
 `public_json.py` centralizes complete-body JSON reads, collection bounds, duplicate conflicts and safe request/count/timing evidence for public career boards. Failed snapshots stop before ingestion; transport retries and cooldowns remain owned by the shared client and runner. Dedicated operator-output tests verify body privacy and actionable decode, conflict and limit failures.
