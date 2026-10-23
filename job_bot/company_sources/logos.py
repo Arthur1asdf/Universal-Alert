@@ -20,6 +20,38 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_att': CompanyLogo(
+        'AT&T', 'https://tbcdn.talentbrew.com/company/117/FULL_v2_0/img/logo/ATT-Schema-logo20.jpg',
+        'https://www.att.jobs/job/dallas/at-and-t-technology-development-program-internship/117/100954809776',
+        '2026-10-22',
+    ),
+    'company_api_universalparks': CompanyLogo('Universal Destinations & Experiences',
+        'https://jobs.universalparks.com/wp-content/uploads/sites/3245/2023/08/24151017/UDX-112x112-1.png',
+        'https://jobs.universalparks.com/job/23996944/', '2026-10-22'),
+    'company_api_nbcuniversal': CompanyLogo('NBCUniversal',
+        'https://c.smartrecruiters.com/sr-company-logo-prod-aws-dc5/62913a6c84a0d2068a683c44/huge?r=s3-eu-central-1&_1768924974356',
+        'https://jobs.smartrecruiters.com/NBCUniversal3/744000157212462', '2026-10-22'),
+    'company_api_universalmusic': CompanyLogo('Universal Music Group',
+        'https://www.universalmusic.com/wp-content/uploads/2017/09/universal-logo.png',
+        'https://www.universalmusic.com/careers/', '2026-10-22'),
+    'company_api_tmobile': CompanyLogo(
+        'T-Mobile', 'https://dokumfe7mps0i.cloudfront.net/oms/000000/image/2024/4/Y46PL_tmobile/tmobile_-1x-1.png',
+        'https://careers.t-mobile.com/summer-2027-software-engineering-intern/job/F9EEFE5CE6031CEFCEC39A69DF82225F',
+        '2026-10-22',
+    ),
+    "company_api_disney": CompanyLogo(
+        "Disney",
+        "https://assets.phenompeople.com/CareerConnectResources/previewcms/TWNTWDUS/images/DisneyOnboardinglogo-1768818064062.png",
+        "https://join.disneycareers.com/global/en/search-results", "2026-10-22",
+    ),
+    'company_api_verizon': CompanyLogo(
+        'Verizon', 'https://verizon.wd12.myworkdayjobs.com/en-US/verizon-careers/assets/logo',
+        'https://verizon.wd12.myworkdayjobs.com/en-US/verizon-careers', '2026-10-22',
+    ),
+    'company_api_cursor': CompanyLogo(
+        'Cursor', 'https://cursor.com/marketing-static/icon-192x192-light.png',
+        'https://cursor.com/careers', '2026-10-22',
+    ),
     'company_api_palantir': CompanyLogo(
         'Palantir',
         'https://upload.wikimedia.org/wikipedia/commons/3/37/Palantir_company_logo.png',

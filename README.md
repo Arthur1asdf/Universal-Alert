@@ -1,10 +1,12 @@
 # CS Job Poster
 
 A Discord bot for U.S. CS internships and new-grad jobs. It reads GitHub job lists,
-Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources), including Cisco, F5 and Shopify,
+Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources), including Cisco, F5, Shopify and Verizon,
 deduplicates using available company, title, location, and application-link evidence,
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.
+
+Universal parks/Creative, NBCUniversal and Universal Music Group have separate registered direct sources and notification choices; see [coverage, current eligibility and deployment status](docs/SOURCES.md#universal-careers-sources).
 
 One Python process runs the collectors and publisher with `asyncio`. PostgreSQL stores
 jobs and progress. There is no Celery, Redis, separate worker, or employer-board matching
@@ -36,12 +38,17 @@ The unused older bot, publisher, scheduler, source adapters, ATS board discovery
 and `config/sources.yaml` have been removed. `outsource/` was replaced by `consolidated/`.
 Configuration now comes from `.env`.
 
+Disney’s registered source checks U.S. technical internships and graduate roles across its public careers inventory, including native and Workday applications; see [coverage and verification limits](docs/SOURCES.md#disney). Activation and live notification synchronization remain pending deployment.
+
 To add a company through Codex, use `$add-direct-scraper` with the company name.
+T-Mobile reads its complete public careers HTML inventory and validates technical early-career jobs locally; see [coverage and request limitations](docs/DIRECT_SCRAPER_CURLS.md#t-mobile). Its original dates, logo and notification choice use the shared pipeline; live activation awaits deployment.
 Cole Engineering Services uses its official iCIMS board with local technical/early-career checks and displayed posting dates; see [coverage and date limitations](docs/SOURCES.md#cole-engineering-services).
 Morgan Stanley's registered source covers student/graduate programs, including Parametric, with both tracks and validated campus applications. Its missing publication dates use the shared **No time** policy; see [coverage and limitations](docs/SOURCES.md#morgan-stanley).
 Publix's registered source covers the full public inventory with local technical internship/new-grad gates; see [scope and current availability](docs/SOURCES.md#publix).
 Optiver's registered source covers U.S. technical internships and graduates from its complete public Greenhouse board, preserving original dates and advertised locations; see [Optiver coverage](docs/SOURCES.md#optiver).
 Walmart's registered source combines broad U.S. Workday role families and internships, then validates technical duties and early-career qualifications locally; see [coverage and current results](docs/SOURCES.md#walmart).
+Cursor's registered source covers the complete public Ashby board with local U.S. technical internship/graduate checks; see [scope and verification](docs/SOURCES.md#cursor). Registration includes its logo and notification choice; live activation remains pending deployment.
+
 Skydio's registered source covers its complete listed Ashby board with local U.S. technical internship/graduate checks and source publication timestamps; see [scope and verification](docs/SOURCES.md#skydio).
 Stripe's registered source covers U.S. technical internships and new grads, including data and product roles, from its public Greenhouse board; original dates preserve historical suppression. See [coverage and current availability](docs/SOURCES.md#stripe).
 See the [skill workflow and local installation notes](docs/COMPANY_SOURCE_GUIDE.md#company-name-only-codex-workflow).
@@ -247,3 +254,5 @@ Boeing is registered locally through its official public search and job details,
 Booz Allen Hamilton is registered locally using its public Workday internship and graduate/qualification searches, with local U.S. and technical-role checks. [Verified scope and requests](docs/DIRECT_SCRAPER_CURLS.md#booz-allen-hamilton) include all 74 checked university requisitions; the broader experienced-hire board is outside the verified scope. Its logo and 🇰 notification choice are ready; activation and live panel verification remain pending deployment.
 
 Datadog is registered locally with full-board Greenhouse collection and local U.S. technical internship/graduate gates. [Verified coverage](docs/DIRECT_SCRAPER_CURLS.md#datadog) includes three historical internships and no live technical graduates. Its logo and 🇿 notification choice are ready; runtime activation and live panel verification remain pending deployment.
+
+AT&T is registered locally through its broad U.S. careers search and structured job details. Both technical early-career tracks preserve location-specific identities and original dates. The logo and 🇶 company notification choice are ready; runtime activation and live channel synchronization await deployment. See [AT&T coverage](docs/SOURCES.md#att) and [verified requests](docs/DIRECT_SCRAPER_CURLS.md#att).

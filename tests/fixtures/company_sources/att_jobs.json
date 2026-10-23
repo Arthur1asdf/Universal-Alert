@@ -1,0 +1,475 @@
+[
+  {
+    "row": {
+      "id": "102266805888",
+      "title": "External & Legislative Affairs Undergraduate Internships - Corporate",
+      "url": "https://www.att.jobs/job/washington-d-c/external-and-legislative-affairs-undergraduate-internships-corporate/117/102266805888",
+      "location": "Washington D.C., District of Columbia"
+    },
+    "post": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "datePosted": "2026-10-22",
+      "description": "This is a full-time onsite role based in the location(s) posted and is performed from the designated work location five days per week. No relocation is offered. At AT&T, you\u2019ll be empowered to create real change in an ever-expanding, connected world. Your impact will be felt no matter how your work translates to our core goal of serving customers and transforming lives. We\u2019re fueled by a passion to provide innovative solutions and driven to connect the world in meaningful ways. The Corporate Internship with the External & Legislative Affairs department is designed for highly qualified undergraduate students and recent graduates interested in future leadership opportunities. During this 10-12 week summer program, you\u2019ll gain hands-on experience working with industry leaders by way of a multitude of opportunities. What you\u2019ll do: Collaborate with a variety of AT&T business units Gain exposure and interact with AT&T leadership Acquire experiential learning by participating in impactful projects Research and analyze information to develop reports, presentations, briefings, and correspondence. Attend professional development workshops and networking engagements What you\u2019ll bring: Strong integrity and sound judgment Clear, effective written and verbal communication skills Ability to lead, collaborate, and engage with teams at all levels Proactive and results-oriented approach to solving problems and achieving goals Curiosity, adaptability, and interest in innovation and continuous learning What you\u2019ll need: To be a rising senior or recent graduate of an undergraduate degree program with a preferred academic concentration in Political Science, Public Policy, Business, Management, Communications, Pre-Law, Finance or another relevant degree; strong GPA valued Proficiency in Microsoft Office Suite (Outlook, Excel, Word, PowerPoint, MS Teams etc.) Strong research, analytical, and writing skills, with interest in emerging technologies, including AI, and digital tools Ability to draft presentations and correspondence for internal and external audiences Strong prioritization, time management, and organizational skills Aptitude to respond to ambiguity and complexity Capacity to be flexible and adaptable in a fast-paced, fluid environment Our External & Legislative Affairs - Corporate interns earn an annual salary between $53,900 - $80,900, not to mention all the other amazing rewards that working at AT&T offers. Individual starting pay within this range may depend on geography, experience, expertise, and education/training. ",
+      "employmentType": "INTERN",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Job ID",
+        "value": "R-126144"
+      },
+      "title": "External & Legislative Affairs Undergraduate Internships - Corporate",
+      "url": "https://www.att.jobs/job/washington-d-c/external-and-legislative-affairs-undergraduate-internships-corporate/117/102266805888",
+      "directApply": false,
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AT&T"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Washington",
+            "addressRegion": "District of Columbia",
+            "addressCountry": "United States",
+            "streetAddress": "",
+            "postalCode": ""
+          }
+        }
+      ]
+    },
+    "apply": [
+      "https://att.wd1.myworkdayjobs.com/ATTCollege/job/Washington-District-of-Columbia/External---Legislative-Affairs-Undergraduate-Internships---Corporate_R-126144/apply"
+    ]
+  },
+  {
+    "row": {
+      "id": "102216457936",
+      "title": "Information System Security Engineer (Government)",
+      "url": "https://www.att.jobs/job/chantilly/information-system-security-engineer-government/117/102216457936",
+      "location": "Chantilly, Virginia"
+    },
+    "post": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "datePosted": "2026-10-20",
+      "description": "This is a full-time onsite role based in the location(s) posted and is performed from the designated work location five days per week. No relocation is offered. AT&T will not hire any applicants for this position who require employer visa sponsorship now or in the future. AT&T Global Public Sector is a trusted provider of secure, IP enabled, cloud-based, network solutions and professional services to the Federal Government. We are dedicated to recruiting, developing and empowering a diverse, high-performing workforce that is passionate about what they do, committed to our shared values and dedicated to our customers\u2019 mission. The AT&T Integrity, Compliance & Risk Management Team enables the company to bring secure, resilient, and authorization-ready services to the Public Sector market. Government cybersecurity authorizations are essential to offering and sustaining AT&T solutions for Federal Aviation Administration - Enterprise Network Services (FENS) program. This role provides the specialized technical leadership needed to translate FISMA, NIST Risk Management Framework, agency policy, and contractual obligations into scalable security practices that protect AT&T, strengthen customer confidence, and reduce business and operational risk. Serving as a trusted interface among product, engineering, operations, executive leadership, and government stakeholders, the Information System Security Engineer (ISSE) will guide services through the full cybersecurity compliance lifecycle\u2014from early architecture and control design through assessment, Authorization to Operate (ATO), continuous monitoring, and ongoing authorization\u2014helping accelerate market access while sustaining defensible security and compliance outcomes. The Information Systems Security Engineer (ISSE) will serve as the primary manager and technical subject-matter resource for AT&T\u2019s Tenable Security Center capability supporting Civilian, Department of Defense, State, and Local Government customers. The ISSE will own the vulnerability-management lifecycle, including scan governance, coverage, finding analysis, risk-based prioritization, remediation coordination, metrics, reporting, and continuous process improvement. The role will apply deep technical knowledge of enterprise identity, server, virtualization, logging, DNS/IP address management, and network technologies to evaluate exposure, resolve visibility and integration issues, and provide technically credible remediation guidance. Working with infrastructure administrators, security operations teams, system owners, compliance personnel, assessors, and government stakeholders, the ISSE will integrate Tenable results with Xacta-based continuous monitoring, findings, Plans of Action and Milestones, and authorization activities. The position requires independent technical judgment, strong process ownership, clear documentation and communication skills, and the ability to lead cross-functional vulnerability-management activities while escalating material risks and complex decisions to senior leadership. Job Duties/Responsibilities: Lead and continuously improve the enterprise vulnerability management program using Tenable Security Center, ensuring effective governance, operational oversight, and risk-based security outcomes. Manage Tenable Security Center architecture and operations, including scan strategies, repositories, scanners, credentials, policies, schedules, asset inventories, dashboards, reporting, and platform integrations. Own the end-to-end vulnerability management lifecycle, including asset onboarding, scanning, validation, prioritization, remediation tracking, exception management, retesting, and closure. Integrate Tenable Security Center findings with Xacta 360 and ServiceNow workflows to support continuous monitoring, POA&M management, control evidence, risk tracking, remediation activities, and authorization reporting. Analyze vulnerability data, validate findings, identify coverage gaps and credentialing issues, distinguish false positives from actionable risk, and provide remediation guidance to technical teams. Translate FISMA, NIST RMF, NIST SP 800-53, agency requirements, and contractual obligations into measurable vulnerability management processes, controls, and governance practices. Develop executive dashboards, operational metrics, trend analysis, and decision-ready reporting to communicate security posture, remediation progress, and residual risk. Establish and maintain vulnerability management governance, including standard operating procedures, service-level objectives, escalation paths, evidence requirements, quality controls, and accountability mechanisms. Leverage expertise in Windows Server, Active Directory, Nutanix, CyberArk, SailPoint, Splunk, Infoblox, Cisco SD-WAN, NetFlow, and IPsec technologies to assess exposure and recommend risk-based remediation strategies. Correlate vulnerability information with security events, asset inventories, identity data, privileged-access records, network telemetry, DNS/IPAM information, ServiceNow records, and Xacta 360 evidence to improve risk analysis and reporting accuracy. Partner with infrastructure, security operations, application, compliance, and system-owner teams to resolve scan failures, integration issues, asset visibility gaps, and remediation challenges. Evaluate infrastructure and security changes for impacts to vulnerability visibility, scan coverage, authentication, logging, compliance evidence, and continuous monitoring requirements while communicating risks and recommendations to leadership and stakeholders. Required Clearance: Public Trust (#publictrust) (#clearable) Required Qualifications: Bachelor\u2019s degree Must have an active CISSP Desired Qualifications: CSM, Sec+, CCNA Advanced proficiency with Xacta 360 or comparable governance, risk, and compliance platforms. Hands-on experience with Tenable Security Center and enterprise vulnerability management practices. Working knowledge of the ServiceNow ecosystem, including GRC and vulnerability mgmt. Strong expertise in identity and access management. Experience with FEDRAMP and CMMC Certification Process and the deployment of certified cloud service offers &#xa;&#xa;Our Principal Technology Security jobs earn between $158,200.00 - $237,400.00 USD Annual. Not to mention all the other amazing rewards that working at AT&T offers. Individual starting salary within this range may depend on geography, experience, expertise, and education/training.&#xa; ",
+      "employmentType": "FULL_TIME",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Job ID",
+        "value": "R-125965"
+      },
+      "title": "Information System Security Engineer (Government)",
+      "url": "https://www.att.jobs/job/chantilly/information-system-security-engineer-government/117/102216457936",
+      "directApply": false,
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AT&T"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Chantilly",
+            "addressRegion": "Virginia",
+            "addressCountry": "United States",
+            "streetAddress": "",
+            "postalCode": ""
+          }
+        }
+      ]
+    },
+    "apply": [
+      "https://att.wd1.myworkdayjobs.com/ATTGeneral/job/Chantilly-Virginia/Information-System-Security-Engineer--Government-_R-125965/apply"
+    ]
+  },
+  {
+    "row": {
+      "id": "100954809904",
+      "title": "AT&T Technology Development Program Internship",
+      "url": "https://www.att.jobs/job/middletown/at-and-t-technology-development-program-internship/117/100954809904",
+      "location": "Middletown, New Jersey"
+    },
+    "post": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "datePosted": "2026-09-21",
+      "description": "This position requires office presence of a minimum of 5 days per week and is only located in the location(s) posted. Join AT&T and help shape the future of communications and technology that connect the world. We value innovators who seek to explore the unknown and challenge the status quo. Bring your bold ideas and fearless spirit to redefine connectivity and transform how people share stories and experiences. At AT&T, you won\u2019t just imagine the future\u2014 you\u2019ll build it. AT&T is seeking motivated students for our Technology Development Program Internship : a 10 - 12 week immersive summer experience offering hands-on learning in one of four tracks: Software Engineer, Data Science Engineer, Business Analytics Engineer, or Network Engineer. Interns will collaborate with industry experts on business-impacting projects, gaining practical skills and exposure to real-world challenges. We\u2019re looking for individuals passionate about technology and eager to innovate, learn, and grow in a dynamic environment. What you\u2019ll do: Software Engineer: Build, test, and improve reliable software solutions using modern development practices and AI-assisted tools. Collaborate with cross-functional teams on real-world projects using technologies such as Java, Python, JavaScript, React, Angular, or Node.js Data Science Engineer: Apply data science, machine learning, generative AI, and software engineering practices to solve complex business problems and improve customer and operational outcomes. You\u2019ll work with large datasets, build and evaluate models, develop scalable data pipelines, explore AI agents and workflow automation, and translate technical insights into practical business impact. Business Analytics Engineer: Use data, dashboards, automation, and AI tools to improve processes, platforms, and operations. Translate complex information into actionable insights and practical solutions. Network Engineer: Support the planning, building, and optimization of wireless and fiber networks, including 5G and fiber solutions. Use analytics, automation, AI/ML, and technical problem-solving to improve performance and operations What you\u2019ll bring: Integrity, accountability , and thoughtful decision-making Strong communication and collaboration skills Initiative, ownership, and leadership potential Curiosity, a learning mindset , and a drive to deliver meaningful results What you\u2019ll need: Rising senior pursuing a four-year undergraduate or graduate degree in a STEM* field (Science, Technology, Engineering, or Math) Ability to work on-site 5 days per week at the specified office locations. Our Technology Development Program Interns earn between $58,400 - $98,200 annually, not to mention all the other amazing rewards that working at AT&T offers. Individual starting salary within this range may depend on geography, experience, expertise , and education/training. ",
+      "employmentType": "INTERN",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Job ID",
+        "value": "R-122670-3"
+      },
+      "title": "AT&T Technology Development Program Internship",
+      "url": "https://www.att.jobs/job/middletown/at-and-t-technology-development-program-internship/117/100954809904",
+      "directApply": false,
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AT&T"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Middletown",
+            "addressRegion": "New Jersey",
+            "addressCountry": "United States",
+            "streetAddress": "",
+            "postalCode": ""
+          }
+        }
+      ]
+    },
+    "apply": [
+      "https://att.wd1.myworkdayjobs.com/ATTCollege/job/Dallas-Texas/AT-T-Technology-Development-Program-Internship_R-122670-1/apply"
+    ]
+  },
+  {
+    "row": {
+      "id": "100954809888",
+      "title": "AT&T Technology Development Program Internship",
+      "url": "https://www.att.jobs/job/bothell/at-and-t-technology-development-program-internship/117/100954809888",
+      "location": "Bothell, Washington"
+    },
+    "post": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "datePosted": "2026-09-21",
+      "description": "This position requires office presence of a minimum of 5 days per week and is only located in the location(s) posted. Join AT&T and help shape the future of communications and technology that connect the world. We value innovators who seek to explore the unknown and challenge the status quo. Bring your bold ideas and fearless spirit to redefine connectivity and transform how people share stories and experiences. At AT&T, you won\u2019t just imagine the future\u2014 you\u2019ll build it. AT&T is seeking motivated students for our Technology Development Program Internship : a 10 - 12 week immersive summer experience offering hands-on learning in one of four tracks: Software Engineer, Data Science Engineer, Business Analytics Engineer, or Network Engineer. Interns will collaborate with industry experts on business-impacting projects, gaining practical skills and exposure to real-world challenges. We\u2019re looking for individuals passionate about technology and eager to innovate, learn, and grow in a dynamic environment. What you\u2019ll do: Software Engineer: Build, test, and improve reliable software solutions using modern development practices and AI-assisted tools. Collaborate with cross-functional teams on real-world projects using technologies such as Java, Python, JavaScript, React, Angular, or Node.js Data Science Engineer: Apply data science, machine learning, generative AI, and software engineering practices to solve complex business problems and improve customer and operational outcomes. You\u2019ll work with large datasets, build and evaluate models, develop scalable data pipelines, explore AI agents and workflow automation, and translate technical insights into practical business impact. Business Analytics Engineer: Use data, dashboards, automation, and AI tools to improve processes, platforms, and operations. Translate complex information into actionable insights and practical solutions. Network Engineer: Support the planning, building, and optimization of wireless and fiber networks, including 5G and fiber solutions. Use analytics, automation, AI/ML, and technical problem-solving to improve performance and operations What you\u2019ll bring: Integrity, accountability , and thoughtful decision-making Strong communication and collaboration skills Initiative, ownership, and leadership potential Curiosity, a learning mindset , and a drive to deliver meaningful results What you\u2019ll need: Rising senior pursuing a four-year undergraduate or graduate degree in a STEM* field (Science, Technology, Engineering, or Math) Ability to work on-site 5 days per week at the specified office locations. Our Technology Development Program Interns earn between $58,400 - $98,200 annually, not to mention all the other amazing rewards that working at AT&T offers. Individual starting salary within this range may depend on geography, experience, expertise , and education/training. ",
+      "employmentType": "INTERN",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Job ID",
+        "value": "R-122670-2"
+      },
+      "title": "AT&T Technology Development Program Internship",
+      "url": "https://www.att.jobs/job/bothell/at-and-t-technology-development-program-internship/117/100954809888",
+      "directApply": false,
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AT&T"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Bothell",
+            "addressRegion": "Washington",
+            "addressCountry": "United States",
+            "streetAddress": "",
+            "postalCode": ""
+          }
+        }
+      ]
+    },
+    "apply": [
+      "https://att.wd1.myworkdayjobs.com/ATTCollege/job/Dallas-Texas/AT-T-Technology-Development-Program-Internship_R-122670-1/apply"
+    ]
+  },
+  {
+    "row": {
+      "id": "100954809824",
+      "title": "AT&T Technology Development Program Internship",
+      "url": "https://www.att.jobs/job/atlanta/at-and-t-technology-development-program-internship/117/100954809824",
+      "location": "Atlanta, Georgia"
+    },
+    "post": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "datePosted": "2026-09-21",
+      "description": "This position requires office presence of a minimum of 5 days per week and is only located in the location(s) posted. Join AT&T and help shape the future of communications and technology that connect the world. We value innovators who seek to explore the unknown and challenge the status quo. Bring your bold ideas and fearless spirit to redefine connectivity and transform how people share stories and experiences. At AT&T, you won\u2019t just imagine the future\u2014 you\u2019ll build it. AT&T is seeking motivated students for our Technology Development Program Internship : a 10 - 12 week immersive summer experience offering hands-on learning in one of four tracks: Software Engineer, Data Science Engineer, Business Analytics Engineer, or Network Engineer. Interns will collaborate with industry experts on business-impacting projects, gaining practical skills and exposure to real-world challenges. We\u2019re looking for individuals passionate about technology and eager to innovate, learn, and grow in a dynamic environment. What you\u2019ll do: Software Engineer: Build, test, and improve reliable software solutions using modern development practices and AI-assisted tools. Collaborate with cross-functional teams on real-world projects using technologies such as Java, Python, JavaScript, React, Angular, or Node.js Data Science Engineer: Apply data science, machine learning, generative AI, and software engineering practices to solve complex business problems and improve customer and operational outcomes. You\u2019ll work with large datasets, build and evaluate models, develop scalable data pipelines, explore AI agents and workflow automation, and translate technical insights into practical business impact. Business Analytics Engineer: Use data, dashboards, automation, and AI tools to improve processes, platforms, and operations. Translate complex information into actionable insights and practical solutions. Network Engineer: Support the planning, building, and optimization of wireless and fiber networks, including 5G and fiber solutions. Use analytics, automation, AI/ML, and technical problem-solving to improve performance and operations What you\u2019ll bring: Integrity, accountability , and thoughtful decision-making Strong communication and collaboration skills Initiative, ownership, and leadership potential Curiosity, a learning mindset , and a drive to deliver meaningful results What you\u2019ll need: Rising senior pursuing a four-year undergraduate or graduate degree in a STEM* field (Science, Technology, Engineering, or Math) Ability to work on-site 5 days per week at the specified office locations. Our Technology Development Program Interns earn between $58,400 - $98,200 annually, not to mention all the other amazing rewards that working at AT&T offers. Individual starting salary within this range may depend on geography, experience, expertise , and education/training. ",
+      "employmentType": "INTERN",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Job ID",
+        "value": "R-122670-1"
+      },
+      "title": "AT&T Technology Development Program Internship",
+      "url": "https://www.att.jobs/job/atlanta/at-and-t-technology-development-program-internship/117/100954809824",
+      "directApply": false,
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AT&T"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Atlanta",
+            "addressRegion": "Georgia",
+            "addressCountry": "United States",
+            "streetAddress": "",
+            "postalCode": ""
+          }
+        }
+      ]
+    },
+    "apply": [
+      "https://att.wd1.myworkdayjobs.com/ATTCollege/job/Dallas-Texas/AT-T-Technology-Development-Program-Internship_R-122670-1/apply"
+    ]
+  },
+  {
+    "row": {
+      "id": "100954809776",
+      "title": "AT&T Technology Development Program Internship",
+      "url": "https://www.att.jobs/job/dallas/at-and-t-technology-development-program-internship/117/100954809776",
+      "location": "Dallas, Texas"
+    },
+    "post": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "datePosted": "2026-09-21",
+      "description": "This position requires office presence of a minimum of 5 days per week and is only located in the location(s) posted. Join AT&T and help shape the future of communications and technology that connect the world. We value innovators who seek to explore the unknown and challenge the status quo. Bring your bold ideas and fearless spirit to redefine connectivity and transform how people share stories and experiences. At AT&T, you won\u2019t just imagine the future\u2014 you\u2019ll build it. AT&T is seeking motivated students for our Technology Development Program Internship : a 10 - 12 week immersive summer experience offering hands-on learning in one of four tracks: Software Engineer, Data Science Engineer, Business Analytics Engineer, or Network Engineer. Interns will collaborate with industry experts on business-impacting projects, gaining practical skills and exposure to real-world challenges. We\u2019re looking for individuals passionate about technology and eager to innovate, learn, and grow in a dynamic environment. What you\u2019ll do: Software Engineer: Build, test, and improve reliable software solutions using modern development practices and AI-assisted tools. Collaborate with cross-functional teams on real-world projects using technologies such as Java, Python, JavaScript, React, Angular, or Node.js Data Science Engineer: Apply data science, machine learning, generative AI, and software engineering practices to solve complex business problems and improve customer and operational outcomes. You\u2019ll work with large datasets, build and evaluate models, develop scalable data pipelines, explore AI agents and workflow automation, and translate technical insights into practical business impact. Business Analytics Engineer: Use data, dashboards, automation, and AI tools to improve processes, platforms, and operations. Translate complex information into actionable insights and practical solutions. Network Engineer: Support the planning, building, and optimization of wireless and fiber networks, including 5G and fiber solutions. Use analytics, automation, AI/ML, and technical problem-solving to improve performance and operations What you\u2019ll bring: Integrity, accountability , and thoughtful decision-making Strong communication and collaboration skills Initiative, ownership, and leadership potential Curiosity, a learning mindset , and a drive to deliver meaningful results What you\u2019ll need: Rising senior pursuing a four-year undergraduate or graduate degree in a STEM* field (Science, Technology, Engineering, or Math) Ability to work on-site 5 days per week at the specified office locations. Our Technology Development Program Interns earn between $58,400 - $98,200 annually, not to mention all the other amazing rewards that working at AT&T offers. Individual starting salary within this range may depend on geography, experience, expertise , and education/training. ",
+      "employmentType": "INTERN",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Job ID",
+        "value": "R-122670"
+      },
+      "title": "AT&T Technology Development Program Internship",
+      "url": "https://www.att.jobs/job/dallas/at-and-t-technology-development-program-internship/117/100954809776",
+      "directApply": false,
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AT&T"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Dallas",
+            "addressRegion": "Texas",
+            "addressCountry": "United States",
+            "streetAddress": "",
+            "postalCode": ""
+          }
+        }
+      ]
+    },
+    "apply": [
+      "https://att.wd1.myworkdayjobs.com/ATTCollege/job/Dallas-Texas/AT-T-Technology-Development-Program-Internship_R-122670-1/apply"
+    ]
+  },
+  {
+    "row": {
+      "id": "100954809536",
+      "title": "AT&T Technology Development Program",
+      "url": "https://www.att.jobs/job/middletown/at-and-t-technology-development-program/117/100954809536",
+      "location": "Middletown, New Jersey"
+    },
+    "post": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "datePosted": "2026-09-21",
+      "description": "This position requires office presence of a minimum of 5 days per week and is only\u00a0located\u00a0in the location(s) posted. No relocation is offered. Join AT&T and help shape the future of communications and technology that connect the world. We value innovators who seek to explore the unknown and challenge the status quo. Bring your bold ideas and fearless spirit to redefine connectivity and transform how people share stories and experiences. At AT&T, you won\u2019t just imagine the future\u2014you\u2019ll build it. AT&T is seeking motivated recent graduates for our Technology Development Program, a 24 - 36 month project-based rotational experience across four tracks. Participants will work on impactful projects, collaborate with cross-functional teams, and gain broad technical skills to accelerate their technology careers. We\u2019re looking for curious, collaborative problem solvers who are excited to use technology, data, automation, AI, and engineering to build practical solutions and continue growing. What you\u2019ll do: Software Engineer: Build reliable, scalable software that solves real-world problems. Write clean, maintainable code, test and improve solutions, use AI-assisted development tools, and collaborate with cross-functional teams. Familiarity with Java, Python, JavaScript, React, Angular, or Node.js is helpful. Data Science Engineer: Use data science, machine learning, generative AI, and software engineering to solve complex business challenges. Work with large datasets, build models and data pipelines, explore AI agents and automation, and turn insights into business impact. Experience with Python, SQL, machine learning, and data analysis is preferred; familiarity with R, Spark, LLMs, RAG, prompt engineering, or model evaluation is a plus. Business Analytics Engineer: Use data, dashboards, automation, systems thinking, and AI tools to improve technical processes and operations. Partner across teams to connect people, processes, and systems, translate complex information into insights, and create practical solutions. Experience with analytics, dashboards, automation, and strong communication is preferred. Network Engineer: Help plan, build, and operate advanced wireless and fiber networks, including 5G and fiber solutions. Use data, automation, AI/ML, and technical problem-solving to improve network performance, optimize operations, and support data-informed decisions. Skills in analytics, programming, automation, communication, and leadership are helpful. What you\u2019ll bring: Integrity, accountability, and thoughtful decision-making Strong communication and collaboration skills Initiative, ownership, and leadership potential Curiosity, a learning mindset, and a drive to deliver meaningful results What you\u2019ll need: A four-year or graduate degree in a STEM field (Science, Technology, Engineering, or Math) completed before the start date. Availability to begin full-time employment by July 2027. Ability to work on-site\u00a05 days per week at the specified office locations. Our Technology Development Program managers earn between $77,800 - $130,800 annually. Not to mention all the other amazing rewards that working at AT&T offers. Individual starting salary within this range may depend on geography, experience, expertise, and education/training. ",
+      "employmentType": "FULL_TIME",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Job ID",
+        "value": "R-121905-3"
+      },
+      "title": "AT&T Technology Development Program",
+      "url": "https://www.att.jobs/job/middletown/at-and-t-technology-development-program/117/100954809536",
+      "directApply": false,
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AT&T"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Middletown",
+            "addressRegion": "New Jersey",
+            "addressCountry": "United States",
+            "streetAddress": "",
+            "postalCode": ""
+          }
+        }
+      ]
+    },
+    "apply": [
+      "https://att.wd1.myworkdayjobs.com/ATTCollege/job/Dallas-Texas/AT-T-Technology-Development-Program_R-121905-1/apply"
+    ]
+  },
+  {
+    "row": {
+      "id": "100954809504",
+      "title": "AT&T Technology Development Program",
+      "url": "https://www.att.jobs/job/bothell/at-and-t-technology-development-program/117/100954809504",
+      "location": "Bothell, Washington"
+    },
+    "post": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "datePosted": "2026-09-21",
+      "description": "This position requires office presence of a minimum of 5 days per week and is only\u00a0located\u00a0in the location(s) posted. No relocation is offered. Join AT&T and help shape the future of communications and technology that connect the world. We value innovators who seek to explore the unknown and challenge the status quo. Bring your bold ideas and fearless spirit to redefine connectivity and transform how people share stories and experiences. At AT&T, you won\u2019t just imagine the future\u2014you\u2019ll build it. AT&T is seeking motivated recent graduates for our Technology Development Program, a 24 - 36 month project-based rotational experience across four tracks. Participants will work on impactful projects, collaborate with cross-functional teams, and gain broad technical skills to accelerate their technology careers. We\u2019re looking for curious, collaborative problem solvers who are excited to use technology, data, automation, AI, and engineering to build practical solutions and continue growing. What you\u2019ll do: Software Engineer: Build reliable, scalable software that solves real-world problems. Write clean, maintainable code, test and improve solutions, use AI-assisted development tools, and collaborate with cross-functional teams. Familiarity with Java, Python, JavaScript, React, Angular, or Node.js is helpful. Data Science Engineer: Use data science, machine learning, generative AI, and software engineering to solve complex business challenges. Work with large datasets, build models and data pipelines, explore AI agents and automation, and turn insights into business impact. Experience with Python, SQL, machine learning, and data analysis is preferred; familiarity with R, Spark, LLMs, RAG, prompt engineering, or model evaluation is a plus. Business Analytics Engineer: Use data, dashboards, automation, systems thinking, and AI tools to improve technical processes and operations. Partner across teams to connect people, processes, and systems, translate complex information into insights, and create practical solutions. Experience with analytics, dashboards, automation, and strong communication is preferred. Network Engineer: Help plan, build, and operate advanced wireless and fiber networks, including 5G and fiber solutions. Use data, automation, AI/ML, and technical problem-solving to improve network performance, optimize operations, and support data-informed decisions. Skills in analytics, programming, automation, communication, and leadership are helpful. What you\u2019ll bring: Integrity, accountability, and thoughtful decision-making Strong communication and collaboration skills Initiative, ownership, and leadership potential Curiosity, a learning mindset, and a drive to deliver meaningful results What you\u2019ll need: A four-year or graduate degree in a STEM field (Science, Technology, Engineering, or Math) completed before the start date. Availability to begin full-time employment by July 2027. Ability to work on-site\u00a05 days per week at the specified office locations. Our Technology Development Program managers earn between $77,800 - $130,800 annually. Not to mention all the other amazing rewards that working at AT&T offers. Individual starting salary within this range may depend on geography, experience, expertise, and education/training. ",
+      "employmentType": "FULL_TIME",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Job ID",
+        "value": "R-121905-2"
+      },
+      "title": "AT&T Technology Development Program",
+      "url": "https://www.att.jobs/job/bothell/at-and-t-technology-development-program/117/100954809504",
+      "directApply": false,
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AT&T"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Bothell",
+            "addressRegion": "Washington",
+            "addressCountry": "United States",
+            "streetAddress": "",
+            "postalCode": ""
+          }
+        }
+      ]
+    },
+    "apply": [
+      "https://att.wd1.myworkdayjobs.com/ATTCollege/job/Dallas-Texas/AT-T-Technology-Development-Program_R-121905-1/apply"
+    ]
+  },
+  {
+    "row": {
+      "id": "100954809456",
+      "title": "AT&T Technology Development Program",
+      "url": "https://www.att.jobs/job/atlanta/at-and-t-technology-development-program/117/100954809456",
+      "location": "Atlanta, Georgia"
+    },
+    "post": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "datePosted": "2026-09-21",
+      "description": "This position requires office presence of a minimum of 5 days per week and is only\u00a0located\u00a0in the location(s) posted. No relocation is offered. Join AT&T and help shape the future of communications and technology that connect the world. We value innovators who seek to explore the unknown and challenge the status quo. Bring your bold ideas and fearless spirit to redefine connectivity and transform how people share stories and experiences. At AT&T, you won\u2019t just imagine the future\u2014you\u2019ll build it. AT&T is seeking motivated recent graduates for our Technology Development Program, a 24 - 36 month project-based rotational experience across four tracks. Participants will work on impactful projects, collaborate with cross-functional teams, and gain broad technical skills to accelerate their technology careers. We\u2019re looking for curious, collaborative problem solvers who are excited to use technology, data, automation, AI, and engineering to build practical solutions and continue growing. What you\u2019ll do: Software Engineer: Build reliable, scalable software that solves real-world problems. Write clean, maintainable code, test and improve solutions, use AI-assisted development tools, and collaborate with cross-functional teams. Familiarity with Java, Python, JavaScript, React, Angular, or Node.js is helpful. Data Science Engineer: Use data science, machine learning, generative AI, and software engineering to solve complex business challenges. Work with large datasets, build models and data pipelines, explore AI agents and automation, and turn insights into business impact. Experience with Python, SQL, machine learning, and data analysis is preferred; familiarity with R, Spark, LLMs, RAG, prompt engineering, or model evaluation is a plus. Business Analytics Engineer: Use data, dashboards, automation, systems thinking, and AI tools to improve technical processes and operations. Partner across teams to connect people, processes, and systems, translate complex information into insights, and create practical solutions. Experience with analytics, dashboards, automation, and strong communication is preferred. Network Engineer: Help plan, build, and operate advanced wireless and fiber networks, including 5G and fiber solutions. Use data, automation, AI/ML, and technical problem-solving to improve network performance, optimize operations, and support data-informed decisions. Skills in analytics, programming, automation, communication, and leadership are helpful. What you\u2019ll bring: Integrity, accountability, and thoughtful decision-making Strong communication and collaboration skills Initiative, ownership, and leadership potential Curiosity, a learning mindset, and a drive to deliver meaningful results What you\u2019ll need: A four-year or graduate degree in a STEM field (Science, Technology, Engineering, or Math) completed before the start date. Availability to begin full-time employment by July 2027. Ability to work on-site\u00a05 days per week at the specified office locations. Our Technology Development Program managers earn between $77,800 - $130,800 annually. Not to mention all the other amazing rewards that working at AT&T offers. Individual starting salary within this range may depend on geography, experience, expertise, and education/training. ",
+      "employmentType": "FULL_TIME",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Job ID",
+        "value": "R-121905-1"
+      },
+      "title": "AT&T Technology Development Program",
+      "url": "https://www.att.jobs/job/atlanta/at-and-t-technology-development-program/117/100954809456",
+      "directApply": false,
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AT&T"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Atlanta",
+            "addressRegion": "Georgia",
+            "addressCountry": "United States",
+            "streetAddress": "",
+            "postalCode": ""
+          }
+        }
+      ]
+    },
+    "apply": [
+      "https://att.wd1.myworkdayjobs.com/ATTCollege/job/Dallas-Texas/AT-T-Technology-Development-Program_R-121905-1/apply"
+    ]
+  },
+  {
+    "row": {
+      "id": "100954809408",
+      "title": "AT&T Technology Development Program",
+      "url": "https://www.att.jobs/job/dallas/at-and-t-technology-development-program/117/100954809408",
+      "location": "Dallas, Texas"
+    },
+    "post": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "datePosted": "2026-09-21",
+      "description": "This position requires office presence of a minimum of 5 days per week and is only\u00a0located\u00a0in the location(s) posted. No relocation is offered. Join AT&T and help shape the future of communications and technology that connect the world. We value innovators who seek to explore the unknown and challenge the status quo. Bring your bold ideas and fearless spirit to redefine connectivity and transform how people share stories and experiences. At AT&T, you won\u2019t just imagine the future\u2014you\u2019ll build it. AT&T is seeking motivated recent graduates for our Technology Development Program, a 24 - 36 month project-based rotational experience across four tracks. Participants will work on impactful projects, collaborate with cross-functional teams, and gain broad technical skills to accelerate their technology careers. We\u2019re looking for curious, collaborative problem solvers who are excited to use technology, data, automation, AI, and engineering to build practical solutions and continue growing. What you\u2019ll do: Software Engineer: Build reliable, scalable software that solves real-world problems. Write clean, maintainable code, test and improve solutions, use AI-assisted development tools, and collaborate with cross-functional teams. Familiarity with Java, Python, JavaScript, React, Angular, or Node.js is helpful. Data Science Engineer: Use data science, machine learning, generative AI, and software engineering to solve complex business challenges. Work with large datasets, build models and data pipelines, explore AI agents and automation, and turn insights into business impact. Experience with Python, SQL, machine learning, and data analysis is preferred; familiarity with R, Spark, LLMs, RAG, prompt engineering, or model evaluation is a plus. Business Analytics Engineer: Use data, dashboards, automation, systems thinking, and AI tools to improve technical processes and operations. Partner across teams to connect people, processes, and systems, translate complex information into insights, and create practical solutions. Experience with analytics, dashboards, automation, and strong communication is preferred. Network Engineer: Help plan, build, and operate advanced wireless and fiber networks, including 5G and fiber solutions. Use data, automation, AI/ML, and technical problem-solving to improve network performance, optimize operations, and support data-informed decisions. Skills in analytics, programming, automation, communication, and leadership are helpful. What you\u2019ll bring: Integrity, accountability, and thoughtful decision-making Strong communication and collaboration skills Initiative, ownership, and leadership potential Curiosity, a learning mindset, and a drive to deliver meaningful results What you\u2019ll need: A four-year or graduate degree in a STEM field (Science, Technology, Engineering, or Math) completed before the start date. Availability to begin full-time employment by July 2027. Ability to work on-site\u00a05 days per week at the specified office locations. Our Technology Development Program managers earn between $77,800 - $130,800 annually. Not to mention all the other amazing rewards that working at AT&T offers. Individual starting salary within this range may depend on geography, experience, expertise, and education/training. ",
+      "employmentType": "FULL_TIME",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Job ID",
+        "value": "R-121905"
+      },
+      "title": "AT&T Technology Development Program",
+      "url": "https://www.att.jobs/job/dallas/at-and-t-technology-development-program/117/100954809408",
+      "directApply": false,
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AT&T"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Dallas",
+            "addressRegion": "Texas",
+            "addressCountry": "United States",
+            "streetAddress": "",
+            "postalCode": ""
+          }
+        }
+      ]
+    },
+    "apply": [
+      "https://att.wd1.myworkdayjobs.com/ATTCollege/job/Dallas-Texas/AT-T-Technology-Development-Program_R-121905-1/apply"
+    ]
+  },
+  {
+    "row": {
+      "id": "99691233264",
+      "title": "Hardware Tech II (HT II) (Government)",
+      "url": "https://www.att.jobs/job/columbia/hardware-tech-ii-ht-ii-government/117/99691233264",
+      "location": "Columbia, Maryland"
+    },
+    "post": {
+      "@context": "http://schema.org",
+      "@type": "JobPosting",
+      "datePosted": "2026-08-25",
+      "description": "AT&T Global Public Sector is a trusted provider of secure, IP enabled, cloud-based, network solutions and professional services to the Federal Government. We are dedicated to recruiting, developing and empowering a diverse, high-performing workforce that is passionate about what they do, committed to our shared values and dedicated to our customers\u2019 mission. RIS I is the delivery of regional IT services to the end user. We offer support of end user devices including desktop, workplace peripherals, and voice and video devices. We support local and campus area networks, including wireless and cable plant. Are you a tech-savvy problem solver with a passion for hands-on IT support and a knack for making technology work seamlessly for others? AT&T is seeking a highly motivated and detail-oriented Hardware Technician II to join our dynamic Team. This position provides advanced (Tier 2 and 3) on-site and remote support for a wide range of IT equipment and infrastructure, ensuring our customers remain connected, productive, and secure. Description of Job Duties/Responsibilities: This position requires office presence a minimum of 5 days per week and is only located in the location(s) posted. No relocation is offered. Advanced Technical Support: Deliver Tier 2 and 3 support for computer workstations, servers, printers, peripherals, and teleconferencing equipment both on-site and remotely. Troubleshoot, repair, and test hardware to minimize downtime and maximize performance. Site Surveys & Documentation: Conduct comprehensive site surveys to assess existing configurations and user requirements. Prepare detailed documentation, including diagrams and configuration changes, to ensure transparency and repeatability. Hardware Acquisition & Installation: Analyze current and future hardware requirements. Prepare technical specifications for hardware procurement and develop detailed installation schedules to streamline deployment. Project Support & Reporting: Prepare and deliver site installation and test reports. Support network upgrade initiatives by installing and configuring new hardware and associated cabling. Custom Cabling & Integration: Build and install specialized interconnecting cables as required for unique site needs or hardware integrations. Training & User Enablement: Train site personnel in the proper use and maintenance of hardware, empowering users to get the most from AT&T\u2019s IT resources. Infrastructure Maintenance: Maintain and support government and/or vendor-manufactured fiber optic modems, multiplexers, fiber optic/Ethernet cables, and telephone systems to ensure robust and reliable connectivity. Operational Excellence: Adhere to standard operating procedures, utilizing ticketing systems for issue tracking and documentation to ensure efficient and effective IT service management. End-User Support: Act as a resource for end-user connectivity needs, providing timely and professional support and guidance. Collaboration: Work closely with other IT teams, vendors, and business units to drive successful project outcomes and continuous improvement. Required Clearance: TS/SCI with polygraph. (#ts/sci) (#polygraph) Required Qualifications: Minimum Education and Experience: High school diploma or GED required . Minimum of 3-5 years of relevant IT experience . Must possess 8570 Certification; Security+ certification is highly preferred. Technical Skills: Highly skilled in installing, repairing, and troubleshooting computer hardware and peripherals. Well-versed in installing Windows operating systems, software applications, antivirus programs, and security patches. Demonstrated ability to read, interpret, and apply information from technical manuals and schematics. Proficient in Microsoft Office Applications, including Word, Excel, PowerPoint, and Access. Demonstrated expertise with Microsoft Windows 7 and Windows 10 operating systems. Familiar with Active Directory security and policies, supporting secure and compliant IT environments. Proficient in supporting end-users remotely, providing timely and effective technical assistance. Professional Competencies: Excellent analytical and problem-solving skills with the ability to manage complex technical issues independently. Outstanding verbal and written communication skills to effectively collaborate with team members and support end-users. Strong organizational skills, with the ability to manage time and priorities efficiently and work with minimal supervision. Additional Requirements: have a valid driver\u2019s license and an acceptable driving record and be eligible to drive an AT&T company vehicle. Ability to lift and move items weighing up to 50 lbs multiple times per shift. Availability to work an 8-hour shift scheduled between the hours of 6:00 AM and 6:00 PM, as determined by management. Ready to join our team? Apply today! Our Hardware Tech II (HT II) (Government) earns $62,800 - $90,000 yearly. Not to mention all the other amazing rewards that working at AT&T offers. Individual starting salary within this range may depend on geography, experience, expertise, and education/training. ",
+      "employmentType": "FULL_TIME",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Job ID",
+        "value": "R-120318"
+      },
+      "title": "Hardware Tech II (HT II) (Government)",
+      "url": "https://www.att.jobs/job/columbia/hardware-tech-ii-ht-ii-government/117/99691233264",
+      "directApply": false,
+      "hiringOrganization": {
+        "@type": "Organization",
+        "name": "AT&T"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Columbia",
+            "addressRegion": "Maryland",
+            "addressCountry": "United States",
+            "streetAddress": "",
+            "postalCode": ""
+          }
+        }
+      ]
+    },
+    "apply": [
+      "https://att.wd1.myworkdayjobs.com/ATTGeneral/job/Columbia-Maryland/Hardware-Tech-II--HT-II---Government-_R-120318/apply"
+    ]
+  }
+]

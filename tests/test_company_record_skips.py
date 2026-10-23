@@ -12,6 +12,12 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    'att',
+    'universalparks', 'nbcuniversal', 'universalmusic',
+    'disney',
+    'tmobile',
+    'verizon',
+    'cursor',
     'palantir',
     'stripe',
     'skydio',
@@ -38,6 +44,10 @@ SOURCES = (
 
 
 def fixture_client(key):
+    if key in {'universalparks', 'nbcuniversal', 'universalmusic'}:
+        module = importlib.import_module('test_universal_company_sources')
+        return module.client(key, [module.synthetic(key),
+                                  module.synthetic(key, 2, title='Hardware Engineer New Grad')])
     if key in {'adobe', 'capitalone', 'notion'}:
         module = importlib.import_module('test_added_company_sources')
         return getattr(module, {'adobe': 'adobe_client', 'capitalone': 'capital_client', 'notion': 'notion_client'}[key])()
@@ -114,6 +124,11 @@ class OmitTitle:
         return value
 
     def body(self, text):
+        marker = 'window.__PRELOAD_STATE__ = '
+        if marker in text:
+            start = text.index(marker) + len(marker)
+            value, end = json.JSONDecoder().raw_decode(text[start:])
+            return text[:start] + json.dumps(self.mutate(value)) + text[start+end:]
         prefix = ")]}'\n" if text.startswith(")]}'\n") else ''
         try:
             return prefix + json.dumps(self.mutate(json.loads(text[len(prefix):])))

@@ -919,3 +919,51 @@ Skydio validation on 2026-10-22: the full shared-checkout suite passed 7,244 tes
 ### Four-company release verification
 
 Release checks on 2026-10-22 for Datadog, Palantir, Skydio and Stripe: the complete local suite passed 7,246 tests with 30 environment-dependent skips. Python compilation and generated documentation checks passed. Each adapter and integration commit also passed its isolated staged-tree checks, including notification mapping and logo coverage. GitHub CI and live deployment/panel synchronization are separate checks.
+
+### Cursor verification
+
+- Use the generic source smoke with `cursor` and logo smoke with `--source cursor`. Real selected graduate/control records and synthetic internship/hardware/date variants cover both tracks, quiet incomplete jobs, optional metadata, city-only U.S. location evidence, safe operator failures, complete-body retries and durable cooldowns.
+- Run `tests/test_cursor_company_source.py`, shared record-skip/unknown-job tests, two-pass SQLite/fake-Discord publishing, notification and logo suites. Keep the full-board no-pagination contract, matching/conflicting-ID distinction and advisory-total invariance. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#cursor) names the corporate hydration comparison and last-publication-date limitation.
+
+Cursor validation on 2026-10-22: 646 focused adapter/workflow/notification/logo checks passed with one environment-dependent skip; the final Cursor adapter, nested-field, quiet-reporting and two-pass workflow selection passed 138 checks. Source/logo smokes and local Markdown links passed. The full suite with localhost access passed 7,384 tests with 30 skips and one registry-coverage failure caused by concurrent Verizon registration; the fresh registry/notification recheck passed 59 tests with one skip after that work completed its fixture registration. This is not a claim of a completely green full-suite run or deployed panel synchronization.
+
+
+### Verizon verification
+
+- Use the shared source/logo smokes with `verizon`. Eight selected real records preserve technical internships, event/sales exclusions, a foreign graduate and experienced controls; U.S. graduates, hardware variants and delivery dates are explicitly synthetic. Closing dates are omitted by fixture-client helpers so live historical fixtures stay useful; separate mutations check expiration.
+- Test raw-offset empty termination, short/duplicate-only pages, advisory totals, actual caps/conflicts, incomplete nested fields, unsafe URLs, list/detail agreement and required versus preferred/academic tenure. Shared record, concurrency, HTTP recovery/cooldown and operator-output tests prove quiet individual skips and no partial ingestion on source failures. Two-pass SQLite/fake-Discord tests cover both tracks, historical suppression and repeat-safe primary/direct/category/All Jobs delivery. [Request evidence](DIRECT_SCRAPER_CURLS.md#verizon) records the public Workday scope and pending deployment.
+
+### Disney verification
+
+- Run the generic source/logo smokes with `disney`. Eleven selected real records cover native and Workday applications, both tracks and unrelated/experienced controls; hardware, foreign, date and failure variants are synthetic. Preserve Graduate Associate student-program classification and require qualifications beyond level-I/Associate titles.
+- Cover raw offsets through short/duplicate-only pages, advisory totals, actual caps, conflicting public records, whole/nested record skips and safe operator attachments. Shared HTTP recovery/cooldown tests and the two-pass SQLite/fake-Discord workflow verify no partial ingestion, historical suppression, no reposts and both-track copies. The [request evidence](DIRECT_SCRAPER_CURLS.md#disney) distinguishes exact student parity from unresolved general-site pagination differences. Local tests do not establish deployment or live panel synchronization.
+
+- Disney TLS regressions exercise real in-memory handshakes that reject untrusted certificates and wrong hostnames. Keep the trusted-root context request-local, reuse it within an adapter, and preserve safe operator evidence when context setup fails. Do not disable certificate verification to reproduce the successful live smoke.
+- Validation on 2026-10-22: **7,432 passed, 30 skipped** in a temporary base-plus-Disney snapshot; the shared checkout separately passed **294 targeted source/workflow/notification/logo checks**, with one skip. The earlier mixed-checkout full run had five failures in concurrent non-Disney work. The dedicated [Disney publishing regression](../tests/test_disney_workflow.py) avoids shared-case edits overwriting its setup. Documentation generation, local file links, compilation and whitespace checks passed.
+
+### T-Mobile verification
+
+- Run the generic source and logo smoke commands with `tmobile`. The collector reads public HTML hydration because the standalone Paradox API is access-denied; preserve the explicit HTTP redirect end marker and original listing dates. See [request evidence](DIRECT_SCRAPER_CURLS.md#t-mobile).
+- Selected sanitized records cover both live software internships and HR/experienced controls. Graduate/hardware and delivery-date variants are synthetic. Adapter and shared tests cover advisory totals, short/duplicate pages, boundary confirmation, actual limits, malformed individual records, safe operator output, body retries, durable cooldowns and two-pass SQLite/fake-Discord publishing. Registration, catalog logo and `companies-3` / 🇷 mapping must travel together; live panel verification remains a deployment step.
+
+Verizon validation on 2026-10-22: 145 adapter/shared record, totals, concurrency and two-pass workflow checks passed; reaction-notification tests passed 58 with one environment-dependent skip, and 148 logo/catalog/tile checks passed. The full shared-checkout run passed 7,862 tests with 30 skips and one failure in registry/record-skip coverage for concurrent Universal-family additions; this is not an all-green repository result. The final adapter replay of the complete live discovery still returned three internships in 95 requests. Source/logo smokes, complete rendered Workday/API path parity, generated docs, local Markdown file links and whitespace checks passed. Deployment and channel synchronization remain pending.
+
+
+### Universal careers verification
+
+- Final 2026-10-22 validation: 222 Universal adapter/workflow checks passed; the full repository suite passed **8,144 tests with 30 skips**, including reaction-notification registry coverage and shared malformed-record checks. Production Postgres was disabled for this run; publishing used fake Discord. Generated documentation, local Markdown file links and whitespace checks passed.
+- Run `tests/test_universal_company_sources.py`, notification/logo suites and the full repository suite. The combined adapter tests cover raw offsets and page numbers, short/duplicate-only pages, advisory/missing/changing totals, malformed individual/nested fields, late detail failures, actual caps, public-record conflicts and safe operator attachments. Real HTTP body/status recovery and durable cooldown restart/exhaustion/reset tests retain shared ownership.
+- Two-pass isolated SQLite/fake-Discord tests verify both primary tracks, historical suppression, repeat ingestion and direct/category/All Jobs copies; corrected individual records are reconsidered without reposting existing jobs. Real-format fixtures are selected public excerpts, not complete inventory claims. NBCUniversal/UMG accepted examples and all graduate positives are explicitly synthetic.
+- Use the generic source and logo smokes with `universalparks`, `nbcuniversal` and `universalmusic`. Recheck [website/API scope differences and exact requests](DIRECT_SCRAPER_CURLS.md#universal-careers-family) before widening collection. Empty-array termination was verified for this UMG board; do not infer a Workday rewind or trust totals without new endpoint evidence. Live notification verification requires deployment.
+
+### AT&T verification
+
+- Use the shared source/logo smoke commands with `att`. Keep the broad U.S. country search, location-specific TalentBrew IDs, base-requisition Apply validation and role-specific Technology Development Program evidence.
+- Run `tests/test_att_company_source.py`, AT&T cases in shared record/unknown-job/two-pass workflow tests, and notification/logo suites. Real fixtures cover both programs and experienced/nontechnical controls; hardware/other-family positives and delivery dates are synthetic. The localhost HTTP regression proves the bounded 32 KiB response-header setting accepts the measured 10.6 KB CSP.
+- Browser parity is verified for all 30 early-career IDs; full-board and Workday parity limitations are recorded in [request evidence](DIRECT_SCRAPER_CURLS.md#att). Do not infer completeness from reported totals or merge shared application URLs across location postings.
+
+### Eight-company release verification
+
+- Release checks on 2026-10-22: **8,263 passed, 30 skipped** with localhost access for HTTP server regressions. Each company integration also passed isolated staged-tree adapter/shared checks and the reaction-notification/logo suites. PostgreSQL and other environment-dependent skips remain separate from this local result.
+- The Verizon two-pass case now constructs Verizon fixtures; an explicit fallback assertion prevents an unhandled source from silently exercising Epic instead. Shared public JSON diagnostics have independent operator-output coverage before company registration.
+- Collection and integration changes are separated for the larger adapters, with documentation after each implementation commit. The largest implementation commit contains 995 lines, including 521 lines of sanitized Disney fixtures; recovery, TLS and publishing integration are separate. Live activation and notification-panel synchronization remain pending deployment.
