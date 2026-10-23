@@ -694,3 +694,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Raw-row offsets continue through short/duplicate pages to confirmed empty or first-page rewind boundaries, independent of totals. Forty data pages per query and 300 details bound actual work. Matching records deduplicate; malformed/unmatched jobs skip quietly, while transport, envelopes, conflicting valid records and exhausted pagination fail without partial ingestion. Candidate details run four at a time with shared body retries and durable rate-limit cooldowns.
 - Checked October 22: 370 distinct query candidates, 61 internships and five new grads; all were historical. All 74 official university requisitions were present, including an AI/ML graduate discovered only by its scheduled-degree requirements. Complete experienced-board coverage and equivalent-filter browser/API parity remain unverified. See [requests and scope](DIRECT_SCRAPER_CURLS.md#booz-allen-hamilton).
 - Stable posting IDs, official Workday links and original dates use normal shared deduplication/publishing. The verified logo and companies-3 / 🇰 mapping are ready; deployment and channel verification remain pending. The official short name Booz Allen is an explicit coverage alias.
+
+### Datadog adapter prerequisite
+
+- The unregistered `datadog` adapter reads the complete public Greenhouse board and applies local U.S. technical internship/graduate gates. It preserves source publication dates and excludes incomplete or ineligible records.
+- `tests/test_datadog_company_source.py` exercises selected sanitized public fixtures, eligibility, identity and date handling. Synthetic role mutations are labeled in the test module. Registry, notification, logo and end-to-end integration follow separately.

@@ -70,6 +70,7 @@ Core application code.
 - `companies/cisco.py` -- Cisco public Phenom early-career inventory with open-role, qualification and future-opportunity gates
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
 - `companies/coleengineering.py` -- Cole Engineering iCIMS HTML inventory, JobPosting details, displayed dates and safe diagnostics
+- `companies/datadog.py` -- Datadog full Greenhouse board with local technical career gates, original dates and safe failures
 - `companies/deshaw.py` -- D. E. Shaw public hydration/card joins, unmatched-job skips and validated candidate details
 - `companies/docusign.py` -- Docusign bounded empty-page collection, ID deduplication, local early-career gates and original dates
 - `companies/doordash.py` -- DoorDash USA Greenhouse inventory with safe metadata names, local eligibility and diagnostics
@@ -264,6 +265,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_unknown_jobs.py` -- all-company unusable job records, nested metadata and malformed detail jobs preserving valid observations
 - `test_config.py`
 - `test_core_tables.py` -- core-schema conversion, delivery recovery, URL history, and checkpoint preservation
+- `test_datadog_company_source.py` -- Datadog inventory, eligibility, dates and sanitized fixture controls
 - `test_deploy.py` -- deployment order, failure handling, readiness, and unit rendering
 - `test_deshaw_company_source.py` -- D. E. Shaw live tracks, record rejection, safe failures, HTTP recovery and cooldown regressions
 - `test_dev_smoke.py`
@@ -368,6 +370,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/coinbase_jobs.json` -- sanitized complete Coinbase board with verified website ID parity and real internship controls
 - `company_sources/coleengineering_details.json` -- Sanitized Cole AI internship and two graduate-ineligible JobPosting controls
 - `company_sources/coleengineering_list.html` -- Sanitized complete nine-job Cole iCIMS result markup; no scripts or sessions
+- `company_sources/datadog_detail.json` -- sanitized Datadog SWE internship detail for publication date and list parity
+- `company_sources/datadog_jobs.json` -- nine sanitized Datadog real-format jobs; selected inventory sample
 - `company_sources/deshaw_details.json` -- nine live D. E. Shaw candidate details including untrusted generation timestamps
 - `company_sources/deshaw_jobs.json` -- sanitized complete D. E. Shaw public regular/internship hydration and rendered IDs
 - `company_sources/docusign_jobs.json` -- sanitized complete Docusign U.S. inventory and foreign control verified against official listings
