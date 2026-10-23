@@ -56,7 +56,7 @@ class PublicJsonSource:
     def fail(self, expected, observed):
         raise PublicInventoryError(self, expected, observed)
 
-    async def request_json(self, method, url, context, **kwargs):
+    async def request_text(self, method, url, context, **kwargs):
         self.requests += 1
         self.context = f'{context} {method} {url}'
         started = time.monotonic()
@@ -98,10 +98,14 @@ class PublicJsonSource:
             raise
         except Exception as error:
             timing()
-            self.fail('complete HTTP 200 JSON response', f'request/read failure ({type(error).__name__}); phase unavailable')
+            self.fail('complete HTTP 200 response', f'request/read failure ({type(error).__name__}); phase unavailable')
         timing()
         if response.status != 200:
             self.fail('HTTP 200', f'HTTP {response.status}')
+        return body
+
+    async def request_json(self, method, url, context, **kwargs):
+        body = await self.request_text(method, url, context, **kwargs)
         try:
             result = json.loads(body)
         except (ValueError, RecursionError):

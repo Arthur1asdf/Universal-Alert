@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from job_bot.company_sources.public_json import PublicInventoryError, PublicJsonSource
-from test_company_http_recovery import Response
+from test_company_http_recovery import Response, backoff
 from test_riot_company_source import operator_output
 
 
@@ -46,3 +46,30 @@ async def test_collection_limits_and_conflicts_reach_operator(config_factory, fa
     assert 'next scheduled poll' in report
     assert caught.value.alert_metrics['raw_rows'] == 2
     assert caught.value.alert_metrics['unique_ids'] == 1
+
+
+@pytest.mark.asyncio
+async def test_text_transport_returns_complete_html_and_recovers_in_shared_budget(backoff):
+    from test_company_http_recovery import http_client
+    failed = Response(error=TimeoutError('private-token'))
+    complete = Response('<html>public hydration</html>')
+    http = http_client([failed, complete])
+    source = Source(http)
+    assert await source.request_text('GET', 'https://careers.example/job', 'detail job=123') == complete.body
+    assert (http.request_count, http.request_attempts, http.retry_attempts) == (1, 2, 1)
+    assert failed.released and complete.released
+
+
+@pytest.mark.asyncio
+async def test_text_transport_exhaustion_keeps_safe_operator_evidence(config_factory, backoff):
+    from job_bot.utils.http import HttpTimeoutError
+    from test_company_http_recovery import http_client
+    replies = [Response(error=TimeoutError('private-token')) for _ in range(3)]
+    source = Source(http_client(replies))
+    with pytest.raises(HttpTimeoutError) as caught:
+        await source.request_text('GET', 'https://careers.example/job', 'detail job=123')
+    output = await operator_output(config_factory(), caught.value)
+    for evidence in ('detail job=123', 'HTTP 200', 'attempts=3', 'limit=3', 'no partial', 'Next:', 'timeout_total_seconds'):
+        assert evidence in output['attachment']
+    assert 'private-token' not in str(output)
+    assert all(response.released for response in replies)
