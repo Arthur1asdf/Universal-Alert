@@ -142,6 +142,8 @@ REGRESSIONS = [
     ('stripe', ('application_deadline',)), ('stripe', ('first_published',)),
     ('datadog', ('metadata', 0, 'value')), ('datadog', ('location', 'name')),
     ('datadog', ('application_deadline',)), ('datadog', ('metadata', 0, 'name')),
+    *[('verizon', (key,)) for key in ('jobPostingId', 'jobReqId', 'location', 'locationsText', 'externalPath', 'externalUrl', 'startDate', 'posted', 'canApply')],
+    ('verizon', ('country', 'id')), ('verizon', ('jobRequisitionLocation', 'country', 'alpha2Code')),
     *[('boozallen', (key,)) for key in ('jobPostingId', 'jobReqId', 'location', 'locationsText',
       'externalPath', 'country', 'jobRequisitionLocation', 'canApply', 'posted', 'additionalLocations', 'startDate')],
     ('boozallen', ('country', 'id')), ('boozallen', ('jobRequisitionLocation', 'country', 'alpha2Code')),
@@ -236,7 +238,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
+DETAIL_SOURCES = ('verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
                   'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw',
                   'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'uber', 'netflix', 'abbott')
 

@@ -11,6 +11,7 @@ from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
 from test_cursor_company_source import client as cursor_client, job as cursor_job, board as cursor_board
+from test_verizon_company_source import client as verizon_client, job as verizon_job, graduate as verizon_graduate, clone as verizon_clone
 from test_skydio_company_source import client as skydio_client, job as skydio_job, board as skydio_board
 from test_palantir_company_source import client as palantir_client, job as palantir_job, GRAD as PALANTIR_GRAD
 from test_coleengineering_company_source import client as cole_client, job as cole_job
@@ -60,12 +61,18 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'cursor':
+    if source_key == 'verizon':
+        # Real internship; graduate, hardware identity and delivery dates are synthetic.
+        http = verizon_client([verizon_job(startDate=today[:10]),
+            verizon_graduate(startDate=today[:10]),
+            verizon_clone(43, title='Hardware Engineer Intern', startDate=yesterday[:10])])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'cursor':
         # Real graduate; synthetic internship/hardware variants and delivery dates.
         http = cursor_client(cursor_board(cursor_job(publishedAt=today),
             cursor_job('36e69353-0452-4bf6-9f35-b1e7307959a7', title='Software Engineer Intern',

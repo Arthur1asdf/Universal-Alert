@@ -49,6 +49,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/verizon.py": "Verizon full Workday inventory, local U.S. technical early-career gates and safe errors",
     "tests/test_verizon_company_source.py": "Verizon real internship/control fixtures, synthetic graduates, pagination and operator/HTTP regressions",
     "tests/fixtures/company_sources/verizon_jobs.json": "eight selected sanitized Verizon role and qualification excerpts; not a complete inventory",
+    "job_bot/company_sources/logo_assets/verizon.png": "centered official red Verizon wordmark on a white tile",
+    "job_bot/company_sources/logo_assets/originals/verizon.png": "reviewed official Verizon Workday PNG wordmark",
     "tests/test_public_json_source.py": "Shared public JSON operator diagnostics, body privacy, conflicts and collection bounds",
     "job_bot/company_sources/companies/palantir.py": "Palantir complete Lever board, U.S. technical early-career gates and safe diagnostics",
     "tests/test_palantir_company_source.py": "Palantir live tracks, broad duties, record skips, duplicate conflicts, HTTP recovery and cooldowns",

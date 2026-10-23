@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.verizon import VerizonSource
 from job_bot.company_sources.companies.cursor import CursorSource
 from job_bot.company_sources.companies.skydio import SkydioSource
 from job_bot.company_sources.companies.palantir import PalantirSource
@@ -62,6 +63,7 @@ from job_bot.company_sources.companies.shopify import ShopifySource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "verizon": VerizonSource,
     "cursor": CursorSource,
     "datadog": DatadogSource,
     "stripe": StripeSource,

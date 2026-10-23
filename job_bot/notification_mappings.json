@@ -92,7 +92,8 @@
         {"emoji": "🇳", "section": "company", "key": "skydio", "label": "Skydio"},
         {"emoji": "🇲", "section": "company", "key": "stripe", "label": "Stripe"},
         {"emoji": "🇿", "section": "company", "key": "datadog", "label": "Datadog"},
-        {"emoji": "🇴", "section": "company", "key": "cursor", "label": "Cursor"}
+        {"emoji": "🇴", "section": "company", "key": "cursor", "label": "Cursor"},
+        {"emoji": "🇾", "section": "company", "key": "verizon", "label": "Verizon"}
       ]
     }
   ]

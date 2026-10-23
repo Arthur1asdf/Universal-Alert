@@ -20,6 +20,10 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_verizon': CompanyLogo(
+        'Verizon', 'https://verizon.wd12.myworkdayjobs.com/en-US/verizon-careers/assets/logo',
+        'https://verizon.wd12.myworkdayjobs.com/en-US/verizon-careers', '2026-10-22',
+    ),
     'company_api_cursor': CompanyLogo(
         'Cursor', 'https://cursor.com/marketing-static/icon-192x192-light.png',
         'https://cursor.com/careers', '2026-10-22',
