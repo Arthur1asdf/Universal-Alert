@@ -36,6 +36,7 @@ The [Citadel investigation](#citadel-investigation) records a Cloudflare interac
 | [Amazon](#amazon) | U.S.; university teams OR Intern class OR campus-FTE type in separate queries | Local U.S./technical/career/qualification/visibility gates; matching legacy date/detail | `searchHits[].fields` / `found`; detail `jobs[]` / `hits` |
 | [Morgan Stanley](#morgan-stanley) | Complete student/graduate feed; `opportunity=sg` | U.S./stage/technical duties, deadline, matching campus detail and active Apply form | `resultSet` / `totalResults` |
 | [Anduril Industries](#anduril-industries) | Complete Greenhouse board; `content=true` | U.S. office match, technical intern/new-grad titles/duties, qualifications, safe identities and original dates | `jobs` / `meta.total` |
+| [Reddit](#reddit) | Complete Greenhouse board; `content=true`, no scope filters | U.S. advertised locations, explicit technical early-career titles, qualifications, safe URLs and original dates | `jobs[]`; totals advisory |
 | [Stripe](#stripe) | Complete Greenhouse board; `content=true` | Local U.S. offices/display locations, explicit technical early-career titles, qualifications and original dates | `jobs` / advisory `meta.total` |
 | [Coinbase](#coinbase) | Complete Greenhouse board; `content=true` | Local U.S. offices/display locations, technical early-career duties, qualifications, original dates and safe application identity | `jobs` / `meta.total` |
 | [D. E. Shaw & Co.](#d-e-shaw--co) | Complete public HTML; no server filters | Local Student audience, work status, U.S. offices, technical/financial/quantitative duties, active matching detail | `__NEXT_DATA__.props.pageProps.regularJobs` and `.internships` / array lengths and complete rendered IDs |
@@ -2815,6 +2816,8 @@ The logo smoke passed and both the official original and centered tile were visu
 Checked **2026-10-22 (America/New_York)**. Registered as `tmobile` / `company_api_tmobile`.
 Official [careers search](https://careers.t-mobile.com/) and [internship page](https://careers.t-mobile.com/internship?keyword=Internships&location_name=United+States&location_type=4).
 
+- Timeout follow-up, **2026-10-23**: a local anonymous GET of `/?page_number=3` returned HTTP 200 in 0.909s; cumulative curl timings were DNS 0.055s, connection 0.103s, TLS 0.248s and first byte 0.671s. This single local check does not reproduce the production timeout or establish production-route latency. It does not revalidate full inventory coverage; the longer source deadline is a bounded mitigation pending deployment and production observation.
+
 ### Production collection requests
 
 The public careers HTML contains JSON hydration; no credentials, cookies, browser session or API token is required. Exact tested Postman-importable search:
@@ -3036,3 +3039,175 @@ No server technical-family or career-stage restriction is used. Software, data/A
 Full browser parity for all 1,982 U.S. IDs and independent Workday-board parity remain unverified. The complete early-career ID set and official technology-program IDs were checked; matching aggregate totals alone were not used as proof. The site's program marketing text can disagree about whether hiring is finished; current listed details with active Apply links supply operational evidence. Original datePosted is retained, never retrieval/update time. Pagination over a changing board cannot recover unseen IDs omitted by upstream reordering.
 
 Future scope changes: retain the broad country search and local role gates; changing country requires new structured-location evidence. Adding category facets would narrow coverage and needs full-ID verification. Multi-value OR/AND semantics were not tested because runtime uses only one country value. Check new-graduate qualifications separately from internships, do not assume ATTCollege or a degree is sufficient, and do not add an alternative Workday route without proving pagination and inventory parity. Individual malformed jobs skip/recheck next poll; HTTP, JSON/envelope, page identity, valid-record conflicts and actual-cap failures stop before ingestion with safe operator diagnostics.
+
+## Reddit
+
+Verified 2026-10-23 against [official careers](https://redditinc.com/careers) and its directly linked Reddit Greenhouse applications. Registered as `reddit` / `company_api_reddit`; runtime activation and live reaction synchronization remain pending deployment.
+
+Full-board list, including descriptions:
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true' \
+  --header 'Accept: application/json'
+```
+
+Separate detail verification (experienced Analytics Engineer control; collection does not need detail requests):
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/reddit/jobs/8282760' \
+  --header 'Accept: application/json'
+```
+
+- **Inventory:** one HTTP 200 response returned 160 rows, 160 unique IDs and advisory `meta.total=160`. All 160 IDs exactly matched the complete job links embedded in the official careers HTML: zero missing or extra IDs. The site's location-specific repeated links were deduplicated by Greenhouse post ID. No distinct student/university inventory was linked from the checked careers page; official emerging-talent material points back to this careers site.
+- **Pagination:** Greenhouse's [public list contract](https://docs.greenhouse.io/job-board.html#list-jobs) returns the full `jobs[]` array. The exact diagnostic request below returned the same 160-ID set despite `page=2&per_page=1`. These parameters do not paginate this board. Runtime makes one request, bounds actual rows at 2,000, deduplicates matching public IDs and ignores missing/malformed/low/high totals; conflicting valid records fail before ingestion.
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true&page=2&per_page=1' \
+  --header 'Accept: application/json'
+```
+
+- **Filters and counts:** no server-side country, stage or department filters. The full board has **0 eligible internships, 0 eligible new grads, 160 rejected and 0 deliveries**. All titles and descriptions were checked for early-career evidence. In the actual website UI, `search=intern` matches two *International Payroll Analyst* postings (`8192369`, `8234154`), not internships; `search=new+grad` reports no matches. Bounded role matching prevents the `international` false positive. No unverified country/facet or OR/AND API semantics are assumed.
+- **Fields:** `jobs[].id` is the post identity; `internal_job_id` must identify a real requisition. Require employer `Reddit`, nonempty content/title, individually U.S. advertised `location.name` alternatives, a matching HTTPS `job-boards.greenhouse.io/reddit/jobs/{id}` application and offset-bearing `first_published`. The Analytics Engineer list/detail ID, title, location, URL, content and original date agree (`2026-10-14T18:03:16-04:00`); its hosted page has an application form. `updated_at`, recruiting dates and target-hire dates are not original publication dates.
+- **Eligibility:** require explicit technical internship/new-grad title evidence and compatible role requirements. Full time, regular-worker metadata, generic Remote and degree requirements alone do not qualify. Mandatory tenure and negative student/graduate statements override title hints; preferred and academic experience are distinguished. Broad supported technical families remain available without Engineering-only discovery. Five selected live rejection controls are sanitized fixtures; all accepted internship, graduate and hardware examples are synthetic.
+- **Failure/recovery:** individual unusable records skip quietly and recheck next poll. HTTP/JSON/envelope/conflict/actual-cap failures preserve safe measured request and collection evidence through the shared operator reporter, with no partial ingestion. Shared complete-body retries and durable 429 cooldowns retain ownership; no credentials or copied cookies are used.
+- **Limitations:** browser controls and public HTML were inspected; the available browser interface did not expose network request/response capture. Anonymous curls established the exact method/parameters and were executed as written; Postman UI was not exercised. Parity is a discovery-time snapshot, not a runtime membership requirement. Future jobs without explicit title-stage evidence remain conservatively excluded; expand those rules only after verifying role-specific evidence, without narrowing the full-board request.
+
+
+## Discord
+
+**Verified 2026-10-23 (America/New_York); implemented and registered locally.** Official careers: [discord.com/careers](https://discord.com/careers). Its public inline script explicitly lists `discord`, `discordinternational` and `internationaleor` and fetches the following anonymous GET requests. No separate university/intern inventory was linked on the inspected page. No cookies, credentials, Origin or Referer are needed.
+
+```bash
+curl -fsSL 'https://api.greenhouse.io/v1/boards/discord/jobs?content=true' -H 'Accept: application/json'
+```
+
+```bash
+curl -fsSL 'https://api.greenhouse.io/v1/boards/discordinternational/jobs?content=true' -H 'Accept: application/json'
+```
+
+```bash
+curl -fsSL 'https://api.greenhouse.io/v1/boards/internationaleor/jobs?content=true' -H 'Accept: application/json'
+```
+
+Representative detail, verified for discovery only; runtime descriptions already arrive in the list response:
+
+```bash
+curl -fsSL 'https://api.greenhouse.io/v1/boards/discord/jobs/8642213002' -H 'Accept: application/json'
+```
+
+| Evidence | Checked result |
+| --- | --- |
+| Board responses | HTTP 200; `jobs[]` has 46 / 10 / 3 actual rows, each with distinct posting IDs; advisory `meta.total` agrees at check time |
+| Whole-site parity | All 59 unique rendered `discord.com/jobs/<id>` links exactly equal the three API ID sets combined; hosted main board also matches all 46 main API IDs |
+| Location filter | Website Remote (US) displays 11 IDs, exactly matching API `offices[].name=Remote (US)`; the UI uses offices, which can differ from free-text `location.name` |
+| Description/detail agreement | 8642213002 Software Engineer, Notifications: identical ID, title, location, application URL, content and original publication timestamp in list/detail; requires 2+ years of professional software experience; its rendered Apply Now link points to the same Greenhouse posting |
+| Eligible observations | 0 U.S. technical internships, 0 new grads; 59 rejected, three requests in the registered-source live smoke; these are inventory counts, not Discord deliveries |
+| Pagination | Complete-array endpoint: `content=true&page=2&per_page=1` returns the same 46 main-board IDs, not a second page; one request per board, no offsets/cursors |
+| Collection limits | 2,000 actual rows across the three boards; optional/malformed/drifting/low/high totals do not change collection, hash or eligibility |
+
+- All departments and locations are collected before local filtering; country, technical family and career-stage filters are not sent to the API. The website exposes single location/department dropdowns; no multi-value server filter semantics are assumed. Browser tooling exposed rendered DOM and public scripts but not network Response capture; method and response shapes were reproduced with anonymous curl, and full rendered IDs were compared independently. No native Postman session was used; the exact commands above are importable and were executed successfully in fresh curl processes.
+- Original `first_published` timestamps are retained with timezone offsets. Updated timestamps are ignored. Generic Software Engineer, Data Scientist and Product Designer roles in the live inventory require experienced candidates; the finance analyst's 1+ years requirement does not establish new-grad eligibility. The observed Bonus Points heading is treated as optional qualifications, while explicit early-career exclusions still override it. No positive live early-career role was found; six selected sanitized fixture records preserve real exclusion evidence, and all positive test examples are explicitly synthetic.
+- Scope edits belong in the adapter's local title/qualification and structured-office gates. Do not narrow to Engineering, synthesize dates, infer U.S. eligibility from the tenant name or generic Remote, or use featured/department display metadata as career stage. If Discord adds another official board or changes its public link host, reverify that inventory and URL contract first. Exact website membership is a discovery check, not a runtime failure condition.
+- Original and bundled logo were visually verified; the read-only source/logo smoke checks passed. The source uses shared HTTP/body retries and durable rate-limit cooldowns. Operator tests cover missing bodies, HTML/JSON/schema failures, actual caps, conflicting IDs, timeouts and later-board failures without partial ingestion or private data exposure. Synthetic two-pass SQLite/fake-Discord tests cover both tracks, historical suppression, no reposts, and primary/category/direct/All Jobs copies.
+- Validation: 141 Discord-focused adapter/shared checks passed. The full shared-checkout run completed with 8,865 passes, 30 skips and eight failures confined to the concurrently added BAE Systems tests/registry-coverage snapshot; this is not a full-suite pass. Local Markdown targets, Discord anchors, `make docs`, `make docs-check` and `git diff --check` passed.
+- Notification mapping is **companies-4 / 🇪 Discord** for channel `1560513991669846156`. Existing startup and 60-second synchronization will apply after deployment; live label/reaction verification and runtime activation remain pending. No production database, real Discord messages, bot restart, commit, push or deployment was used.
+
+## Humana
+
+Checked **2026-10-23**; locally implemented and registered as `humana` / `company_api_humana`. Runtime activation and the companies-4 / 🇫 **Humana** choice in channel `1560513991669846156` remain pending deployment.
+
+### Official surfaces and scope
+
+- [Careers search](https://careers.humana.com/us/en/search-results), [students](https://careers.humana.com/us/en/students-professional-programs), [corporate](https://careers.humana.com/us/en/student-corporate-opportunities), and [graduate programs](https://careers.humana.com/us/en/student-graduate-opportunities) share Phenom tenant `HUMHUMUS`. Students link to the [Internship category](https://careers.humana.com/us/en/c/internship-jobs); program descriptions and talent-community forms are not additional open positions.
+- Public HTML declares `widgetApiEndpoint`, locale `en_us`, and the `eagerLoadRefineSearch` / `jobDetail` hydration objects. The visible browser search and internship filter were inspected; browser network request/response capture was unavailable. Anonymous curls reproduced the declared endpoint with no cookies, credentials, Origin, Referer or custom User-Agent.
+- The general site includes Humana, CenterWell and related brands. Collect the complete inventory without department, company-brand, keyword or career-stage filters, then apply U.S., technical-duty and early-career checks locally. The separate contractor talent community is outside this source; no exhaustive subsidiary or contractor coverage is claimed.
+
+### Search: tested Postman-importable request
+
+```bash
+curl -sS --max-time 40 'https://careers.humana.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":500,"jobs":true,"counts":true,"selected_fields":{}}'
+```
+
+- Require `refineSearch.status=200` and `refineSearch.data.jobs` array. Returned page lengths were **500, 500, 500, 500, 91, 0**, at offsets **0, 500, 1000, 1500, 2000, 2091**. Size 100 also returned 100 actual rows; size 500 is the verified operational size, not a claimed provider maximum. Advance `from` by raw returned rows, including invalid/duplicate rows; stop only at an empty array. Continue short and duplicate-only pages. Bound actual collection at 20 requests/10,000 rows; totals/hits never control termination, validity or hashes.
+- Filter probes: no filters returned 2,091 jobs; `subBrand:["Humana"]` returned 236; `category:["Internship"]` returned 10; combining those returned the same 10 IDs; `category:["Internship","Technology and Digital Analytics"]` returned 93 distinct IDs (OR); `country:["Canada"]` returned an empty array. Narrowing to the Technology category alone would omit the two eligible technology internships. Retain unfiltered discovery for new-grad roles outside the internship category.
+- The live adapter made **28 requests** (6 search, 22 candidate details), accepted **2 internships / 0 new grads**, and rejected 2,089 records. Both accepted roles are historical relative to this check, so expected current-day deliveries are zero. Examples: `R-424692`, Humana Technology Internship – Summer 2027, Louisville; `R-433228`, the separate Society of Women Engineers conference posting, five U.S. alternatives. Experienced MBA internships require three prior professional years and are excluded; degree-only actuarial roles and experienced software/data roles are not new grads. No live hardware or new-grad positive was available; test positives are synthetic.
+
+### Detail: tested Postman-importable request
+
+```bash
+curl -sS --max-time 40 'https://careers.humana.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"job","ddoKey":"jobDetail","jobId":"R-424692"}'
+```
+
+- Read `jobDetail.data.job` after validating `jobDetail.status=200`. Preserve `jobId`/`reqId`, title, structured country/location alternatives, external visibility, `displayCareerSite`, `postingStatus=OPEN`, `jobStatus=OPEN`, description, direct Workday `applyUrl`, and `postedDate`. Allow only the observed Humana/CenterWell boards on `humana.wd5.myworkdayjobs.com`, with the same requisition in the path. Remove `/apply` and tracking query/fragment. Do not persist questionnaire, machine-generated enrichment, applicant, tracking or private metadata.
+- Search/detail identity, primary location, URL and posting date must agree when both records are usable. Incomplete individual jobs skip quietly and recheck next poll. Whole-envelope/HTTP failures, conflicting valid records or pagination bounds fail before any observations are ingested. Shared complete-body retries and durable 429 cooldowns apply.
+- `postedDate` matched the Workday `jobPostingInfo.startDate` for `R-424692` (**2026-10-08**), distinct from Phenom `dateCreated` (**2026-07-29**) and the marketing WebPage JSON-LD date. Never use import/update/discovery dates. This corroborating GET was tested but is not a runtime dependency:
+
+```bash
+curl -sS --max-time 40 'https://humana.wd5.myworkdayjobs.com/wday/cxs/humana/Humana_External_Career_Site/job/Louisville-KY/Humana-Technology-Internship---Summer-2027_R-424692-1'
+```
+
+### Website/API comparison and limitations
+
+- All 10 Internship-category IDs matched the visible filtered page, category HTML hydration and API, independently of ordering. Both accepted job details matched the official website; the graduate program pages describe programs, not independently verified open graduate requisitions.
+- A complete 211-page HTML traversal (`?from=<offset>&s=1`, 10 rows per nonfinal page) produced 2,091 raw rows but only **2,057 unique IDs**. The six-request API traversal produced **2,091 unique IDs** and contained every observed HTML ID, with 34 additional IDs. Three fresh same-offset, same-size API/HTML comparisons matched each other, but repeated offset-10 requests alternated between two different sets. This establishes unstable public ordering; the server-side cause is unknown. The API included the software/data jobs absent from that particular HTML traversal. Full stable website/API set equality remains unverified; matching totals do not resolve this limitation.
+- Collection deduplicates returned IDs and cannot recover IDs the provider never returns during an inventory reorder. No exact website-membership requirement runs in production. To expand scope later, preserve broad search and edit local gates only with new role-specific evidence; do not infer student/new-grad eligibility from Part time, Full time, degree requirements or a program marketing page.
+
+## BAE Systems
+
+Checked **2026-10-23**. Registered locally as `baesystems` / `company_api_baesystems`; deployment and live panel synchronization remain pending.
+
+### Official coverage and collection
+
+| Surface | Verified relationship / scope |
+| --- | --- |
+| [Students and entry level](https://jobs.baesystems.com/studentsandgraduates) | Official U.S. page links to LEAP, entry-level and leadership development listings, plus BrassRing partner 25771/site 5403. |
+| [Early-career search](https://jobs.baesystems.com/global/en/early-career) | Phenom tenant `BAE1US`; Entry level/Internship career facet union, across every department. |
+| [LEAP](https://jobs.baesystems.com/global/en/leap) | Same inventory filtered to Internship: 56 candidate IDs. |
+| [Leadership programs](https://jobs.baesystems.com/global/en/ldp) | All six hydrated program IDs were present in the complete 280-ID combined API scope; no separate ATS discovered. |
+| [Global careers](https://careers.baesystems.com/) | Separate worldwide/UK discovery surface; outside this U.S. Inc. source. |
+
+### Search — tested standalone, Postman-importable
+
+```bash
+curl 'https://jobs.baesystems.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"lang":"en_global","country":"global","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":500,"jobs":true,"counts":true,"sort":{"field":"postedDate","order":"desc"},"selected_fields":{"country":["United States"],"careerLevel":["Entry level","Internship"]}}'
+```
+
+- No cookies, authorization, Origin or Referer required. HTTP 200 JSON rows: `refineSearch.data.jobs`; require `refineSearch.status == 200`. Totals/hits are diagnostic only. Increase `from` by the actual raw row count, including repeated/ineligible records, until an empty array. The checked sequence was **280 rows at 0, empty at 280**. Runtime bounds: 10 nonempty pages, 5,000 rows, 400 details.
+- Unfiltered search reported 2,051; United States alone 2,050. Internship alone returned 56 unique IDs and Entry level alone 224; the sets were disjoint and their union exactly matched all 280 combined-query IDs. These are candidates, not eligible deliveries. No department or SWE keyword facet is applied. Country and career evidence are revalidated locally.
+- Requests of size 500 and 1,000 each returned the same 280 distinct scoped IDs. A 100-row relevance traversal collected 280 raw rows but only 211 distinct IDs; date sorting at 100 collected 279. The provider can reorder/tie rows between pages. The selected 500-row request held the entire current scope, with a separately verified empty boundary; it cannot guarantee recovery of unseen IDs if a larger future inventory moves across pages.
+- Browser initial load and page-two navigation supply jobs through `phApp.ddo.eagerLoadRefineSearch` hydration. Changing to Most recent produced an observed POST `eagerLoadRefineSearch` plus `eagerLoadRefineSearchSession`; the actual first response returned 20 records while the UI displayed 10. Standalone `eagerLoadRefineSearch` ignored larger sizes and did not provide reliable offset traversal; the Session operation did not reproduce the expected envelope anonymously. Neither is used at runtime.
+- Independent HTML traversal at displayed offsets 0–280 encountered **266 distinct IDs**, all present in the 280-ID standalone inventory; 14 API IDs were absent from that traversal. Changing page membership and the 20-row hydration/10-row display mismatch prevent a full rendered-website parity claim. The API's two complete large-page results agreed; representative software graduate/electrical and software co-op details matched their public pages. Complete website/API parity remains unverified, rather than inferred from equal totals.
+
+### Detail — actual adapter path
+
+```bash
+curl -L 'https://jobs.baesystems.com/global/en/job/129314BR'
+```
+
+- HTTP 200 HTML embeds `phApp.ddo.jobDetail.data.job`. Decode only the JSON literal, never execute scripts. Required public identity, country, title and sanitized BrassRing URL must agree with search. Hydration confirms external visibility, `displayCareerSite`, `externalApply`, tenant and requisition identity. The browser-rendered Apply button was inspected and its `data-ph-href` matched the same BrassRing URL; its markup is absent in raw server HTML.
+- The adapter uses the same page's matching `JobPosting.identifier.value` and valid date-only `datePosted`. Graduate `129314BR` and software co-op `129771BR` declared **October 12**; electrical co-op `127775BR` declared **September 27**. Phenom's displayed/API `postedDate` was October 23 for all three, so using it would turn older roles into current-day candidates. `dateCreated` and `jobUpdatedDate` are not publication-date substitutes. The public structured date is preserved; first-ever publication beyond this evidence is not independently known. Missing/unusable dates skip the individual job.
+- `requiredSkillsEducation` supplies role-specific qualifications. The generic `minEducationExperience` summary claimed four years for real graduate jobs whose actual role qualifications accepted a bachelor's/master's degree without work tenure; it is not authoritative over the full qualification section. Preferred qualifications remain optional. Co-op II/III can describe academic progression.
+
+### JSON detail — tested diagnostic alternative, not the runtime date source
+
+```bash
+curl 'https://jobs.baesystems.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"lang":"en_global","country":"global","deviceType":"desktop","pageName":"job","ddoKey":"jobDetail","jobId":"129314BR"}'
+```
+
+This returns `jobDetail.data.job` but omits the earlier JSON-LD posting date. The verified application target is [BAE BrassRing job 303350](https://sjobs.brassring.com/TGnewUI/Search/home/HomeWithPreLoad?PageType=JobDetails&partnerid=25771&siteid=5403&jobid=303350); an anonymous GET confirmed requisition `129314BR`. Preserve `jobid`, `partnerid` and `siteid`; never mistake a generic BrassRing homepage for an application.
+
+### Transport, validation and activation
+
+- The shared Python client's initial default-context attempt timed out before headers after three attempts/95.01 seconds. A controlled aiohttp comparison timed out at 8.31 seconds with default TLS, but succeeded at 0.64 seconds with installed certifi roots; adding HTTP/1.1 ALPN also succeeded at 0.60 seconds and was not required. BAE requests use the cached certifi context, with certificate and hostname verification enabled. No access challenge was bypassed and the server-side cause of the difference is unknown.
+- Source-level HTTP/JSON/hydration errors, conflicting valid records and actual bounds stop the snapshot before ingestion. Unknown individual jobs/dates skip quietly and recheck next poll. Shared complete-body retries and durable 429 cooldowns retain their existing behavior. Fixtures contain three sanitized real positives; altered eligibility, failure cases and workflow dates are synthetic.
+- Final read-only shared smoke: **245 HTTP requests** (two search pages and 243 details), **280 candidates**, **66 accepted** (**24 internships/co-ops + 42 new grads**) and **214 rejected**. These are eligible inventory counts, not current-day deliveries; no live ingestion or publishing was performed. The full repository suite passed **8,882 tests**, with **30 skipped**; subsequent nested-field regressions passed separately. Notification, bundled-logo, source-logo URL and isolated two-pass publishing checks passed.
+- BAE Systems has the verified bundled red wordmark and **companies-4 / 🇩** notification option. Registry/mapping validation does not update Discord; channel `1560513991669846156` synchronization awaits authorized deployment. No bot restart, database writes, Discord posts, commits or pushes were performed for this integration.
+- To change scope later, reverify country/stage facet values and ID sets. Keep all supported technical families, local required-tenure checks, original structured dates and raw-offset pagination. Do not replace the date with a refresh timestamp or add an Engineering-only discovery facet.

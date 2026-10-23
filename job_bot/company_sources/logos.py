@@ -20,6 +20,21 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_baesystems': CompanyLogo(
+        'BAE Systems', 'https://cdn.phenompeople.com/CareerConnectResources/BAE1US/images/v-1787052708769-logo.png',
+        'https://jobs.baesystems.com/global/en/early-career', '2026-10-23',
+    ),
+    'company_api_humana': CompanyLogo('Humana',
+        'https://cdn.phenompeople.com/CareerConnectResources/HUMHUMUS/images/2023_Humana_Big-H-Solid_R_RGB_Green-1721660594599.png',
+        'https://careers.humana.com/us/en/search-results', '2026-10-23'),
+    'company_api_discord': CompanyLogo(
+        'Discord',
+        'https://s2-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/025/200/original/New_Linkedin_Logo_LinkedIn.png?1725582586',
+        'https://job-boards.greenhouse.io/discord', '2026-10-23',
+    ),
+    "company_api_reddit": CompanyLogo("Reddit",
+        "https://recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/000/004/762/original/200x75.png?1705381755",
+        "https://job-boards.greenhouse.io/reddit/jobs/8282760", "2026-10-23"),
     'company_api_att': CompanyLogo(
         'AT&T', 'https://tbcdn.talentbrew.com/company/117/FULL_v2_0/img/logo/ATT-Schema-logo20.jpg',
         'https://www.att.jobs/job/dallas/at-and-t-technology-development-program-internship/117/100954809776',

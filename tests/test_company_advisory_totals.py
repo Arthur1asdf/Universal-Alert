@@ -10,6 +10,10 @@ from test_company_record_skips import OmitTitle, fixture_client
 
 
 SOURCES = (
+    'baesystems',
+    'humana',
+    'discord',
+    'reddit',
     'disney',
     'tmobile',
     'verizon',

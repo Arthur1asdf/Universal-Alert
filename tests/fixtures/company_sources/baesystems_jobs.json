@@ -1,0 +1,100 @@
+[
+  {
+    "detail": {
+      "jobId": "129314BR",
+      "reqId": "129314BR",
+      "title": "Entry Level Software Engineer",
+      "country": "United States",
+      "location": "Hudson, New Hampshire, United States",
+      "applyUrl": "https://sjobs.brassring.com/TGnewUI/Search/home/HomeWithPreLoad?PageType=JobDetails&partnerid=25771&siteid=5403&jobid=303350",
+      "description": "Job Description\nOur flexible work environment provides you a chance to change the world without giving up your personal life. We put our customers first \u2013 exemplified by our missions: \u201cWe Protect Those Who Protect Us\u00ae\u201d and \u201cWe Innovate For Those Who Move The World.\u201d\nSound like a team you want to be a part of? Come build your career with us.\nWe are looking for 2027 entry level candidates interested in joining our ES Defense software engineering team in NH/MA.  Qualified candidates will have an opportunity to become a member of our team working across multiple disciplines while being exposed to the full software life-cycle in an inspired, motivating, and collaborative environment. Tasks may include coding, debugging, and integrating software, as well as the integration, regression, and requirement testing of complex SW/HW systems.\nIn this exciting and challenging role, you will enjoy flexible scheduling with every other Friday off, an inviting and supportive culture, competitive compensation, and an excellent benefits package that includes tuition reimbursement for advanced degrees.\nBAE\u2019s Year One experience provides you with opportunities to jumpstart your engineering career.  As part of this unique program, you will have the opportunity to:\nExplore different projects and technologies by participating in rotations.\nDevelop skills by receiving immediate mentorship from experienced managers and engineers and participate in classes and workshops to expand your knowledge of yourself, technology and our company.\nNetwork and collaborate to make lasting connections with peers, co-workers and leadership.\nRequired Education, Experience, & Skills\nThis position is open to applicants with varying levels of experience. To be considered for an Engineer I, you must have at least a bachelor\u2019s degree. To be considered for an Engineer II, you must have a master\u2019s degree. Degree in CS (Computer Science), CE (Computer Engineering), or other Scientific degree with suitable software engineering content.\nProficiency in multiple high level programming languages (e.g. C,  C++, Java, Python)\nWorking knowledge of software design and code utilizing Object Oriented Analysis & Design (OOAD) technique\nMust be eligible for a US DoD security clearance\nPreferred Education, Experience, & Skills\nOperating Systems (e.g. Windows and/or UNIX/Linux)\nSoftware version control tools (e.g., Git, Bitbucket)\nSecurity clearance (Secret or higher)\n",
+      "requiredSkillsEducation": "This position is open to applicants with varying levels of experience. To be considered for an Engineer I, you must have at least a bachelor\u2019s degree. To be considered for an Engineer II, you must have a master\u2019s degree. Degree in CS (Computer Science), CE (Computer Engineering), or other Scientific degree with suitable software engineering content.\nProficiency in multiple high level programming languages (e.g. C,  C++, Java, Python)\nWorking knowledge of software design and code utilizing Object Oriented Analysis & Design (OOAD) technique\nMust be eligible for a US DoD security clearance",
+      "careerLevel": "Entry level",
+      "displayCareerSite": true,
+      "externalApply": true,
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "refNum": "BAE1US",
+      "jobSeqNo": "BAE1US129314BREXTERNAL",
+      "multi_location": [
+        {
+          "country": "United States",
+          "location": "Hudson, New Hampshire, United States"
+        },
+        {
+          "country": "United States",
+          "location": "Nashua, New Hampshire, United States"
+        },
+        {
+          "country": "United States",
+          "location": "Merrimack, New Hampshire, United States"
+        }
+      ]
+    },
+    "date": "2026-10-12"
+  },
+  {
+    "detail": {
+      "jobId": "129771BR",
+      "reqId": "129771BR",
+      "title": "Embedded Software Engineering Co-Op II (Summer/Fall 2027) , Navigation and Sensor Systems",
+      "country": "United States",
+      "location": "Cedar Rapids, Iowa, United States",
+      "applyUrl": "https://sjobs.brassring.com/TGnewUI/Search/home/HomeWithPreLoad?PageType=JobDetails&partnerid=25771&siteid=5403&jobid=303813",
+      "description": "Job Description\nBAE Systems is looking for a Software Engineering Student with a passion for engineering and the desire to be part of an innovative, dedicated team responsible for industry-leading Global Positioning Systems (GPS) products. Our team seeks engineers interested in architecting, designing, and developing software for real-time embedded GPS receivers for military airborne, ground, and weapons applications. This position offers abundant opportunity to acquire in-depth knowledge of GPS technology and receiver architecture, and to apply that knowledge in a team environment to develop our Modernized GPS receiver products.\nAs a part of this team, you will have responsibilities spanning all phases of the software engineering life cycle including requirements analysis, design, code development, integration, verification, and documentation. Assignments may include tasks such as designing and writing GPS receiver source code, developing software tools, supporting field demonstration efforts, providing customer support, and mentoring other engineers. The successful applicant should be knowledgeable and skilled with a variety of development and test tools as well as proficient in the development of embedded hardware/software applications.\nIn this position, you will participate in BAE Systems' nationwide LEAP Internship & Co-op Program, where you will Learn, Engage, Apply, and Progress within the company. The LEAP Program will provide you with the opportunity to work alongside experienced professionals on impactful projects, engage in career development opportunities, and network with our business leaders and the other students in the program.\nRequired Education, Experience, & Skills\nApplicants must be currently pursuing an undergraduate or graduate degree in a Science, Technology, Engineering or Math (STEM) degree.\nCurrently on track to complete your second year of an Engineering or Computer Science Degree\nHigh motivation to solve problems and continuously improve existing products\nProficiency in at least one or more of the following: C, C++, Python, MATLAB\nDesire to contribute to a results oriented product development team\nSolid understanding of software development processes for real-time embedded hardware/software applications\nStrong verbal and written technical communication skills\nAbility to work with a diverse team\nA genuine desire to learn and innovate\nUS Citizenship required\nAbility to obtain a DoW Security Clearance required.\nPreferred Education, Experience, & Skills\nAn ideal candidate is enrolled in a Computer Engineering or Computer Science type degree.\nUnderstanding of software development tools such as Eclipse, Visual Studio, Subversion, Git, Jira, Confluence, or Bamboo.\nUnderstanding of modernized software development processes (e.g. Agile, DevOps, DevSecOps)\nA working knowledge of Communication Systems, Digital Signal Processing, or Kalman Filter Theory\n",
+      "requiredSkillsEducation": "Applicants must be currently pursuing an undergraduate or graduate degree in a Science, Technology, Engineering or Math (STEM) degree.\nCurrently on track to complete your second year of an Engineering or Computer Science Degree\nHigh motivation to solve problems and continuously improve existing products\nProficiency in at least one or more of the following: C, C++, Python, MATLAB\nDesire to contribute to a results oriented product development team\nSolid understanding of software development processes for real-time embedded hardware/software applications\nStrong verbal and written technical communication skills\nAbility to work with a diverse team\nA genuine desire to learn and innovate\nUS Citizenship required\nAbility to obtain a DoW Security Clearance required.",
+      "careerLevel": "Internship",
+      "displayCareerSite": true,
+      "externalApply": true,
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "refNum": "BAE1US",
+      "jobSeqNo": "BAE1US129771BREXTERNAL",
+      "multi_location": [
+        {
+          "country": "United States",
+          "location": "Cedar Rapids, Iowa, United States"
+        }
+      ]
+    },
+    "date": "2026-10-12"
+  },
+  {
+    "detail": {
+      "jobId": "127775BR",
+      "reqId": "127775BR",
+      "title": "Electrical Engineering Coop (Summer/Fall 2027), Onsite",
+      "country": "United States",
+      "location": "Cedar Rapids, Iowa, United States",
+      "applyUrl": "https://sjobs.brassring.com/TGnewUI/Search/home/HomeWithPreLoad?PageType=JobDetails&partnerid=25771&siteid=5403&jobid=301763",
+      "description": "Job Description\nYou don\u2019t see it, but it\u2019s there. Our employees across the nation work on the world\u2019s most advanced electronics \u2013 from detecting threats for F-35 pilots to illuminating the night for soldiers. Spanning air, land, sea, and space, we are developing the technology of tomorrow, delivered today. Drawing strength from our differences, we\u2019re innovating for the future. And you can, too. Our flexible work environment provides you a chance to change the world without giving up your personal life. We put our customers first \u2013 exemplified by our mission: \u201cWe Protect Those Who Protect Us\u00ae.\u201d BAE Systems continues to build on a strong history of providing navigation equipment to meet the evolving needs of commercial and military users.\nOur navigation solutions provided enhanced situational awareness and pinpoint accuracy for airborne and surface missions worldwide. Leading the way in GPS systems, our array of products cover airborne, precision-guided munitions, ground handheld receivers and embedded applications. Sound like a team you want to be a part of? Come build your career with BAE Systems.\nBecause of the need for consistent, in-person collaboration and /or the requirement to perform all work on site due to the nature of this particular role, it will be performed full-time on site.\nThis means work will be conducted on location at a BAE Systems facility 100% of the time.\n**The duration of this position runs from June through mid-December, 2027.  Candidate must be available for the entire duration.**\nJoin us at our Cedar Rapids, Iowa location. The Navigation and Sensor Systems organization is a growing business area developing the next generation of advanced military navigation systems. If you have an Electrical Engineering background, then this is the place to be. Pilots may fly aircraft, but our navigation systems create the route and keep those pilots on course. What are you waiting for! Come be part of the immediate solution in Cedar Rapids and \"plant your flag\".\nEngineering:\nOur engineers are the lifeblood of our company and we\u2019re more than 5,000 strong. With our robust offering of educational and career development opportunities, your chances to grow are limitless. We are looking for individuals who are passionate about learning, open to mentoring, coaching, and developing problem-solving skills\nThe Role:\nYou will work closely with a hardware engineering team to support ground and airborne navigation products\nYou will assist with capturing technical requirements\nYou will create electrical design artifacts including schematics, printed circuit boards (PCB), and circuit card assemblies\nYou will perform preliminary design and analysis activities\nYou will support integration and verification testing\nYou will generate and review electrical design documents, drawings, procedures and reports.\nYou will assist in transitioning products to manufacturing and provide electrical design support\nYou will support design and integration efforts with other engineering disciplines including mechanical, software, systems, and test engineering as necessary.\nWho You Are:\nHave excellent interpersonal and communication skills\nPossess good organizational skills\nHave the ability to handle multiple tasks and assignments\nIn this position, you will participate in BAE Systems' nationwide LEAP Internship & Co-op Program, where you will Learn, Engage, Apply, and Progress within the company. The LEAP Program will provide you with the opportunity to work alongside experienced professionals on impactful projects, engage in career development opportunities, and network with our business leaders and the other students in the program.\nRequired Education, Experience, & Skills\nRequired Education, Experience, & Skills:\nMust be within or have completed your junior year of a four year degree program in a Bachelors of Science in Electrical Engineering or related field\nExperience with schematic generation\nExperience with basic test equipment like power supplies and digital multimeters\nAbility to obtain a DoD Security Clearance\nPreferred Education, Experience, & Skills\nPreferred Education, Experience, & Skills:\nHigh motivation to solve problems and continuously improve existing products\nAbility to work with a diverse team\nKnowledgeable with creating printed circuit board designs\nFamiliar with schematic capture software\nExperience with oscilloscopes and frequency generators\n",
+      "requiredSkillsEducation": "Required Education, Experience, & Skills:\nMust be within or have completed your junior year of a four year degree program in a Bachelors of Science in Electrical Engineering or related field\nExperience with schematic generation\nExperience with basic test equipment like power supplies and digital multimeters\nAbility to obtain a DoD Security Clearance",
+      "careerLevel": "Internship",
+      "displayCareerSite": true,
+      "externalApply": true,
+      "siteType": "external",
+      "visibilityType": "External",
+      "jobVisibility": [
+        "external",
+        "internal"
+      ],
+      "refNum": "BAE1US",
+      "jobSeqNo": "BAE1US127775BREXTERNAL",
+      "multi_location": [
+        {
+          "country": "United States",
+          "location": "Cedar Rapids, Iowa, United States"
+        }
+      ]
+    },
+    "date": "2026-09-27"
+  }
+]

@@ -1,7 +1,7 @@
 # CS Job Poster
 
 A Discord bot for U.S. CS internships and new-grad jobs. It reads GitHub job lists,
-Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources), including Cisco, F5, Shopify and Verizon,
+Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources), including Cisco, F5, Reddit, Shopify and Verizon,
 deduplicates using available company, title, location, and application-link evidence,
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.
@@ -50,6 +50,7 @@ Walmart's registered source combines broad U.S. Workday role families and intern
 Cursor's registered source covers the complete public Ashby board with local U.S. technical internship/graduate checks; see [scope and verification](docs/SOURCES.md#cursor). Registration includes its logo and notification choice; live activation remains pending deployment.
 
 Skydio's registered source covers its complete listed Ashby board with local U.S. technical internship/graduate checks and source publication timestamps; see [scope and verification](docs/SOURCES.md#skydio).
+Discord is registered locally with all three officially linked Greenhouse boards and local U.S. technical internship/new-grad checks. The verified inventory currently has no eligible roles; [scope and requests](docs/DIRECT_SCRAPER_CURLS.md#discord). Runtime activation and the companies-4 🇪 notification choice await deployment.
 Stripe's registered source covers U.S. technical internships and new grads, including data and product roles, from its public Greenhouse board; original dates preserve historical suppression. See [coverage and current availability](docs/SOURCES.md#stripe).
 See the [skill workflow and local installation notes](docs/COMPANY_SOURCE_GUIDE.md#company-name-only-codex-workflow).
 
@@ -188,8 +189,10 @@ including poll intervals, proxies, and Jobright credentials, are shared. See
 Restart the bot after configuration changes.
 
 `REQUEST_TIMEOUT_SECONDS` defaults to 20 seconds per HTTP attempt. Anduril's large
-full-board inventory uses at least 60 seconds, preserving higher configured values;
-the existing retry count still applies. See [Anduril transport behavior](docs/SOURCES.md#anduril-public-greenhouse-inventory).
+full-board inventory and T-Mobile's listing/detail requests use at least 60 seconds,
+preserving higher configured values; the existing retry count still applies.
+See [Anduril transport behavior](docs/SOURCES.md#anduril-public-greenhouse-inventory)
+and [T-Mobile transport behavior](docs/SOURCES.md#t-mobile).
 
 The bot creates/reuses an `errors` thread in each environment's configured logs channel. Operator-pinging errors remain in their original thread and are copied there with full error details and no additional ping. Copy failures are logged; activation of new runtime behavior requires a bot restart after deployment.
 
@@ -256,3 +259,7 @@ Booz Allen Hamilton is registered locally using its public Workday internship an
 Datadog is registered locally with full-board Greenhouse collection and local U.S. technical internship/graduate gates. [Verified coverage](docs/DIRECT_SCRAPER_CURLS.md#datadog) includes three historical internships and no live technical graduates. Its logo and 🇹 notification choice are ready; runtime activation and live panel verification remain pending deployment.
 
 AT&T is registered locally through its broad U.S. careers search and structured job details. Both technical early-career tracks preserve location-specific identities and original dates. The logo and 🇶 company notification choice are ready; runtime activation and live channel synchronization await deployment. See [AT&T coverage](docs/SOURCES.md#att) and [verified requests](docs/DIRECT_SCRAPER_CURLS.md#att).
+
+Humana is registered locally with broad public careers discovery and local U.S. technical internship/new-grad gates. The current inventory yields two historical internships; [coverage and the website ordering limitation](docs/SOURCES.md#humana). The verified logo and companies-4 🇫 notification choice await deployment and live synchronization.
+
+BAE Systems is registered for U.S. technical internships/co-ops and entry-level roles. It uses public Phenom listings and job-page posting dates with local qualification checks; see [coverage and date evidence](docs/SOURCES.md#bae-systems). Runtime activation and its 🇩 notification choice remain pending deployment.
