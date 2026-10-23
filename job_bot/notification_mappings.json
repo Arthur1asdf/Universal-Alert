@@ -113,6 +113,12 @@
           "section": "company",
           "key": "nbcuniversal",
           "label": "NBCUniversal"
+        },
+        {
+          "emoji": "🇨",
+          "section": "company",
+          "key": "universalmusic",
+          "label": "Universal Music Group"
         }
       ]
     }
