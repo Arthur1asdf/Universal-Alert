@@ -551,7 +551,6 @@ Do not put real credentials into `deploy/*.env.example`.
 Relevant values include:
 
 ```dotenv
-
 # Discord runtime
 DISCORD_TOKEN=...
 DISCORD_INTERNSHIP_CHANNEL_ID=...
@@ -984,9 +983,16 @@ Reddit validation on 2026-10-23: 125 Reddit adapter/shared-record/advisory-total
 
 - Use the generic source and logo smoke commands with `humana`. The selected real fixture contains two technical internships and three rejected controls; graduate/hardware/date variants are explicitly synthetic. Run `tests/test_humana_company_source.py`, the shared advisory-total/unknown-record tests, notification/logo suites and the Humana two-pass SQLite/fake-Discord workflow. Preserve local cross-family discovery, required-versus-preferred experience checks, safe operator output, transport recovery and durable cooldown tests. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#humana) records the observed website pagination instability; never convert that discovery comparison into a runtime exact-membership check.
 
+- October 23 validation: 169 Humana-focused checks passed across adapter, unknown-record, advisory-total and two-pass publishing suites. Notification/logo/shared unknown-job checks passed (1,232 tests, one skipped). The full workspace suite passed 8,860 tests with 30 skips; its 11 localhost-server cases were blocked by sandbox socket permissions and all passed when rerun with local networking. Read-only source and logo smoke checks passed; no production database or Discord messages were used.
+
 ### BAE Systems verification
 
 - Run the generic source/logo smoke commands with `baesystems`. Selected real software graduate and software/electrical co-op fixtures cover both tracks; altered dates, malformed records and negative qualification examples are synthetic.
 - Preserve the earlier JobPosting date independently of refreshed Phenom list dates, the exact BrassRing tenant/query identity, optional versus mandatory tenure, and degree-year internship numbering. Tests exercise total-independent raw offsets, short/duplicate-only pages, actual caps, quiet incomplete jobs, source failures through the operator attachment, shared HTTP retries/cooldowns and two-pass SQLite/fake-Discord copies.
 - `PublicJsonSource.request_text` retains complete-body recovery and safe HTTP/timing evidence for public HTML. Parse only the expected hydration object and JobPosting data; no script evaluation. Its existing JSON method wraps the same transport and retains safe decode failures.
-- October 23 validation: 169 Humana-focused checks passed across adapter, unknown-record, advisory-total and two-pass publishing suites. Notification/logo/shared unknown-job checks passed (1,232 tests, one skipped). The full workspace suite passed 8,860 tests with 30 skips; its 11 localhost-server cases were blocked by sandbox socket permissions and all passed when rerun with local networking. Read-only source and logo smoke checks passed; no production database or Discord messages were used.
+
+### Four-company and T-Mobile release verification
+
+- Final isolated-branch validation on 2026-10-23: **8,959 passed, 30 skipped** with localhost access, superseding the earlier shared-checkout integration failures above. Compilation, local Markdown targets, generated documentation and whitespace checks passed. PostgreSQL integration checks remain among the environment-dependent skips locally; pull-request CI supplies disposable PostgreSQL.
+- BAE Systems, Discord, Humana and Reddit each passed focused adapter/shared-record/workflow checks and notification/logo validation before their individual implementation commits. Shared HTML transport and T-Mobile timeout/diagnostic changes were separate prerequisites/fixes; every implementation was immediately followed by documentation. The largest implementation commit is 815 changed lines, including 137 fixture lines.
+- Runtime activation and the new companies-4 letters D–G require deployment and live verification in channel `1560513991669846156`; local mapping tests do not establish live synchronization. The T-Mobile deadline remains a mitigation pending production latency evidence.

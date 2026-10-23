@@ -366,7 +366,7 @@ Disney joins the existing company runner through U.S. Phenom list/detail request
 
 ### Universal careers integration
 
-- Three separately registered sources (`universalparks`, `nbcuniversal`, `universalmusic`) use `public_json.py` for complete-body HTTP reads, bounded record collection and safe request/timing/count diagnostics. Only these new adapters use this helper. Shared HTTP retries, durable 429 cooldowns and the existing runner own recovery; failed snapshots never reach ingestion.
+- Three separately registered sources (`universalparks`, `nbcuniversal`, `universalmusic`) use `public_json.py` for complete-body HTTP reads, bounded record collection and safe request/timing/count diagnostics. BAE Systems, Humana and Reddit also use this helper. Shared HTTP retries, durable 429 cooldowns and the existing runner own recovery; failed snapshots never reach ingestion.
 - Each source feeds `JobObservation -> FeedPipeline -> TrackChannelPublisher`, retaining date suppression, primary/direct/category/All Jobs copies, logo enrichment and URL deduplication. Parks' canonical application URLs preserve overlap identity with NBCUniversal. No schema, credentials, environment settings or scheduler are added.
 - The three choices on `companies-4` use existing startup/60-second panel synchronization after deployment. Explicit parks aliases cover Universal Parks & Resorts, Universal Orlando Resort and Universal Creative; NBC Universal aliases NBCUniversal. Universal Music remains a separate employer. Registration does not establish live activation.
 
