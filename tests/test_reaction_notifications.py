@@ -192,6 +192,43 @@ def old_shopify_panel(manager, channel, *, emoji="🛍️", users=(), bursts=())
 
 
 @pytest.mark.asyncio
+async def test_company_panels_sort_letters_without_reassigning_subscriptions(notifications, monkeypatch, tmp_path):
+    manager, _, channel = notifications
+    mapping = json.loads(MAPPING_PATH.read_text())
+    original = mapping["panels"]
+    for panel in original[2:]:
+        panel["options"].reverse()
+    path = tmp_path / "shuffled-mappings.json"
+    path.write_text(json.dumps(mapping))
+    monkeypatch.setattr("job_bot.reaction_notifications.MAPPING_PATH", path)
+    loaded = load_notification_panels()
+    assert loaded[:2] == original[:2]
+    for panel in loaded[2:]:
+        assert panel["options"] == sorted(panel["options"], key=lambda option: option["emoji"])
+    for panel in original[2:]:
+        message = next(m for m in channel.messages if m.embeds[0].footer.text == manager._marker(panel["key"]))
+        expected = sorted(panel["options"], key=lambda option: option["emoji"])
+        lines = message.embeds[0].description.splitlines()
+        assert [line.split(" — ")[0] for line in lines if " — " in line] == [o["emoji"] for o in expected]
+        assert [r.emoji for r in message.reactions] == [o["emoji"] for o in expected]
+        for option in panel["options"]:
+            assert find_option(manager, "company", option["key"])[1] == option
+
+    await subscribe(manager, company="stripe")
+    message_id, _ = find_option(manager, "company", "stripe")
+    message = next(m for m in channel.messages if m.id == message_id)
+    message.reactions.reverse()  # Existing Discord reaction order need not match the card.
+    existing_order = [r.emoji for r in message.reactions]
+    message.embeds[0].description = "Old unsorted card"
+    await manager.synchronize()
+    assert manager._ready
+    assert [r.emoji for r in message.reactions] == existing_order
+    description = message.embeds[0].description
+    assert description.index("🇲 — Stripe") < description.index("🇳 — Skydio")
+    assert await manager._recipients(job(company="Stripe"), "swe", 123) == {100}
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("emoji", ["🛍️", "🛍"])
 async def test_shopify_bag_is_replaced_in_place_without_moving_other_choices(notifications, emoji):
     manager, _, channel = notifications
