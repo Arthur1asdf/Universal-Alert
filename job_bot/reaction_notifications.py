@@ -82,6 +82,9 @@ def load_notification_panels() -> list[dict]:
     missing = COMPANY_SOURCE_REGISTRY.keys() - selections["company"]
     if missing:
         raise NotificationSetupError("mapping missing registered companies: " + ", ".join(sorted(missing)))
+    # Display and seed new panels alphabetically without changing subscription identities.
+    for panel in panels[2:]:
+        panel["options"].sort(key=lambda option: option["emoji"])
     return panels
 
 
