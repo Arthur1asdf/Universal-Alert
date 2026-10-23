@@ -122,6 +122,7 @@ Core application code.
 - `logo_assets/cisco.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/coinbase.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/coleengineering.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/datadog.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/deshaw.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/docusign.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/doordash.png` -- bundled 256px centered logo on opaque white
@@ -173,6 +174,7 @@ Core application code.
 - `logo_assets/originals/cisco.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/coinbase.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/coleengineering.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/datadog.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/deshaw.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/docusign.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/doordash.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -265,7 +267,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_unknown_jobs.py` -- all-company unusable job records, nested metadata and malformed detail jobs preserving valid observations
 - `test_config.py`
 - `test_core_tables.py` -- core-schema conversion, delivery recovery, URL history, and checkpoint preservation
-- `test_datadog_company_source.py` -- Datadog inventory, eligibility, dates and sanitized fixture controls
+- `test_datadog_company_source.py` -- Datadog real internship controls, synthetic graduates/hardware, identity, privacy and HTTP regressions
 - `test_deploy.py` -- deployment order, failure handling, readiness, and unit rendering
 - `test_deshaw_company_source.py` -- D. E. Shaw live tracks, record rejection, safe failures, HTTP recovery and cooldown regressions
 - `test_dev_smoke.py`

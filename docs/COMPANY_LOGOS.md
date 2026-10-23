@@ -12,6 +12,7 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 
 | Company | Source ID | Image | Provenance | Verified image |
 | --- | --- | --- | --- | --- |
+| Datadog | `company_api_datadog` | [Logo](https://careers.dd-static.net/img/dd_logo_n_70x75.png) | [Official careers header](https://careers.datadoghq.com/early-careers/) | PNG, 70 × 75, 2,674 bytes; purple dog mark on centered 256px white tile; visually checked 2026-10-22; small source scales softly |
 | Booz Allen Hamilton | `company_api_boozallen` | [Logo](https://bah.wd1.myworkdayjobs.com/BAH_Jobs/assets/logo) | [Official Workday board og:image](https://bah.wd1.myworkdayjobs.com/BAH_Jobs) | PNG, 85 × 85; cyan square/black mark on centered white tile; checked 2026-10-22; enlargement retains source resolution |
 | Cole Engineering Services | `company_api_coleengineering` | [Logo](https://coleengineering.com/wp-content/uploads/2021/09/LOGOs_CESI-222x58.png) | [Official careers header](https://coleengineering.com/careers/) | PNG, 9,246 bytes; CESI triangle mark centered on a white 256px tile, visually checked 2026-10-22 |
 | Walmart | `company_api_walmart` | [Logo](https://walmart.wd504.myworkdayjobs.com/WalmartExternal/assets/logo) | [Official Workday board](https://walmart.wd504.myworkdayjobs.com/WalmartExternal) | PNG, 324 × 354; yellow spark, centered opaque 256px white tile; visually checked 2026-10-17 |

@@ -32,6 +32,7 @@ The [Citadel investigation](#citadel-investigation) records a Cloudflare interac
 
 | Company | Filters sent to API | Additional adapter eligibility | Response rows / total |
 | --- | --- | --- | --- |
+| [Datadog](#datadog) | Complete Greenhouse board; `content=true`, no server scope filters | Local U.S., structured/title career stage, broad technical duties, qualifications, original dates and safe identity | `jobs[]`; `meta.total` advisory |
 | [Amazon](#amazon) | U.S.; university teams OR Intern class OR campus-FTE type in separate queries | Local U.S./technical/career/qualification/visibility gates; matching legacy date/detail | `searchHits[].fields` / `found`; detail `jobs[]` / `hits` |
 | [Morgan Stanley](#morgan-stanley) | Complete student/graduate feed; `opportunity=sg` | U.S./stage/technical duties, deadline, matching campus detail and active Apply form | `resultSet` / `totalResults` |
 | [Anduril Industries](#anduril-industries) | Complete Greenhouse board; `content=true` | U.S. office match, technical intern/new-grad titles/duties, qualifications, safe identities and original dates | `jobs` / `meta.total` |
@@ -2562,3 +2563,31 @@ curl --fail-with-body --silent --show-error --max-time 60 \
 For an independent university inventory check, GET `https://careers.boozallen.com/talent/university/?jobRecordsPerPage=20&jobOffset=0`, then offsets 20, 40, 60 and 80. Follow each `tbody` job-detail link and read its Job Number. This is discovery evidence, not a runtime exact-membership dependency. Future query changes must repeat the ID comparison, keep graduate qualifications and hardware coverage, and retain historical suppression.
 
 Validation: full repository suite passed **6,642 tests**, with **30 skips**, after allowing localhost test servers (the restricted run's eight failures were socket-permission errors). The final Booz Allen-focused checks passed **133 tests**; notification/logo coverage passed **184 tests**, with one environment-dependent skip. Final captured-response replay preserved **66 observations / 194 requests / 304 rejections**. Source/logo live smokes, `make docs`, `make docs-check`, local Markdown file-link checks and `git diff --check` passed. No deployment, live notification synchronization, commit or push was performed.
+
+## Datadog
+
+Verified 2026-10-22 against [official careers](https://careers.datadoghq.com/) and [early careers](https://careers.datadoghq.com/early-careers/). The official detail page embeds Greenhouse with `for=datadog`. Registered locally as `datadog` / `company_api_datadog`; deployment and live notification synchronization remain pending.
+
+### Tested list and detail requests
+
+```bash
+curl --request GET 'https://boards-api.greenhouse.io/v1/boards/datadog/jobs?content=true' \
+  --header 'Accept: application/json'
+```
+
+```bash
+curl --request GET 'https://boards-api.greenhouse.io/v1/boards/datadog/jobs/8052118' \
+  --header 'Accept: application/json'
+```
+
+- Both exact requests returned HTTP 200 anonymously; no cookies or account credentials. These are Postman-importable requests; Postman itself was not exercised. The detail is a discovery/parity check, not a runtime request.
+- List returns `jobs[]` with integer `id`, `internal_job_id`, `company_name`, `title`, `location.name`, escaped HTML `content`, `metadata`, `absolute_url`, `first_published` and nullable `application_deadline`. Null internal IDs identify prospect posts. Detail agrees with the SWE list record, including original publication timestamp.
+- Full-board endpoint: 441 raw/unique rows in one request, advisory `meta.total=441`; no pagination. The no-content baseline, `content=true`, combined `location=United%20States&query=intern`, and `content=true&page=2&per_page=1` all returned identical ID sets. The latter returned the same complete records, proving those page/size parameters do not paginate. Location/keyword parameters did not filter. Runtime sends only `content=true` and applies all eligibility locally.
+- Website search uses the public Typesense `careers_alias` collection and `careers_list_view` preset found in its published JavaScript. A credential-free public-site search configuration reproduced all-language pages of 100/100/100/100/41/0: exactly the same 441 IDs as fresh Greenhouse. English-only pages returned 100/100/100/100/25/0. IDs `8210323` and `8113562` have `language=en` in Greenhouse but `ja` in Typesense; their public details are experienced Japan sales-management jobs. This explains the English-only mismatch without inferring index staleness.
+- The early-career website filter `time_type:= early career` plus `language: en` returned 14/0 rows. Its complete ID set equals all 14 Greenhouse records with a non-null `Early Career Time Type`; eight internships and six unrelated sales early-career roles. The browser displayed 14 jobs and pagination; raw network capture was unavailable, so request reproduction used public HTML/scripts and standalone HTTP probes. The browser did not supply saved cookies or keys. The published search-only configuration is used for discovery, never stored in the adapter or fixtures.
+- Accepted IDs: `8052118` Software Engineering Intern (Summer), `8108241` Product Management Intern, `8203657` Research Science Intern (PhD). All three titles, locations and application URLs match the website index. **3 internships, 0 new grads, 438 rejected**. Publication dates are September 8, August 17 and September 15, 2026, respectively: **0 current-day deliveries** on the checked date. Website `last_mod` and Greenhouse `updated_at` are not posting dates.
+- `Early Career Time Type=Internship` maps to internship; `Early Career` maps to new_grad, subject to title, technical duties and negative qualifications. Null values require explicit internship/graduate title evidence; unknown/malformed values skip. `Time Type=Full time` alone grants no eligibility. No department or SWE-only filter applies. Research Science Intern requires computing/ML duties before company boilerplate; its live CMU PhD requirement remains in the description. New-grad and hardware positives in tests are synthetic; no live positives were found.
+- Each semicolon-separated `location.name` alternative needs explicit U.S. country evidence; foreign/ambiguous alternatives skip. Safe HTTPS application URLs must use the matching `/detail/<id>/` identity. Original offset-bearing `first_published` is required; expired/invalid deadlines skip. Prospect posts, senior/management/unrelated roles and incompatible requirements are rejected.
+- Runtime bounds actual rows at 2,000; totals never control acceptance, termination or hashes. Matching public duplicates deduplicate; incomplete jobs skip/recheck next poll; conflicting valid records, HTTP/envelope/decode failures or the actual row cap discard the entire fetch. Shared complete-body retries and durable 429 cooldowns apply. No site/API exact-membership requirement is imposed at runtime.
+- Scope edits belong in the adapter's stage/title/technical/qualification gates. Keep full-board collection and independent multi-location checks; do not convert website filters into unverified Greenhouse parameters. The selected nine-record fixture is a sanitized sample, not the entire inventory. Future upstream inventory changes still require a fresh parity check.
+- Read-only source/logo smoke passed. Datadog's official 70×75 PNG mark is bundled on a centered white tile. Notification mapping is `companies-3` / 🇿; startup and the existing 60-second sweep synchronize channel `1560513991669846156` after deployment. No live Discord messages were sent.
