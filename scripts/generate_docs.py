@@ -41,6 +41,11 @@ ROOT_FILES = [
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
     'job_bot/company_sources/public_json.py': 'Bounded public JSON requests, sanitized diagnostics, record collection and early-career helpers',
+    "job_bot/company_sources/companies/cursor.py": "Cursor full Ashby inventory, structured U.S. locations, technical early-career gates and safe errors",
+    "tests/test_cursor_company_source.py": "Cursor graduate controls, synthetic interns/hardware, record skips, operator reports and HTTP recovery",
+    "tests/fixtures/company_sources/cursor_jobs.json": "Four selected Cursor public graduate, foreign and non-early-career controls",
+    "job_bot/company_sources/logo_assets/originals/cursor.png": "Reviewed official Cursor 192px raster mark",
+    "job_bot/company_sources/logo_assets/cursor.png": "Centered Cursor mark on an opaque white 256px tile",
     "tests/test_public_json_source.py": "Shared public JSON operator diagnostics, body privacy, conflicts and collection bounds",
     "job_bot/company_sources/companies/palantir.py": "Palantir complete Lever board, U.S. technical early-career gates and safe diagnostics",
     "tests/test_palantir_company_source.py": "Palantir live tracks, broad duties, record skips, duplicate conflicts, HTTP recovery and cooldowns",

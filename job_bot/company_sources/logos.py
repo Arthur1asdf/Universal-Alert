@@ -20,6 +20,10 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_cursor': CompanyLogo(
+        'Cursor', 'https://cursor.com/marketing-static/icon-192x192-light.png',
+        'https://cursor.com/careers', '2026-10-22',
+    ),
     'company_api_palantir': CompanyLogo(
         'Palantir',
         'https://upload.wikimedia.org/wikipedia/commons/3/37/Palantir_company_logo.png',

@@ -10,6 +10,7 @@ from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
+from test_cursor_company_source import client as cursor_client, job as cursor_job, board as cursor_board
 from test_skydio_company_source import client as skydio_client, job as skydio_job, board as skydio_board
 from test_palantir_company_source import client as palantir_client, job as palantir_job, GRAD as PALANTIR_GRAD
 from test_coleengineering_company_source import client as cole_client, job as cole_job
@@ -59,12 +60,20 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'palantir':
+    if source_key == 'cursor':
+        # Real graduate; synthetic internship/hardware variants and delivery dates.
+        http = cursor_client(cursor_board(cursor_job(publishedAt=today),
+            cursor_job('36e69353-0452-4bf6-9f35-b1e7307959a7', title='Software Engineer Intern',
+                       employmentType='Intern', descriptionPlain='Currently enrolled in CS.', publishedAt=today),
+            cursor_job('8b795459-4f93-45b2-a570-bed630cb09ee', title='Hardware Engineer Intern',
+                       employmentType='Intern', descriptionPlain='Currently enrolled in EE.', publishedAt=yesterday)))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'palantir':
         # Real internship/graduate/design identities, synthetic delivery dates.
         timestamp = lambda value: int(datetime.fromisoformat(value).timestamp() * 1000)
         http = palantir_client([palantir_job(createdAt=timestamp(today)),
@@ -397,6 +406,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         http = notion_client(data)
         expected, suppressed, interns, grads = 5, 3, 1, 1
     else:
+        assert source_key in {'epic', 'epic_trades'}, source_key
         http = epic_trades_client() if source_key == 'epic_trades' else epic_client()
         source_key = 'epic'  # Real undated internships follow shared No time policy.
         expected, suppressed, interns, grads = 2, 0, 2, 0

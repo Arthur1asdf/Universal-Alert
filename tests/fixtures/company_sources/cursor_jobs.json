@@ -1,0 +1,120 @@
+{
+  "apiVersion": "1",
+  "jobs": [
+    {
+      "id": "d0e5b41d-84ab-4887-bd3a-55589b11dd7b",
+      "title": "Software Engineer, New Grad 2027",
+      "employmentType": "FullTime",
+      "location": "San Francisco",
+      "secondaryLocations": [
+        {
+          "location": "New York",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "NY",
+              "addressCountry": "United States",
+              "addressLocality": "New York"
+            }
+          }
+        },
+        {
+          "location": "Palo Alto, CA",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "California",
+              "addressCountry": "United States",
+              "addressLocality": "Palo Alto"
+            }
+          }
+        }
+      ],
+      "publishedAt": "2026-09-08T23:51:35.588+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "CA",
+          "addressCountry": "United States",
+          "addressLocality": "San Francisco"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/cursor/d0e5b41d-84ab-4887-bd3a-55589b11dd7b",
+      "applyUrl": "https://jobs.ashbyhq.com/cursor/d0e5b41d-84ab-4887-bd3a-55589b11dd7b/application",
+      "descriptionPlain": "ABOUT THE ROLE\n\nWe're hiring new grad engineers to join SpaceXAI software engineering teams. You'll own real product work on the surfaces our users live in every day: Grok Bot, Cloud Agents, Cursor and the systems underneath.\n\nYou will design, build, and ship delightful and bulletproof products and systems that engineers love to use every day. This role values a strong attention to details, first principles reasoning, and great taste. That means picking up concrete problems, driving them end to end (UI through a bit of backend when needed), and raising the bar on taste and correctness while you move fast.\n\nYou'll work alongside a small, talent-dense team with high ownership and little hierarchy. Strong fundamentals matter. So does judgment about when to use AI tools as leverage without giving up correctness.\n\n\n\nYou may be a fit if:\n\n - You're graduating in Spring 2027 (CS, software engineering, computer engineering, or a related technical field).\n\n - You've already built something great — an app, OSS, or shipped product we can open and review (required).\n\n - You blend strong engineering and AI tools as leverage without giving up correctness.\n\n - You learn fast, take ownership, and have already done something meaningfully hard early (internships or equivalent industry experience welcome).\n   \n   \n\n\nSAMPLE PROJECTS INCLUDE:\n\n - Adding a small UI improvement so AI-generated code or PRs are easier to read and review\n\n - Turning a teammate’s rough idea into a working prototype over a few days, then iterating based on feedback\n\n - Shipping a contained feature (frontend + a bit of backend), then fixing bugs and making it feel smoother after people use it\n   \n   \n\n\nAPPLYING\n\nIf there appears to be a fit, we'll reach out to schedule 2–3 short technicals. After, we'll schedule an onsite in our office, where you'll work on a small project, discuss ideas, and meet the team.\n\nIn your application, please share an example of an exceptional technical project or product feature you've built that best demonstrates your technical capabilities (GitHub, live app, OSS, or shipped product)."
+    },
+    {
+      "id": "36e69353-0452-4bf6-9f35-b1e7307959a7",
+      "title": "Software Engineer, Generalist",
+      "employmentType": "FullTime",
+      "location": "San Francisco",
+      "secondaryLocations": [
+        {
+          "location": "New York",
+          "address": {
+            "postalAddress": {
+              "addressRegion": "NY",
+              "addressCountry": "United States",
+              "addressLocality": "New York"
+            }
+          }
+        }
+      ],
+      "publishedAt": "2025-07-29T05:03:16.296+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "CA",
+          "addressCountry": "United States",
+          "addressLocality": "San Francisco"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/cursor/36e69353-0452-4bf6-9f35-b1e7307959a7",
+      "applyUrl": "https://jobs.ashbyhq.com/cursor/36e69353-0452-4bf6-9f35-b1e7307959a7/application",
+      "descriptionPlain": "SpaceX was founded under the belief that a future where humanity is out exploring the stars is fundamentally more exciting than one where we are not. Today, SpaceX is actively developing the technologies to make this possible, with the ultimate goal of making life multiplanetary and expanding consciousness to the stars.\n\nSpaceXSI is building Super Intelligence to help humanity understand the universe. Our teams are building the full Super Intelligence stack: from our Colossus supercomputers, to Grok models, to our suite of applications, including Grok Bot, Grok Build, Grok Imagine, Grok Voice, and X. We're creating a powerful flywheel where more compute trains better models, better models power more useful products, and what we learn from people using those products shapes what we build next.\n\nSoftware Engineer, Generalist\n\n#LI-DNI"
+    },
+    {
+      "id": "0cf937d6-ed98-42fa-a737-bb3f9f9b8aed",
+      "title": "Technical Support Engineering Leader, Singapore, Australia, New Zealand, Indonesia ",
+      "employmentType": "FullTime",
+      "location": "Singapore",
+      "secondaryLocations": [
+        {
+          "location": "Australia",
+          "address": {
+            "postalAddress": {
+              "addressCountry": "Australia"
+            }
+          }
+        }
+      ],
+      "publishedAt": "2026-06-26T18:48:22.644+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressCountry": "Singapore"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/cursor/0cf937d6-ed98-42fa-a737-bb3f9f9b8aed",
+      "applyUrl": "https://jobs.ashbyhq.com/cursor/0cf937d6-ed98-42fa-a737-bb3f9f9b8aed/application",
+      "descriptionPlain": "ABOUT THE ROLE\n\nWe’re hiring the first Technical Support Engineering leader in APAC to lead a team of Technical Support Engineers and deliver exceptional support experiences to Cursor users. In this role, you’ll guide the team in engaging directly with users, solving complex technical challenges, and leveraging learnings to build internal automations and optimize support processes. You’ll be at the forefront of ensuring users successfully leverage Cursor, shaping how AI-enhanced developer support operates at scale, and building the systems that make support world-class.\n\nIdeal candidates are former support engineers with proven leadership experience, thrive in fast-paced startup environments, are passionate about developer tools, and proactively enhance processes and automation while growing the people around them.\n\n\n\n\nWHAT YOU’LL DO\n\n - Lead, mentor, and grow a team of Technical Support Engineers through coaching, feedback, and career development.\n\n - Serve as the escalation point for complex or urgent customer issues, collaborating with engineering to drive resolution.\n\n - Set and monitor team goals, metrics, and processes to ensure consistent, high-quality support.\n\n - Partner with Product and Engineering to advocate for customer needs and influence roadmap priorities.\n\n - Drive operational excellence by improving workflows, building automations, and streamlining tooling.\n\n - Champion documentation and knowledge sharing to empower both customers and teammates.\n   \n   \n\n\nYOU MAY BE A FIT IF\n\n - Prior experience as a Technical Support Engineer or in a hands-on technical support role.\n\n - Proven track record managing or leading a technical support team in a SaaS or developer-focused company.\n\n - Strong debugging and problem-solving skills, with a deep understanding of software development workflows.\n\n - Familiarity with IDEs, LLMs, and AI-powered developer tools.\n\n - Excellent communication skills with the ability to coach teams and engage with senior external stakeholders.\n\n - Self-starter with curiosity, creativity, and a bias for action."
+    },
+    {
+      "id": "8b795459-4f93-45b2-a570-bed630cb09ee",
+      "title": "Recruiting Coordinator",
+      "employmentType": "FullTime",
+      "location": "San Francisco",
+      "secondaryLocations": [],
+      "publishedAt": "2026-07-08T15:29:46.471+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "CA",
+          "addressCountry": "United States",
+          "addressLocality": "San Francisco"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/cursor/8b795459-4f93-45b2-a570-bed630cb09ee",
+      "applyUrl": "https://jobs.ashbyhq.com/cursor/8b795459-4f93-45b2-a570-bed630cb09ee/application",
+      "descriptionPlain": "ABOUT THE ROLE\n\nAs a Recruiting Coordinator at Cursor, you'll be the person who makes candidates feel genuinely welcomed through every interaction, and the person our hiring teams rely on to keep everything running like clockwork. You'll be part scheduling tetris wizard, part host, and part operations builder.\n\nThis is an opportunity to be part of building something from the ground up. The team you help hire today will shape what Cursor becomes. This role is for you if you love the satisfaction of getting things done quickly, thrive in environments that are fluid and constantly evolving, obsess over learning new things, and enjoy meeting and interacting with new people.\n\n\n\n\nRESPONSIBILITIES \n\n - Own the full scheduling experience including interview coordination so every candidate and interviewer shows up informed, prepared, and on time.\n\n - Host candidates onsite and create a candidate experience that's warm, human, and memorable while adapting to different personalities and making everyone feel at home.\n\n - Keep candidates and hiring teams in the loop throughout the process with timely, warm, and clear communication.\n\n - Partner closely with recruiters, interviewers, and hiring managers to anticipate needs, solve problems in real time, and keep things moving.\n\n - Keep our ATS (we use Ashby) accurate and up to date so nothing falls through the cracks.\n\n - Constantly finding and executing on opportunities to improve how we operate.\n\n\n\n\nBASIC QUALIFICATIONS\n\n - Bachelor’s degree \n   \n   \n\n\nPREFERRED SKILLS OR QUALIFICATIONS\n\n - Have hands-on experience coordinating high-volume work through internships, university campus leadership, or early-career roles (recruiting, people ops, EA/admin, hospitality/events, or similar)\n\n - Obsess over the details. You’re the kind of person who triple-checks the calendar invite timezone before hitting send.\n\n - See inefficiency as a personal challenge. You take initiative, own your work, bring new ideas without being asked, and use good judgement to execute on improvements.\n\n - Care deeply about the experience of everyone in the process: the candidate who flew across the country to meet the team, the hiring manager trying to make the right hiring decision, the interviewer running from back-to-back meetings, and you care about making it great for all of them.\n\n - Stay calm and focused while holding many moving pieces together.\n\n - People describe you as incredibly reliable and responsive.\n\n - Genuinely love meeting new people and have a natural warmth that puts people at ease, whether they're introverted or extroverted.\n\n - Comfortable handling confidential information with discretion.\n\n - Bonus: experience with Ashby is a plus.\n   \n   \n\n\nADDITIONAL REQUIREMENTS\n\n - This role is based at our San Francisco office and is fully in-office, 5 days per week"
+    }
+  ]
+}
