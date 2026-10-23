@@ -13,6 +13,7 @@ SOURCES = (
     'baesystems',
     'humana',
     'discord',
+    'reddit',
     'disney',
     'tmobile',
     'verizon',

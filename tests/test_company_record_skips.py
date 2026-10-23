@@ -15,6 +15,7 @@ SOURCES = (
     'baesystems',
     'humana',
     'discord',
+    'reddit',
     'att',
     'universalparks', 'nbcuniversal', 'universalmusic',
     'disney',

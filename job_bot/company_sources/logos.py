@@ -32,6 +32,9 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://s2-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/025/200/original/New_Linkedin_Logo_LinkedIn.png?1725582586',
         'https://job-boards.greenhouse.io/discord', '2026-10-23',
     ),
+    "company_api_reddit": CompanyLogo("Reddit",
+        "https://recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/000/004/762/original/200x75.png?1705381755",
+        "https://job-boards.greenhouse.io/reddit/jobs/8282760", "2026-10-23"),
     'company_api_att': CompanyLogo(
         'AT&T', 'https://tbcdn.talentbrew.com/company/117/FULL_v2_0/img/logo/ATT-Schema-logo20.jpg',
         'https://www.att.jobs/job/dallas/at-and-t-technology-development-program-internship/117/100954809776',

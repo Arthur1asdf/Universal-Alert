@@ -154,6 +154,7 @@ REGRESSIONS = [
         'description', 'displayCareerSite', 'jobVisibility', 'siteType', 'visibilityType',
         'applyUrl', 'multi_location', 'postingStatus', 'jobStatus')],
     ('humana', ('multi_location', 0, 'country')), ('humana', ('multi_location', 0, 'location')),
+    ('reddit', ('location', 'name')), ('reddit', ('application_deadline',)),
     ('att', ('identifier', 'value')), ('att', ('jobLocation', 0, 'address')),
     ('att', ('hiringOrganization', 'name')),
     *[('disney', (key,)) for key in ('jobId', 'reqId', 'country', 'location', 'postedDate',

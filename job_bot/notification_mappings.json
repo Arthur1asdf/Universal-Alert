@@ -123,7 +123,8 @@
         },
         {"emoji": "🇩", "section": "company", "key": "baesystems", "label": "BAE Systems"},
         {"emoji": "🇪", "section": "company", "key": "discord", "label": "Discord"},
-        {"emoji": "🇫", "section": "company", "key": "humana", "label": "Humana"}
+        {"emoji": "🇫", "section": "company", "key": "humana", "label": "Humana"},
+        {"emoji": "🇬", "section": "company", "key": "reddit", "label": "Reddit"}
       ]
     }
   ]
