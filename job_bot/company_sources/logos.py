@@ -20,6 +20,10 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_datadog': CompanyLogo(
+        'Datadog', 'https://careers.dd-static.net/img/dd_logo_n_70x75.png',
+        'https://careers.datadoghq.com/early-careers/', '2026-10-22',
+    ),
     'company_api_boozallen': CompanyLogo(
         'Booz Allen Hamilton', 'https://bah.wd1.myworkdayjobs.com/BAH_Jobs/assets/logo',
         'https://bah.wd1.myworkdayjobs.com/BAH_Jobs', '2026-10-22',

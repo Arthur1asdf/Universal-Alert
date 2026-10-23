@@ -136,6 +136,8 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
 
 
 REGRESSIONS = [
+    ('datadog', ('metadata', 0, 'value')), ('datadog', ('location', 'name')),
+    ('datadog', ('application_deadline',)), ('datadog', ('metadata', 0, 'name')),
     *[('boozallen', (key,)) for key in ('jobPostingId', 'jobReqId', 'location', 'locationsText',
       'externalPath', 'country', 'jobRequisitionLocation', 'canApply', 'posted', 'additionalLocations', 'startDate')],
     ('boozallen', ('country', 'id')), ('boozallen', ('jobRequisitionLocation', 'country', 'alpha2Code')),
