@@ -348,9 +348,10 @@ Boeing (`boeing` / `company_api_boeing`) joins the existing hourly company runne
 
 Palantir (`palantir` / `company_api_palantir`) uses the existing company runner, complete-body HTTP retries and durable 429 cooldowns. Its complete public Lever snapshot enters `JobObservation` → `FeedPipeline` → `TrackChannelPublisher`, preserving original date-only historical suppression and normal primary/direct/category/All Jobs copies. No additional settings, scheduler or database tables are needed. The Palantir notification choice activates through the existing startup/60-second panel sweep after deployment.
 
-### Disney adapter prerequisite
+### Disney source integration
 
-The `disney` adapter and sanitized fixture tests are available for direct construction. Registry, notification, logo and publishing integration follow in a separate change; the scheduler does not activate this adapter yet.
+Disney joins the existing company runner through U.S. Phenom list/detail requests and emits only `JobObservation` records. Native careers applications and Disney Workday applications share the existing deduplication, source-date suppression and primary/direct/category/All Jobs publishing paths. Complete-body transport retries and durable 429 cooldowns remain owned by the shared HTTP client/runner. Disney requests use a cached request-local TLS context loaded from the installed certifi roots with HTTP/1.1 ALPN; certificate and hostname verification stay enabled. Individual unusable jobs recheck each poll; source failures cannot ingest a partial snapshot. No new scheduler, credentials, tables or configuration are required. The verified logo and companies-3 / 🇵 choice use existing startup/60-second notification synchronization after deployment. [Scope and limitations](SOURCES.md#disney).
+
 
 ### Public JSON collection helper
 

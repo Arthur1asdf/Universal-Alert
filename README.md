@@ -36,6 +36,8 @@ The unused older bot, publisher, scheduler, source adapters, ATS board discovery
 and `config/sources.yaml` have been removed. `outsource/` was replaced by `consolidated/`.
 Configuration now comes from `.env`.
 
+Disney’s registered source checks U.S. technical internships and graduate roles across its public careers inventory, including native and Workday applications; see [coverage and verification limits](docs/SOURCES.md#disney). Activation and live notification synchronization remain pending deployment.
+
 To add a company through Codex, use `$add-direct-scraper` with the company name.
 Cole Engineering Services uses its official iCIMS board with local technical/early-career checks and displayed posting dates; see [coverage and date limitations](docs/SOURCES.md#cole-engineering-services).
 Morgan Stanley's registered source covers student/graduate programs, including Parametric, with both tracks and validated campus applications. Its missing publication dates use the shared **No time** policy; see [coverage and limitations](docs/SOURCES.md#morgan-stanley).

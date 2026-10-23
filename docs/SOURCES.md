@@ -742,10 +742,14 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Details must match public search identity, title, location and safe application path, have `posted`/`canApply` true and a valid original `startDate`; supplied closing dates must be valid and not elapsed. Provider posting UUIDs remain distinct. Unknown individual records skip quietly and recheck next poll; HTTP/envelope/conflict/cap failures emit no partial snapshot. Four concurrent details use shared body retries and durable 429 cooldowns.
 - [Discovery and requests](DIRECT_SCRAPER_CURLS.md#verizon) distinguish the successful Workday path from the challenged marketing search, candidate counts from eligible counts, and website comparison limits. The bundled logo and companies-3 / 🇾 subscription mapping are ready locally; deployment and verification in channel `1560513991669846156` remain pending.
 
+### Disney
 
-### Disney adapter prerequisite
+- `disney` / `company_api_disney` collects the U.S. Phenom inventory at [Disney Careers](https://join.disneycareers.com/global/en/search-results). Country is the only server facet; local checks retain supported technical families across departments and require student or defensible graduate qualifications. Graduate Associate student programs remain internships; Associate/level-I titles alone do not establish graduate eligibility.
+- Search uses 500-row raw offsets to an empty array, with matching-ID deduplication, ten data-page and 200 candidate-detail limits. Totals never control acceptance or termination. Incomplete jobs skip quietly and recheck next poll; malformed envelopes, conflicting valid records, exhausted limits and HTTP failures emit no partial snapshot.
+- Public details validate structured U.S. alternatives, external visibility, application availability and source `postedDate`. Workday URLs must match Disney’s tenant and requisition; native applications use the verified Disney job URL with matching `jobSeqNo` and OPEN status. Only allowlisted public metadata and cleaned description text are retained.
+- Checked 2026-10-22: 437 distinct U.S. IDs, four eligible internships and one graduate role. The 26-ID student landing inventory matches the equivalent API facet exactly. Full general-website parity remains unverified because its ten-row pagination repeated and omitted IDs; repeated 500-row U.S. API snapshots were identical. Publication timestamps describe the current site posting, not a proven first-ever opening. See [requests and evidence](DIRECT_SCRAPER_CURLS.md#disney) for precise limits.
+- Registration includes the Disney Careers logo and companies-3 / 🇵 notification choice. Deployment and verification in channel `1560513991669846156` remain pending.
 
-The `disney` adapter and sanitized fixture tests are available for direct construction. Registry, notification, logo and publishing integration follow in a separate change; the scheduler does not activate this adapter yet.
 
 ### Public JSON collection helper
 
