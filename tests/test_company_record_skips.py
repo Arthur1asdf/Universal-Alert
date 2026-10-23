@@ -13,6 +13,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 SOURCES = (
     'att',
+    'universalparks',
     'disney',
     'tmobile',
     'verizon',
@@ -43,6 +44,10 @@ SOURCES = (
 
 
 def fixture_client(key):
+    if key in {'universalparks', }:
+        module = importlib.import_module('test_universal_company_sources')
+        return module.client(key, [module.synthetic(key),
+                                  module.synthetic(key, 2, title='Hardware Engineer New Grad')])
     if key in {'adobe', 'capitalone', 'notion'}:
         module = importlib.import_module('test_added_company_sources')
         return getattr(module, {'adobe': 'adobe_client', 'capitalone': 'capital_client', 'notion': 'notion_client'}[key])()

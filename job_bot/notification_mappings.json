@@ -98,6 +98,17 @@
         {"emoji": "🇾", "section": "company", "key": "verizon", "label": "Verizon"},
         {"emoji": "🇶", "section": "company", "key": "att", "label": "AT&T"}
       ]
+    },
+    {
+      "key": "companies-4",
+      "options": [
+        {
+          "emoji": "🇦",
+          "section": "company",
+          "key": "universalparks",
+          "label": "Universal Destinations & Experiences"
+        }
+      ]
     }
   ]
 }

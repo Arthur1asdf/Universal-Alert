@@ -25,6 +25,9 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://www.att.jobs/job/dallas/at-and-t-technology-development-program-internship/117/100954809776',
         '2026-10-22',
     ),
+    'company_api_universalparks': CompanyLogo('Universal Destinations & Experiences',
+        'https://jobs.universalparks.com/wp-content/uploads/sites/3245/2023/08/24151017/UDX-112x112-1.png',
+        'https://jobs.universalparks.com/job/23996944/', '2026-10-22'),
     'company_api_tmobile': CompanyLogo(
         'T-Mobile', 'https://dokumfe7mps0i.cloudfront.net/oms/000000/image/2024/4/Y46PL_tmobile/tmobile_-1x-1.png',
         'https://careers.t-mobile.com/summer-2027-software-engineering-intern/job/F9EEFE5CE6031CEFCEC39A69DF82225F',
