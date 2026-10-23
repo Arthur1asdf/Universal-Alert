@@ -92,6 +92,7 @@ Core application code.
 - `companies/micron.py` -- Micron bounded inventory recovery with separate detail-envelope and individual-record validation
 - `companies/microsoft.py` -- Microsoft careers API adapter
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
+- `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
 - `companies/northropgrumman.py` -- Northrop checkpointed sitemap discovery with isolated malformed PCS detail rejection
 - `companies/notion.py` -- Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks
@@ -153,6 +154,7 @@ Core application code.
 - `logo_assets/micron.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/microsoft.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/morganstanley.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/nbcuniversal.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/netflix.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/northropgrumman.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/notion.png` -- bundled 256px centered logo on opaque white
@@ -215,6 +217,7 @@ Core application code.
 - `logo_assets/originals/micron.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/microsoft.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/morganstanley.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/nbcuniversal.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/netflix.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/northropgrumman.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/notion.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -446,6 +449,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/microsoft_malformed.json`
 - `company_sources/microsoft_page_1.json`
 - `company_sources/morganstanley_jobs.json` -- sanitized 13-job campus sample and minimal public details; excludes session/form metadata
+- `company_sources/nbcuniversal_jobs.json` -- Selected sanitized NBCUniversal public job records; synthetic positives are created in tests
 - `company_sources/netflix_details.json` -- sanitized Netflix internship details with authoritative posting dates
 - `company_sources/netflix_intern.json` -- sanitized Netflix technical internship search response
 - `company_sources/netflix_new_grad.json` -- sanitized Netflix fuzzy new-grad search with experienced false positives
