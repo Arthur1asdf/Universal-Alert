@@ -93,6 +93,7 @@ Core application code.
 - `companies/notion.py` -- Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks
 - `companies/nvidia.py` -- NVIDIA bounded U.S. early-career discovery and offending-pair ordering diagnostics
 - `companies/optiver.py` -- Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors
+- `companies/palantir.py` -- Palantir complete Lever board, U.S. technical early-career gates and safe diagnostics
 - `companies/pinterest.py` -- Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates
 - `companies/publix.py` -- Publix full WordPress inventory, header identity validation, local eligibility and safe diagnostics
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
@@ -311,6 +312,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_nvidia_company_source.py` -- NVIDIA eligibility, pagination, ordering alerts, date boundaries, and SQLite workflow
 - `test_operator_alert_contract.py` -- audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence
 - `test_optiver_company_source.py` -- Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns
+- `test_palantir_company_source.py` -- Palantir inventory, eligibility, dates and sanitized fixture controls
 - `test_pinterest_company_source.py` -- Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
@@ -416,6 +418,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/nvidia_page_2.json` -- NVIDIA-format pagination boundary fixture
 - `company_sources/optiver_detail.json` -- Sanitized Optiver software internship detail matched to the board
 - `company_sources/optiver_jobs.json` -- Sanitized Optiver 14 live U.S. early-career jobs and five rejection controls; sample envelope
+- `company_sources/palantir_jobs.json` -- Nine sanitized Palantir public posts with role and qualification excerpts
 - `company_sources/pinterest_jobs.json` -- sanitized Pinterest university jobs including U.S. and foreign alternatives
 - `company_sources/publix_jobs.json` -- Sanitized Publix job headers and qualification excerpts; real rejected controls
 - `company_sources/ramp_jobs.json` -- sanitized Ramp public internship inventory

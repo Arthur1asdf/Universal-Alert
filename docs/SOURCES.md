@@ -701,3 +701,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Local U.S. alternatives, structured/title internship/graduate evidence, broad technical duties and negative qualifications gate observations. Computing research requires actual ML/CS duties; generic company AI boilerplate does not qualify it. Original offset-bearing publication dates and safe matching application URLs are required; prospects and invalid/expired deadlines skip.
 - Totals are advisory. Matching valid public duplicates deduplicate, malformed individual jobs skip and retry next poll, and conflicting valid records/envelopes/transport failures or over 2,000 actual rows stop before ingestion. Complete-body HTTP retries and durable 429 cooldowns use the shared client/runner.
 - October 22 live check: 441 rows, 3 U.S. internships, 0 graduates, 438 rejected; all accepted dates are historical. Fixtures include nine real records plus separately labeled synthetic graduate/hardware cases. Registry, verified logo and companies-3 / 🇿 mapping are local; runtime activation and live panel verification are pending deployment.
+
+### Palantir adapter prerequisite
+
+- The unregistered `palantir` adapter reads the complete public Lever board and applies local U.S. technical internship/graduate gates. It preserves source publication dates and excludes incomplete or ineligible records.
+- `tests/test_palantir_company_source.py` exercises selected sanitized public fixtures, eligibility, identity and date handling. Synthetic role mutations are labeled in the test module. Registry, notification, logo and end-to-end integration follow separately.
