@@ -179,7 +179,7 @@ copy failure; original job receipts stay valid. Restart the bot to activate chan
 
 The notification channel needs **View Channel**, **Send Messages**, **Embed Links**, **Read Message History**, and **Add Reactions**. On startup the bot creates/reuses three sections: Intern/New Grad, job-family threads (including All threads), and paginated directly scraped companies. Users receive a job ping only when all three match. Removing reactions opts out; selecting nothing is silent. Mapping configuration lives in [`job_bot/notification_mappings.json`](job_bot/notification_mappings.json); only user selections are stored in the database. Apply migrations and restart the existing bot to activate the feature. See [reaction subscriptions](docs/ARCHITECTURE.md#reaction-subscriptions) for persistence and recovery.
 
-Company choices use alphabet letter emojis. Explicit replacements update the existing card and remove the old reaction before adding the new letter; users of the removed emoji must select the new letter again. Clearing old user reactions additionally requires **Manage Messages**.
+Company choices use alphabet letter emojis and display in letter order, preserving existing company assignments and any gaps. Existing reaction rows retain their order to preserve user selections. Explicit replacements update the existing card and remove the old reaction before adding the new letter; users of the removed emoji must select the new letter again. Clearing old user reactions additionally requires **Manage Messages**.
 
 `DISCORD_TOKEN` is shared unless `DISCORD_TOKEN_DEV` is supplied. Make targets use
 `POSTGRES_*_DEV` for development database/container settings. Collection settings,
