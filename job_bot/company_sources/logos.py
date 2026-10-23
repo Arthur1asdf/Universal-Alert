@@ -29,6 +29,10 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'Datadog', 'https://careers.dd-static.net/img/dd_logo_n_70x75.png',
         'https://careers.datadoghq.com/early-careers/', '2026-10-22',
     ),
+    'company_api_skydio': CompanyLogo(
+        'Skydio', 'https://www.skydio.com/assets/apple-touch-icon.png',
+        'https://www.skydio.com/careers', '2026-10-22',
+    ),
     'company_api_boozallen': CompanyLogo(
         'Booz Allen Hamilton', 'https://bah.wd1.myworkdayjobs.com/BAH_Jobs/assets/logo',
         'https://bah.wd1.myworkdayjobs.com/BAH_Jobs', '2026-10-22',

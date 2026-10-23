@@ -145,6 +145,8 @@ REGRESSIONS = [
     ('boozallen', ('country', 'id')), ('boozallen', ('jobRequisitionLocation', 'country', 'alpha2Code')),
     ('coleengineering', ('jobLocation',)), ('coleengineering', ('jobLocation', 0, 'address')),
     ('coleengineering', ('employmentType',)), ('coleengineering', ('datePosted',)),
+    ('skydio', ('address', 'postalAddress', 'addressCountry')),
+    ('skydio', ('employmentType',)), ('skydio', ('applyUrl',)),
     ('boeing', ('identifier', 'value')), ('boeing', ('jobLocation', 0, 'address')),
     ('boeing', ('hiringOrganization', 'name')),
 

@@ -10,6 +10,7 @@ from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
+from test_skydio_company_source import client as skydio_client, job as skydio_job, board as skydio_board
 from test_palantir_company_source import client as palantir_client, job as palantir_job, GRAD as PALANTIR_GRAD
 from test_coleengineering_company_source import client as cole_client, job as cole_job
 from test_boeing_company_source import client as boeing_client, job as boeing_job
@@ -57,7 +58,7 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
@@ -68,6 +69,12 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         http = palantir_client([palantir_job(createdAt=timestamp(today)),
             palantir_job(PALANTIR_GRAD, createdAt=timestamp(today)),
             palantir_job('1a935143-e857-480c-bc5a-ad625d754eb6', createdAt=timestamp(yesterday))])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'skydio':
+        # Real SWE, hardware graduate and hardware intern; only dates are synthetic.
+        http = skydio_client(skydio_board(skydio_job(publishedAt=today),
+            skydio_job('ba62805c-ebe7-4b99-85af-f58c807b4dd1', publishedAt=today),
+            skydio_job('36d75e36-eeb2-4399-8887-37c4a5ff5800', publishedAt=yesterday)))
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'coleengineering':
         # Graduate/hardware and dates are synthetic; live AI internship is historical.

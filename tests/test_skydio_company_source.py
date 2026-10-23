@@ -42,7 +42,7 @@ def client(data=None, *, body=None, status=200):
 @pytest.mark.asyncio
 async def test_real_inventory_and_request_contract():
     http = client()
-    result = await SkydioSource(http).fetch()
+    result = await create_company_source('skydio', http).fetch()
     assert len(result.observations) == 12
     assert sum(o.track == 'internship' for o in result.observations) == 11
     assert sum(o.track == 'new_grad' for o in result.observations) == 1
@@ -120,6 +120,131 @@ def test_multi_location_and_private_metadata():
     assert result.locations == [us['location']]
     assert 'private-token' not in json.dumps(result.raw_data)
     assert '?' not in result.application_url
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('data,body', [
+    ({},None), ({'apiVersion':'private-token','jobs':[]},None),
+    ({'apiVersion':'1','jobs':{}},None), ([],None),
+    (None,''), (None,'<html>private-token</html>'), (None,'{"token":"private-token",'),
+    (board(job(),job(title='Embedded Software Engineer Intern')),None),
+    (board(job(),job(isListed=False)),None),
+])
+async def test_failure_has_no_partial_ingestion_and_safe_operator_evidence(config_factory,data,body):
+    config=config_factory(); database=Database(config.sqlite_db_path); await database.initialize()
+    pipeline=SimpleNamespace(ingest_observations=AsyncMock())
+    try:
+        with pytest.raises(SkydioResponseError) as error:
+            await CompanySourceRunner(config=config,database=database,pipeline=pipeline).run('skydio',client(data,body=body))
+        pipeline.ingest_observations.assert_not_awaited()
+        output=await operator_output(config,error.value)
+        for value in ['company_api_skydio','GET '+API_URL,'page=1','Expected:','Received:',
+                      'no partial','Unknown','next scheduled poll','body_chars','request_elapsed_seconds',
+                      'timeout_total_seconds','request_attempts','max_jobs']:
+            assert value in output['attachment']
+        assert 'private-token' not in output['attachment']+output['embed']
+        assert output['mention']
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_actual_limit_not_metadata_limit(config_factory):
+    source=SkydioSource(client(board(job(),job()))); source.max_jobs=1
+    with pytest.raises(SkydioResponseError) as error:
+        await source.fetch()
+    output=await operator_output(config_factory(),error.value)
+    assert 'at most 1 rows' in output['attachment'] and 'rows=2' in output['attachment']
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure',[TimeoutError,aiohttp.ClientPayloadError])
+async def test_real_http_body_retry_and_exhaustion(failure,backoff,config_factory):
+    first=Response(error=failure('private-token')); final=Response(json.dumps(board(job())))
+    http=http_client([first,final],retries=1)
+    assert len((await SkydioSource(http).fetch()).observations) == 1
+    assert first.released and final.released and http.request_attempts == 2
+    http=http_client([Response(error=failure('private-token')) for _ in range(2)],retries=1)
+    with pytest.raises((HttpTimeoutError,HttpResponseError)) as error:
+        await SkydioSource(http).fetch()
+    output=await operator_output(config_factory(),error.value)
+    assert 'company_api_skydio' in output['attachment'] and 'no partial' in output['attachment']
+    assert 'private-token' not in output['attachment']+output['embed']
+
+
+@pytest.mark.asyncio
+async def test_cancellation_preserved():
+    http=client();http.request.side_effect=asyncio.CancelledError()
+    with pytest.raises(asyncio.CancelledError):
+        await SkydioSource(http).fetch()
+
+
+@pytest.mark.asyncio
+async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(config_factory):
+    from datetime import UTC, datetime, timedelta
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+
+    config = config_factory()
+    config.request_retries = 1
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+                            publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    def runner():
+        return CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    http = client(status=429, body='private-token')
+    try:
+        first = await runner().run('skydio', http)
+        assert first.retry_pending and not first.baseline_completed
+        row = await database.get_latest_source_run(SkydioSource.source_id)
+        metadata = json.loads(row['metadata'])
+        assert metadata['rate_limit_attempts'] == 1
+        assert (datetime.fromisoformat(metadata['retry_at']) - datetime.now(UTC)).total_seconds() > 7100
+        assert 'private-token' not in row['error']
+        skipped = await runner().run('skydio', http)
+        assert skipped.skipped and skipped.retry_pending and http.request.await_count == 1
+        assert await database.get_latest_source_run(SkydioSource.source_id) == row
+        # Advance the persisted deadline without a wall-clock sleep.
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=SkydioSource.source_id, track='company_api',
+            status='retry_pending', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+        with pytest.raises(RateLimitError) as error:
+            await runner().run('skydio', http)
+        assert 'allowance exhausted' in error.value.scrape_failure.message
+        assert (await runner().run('skydio', http)).skipped
+        assert http.request.await_count == 2
+        row = await database.get_latest_source_run(SkydioSource.source_id)
+        metadata = json.loads(row['metadata'])
+        metadata['retry_at'] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        await database.record_source_run(source_name=SkydioSource.source_id, track='company_api',
+            status='error', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata=metadata, error=row['error'])
+        recovered = await runner().run('skydio', client(board()))
+        assert recovered.baseline_completed and not recovered.retry_pending
+        assert (await database.get_latest_source_run(SkydioSource.source_id))['status'] == 'success'
+        again = await runner().run('skydio', http)
+        assert again.retry_pending
+        assert json.loads((await database.get_latest_source_run(SkydioSource.source_id))['metadata'])['rate_limit_attempts'] == 1
+        assert await database.get_delivery_counts() == {}
+    finally:
+        await database.close()
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('status', [403, 503])
+async def test_real_http_status_failure(config_factory, status, backoff):
+    http = http_client([Response('private-token', status=status) for _ in range(2)], retries=1)
+    with pytest.raises(HttpResponseError) as error:
+        await SkydioSource(http).fetch()
+    output = await operator_output(config_factory(), error.value)
+    assert str(status) in output['attachment'] and API_URL in output['attachment']
+    assert 'no partial' in output['attachment']
+    assert 'private-token' not in output['attachment'] + output['embed']
+    assert http.request_attempts == (1 if status == 403 else 2)
 
 
 @pytest.mark.asyncio
