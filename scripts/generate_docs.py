@@ -41,6 +41,9 @@ ROOT_FILES = [
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
     'job_bot/company_sources/public_json.py': 'Bounded public JSON requests, sanitized diagnostics, record collection and early-career helpers',
+    "job_bot/company_sources/companies/disney.py": "Disney U.S. Phenom inventory, native/Workday applications, local career gates and safe errors",
+    "tests/test_disney_company_source.py": "Disney real tracks, synthetic hardware, pagination, record skips, operator and HTTP regressions",
+    "tests/fixtures/company_sources/disney_jobs.json": "Eleven selected Disney public records and qualification excerpts, not a complete inventory",
     "job_bot/company_sources/companies/cursor.py": "Cursor full Ashby inventory, structured U.S. locations, technical early-career gates and safe errors",
     "tests/test_cursor_company_source.py": "Cursor graduate controls, synthetic interns/hardware, record skips, operator reports and HTTP recovery",
     "tests/fixtures/company_sources/cursor_jobs.json": "Four selected Cursor public graduate, foreign and non-early-career controls",
