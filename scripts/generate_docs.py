@@ -47,6 +47,11 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'job_bot/company_sources/logo_assets/originals/baesystems.png': 'Reviewed BAE Systems red official careers wordmark',
     'job_bot/company_sources/logo_assets/baesystems.png': 'Centered BAE Systems wordmark on an opaque white tile',
 
+    "job_bot/company_sources/companies/discord.py": "Discord three-board Greenhouse inventory, U.S. early-career gates and safe failures",
+    "tests/test_discord_company_source.py": "Discord live exclusions, synthetic tracks, combined-board failures, HTTP recovery and cooldowns",
+    "tests/fixtures/company_sources/discord_jobs.json": "Six sanitized live Discord records across three boards; all are ineligible controls",
+    "job_bot/company_sources/logo_assets/originals/discord.png": "Reviewed official Discord Greenhouse blue raster mark",
+    "job_bot/company_sources/logo_assets/discord.png": "Centered Discord mark on an opaque white 256px tile",
     "job_bot/company_sources/companies/att.py": "AT&T complete U.S. TalentBrew inventory, local technical early-career gates and safe diagnostics",
     "tests/test_att_company_source.py": "AT&T real tracks, location IDs, advisory totals, record skips, HTTP headers and operator regressions",
     "tests/fixtures/company_sources/att_jobs.json": "Eleven selected AT&T public records with role/qualification excerpts; not the full inventory",

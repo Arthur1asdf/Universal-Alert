@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 
+from job_bot.company_sources.companies.discord import DiscordSource
 from job_bot.company_sources.companies.baesystems import BAESystemsSource
 from job_bot.company_sources.companies.att import ATTSource
 from job_bot.company_sources.companies.universalparks import UniversalParksSource
@@ -71,6 +72,7 @@ from job_bot.company_sources.companies.shopify import ShopifySource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "discord": DiscordSource,
     "baesystems": BAESystemsSource,
     "att": ATTSource,
     "universalparks": UniversalParksSource,

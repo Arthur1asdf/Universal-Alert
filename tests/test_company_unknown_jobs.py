@@ -158,6 +158,8 @@ REGRESSIONS = [
     ('disney', ('multi_location', 0, 'country')), ('disney', ('multi_location', 0, 'location')),
     ('palantir', ('country',)), ('palantir', ('createdAt',)),
     ('palantir', ('lists', 0, 'content')), ('palantir', ('categories', 'allLocations')),
+    ('discord', ('offices', 0, 'name')), ('discord', ('offices', 0, 'location')),
+    ('discord', ('application_deadline',)), ('discord', ('first_published',)),
     ('stripe', ('offices', 0, 'name')), ('stripe', ('offices', 0, 'location')),
     ('stripe', ('application_deadline',)), ('stripe', ('first_published',)),
     ('datadog', ('metadata', 0, 'value')), ('datadog', ('location', 'name')),
