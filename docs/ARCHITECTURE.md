@@ -26,6 +26,8 @@ Each feed has a `FeedDefinition` with source ID, parser, provider, and poll inte
 
 ### Company Source Loop (`CompanySourcePipeline`)
 
+AT&T (`att` / `company_api_att`) collects U.S. TalentBrew pages to an empty list, then checks candidate JobPosting details with four concurrent requests. Location-specific posting IDs and original dates enter shared deduplication, historical suppression and primary/category/direct/All Jobs routing. Requests allow bounded 32 KiB header fields because AT&T's public Content-Security-Policy exceeds aiohttp's default; other sources retain their settings. Incomplete jobs skip, while envelope, conflict, actual-cap and transport failures return no partial observations. Existing HTTP retries, durable 429 cooldowns, logo enrichment and startup/60-second notification synchronization apply without new configuration or schema. The companies-3 / 🇶 choice awaits deployment and live verification.
+
 T-Mobile (`tmobile` / `company_api_tmobile`) validates complete Paradox HTML listing pages and candidate JSON-LD details before shared ingestion. Original publication days use existing historical suppression, deduplication and primary/consolidated/direct/All Jobs delivery. Individual unusable jobs recheck next poll; source failures emit no partial snapshot. Buffered-body retries, durable cooldowns, bundled logo enrichment and startup/60-second notification synchronization remain shared. Its `companies-3` / 🇷 choice awaits deployment and live verification; no new scheduler, database or configuration is needed. [Scope](SOURCES.md#t-mobile).
 
 Verizon (`verizon` / `company_api_verizon`) scans its complete public Workday listing before four-at-a-time candidate details. Local U.S./technical/early-career/qualification gates and original dates feed the existing runner, historical suppression, deduplication and primary/consolidated/direct/All Jobs paths. Incomplete jobs skip; source failures stop before ingestion. Shared transport retries and durable cooldowns retain recovery ownership. Its bundled logo and companies-3 / 🇾 choice use existing startup/60-second panel synchronization after deployment, with no new credentials, schema, scheduler or destinations. [Scope](SOURCES.md#verizon).
@@ -354,10 +356,6 @@ Palantir (`palantir` / `company_api_palantir`) uses the existing company runner,
 
 Disney joins the existing company runner through U.S. Phenom list/detail requests and emits only `JobObservation` records. Native careers applications and Disney Workday applications share the existing deduplication, source-date suppression and primary/direct/category/All Jobs publishing paths. Complete-body transport retries and durable 429 cooldowns remain owned by the shared HTTP client/runner. Disney requests use a cached request-local TLS context loaded from the installed certifi roots with HTTP/1.1 ALPN; certificate and hostname verification stay enabled. Individual unusable jobs recheck each poll; source failures cannot ingest a partial snapshot. No new scheduler, credentials, tables or configuration are required. The verified logo and companies-3 / 🇵 choice use existing startup/60-second notification synchronization after deployment. [Scope and limitations](SOURCES.md#disney).
 
-
-### Att adapter prerequisite
-
-The `att` adapter and sanitized fixture tests are available for direct construction. Registry, notification, logo and publishing integration follow in a separate change; the scheduler does not activate this adapter yet.
 
 ### Public JSON collection helper
 

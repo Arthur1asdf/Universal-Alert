@@ -759,10 +759,15 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Local technical and student/graduate qualification checks retain supported families, including ambiguous engineer/analyst/technician titles with relevant duties. Original `cf_date_posted` values agree with verified Workday dates; later JSON-LD timestamps do not replace them. Both tracks are supported, but the checked live inventory yielded two internships and no graduates.
 - [Request evidence and limitations](DIRECT_SCRAPER_CURLS.md#t-mobile) distinguish the verified HTML path from the restricted Paradox API and unverified broad Workday coverage. Runtime and notification activation await deployment.
 
+## AT&T
 
-### Att adapter prerequisite
-
-The `att` adapter and sanitized fixture tests are available for direct construction. Registry, notification, logo and publishing integration follow in a separate change; the scheduler does not activate this adapter yet.
+- Registered as `att` / `company_api_att`; [official search](https://www.att.jobs/search-jobs), [early careers](https://www.att.jobs/early-careers), and [technology programs](https://www.att.jobs/technology-programs-and-internships).
+- Public TalentBrew GET search supplies HTML inside JSON. Only the verified U.S. country facet runs server-side; departments, keywords and career stage remain unrestricted. Collect 100 raw rows per numbered page until empty, including short/duplicate-only pages; totals never control termination. Limits: 50 data pages, 250 candidate details, four concurrent details.
+- Locally validate technical duties, explicit internship/graduate evidence, mandatory versus preferred/academic experience, structured U.S. locations, AT&T hiring organization, safe Workday application links, publication dates and supplied closing dates. Technology Development Program titles require student/recent-graduate evidence. Generic degree requirements alone do not establish new-grad status. Unknown jobs skip; invalid envelopes, conflicting valid identities and bounds fail before ingestion.
+- TalentBrew location-specific IDs remain distinct even when several pages share a Workday requisition/application. Public suffixes such as R-122670-2 are location variants of R-122670; the adapter validates the base requisition in the official Apply link and publishes the corresponding location-specific careers URL.
+- Checked 2026-10-22: 1,982 unique U.S. records, 39 candidate details, four internships and four new-grad listings; all eight dated 2026-09-21, so zero current-day deliveries. Complete browser/API comparison covered all 30 early-career IDs over three browser pages. Full 1,982-ID browser parity and separate Workday-board inventory parity remain unverified; no claim covers unlisted subsidiaries or generic remote jobs lacking U.S. evidence.
+- Shared-client smoke completed in 60 requests (21 search plus 39 details). AT&T's measured 10,637-byte CSP header needs a request-local 32 KiB field limit. Source/logo tests and sanitized fixtures retain actionable diagnostics without body/header dumps.
+- Notification choice: companies-3 / 🇶, label AT&T. Runtime activation and live verification in channel `1560513991669846156` remain pending deployment. [Requests and scope edits](DIRECT_SCRAPER_CURLS.md#att).
 
 ### Public JSON collection helper
 

@@ -2809,3 +2809,7 @@ Official [careers search](https://careers.t-mobile.com/) and [internship page](h
 **Checked 2026-10-22; implemented and registered locally as `disney` / `company_api_disney`. Deployment and live notification verification remain pending.**
 
 Official surfaces: [general search](https://join.disneycareers.com/global/en/search-results), [students and recent graduates](https://join.disneycareers.com/global/en/students-and-recent-graduates), [internship programs](https://join.disneycareers.com/global/en/disney-internships), and [U.S. internships](https://join.disneycareers.com/global/en/united-states-internships). The public HTML names Phenom tenant `TWNTWDUS` and `https://join.disneycareers.com/widgets`. The browser-rendered country filter and a native graduate job were inspected; full browser request/response capture was unavailable. Method/body verification used standalone HTTP probes and the actual page’s `phApp.ddo.eagerLoadRefineSearch` hydration, without executing scripts or retaining session fields.
+
+## AT&T
+
+Checked **2026-10-22 (America/New_York)**. Registered locally as `att` / `company_api_att`; deployment and the AT&T / 🇶 company reaction remain pending.

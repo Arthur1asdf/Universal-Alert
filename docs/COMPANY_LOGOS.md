@@ -12,6 +12,7 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 
 | Company | Source ID | Image | Provenance | Verified image |
 | --- | --- | --- | --- | --- |
+| AT&T | `company_api_att` | [Official JPEG](https://tbcdn.talentbrew.com/company/117/FULL_v2_0/img/logo/ATT-Schema-logo20.jpg) | [JobPosting logo](https://www.att.jobs/job/dallas/at-and-t-technology-development-program-internship/117/100954809776) | JPEG, 18,723 bytes; blue globe and black wordmark, centered opaque 256px white tile; checked 2026-10-22 |
 | Cursor | `company_api_cursor` | [Official 192px PNG](https://cursor.com/marketing-static/icon-192x192-light.png) | [Careers icon link](https://cursor.com/careers) | PNG, 192 × 192, 6,694 bytes; dark cube on centered opaque 256px white tile; visually checked 2026-10-22 |
 | Verizon | `company_api_verizon` | [Logo](https://verizon.wd12.myworkdayjobs.com/en-US/verizon-careers/assets/logo) | [Official Workday og:image](https://verizon.wd12.myworkdayjobs.com/en-US/verizon-careers) | PNG, 3321 × 1361, 48,727 bytes; red wordmark centered on 256px white tile; original/tile visually checked 2026-10-22 |
 | Datadog | `company_api_datadog` | [Logo](https://careers.dd-static.net/img/dd_logo_n_70x75.png) | [Official careers header](https://careers.datadoghq.com/early-careers/) | PNG, 70 × 75, 2,674 bytes; purple dog mark on centered 256px white tile; visually checked 2026-10-22; small source scales softly |
