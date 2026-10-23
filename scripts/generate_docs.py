@@ -98,7 +98,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/originals/skydio.png": "Reviewed official Skydio white mark on black raster",
     "job_bot/company_sources/logo_assets/skydio.png": "Centered Skydio mark on an opaque white 256px tile",
     "job_bot/company_sources/companies/boeing.py": "Boeing complete U.S. TalentBrew pages, JobPosting eligibility, bounded details and safe failures",
-    "tests/test_boeing_company_source.py": "Boeing real tracks, record skips, pagination, operator reports, HTTP recovery and cooldowns",
+    "tests/test_boeing_company_source.py": "Boeing real tracks, missing-detail skips, pagination, operator reports, HTTP recovery and cooldowns",
     "tests/fixtures/company_sources/boeing_jobs.json": "Twelve selected Boeing public identities and qualification excerpts; not a complete inventory",
     "job_bot/company_sources/logo_assets/originals/boeing.png": "Reviewed official Boeing blue symbol and wordmark raster",
     "job_bot/company_sources/logo_assets/boeing.png": "Centered Boeing mark on an opaque white 256px tile",

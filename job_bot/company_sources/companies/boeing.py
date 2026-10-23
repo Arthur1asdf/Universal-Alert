@@ -309,7 +309,15 @@ class BoeingSource:
                                       f'candidates={len(candidates)}', evidence, context)
 
         async def one(row):
-            body, ev, ctx = await self.request(row['url'], f'detail job_id={row["id"]}', started)
+            try:
+                body, ev, ctx = await self.request(row['url'], f'detail job_id={row["id"]}', started)
+            except HttpResponseError as error:
+                # Search can still list a detail URL that is no longer available.
+                # Keep this exception local to one job; inventory failures must propagate.
+                if error.status not in (404, 410):
+                    raise
+                skip_record(self.source_id, f'detail_http_{error.status}')
+                return None
             ev.update(unique_ids=len(unique), candidates=len(candidates), search_requests=requests)
             post, apply = self.detail(body, ev, ctx)
             observation = self.to_observation(row, post, apply)
