@@ -229,6 +229,43 @@ async def test_company_panels_sort_letters_without_reassigning_subscriptions(not
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("has_subscribers", [False, True])
+async def test_page_three_replaces_y_z_with_s_t_on_full_card(notifications, has_subscribers):
+    manager, database, channel = notifications
+    await subscribe(manager, user_id=103, company="stripe")
+    if has_subscribers:
+        await subscribe(manager, company="verizon")
+        await subscribe(manager, user_id=101, company="datadog")
+        await react(manager, "company", "datadog", user_id=102, burst=True)
+    message_id, verizon = find_option(manager, "company", "verizon")
+    assert verizon["emoji"] == "🇸"
+    assert find_option(manager, "company", "datadog") == (
+        message_id, {"emoji": "🇹", "section": "company", "key": "datadog", "label": "Datadog"})
+    message = next(m for m in channel.messages if m.id == message_id)
+    original_ids = [m.id for m in channel.messages]
+    for reaction in message.reactions:
+        reaction.emoji = {"🇸": "🇾", "🇹": "🇿"}.get(reaction.emoji, reaction.emoji)
+    assert len(message.reactions) == 20
+    message.embeds[0].description = "Legacy Y/Z card"
+    channel.permissions.manage_messages = has_subscribers
+    if not has_subscribers:
+        message.clear_reaction = AsyncMock(side_effect=AssertionError("own seed needs no moderator permission"))
+    for _ in range(2):
+        await manager.synchronize()
+        assert manager._ready
+        assert [m.id for m in channel.messages] == original_ids
+        assert [r.emoji for r in message.reactions] == list(COMPANY_EMOJIS[:20])
+        lines = message.embeds[0].description.splitlines()
+        assert [line.split(" — ")[0] for line in lines if " — " in line] == list(COMPANY_EMOJIS[:20])
+        assert await manager._recipients(job(company="Stripe"), "swe", 123) == {103}
+        assert await database.notification_recipients(555, "internship", "swe", ["verizon", "datadog"]) == set()
+    await subscribe(manager, company="verizon")
+    await subscribe(manager, user_id=101, company="datadog")
+    assert await manager._recipients(job(company="Verizon"), "swe", 123) == {100}
+    assert await manager._recipients(job(company="Datadog"), "swe", 123) == {101}
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("emoji", ["🛍️", "🛍"])
 async def test_shopify_bag_is_replaced_in_place_without_moving_other_choices(notifications, emoji):
     manager, _, channel = notifications
