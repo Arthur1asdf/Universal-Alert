@@ -2605,7 +2605,7 @@ curl --request GET 'https://boards-api.greenhouse.io/v1/boards/datadog/jobs/8052
 - Each semicolon-separated `location.name` alternative needs explicit U.S. country evidence; foreign/ambiguous alternatives skip. Safe HTTPS application URLs must use the matching `/detail/<id>/` identity. Original offset-bearing `first_published` is required; expired/invalid deadlines skip. Prospect posts, senior/management/unrelated roles and incompatible requirements are rejected.
 - Runtime bounds actual rows at 2,000; totals never control acceptance, termination or hashes. Matching public duplicates deduplicate; incomplete jobs skip/recheck next poll; conflicting valid records, HTTP/envelope/decode failures or the actual row cap discard the entire fetch. Shared complete-body retries and durable 429 cooldowns apply. No site/API exact-membership requirement is imposed at runtime.
 - Scope edits belong in the adapter's stage/title/technical/qualification gates. Keep full-board collection and independent multi-location checks; do not convert website filters into unverified Greenhouse parameters. The selected nine-record fixture is a sanitized sample, not the entire inventory. Future upstream inventory changes still require a fresh parity check.
-- Read-only source/logo smoke passed. Datadog's official 70×75 PNG mark is bundled on a centered white tile. Notification mapping is `companies-3` / 🇿; startup and the existing 60-second sweep synchronize channel `1560513991669846156` after deployment. No live Discord messages were sent.
+- Read-only source/logo smoke passed. Datadog's official 70×75 PNG mark is bundled on a centered white tile. Notification mapping is `companies-3` / 🇹; startup and the existing 60-second sweep synchronize channel `1560513991669846156` after deployment. No live Discord messages were sent.
 
 
 ## Skydio
@@ -2808,7 +2808,7 @@ curl --location 'https://mycareer.verizon.com/jobs/'
 
 Future scope changes belong in local candidate/qualification checks, not an Engineering-only query. The required sections are “All successful applicants to this role will:” or “You'll need to have:”; “Even better if” ends mandatory qualifications. College enrollment plus internship titles establish student scope; explicit graduate/zero-experience evidence establishes the graduate track. Dates are never synthesized. Source failures preserve safe HTTP/body/timing context and stop before ingestion; the shared client owns retries and the scheduler owns deferred 429 cooldowns. Individual incomplete jobs are quietly reconsidered next poll.
 
-The logo smoke passed and both the official original and centered tile were visually verified. Registration includes companies-3 / 🇾 **Verizon** for channel `1560513991669846156`; actual panel synchronization and runtime activation remain pending deployment. No Discord posts, production database writes, commit or push were performed.
+The logo smoke passed and both the official original and centered tile were visually verified. Registration includes companies-3 / 🇸 **Verizon** for channel `1560513991669846156`; actual panel synchronization and runtime activation remain pending deployment. No Discord posts, production database writes, commit or push were performed.
 
 ## T-Mobile
 
