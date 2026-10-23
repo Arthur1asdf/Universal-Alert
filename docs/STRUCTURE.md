@@ -112,6 +112,7 @@ Core application code.
 - `companies/tmobile.py` -- T-Mobile public HTML inventory, verified redirect pagination and local early-career details
 - `companies/twilio.py` -- Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection
 - `companies/uber.py` -- Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection
+- `companies/universalmusic.py` -- Universal Music U.S. Workday inventory and candidate-detail eligibility checks
 - `companies/universalparks.py` -- Universal parks and Creative public JSON inventory with local technical early-career gates
 - `companies/verizon.py` -- Verizon full Workday inventory, local U.S. technical early-career gates and safe errors
 - `companies/visa.py` -- Visa dual Workday boards with validated posting/requisition formats and local eligibility
@@ -174,6 +175,7 @@ Core application code.
 - `logo_assets/tmobile.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/twilio.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/uber.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/universalmusic.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/universalparks.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/verizon.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/visa.png` -- bundled 256px centered logo on opaque white
@@ -237,6 +239,7 @@ Core application code.
 - `logo_assets/originals/tmobile.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/twilio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/uber.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/universalmusic.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/universalparks.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/verizon.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/visa.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -480,6 +483,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/twilio_jobs.json` -- sanitized Twilio U.S. inventory and technical candidate details; no live eligible roles
 - `company_sources/uber_intern_303922.json`
 - `company_sources/uber_jobs.json` -- sanitized Uber graduate, experienced, foreign and unrelated sample records
+- `company_sources/universalmusic_jobs.json` -- Selected sanitized Universal Music public job records; synthetic positives are created in tests
 - `company_sources/universalparks_jobs.json` -- Selected sanitized Universal parks public job records; synthetic positives are created in tests
 - `company_sources/verizon_jobs.json` -- eight selected sanitized Verizon role and qualification excerpts; not a complete inventory
 - `company_sources/visa_jobs.json` -- sanitized complete Visa U.S. boards and public candidate details checked against website identities

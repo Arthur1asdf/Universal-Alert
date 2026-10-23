@@ -176,6 +176,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - POST pages contain at most 20 rows; advance by raw rows until empty or a confirmed first-page rewind, ignoring all totals. Deduplicate matching paths, recheck first-page records after pagination, and bound collection at 50 data pages plus an empty boundary and 160 candidate details. Conflicting records, invalid envelopes or nonempty limits fail before ingestion.
 - Candidate GET details must agree with list title/requisition/path, carry a unique Workday posting ID, `posted=true`, `canApply=true`, structured U.S. country evidence and a valid original `startDate`. Keep original date-only values; relative `postedOn` labels are not authoritative. Houston normalizes to Houston, TX; foreign/ambiguous alternatives do not borrow the primary country.
 - Apply shared technical/early-career gates, compatible qualifications and student evidence for internships. Unlabelled technical graduate roles require explicit graduate/zero-experience evidence in required qualifications. Generic mechanical/aerospace roles, unsupported mission/business internships, experienced jobs and assembly/integration/test (`AI&T`) misread as AI are excluded. Live accepted titles are Software Engineering Intern and Systems Engineering Intern; graduate/hardware positive tests are synthetic.
+- October 22 revalidation matched all 121 posting IDs across the seven website pages and API inventory. The unchanged adapter accepted two internships and no new grads; both original dates were October 15, so neither qualifies for current-day delivery. Existing notification mapping is `companies-1` / 🇫; live synchronization remains pending deployment.
 - Persist visible description text and allowlisted public fields only; remove rich-text attributes and email tracking links. Preserve safe request/timing/count diagnostics through operator reports; shared HTTP retries and durable 429 cooldowns apply. [Requests, complete ID comparisons and measured counts](DIRECT_SCRAPER_CURLS.md#axiom-space) document discovery limits.
 
 ### Voloridge (public Greenhouse inventory)
@@ -759,6 +760,20 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Local technical and student/graduate qualification checks retain supported families, including ambiguous engineer/analyst/technician titles with relevant duties. Original `cf_date_posted` values agree with verified Workday dates; later JSON-LD timestamps do not replace them. Both tracks are supported, but the checked live inventory yielded two internships and no graduates.
 - [Request evidence and limitations](DIRECT_SCRAPER_CURLS.md#t-mobile) distinguish the verified HTML path from the restricted Paradox API and unverified broad Workday coverage. Runtime and notification activation await deployment.
 
+## Universal careers sources
+
+| Registry key / source ID | Verified inventory | Local policy |
+| --- | --- | --- |
+| `universalparks` / `company_api_universalparks` | Universal Destinations & Experiences' public m-cloud organization 1717; all parks/Creative brands and categories | Explicit U.S. locations, public/open state, safe application identity, technical internship/graduate evidence; scoped duties retain controls software, electrical, IT, GIS, digital-product and analytical roles. |
+| `nbcuniversal` / `company_api_nbcuniversal` | NBCUniversal website's OpenSearch inventory plus SmartRecruiters tenant `NBCUniversal3` details | U.S. technical candidates across all career levels; details supply explicit stage/qualification evidence, active state, matching ID/title, application URL and release date. Company-description boilerplate is excluded. |
+| `universalmusic` / `company_api_universalmusic` | Complete official U.S. Workday board `umusic/UMGUS` plus candidate details | U.S. country and location evidence, active applications, matching identities, technical early-career evidence and compatible qualifications; a degree requirement or preferred tenure alone does not establish graduate eligibility. |
+
+- All three scan to actual empty arrays, ignore totals, advance by provider page numbers or raw-row offsets, deduplicate matching public records and bound actual pages/rows/details. Unknown individual jobs are quiet rejections and are reconsidered next poll; envelope, transport, conflict and bound failures emit no partial snapshot.
+- Parks stores its verified `open_date`; NBCUniversal uses SmartRecruiters `releasedDate`, confirmed against public `datePosted`; UMG uses Workday `startDate`. None substitutes retrieval time or last-updated text. Parks publishes canonical PageUp/SmartRecruiters application URLs, allowing the existing URL policy to reconcile cross-board overlap without company-specific deduplication.
+- The 2026-10-22 source smokes found **14 parks internships / 0 graduates**, **0 NBCUniversal eligible jobs**, and **0 UMG eligible jobs**. Parks' accepted postings were dated October 11, so none qualify as new same-day deliveries. UMG and NBCUniversal positive track tests are synthetic; zero is an eligibility result, not an empty upstream inventory.
+- NBCUniversal scope follows its own website, whose inventory differs from the broader SmartRecruiters company API. UMG's U.S. Workday board contains three records absent from its corporate site's cached 28-job U.S. listing. These differences and unverified inventory boundaries are recorded in [the request reference](DIRECT_SCRAPER_CURLS.md#universal-careers-family).
+- Notification page `companies-4` adds 🇦 Universal Destinations & Experiences, 🇧 NBCUniversal and 🇨 Universal Music Group. Deployment, runtime activation and live channel verification remain pending.
+
 ## AT&T
 
 - Registered as `att` / `company_api_att`; [official search](https://www.att.jobs/search-jobs), [early careers](https://www.att.jobs/early-careers), and [technology programs](https://www.att.jobs/technology-programs-and-internships).
@@ -768,15 +783,3 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Checked 2026-10-22: 1,982 unique U.S. records, 39 candidate details, four internships and four new-grad listings; all eight dated 2026-09-21, so zero current-day deliveries. Complete browser/API comparison covered all 30 early-career IDs over three browser pages. Full 1,982-ID browser parity and separate Workday-board inventory parity remain unverified; no claim covers unlisted subsidiaries or generic remote jobs lacking U.S. evidence.
 - Shared-client smoke completed in 60 requests (21 search plus 39 details). AT&T's measured 10,637-byte CSP header needs a request-local 32 KiB field limit. Source/logo tests and sanitized fixtures retain actionable diagnostics without body/header dumps.
 - Notification choice: companies-3 / 🇶, label AT&T. Runtime activation and live verification in channel `1560513991669846156` remain pending deployment. [Requests and scope edits](DIRECT_SCRAPER_CURLS.md#att).
-
-### nbcuniversal integration
-
-Registered `nbcuniversal` uses bounded public JSON collection and local U.S. technical internship/graduate gates. Source observations follow the shared ingestion and publishing pipeline. Its bundled logo and companies-4 notification choice are configured; live synchronization awaits deployment.
-
-### universalparks integration
-
-Registered `universalparks` uses bounded public JSON collection and local U.S. technical internship/graduate gates. Source observations follow the shared ingestion and publishing pipeline. Its bundled logo and companies-4 notification choice are configured; live synchronization awaits deployment.
-
-### Public JSON collection helper
-
-`public_json.py` centralizes complete-body JSON reads, collection bounds, duplicate conflicts and safe request/count/timing evidence for public career boards. Failed snapshots stop before ingestion; transport retries and cooldowns remain owned by the shared client and runner. Dedicated operator-output tests verify body privacy and actionable decode, conflict and limit failures.

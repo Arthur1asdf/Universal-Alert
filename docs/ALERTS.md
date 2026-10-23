@@ -67,6 +67,4 @@ Checkpointed batch failures include `committed_batches` and state that earlier i
 
 - Blue Origin no-progress failures report the three-page limit, consecutive stagnant pages, current page/offset and unique/new valid ID counts alongside request/body/timing evidence. A growing inventory is not capped at 20 pages. Repeated or malformed-only pages exhaust the budget and stop before ingestion; the next scheduled poll rechecks the source.
 
-### Public JSON collection helper
-
-`public_json.py` centralizes complete-body JSON reads, collection bounds, duplicate conflicts and safe request/count/timing evidence for public career boards. Failed snapshots stop before ingestion; transport retries and cooldowns remain owned by the shared client and runner. Dedicated operator-output tests verify body privacy and actionable decode, conflict and limit failures.
+- Universal parks, NBCUniversal and Universal Music share `public_json.py` diagnostics: safe method/endpoint/page/job context, measured request/source durations, attempts when available, body kind/size, actual collection counts and caps, expected/received values, impact and actual next behavior. HTTP exceptions retain shared phase/timeout/cooldown evidence. Operator-output tests cover malformed envelopes/JSON, conflicts, late details and caps with zero ingestion and no response bodies, cookies, form metadata or private URL values. Dedicated `tests/test_public_json_source.py` checks also exercise decode, conflict and row-limit diagnostics independently of company registration.

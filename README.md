@@ -6,6 +6,8 @@ deduplicates using available company, title, location, and application-link evid
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.
 
+Universal parks/Creative, NBCUniversal and Universal Music Group have separate registered direct sources and notification choices; see [coverage, current eligibility and deployment status](docs/SOURCES.md#universal-careers-sources).
+
 One Python process runs the collectors and publisher with `asyncio`. PostgreSQL stores
 jobs and progress. There is no Celery, Redis, separate worker, or employer-board matching
 service.

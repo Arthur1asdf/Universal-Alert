@@ -1603,7 +1603,18 @@ curl 'https://ffive.wd5.myworkdayjobs.com/wday/cxs/ffive/f5jobs/job/San-Jose/Sof
 
 ## Axiom Space
 
-**Checked 2026-10-16; implemented and registered as `axiomspace` / `company_api_axiomspace`. Runtime activation remains pending.**
+**Rechecked 2026-10-22; already implemented and registered as `axiomspace` / `company_api_axiomspace`. Runtime activation and live notification-panel verification remain pending deployment.**
+
+### October 22 revalidation
+
+- The official careers page still links the same Workday board. All **121 stable posting IDs**, including path suffixes, from seven rendered website pages matched the anonymous API inventory exactly: **zero missing or extra IDs**. Browser inspection used rendered accessibility content; no network request/response trace or Postman UI import was captured in this recheck.
+- Exact list/detail curls below succeeded again. Unfiltered offsets **0, 20, 40, 60, 80, 100, 120** returned **20/20/20/20/20/20/1** rows. Offset **121** returned page one; another request at 121 and a fresh offset-zero request confirmed identical records. Continuation totals were zero despite nonempty pages. Termination depends on empty rows or a rechecked first-page rewind, never totals.
+- Fresh API controls: internship subtype **8**; Houston initial total **117**; combined subtype/Houston **8**, with the same eight IDs as the internship control; `graduate` **5** internship hits; `entry level` **4** experienced-role hits. These controls preserve the broad unfiltered collection decision. The full Houston-filtered set and multi-value OR behavior were not rechecked; earlier filter evidence below remains dated October 16.
+- Shared live smoke: **121 unique postings, 22 candidate details, 2 eligible internships, 0 new grads, 119 rejected, 32 requests**. Accepted requisitions remain `JR100767` and `JR100768`, both originally posted **2026-10-15**; neither is date-eligible for delivery on October 22. New-grad and hardware positives remain synthetic test cases.
+- **1,374 tests passed, 1 skipped** across the adapter, two-pass SQLite/fake-Discord workflow, unknown-record/advisory-total handling, notification and logo suites. Public logo smoke passed (HTTP 200 PNG). No adapter repair or duplicate registration was needed; the full repository suite was not rerun for this documentation-only refresh.
+- Existing notification choice is **Axiom Space / 🇫**, key `axiomspace`, page `companies-1`, for configured channel `1560513991669846156`. Mapping coverage passed; no live panel synchronization, deployment, restart or Discord messages were performed.
+
+### Original discovery (October 16)
 
 - Official [careers page](https://www.axiomspace.com/careers) links directly to [Workday External_Career_Site](https://axiomspace.wd5.myworkdayjobs.com/External_Career_Site). No separate university/graduate inventory was linked on the careers page or identified in the focused official-site search. Student outreach/STEAM pages are not job inventories.
 - The board's public configuration establishes tenant `axiomspace` and site `External_Career_Site`; its `cx-jobs.min.js` request builder explicitly uses POST with `appliedFacets`, `limit`, `offset`, `searchText` and JSON content type. Scripts were inspected as text. Browser network capture was unavailable because the network-capable browser profile was occupied; the fallback browser supported rendered DOM/filter/detail inspection. No XHR request/response trace was captured. These exact anonymous curls were executed; Postman import itself was not exercised.
@@ -1618,7 +1629,7 @@ curl --fail --silent --show-error \
   --data-raw '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}'
 ```
 
-- HTTP 200 JSON; rows at `jobPostings`, initial count at `total`, filter definitions at `facets`. Set offsets to **0, 20, 40, 60, 80, 100** for the checked inventory: **20/20/20/20/20/7 rows**, 107 distinct posting paths. Continuation responses deliberately have `total=0` and `facets=[]`; this is not an empty inventory. Terminate against the original 107 count and verify page zero again. A true empty inventory is first-page `total=0`, `jobPostings=[]`, `facets=[]`.
+- HTTP 200 JSON; rows at `jobPostings`, advisory initial count at `total`, filter definitions at `facets`. The October 16 inventory at offsets **0, 20, 40, 60, 80, 100** contained **20/20/20/20/20/7 rows**, 107 distinct posting paths. Advance by actual raw row count and continue after short pages. Continuation responses have `total=0` and `facets=[]` despite nonempty jobs. Stop only on an empty array or a first-page rewind confirmed by rereading the boundary and page zero; never terminate against a reported count. A valid empty inventory has `jobPostings=[]` and `facets=[]`, regardless of optional total metadata.
 - Verified `limit=10` returns ten rows; **diagnostic `limit=50` fails with HTTP 400**, so it is not a valid larger-page request. The adapter uses 20 and bounds the scan at 50 pages (1,000 rows) and 160 candidate details. It does not infer publication ordering or stop early using relative age labels.
 - All **107 stable posting IDs** from all six rendered website pages exactly matched all API pages, including requisition suffixes, with **zero missing/extra IDs**. This comparison is independent of ordering. Representative list/detail titles, application paths, countries and original dates were also checked.
 
@@ -2804,12 +2815,224 @@ The logo smoke passed and both the official original and centered tile were visu
 Checked **2026-10-22 (America/New_York)**. Registered as `tmobile` / `company_api_tmobile`.
 Official [careers search](https://careers.t-mobile.com/) and [internship page](https://careers.t-mobile.com/internship?keyword=Internships&location_name=United+States&location_type=4).
 
+### Production collection requests
+
+The public careers HTML contains JSON hydration; no credentials, cookies, browser session or API token is required. Exact tested Postman-importable search:
+
+```bash
+curl --request GET 'https://careers.t-mobile.com/?page_number=1' \
+  --header 'Accept: text/html'
+```
+
+Separate tested detail:
+
+```bash
+curl --request GET 'https://careers.t-mobile.com/summer-2027-software-engineering-intern/job/F9EEFE5CE6031CEFCEC39A69DF82225F' \
+  --header 'Accept: text/html'
+```
+
+- Search records: the script assigning `window.__PRELOAD_STATE__`, then `jobSearch.jobs`. Parse JSON without executing JavaScript. Advance `page_number` by one, starting at 1. The server returned 10 records even when `page_size=100` was requested; no larger page size is assumed.
+- Fetch every page without country, keyword, department or stage filters. Continue short and duplicate-only pages. An empty jobs array is terminal. The verified nonempty-inventory end marker is HTTP **302**, `Location: /`; do **not** automatically follow that redirect into page one. Recheck the same boundary once. Other redirects, changed boundaries, conflicting valid records and exceeding 400 data pages fail before ingestion. Totals never control collection. This redirect is a Paradox HTML contract, not Workday's repeated-page exception.
+- Details: follow each validated `originalURL`, read its single `JobPosting` JSON-LD object and require the matching Workday Apply link in the document. Up to four details run concurrently, with an actual limit of 200 candidate details.
+- Public identity: Paradox `uniqueID` remains the stable posting ID; `requisitionID`, title, U.S. locations, `originalURL` and `applyURL` must agree with details. Unknown individual fields skip that job and recheck next poll. Only sanitized job fields and visible description text are retained.
+- Original date: `customFields[cfKey=cf_date_posted].value`, verified against Workday `jobPostingInfo.startDate`. JSON-LD `datePosted` can be later: REQ379190 has original date **2026-10-20**, but JSON-LD **2026-10-21T04:57:33.173183+00:00**. Do not substitute that timestamp or discovery time for the original date; the cause of the timestamp difference is not established.
+
+### Coverage and live checks
+
+| Check | Observed evidence |
+| --- | --- |
+| Complete careers HTML crawl | 246 data pages; 245 pages of 10 and a final page of 7; **2,457 distinct public IDs**; page 247 redirects to `/` |
+| Browser versus fresh HTTP | Browser page 2 and cookie-free HTML page 2 matched all 10 IDs; browser internship hydration and its search response showed the same three internship IDs |
+| Internship parity | The complete internship page and Workday's observed Intern-group + U.S. facets each returned REQ375880, REQ379190 and REQ368322; HR is excluded locally |
+| Broader coverage | Read the unfiltered inventory and 45 candidate details, including ambiguous engineer, analyst and technician titles; no SWE-only discovery filter |
+| Live adapter smoke | **293 requests**: 246 data pages, terminal redirect plus confirmation, 45 details; **2 internships, 0 new grads, 2,455 rejections** |
+| Accepted internships | REQ379190, cloud security, Atlanta/Frisco, posted October 20; REQ368322, software engineering, Bellevue, posted October 15 |
+| New-grad review | No positive live record; examined required experience in SDET, SRE, platform, deployment, risk analyst, product and field/network roles; synthetic graduate/hardware positives test future support |
+| Date-eligible deliveries | Both accepted postings predate October 22, so the shared publisher suppresses historical backfill; this read-only smoke sent no messages |
+
+The HTML crawl reads the website's actual inventory directly; an independent browser traversal of all 246 pages was not performed. The broader Workday board is not asserted to match the Paradox board: its unfiltered response reported 2,000 while facets described more records, and offset 2,000 returned page one. The standalone Paradox API remained access-denied, so neither unverified API is the production collector. A moving inventory can omit unseen IDs even when a scan reaches the verified boundary; matching totals are not proof of completeness.
+
+### Diagnostic API requests (not the adapter)
+
+Observed browser request, **standalone HTTP 403 Access Denied**, including a repeat with public Origin/Referer; no authentication context was copied and no bypass was attempted:
+
+```bash
+curl --request POST 'https://careers.t-mobile.com/api/get-jobs?page_number=1&page_size=100' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"disable_switch_search_mode":false,"site_available_languages":["en","en-us"]}'
+```
+
+Verified HTTP 200 Workday internship comparison, three records; this narrow query does not establish graduate coverage:
+
+```bash
+curl --request POST 'https://tmobile.wd1.myworkdayjobs.com/wday/cxs/tmobile/External/jobs' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"],"Job_Family_Group":["426b19690b7b1036f85c59a787b10a19"]},"limit":20,"offset":0,"searchText":""}'
+```
+
+Verified original-date detail:
+
+```bash
+curl --request GET 'https://tmobile.wd1.myworkdayjobs.com/wday/cxs/tmobile/External/job/Atlanta-Georgia/Summer-2027-Software-Engineer---Cloud-Security-Summer-Internship_REQ379190'
+```
+
+Future scope changes belong in the adapter's local `candidate`, `track`, country and identity checks. Keep discovery unfiltered; do not interpret `Full Time`, a degree requirement, or general career-growth copy as graduate eligibility. Preserve all supported technical families and original publication dates. Runtime activation and the `companies-3` / 🇷 label/reaction in channel `1560513991669846156` remain pending deployment and live verification.
+
+Validation: 145 Verizon adapter/shared checks passed, including synthetic both-track SQLite/fake-Discord publishing, historical suppression and no reposts. Notification validation passed 58 tests with one skip; logo/catalog/tile validation passed 148. The full shared-checkout suite passed 7,862 with 30 skips and one unrelated registry/record-skip coverage failure for concurrently added Universal sources. Final cached-live replay preserved three internships, 1,280 rejections and 95 requests; no full-suite success or deployment is implied.
+
 ## Disney
 
 **Checked 2026-10-22; implemented and registered locally as `disney` / `company_api_disney`. Deployment and live notification verification remain pending.**
 
 Official surfaces: [general search](https://join.disneycareers.com/global/en/search-results), [students and recent graduates](https://join.disneycareers.com/global/en/students-and-recent-graduates), [internship programs](https://join.disneycareers.com/global/en/disney-internships), and [U.S. internships](https://join.disneycareers.com/global/en/united-states-internships). The public HTML names Phenom tenant `TWNTWDUS` and `https://join.disneycareers.com/widgets`. The browser-rendered country filter and a native graduate job were inspected; full browser request/response capture was unavailable. Method/body verification used standalone HTTP probes and the actual page’s `phApp.ddo.eagerLoadRefineSearch` hydration, without executing scripts or retaining session fields.
 
+### Tested search request
+
+```bash
+curl --request POST 'https://join.disneycareers.com/widgets' \
+  --header 'Content-Type: application/json' \
+  --header 'Accept: application/json' \
+  --data-raw '{"lang":"en_global","country":"global","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":500,"jobs":true,"counts":true,"sort":{"field":"postedDate","order":"desc"},"selected_fields":{"country":["United States of America"]}}'
+```
+
+- Read `refineSearch.status=200` and `refineSearch.data.jobs`. Advance `from` by the **raw returned row count**, preserving 500 as the page size, until `jobs` is empty. The checked U.S. sequence was **437 records, then zero at `from=437`**. Repeated fresh 500-row requests returned the same 437 distinct IDs.
+- A requested size of 1,000 is capped at **500**: the unfiltered board returned 500 then 202 rows. Totals/hits are advisory, never loop bounds. Runtime allows ten nonempty pages plus an empty boundary and at most 200 candidate details; short and duplicate-only pages continue. Duplicate records collapse; conflicting valid public records stop the snapshot. Pagination cannot recover IDs the provider never returned.
+- Control scopes: unfiltered total 702; U.S. 437; Canada 9. `_managementLevelExternalLabel=["Internships / Programs"]` returned 60 globally and 27 combined with U.S. The actual U.S. student page instead uses `_workerSubTypeLabel=["Student Program / Intern (Fixed Term)"]`, returning 26. These labels are distinct; neither is used to limit runtime graduate discovery. No multiple-value facet semantics are assumed.
+- The student website’s 10/10/6/0 pages matched all 26 API IDs exactly. The general website’s 10-row pages produced 673 unique global IDs across 702 raw rows; its U.S. subset contained 422 IDs, versus 435 unique IDs across the initial 437-row small-page API scan. There were 15 API-only and two website-only IDs in that comparison. Small-page overlap was observed, but its upstream cause was not established. Larger repeated U.S. API requests returned 437 distinct IDs. **Full general-website parity is unverified**; totals and candidate samples do not establish it. Website `size=500` is ignored and still returns ten rows.
+- Native and Workday postings coexist. Country/stage/category filters do not establish local eligibility; technical duties outside Technology are retained, while unrelated finance, marketing, physical toy/store/graphic design, experienced and uncertain-stage roles are excluded. The Finance Intern’s actual duties include Power BI dashboards, analytical data workflows and SQL; the Tax Data Management internship builds automation and supports tax systems.
+
+### Tested detail request
+
+```bash
+curl --request POST 'https://join.disneycareers.com/widgets' \
+  --header 'Content-Type: application/json' \
+  --header 'Accept: application/json' \
+  --data-raw '{"lang":"en_global","country":"global","deviceType":"desktop","pageName":"job","ddoKey":"jobDetail","jobId":"10162134"}'
+```
+
+- Read `jobDetail.status=200` and `jobDetail.data.job`. The same request with `jobId=10163753` supplies a Workday-backed internship. Detail results contain extensive non-job metadata: retain only allowlisted job fields, structured country/location alternatives and cleaned public description text; omit contacts, form metadata, script/HTML attributes and embedded URLs.
+- `[jobId, reqId, title, country]` must agree across valid list/detail records. Missing or malformed individual records skip quietly and recheck next poll. Envelope/HTTP errors, conflicting valid records and actual caps fail before shared ingestion.
+- Workday `applyUrl` must match `disney.wd5.myworkdayjobs.com/.../disneycareer/job/..._<jobId>`; remove only `/apply` and query/fragment tracking. Some native postings have no `applyUrl`; matching `jobSeqNo=TWNTWDUS<jobId>EXTERNALENGLOBAL`, external visibility, `displayCareerSite=true`, `externalApply=false` and OPEN status permit the verified `https://join.disneycareers.com/global/en/job/<jobId>` link. The rendered Software Engineer I page exposed an active native Apply control.
+- Use `postedDate`, which matches the displayed careers publication date. Do not use `dateCreated`, `jobUpdatedDate`, recruiting start dates or program dates. The source does not prove a first-ever opening date across reposts; no date is synthesized. The graduate role was published October 21 and remains historically suppressed on October 22.
+- Discovery identified **four eligible internships and one new grad**: Tax Data Management & Innovation Graduate Intern `10163753`; WPVI Technology Intern `10158631`; Finance Intern `10162487`; Decision Science Product Graduate Associate `10159981`; Product Software Engineer I `10162134`. The Graduate Associate is explicitly a student internship. The graduate SWE role accepts coursework, internships or personal projects; Associate SWE and SDET I examples without sufficient stage evidence remain rejected. Hardware positives are synthetic tests; none were established live.
+- Curl required only the public headers shown. The initial shared async smoke exhausted three 30-second attempts before headers. Fresh-client comparisons then reproduced default-context timeouts twice and successful 437-row responses twice with a request-local `ssl.create_default_context(cafile=certifi.where())`; explicit HTTP/1.1 ALPN also succeeded. The adapter uses that cached request-local context, retaining `CERT_REQUIRED`, hostname verification and the installed trusted roots. No credentials, cookies, proxy, TLS impersonation or certificate-verification bypass is used; the underlying default-context timeout cause is unknown.
+- To expand scope, change local career/qualification gates and supported technical duties; keep country validation and verify any new server facet independently. Broadening discovery alone must not publish unrestricted professional roles.
+- The logo is bundled and notification coverage is companies-3 / 🇵. Channel `1560513991669846156` will synchronize through the existing startup/60-second mechanism after deployment; its live label/reaction has not been verified in this session.
+
+Disney live validation: the shared read-only source smoke completed **64 requests** (two search pages and 62 candidate details), accepted **4 internships + 1 new grad**, and rejected **432** of 437 unique U.S. jobs. Only two internships have October 22 source dates; the other three are historical under the shared New York date policy. The logo smoke passed. No database writes or Discord messages were made by either smoke.
+
+## Universal careers family
+
+Verified 2026-10-22 using anonymous requests, official HTML/scripts and rendered search pages. Full browser network capture was unavailable; these commands were executed successfully in a fresh curl client, but an actual Postman UI import was not exercised. GET parameters are embedded in URLs for Postman compatibility. These are three separate inventories; neither their totals nor their sum represents unique eligible jobs across employers.
+
+### Universal Destinations & Experiences
+
+- Official search: [Universal parks careers](https://jobs.universalparks.com/job-search-results/), including Universal Creative. The official site config identifies public organization `1717` on the m-cloud API. Despite its hostname, this endpoint is the site's anonymous public listing service.
+- Search response: `queryResult[]`, including complete descriptions, public state, location, original `open_date`, closing date and application URLs; no runtime detail request is needed. Only safe public fields are retained.
+- Pagination: `offset=1`, then add the actual raw page length; verified pages at offsets 1, 101, 201 and 211 contained 100, 100, 10 and zero records. A second complete scan at the website's page size of 10 returned the same 210 IDs. Totals are advisory; runtime caps are 50 pages and 10,000 raw rows.
+- Scope: all departments/stages are collected, with local U.S., technical duties, explicit intern/new-grad, active state and qualifications checks. Live smoke: 14 internships, zero new grads, 196 rejected, four requests. All 14 accepted jobs had original October 11 publication dates, so they are historical rather than new deliveries. [Representative detail](https://jobs.universalparks.com/job/23996944/) and its PageUp posting independently confirmed the original date.
+- Canonical PageUp/SmartRecruiters application identities preserve shared deduplication where parks and NBC inventories overlap. Numeric public IDs are retained; no new dedupe policy is introduced.
+
+```bash
+curl --max-time 30 --fail-with-body -sS 'https://jobsapi-internal.m-cloud.io/api/job?Organization=1717&Limit=100&offset=1&sortfield=open_date&sortorder=descending'
+```
+
+### NBCUniversal
+
+- Official search: [NBCUniversal careers](https://www.nbcunicareers.com/find-a-job). Use the site's own `brjobs` inventory and public SmartRecruiters details, rather than substituting the wider SmartRecruiters company feed.
+- Search response: `[0].rows[]`; `page=0`, 1, 2, etc., ten rows per page, through an empty page. The website also supplies a public minute-valued `time` parameter; fresh probes with and without it returned the same inventory. Runtime follows that website context. Caps: 150 pages, 10,000 raw rows and 200 candidate details.
+- Filter controls: unfiltered discovery returned 429 rows, U.S. 307, internships 58, entry-level 32; combined `location=1090&jlevel=19,2133` returned 35 across all pages, matching the equivalent local ID set. Multiple stage values were OR. A nonexistent keyword returned a valid empty result. Runtime collects all stages/departments and filters locally, including broad technical titles before detail qualification checks.
+- Coverage comparison: 427 unique website IDs were all present in the 458-ID SmartRecruiters company feed. Its 31 extras included 26 without a default job ad and five with one; their exact exclusion cause is unknown. These extras were foreign or outside eligible early-career scope from their public metadata. The adapter deliberately follows the actual website inventory; broader SmartRecruiters completeness is not claimed.
+- Detail response: public posting object with `id`, `active`, `visibility`, `company`, `location`, `experienceLevel`, `jobAd.sections` and original `releasedDate`. Job-specific duties and qualifications exclude company boilerplate. Public detail HTML independently matched `releasedDate` to `datePosted`.
+- Latest registered live smoke: 60 requests, zero eligible internships/new grads, 426 rejected; the live inventory changed between discovery and smoke. The detail example below is a foreign internship exclusion control, not a U.S. eligible job.
+
+```bash
+curl --max-time 30 --fail-with-body -sS 'https://www.nbcunicareers.com/api/opensearch/brjobs?_format=json&page=0'
+```
+
+```bash
+curl --max-time 30 --fail-with-body -sS 'https://api.smartrecruiters.com/v1/companies/NBCUniversal3/postings/744000153459110'
+```
+
+### Universal Music Group
+
+- Official route: [UMG careers](https://www.universalmusic.com/careers/) links [UMusic careers](https://www.umusiccareers.com/gethired), whose job links identify the `umusic` Workday tenant and `UMGUS` board. The early-career page was also checked; no separate eligible student inventory was verified.
+- Search response: `jobPostings[]`; POST with an empty search and empty facets. Offset starts at zero and advances by actual raw rows, through an empty result. Verified offsets 0, 20 and 31 returned 20, 11 and zero rows. No rewind behavior was observed or generalized here. Caps: 100 pages, 10,000 raw rows and 200 candidate details.
+- Website hydration contained 79 global jobs, including 28 U.S. IDs. All 28 appeared on the 31-row U.S. Workday board. Three additional board requisitions were `UMG-26372` (experienced network engineer), `UMG-23763` (experienced IAM engineer), and `UMG-22527` (unrelated advertising sync agent). The board is the more current verified U.S. source; no claim is made about unverified contingent/global inventories.
+- No department, keyword or stage facets narrow discovery. Local checks require U.S. country evidence, public application state, safe matching identity, technical role and explicit student/new-grad evidence. An unspecified career stage or preferred experience alone does not prove new-grad eligibility.
+- Detail response: `jobPostingInfo`, including `country`, `jobRequisitionLocation.country`, `canApply`, `posted`, `jobDescription` and original `startDate`. The example analyst detail is an unknown-stage exclusion control. Live smoke: nine requests, zero eligible internships/new grads, 31 rejected; six technical details were checked, and one unusable list record was skipped safely.
+
+```bash
+curl --max-time 30 --fail-with-body -sS 'https://umusic.wd5.myworkdayjobs.com/wday/cxs/umusic/UMGUS/jobs' \
+  -H 'Content-Type: application/json' \
+  --data '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}'
+```
+
+```bash
+curl --max-time 30 --fail-with-body -sS 'https://umusic.wd5.myworkdayjobs.com/wday/cxs/umusic/UMGUS/job/Santa-Monica-California/Analyst--Strategic-Analytics_UMG-26491-1'
+```
+
+### Universal maintenance and activation
+
+- Real fixtures are selected sanitized excerpts, not complete captured inventories. NBC/UMG positive U.S. examples and graduate examples are explicitly synthetic. Both-track isolated database/publisher tests cover repeat suppression, historical suppression, primary/direct/category/All Jobs routing, and failures reaching safe operator diagnostics without partial ingestion.
+- Matching repeated IDs deduplicate; malformed individual jobs skip and recheck next poll. Conflicting public records, malformed envelopes, transport failures and actual request limits fail the complete snapshot. Pagination over changing inventories cannot recover jobs never returned by the provider. HTTP retry/deferred cooldown behavior stays in shared infrastructure.
+- Future scope changes belong in each adapter's local eligibility rules; retain all supported technical families and explicit graduate evidence. Recheck official website/API ID parity, pagination and original dates before changing board or server filters. Do not use advisory totals to control collection.
+- Registered keys are `universalparks`, `nbcuniversal`, and `universalmusic`; notification page `companies-4` adds 🇦, 🇧, and 🇨 respectively. All three official logos passed live HTTP/signature checks. Runtime activation and label/reaction verification in channel `1560513991669846156` remain pending deployment; these checks sent no Discord messages.
+
 ## AT&T
 
 Checked **2026-10-22 (America/New_York)**. Registered locally as `att` / `company_api_att`; deployment and the AT&T / 🇶 company reaction remain pending.
+
+### Official inventory and reproducible requests
+
+[Careers search](https://www.att.jobs/search-jobs), [early careers](https://www.att.jobs/early-careers), [technology programs](https://www.att.jobs/technology-programs-and-internships) and [summer internships](https://www.att.jobs/summer-internships) use TalentBrew organization 117. Program job pages link to `att.wd1.myworkdayjobs.com/ATTCollege`; navigation also links ATTGeneral and Cricket. Tenant and ATTCollege site identity were confirmed in the public Workday bootstrap. The adapter collects the public careers website inventory rather than claiming parity with every Workday board or subsidiary.
+
+Exact credential-free, Postman-importable search request; no extra headers are required:
+
+```bash
+curl --get 'https://www.att.jobs/search-jobs/results' \
+  --data-urlencode 'CurrentPage=1' \
+  --data-urlencode 'RecordsPerPage=100' \
+  --data-urlencode 'SearchResultsModuleName=Search Results' \
+  --data-urlencode 'SearchFiltersModuleName=Search Filters' \
+  --data-urlencode 'SearchType=5' \
+  --data-urlencode 'SortCriteria=0' \
+  --data-urlencode 'SortDirection=0' \
+  --data-urlencode 'FacetFilters[0].ID=6252001' \
+  --data-urlencode 'FacetFilters[0].FacetType=2' \
+  --data-urlencode 'FacetFilters[0].IsApplied=true'
+```
+
+Increase CurrentPage by one until the actual direct job list is empty. Checked pages 1–19 contained 100 rows, page 20 contained 82 and page 21 was empty with its own current-page value. A separate 200-row request returned 200 rows whose ID set exactly matched the first two 100-row pages; 100 is the verified operational size, not an asserted provider maximum. Short or duplicate-only pages must continue. Reported totals/page counts do not control collection.
+
+Separate tested detail request:
+
+```bash
+curl 'https://www.att.jobs/job/dallas/at-and-t-technology-development-program-internship/117/100954809776'
+```
+
+- Search response: HTTP 200 JSON with `results` HTML; `#search-results[data-current-page]` identifies the actual page, and `#search-results-list > ul > li` contains `h2 a[data-job-id]`. Other JSON keys include filters/hasJobs/hasContent; totals are optional diagnostics.
+- Detail response: HTTP 200 HTML containing one JobPosting JSON-LD object (title, identifier.value, datePosted, hiringOrganization, description, jobLocation and validThrough), plus a visible Apply now link to the official Workday tenant. The public HTML/scripts establish GET and parameter construction; full browser network-response capture was unavailable because the network-capable browser was already in use. The in-app browser verified filters, pagination and all 30 early-career IDs.
+- Minimal fresh-client curl requests worked for first, second and empty terminal pages, without cookies, authorization, Origin, Referer or browser impersonation. Native aiohttp initially failed before body parsing because the 10,637-byte Content-Security-Policy header exceeded its 8,190-byte default. A request-local `max_field_size=32768` reproduced HTTP 200 with the shared HTTP client; the source smoke then completed all 60 requests. This was a local parser limit, not evidence of an upstream HTTP 400 or access refusal. Curl itself needs no corresponding option.
+
+### Filters, counts and coverage
+
+| Probe | Observed actual records |
+| --- | --- |
+| Unfiltered page one | 100; reported full inventory 2,022 |
+| U.S. country only (facet type 2, ID 6252001) | 1,982 unique IDs across all pages |
+| India country control (type 2, ID 1269750) | 36 rows; country-specific results distinct from U.S. |
+| Early Careers & Internships only (type 1, ID 29177) | 30 IDs |
+| U.S. plus early-career category | The same 30 IDs; the country's broad inventory contains them all |
+| Browser U.S. + early-career | Three pages of 12, 12 and 6; exact set equality with both early-career API probes |
+| Adapter candidate details | 39, after local title prefilter |
+| Eligible | 4 internships + 4 new grads, all dated 2026-09-21 |
+| Current-day deliveries | 0; historical suppression applies |
+
+The technology landing page's eight distinct location postings equal the adapter's eight accepted IDs: internship 100954809776/824/888/904 and graduate 100954809408/456/504/536 (the abbreviated suffixes share the shown prefix 100954809). All have distinct careers URLs for Dallas, Atlanta, Bothell and Middletown. Each program shares one Workday Apply link; JSON-LD requisition suffixes vary by location. Preserve TalentBrew posting IDs and validate the underlying R-122670 or R-121905 base requisition without collapsing locations.
+
+No server technical-family or career-stage restriction is used. Software, data/AI, network, analytics and other supported technical families pass local gates; unrelated sales/communications/policy jobs and experienced technical jobs do not. The ISSE0 posting's degree alternative alone does not establish a new-grad program. Hardware/other-family positive tests are synthetic because the checked live accepted set contains only the two multi-discipline programs.
+
+Full browser parity for all 1,982 U.S. IDs and independent Workday-board parity remain unverified. The complete early-career ID set and official technology-program IDs were checked; matching aggregate totals alone were not used as proof. The site's program marketing text can disagree about whether hiring is finished; current listed details with active Apply links supply operational evidence. Original datePosted is retained, never retrieval/update time. Pagination over a changing board cannot recover unseen IDs omitted by upstream reordering.
+
+Future scope changes: retain the broad country search and local role gates; changing country requires new structured-location evidence. Adding category facets would narrow coverage and needs full-ID verification. Multi-value OR/AND semantics were not tested because runtime uses only one country value. Check new-graduate qualifications separately from internships, do not assume ATTCollege or a degree is sufficient, and do not add an alternative Workday route without proving pagination and inventory parity. Individual malformed jobs skip/recheck next poll; HTTP, JSON/envelope, page identity, valid-record conflicts and actual-cap failures stop before ingestion with safe operator diagnostics.
