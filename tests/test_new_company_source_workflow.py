@@ -37,6 +37,7 @@ from test_f5_company_source import client as f5_client, job as f5_job, clone as 
 from test_axiomspace_company_source import client as axiomspace_client, job as axiomspace_job, clone as axiomspace_clone
 from test_blueorigin_company_source import client as blueorigin_client, job as blueorigin_job, clone as blueorigin_clone
 from test_ebay_company_source import client as ebay_client, student as ebay_student
+from test_stripe_company_source import client as stripe_client, job as stripe_job, board as stripe_board
 from test_datadog_company_source import client as datadog_client, job as datadog_job, board as datadog_board
 from test_coinbase_company_source import client as coinbase_client, job as coinbase_job, board as coinbase_board
 from test_voloridge_company_source import client as voloridge_client, job as voloridge_job, board as voloridge_board
@@ -58,7 +59,7 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
@@ -287,6 +288,11 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         old = blueorigin_clone(43, startDate=yesterday[:10])
         http = blueorigin_client([intern, grad, old])
         expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'stripe':
+        # Real internship and graduate; only dates are synthetic.
+        http = stripe_client(stripe_board(stripe_job(first_published=today),
+            stripe_job(8128744, first_published=today), stripe_job(8194291, first_published=yesterday)))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'datadog':
         # Live internship; graduate, historical identity and dates are synthetic.
         intern = datadog_job(first_published=today)
@@ -423,7 +429,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
             if source_key in {'deshaw', 'morganstanley'}:
                 assert all(any('No time' in field.value for field in embed.fields)
                            for embed in channels[primary].sent)
-            if source_key in {'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
+            if source_key in {'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}

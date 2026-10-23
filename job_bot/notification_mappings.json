@@ -90,6 +90,7 @@
         {"emoji": "🇰", "section": "company", "key": "boozallen", "label": "Booz Allen Hamilton"},
         {"emoji": "🇱", "section": "company", "key": "palantir", "label": "Palantir"},
         {"emoji": "🇳", "section": "company", "key": "skydio", "label": "Skydio"},
+        {"emoji": "🇲", "section": "company", "key": "stripe", "label": "Stripe"},
         {"emoji": "🇿", "section": "company", "key": "datadog", "label": "Datadog"}
       ]
     }

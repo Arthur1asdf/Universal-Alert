@@ -25,6 +25,11 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'https://upload.wikimedia.org/wikipedia/commons/3/37/Palantir_company_logo.png',
         'https://commons.wikimedia.org/wiki/File:Palantir_company_logo.png', '2026-10-22',
     ),
+    'company_api_stripe': CompanyLogo(
+        'Stripe',
+        'https://images.stripeassets.com/fzn2n1nzq965/4vVgZi0ZMoEzOhkcv7EVwK/8cce6fdcf2733b2ec8e99548908847ed/favicon.png?w=180&h=180',
+        'https://stripe.com/careers/search', '2026-10-22',
+    ),
     'company_api_datadog': CompanyLogo(
         'Datadog', 'https://careers.dd-static.net/img/dd_logo_n_70x75.png',
         'https://careers.datadoghq.com/early-careers/', '2026-10-22',

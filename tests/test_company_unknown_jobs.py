@@ -138,6 +138,8 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
 REGRESSIONS = [
     ('palantir', ('country',)), ('palantir', ('createdAt',)),
     ('palantir', ('lists', 0, 'content')), ('palantir', ('categories', 'allLocations')),
+    ('stripe', ('offices', 0, 'name')), ('stripe', ('offices', 0, 'location')),
+    ('stripe', ('application_deadline',)), ('stripe', ('first_published',)),
     ('datadog', ('metadata', 0, 'value')), ('datadog', ('location', 'name')),
     ('datadog', ('application_deadline',)), ('datadog', ('metadata', 0, 'name')),
     *[('boozallen', (key,)) for key in ('jobPostingId', 'jobReqId', 'location', 'locationsText',
