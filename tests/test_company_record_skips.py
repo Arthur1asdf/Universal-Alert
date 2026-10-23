@@ -13,6 +13,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 SOURCES = (
     'disney',
+    'tmobile',
     'verizon',
     'cursor',
     'palantir',
@@ -117,6 +118,11 @@ class OmitTitle:
         return value
 
     def body(self, text):
+        marker = 'window.__PRELOAD_STATE__ = '
+        if marker in text:
+            start = text.index(marker) + len(marker)
+            value, end = json.JSONDecoder().raw_decode(text[start:])
+            return text[:start] + json.dumps(self.mutate(value)) + text[start+end:]
         prefix = ")]}'\n" if text.startswith(")]}'\n") else ''
         try:
             return prefix + json.dumps(self.mutate(json.loads(text[len(prefix):])))

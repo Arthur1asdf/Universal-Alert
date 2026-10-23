@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.tmobile import TMobileSource
 from job_bot.company_sources.companies.disney import DisneySource
 from job_bot.company_sources.companies.verizon import VerizonSource
 from job_bot.company_sources.companies.cursor import CursorSource
@@ -64,6 +65,7 @@ from job_bot.company_sources.companies.shopify import ShopifySource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "tmobile": TMobileSource,
     "disney": DisneySource,
     "verizon": VerizonSource,
     "cursor": CursorSource,

@@ -60,6 +60,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/tmobile.py": "T-Mobile public HTML inventory, verified redirect pagination and local early-career details",
     "tests/test_tmobile_company_source.py": "T-Mobile real internships, synthetic graduates, HTML pagination, record skips and operator recovery",
     "tests/fixtures/company_sources/tmobile_jobs.json": "selected sanitized T-Mobile internships, HR and experienced control records",
+    "job_bot/company_sources/logo_assets/tmobile.png": "centered official T-Mobile magenta T on an opaque white tile",
+    "job_bot/company_sources/logo_assets/originals/tmobile.png": "reviewed official T-Mobile JobPosting PNG logo",
     "tests/test_public_json_source.py": "Shared public JSON operator diagnostics, body privacy, conflicts and collection bounds",
     "job_bot/company_sources/companies/palantir.py": "Palantir complete Lever board, U.S. technical early-career gates and safe diagnostics",
     "tests/test_palantir_company_source.py": "Palantir live tracks, broad duties, record skips, duplicate conflicts, HTTP recovery and cooldowns",

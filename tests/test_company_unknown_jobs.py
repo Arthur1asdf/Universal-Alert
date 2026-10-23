@@ -70,6 +70,11 @@ class ChangeJobField(OmitTitle):
         return value
 
     def body(self, text):
+        marker = 'window.__PRELOAD_STATE__ = '
+        if marker in text:
+            start = text.index(marker) + len(marker)
+            value, end = json.JSONDecoder().raw_decode(text[start:])
+            return text[:start] + json.dumps(self.mutate(value)) + text[start+end:]
         prefix = ")]}'\n" if text.startswith(")]}'\n") else ''
         try:
             return prefix + json.dumps(self.mutate(json.loads(text[len(prefix):])))
@@ -242,7 +247,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('disney', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
+DETAIL_SOURCES = ('disney', 'tmobile', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
                   'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw',
                   'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'uber', 'netflix', 'abbott')
 

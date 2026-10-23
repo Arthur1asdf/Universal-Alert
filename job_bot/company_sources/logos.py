@@ -20,6 +20,11 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_tmobile': CompanyLogo(
+        'T-Mobile', 'https://dokumfe7mps0i.cloudfront.net/oms/000000/image/2024/4/Y46PL_tmobile/tmobile_-1x-1.png',
+        'https://careers.t-mobile.com/summer-2027-software-engineering-intern/job/F9EEFE5CE6031CEFCEC39A69DF82225F',
+        '2026-10-22',
+    ),
     "company_api_disney": CompanyLogo(
         "Disney",
         "https://assets.phenompeople.com/CareerConnectResources/previewcms/TWNTWDUS/images/DisneyOnboardinglogo-1768818064062.png",
