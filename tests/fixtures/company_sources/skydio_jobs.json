@@ -1,0 +1,362 @@
+{
+  "apiVersion": "1",
+  "jobs": [
+    {
+      "id": "611a7f87-bc4c-468f-976f-ecd33b731fa3",
+      "title": "PhD Autonomy Engineer Intern - Computer Vision / Deep Learning Summer 2027",
+      "department": "R&D",
+      "team": "Autonomy",
+      "employmentType": "Intern",
+      "location": "Zurich, Switzerland",
+      "secondaryLocations": [],
+      "publishedAt": "2026-09-03T23:26:05.937+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "Zurich",
+          "addressCountry": "Switzerland",
+          "addressLocality": "Zurich"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/611a7f87-bc4c-468f-976f-ecd33b731fa3",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/611a7f87-bc4c-468f-976f-ecd33b731fa3/application",
+      "descriptionPlain": "About the role:\n\nThe core of our system is the computer vision algorithms that allow drones to understand the world around them. You will architect and implement the algorithms that run on every drone powered by Skydio as part of a world class computer vision and deep learning team with researchers who have pushed the state of the art in academia and industry.\n\nAs a Research Intern, you will be paired up with one or more members of our core software development team, assuming direct ownership of a project that meaningfully advances the capabilities of our team and products.\n\n\nIf you have a strong foundation in math, theory, and software development and you are interested in directly contributing to the development of the next generation of autonomy algorithms and pushing them into real products, we would love to hear from you.\n\nHow you'll make an impact:\n\n - Enable rapid research and development of intelligent systems with advanced autonomous capabilities beyond anything that exists in the world today\n\n - Research, prototype, and generally assess the feasibility of new approaches\n\n - Imagine and then implement new features that unlock magic for our users\n\n - Characterize and quantify the performance of core components of the software and hardware stack\n\nWhat makes you a good fit:\n\n - High proficiency in C++ and/or Python and PyTorch\n\n - Demonstrated enthusiasm for one or more of the following: computer vision, deep learning, motion planning, dynamics and controls, 3D graphics, distributed systems, and tools/infrastructure\n\n - Solid software engineering foundation and a commitment to writing clean, well-architected code\n\n - Ability to thrive in a fast-paced, collaborative, small team environment\n\n#LI-DK1"
+    },
+    {
+      "id": "ae4a6f7d-a240-4fa2-8c8e-04cc906e4ef9",
+      "title": "Autonomy Engineer Intern, Computer Vision / Deep Learning, Summer 2027",
+      "department": "R&D",
+      "team": "Autonomy",
+      "employmentType": "Intern",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-09-03T23:28:02.086+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/ae4a6f7d-a240-4fa2-8c8e-04cc906e4ef9",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/ae4a6f7d-a240-4fa2-8c8e-04cc906e4ef9/application",
+      "descriptionPlain": "About the role:\n\nThe core of our system is the computer vision algorithms that allow drones to understand the world around them. You will architect and implement the algorithms that run on every drone powered by Skydio as part of a world class computer vision and deep learning team with researchers who have pushed the state of the art in academia and industry.\n\nAs a Research Intern, you will be paired up with one or more members of our core software development team, assuming direct ownership of a project that meaningfully advances the capabilities of our team and products.\n\nIf you have a strong foundation in math, theory, and software development and you are interested in directly contributing to the development of the next generation of autonomy algorithms and pushing them into real products, we would love to hear from you.\n\nHow you'll make an impact:\n\n - Enable rapid research and development of intelligent systems with advanced autonomous capabilities beyond anything that exists in the world today\n\n - Research, prototype, and generally assess the feasibility of new approaches\n\n - Imagine and then implement new features that unlock magic for our users\n\n - Characterize and quantify the performance of core components of the software and hardware stack\n\nWhat makes you a good fit:\n\n - High proficiency in C++ and/or Python and PyTorch\n\n - Demonstrated enthusiasm for one or more of the following: computer vision, deep learning, motion planning, dynamics and controls, 3D graphics, distributed systems, and tools/infrastructure\n\n - Solid software engineering foundation and a commitment to writing clean, well-architected code\n\n - Ability to thrive in a fast-paced, collaborative, small team environment\n\n - Obtaining FAA Part 107 certification within the first 60 days of employment is strongly encouraged for all Skydio employees and required for certain positions.\n\nCompensation: The hourly rate for this position is $47/hr for Undergrad and $53/hr for Graduate students*. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience. In addition to base salary, Skydio full-time employees are eligible to enroll in our benefit plans and take advantage of a variety of incentives and stipends.\u00a0\n\n*Compensation for certain positions may vary based on the position's location.\n\n#LI-DK1"
+    },
+    {
+      "id": "36d75e36-eeb2-4399-8887-37c4a5ff5800",
+      "title": "Hardware Test and Reliability Intern - Summer 2027",
+      "department": "R&D",
+      "team": "R&D",
+      "employmentType": "Intern",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-10-20T21:28:22.031+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/36d75e36-eeb2-4399-8887-37c4a5ff5800",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/36d75e36-eeb2-4399-8887-37c4a5ff5800/application",
+      "descriptionPlain": "About the role:\n\nWe are seeking Summer 2027 interns or Co-ops for our Hardware Test & Reliability Team!\n\nAutonomous systems are a new breed of product that bring together electronics hardware and real-time AI software. The complexity of the systems combined with the fact they can move freely in the real world, makes the development and reliability testing strategy a key element of delivering a great product.\n\nWe are seeking a driven and cross-functional engineering intern to help the development and execution of test plans and testing infrastructure to enable rapid design iteration and robust product validation for state-of-the-art autonomous flying machines servicing a broad range of consumer and commercial use cases.\n\nHow you\u2019ll make an impact:\n\n - Own the design and implementation of hardware and software systems to execute comprehensive performance and reliability validation for products performing in a wide array of use cases\n\n - Analyze data, calculate statistics, and carefully document results to explain trends and inform impactful design improvements\n\n - Perform failure analysis to identify root cause and help develop process/design mitigations to resolve system issues, collaborating with mechanical, electrical, software, manufacturing, and quality engineering teams\n\n - Participate in design reviews and provide key design for reliability inputs to mitigate risks at every stage of the product development lifecycle\n\nWhat makes you a good fit:\n\n - A sense of how to test, how not to test, and how to find vulnerabilities in processes and design\n\n - A systematic approach to problem solving, and a knack for rapidly identifying issues within electro-mechanical systems; strong desire to drive failure analyses to true root cause\n\n - Enthusiastic tendencies toward diving in and applying first principles to engineer creative solutions to complex problems\n\n - Experience with Python or other programming languages for test automation, data analysis and visualization\n\n - Strong desire to learn and contribute across multiple domains within a dynamic and growing organization\n\n - Excellent project management, written & verbal communication and cross-functional teamwork skills\n\n - Familiarity with testing equipment and basic knowledge of stress, environmental, and accelerated life testing methods to assess product durability and reliability.\n\nCompensation Range: The hourly rate for this position is $47/hr for Undergrad, $53/hr for Graduate students, and $58 for PhD students*. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience.\n\n*For some positions the pay may be dependent upon the individual's regional location.\n\n#LI-ZD1"
+    },
+    {
+      "id": "3eb06d6e-b6f0-4814-a80a-f1c43075873b",
+      "title": "Flight Test Intern - Summer 2027",
+      "department": "R&D",
+      "team": "Software",
+      "employmentType": "Intern",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-09-04T19:01:54.953+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/3eb06d6e-b6f0-4814-a80a-f1c43075873b",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/3eb06d6e-b6f0-4814-a80a-f1c43075873b/application",
+      "descriptionPlain": "About the role:\n\nSkydio is looking for an enthusiastic Flight Test Intern to help validate and advance the next generation of Skydio products. As a leader in developing cutting-edge aerial platforms and the software that powers them, Skydio offers an exciting environment for hands-on work with all our products. In this role, you will collaborate closely with various teams across the organization, providing support across multiple projects on the flight test team. This is a unique opportunity to play an essential role in shaping Skydio\u2019s innovative products.\n\nHow you\u2019ll make an impact:\n\n - Conduct smoke and regression tests to ensure system reliability and confidence\n\n - Perform daily testing on the master branch to maintain software quality\n\n - Enhance the end-to-end Skydio Dock experience by working closely with engineers to identify and resolve key issues\n\n - Support the validation of new software features for customer-facing applications\n\n - Identify and communicate product limitations early in the development cycle to improve performance and market fit\n\n - Verify software updates to maintain a stable and reliable flying platform\n\n - Collect flight data to support competitive benchmarking efforts\n\n - Execute wireless testing on all new software and hardware platforms\n\n\nWhat makes you a good fit:\n\n - Software/hardware testing background\n\n - Part 107 Certification\n\n - Consider yourself a jack of all trades\n\n - Solid debugging of hardware and software systems\n\n - Enjoy working on multiple projects at the same time\n\n - Practical experience with UAS\n\n - Understanding of UAS subsystems and their real world performance\n\n - Basic mechanical and electrical system integration knowledge\n\n - Experience operating Linux based systems\n\n - Demonstrated passion for things that fly (bonus points for sUAS Pilot's license)\n\n -  Thorough communication and documentation skills\n\n - Interest in spending time outdoors\n\n -  Experience testing web based applications\n\n -  Wireless testing experience preferred\n\nCompensation: The hourly rate for this position is $41/hr for Undergrad and $47/hr for Graduate students*. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience.\n\n*Compensation for certain positions may vary based on the position's location.\n\n#LI-ZD1"
+    },
+    {
+      "id": "79fdda46-4ff5-42c7-b208-55f2084cdb8c",
+      "title": "Software Engineer Intern - Summer 2027",
+      "department": "R&D",
+      "team": "Software",
+      "employmentType": "Intern",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-10-13T17:51:26.463+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/79fdda46-4ff5-42c7-b208-55f2084cdb8c",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/79fdda46-4ff5-42c7-b208-55f2084cdb8c/application",
+      "descriptionPlain": "About the role:\n\nWith best-in-class autonomy and real-time cloud connectivity, drones are becoming critical infrastructure for solving real-world problems faster, safer, and more efficiently.\n\nAs an intern on the Cloud Platform and Infrastructure team, you\u2019ll help build and scale the cloud systems that make this possible. Our team works across a wide range of challenges and we go where we're needed:\n\n - Tackling scalability and deployment in both cloud and air-gapped environments\n\n - Designing and improving core cloud infrastructure and CI/CD systems\n\n - Enhancing telemetry, observability, and developer productivity\n\nThe variety of work means there are plenty of opportunities to learn and have a meaningful impact on how Skydio builds and delivers software. The ideal candidate is a junior, senior, or master\u2019s student with hands-on experience developing complex web applications or backend systems, but above all, we're looking for a highly curious and resourceful candidate, capable of using tools and AI at their disposal to accelerate their understanding and productivity.\n\nProject Examples:\n\n - Building a system for allowing product teams to manage feature flags and rollouts of functionality to customers.\n\n - Profiling server and backend system workloads, and optimizing performance or resource utilization.\n\n - Developing a test framework to allow developers to simulate certain vehicle states and test application behavior.\n\n - Developing and packaging a small form factor Skydio cloud offering for use in airgapped or edge environments.\n\nWhat makes you a good fit:\n\n - Solid computer science fundamentals.\n\n - Meaningful project and/or internship experience developing complex web applications or backend data systems.\n\n - Proficiency with C/C++, Python, Golang, and/or Javascript/Typescript.\n\n - Familiarity with REST-ful APIs, Linux operating system configuration, build tools, relational databases (e.g. Postgres, MySQL) and caching systems (Redis, Memcached).\n\n - Understanding of cloud service offerings (e.g. AWS, GCP, Azure), deployment techniques, and configuration management\n\nCompensation Range: The hourly rate for this position is $47/hr for Undergrad, $53/hr for Graduate students, and $58 for PhD students*. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience.\n\n*For some positions the pay may be dependent upon the individual's regional location.\n\n\n#LI-ZD1"
+    },
+    {
+      "id": "e541e878-567c-4c03-add8-baf19c63418f",
+      "title": "Product Design Engineer Intern - Summer 2027",
+      "department": "R&D",
+      "team": "Hardware",
+      "employmentType": "Intern",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-09-04T18:58:21.127+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/e541e878-567c-4c03-add8-baf19c63418f",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/e541e878-567c-4c03-add8-baf19c63418f/application",
+      "descriptionPlain": "About the role:\n\nAs a member of the Product Design Team, you will work on meaningful projects that add value to Skydio and our users. You will solve complex, interesting problems and learn from a team of world-class engineers and researchers.\n\n\n\nHow you'll make an impact:\n\n - Conquer challenges creatively with a scrappy mindset\n\n - Design parts for next generation prototypes\n\n - Chase down the root cause of mission critical issues on existing or developing products\n\n - Find solutions with engineering design or manufacturing process changes\n\n - Validate your solutions with hands-on prototyping, testing, and data collection\n\n - Communicate with a cross functional team of engineers and suppliers around the globe\n\n - Present your work in design reviews and learn from senior members of our team\n\n\n\nWhat makes you a good fit:\n\n - Relentless curiosity.\n\n - Ability to leverage rock solid fundamentals to create exceptional designs for complicated products.\n\n - Passion for elegant mechanical design at the highest and lowest levels of detail that will delight customers.\n\n - Experience with 3D CAD. Familiarity with CATIA is highly valued.\n\n - Obtaining FAA Part 107 certification within the first 60 days of employment is strongly encouraged for all Skydio employees and required for certain positions.\n\n\n\nBonus skills for the job (This experience is great to have, but we are also happy to teach you):\n\n - How to design for a broad array of manufacturing processes including: injection molding, metal casting, CNC machining, sheet metal forming, and composites.\n\n - How to complete DFM (design-for-manufacturing) with local and foreign suppliers\n\n - How to design and integrate circuit boards, antennas, and connectors into mechanical assemblies\n\n\n\nSome examples of past projects include:\n\n - Gimbal Isolation: Design, simulate, re-design, DFM, and kick-off tooling for Skydio X10 gimbal vibration isolators\n\n - Scrappy Wind Tunnel: Exactly what it sounds like. Research what it takes to make a wind tunnel. Build a wind tunnel. Use the wind tunnel to learn about aerodynamic forces on a drone to inform design improvements.\n\n - Drone Battery Charger: Create prototypes for the battery charger for Skydio 2. Perform user studies, come up with a thermal solution, architect the product, and work on cosmetic surfacing.\n\n\n\nCompensation: The hourly rate for this position is $47/hr for Undergrad, $53/hr for Graduate students, and $58/hr for PhD students*. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience. In addition to base salary, Skydio full-time employees are eligible to enroll in our benefit plans and take advantage of a variety of incentives and stipends.\n\n*Compensation for certain positions may vary based on the position's location.\n\n#LI-ZD1"
+    },
+    {
+      "id": "1ac972b1-8094-4765-8869-63e1c4d50dea",
+      "title": "Wireless Hardware Engineer Intern - Summer 2027",
+      "department": "R&D",
+      "team": "R&D",
+      "employmentType": "Intern",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-10-20T21:15:04.664+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/1ac972b1-8094-4765-8869-63e1c4d50dea",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/1ac972b1-8094-4765-8869-63e1c4d50dea/application",
+      "descriptionPlain": "About the role:\n\nWe are looking for a highly motivated Summer Intern to support our Wireless Engineering team in design validation and data analysis. This role focuses on building scalable data processing pipelines and tools that enable efficient analysis of wireless validation data from both bench testing and factory testing environments.\n\nYou will work closely with RF and antenna engineers to improve how wireless performance data is collected, processed, and visualized. You will help accelerate product development and manufacturing readiness. This is a great opportunity for someone who enjoys working at the intersection of wireless systems and cloud-based data engineering.\n\n\n\nHow you'll make an impact (example projects below):\n\n- Develop automated data processing pipelines to analyze RF and antenna validation data from lab bench testing.\n\n- Build cloud-based tools and dashboards to streamline factory test data ingestion, processing, and visualization.\n\n- Improve data quality checks and validation frameworks to ensure reliable wireless performance metrics.\n\n- Partner with RF engineers to translate test requirements into scalable analysis workflows.\n\n- Optimize existing scripts and infrastructure to improve efficiency and reproducibility of wireless performance analysis.\n\n- Contribute to documentation and best practices for wireless data management across development and manufacturing.\n\n\n\nWhat makes you a good fit:\n\n- Currently pursuing a Bachelor\u2019s (Upcoming junior or senior), Master\u2019s, or PhD in Electrical Engineering, Computer Engineering, or a related field.\n\n- Strong fundamentals in wireless systems, RF engineering, or antenna theory.\n\n- Proficiency in cloud-based development and data processing (e.g., Python, data pipelines, scripting, APIs).\n\n- Experience working with large datasets and building scalable analysis tools.\n\n- Familiarity with data visualization tools or frameworks is a plus.\n\n- Comfortable working in a cross-functional engineering environment.\n\n- Self-driven, detail-oriented, and eager to learn and contribute in a fast-paced setting.\n\n\n\nCompensation: The hourly rate for this position is $47/hr for Undergrad, $53/hr for Graduate students, and $70/hr for PhD students*. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience. Interns are eligible to receive the following benefits: Paid vacation time, sick leave, holiday pay and 401K savings plan. This position and all associated benefits are subject to applicable federal, state, and local laws, as well as the Company\u2019s policies and eligibility criteria.\n\n*Compensation for certain positions may vary based on the position\u2019s location.\n\n#LI-ZD1"
+    },
+    {
+      "id": "aabcda71-f098-4c42-a094-46dc9d832c94",
+      "title": "Camera & Imaging Intern",
+      "department": "R&D",
+      "team": "Cameras",
+      "employmentType": "Intern",
+      "location": "Tampere, Finland",
+      "secondaryLocations": [],
+      "publishedAt": "2026-09-14T21:44:49.452+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "Pirkanmaa",
+          "addressCountry": "Finland",
+          "addressLocality": "Tampere"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/aabcda71-f098-4c42-a094-46dc9d832c94",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/aabcda71-f098-4c42-a094-46dc9d832c94/application",
+      "descriptionPlain": "ABOUT THE ROLE: \n\nSkydio designs and manufactures fully autonomous drones that use state of the art hardware paired with advanced computer vision and machine learning to ensure our users always have access to the visual information they need. As part of our imaging team in Tampere, you will help test and characterize the camera modules going into our current and next-generation products, design the lab setups that make that testing possible, and \u2014 depending on your interests \u2014 get involved in image quality analysis, ISP tuning, or our Qualcomm-based camera software stack.\n\nThis is a part-time position alongside your studies, with flexible hours.\n\n\n\n\nABOUT THE TEAM:\n\nWe design camera systems that support autonomous navigation, professional media capture, and industrial inspection and situational awareness. From early-stage user needs analysis to mass production, we manage the entire lifecycle: requirements definition, hardware bring-up, tuning, and validation.\n\n\n\n\nHOW YOU\u2019LL MAKE AN IMPACT:\n\n - Design and build new lab setups and fixtures for camera and image quality testing, including the software that drives them\n\n - Test and calibrate new camera modules against our requirements\n\n - Analyze measurement data and turn it into clear visualizations and reports that steer concrete design decisions\n\n - Depending on your interests and background: contribute to image quality analysis, ISP tuning, optics simulations, or development on our Qualcomm-based camera software stack\n   \n   \u00a0\n\n\nWHAT MAKES YOU A GOOD FIT:\n\n - You are studying toward a degree in a field such as electrical engineering, optics, photonics, computer vision, or computer science \u2014 with a solid foundation in one of these areas\n\n - Genuine enthusiasm for hands-on work in the lab with real hardware\n\n - Python or a comparable language for automating measurements, data analysis and visualization\n\n - Clear written and verbal communication\n\n - Working proficiency in English\n\n\n\nNICE TO HAVE:\n\n - Hands-on experience with lab instruments or building your own measurement setups\n\n - Interest in cameras and photography\n\n - Familiarity with image quality metrics \u2014 resolution, noise, color \u2014 and how they are measured\n\n - Experience with optical design or simulation software\n\n - Exposure to embedded Linux or Qualcomm ISP\n\n\n\n#LI-ZD1"
+    },
+    {
+      "id": "8994767e-fd53-4ca2-b0ef-fe0923c1e260",
+      "title": "Embedded Software Engineer Intern - Summer 2027",
+      "department": "R&D",
+      "team": "Software",
+      "employmentType": "Intern",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-10-13T17:46:39.083+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/8994767e-fd53-4ca2-b0ef-fe0923c1e260",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/8994767e-fd53-4ca2-b0ef-fe0923c1e260/application",
+      "descriptionPlain": "About the role:\n\nWe are looking for interns for the Summer 2027 Season. Reliable embedded firmware acts as the brain stem of our autonomous drones and accessory products -- bridging the gap between the algorithms and the sensors/mechanical hardware. As an Embedded Software Engineering Intern, you will have the opportunity to help define and develop functionality for internal teams and/or current & future products in a collaborative, fast-paced environment.\n\nAn ideal intern candidate is a junior, senior, or MS-level college student with industry experience developing device-level embedded software or firmware.\n\nAbout the team:\n Our team is responsible for large portions of the software engineering stack, working on a wide variety of subsystems. We write bare metal and RTOS microcontroller code (generally STM32 product line), integrate and write code for embedded linux and android platforms (Qualcomm and Nvidia SOCs), maintain the associated linux kernels, and help design and bring up all new electronics.\n\n - We work closely with both the hardware team and the rest of the software organization, creating the foundation for the rest of the Skydio software team to build upon.\n\nHow you'll make an impact:\n\n - Develop and implement the embedded software that runs on the drone and our growing accessory product lines e.g. Skydio Dock https://youtu.be/k8RRykNVL6E\n\n - Characterize, integrate, and validate key subsystems (e.g. cameras, radios, flight controllers)\n\n - Bring up and debug new hardware\n\n - Write interfaces and drivers for sensors, cameras, and other devices\n\nWhat makes you a good fit:\n\n - Practical experience writing firmware/embedded code for a physical device\n\n - Proficiency with C++ within the context of embedded systems\n\n - Proficiency with Python for testing, experimentation, and tools development\n\n - Ability to write clean code with appropriate abstraction boundaries\n\n - Ability to read schematics and use standard debugging equipment: oscilloscope, logic analyzer, multimeter\n\n - Ownership in digging into complex problems\n\n - Bonus points for embedded linux userspace and kernel development\n\n - Bonus points for knowledge of debugging systems at ARM assembly code level\n   \n   Compensation Range: The hourly rate for this position is $47/hr for Undergrad, $53/hr for Graduate students, and $58 for PhD students*. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience.\n   \n   *For some positions the pay may be dependent upon the individual's regional location.\n   \n   \n   \n   #LI-ZD1"
+    },
+    {
+      "id": "ffc665c1-2aa6-4c2f-b04b-93a6fb7b5feb",
+      "title": "Manufacturing Software Engineer Intern - Winter 2027",
+      "department": "R&D",
+      "team": "Software",
+      "employmentType": "Intern",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-10-14T17:12:07.430+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/ffc665c1-2aa6-4c2f-b04b-93a6fb7b5feb",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/ffc665c1-2aa6-4c2f-b04b-93a6fb7b5feb/application",
+      "descriptionPlain": "About the role:\n\nAt Skydio, we're dedicated to building intelligent flying robots, combining innovative design with cutting-edge technology. Our mission is to make the world more productive, creative, and safe with autonomous flight. We have a deep belief in the transformative power of drones, and our enterprise focus is already making an impact in a wide range of industries across the world.\n\nWhat makes Skydio different?\n\n - Our drones have the best path-planning and obstacle avoidance thanks to over a decade of R&D in advanced autonomy algorithms.\n\n - We build all parts of the software stack in-house, including embedded systems, middleware, autonomy, cloud infrastructure, manufacturing infrastructure, and automation.\n\n - We design our own hardware to be tightly integrated with our software for maximum performance per gram / per watt.\n\n - We are a U.S. company and manufacture our drones at our factory in California.\n\nAs an intern on the Manufacturing Software team, you'll be a core contributor, helping us manufacture high-quality drones, docks and accessories at scale to meet growing customer demands, turning prototypes into finished products. The processes and tools you build will have a significant impact on the company's scale and success.\n\nThis team is highly cross-functional. It sits at the intersection of backend (Python + Flask), embedded software (C++/C), frontend (React + Typescript), and electrical engineering (Robotics and Hardware Fixtures).\n\nIf you have strong coding fundamentals, thrive on solving and debugging cross-functional challenges, and are passionate about hardware-software systems, this could be a uniquely rewarding opportunity for learning and professional growth.\n\nOur tech:\n\n - Python + Flask backend + on-machine, Protobufs for IPC and RPC\n\n - React + Typescript frontend\n\n - On-premises containerized Linux client machines and servers, AWS backend cloud\n\n - Hardware-in-the-Loop validation systems\n\n - In-house framework for manufacturing and testing operations\n\nTeam Project Examples:\n\n - Build and maintain a Hardware-in-the-Loop system for continuous testing of the hardware and software components of our drones and build systems.\n\n - Design a deployment system for sending code physical machines all over the globe, inside of challenging and hostile networks, with redundant safety systems.\n\n - Build a visual configuration tool for documenting and changing how mass production processes work and change on the fly.\n\n - Develop our robot calibration process that can distinguish between hardware and software failures and suggest next steps for assembly rework.\n\n - Create a dashboard that visualizes the state of the factory to help engineers debug faster.\n\n - Develop an automated test fixture that assesses sensors and actuators to minimize operator interaction.\n\nHow you'll make an impact:\n\n - Develop an AI-powered triage system that can inspect drone hardware and suggest which parts need to be repaired. Build a framework that combines LLM agents with our manufacturing API in a loop to test the hardware, and compare results against a growing library of root cause failures and suggested reworks.\n\nWhat makes you a good fit:\n\n - You love having fun building great products and enjoy working on systems that involve both hardware and software\n\n - You are very comfortable with Python and have strong coding fundamentals.\n\n - You\u2019re a patient troubleshooter, comfortable asking for help when you need it, and giving help whenever you can.\n\n - You get excited by How It's Made or Factorio and want to get paid to work on the machine that builds the machines.\n\nCompensation: The hourly rate for this position is $47/hr for Undergrad, $53/hr for Graduate students, and $70/hr for PhD students*. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience. Interns are eligible to receive the following benefits: Paid vacation time, sick leave, holiday pay and 401K savings plan. This position and all associated benefits are subject to applicable federal, state, and local laws, as well as the Company\u2019s policies and eligibility criteria.\n\n*Compensation for certain positions may vary based on the position\u2019s location.\n\n\u00a0\n\n#LI-ZD1"
+    },
+    {
+      "id": "6e76d5fa-981e-4986-955b-602aa6ddcb1b",
+      "title": "Process Engineering Intern - Summer 2027",
+      "department": "Operations",
+      "team": "Manufacturing Engineering",
+      "employmentType": "Intern",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-10-14T20:29:12.049+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/6e76d5fa-981e-4986-955b-602aa6ddcb1b",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/6e76d5fa-981e-4986-955b-602aa6ddcb1b/application",
+      "descriptionPlain": "ABOUT THE ROLE:\n\nWe are seeking a motivated and hands-on Process Engineering Intern to support the development, implementation, and continuous improvement of manufacturing processes for our current and next generation of autonomous products. In this role, you will work alongside experienced engineers to improve production efficiency, optimize manufacturing processes, and support new product introductions. Your contributions will help drive quality, productivity, and operational scalability across our manufacturing operations.\n\n\nHOW YOU'LL MAKE AN IMPACT:\n\n - Support the development and continuous improvement of manufacturing processes to improve production efficiency, quality, and operator ergonomics.\n\n - Conduct time studies and analyze manufacturing cycle times to identify bottlenecks, reduce waste, and improve labor efficiency.\n\n - Assist in developing and maintaining standard work instructions, process documentation, and visual manufacturing aids.\n\n - Support production capacity studies, line balancing, and labor modeling to identify opportunities for throughput improvements.\n\n - Collaborate with Manufacturing Engineering, Quality, Production, and Supply Chain teams to support new product introductions (NPI) and production ramp activities.\n\n - Analyze production performance data, including cycle times, downtime, and Overall Equipment Effectiveness (OEE), to identify improvement opportunities.\n\n - Assist with production line layouts, workstation design, and material flow improvements to optimize space utilization and manufacturing efficiency.\n\n - Participate in Lean Manufacturing and continuous improvement initiatives, including root cause analysis, waste reduction, and process standardization.\n\n - Support engineering projects from planning through implementation, including data collection, process trials, and validation of improvements.\n\n - Work directly with production operators and technicians to troubleshoot manufacturing challenges and implement practical solutions.\n\n\nWHAT MAKES YOU A GOOD FIT:\n\n - Currently pursuing a bachelor's or master's degree in Industrial Engineering, Manufacturing Engineering, Mechanical Engineering, or a related technical field.\n\n - Basic understanding of manufacturing processes, industrial engineering principles, and continuous improvement methodologies.\n\n - Familiarity with time study techniques, predetermined motion time systems such as MOST or MODAPTS, or work measurement principles is a plus.\n\n - Strong analytical and problem-solving skills with the ability to collect, organize, and interpret data.\n\n - Proficiency with Microsoft Excel or similar data analysis tools; experience with Python, SQL, or Power BI is a plus.\n\n - Familiarity with Lean Manufacturing concepts, standard work, line balancing, or capacity analysis is a plus.\n\n - Experience with CAD software such as AutoCAD, Fusion 360, or SolidWorks is a plus.\n\n - Strong organizational skills and the ability to manage multiple tasks and projects in a fast-paced environment.\n\n - Excellent communication and teamwork skills with an eagerness to learn from engineers, technicians, and production operators.\n\n - Enthusiasm for hands-on engineering, manufacturing operations, and developing creative solutions to real-world challenges.\n   \n   Compensation Range: The hourly rate for this position is $41/hr for Undergrad, $47/hr for Graduate students, and $53/hr for PhD students*. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience. Interns are eligible to receive the following benefits: Paid vacation time, sick leave, holiday pay and 401K savings plan. This position and all associated benefits are subject to applicable federal, state, and local laws, as well as the Company\u2019s policies and eligibility criteria.\n   \n   *Compensation for certain positions may vary based on the position\u2019s location.\n   \n   #LI-ZD1"
+    },
+    {
+      "id": "ba62805c-ebe7-4b99-85af-f58c807b4dd1",
+      "title": "Product Design Engineer (Early Career)",
+      "department": "R&D",
+      "team": "Hardware",
+      "employmentType": "FullTime",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-10-15T16:06:19.390+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/ba62805c-ebe7-4b99-85af-f58c807b4dd1",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/ba62805c-ebe7-4b99-85af-f58c807b4dd1/application",
+      "descriptionPlain": "About the role:\n\nSkydio\u2019s mechanical systems are the backbone of reliable autonomous flight. An intelligent flying machine depends on world-class engineering and an eye for detail while optimizing for simplicity; you will help architect, develop, and refine the structures, mechanisms and solutions that bring autonomous flight to a broad audience in a highly collaborative environment.\n\n\n\nHow you\u2019ll make an impact:\n\n - Design mechanical parts and assemblies for our aircraft, ground stations, and accessories, working alongside senior engineers on new architectures and taking ownership of components as you grow.\n\n - Partner with electrical engineers to integrate custom PCBAs, flex circuits, antennas, and cable harnesses into mechanical designs.\n\n - Work with vendors on technical questions and part reviews, in collaboration with our operations and supply chain teams.\n\n - Plan and run engineering tests, and use analysis to evaluate design trade-offs and verify that your parts perform as intended.\n\n - Follow your designs through the full development cycle, from early prototypes to pre-production and mass production, and help our manufacturing teams with assembly processes and quality and inspection criteria.\n\n - Investigate and debug failures, digging into the details to find root causes.\n   \n   \n\nWhat you\u2019ll get:\n\n - Mentorship from experienced mechanical engineers and regular design reviews that help you build judgment quickly.\n\n - Hands-on exposure to the whole hardware lifecycle on products that ship at scale.\n\n - A growing scope of ownership as you show what you can do.\n   \n   \n\nWhat makes you a good fit:\n\n - Bachelor\u2019s degree in mechanical engineering or a related field. \n\n - 0-3 years of hands-on product or hardware experience through internships, co-ops, student design teams (e.g., Formula SAE, robotics, rocketry), research, or personal projects.\n\n - Strong engineering fundamentals and the ability to use them to solve open-ended design problems.\n\n - Proficiency in 3D CAD (CATIA, SolidWorks, NX, Creo, or similar), including building multi-part assemblies.\n\n - Familiarity with common manufacturing processes such as injection molding, CNC machining, casting, or sheet metal, and how they affect design decisions.\n\n - Ability to create clear mechanical drawings, or eagerness to build this skill with mentorship.\n\n - Curiosity, attention to detail, and a love of well-designed hardware.\n\n - A collaborative mindset and comfort working in a fast-paced environment where priorities shift.\n   \n   \n\nNice to have:\n\n - Experience with CATIA specifically.\n\n - Exposure to GD&T, tolerance analysis, or FEA.\n\n - Experience with composites or electromechanical systems (drones, consumer electronics, robotics, etc.).\n\n - Experience rapidly prototyping with 3D printing, machine shop tools, or similar.\n\n\n\nCompensation: At Skydio, our compensation packages for regular, full-time employees include competitive base salaries, equity in the form of stock options, and comprehensive benefits packages. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience. Relocation assistance may also be provided for eligible roles. The annual base salary range for this position is $132,000 - $175,000*. Fundamentally, we believe that equity is the key to long-term financial growth, and we ensure all regular, full-time employees have the opportunity to significantly benefit from the company's success. Regular, full-time employees are eligible to enroll in the Company\u2019s group health insurance plans. Regular, full-time employees are eligible to receive the following benefits: Paid vacation time, sick leave, holiday pay and 401K savings plan. This position and all associated benefits are subject to applicable federal, state, and local laws, as well as the Company\u2019s policies and eligibility criteria.\n\n\u00a0\n\n*Compensation for certain positions may vary based on the position\u2019s location.\n\n#LI-JC2"
+    },
+    {
+      "id": "370da6a5-5ae6-48fe-8e08-9b1dcc63bf34",
+      "title": "Embedded Software Engineer Intern - Winter 2027",
+      "department": "R&D",
+      "team": "Software",
+      "employmentType": "Intern",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-10-22T17:00:36.629+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/370da6a5-5ae6-48fe-8e08-9b1dcc63bf34",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/370da6a5-5ae6-48fe-8e08-9b1dcc63bf34/application",
+      "descriptionPlain": "About the role:\n\nWe are looking for interns for the Winter 2027 Season. Reliable embedded firmware acts as the brain stem of our autonomous drones and accessory products -- bridging the gap between the algorithms and the sensors/mechanical hardware. As an Embedded Software Engineering Intern, you will have the opportunity to help define and develop functionality for internal teams and/or current & future products in a collaborative, fast-paced environment.\n\nAn ideal intern candidate is a junior, senior, or MS-level college student with industry experience developing device-level embedded software or firmware.\n\nAbout the team:\n Our team is responsible for large portions of the software engineering stack, working on a wide variety of subsystems. We write bare metal and RTOS microcontroller code (generally STM32 product line), integrate and write code for embedded linux and android platforms (Qualcomm and Nvidia SOCs), maintain the associated linux kernels, and help design and bring up all new electronics.\n\n - We work closely with both the hardware team and the rest of the software organization, creating the foundation for the rest of the Skydio software team to build upon.\n\nHow you'll make an impact:\n\n - Develop and implement the embedded software that runs on the drone and our growing accessory product lines e.g. Skydio Dock https://youtu.be/k8RRykNVL6E\n\n - Characterize, integrate, and validate key subsystems (e.g. cameras, radios, flight controllers)\n\n - Bring up and debug new hardware\n\n - Write interfaces and drivers for sensors, cameras, and other devices\n\nWhat makes you a good fit:\n\n - Practical experience writing firmware/embedded code for a physical device\n\n - Proficiency with C++ within the context of embedded systems\n\n - Proficiency with Python for testing, experimentation, and tools development\n\n - Ability to write clean code with appropriate abstraction boundaries\n\n - Ability to read schematics and use standard debugging equipment: oscilloscope, logic analyzer, multimeter\n\n - Ownership in digging into complex problems\n\n - Bonus points for embedded linux userspace and kernel development\n\n - Bonus points for knowledge of debugging systems at ARM assembly code level\n   \n   Compensation Range: The hourly rate for this position is $47/hr for Undergrad, $53/hr for Graduate students, and $70 for PhD students*. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience.\n   \n   *For some positions the pay may be dependent upon the individual's regional location.\n   \n   \n   \n   #LI-ZD1"
+    },
+    {
+      "id": "8a237302-3fe8-4403-b32b-7690f333ba52",
+      "title": "Mobile Software Engineer Intern - Summer 2027",
+      "department": "R&D",
+      "team": "Software",
+      "employmentType": "Intern",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-10-20T20:58:33.699+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/8a237302-3fe8-4403-b32b-7690f333ba52",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/8a237302-3fe8-4403-b32b-7690f333ba52/application",
+      "descriptionPlain": "About the role:\n\nWe are looking for interns for Summer 2027. Truly autonomous drones are a new product category that demands a new kind of mobile experience. Forget complex joysticks and awkward tilt-controls: we are crafting completely novel interactions that leverage Skydio\u2019s onboard intelligence to empower a much broader, more diverse audience of drone users.\n\nAn ideal intern candidate is a senior, or MS-level college student with practical project and/or industry experience developing mobile applications on Android.\n\nHow you\u2019ll make an impact:\n\n - Design, prototype, and refine advanced drone interfaces, and then polish a consistent mobile experience for release to the world.\n\n - Contribute to the development of user interfaces for the world\u2019s most advanced autonomous flying camera.\n\n - Combine your knowledge of Android ecosystems with our Drone Intelligence API to help create a new gold standard for what a drone app should be.\n\n - Improve user experiences by incorporating augmented reality, in-app content creation, and sharing capabilities.\n\n - Iterate on designs based on user feedback, internal testing, and your own experiences piloting Skydio drones.\n\nWhat makes you a good fit:\n\n - You have a passion for meticulously crafted interfaces that strike the correct balance between ease-of-use, elegance, and power.\n\n -  For Android, we use: Kotlin, Android Studio, Gradle, adb, Linux, and follow best practices for app development using Android Architecture Components and Jetpack Compose\n\n - Experience in C++ and OpenGL is a big plus.\n\n - Ability to create tools and automate your workflows using Python scripts\n\n - You appreciate the value of code-review and other collaborative development practices.\n\n - Bonus points: You\u2019ve shipped code to the App Store or Google Play store and have experienced the joys (and frustrations) of getting feedback from real users.\n\n - Experience with IoT or embedded devices using Android NDK\n\n\nCompensation Range: The hourly rate for this position is $47/hr for Undergrad, $53/hr for Graduate students, and $58 for PhD students*. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience.\n\n*For some positions the pay may be dependent upon the individual's regional location.\n\n#LI-ZD1"
+    },
+    {
+      "id": "89bb6fee-3cd2-4e0b-a1c2-c73de8c1f9bd",
+      "title": "Frontend Software Engineer Intern - Summer 2027",
+      "department": "R&D",
+      "team": "Software",
+      "employmentType": "Intern",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-10-22T19:44:53.854+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/89bb6fee-3cd2-4e0b-a1c2-c73de8c1f9bd",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/89bb6fee-3cd2-4e0b-a1c2-c73de8c1f9bd/application",
+      "descriptionPlain": "Skydio is the leading US drone company and the world leader in autonomous flight, the key technology for the future of drones and aerial mobility. The Skydio team combines deep expertise in artificial intelligence, best-in-class hardware and software product development, operational excellence, and customer obsession to empower a broader, more diverse audience of drone users, from utility inspectors https://www.skydio.com/solutions/energy-and-utilities to first responders https://www.skydio.com/solutions/public-safety, soldiers in battlefield scenarios https://www.skydio.com/solutions/national-security/tactical-isr, and beyond https://www.skydio.com/solutions.\n\nAbout the role\n\nSkydio\u2019s mission is to make the world safer and more efficient through autonomous drones. Public safety, critical infrastructure, and enterprise customers rely on Remote Flight Deck (RFD), Skydio\u2019s browser-based piloting experience, to get eyes on the scene in seconds and coordinate a response. As a frontend intern on the RFD Platform team, you will help build that experience. RFD is the product the customer flies from, so the work starts in the interface and reaches into video, telemetry, and the services behind it when the feature calls for it.\n\n\n\nThe RFD Platform team builds the browser platform every remote pilot uses: live video, telemetry, the map, and flight controls. As an intern, you will ship production features with engineers, designers, and product managers, and you will have room to follow a problem past the frontend when that is where it leads.\n\n\nHOW YOU\u2019LL MAKE AN IMPACT\n\n - Design and implement pilot-facing features that help operators make faster, safer decisions while flying.\n\n - Leverage curiosity, technical skill, and a collaborative mindset to help make the world more productive, creative, and safe with autonomous drones.\n\n - Collaborate across functions (product managers, designers, engineers, and support) to deliver high-quality, impactful features to customers.\n\n\nPROJECT EXAMPLES\n\n - Build on the multi-cockpit view that allows pilots to open several drone pilots at once.\n\n - Ship a camera control like click-to-focus. Hold F, click a point in the live video, and lock focus and exposure on a moving target\n\n - Add a map layer like the flight-path breadcrumbs where pilots can turn on a live trail of where the drone has flown.\n\n - Render AR bounds around subject tracks from the vehicle, and allow users to interface to instruct the drone to follow a vehicle.\n\n\nWHAT MAKES YOU A GOOD FIT\n\n - Solid software engineering foundation and a commitment to writing clean, well-architected code.\n\n - Junior, senior, or MS-level student with meaningful project or internship experience developing modern web applications that connect to backend APIs and data systems.\n\n - Experience in modern web development (React, TypeScript, GraphQL, WebGL/Three.js).\n\n - Experience building and maintaining scalable APIs, services, and integrations for handling large datasets.\n\n - Bonus: familiarity with robotics software development concepts.\n\n\n\nWhat Makes You a Good Fit:\n\n - Obtaining FAA Part 107 certification within the first 60 days of employment is strongly encouraged for all Skydio employees and required for certain positions.\n\nCompensation: The hourly rate for this position is $47/hr for Undergrad, $53/hr for Graduate students, and $70/hr for PhD students*. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience. Interns are eligible to receive the following benefits: Paid vacation time, sick leave, holiday pay and 401K savings plan. This position and all associated benefits are subject to applicable federal, state, and local laws, as well as the Company\u2019s policies and eligibility criteria.\n\n*Compensation for certain positions may vary based on the position\u2019s location.\n\n#LI-ZD1"
+    },
+    {
+      "id": "134f29cc-da9f-4214-9d9c-d044f93af39e",
+      "title": "Senior Autonomy Engineer, Data Curation",
+      "department": "R&D",
+      "team": "Autonomy",
+      "employmentType": "FullTime",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-06-04T17:36:23.056+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/134f29cc-da9f-4214-9d9c-d044f93af39e",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/134f29cc-da9f-4214-9d9c-d044f93af39e/application",
+      "descriptionPlain": "About the Role:\n\nAs a Senior Engineer on the Autonomy Data Curation team, you\u2019ll help build a data flywheel. You\u2019ll collect the data that matters most from internal and external fleets of drones and turn it into high-quality, model-ready datasets that Autonomy teams can consume quickly and confidently for training and model development. Close peers will include the Deep Learning and Computer Vision teams.\n\nThis role is an individual contributor who will report to the Director of Autonomy Data Curation.\n\n\n\nHow you'll make an impact:\n\n - Build and operate pipelines that transform raw autonomy logs & media into curated datasets with strong observability and clear ownership to make curated data more broadly reusable.\n\n - Build tooling that makes data discovery and slicing fast and self-serve for Autonomy teams. For example: media search tooling and hard mining loops with infra for auto-routing data to annotation.\n\n - Improve dataset quality and repeatability: versioning, provenance, and automated checks.\n\n - Apply privacy and security requirements throughout our processes (access controls, retention, redaction/anonymization).\n\n - Build with a data-driven and impact-forward mindset with dashboards highlighting cost, dataset balance, and audit details.\n\n\n\nWhat makes you a good fit:\n\n - 5+ years of professional software engineering experience (or equivalent), with significant ownership of production systems.\n\n - Strong proficiency in programming, demonstrable in at least one of our most frequently used languages (Python/C++).\n\n - Hands-on experience building data pipelines for large-scale datasets (ETL/ELT, streaming or batch, orchestration).\n\n - Experience with data modeling, schema evolution, and dataset/version management.\n\n - Solid understanding of reliability engineering: monitoring, incident response, backfills, and operational rigor.\n\n - Ability to work across ambiguous interfaces (data + tooling + model consumers) and drive decisions.\n\n - Obtaining FAA Part 107 certification within the first 60 days of employment is strongly encouraged for all Skydio employees and required for certain positions.\n\n\n\nNice to have:\n\n - Experience with autonomy/robotics data: flight logs, self-driving car data, sensor fusion traces, video, geospatial metadata.\n\n - Experience with labeling workflows, annotation tooling, and labeling QA at scale.\n\n - Familiarity with privacy concepts (PII handling, redaction, access control, audit logs).\n\n - Experience with vector/semantic search over media or telemetry.\n\n - Experience building hard-mining evaluation loops for ML models.\n\n\n\nCompensation: At Skydio, our compensation packages for regular, full-time employees include competitive base salaries, equity in the form of stock options, and comprehensive benefits packages. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience. Relocation assistance may also be provided for eligible roles. The annual base salary range for this position is $170,000 - $240,000*. Fundamentally, we believe that equity is the key to long-term financial growth, and we ensure all regular, full-time employees have the opportunity to significantly benefit from the company's success. Regular, full-time employees are eligible to enroll in the Company\u2019s group health insurance plans. Regular, full-time employees are eligible to receive the following benefits: Paid vacation time, sick leave, holiday pay and 401K savings plan. This position and all associated benefits are subject to applicable federal, state, and local laws, as well as the Company\u2019s policies and eligibility criteria.\n\n*Compensation for certain positions may vary based on the position\u2019s location.\n\n#LI-SM1"
+    },
+    {
+      "id": "2df041ec-cef6-4281-bae9-bc5dc984b587",
+      "title": "Tax Accountant",
+      "department": "Operations",
+      "team": "Finance",
+      "employmentType": "FullTime",
+      "location": "San Mateo, California, United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-10-20T22:32:51.411+00:00",
+      "isListed": true,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "California",
+          "addressCountry": "United States",
+          "addressLocality": "San Mateo"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/skydio/2df041ec-cef6-4281-bae9-bc5dc984b587",
+      "applyUrl": "https://jobs.ashbyhq.com/skydio/2df041ec-cef6-4281-bae9-bc5dc984b587/application",
+      "descriptionPlain": "About the role:\n\nThe Tax Accountant will be responsible for the preparation and filing of various federal, state, and local tax returns, ensuring compliance with all tax regulations, and assisting with the quarterly and annual income tax provision process. This role is essential for accurately managing Skydio\u2019s tax obligations and supporting the company's financial reporting and strategic tax planning. The ideal candidate will have foundational knowledge of US tax law and a base understanding of international tax concepts and a commitment to accuracy and detail.\n\nLocation: This is an office-based position that requires 3 days/week onsite at our HQ in San Mateo, CA. \n\nHow you\u2019ll make an impact:\n\n - Prepare and file various US indirect tax returns (e.g., sales/use, property tax, franchise, business licenses) and ensure timely payments.\n\n - Assist with managing domestic tax audits and responses to governmental tax inquiries.\n\n - Assist in documentation of cross-border transactions of establishing new legal entities, transfer pricing, and other items as Skydio expands globally.\n\n - Coordinate and assist our external accounting firm with the preparation and filing of US federal and state income tax returns, providing necessary data and documentation.\n\n - Manage sales/use tax compliance by handling audit requests, and assisting the Company in managing state and local indirect tax compliance.\n\n - Prepare the quarterly and annual income tax provision in accordance with ASC 740/IAS 12, including calculating current and deferred tax balances and maintaining necessary documentation.\n\n - Maintain accurate tax calendars, records, and work papers to support all filings, provisions, and general ledger tax accounts.\n\n - Perform research on specific tax issues, new business ventures, and legislative changes to determine the impact on Skydio.\n\n - Assist in managing the legal entities of the Skydio Group\n\n - Support external tax advisors with required documentation for R&D tax credit studies and other specialized tax calculations.\n\n - Collaborate with internal teams (e.g., Accounts Payable, Legal, Accounting, HR) to gather information necessary for tax compliance and resolve tax-related inquiries.\n\n - Document and improve tax accounting controls, processes, systems (including Netsuite), and procedures.  Assist in implementation of SOX controls for both 404(a) and 404(b).\n\nWhat makes you a good fit:\n\n - Bachelor's degree in Accounting, Finance, or a related area.\n\n - 2-4 years of experience working in tax accounting, public accounting, or a corporate tax department.\n\n - Foundational knowledge of US federal and state income tax laws.\n\n - Proficiency in Microsoft Excel, Google Sheets and experience utilizing tax preparation or compliance software.\n\n - Strong analytical and problem-solving skills with a high degree of intellectual curiosity.\n\n - Demonstrated ability to learn quickly, work autonomously, and prioritize multiple tasks effectively.\n\n - Excellent communication skills and proven ability to collaborate across functional teams.\n\n - Self-starter and proactive personality with a proven track record of following through and delivering on responsibilities.\n\nPreferred Qualifications:\n\n - CPA certification or actively pursuing.\n\n - Experience with NetSuite ERP system.\n\n - Experience with Avalara\n\n - Experience with tax research tools\n\n - Prior exposure to state and local sales/use tax compliance within a manufacturing or hardware technology environment.\n\n - Experience in a high-growth startup environment.\n\nCompensation: At Skydio, our compensation packages for regular, full-time employees include competitive base salaries, equity in the form of stock options, and comprehensive benefits packages. Compensation will vary based on factors, including skill level, proficiencies, transferable knowledge, and experience. Relocation assistance may also be provided for eligible roles. The annual base salary range for this position is $110,000 - $150,000. Fundamentally, we believe that equity is the key to long-term financial growth, and we ensure all regular, full-time employees have the opportunity to significantly benefit from the company\u2019s success. Regular, full-time employees are eligible to enroll in the Company\u2019s group health insurance plans. Regular, full-time employees are eligible to receive the following benefits: Paid vacation time, sick leave, holiday pay and 401K savings plan. This position and all associated benefits are subject to applicable federal, state, and local laws, as well as the Company\u2019s policies and eligibility criteria.\n\n*Compensation for certain positions may vary based on the position\u2019s location.\n\n#LI-JF1"
+    }
+  ]
+}

@@ -10,6 +10,8 @@ from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
+from test_skydio_company_source import client as skydio_client, job as skydio_job, board as skydio_board
+from test_palantir_company_source import client as palantir_client, job as palantir_job, GRAD as PALANTIR_GRAD
 from test_coleengineering_company_source import client as cole_client, job as cole_job
 from test_boeing_company_source import client as boeing_client, job as boeing_job
 from test_optiver_company_source import client as optiver_client, job as optiver_job, board as optiver_board
@@ -35,6 +37,8 @@ from test_f5_company_source import client as f5_client, job as f5_job, clone as 
 from test_axiomspace_company_source import client as axiomspace_client, job as axiomspace_job, clone as axiomspace_clone
 from test_blueorigin_company_source import client as blueorigin_client, job as blueorigin_job, clone as blueorigin_clone
 from test_ebay_company_source import client as ebay_client, student as ebay_student
+from test_stripe_company_source import client as stripe_client, job as stripe_job, board as stripe_board
+from test_datadog_company_source import client as datadog_client, job as datadog_job, board as datadog_board
 from test_coinbase_company_source import client as coinbase_client, job as coinbase_job, board as coinbase_board
 from test_voloridge_company_source import client as voloridge_client, job as voloridge_job, board as voloridge_board
 from test_xai_company_source import client as xai_client, job as xai_job, board as xai_board
@@ -55,12 +59,25 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'coleengineering':
+    if source_key == 'palantir':
+        # Real internship/graduate/design identities, synthetic delivery dates.
+        timestamp = lambda value: int(datetime.fromisoformat(value).timestamp() * 1000)
+        http = palantir_client([palantir_job(createdAt=timestamp(today)),
+            palantir_job(PALANTIR_GRAD, createdAt=timestamp(today)),
+            palantir_job('1a935143-e857-480c-bc5a-ad625d754eb6', createdAt=timestamp(yesterday))])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'skydio':
+        # Real SWE, hardware graduate and hardware intern; only dates are synthetic.
+        http = skydio_client(skydio_board(skydio_job(publishedAt=today),
+            skydio_job('ba62805c-ebe7-4b99-85af-f58c807b4dd1', publishedAt=today),
+            skydio_job('36d75e36-eeb2-4399-8887-37c4a5ff5800', publishedAt=yesterday)))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'coleengineering':
         # Graduate/hardware and dates are synthetic; live AI internship is historical.
         date = lambda value: datetime.fromisoformat(value).strftime('%m/%d/%Y %I:%M %p')
         http = cole_client([cole_job(posted=date(today)),
@@ -271,6 +288,22 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         old = blueorigin_clone(43, startDate=yesterday[:10])
         http = blueorigin_client([intern, grad, old])
         expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'stripe':
+        # Real internship and graduate; only dates are synthetic.
+        http = stripe_client(stripe_board(stripe_job(first_published=today),
+            stripe_job(8128744, first_published=today), stripe_job(8194291, first_published=yesterday)))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'datadog':
+        # Live internship; graduate, historical identity and dates are synthetic.
+        intern = datadog_job(first_published=today)
+        grad = datadog_job(id=42, title='Software Engineer New Grad', first_published=today,
+            metadata=[{'name': 'Early Career Time Type', 'value': 'Early Career'}],
+            content='Build software. New graduates welcome.',
+            absolute_url='https://careers.datadoghq.com/detail/42/?gh_jid=42')
+        old = datadog_job(id=43, first_published=yesterday,
+            absolute_url='https://careers.datadoghq.com/detail/43/?gh_jid=43')
+        http = datadog_client(datadog_board(intern, grad, old))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'coinbase':
         # Real internship; graduate, older identity and controlled dates are synthetic.
         intern = coinbase_job(first_published=today)
@@ -396,7 +429,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
             if source_key in {'deshaw', 'morganstanley'}:
                 assert all(any('No time' in field.value for field in embed.fields)
                            for embed in channels[primary].sent)
-            if source_key in {'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'voloridge'}:
+            if source_key in {'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}

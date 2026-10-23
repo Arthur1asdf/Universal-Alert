@@ -12,6 +12,10 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    'palantir',
+    'stripe',
+    'skydio',
+    'datadog',
     'boozallen',
     'coleengineering',
     'boeing',
@@ -87,7 +91,7 @@ class OmitTitle:
                     else:
                         value[key] = [self.value()]
                     continue
-                if key in {'title', 'Title', 'name', 'jobTitle', 'postingTitle', 'externalName', 'position', 'displayName'} and isinstance(item, str) and clean_feed_text(item) == self.title:
+                if key in {'title', 'Title', 'name', 'jobTitle', 'postingTitle', 'externalName', 'position', 'displayName', 'text'} and isinstance(item, str) and clean_feed_text(item) == self.title:
                     self.changed += 1
                     if self.mode == 'missing':
                         del value[key]

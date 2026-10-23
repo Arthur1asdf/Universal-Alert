@@ -42,6 +42,8 @@ Morgan Stanley's registered source covers student/graduate programs, including P
 Publix's registered source covers the full public inventory with local technical internship/new-grad gates; see [scope and current availability](docs/SOURCES.md#publix).
 Optiver's registered source covers U.S. technical internships and graduates from its complete public Greenhouse board, preserving original dates and advertised locations; see [Optiver coverage](docs/SOURCES.md#optiver).
 Walmart's registered source combines broad U.S. Workday role families and internships, then validates technical duties and early-career qualifications locally; see [coverage and current results](docs/SOURCES.md#walmart).
+Skydio's registered source covers its complete listed Ashby board with local U.S. technical internship/graduate checks and source publication timestamps; see [scope and verification](docs/SOURCES.md#skydio).
+Stripe's registered source covers U.S. technical internships and new grads, including data and product roles, from its public Greenhouse board; original dates preserve historical suppression. See [coverage and current availability](docs/SOURCES.md#stripe).
 See the [skill workflow and local installation notes](docs/COMPANY_SOURCE_GUIDE.md#company-name-only-codex-workflow).
 
 Generated folders such as `__pycache__/`, `.pycache/`, `.pytest_cache/`, `.ruff_cache/`,
@@ -65,6 +67,7 @@ Every company scraper skips unknown or malformed individual jobs while continuin
    Uber fetches the complete U.S. API inventory, then applies title-only role eligibility; it does not gate on descriptions or requisition types.
 2. Every source produces `JobObservation` records that pass through `FeedPipeline`.
    Jobright and GitHub listings for companies in the direct-scraper registry are discarded before ingestion, even when the specific listing is absent from the database or the direct scraper is temporarily failing. Pending deliveries backed only by these feeds are suppressed; direct-source listings remain eligible. Company matching uses normalized names, registry keys and explicit aliases, never substring matches.
+   Palantir uses the complete public Lever board with local U.S. technical internship/new-grad gates and original publication dates; [verified requests and coverage](docs/DIRECT_SCRAPER_CURLS.md#palantir) distinguish current inventory from date-eligible deliveries.
 3. A previously observed application URL dedupes regardless of differences in company,
    title, location, or track, preserving the existing delivery receipt. Different URLs
    require a supported shared job ID and agreeing metadata; otherwise similarities
@@ -242,3 +245,5 @@ The eBay RippleMatch adapter bundles its missing issuer intermediate and uses ce
 Boeing is registered locally through its official public search and job details, with U.S. technical internship/new-grad checks and normal historical suppression. [Coverage and verified requests](docs/DIRECT_SCRAPER_CURLS.md#boeing) include listed subsidiaries and incomplete-location limitations. Its logo and 🇮 notification choice are prepared; runtime activation and live channel synchronization remain pending deployment.
 
 Booz Allen Hamilton is registered locally using its public Workday internship and graduate/qualification searches, with local U.S. and technical-role checks. [Verified scope and requests](docs/DIRECT_SCRAPER_CURLS.md#booz-allen-hamilton) include all 74 checked university requisitions; the broader experienced-hire board is outside the verified scope. Its logo and 🇰 notification choice are ready; activation and live panel verification remain pending deployment.
+
+Datadog is registered locally with full-board Greenhouse collection and local U.S. technical internship/graduate gates. [Verified coverage](docs/DIRECT_SCRAPER_CURLS.md#datadog) includes three historical internships and no live technical graduates. Its logo and 🇿 notification choice are ready; runtime activation and live panel verification remain pending deployment.

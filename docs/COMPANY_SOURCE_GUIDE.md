@@ -582,6 +582,8 @@ company-source interval.
 
 ### Fixture-based adapter tests
 
+- Datadog uses the generic source and logo smoke commands with `datadog`. Its nine-record sample and SWE detail fixture cover three live internships and foreign/unrelated controls; graduates and hardware cases are synthetic. Run `tests/test_datadog_company_source.py`, shared unknown-record/advisory-total tests, notification/logo suites and the two-pass SQLite/fake-Discord workflow. Preserve structured career-stage conflicts, role-specific research duties and all-language inventory coverage; [discovery evidence](DIRECT_SCRAPER_CURLS.md#datadog) explains differing website/API language labels.
+
 
 - Amazon uses the generic source/logo smoke commands with `amazon`. Its small real-format sample covers both tracks, robotics hardware outside the university page, science team suffixes, contradictory internship metadata and older application hosts. Preserve legacy `posted_date` instead of newer-search creation/update timestamps. Tests cover complete offset pagination, cross-query identity conflicts, quiet incomplete records, original dates, safe operator attachments, HTTP body recovery, durable cooldowns and two-pass SQLite/fake-Discord delivery; fixture pagination/date mutations are synthetic. See [Amazon request evidence](DIRECT_SCRAPER_CURLS.md#amazon).
 
@@ -626,6 +628,8 @@ IBM reference commands:
 - Visa uses the generic source and logo smoke commands with `visa`. Keep both Workday boards, advisory totals, raw-offset empty-page termination and post-pagination first-page verification. Real graduate fixtures cover explicit fresh-PhD alternatives; internship/hardware cases are synthetic under the configured seniority policy. Tests verify quiet incomplete records, both-board conflicts, privacy-safe operator attachments, shared body recovery, durable cooldowns and two-pass SQLite/fake-Discord publishing. See [Visa evidence](DIRECT_SCRAPER_CURLS.md#visa).
 
 - Cole Engineering uses the generic source/logo smoke commands with `coleengineering`. Real iCIMS listing/internship/control fixtures and synthetic graduate/hardware cases cover empty HTML boundaries, advisory page labels, incomplete records, required versus preferred tenure, list/detail identity, safe operator attachments, body recovery and durable cooldowns. Its shared SQLite/fake-Discord workflow verifies both tracks, repeat ingestion, historical suppression and primary/direct/All Jobs copies. See [Cole request evidence](DIRECT_SCRAPER_CURLS.md#cole-engineering-services); never substitute its request-dependent JSON-LD dates for displayed posting dates.
+
+- Stripe uses the generic source/logo smoke commands with `stripe`. Its minimal live-format sample covers real internships, new grads, foreign/high-school/experienced controls and list/detail date agreement. Synthetic mutations cover other technical families, quiet malformed records, matching duplicates, conflicting valid records, advisory totals, actual row caps and safe operator output. Shared HTTP/cooldown, two-pass SQLite/fake-Discord and notification tests apply. Keep website parity checks at discovery time; the full API and UI inventories differ outside eligible scope. See [Stripe evidence](DIRECT_SCRAPER_CURLS.md#stripe).
 
 ### Live adapter-only smoke test
 
@@ -899,3 +903,19 @@ PR #44 integration validation after merging the Walmart boundary-reconciliation 
 - Boeing discovery fixtures preserve selected public identities and qualification excerpts for deterministic adapter tests; they are samples, not complete inventories or deployment evidence.
 
 Release verification on 2026-10-22 for Blue Origin, Boeing, Cole Engineering and Booz Allen: the complete local suite passed 6,646 tests with 30 environment-dependent skips; Python compilation passed. Each new adapter also passed checks against its staged commit tree. These local checks do not establish production deployment or live notification synchronization.
+
+
+### Skydio verification
+
+- Use the shared source smoke with `skydio` and logo smoke with `--source skydio`. Selected real-format fixtures cover 11 internships, a zero-experience graduate role and foreign/experienced/business/process controls; dates, metadata and failure mutations are synthetic.
+- Test the complete-array contract, advisory totals, matching/conflicting public IDs, actual caps, record/nested-field skips, qualification boundaries, safe operator attachments, real HTTP body/status recovery and durable cooldowns. The shared two-pass SQLite/fake-Discord workflow verifies both tracks, historical suppression, repeat ingestion and primary/direct/category/All Jobs copies. Preserve the [listed-state and last-publication limitations](DIRECT_SCRAPER_CURLS.md#skydio); registration is not deployment.
+
+Skydio validation on 2026-10-22: the full shared-checkout suite passed 7,244 tests with 30 environment-dependent skips using localhost access. The final 124 Skydio adapter, record-skip and two-pass publishing checks also passed. Source/logo smoke checks, notification-panel tests, generated documentation, local Markdown file links and whitespace checks passed. These checks do not establish deployment or live panel synchronization.
+
+### Palantir verification
+
+- Palantir uses the generic source/logo smoke commands with `palantir`. Real selected Lever fixtures cover both tracks, broader duties and controls; hardware and delivery dates are synthetic. Test Full-time internship titles, incomplete nested records, matching/conflicting IDs, the actual full-board cap, safe operator output, real HTTP body recovery and durable cooldowns. Shared record-skip and two-pass SQLite/fake-Discord suites verify quiet success, historical suppression and repeat-safe primary/direct/All Jobs publishing. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#palantir) records full website/API parity and why runtime needs no detail requests or totals.
+
+### Four-company release verification
+
+Release checks on 2026-10-22 for Datadog, Palantir, Skydio and Stripe: the complete local suite passed 7,246 tests with 30 environment-dependent skips. Python compilation and generated documentation checks passed. Each adapter and integration commit also passed its isolated staged-tree checks, including notification mapping and logo coverage. GitHub CI and live deployment/panel synchronization are separate checks.

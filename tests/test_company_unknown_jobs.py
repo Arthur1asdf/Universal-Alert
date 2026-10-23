@@ -15,7 +15,7 @@ from test_company_record_skips import OmitTitle, SOURCES, fixture_client
 
 class ChangeJobField(OmitTitle):
     """Mutate one real fixture job, retaining HTTP envelopes and other records."""
-    title_fields = {'title', 'Title', 'name', 'jobTitle', 'postingTitle', 'externalName', 'position', 'displayName'}
+    title_fields = {'title', 'Title', 'name', 'jobTitle', 'postingTitle', 'externalName', 'position', 'displayName', 'text'}
 
     def __init__(self, key, title, field, mode, *, detail_only=False):
         super().__init__(fixture_client(key), title, mode, detail_only=detail_only)
@@ -136,11 +136,19 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
 
 
 REGRESSIONS = [
+    ('palantir', ('country',)), ('palantir', ('createdAt',)),
+    ('palantir', ('lists', 0, 'content')), ('palantir', ('categories', 'allLocations')),
+    ('stripe', ('offices', 0, 'name')), ('stripe', ('offices', 0, 'location')),
+    ('stripe', ('application_deadline',)), ('stripe', ('first_published',)),
+    ('datadog', ('metadata', 0, 'value')), ('datadog', ('location', 'name')),
+    ('datadog', ('application_deadline',)), ('datadog', ('metadata', 0, 'name')),
     *[('boozallen', (key,)) for key in ('jobPostingId', 'jobReqId', 'location', 'locationsText',
       'externalPath', 'country', 'jobRequisitionLocation', 'canApply', 'posted', 'additionalLocations', 'startDate')],
     ('boozallen', ('country', 'id')), ('boozallen', ('jobRequisitionLocation', 'country', 'alpha2Code')),
     ('coleengineering', ('jobLocation',)), ('coleengineering', ('jobLocation', 0, 'address')),
     ('coleengineering', ('employmentType',)), ('coleengineering', ('datePosted',)),
+    ('skydio', ('address', 'postalAddress', 'addressCountry')),
+    ('skydio', ('employmentType',)), ('skydio', ('applyUrl',)),
     ('boeing', ('identifier', 'value')), ('boeing', ('jobLocation', 0, 'address')),
     ('boeing', ('hiringOrganization', 'name')),
 
