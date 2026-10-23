@@ -2591,3 +2591,39 @@ curl --request GET 'https://boards-api.greenhouse.io/v1/boards/datadog/jobs/8052
 - Runtime bounds actual rows at 2,000; totals never control acceptance, termination or hashes. Matching public duplicates deduplicate; incomplete jobs skip/recheck next poll; conflicting valid records, HTTP/envelope/decode failures or the actual row cap discard the entire fetch. Shared complete-body retries and durable 429 cooldowns apply. No site/API exact-membership requirement is imposed at runtime.
 - Scope edits belong in the adapter's stage/title/technical/qualification gates. Keep full-board collection and independent multi-location checks; do not convert website filters into unverified Greenhouse parameters. The selected nine-record fixture is a sanitized sample, not the entire inventory. Future upstream inventory changes still require a fresh parity check.
 - Read-only source/logo smoke passed. Datadog's official 70×75 PNG mark is bundled on a centered white tile. Notification mapping is `companies-3` / 🇿; startup and the existing 60-second sweep synchronize channel `1560513991669846156` after deployment. No live Discord messages were sent.
+
+
+## Palantir
+
+Checked **2026-10-22**. Registered key `palantir`, source `company_api_palantir`.
+
+- Official [open positions](https://www.palantir.com/careers/open-positions/) and [students/early talent](https://www.palantir.com/careers/students-and-early-talent/) lead to the same Palantir Lever tenant. The separate TCW contractor link is outside this internship/new-grad employee inventory.
+- Runtime uses the complete public [Lever postings API](https://github.com/lever/postings-api), with no country, department, keyword, stage, date or sort filters. `mode=json` selects the top-level array; no credentials, cookies or special browser headers are needed. All eligibility filtering is local.
+- Complete parity: 307 unique IDs in the anonymous API, 307 links on the hosted Lever board, and 307 IDs from all four production-site proxy pages (100/100/100/7), with zero missing/extra IDs. Titles and creation timestamps also matched the proxy. Representative U.S./foreign titles, locations, hosted/application URLs and internship/graduate dates were checked. Browser network response capture was unavailable; the request method and cursor handling were read from the published website script and reproduced over HTTP.
+- The production website uses `GET https://www.palantir.com/api/lever/v1/postings?state=published`, following its `next` cursor as `offset` while `hasNext` is true. Its response includes internal recruiting metadata, so it is used only for discovery comparison and is not stored in fixtures or observations. The script's alternate `www.palantir.io` host returned 403; that is a failing diagnostic request, not the production collection path.
+- Pagination probes verified `skip=0,100,200,300` with `limit=100` returned 100/100/100/7 rows and `skip=307` returned `[]`. Their combined ID set matched the unpaginated response and `limit=1000` response (307 rows). Runtime intentionally uses the verified full-board response once, validates its array and enforces 5,000 actual rows; no total counter controls collection. Matching public duplicates deduplicate; conflicting valid records fail before ingestion. A changing upstream inventory can still omit IDs between discovery reads.
+- Filter controls: `commitment=Internship` returned 45 globally; `location=New%20York%2C%20NY` returned 100; combining them returned 16 matching records. These filters are not used: new grads are Full-time and two explicit U.S. internship titles are also Full-time. No unverified multi-value OR behavior is relied upon.
+- Live smoke: **307 rows, 35 U.S. internships, 28 U.S. new grads, 244 rejected, one request**. On the check date, two internships and two graduates had current-day dates; 59 eligible historical roles remain available for deduplication without backfill. Inventory counts are not Discord delivery counts.
+- `country == US` plus explicit U.S. advertised locations is required; foreign alternatives are removed individually. Explicit internship/new-grad titles and compatible qualifications establish stage. Full-time alone never qualifies a role. Broad technical titles retain hardware/data/design/security, while narrowly named infrastructure, privacy-engineering and deployment-strategist exceptions require their own technical duties. Company boilerplate is insufficient.
+- Original `createdAt` milliseconds are converted to UTC date-only values, verified against hosted JobPosting `datePosted`: internship `7d69cf8a-06fd-4f05-bd84-27149db29c4d` = 2022-06-30; graduate `94984771-0704-446c-88c6-91ce748f6d92` = 2021-07-01. The production site's `updatedAt` is deliberately ignored. Missing/unusable dates are individual rejections; no date is synthesized.
+- Only sanitized public fields enter fixtures/observations. The nine-row fixture contains real selected posts with shortened role text and retained responsibility/requirement sections; hardware and altered-date cases are synthetic. Shared HTTP body retries, persisted rate-limit cooldowns and normal deduplication/publishing apply.
+- Validation: read-only source/logo smoke checks passed; full repository suite passed 7,245 tests with 30 skips, followed by 101 passing Palantir adapter/workflow checks after the final recheck/copy assertions. Notification coverage/synchronization tests, `make docs`, `make docs-check` and `git diff --check` passed. No production database or Discord writes were made.
+- Notification mapping: `companies-3` / 🇱 / Palantir. Live channel `1560513991669846156` synchronization remains pending deployment. Future scope changes belong in the local stage, location and technical gates; keep full-board discovery to avoid losing relevant departments.
+
+Tested full list, directly importable into Postman; no pagination needed:
+
+```bash
+curl -fsSL 'https://api.lever.co/v0/postings/palantir?mode=json'
+```
+
+Tested independent detail request (discovery only; list records already contain descriptions and requirements):
+
+```bash
+curl -fsSL 'https://api.lever.co/v0/postings/palantir/94984771-0704-446c-88c6-91ce748f6d92?mode=json'
+```
+
+Tested pagination diagnostic; advance `skip` by raw returned rows until `[]`, not by eligible or unique counts:
+
+```bash
+curl -fsSL 'https://api.lever.co/v0/postings/palantir?mode=json&skip=100&limit=100'
+```

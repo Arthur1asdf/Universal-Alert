@@ -901,3 +901,8 @@ PR #44 integration validation after merging the Walmart boundary-reconciliation 
 - Boeing discovery fixtures preserve selected public identities and qualification excerpts for deterministic adapter tests; they are samples, not complete inventories or deployment evidence.
 
 Release verification on 2026-10-22 for Blue Origin, Boeing, Cole Engineering and Booz Allen: the complete local suite passed 6,646 tests with 30 environment-dependent skips; Python compilation passed. Each new adapter also passed checks against its staged commit tree. These local checks do not establish production deployment or live notification synchronization.
+
+
+
+
+- Palantir uses the generic source/logo smoke commands with `palantir`. Real selected Lever fixtures cover both tracks, broader duties and controls; hardware and delivery dates are synthetic. Test Full-time internship titles, incomplete nested records, matching/conflicting IDs, the actual full-board cap, safe operator output, real HTTP body recovery and durable cooldowns. Shared record-skip and two-pass SQLite/fake-Discord suites verify quiet success, historical suppression and repeat-safe primary/direct/All Jobs publishing. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#palantir) records full website/API parity and why runtime needs no detail requests or totals.

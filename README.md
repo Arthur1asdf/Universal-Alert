@@ -65,6 +65,7 @@ Every company scraper skips unknown or malformed individual jobs while continuin
    Uber fetches the complete U.S. API inventory, then applies title-only role eligibility; it does not gate on descriptions or requisition types.
 2. Every source produces `JobObservation` records that pass through `FeedPipeline`.
    Jobright and GitHub listings for companies in the direct-scraper registry are discarded before ingestion, even when the specific listing is absent from the database or the direct scraper is temporarily failing. Pending deliveries backed only by these feeds are suppressed; direct-source listings remain eligible. Company matching uses normalized names, registry keys and explicit aliases, never substring matches.
+   Palantir uses the complete public Lever board with local U.S. technical internship/new-grad gates and original publication dates; [verified requests and coverage](docs/DIRECT_SCRAPER_CURLS.md#palantir) distinguish current inventory from date-eligible deliveries.
 3. A previously observed application URL dedupes regardless of differences in company,
    title, location, or track, preserving the existing delivery receipt. Different URLs
    require a supported shared job ID and agreeing metadata; otherwise similarities
