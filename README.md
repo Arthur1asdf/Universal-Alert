@@ -259,4 +259,7 @@ Booz Allen Hamilton is registered locally using its public Workday internship an
 Datadog is registered locally with full-board Greenhouse collection and local U.S. technical internship/graduate gates. [Verified coverage](docs/DIRECT_SCRAPER_CURLS.md#datadog) includes three historical internships and no live technical graduates. Its logo and 🇹 notification choice are ready; runtime activation and live panel verification remain pending deployment.
 
 AT&T is registered locally through its broad U.S. careers search and structured job details. Both technical early-career tracks preserve location-specific identities and original dates. The logo and 🇶 company notification choice are ready; runtime activation and live channel synchronization await deployment. See [AT&T coverage](docs/SOURCES.md#att) and [verified requests](docs/DIRECT_SCRAPER_CURLS.md#att).
+
+Humana is registered locally with broad public careers discovery and local U.S. technical internship/new-grad gates. The current inventory yields two historical internships; [coverage and the website ordering limitation](docs/SOURCES.md#humana). The verified logo and companies-4 🇫 notification choice await deployment and live synchronization.
+
 BAE Systems is registered for U.S. technical internships/co-ops and entry-level roles. It uses public Phenom listings and job-page posting dates with local qualification checks; see [coverage and date evidence](docs/SOURCES.md#bae-systems). Runtime activation and its 🇩 notification choice remain pending deployment.

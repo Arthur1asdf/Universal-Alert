@@ -154,6 +154,8 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 
 - T-Mobile uses the magenta-and-white T raster explicitly identified by its official JobPosting hiring-organization metadata. The CloudFront PNG returned HTTP 200/image-PNG on October 22, 2026; the reviewed original and centered 256px white tile are bundled under `tmobile`. Catalog provenance is in `company_sources/logos.py`; the shared read-only logo smoke passes.
 
+- Humana (`company_api_humana`, checked 2026-10-23) uses the green H mark linked in the [official careers footer](https://careers.humana.com/us/en/search-results): [official PNG](https://cdn.phenompeople.com/CareerConnectResources/HUMHUMUS/images/2023_Humana_Big-H-Solid_R_RGB_Green-1721660594599.png). Anonymous HTTP 200/image-PNG, 1,590×1,800, 24,174 bytes; original and centered opaque 256px white tile visually verified. Both assets are bundled under `humana`; the read-only logo smoke passed.
+
 ### BAE Systems
 
 - Verified October 23, 2026 on the [official careers page](https://jobs.baesystems.com/global/en/early-career): [red BAE Systems PNG wordmark](https://cdn.phenompeople.com/CareerConnectResources/BAE1US/images/v-1787052708769-logo.png). The reviewed original and proportional centered 256px white tile are bundled as `baesystems.png`; runtime cards use the existing catalog and attachment path.

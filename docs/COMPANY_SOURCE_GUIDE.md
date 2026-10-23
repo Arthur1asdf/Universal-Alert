@@ -972,6 +972,10 @@ Verizon validation on 2026-10-22: 145 adapter/shared record, totals, concurrency
 - The Verizon two-pass case now constructs Verizon fixtures; an explicit fallback assertion prevents an unhandled source from silently exercising Epic instead. Shared public JSON diagnostics have independent operator-output coverage before company registration.
 - Collection and integration changes are separated for the larger adapters, with documentation after each implementation commit. The largest implementation commit contains 995 lines, including 521 lines of sanitized Disney fixtures; recovery, TLS and publishing integration are separate. Live activation and notification-panel synchronization remain pending deployment.
 
+### Humana verification
+
+- Use the generic source and logo smoke commands with `humana`. The selected real fixture contains two technical internships and three rejected controls; graduate/hardware/date variants are explicitly synthetic. Run `tests/test_humana_company_source.py`, the shared advisory-total/unknown-record tests, notification/logo suites and the Humana two-pass SQLite/fake-Discord workflow. Preserve local cross-family discovery, required-versus-preferred experience checks, safe operator output, transport recovery and durable cooldown tests. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#humana) records the observed website pagination instability; never convert that discovery comparison into a runtime exact-membership check.
+
 ### BAE Systems verification
 
 - Run the generic source/logo smoke commands with `baesystems`. Selected real software graduate and software/electrical co-op fixtures cover both tracks; altered dates, malformed records and negative qualification examples are synthetic.

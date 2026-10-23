@@ -3078,6 +3078,50 @@ curl -fsSL 'https://api.greenhouse.io/v1/boards/discord/jobs/8642213002' -H 'Acc
 - Validation: 141 Discord-focused adapter/shared checks passed. The full shared-checkout run completed with 8,865 passes, 30 skips and eight failures confined to the concurrently added BAE Systems tests/registry-coverage snapshot; this is not a full-suite pass. Local Markdown targets, Discord anchors, `make docs`, `make docs-check` and `git diff --check` passed.
 - Notification mapping is **companies-4 / 🇪 Discord** for channel `1560513991669846156`. Existing startup and 60-second synchronization will apply after deployment; live label/reaction verification and runtime activation remain pending. No production database, real Discord messages, bot restart, commit, push or deployment was used.
 
+## Humana
+
+Checked **2026-10-23**; locally implemented and registered as `humana` / `company_api_humana`. Runtime activation and the companies-4 / 🇫 **Humana** choice in channel `1560513991669846156` remain pending deployment.
+
+### Official surfaces and scope
+
+- [Careers search](https://careers.humana.com/us/en/search-results), [students](https://careers.humana.com/us/en/students-professional-programs), [corporate](https://careers.humana.com/us/en/student-corporate-opportunities), and [graduate programs](https://careers.humana.com/us/en/student-graduate-opportunities) share Phenom tenant `HUMHUMUS`. Students link to the [Internship category](https://careers.humana.com/us/en/c/internship-jobs); program descriptions and talent-community forms are not additional open positions.
+- Public HTML declares `widgetApiEndpoint`, locale `en_us`, and the `eagerLoadRefineSearch` / `jobDetail` hydration objects. The visible browser search and internship filter were inspected; browser network request/response capture was unavailable. Anonymous curls reproduced the declared endpoint with no cookies, credentials, Origin, Referer or custom User-Agent.
+- The general site includes Humana, CenterWell and related brands. Collect the complete inventory without department, company-brand, keyword or career-stage filters, then apply U.S., technical-duty and early-career checks locally. The separate contractor talent community is outside this source; no exhaustive subsidiary or contractor coverage is claimed.
+
+### Search: tested Postman-importable request
+
+```bash
+curl -sS --max-time 40 'https://careers.humana.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":500,"jobs":true,"counts":true,"selected_fields":{}}'
+```
+
+- Require `refineSearch.status=200` and `refineSearch.data.jobs` array. Returned page lengths were **500, 500, 500, 500, 91, 0**, at offsets **0, 500, 1000, 1500, 2000, 2091**. Size 100 also returned 100 actual rows; size 500 is the verified operational size, not a claimed provider maximum. Advance `from` by raw returned rows, including invalid/duplicate rows; stop only at an empty array. Continue short and duplicate-only pages. Bound actual collection at 20 requests/10,000 rows; totals/hits never control termination, validity or hashes.
+- Filter probes: no filters returned 2,091 jobs; `subBrand:["Humana"]` returned 236; `category:["Internship"]` returned 10; combining those returned the same 10 IDs; `category:["Internship","Technology and Digital Analytics"]` returned 93 distinct IDs (OR); `country:["Canada"]` returned an empty array. Narrowing to the Technology category alone would omit the two eligible technology internships. Retain unfiltered discovery for new-grad roles outside the internship category.
+- The live adapter made **28 requests** (6 search, 22 candidate details), accepted **2 internships / 0 new grads**, and rejected 2,089 records. Both accepted roles are historical relative to this check, so expected current-day deliveries are zero. Examples: `R-424692`, Humana Technology Internship – Summer 2027, Louisville; `R-433228`, the separate Society of Women Engineers conference posting, five U.S. alternatives. Experienced MBA internships require three prior professional years and are excluded; degree-only actuarial roles and experienced software/data roles are not new grads. No live hardware or new-grad positive was available; test positives are synthetic.
+
+### Detail: tested Postman-importable request
+
+```bash
+curl -sS --max-time 40 'https://careers.humana.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"job","ddoKey":"jobDetail","jobId":"R-424692"}'
+```
+
+- Read `jobDetail.data.job` after validating `jobDetail.status=200`. Preserve `jobId`/`reqId`, title, structured country/location alternatives, external visibility, `displayCareerSite`, `postingStatus=OPEN`, `jobStatus=OPEN`, description, direct Workday `applyUrl`, and `postedDate`. Allow only the observed Humana/CenterWell boards on `humana.wd5.myworkdayjobs.com`, with the same requisition in the path. Remove `/apply` and tracking query/fragment. Do not persist questionnaire, machine-generated enrichment, applicant, tracking or private metadata.
+- Search/detail identity, primary location, URL and posting date must agree when both records are usable. Incomplete individual jobs skip quietly and recheck next poll. Whole-envelope/HTTP failures, conflicting valid records or pagination bounds fail before any observations are ingested. Shared complete-body retries and durable 429 cooldowns apply.
+- `postedDate` matched the Workday `jobPostingInfo.startDate` for `R-424692` (**2026-10-08**), distinct from Phenom `dateCreated` (**2026-07-29**) and the marketing WebPage JSON-LD date. Never use import/update/discovery dates. This corroborating GET was tested but is not a runtime dependency:
+
+```bash
+curl -sS --max-time 40 'https://humana.wd5.myworkdayjobs.com/wday/cxs/humana/Humana_External_Career_Site/job/Louisville-KY/Humana-Technology-Internship---Summer-2027_R-424692-1'
+```
+
+### Website/API comparison and limitations
+
+- All 10 Internship-category IDs matched the visible filtered page, category HTML hydration and API, independently of ordering. Both accepted job details matched the official website; the graduate program pages describe programs, not independently verified open graduate requisitions.
+- A complete 211-page HTML traversal (`?from=<offset>&s=1`, 10 rows per nonfinal page) produced 2,091 raw rows but only **2,057 unique IDs**. The six-request API traversal produced **2,091 unique IDs** and contained every observed HTML ID, with 34 additional IDs. Three fresh same-offset, same-size API/HTML comparisons matched each other, but repeated offset-10 requests alternated between two different sets. This establishes unstable public ordering; the server-side cause is unknown. The API included the software/data jobs absent from that particular HTML traversal. Full stable website/API set equality remains unverified; matching totals do not resolve this limitation.
+- Collection deduplicates returned IDs and cannot recover IDs the provider never returns during an inventory reorder. No exact website-membership requirement runs in production. To expand scope later, preserve broad search and edit local gates only with new role-specific evidence; do not infer student/new-grad eligibility from Part time, Full time, degree requirements or a program marketing page.
+
 ## BAE Systems
 
 Checked **2026-10-23**. Registered locally as `baesystems` / `company_api_baesystems`; deployment and live panel synchronization remain pending.
