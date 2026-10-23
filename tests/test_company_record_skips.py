@@ -13,7 +13,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 SOURCES = (
     'att',
-    'universalparks',
+    'universalparks', 'nbcuniversal',
     'disney',
     'tmobile',
     'verizon',
@@ -44,7 +44,7 @@ SOURCES = (
 
 
 def fixture_client(key):
-    if key in {'universalparks', }:
+    if key in {'universalparks', 'nbcuniversal', }:
         module = importlib.import_module('test_universal_company_sources')
         return module.client(key, [module.synthetic(key),
                                   module.synthetic(key, 2, title='Hardware Engineer New Grad')])

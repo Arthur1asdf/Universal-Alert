@@ -107,6 +107,12 @@
           "section": "company",
           "key": "universalparks",
           "label": "Universal Destinations & Experiences"
+        },
+        {
+          "emoji": "🇧",
+          "section": "company",
+          "key": "nbcuniversal",
+          "label": "NBCUniversal"
         }
       ]
     }

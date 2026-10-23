@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from job_bot.company_sources.companies.universalparks import UniversalParksSource
+from job_bot.company_sources.companies.nbcuniversal import NBCUniversalSource
 from job_bot.company_sources.public_json import PublicInventoryError
 from job_bot.company_sources.registry import create_company_source
 from job_bot.company_sources.runner import CompanySourceRunner
@@ -21,7 +22,7 @@ from job_bot.utils.http import HttpTimeoutError, RateLimitError
 from test_riot_company_source import operator_output
 from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
-SOURCES={'universalparks':UniversalParksSource,}
+SOURCES={'universalparks':UniversalParksSource,'nbcuniversal':NBCUniversalSource,}
 
 
 def fixtures(key):
@@ -363,7 +364,7 @@ async def test_missing_and_changing_totals_are_irrelevant(key):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key',[])
+@pytest.mark.parametrize('key',['nbcuniversal',])
 @pytest.mark.parametrize('problem',['identity','envelope','decode'])
 async def test_late_detail_failure_discards_previously_accepted_job(key,problem,config_factory):
     records=[synthetic(key),synthetic(key,2,title='Hardware Engineer New Grad')]

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from job_bot.company_sources.companies.att import ATTSource
 from job_bot.company_sources.companies.universalparks import UniversalParksSource
+from job_bot.company_sources.companies.nbcuniversal import NBCUniversalSource
 from job_bot.company_sources.companies.tmobile import TMobileSource
 from job_bot.company_sources.companies.disney import DisneySource
 from job_bot.company_sources.companies.verizon import VerizonSource
@@ -69,6 +70,7 @@ from job_bot.utils.http import AsyncHttpClient
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "att": ATTSource,
     "universalparks": UniversalParksSource,
+    "nbcuniversal": NBCUniversalSource,
     "tmobile": TMobileSource,
     "disney": DisneySource,
     "verizon": VerizonSource,

@@ -11,6 +11,7 @@ from job_bot.utils.normalization import normalize_company_name
 # Explicit alternate employer names; never infer coverage from substrings.
 COMPANY_ALIASES = {
     "universalparks": ("Universal Parks & Resorts", "Universal Orlando Resort", "Universal Creative"),
+    "nbcuniversal": ("NBC Universal",),
     "disney": ("The Walt Disney Company", "Walt Disney Company"),
     "cursor": ("Anysphere", "Anysphere, Inc."),
     "palantir": ("Palantir Technologies",),
