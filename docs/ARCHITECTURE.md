@@ -26,6 +26,8 @@ Each feed has a `FeedDefinition` with source ID, parser, provider, and poll inte
 
 ### Company Source Loop (`CompanySourcePipeline`)
 
+Verizon (`verizon` / `company_api_verizon`) scans its complete public Workday listing before four-at-a-time candidate details. Local U.S./technical/early-career/qualification gates and original dates feed the existing runner, historical suppression, deduplication and primary/consolidated/direct/All Jobs paths. Incomplete jobs skip; source failures stop before ingestion. Shared transport retries and durable cooldowns retain recovery ownership. Its bundled logo and companies-3 / 🇾 choice use existing startup/60-second panel synchronization after deployment, with no new credentials, schema, scheduler or destinations. [Scope](SOURCES.md#verizon).
+
 Stripe (`stripe` / `company_api_stripe`) reads one complete public Greenhouse board per poll and applies local U.S./technical/early-career/qualification gates. Original publication dates, stable posting IDs and safe employer links enter the existing deduplication, historical suppression and primary/consolidated/direct/All Jobs paths. Matching records deduplicate; incomplete individual jobs skip, while conflicting valid records and source failures return no partial snapshot. Existing body retries, durable cooldowns, catalog logo and startup/60-second reaction synchronization apply without new configuration or schema. Its `companies-3` / 🇲 choice remains pending deployment and live verification. [Scope](SOURCES.md#stripe).
 
 Cursor (`cursor` / `company_api_cursor`) collects one complete Ashby inventory, filters technical U.S. internships/graduate roles locally, and enters the existing runner, deduplication, historical suppression and primary/direct/category/All Jobs publishers. Individual incomplete records recheck each poll; HTTP/envelope/conflict/cap failures emit no partial snapshot. The verified logo and companies-3 / 🇴 notification choice use existing startup/60-second panel synchronization after deployment. Anysphere aliases are covered by Cursor's direct-source preference. [Scope](SOURCES.md#cursor).
@@ -345,10 +347,6 @@ RTX uses the existing source checkpoint/continuation contract: complete unfilter
 Boeing (`boeing` / `company_api_boeing`) joins the existing hourly company runner with a full U.S. TalentBrew inventory and up to four concurrent candidate details. Source-level failures return no partial observations; individual incomplete jobs are counted and rechecked next poll. It uses existing complete-body transport retries, durable 429 cooldowns, date suppression, deduplication and primary/direct/category/All Jobs publishing. No new tables, scheduler or credentials are introduced. The companies-3 / 🇮 choice follows the existing notification startup/60-second synchronization mechanism; live activation is pending deployment.
 
 Palantir (`palantir` / `company_api_palantir`) uses the existing company runner, complete-body HTTP retries and durable 429 cooldowns. Its complete public Lever snapshot enters `JobObservation` → `FeedPipeline` → `TrackChannelPublisher`, preserving original date-only historical suppression and normal primary/direct/category/All Jobs copies. No additional settings, scheduler or database tables are needed. The Palantir notification choice activates through the existing startup/60-second panel sweep after deployment.
-
-### Verizon adapter prerequisite
-
-The `verizon` adapter and sanitized fixture tests are available for direct construction. Registry, notification, logo and publishing integration follow in a separate change; the scheduler does not activate this adapter yet.
 
 ### Public JSON collection helper
 

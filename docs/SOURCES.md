@@ -735,10 +735,13 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - October 22 verification: all 127 API IDs matched the corporate careers hydration, with matching public identity/location/date fields. Live smoke accepted **0 internships / 1 new grad**, rejecting 126 records. The graduate date is September 8, so it is historical for current-day delivery. Anysphere / Anysphere, Inc. aliases refer to this source; SpaceX and xAI remain separate sources. [Exact requests and limitations](DIRECT_SCRAPER_CURLS.md#cursor).
 
 
+## Verizon
 
-### Verizon adapter prerequisite
+- Registered as `verizon` / `company_api_verizon`. The officially linked Workday board supplies complete unfiltered pages of 20; offsets advance by raw returned rows through an empty array, bounded at 100 data pages and 300 candidate details. Totals are advisory; short and duplicate-only pages continue, matching paths deduplicate, and conflicting valid records fail before ingestion. This tenant returned empty boundaries, so it does not use other tenants' rewind exception.
+- All departments and countries are collected. Local structured country/location checks retain U.S. alternatives, followed by technical duties/titles, explicit college internship or graduate evidence and required-qualification checks. Foreign graduate roles, sales, experienced jobs and recruiting-event-only postings are excluded. Optional unknown location alternatives cannot establish U.S. eligibility. Both tracks are supported; the verified inventory had three internships and no eligible U.S. graduates.
+- Details must match public search identity, title, location and safe application path, have `posted`/`canApply` true and a valid original `startDate`; supplied closing dates must be valid and not elapsed. Provider posting UUIDs remain distinct. Unknown individual records skip quietly and recheck next poll; HTTP/envelope/conflict/cap failures emit no partial snapshot. Four concurrent details use shared body retries and durable 429 cooldowns.
+- [Discovery and requests](DIRECT_SCRAPER_CURLS.md#verizon) distinguish the successful Workday path from the challenged marketing search, candidate counts from eligible counts, and website comparison limits. The bundled logo and companies-3 / 🇾 subscription mapping are ready locally; deployment and verification in channel `1560513991669846156` remain pending.
 
-The `verizon` adapter and sanitized fixture tests are available for direct construction. Registry, notification, logo and publishing integration follow in a separate change; the scheduler does not activate this adapter yet.
 
 ### Public JSON collection helper
 

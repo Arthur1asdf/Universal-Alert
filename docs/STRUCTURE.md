@@ -165,6 +165,7 @@ Core application code.
 - `logo_assets/stripe.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/twilio.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/uber.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/verizon.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/visa.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/voloridge.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/walmart.png` -- bundled 256px centered logo on opaque white
@@ -222,6 +223,7 @@ Core application code.
 - `logo_assets/originals/stripe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/twilio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/uber.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/verizon.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/visa.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/voloridge.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/walmart.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md

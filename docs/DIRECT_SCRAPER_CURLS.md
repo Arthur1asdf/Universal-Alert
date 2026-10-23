@@ -2757,3 +2757,44 @@ curl -fsSL --max-time 45 'https://cursor.com/careers/software-engineer-new-grad-
 - Four selected sanitized records retain a real graduate and foreign/non-early-career/business controls. Internship, hardware and delivery-date positives are explicitly synthetic because no live eligible internship exists. Unknown records, repeated/conflicting IDs, malformed envelopes, actual limits, advisory totals, HTTP retries/cooldowns and safe operator attachments have regression coverage; both tracks run through two-pass SQLite/fake-Discord delivery tests.
 - Scope edits belong in `companies/cursor.py`; keep the complete board and adjust local gates with new public evidence. Do not infer new-grad eligibility from FullTime, a degree, a technical department or company boilerplate. Keep Anysphere aliases scoped to Cursor; do not merge unrelated SpaceX/xAI postings by shared description text.
 - Notification mapping: **Cursor / 🇴**, `companies-3`, channel `1560513991669846156`. Registry coverage and panel behavior are tested locally; existing startup/60-second synchronization will apply after deployment. No bot restart, real Discord messages or production database writes occurred.
+
+## Verizon
+
+Checked **2026-10-22**; implemented and registered locally as `verizon` / `company_api_verizon`, not deployed.
+
+- Official [careers](https://www.verizon.com/about/careers) redirects to [mycareer](https://mycareer.verizon.com/). Candidate Home and Apply links establish Workday tenant `verizon`, site `verizon-careers`, host `verizon.wd12.myworkdayjobs.com`; public board HTML confirms these identifiers. [Campus](https://www.verizon.com/campus) redirects to [Early in Career](https://mycareer.verizon.com/life-at-verizon/early-in-career/); its internship and leadership-program links both target the main Campus & Apprenticeships filter, not a separate job board.
+- Cookie-free public Workday POST and detail GET requests return HTTP 200 JSON with no token, Origin, Referer or browser impersonation. Browser UI inspection verified the linked tenant, all eight filtered internship IDs, and the full unfiltered inventory against the API. Browser network request/response capture was unavailable; method/body were established through standalone probes, tenant HTML and rendered Workday controls.
+- Full standalone enumeration returned **1,283 unique posting paths** in 65 nonempty pages (64 × 20, then three), followed by an empty array at offset 1,283. Offset 20 was distinct from offset zero. The shared adapter smoke made **95 requests** (66 listing plus 29 detail requests), accepting **three U.S. internships, zero new grads**, rejecting 1,280 jobs. Returned `total=1283` agreed, but did not control pagination. Requested limit 50 produced an error envelope reporting `HTTP_400`; use the verified size 20. No publication-date sorting/filter was established: page one contained an 18-day-old principal role before today's retail roles, so no age-based early stop is safe.
+- Independent filters: `workerSubType=["1d175767e01d1000aed59084e5bd0000"]` (Intern) and `jobFamilyGroup=["4466d54cbeba1000ae7ce480184d0000"]` (Campus & Apprenticeships) each returned the same eight IDs. Internship offset eight returned an empty array. `searchText="graduate"` returned two records: an Indian tax role and Irish Business Systems Graduate `R-1101795`; neither is U.S. eligible. `searchText="entry level"` reported 834 broad matches, with retail titles on its first page, so it is not a reliable stage gate. Runtime uses **no filters**, retaining all technical families for local checks; no multi-value OR/AND behavior is assumed.
+- Eligible IDs: `R-1102398` (call-routing engineering), `R-1102419` (data science), `R-1102418` (solutions architecture). Original detail `startDate` values are October 20, October 20 and October 19 respectively, agreeing with the displayed two/three-day ages. All have active applications and an October 24 closing date. Generic Engineer I and Junior Data Security roles require professional experience and have no defensible graduate entry evidence. Three technical event-only internships are rejected; the other two internship postings are sales/service operations.
+- Coverage limit: all 65 rendered Workday pages produced the same 1,283 distinct posting paths as standalone API pagination, with zero missing/extra paths. The SHA-256 of sorted board-relative paths joined by newlines was `0ad3aa708b29a3fa01f8f4faea004a0efe0abc6d9dabd969779eaa51da7c9a7e` on both sides; all eight filtered internship IDs also matched. Full unfiltered parity against the separate `mycareer` marketing search remains unverified: standalone GET returns HTTP 403 with a Cloudflare challenge and search-service rendering lacks job rows. Search-engine cached counts are not live inventory evidence. Do not claim exact parity with that surface or coverage of unlinked subsidiary boards. Offset pagination can still miss unseen IDs during upstream reordering.
+
+**Runtime list request (tested; import as one Postman request):**
+
+```bash
+curl --request POST 'https://verizon.wd12.myworkdayjobs.com/wday/cxs/verizon/verizon-careers/jobs' \
+  --header 'Accept: application/json' \
+  --header 'Content-Type: application/json' \
+  --data '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}'
+```
+
+Read `jobPostings[]` (`title`, `externalPath`, `locationsText`, `bulletFields`). Increase `offset` by the **raw returned array length**, including repeats and rejected records; continue through short/duplicate-only pages until `jobPostings: []`. Totals/facets are diagnostics only. Maximum 100 data pages and 300 candidate details are actual safety bounds; exceeding either fails the snapshot. This tenant demonstrated empty termination, not the rewind used by some other Workday tenants.
+
+**Representative detail request (tested):**
+
+```bash
+curl 'https://verizon.wd12.myworkdayjobs.com/wday/cxs/verizon/verizon-careers/job/Basking-Ridge-New-Jersey/Verizon-Consumer-Group--Call-Routing-Optimization-Engineering-Summer-2027-Internship_R-1102398' \
+  --header 'Accept: application/json'
+```
+
+Append each returned `externalPath` to the API base ending `/verizon-careers`. Read `jobPostingInfo`: stable posting UUID `id`, `jobReqId`, `jobPostingId`, `title`, `jobDescription`, `country`, `jobRequisitionLocation.country.alpha2Code`, `location`, optional `additionalLocations`, `externalUrl`, original `startDate`, optional `endDate`, `posted`, `canApply`. Public application URLs use the board base without `/wday/cxs/verizon`. Never persist page-session configuration, applicant fields or whole response bodies in errors.
+
+**Failing diagnostic marketing request (HTTP 403 challenge; not a runtime fallback):**
+
+```bash
+curl --location 'https://mycareer.verizon.com/jobs/'
+```
+
+Future scope changes belong in local candidate/qualification checks, not an Engineering-only query. The required sections are “All successful applicants to this role will:” or “You'll need to have:”; “Even better if” ends mandatory qualifications. College enrollment plus internship titles establish student scope; explicit graduate/zero-experience evidence establishes the graduate track. Dates are never synthesized. Source failures preserve safe HTTP/body/timing context and stop before ingestion; the shared client owns retries and the scheduler owns deferred 429 cooldowns. Individual incomplete jobs are quietly reconsidered next poll.
+
+The logo smoke passed and both the official original and centered tile were visually verified. Registration includes companies-3 / 🇾 **Verizon** for channel `1560513991669846156`; actual panel synchronization and runtime activation remain pending deployment. No Discord posts, production database writes, commit or push were performed.
