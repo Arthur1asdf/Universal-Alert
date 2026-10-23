@@ -27,6 +27,7 @@ Each feed has a `FeedDefinition` with source ID, parser, provider, and poll inte
 ### Company Source Loop (`CompanySourcePipeline`)
 
 
+Skydio (`skydio` / `company_api_skydio`) reads one complete public Ashby inventory and filters U.S. technical early-career records locally. Its last-publication timestamps enter shared date suppression and deduplication; unknown records recheck each poll, while envelope/HTTP/conflict/cap failures emit no partial snapshot. Shared body retries, durable 429 cooldowns and primary/direct/category/All Jobs publishing remain unchanged. The bundled logo and companies-3 / 🇳 choice use existing startup/60-second synchronization; live activation awaits deployment. [Scope](SOURCES.md#skydio).
 
 Datadog (`datadog` / `company_api_datadog`) validates one full Greenhouse board before shared ingestion. Local U.S./technical/career/qualification gates and original dates use existing historical suppression, deduplication, logo enrichment and primary/direct/category/All Jobs routing. Incomplete jobs skip quietly; conflicting valid public records and failed inventories emit no partial observations. Shared body retries and durable 429 cooldowns apply without new configuration, schema or scheduler. Its companies-3 / 🇿 notification choice synchronizes on startup and the 60-second sweep after deployment.
 

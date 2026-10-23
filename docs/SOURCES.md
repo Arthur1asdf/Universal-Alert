@@ -97,6 +97,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Leidos | `company_api_leidos` | `https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/jobs` | U.S. country plus Internship category/keyword candidates; local technical and early-career qualifications | internship, new_grad |
 | Twilio | `company_api_twilio` | `https://jobs.twilio.com/api/pcsx/search` and `/api/pcsx/position_details` | Complete U.S. inventory; local technical/early-career qualifications and active matching details | internship, new_grad |
 | Uber | `company_api_uber` | Oracle `recruitingCEJobRequisitions` and `recruitingCEJobRequisitionDetails` on the official `iaziqy` tenant | U.S. country facet; local title-only technical and early-career eligibility | internship, new_grad |
+| Skydio | `company_api_skydio` | `https://api.ashbyhq.com/posting-api/job-board/skydio` | Complete listed board; local U.S., technical, title-stage and qualification checks | internship, new_grad |
 | Notion | `company_api_notion` | `https://api.ashbyhq.com/posting-api/job-board/notion` | Listed U.S. technical roles; explicit intern/new-grad title; contradictory-description rejection | internship, new_grad |
 | AMD | `company_api_amd` | `https://careers.amd.com/api/jobs` | U.S. student category and recent-graduate tag searches; local technical, career and experience checks | internship, new_grad |
 | Apple | `company_api_apple` | `https://jobs.apple.com/en-us/search`, `/api/v1/search`, `/api/v1/jobDetails/{id}` | U.S. internship JSON filters; exact-phrase global graduate API candidates with local U.S./title/qualification checks | internship, new_grad |
@@ -703,14 +704,15 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - October 22 live check: 441 rows, 3 U.S. internships, 0 graduates, 438 rejected; all accepted dates are historical. Fixtures include nine real records plus separately labeled synthetic graduate/hardware cases. Registry, verified logo and companies-3 / 🇿 mapping are local; runtime activation and live panel verification are pending deployment.
 
 
+### Skydio
+
+- The complete public Ashby board feeds the shared pipeline once per poll, with no server-side country, career-stage or department restrictions. Local gates require listed UUID-bound applications, explicit U.S. location/country, technical duties and internship/graduate evidence. Flight tests need role-specific software validation; the real early-career design role allows zero years.
+- Keep the offset-bearing last-publication `publishedAt`; first-ever posting time is unavailable. Missing dates/unknown records skip individually and refresh next poll. Matching IDs deduplicate; conflicting valid records, envelope/transport errors and the 5,000 actual-row bound fail without partial ingestion. Totals never govern collection; shared HTTP retries and durable 429 cooldowns apply.
+- October 22 verification: 166 API IDs exactly match the hosted board; three additional corporate-page senior roles are explicitly unlisted in their Ashby details. Local eligibility yields 11 internships and one graduate role. See [requests, discrepancy evidence and scope](DIRECT_SCRAPER_CURLS.md#skydio). Notification choice `companies-3` / 🇳 and the verified logo are prepared locally; deployment/live synchronization remain pending.
+
 ### Palantir
 
 - `palantir` / `company_api_palantir` reads one complete public Lever array; no department or SWE-only filter. The 2026-10-22 API, hosted board and fully paginated official website inventory matched all 307 IDs. See [request evidence](DIRECT_SCRAPER_CURLS.md#palantir).
 - Local gates require structured U.S. country plus explicit advertised U.S. locations, internship/new-grad titles and compatible requirements. Full-time metadata can accompany an explicit internship; unknown commitments are skipped. Role-specific duties admit technical deployment strategists, infrastructure and privacy engineers alongside the shared broad technical families.
 - Original `createdAt` maps to the UTC date-only value verified in Lever JobPosting `datePosted`; updates never refresh it. Missing/unusable records are quiet rejections, matching public duplicates deduplicate, and conflicting records/envelopes or more than 5,000 actual rows fail the complete snapshot. Public-only hashes ignore unknown metadata.
 - The live check accepted 35 internships and 28 graduates; most are historical. Palantir Technologies is an explicit employer alias. Registry/logo and companies-3 / 🇱 notification coverage are included; activation and live panel verification remain pending deployment.
-
-### Skydio adapter prerequisite
-
-- The unregistered `skydio` adapter reads the complete public Ashby board and applies local U.S. technical internship/graduate gates. It preserves source publication dates and excludes incomplete or ineligible records.
-- `tests/test_skydio_company_source.py` exercises selected sanitized public fixtures, eligibility, identity and date handling. Synthetic role mutations are labeled in the test module. Registry, notification, logo and end-to-end integration follow separately.

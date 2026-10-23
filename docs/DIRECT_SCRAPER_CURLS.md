@@ -2593,6 +2593,51 @@ curl --request GET 'https://boards-api.greenhouse.io/v1/boards/datadog/jobs/8052
 - Read-only source/logo smoke passed. Datadog's official 70×75 PNG mark is bundled on a centered white tile. Notification mapping is `companies-3` / 🇿; startup and the existing 60-second sweep synchronize channel `1560513991669846156` after deployment. No live Discord messages were sent.
 
 
+## Skydio
+
+Checked **2026-10-22**. Registered as `skydio` / `company_api_skydio`.
+[Official careers](https://www.skydio.com/careers) links to employer job pages whose application embed explicitly uses `https://jobs.ashbyhq.com/skydio/embed?version=2`.
+The [Ashby board](https://jobs.ashbyhq.com/skydio) and [documented public API](https://developers.ashbyhq.com/docs/public-job-posting-api) provide the public listed inventory. No separate student/graduate inventory was found in the official links or search.
+
+### Exact public requests
+
+Complete list, including descriptions and application URLs; no cookies or credentials:
+
+```bash
+curl -fsSL 'https://api.ashbyhq.com/posting-api/job-board/skydio' \
+  -H 'Accept: application/json'
+```
+
+Representative software internship detail (HTML with JobPosting JSON-LD; used for verification, not requested by the adapter):
+
+```bash
+curl -fsSL 'https://jobs.ashbyhq.com/skydio/79fdda46-4ff5-42c7-b208-55f2084cdb8c'
+```
+
+Graduate and hardware controls:
+
+```bash
+curl -fsSL 'https://jobs.ashbyhq.com/skydio/ba62805c-ebe7-4b99-85af-f58c807b4dd1'
+curl -fsSL 'https://jobs.ashbyhq.com/skydio/1ac972b1-8094-4765-8869-63e1c4d50dea'
+```
+
+### Collection and parity evidence
+
+- All requests returned HTTP 200 without credentials. Exact curls were run in fresh clients; Postman import syntax is provided, but a Postman GUI session and browser network trace were not captured. Inspection used public HTML/hydration and standalone HTTP without executing downloaded scripts.
+- The API envelope is `apiVersion: "1"`, with the full array at `jobs`. Ashby documents this as all published postings; there is no page, offset, cursor or country/stage filter. No page-two request or invented filter is used. `includeCompensation` is optional and unnecessary for eligibility. The adapter bounds actual rows at 5,000 and ignores all advisory totals.
+- API: **166 rows, 166 unique listed IDs** on repeated requests. The hosted board's complete hydrated `jobPostings` array has exactly the same **166 IDs**, independent of order. The corporate page has **169 unique `/jobs/<UUID>/` links** and contains every API ID.
+- The three corporate-only IDs are `a54e97fa-46ae-481a-87c5-c6858c6c68d4`, `c4719297-1db8-4dad-b063-20adc446c08d`, and `ab7cc67e-d025-4103-84da-3a5208cc12e9`. Their public Ashby detail hydration explicitly has `isListed: false`; all are senior management roles. This is a verified listed-state difference, not an unexplained API omission. They are intentionally excluded.
+- Software, wireless-hardware and early-career product-design detail titles/identities, U.S. locations and application pages were checked against API records. JSON-LD dates agree with the API's date portion. The API's `publishedAt` is the **last publication** timestamp, not a guaranteed first-ever posting date; do not replace it with discovery time or describe it as an immutable original date.
+- Broad inventory plus local checks yields **11 U.S. technical internships and 1 early-career graduate role**, with **154 rejected rows**. Two accepted internships have October 22 publication dates; this is date evidence, not a promise of deliveries (shared timezone, dedupe and publishing policy apply).
+- Real positives include software/embedded/mobile/frontend, autonomy/computer vision, hardware reliability/wireless, flight software validation and product-design engineering. The graduate role explicitly allows **0–3 years** including internships, student teams, research and personal projects. Foreign Zurich/Finland internships, experienced/business roles and manufacturing-process work without supported technical duties are excluded. Skydio's corporate AI boilerplate cannot establish role eligibility.
+
+### Runtime and future edits
+
+- Preserve structured U.S. country plus advertised location agreement, listed state, UUID-bound job/application URLs, usable descriptions and offset-bearing publication dates. Unknown individual records skip and recheck next poll. Matching public IDs deduplicate; conflicting valid records, malformed envelopes and actual row-limit failures stop before any ingestion.
+- Career evidence comes from explicit internship/early-career titles, checked against negative eligibility and mandatory experience. Flight Test Intern additionally needs role-specific software-validation duties. Optional/academic experience and zero-inclusive ranges do not become mandatory professional tenure. Expanding ambiguous titles requires verified role duties; never add an Engineering department filter.
+- The shared client owns HTTP/body retries; durable 429 cooldowns use the existing runner. Sanitized errors retain status, body shape/size, timing/attempt evidence, limits, impact and next behavior without raw bodies. Source smoke made one request and confirmed the counts above. Fixture tests use selected real records, synthetic mutations and isolated SQLite/fake Discord.
+- Notification mapping: `companies-3` / **🇳 Skydio**, with existing choices preserved. Registration and mapping are local; runtime activation and verification in channel `1560513991669846156` remain pending deployment.
+
 ## Palantir
 
 Checked **2026-10-22**. Registered key `palantir`, source `company_api_palantir`.
