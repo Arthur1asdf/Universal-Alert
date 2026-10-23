@@ -160,3 +160,5 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### BAE Systems
 
 - Verified October 23, 2026 on the [official careers page](https://jobs.baesystems.com/global/en/early-career): [red BAE Systems PNG wordmark](https://cdn.phenompeople.com/CareerConnectResources/BAE1US/images/v-1787052708769-logo.png). The reviewed original and proportional centered 256px white tile are bundled as `baesystems.png`; runtime cards use the existing catalog and attachment path.
+
+- Northrop Grumman tile refresh, 2026-10-23: the existing official white-on-black wordmark is proportionally centered with more white padding on its 256px tile. The original source image and catalog URL remain unchanged; visual inspection and all 87 logo checks passed.
