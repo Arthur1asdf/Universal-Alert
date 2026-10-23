@@ -120,7 +120,8 @@
           "section": "company",
           "key": "universalmusic",
           "label": "Universal Music Group"
-        }
+        },
+        {"emoji": "🇩", "section": "company", "key": "baesystems", "label": "BAE Systems"}
       ]
     }
   ]

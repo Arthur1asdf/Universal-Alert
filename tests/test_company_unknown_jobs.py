@@ -70,6 +70,10 @@ class ChangeJobField(OmitTitle):
         return value
 
     def body(self, text):
+        if 'phApp.ddo = ' in text:
+            start = text.index('phApp.ddo = ') + len('phApp.ddo = ')
+            value, end = json.JSONDecoder().raw_decode(text[start:])
+            return text[:start] + json.dumps(self.mutate(value)) + text[start+end:]
         marker = 'window.__PRELOAD_STATE__ = '
         if marker in text:
             start = text.index(marker) + len(marker)
@@ -141,6 +145,11 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
 
 
 REGRESSIONS = [
+    *[('baesystems', (key,)) for key in ('jobId', 'reqId', 'country', 'location',
+        'description', 'requiredSkillsEducation', 'careerLevel', 'displayCareerSite',
+        'jobVisibility', 'siteType', 'visibilityType', 'applyUrl', 'multi_location')],
+    ('baesystems', ('multi_location', 0, 'country')),
+    ('baesystems', ('multi_location', 0, 'location')),
     ('att', ('identifier', 'value')), ('att', ('jobLocation', 0, 'address')),
     ('att', ('hiringOrganization', 'name')),
     *[('disney', (key,)) for key in ('jobId', 'reqId', 'country', 'location', 'postedDate',
@@ -249,7 +258,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('att', 'disney', 'tmobile', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
+DETAIL_SOURCES = ('baesystems', 'att', 'disney', 'tmobile', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
                   'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw',
                   'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'uber', 'netflix', 'abbott')
 

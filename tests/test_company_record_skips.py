@@ -12,6 +12,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    'baesystems',
     'att',
     'universalparks', 'nbcuniversal', 'universalmusic',
     'disney',
@@ -124,6 +125,10 @@ class OmitTitle:
         return value
 
     def body(self, text):
+        if 'phApp.ddo = ' in text:
+            start = text.index('phApp.ddo = ') + len('phApp.ddo = ')
+            value, end = json.JSONDecoder().raw_decode(text[start:])
+            return text[:start] + json.dumps(self.mutate(value)) + text[start+end:]
         marker = 'window.__PRELOAD_STATE__ = '
         if marker in text:
             start = text.index(marker) + len(marker)

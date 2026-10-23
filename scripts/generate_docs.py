@@ -40,6 +40,12 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    'job_bot/company_sources/companies/baesystems.py': 'BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates',
+    'tests/test_baesystems_company_source.py': 'BAE live tracks, malformed records, pagination, safe operator errors and HTTP/cooldown tests',
+    'tests/test_baesystems_workflow.py': 'BAE two-pass SQLite and fake-Discord publishing, historical suppression and both tracks',
+    'tests/fixtures/company_sources/baesystems_jobs.json': 'Sanitized BAE graduate software and software/electrical co-op details with original dates',
+    'job_bot/company_sources/logo_assets/originals/baesystems.png': 'Reviewed BAE Systems red official careers wordmark',
+    'job_bot/company_sources/logo_assets/baesystems.png': 'Centered BAE Systems wordmark on an opaque white tile',
 
     "job_bot/company_sources/companies/att.py": "AT&T complete U.S. TalentBrew inventory, local technical early-career gates and safe diagnostics",
     "tests/test_att_company_source.py": "AT&T real tracks, location IDs, advisory totals, record skips, HTTP headers and operator regressions",

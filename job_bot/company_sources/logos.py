@@ -20,6 +20,10 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_baesystems': CompanyLogo(
+        'BAE Systems', 'https://cdn.phenompeople.com/CareerConnectResources/BAE1US/images/v-1787052708769-logo.png',
+        'https://jobs.baesystems.com/global/en/early-career', '2026-10-23',
+    ),
     'company_api_att': CompanyLogo(
         'AT&T', 'https://tbcdn.talentbrew.com/company/117/FULL_v2_0/img/logo/ATT-Schema-logo20.jpg',
         'https://www.att.jobs/job/dallas/at-and-t-technology-development-program-internship/117/100954809776',
