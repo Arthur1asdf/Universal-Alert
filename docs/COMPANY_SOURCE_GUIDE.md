@@ -919,6 +919,7 @@ Skydio validation on 2026-10-22: the full shared-checkout suite passed 7,244 tes
 ### Four-company release verification
 
 Release checks on 2026-10-22 for Datadog, Palantir, Skydio and Stripe: the complete local suite passed 7,246 tests with 30 environment-dependent skips. Python compilation and generated documentation checks passed. Each adapter and integration commit also passed its isolated staged-tree checks, including notification mapping and logo coverage. GitHub CI and live deployment/panel synchronization are separate checks.
+
 ### Cursor verification
 
 - Use the generic source smoke with `cursor` and logo smoke with `--source cursor`. Real selected graduate/control records and synthetic internship/hardware/date variants cover both tracks, quiet incomplete jobs, optional metadata, city-only U.S. location evidence, safe operator failures, complete-body retries and durable cooldowns.

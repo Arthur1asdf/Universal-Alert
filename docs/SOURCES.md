@@ -725,6 +725,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Local gates require structured U.S. country plus explicit advertised U.S. locations, internship/new-grad titles and compatible requirements. Full-time metadata can accompany an explicit internship; unknown commitments are skipped. Role-specific duties admit technical deployment strategists, infrastructure and privacy engineers alongside the shared broad technical families.
 - Original `createdAt` maps to the UTC date-only value verified in Lever JobPosting `datePosted`; updates never refresh it. Missing/unusable records are quiet rejections, matching public duplicates deduplicate, and conflicting records/envelopes or more than 5,000 actual rows fail the complete snapshot. Public-only hashes ignore unknown metadata.
 - The live check accepted 35 internships and 28 graduates; most are historical. Palantir Technologies is an explicit employer alias. Registry/logo and companies-3 / 🇱 notification coverage are included; activation and live panel verification remain pending deployment.
+
 ### Cursor
 
 - Registered `cursor` / `company_api_cursor` reads the complete public Ashby `cursor` board in one GET, across all departments. The `apiVersion: "1"` / `jobs` contract has no pagination; actual rows are capped at 5,000 and advisory totals are ignored.
@@ -734,6 +735,10 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - October 22 verification: all 127 API IDs matched the corporate careers hydration, with matching public identity/location/date fields. Live smoke accepted **0 internships / 1 new grad**, rejecting 126 records. The graduate date is September 8, so it is historical for current-day delivery. Anysphere / Anysphere, Inc. aliases refer to this source; SpaceX and xAI remain separate sources. [Exact requests and limitations](DIRECT_SCRAPER_CURLS.md#cursor).
 
 
+
+### Verizon adapter prerequisite
+
+The `verizon` adapter and sanitized fixture tests are available for direct construction. Registry, notification, logo and publishing integration follow in a separate change; the scheduler does not activate this adapter yet.
 
 ### Public JSON collection helper
 

@@ -2287,6 +2287,7 @@ curl --request POST \
   --header 'Content-Type: application/json' \
   --data-raw '{"accessLevel":"EXTERNAL","contentFilterFacets":[{"name":"primarySearchLabel","values":[{"name":"studentprograms"},{"name":"studentprograms.team-jobs-for-grads"},{"name":"studentprograms.team-jobs-fuer-absolventen"},{"name":"studentprograms.team-internships-for-students"},{"name":"auta.apprenticeships"}]}],"excludeFacets":[{"name":"isConfidential","values":[{"name":"1"}]},{"name":"businessCategory","values":[{"name":"a-confidential-job"}]}],"filterFacets":[],"includeFacets":[],"jobTypeFacets":[],"locationFacets":[[{"name":"country","values":[{"name":"US"}]}]],"query":"","size":50,"start":0,"treatment":"OM","sort":{"sortOrder":"DESCENDING","sortType":"CREATED_DATE"}}'
 ```
+
 ### U.S. internships across teams
 
 ```bash
@@ -2296,6 +2297,7 @@ curl --request POST \
   --header 'Content-Type: application/json' \
   --data-raw '{"accessLevel":"EXTERNAL","contentFilterFacets":[],"excludeFacets":[{"name":"isConfidential","values":[{"name":"1"}]},{"name":"businessCategory","values":[{"name":"a-confidential-job"}]}],"filterFacets":[],"includeFacets":[],"jobTypeFacets":[{"name":"employeeClass","values":[{"name":"Intern"}]}],"locationFacets":[[{"name":"country","values":[{"name":"US"}]}]],"query":"","size":50,"start":0,"treatment":"OM","sort":{"sortOrder":"DESCENDING","sortType":"CREATED_DATE"}}'
 ```
+
 ### U.S. campus full-time inventory
 
 ```bash
@@ -2395,6 +2397,7 @@ curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.
 
 - Current policy verified 2026-10-20: repeat this country-only request with `graduate`, `entry level`, `early career`, and `new grad`; combine with the Intern-family request below. No technical group/department facet is used. Search matches are candidates, not proof of eligibility.
 - Advance each query by actual rows, with `limit:20`, until empty or a current-first-page rewind. Nonempty facets, original-first-page ID overlap or an exact repeated page trigger fresh requests at offset zero and the candidate offset. A match between the fresh first page and either observation at the candidate offset confirms the rewind, preserving multiplicity and ignoring ordering; the original page may differ. Unmatched or malformed jobs in a changed reread are excluded individually. Nonmatching pages continue after reconciling ordinary rereads against both the current candidate page and earlier pages; unknown or unmatched jobs are skipped and conflicting valid public fields fail. A nonempty match of retained valid records can also confirm a rewind after job rejection, while an empty filtered comparison cannot. Unmatched/unusable jobs from first-page and candidate checks are skipped for the attempt; matching valid records must agree. Conflicting valid records or falsely empty first pages restart all five queries once. Totals remain advisory; each query retains the 99-page/1,980-row bound.
+
 ### Historical department-partition diagnostics (superseded discovery scope)
 
 - A combined-scope probe failed after 60 search requests/71.7 seconds when the terminal reread introduced two IDs absent from the collected inventory, with no changed shared records. The partitioned scan completed in 98 search requests/136.9 seconds, collecting 1,140 valid unique records and rejecting five unusable rows. Technology's 563-row query verified its first page after about 40 seconds; the smaller queries had shorter windows. The additional requests trade total duration for shorter per-query consistency checks. This is not an atomic snapshot and cannot recover jobs the provider never returns. The upstream reason for the observed membership changes remains unknown.
@@ -2725,6 +2728,7 @@ Tested pagination diagnostic; advance `skip` by raw returned rows until `[]`, no
 ```bash
 curl -fsSL 'https://api.lever.co/v0/postings/palantir?mode=json&skip=100&limit=100'
 ```
+
 ## Cursor
 
 **Checked 2026-10-22; implemented and registered as `cursor` / `company_api_cursor`. Deployment and live notification synchronization remain pending.**

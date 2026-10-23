@@ -108,6 +108,7 @@ Core application code.
 - `companies/stripe.py` -- Stripe full Greenhouse board, local U.S. technical early-career gates and safe diagnostics
 - `companies/twilio.py` -- Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection
 - `companies/uber.py` -- Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection
+- `companies/verizon.py` -- Verizon full Workday inventory, local U.S. technical early-career gates and safe errors
 - `companies/visa.py` -- Visa dual Workday boards with validated posting/requisition formats and local eligibility
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
 - `companies/walmart.py` -- Walmart U.S. career-stage queries across departments, retained-record rewinds, candidate-page reread validation and early-career gates
@@ -350,6 +351,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_track_classification.py`
 - `test_twilio_company_source.py` -- Twilio live exclusions, synthetic eligible tracks, strict pagination, operator output and cooldowns
 - `test_uber_company_source.py` -- Uber U.S.-only API requests, local title-only eligibility, real internship, pagination and safe failure regressions
+- `test_verizon_company_source.py` -- Verizon real internship/control fixtures, synthetic graduates, pagination and operator/HTTP regressions
 - `test_visa_company_source.py` -- Visa live graduate fixtures, synthetic internships, pagination, record skips, HTTP recovery and operator regressions
 - `test_voloridge_company_source.py` -- Voloridge live tracks, fellowship evidence, schema/privacy, HTTP recovery and operator regressions
 - `test_walmart_company_source.py` -- Walmart boundary/current-page job skips, retained-record rewinds, bounded recovery and operator reports
@@ -452,6 +454,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/twilio_jobs.json` -- sanitized Twilio U.S. inventory and technical candidate details; no live eligible roles
 - `company_sources/uber_intern_303922.json`
 - `company_sources/uber_jobs.json` -- sanitized Uber graduate, experienced, foreign and unrelated sample records
+- `company_sources/verizon_jobs.json` -- eight selected sanitized Verizon role and qualification excerpts; not a complete inventory
 - `company_sources/visa_jobs.json` -- sanitized complete Visa U.S. boards and public candidate details checked against website identities
 - `company_sources/voloridge_detail.json` -- sanitized Voloridge graduate detail for list identity and original-date parity
 - `company_sources/voloridge_jobs.json` -- sanitized complete Voloridge board with real internships, graduates and rejected controls
