@@ -551,6 +551,7 @@ Do not put real credentials into `deploy/*.env.example`.
 Relevant values include:
 
 ```dotenv
+
 # Discord runtime
 DISCORD_TOKEN=...
 DISCORD_INTERNSHIP_CHANNEL_ID=...
@@ -968,3 +969,10 @@ Verizon validation on 2026-10-22: 145 adapter/shared record, totals, concurrency
 - Release checks on 2026-10-22: **8,263 passed, 30 skipped** with localhost access for HTTP server regressions. Each company integration also passed isolated staged-tree adapter/shared checks and the reaction-notification/logo suites. PostgreSQL and other environment-dependent skips remain separate from this local result.
 - The Verizon two-pass case now constructs Verizon fixtures; an explicit fallback assertion prevents an unhandled source from silently exercising Epic instead. Shared public JSON diagnostics have independent operator-output coverage before company registration.
 - Collection and integration changes are separated for the larger adapters, with documentation after each implementation commit. The largest implementation commit contains 995 lines, including 521 lines of sanitized Disney fixtures; recovery, TLS and publishing integration are separate. Live activation and notification-panel synchronization remain pending deployment.
+
+### BAE Systems verification
+
+- Run the generic source/logo smoke commands with `baesystems`. Selected real software graduate and software/electrical co-op fixtures cover both tracks; altered dates, malformed records and negative qualification examples are synthetic.
+- Preserve the earlier JobPosting date independently of refreshed Phenom list dates, the exact BrassRing tenant/query identity, optional versus mandatory tenure, and degree-year internship numbering. Tests exercise total-independent raw offsets, short/duplicate-only pages, actual caps, quiet incomplete jobs, source failures through the operator attachment, shared HTTP retries/cooldowns and two-pass SQLite/fake-Discord copies.
+- `PublicJsonSource.request_text` retains complete-body recovery and safe HTTP/timing evidence for public HTML. Parse only the expected hydration object and JobPosting data; no script evaluation. Its existing JSON method wraps the same transport and retains safe decode failures.
+- October 23 validation: 169 Humana-focused checks passed across adapter, unknown-record, advisory-total and two-pass publishing suites. Notification/logo/shared unknown-job checks passed (1,232 tests, one skipped). The full workspace suite passed 8,860 tests with 30 skips; its 11 localhost-server cases were blocked by sandbox socket permissions and all passed when rerun with local networking. Read-only source and logo smoke checks passed; no production database or Discord messages were used.

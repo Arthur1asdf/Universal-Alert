@@ -152,3 +152,7 @@ RTX (`company_api_rtx`) uses the black RTX wordmark from the [official Workday l
 Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced by the [official search page](https://join.disneycareers.com/global/en/search-results): [public PNG](https://assets.phenompeople.com/CareerConnectResources/previewcms/TWNTWDUS/images/DisneyOnboardinglogo-1768818064062.png). Checked 2026-10-22: HTTP 200, PNG signature/MIME, 5,061 bytes. The reviewed original and centered opaque 256px white tile are bundled; visual inspection confirmed the employer wordmark. No logo discovery runs during collection or publishing.
 
 - T-Mobile uses the magenta-and-white T raster explicitly identified by its official JobPosting hiring-organization metadata. The CloudFront PNG returned HTTP 200/image-PNG on October 22, 2026; the reviewed original and centered 256px white tile are bundled under `tmobile`. Catalog provenance is in `company_sources/logos.py`; the shared read-only logo smoke passes.
+
+### BAE Systems
+
+- Verified October 23, 2026 on the [official careers page](https://jobs.baesystems.com/global/en/early-career): [red BAE Systems PNG wordmark](https://cdn.phenompeople.com/CareerConnectResources/BAE1US/images/v-1787052708769-logo.png). The reviewed original and proportional centered 256px white tile are bundled as `baesystems.png`; runtime cards use the existing catalog and attachment path.

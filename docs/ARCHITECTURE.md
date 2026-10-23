@@ -366,4 +366,8 @@ Disney joins the existing company runner through U.S. Phenom list/detail request
 - Each source feeds `JobObservation -> FeedPipeline -> TrackChannelPublisher`, retaining date suppression, primary/direct/category/All Jobs copies, logo enrichment and URL deduplication. Parks' canonical application URLs preserve overlap identity with NBCUniversal. No schema, credentials, environment settings or scheduler are added.
 - The three choices on `companies-4` use existing startup/60-second panel synchronization after deployment. Explicit parks aliases cover Universal Parks & Resorts, Universal Orlando Resort and Universal Creative; NBC Universal aliases NBCUniversal. Universal Music remains a separate employer. Registration does not establish live activation.
 
+### BAE Systems integration
+
+BAE Systems enters the existing company runner and `JobObservation` → `FeedPipeline` → `TrackChannelPublisher` path. Original date-only evidence retains historical suppression, deduplication and primary/direct/category/All Jobs copies. The shared public-JSON transport now exposes the same complete-body request as text for JSON-only HTML hydration parsing; JSON callers retain their decoding and retry behavior. BAE alone supplies its verified certifi TLS context. No scheduler, credentials, environment settings or database tables are added. Company page 4 / 🇩 synchronizes through the existing startup/60-second notification sweep after deployment; live verification in channel `1560513991669846156` remains pending.
+
 - Shared public inventory transport exposes `request_text` for complete HTML responses; `request_json` decodes the same buffered response. HTTP retries, safe timing/body evidence and immediate 429 deferral remain shared.

@@ -3038,3 +3038,59 @@ No server technical-family or career-stage restriction is used. Software, data/A
 Full browser parity for all 1,982 U.S. IDs and independent Workday-board parity remain unverified. The complete early-career ID set and official technology-program IDs were checked; matching aggregate totals alone were not used as proof. The site's program marketing text can disagree about whether hiring is finished; current listed details with active Apply links supply operational evidence. Original datePosted is retained, never retrieval/update time. Pagination over a changing board cannot recover unseen IDs omitted by upstream reordering.
 
 Future scope changes: retain the broad country search and local role gates; changing country requires new structured-location evidence. Adding category facets would narrow coverage and needs full-ID verification. Multi-value OR/AND semantics were not tested because runtime uses only one country value. Check new-graduate qualifications separately from internships, do not assume ATTCollege or a degree is sufficient, and do not add an alternative Workday route without proving pagination and inventory parity. Individual malformed jobs skip/recheck next poll; HTTP, JSON/envelope, page identity, valid-record conflicts and actual-cap failures stop before ingestion with safe operator diagnostics.
+
+## BAE Systems
+
+Checked **2026-10-23**. Registered locally as `baesystems` / `company_api_baesystems`; deployment and live panel synchronization remain pending.
+
+### Official coverage and collection
+
+| Surface | Verified relationship / scope |
+| --- | --- |
+| [Students and entry level](https://jobs.baesystems.com/studentsandgraduates) | Official U.S. page links to LEAP, entry-level and leadership development listings, plus BrassRing partner 25771/site 5403. |
+| [Early-career search](https://jobs.baesystems.com/global/en/early-career) | Phenom tenant `BAE1US`; Entry level/Internship career facet union, across every department. |
+| [LEAP](https://jobs.baesystems.com/global/en/leap) | Same inventory filtered to Internship: 56 candidate IDs. |
+| [Leadership programs](https://jobs.baesystems.com/global/en/ldp) | All six hydrated program IDs were present in the complete 280-ID combined API scope; no separate ATS discovered. |
+| [Global careers](https://careers.baesystems.com/) | Separate worldwide/UK discovery surface; outside this U.S. Inc. source. |
+
+### Search — tested standalone, Postman-importable
+
+```bash
+curl 'https://jobs.baesystems.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"lang":"en_global","country":"global","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":500,"jobs":true,"counts":true,"sort":{"field":"postedDate","order":"desc"},"selected_fields":{"country":["United States"],"careerLevel":["Entry level","Internship"]}}'
+```
+
+- No cookies, authorization, Origin or Referer required. HTTP 200 JSON rows: `refineSearch.data.jobs`; require `refineSearch.status == 200`. Totals/hits are diagnostic only. Increase `from` by the actual raw row count, including repeated/ineligible records, until an empty array. The checked sequence was **280 rows at 0, empty at 280**. Runtime bounds: 10 nonempty pages, 5,000 rows, 400 details.
+- Unfiltered search reported 2,051; United States alone 2,050. Internship alone returned 56 unique IDs and Entry level alone 224; the sets were disjoint and their union exactly matched all 280 combined-query IDs. These are candidates, not eligible deliveries. No department or SWE keyword facet is applied. Country and career evidence are revalidated locally.
+- Requests of size 500 and 1,000 each returned the same 280 distinct scoped IDs. A 100-row relevance traversal collected 280 raw rows but only 211 distinct IDs; date sorting at 100 collected 279. The provider can reorder/tie rows between pages. The selected 500-row request held the entire current scope, with a separately verified empty boundary; it cannot guarantee recovery of unseen IDs if a larger future inventory moves across pages.
+- Browser initial load and page-two navigation supply jobs through `phApp.ddo.eagerLoadRefineSearch` hydration. Changing to Most recent produced an observed POST `eagerLoadRefineSearch` plus `eagerLoadRefineSearchSession`; the actual first response returned 20 records while the UI displayed 10. Standalone `eagerLoadRefineSearch` ignored larger sizes and did not provide reliable offset traversal; the Session operation did not reproduce the expected envelope anonymously. Neither is used at runtime.
+- Independent HTML traversal at displayed offsets 0–280 encountered **266 distinct IDs**, all present in the 280-ID standalone inventory; 14 API IDs were absent from that traversal. Changing page membership and the 20-row hydration/10-row display mismatch prevent a full rendered-website parity claim. The API's two complete large-page results agreed; representative software graduate/electrical and software co-op details matched their public pages. Complete website/API parity remains unverified, rather than inferred from equal totals.
+
+### Detail — actual adapter path
+
+```bash
+curl -L 'https://jobs.baesystems.com/global/en/job/129314BR'
+```
+
+- HTTP 200 HTML embeds `phApp.ddo.jobDetail.data.job`. Decode only the JSON literal, never execute scripts. Required public identity, country, title and sanitized BrassRing URL must agree with search. Hydration confirms external visibility, `displayCareerSite`, `externalApply`, tenant and requisition identity. The browser-rendered Apply button was inspected and its `data-ph-href` matched the same BrassRing URL; its markup is absent in raw server HTML.
+- The adapter uses the same page's matching `JobPosting.identifier.value` and valid date-only `datePosted`. Graduate `129314BR` and software co-op `129771BR` declared **October 12**; electrical co-op `127775BR` declared **September 27**. Phenom's displayed/API `postedDate` was October 23 for all three, so using it would turn older roles into current-day candidates. `dateCreated` and `jobUpdatedDate` are not publication-date substitutes. The public structured date is preserved; first-ever publication beyond this evidence is not independently known. Missing/unusable dates skip the individual job.
+- `requiredSkillsEducation` supplies role-specific qualifications. The generic `minEducationExperience` summary claimed four years for real graduate jobs whose actual role qualifications accepted a bachelor's/master's degree without work tenure; it is not authoritative over the full qualification section. Preferred qualifications remain optional. Co-op II/III can describe academic progression.
+
+### JSON detail — tested diagnostic alternative, not the runtime date source
+
+```bash
+curl 'https://jobs.baesystems.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"lang":"en_global","country":"global","deviceType":"desktop","pageName":"job","ddoKey":"jobDetail","jobId":"129314BR"}'
+```
+
+This returns `jobDetail.data.job` but omits the earlier JSON-LD posting date. The verified application target is [BAE BrassRing job 303350](https://sjobs.brassring.com/TGnewUI/Search/home/HomeWithPreLoad?PageType=JobDetails&partnerid=25771&siteid=5403&jobid=303350); an anonymous GET confirmed requisition `129314BR`. Preserve `jobid`, `partnerid` and `siteid`; never mistake a generic BrassRing homepage for an application.
+
+### Transport, validation and activation
+
+- The shared Python client's initial default-context attempt timed out before headers after three attempts/95.01 seconds. A controlled aiohttp comparison timed out at 8.31 seconds with default TLS, but succeeded at 0.64 seconds with installed certifi roots; adding HTTP/1.1 ALPN also succeeded at 0.60 seconds and was not required. BAE requests use the cached certifi context, with certificate and hostname verification enabled. No access challenge was bypassed and the server-side cause of the difference is unknown.
+- Source-level HTTP/JSON/hydration errors, conflicting valid records and actual bounds stop the snapshot before ingestion. Unknown individual jobs/dates skip quietly and recheck next poll. Shared complete-body retries and durable 429 cooldowns retain their existing behavior. Fixtures contain three sanitized real positives; altered eligibility, failure cases and workflow dates are synthetic.
+- Final read-only shared smoke: **245 HTTP requests** (two search pages and 243 details), **280 candidates**, **66 accepted** (**24 internships/co-ops + 42 new grads**) and **214 rejected**. These are eligible inventory counts, not current-day deliveries; no live ingestion or publishing was performed. The full repository suite passed **8,882 tests**, with **30 skipped**; subsequent nested-field regressions passed separately. Notification, bundled-logo, source-logo URL and isolated two-pass publishing checks passed.
+- BAE Systems has the verified bundled red wordmark and **companies-4 / 🇩** notification option. Registry/mapping validation does not update Discord; channel `1560513991669846156` synchronization awaits authorized deployment. No bot restart, database writes, Discord posts, commits or pushes were performed for this integration.
+- To change scope later, reverify country/stage facet values and ID sets. Keep all supported technical families, local required-tenure checks, original structured dates and raw-offset pagination. Do not replace the date with a refresh timestamp or add an Engineering-only discovery facet.
