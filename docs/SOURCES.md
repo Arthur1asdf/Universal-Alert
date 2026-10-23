@@ -71,6 +71,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
+| Stripe | `company_api_stripe` | `boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true` | Full board; local U.S., technical intern/new-grad titles, requirements and original dates | both |
 | Booz Allen Hamilton | `company_api_boozallen` | Public Workday `bah/BAH_Jobs` search and details | Paid-intern facet plus seven graduate/qualification searches; local U.S., technical and explicit student/graduate requirements | internship, new_grad |
 | Cole Engineering Services | `company_api_coleengineering` | Public CESI iCIMS search HTML and JobPosting details | Complete board; local U.S., technical and explicit internship/graduate evidence | internship, new_grad |
 | Boeing | `company_api_boeing` | `jobs.boeing.com/search-jobs/results` and public JobPosting details | Complete country-filtered U.S. site inventory; local technical/student/graduate/qualification gates | internship, new_grad |
@@ -710,14 +711,17 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Keep the offset-bearing last-publication `publishedAt`; first-ever posting time is unavailable. Missing dates/unknown records skip individually and refresh next poll. Matching IDs deduplicate; conflicting valid records, envelope/transport errors and the 5,000 actual-row bound fail without partial ingestion. Totals never govern collection; shared HTTP retries and durable 429 cooldowns apply.
 - October 22 verification: 166 API IDs exactly match the hosted board; three additional corporate-page senior roles are explicitly unlisted in their Ashby details. Local eligibility yields 11 internships and one graduate role. See [requests, discrepancy evidence and scope](DIRECT_SCRAPER_CURLS.md#skydio). Notification choice `companies-3` / 🇳 and the verified logo are prepared locally; deployment/live synchronization remain pending.
 
+### Stripe
+
+- Registered as `stripe` / `company_api_stripe`; one anonymous Greenhouse full-board request includes descriptions and offices. No department, country or career-stage query narrows discovery. Matching public IDs deduplicate; conflicting valid records, malformed envelopes, transport failures and more than 2,000 actual rows stop before ingestion. Totals are diagnostic only.
+- Local gates require explicit technical intern/new-grad/early-career titles, compatible qualifications, an active non-prospect posting, a matching Stripe job URL and an original timezone-bearing `first_published` date. High-school, experienced, unrelated and foreign roles are excluded; required tenure is distinguished from optional/academic experience and zero-inclusive ranges. Unknown individual fields skip quietly and are reconsidered next poll.
+- U.S. evidence combines the verified `US` office (nullable location) or explicit U.S. office addresses with advertised location alternatives. Verified bare city aliases map to U.S. states; generic Remote/Americas and contradictory country labels do not qualify. Other explicit U.S. locations remain supported. `updated_at` never substitutes for publication.
+- Checked 2026-10-22: 727 API rows, 721 rejections and six eligible posts (three internships, three new grads), covering SWE, data and product management. All six were historical. The website hydration contained 674 IDs, all in the API; 53 additional ATS posts fail the explicit early-career title gate. The 23 technical early-career candidate IDs matched across both inventories, and the browser's U.S. university view showed those six eligible posts plus the excluded high-school post. The reason for the 53 website omissions is unverified; full-board website/API equality is not claimed or required at runtime.
+- Shared complete-body HTTP recovery, durable 429 cooldowns, logo enrichment, historical suppression and normal publishing apply. Notification choice `companies-3` / 🇲 is ready; deployment and live channel verification remain pending. [Reproducible requests and limitations](DIRECT_SCRAPER_CURLS.md#stripe).
+
 ### Palantir
 
 - `palantir` / `company_api_palantir` reads one complete public Lever array; no department or SWE-only filter. The 2026-10-22 API, hosted board and fully paginated official website inventory matched all 307 IDs. See [request evidence](DIRECT_SCRAPER_CURLS.md#palantir).
 - Local gates require structured U.S. country plus explicit advertised U.S. locations, internship/new-grad titles and compatible requirements. Full-time metadata can accompany an explicit internship; unknown commitments are skipped. Role-specific duties admit technical deployment strategists, infrastructure and privacy engineers alongside the shared broad technical families.
 - Original `createdAt` maps to the UTC date-only value verified in Lever JobPosting `datePosted`; updates never refresh it. Missing/unusable records are quiet rejections, matching public duplicates deduplicate, and conflicting records/envelopes or more than 5,000 actual rows fail the complete snapshot. Public-only hashes ignore unknown metadata.
 - The live check accepted 35 internships and 28 graduates; most are historical. Palantir Technologies is an explicit employer alias. Registry/logo and companies-3 / 🇱 notification coverage are included; activation and live panel verification remain pending deployment.
-
-### Stripe adapter prerequisite
-
-- The unregistered `stripe` adapter reads the complete public Greenhouse board and applies local U.S. technical internship/graduate gates. It preserves source publication dates and excludes incomplete or ineligible records.
-- `tests/test_stripe_company_source.py` exercises selected sanitized public fixtures, eligibility, identity and date handling. Synthetic role mutations are labeled in the test module. Registry, notification, logo and end-to-end integration follow separately.

@@ -26,6 +26,7 @@ Each feed has a `FeedDefinition` with source ID, parser, provider, and poll inte
 
 ### Company Source Loop (`CompanySourcePipeline`)
 
+Stripe (`stripe` / `company_api_stripe`) reads one complete public Greenhouse board per poll and applies local U.S./technical/early-career/qualification gates. Original publication dates, stable posting IDs and safe employer links enter the existing deduplication, historical suppression and primary/consolidated/direct/All Jobs paths. Matching records deduplicate; incomplete individual jobs skip, while conflicting valid records and source failures return no partial snapshot. Existing body retries, durable cooldowns, catalog logo and startup/60-second reaction synchronization apply without new configuration or schema. Its `companies-3` / 🇲 choice remains pending deployment and live verification. [Scope](SOURCES.md#stripe).
 
 Skydio (`skydio` / `company_api_skydio`) reads one complete public Ashby inventory and filters U.S. technical early-career records locally. Its last-publication timestamps enter shared date suppression and deduplication; unknown records recheck each poll, while envelope/HTTP/conflict/cap failures emit no partial snapshot. Shared body retries, durable 429 cooldowns and primary/direct/category/All Jobs publishing remain unchanged. The bundled logo and companies-3 / 🇳 choice use existing startup/60-second synchronization; live activation awaits deployment. [Scope](SOURCES.md#skydio).
 

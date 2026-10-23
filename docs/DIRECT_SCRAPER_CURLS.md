@@ -36,6 +36,7 @@ The [Citadel investigation](#citadel-investigation) records a Cloudflare interac
 | [Amazon](#amazon) | U.S.; university teams OR Intern class OR campus-FTE type in separate queries | Local U.S./technical/career/qualification/visibility gates; matching legacy date/detail | `searchHits[].fields` / `found`; detail `jobs[]` / `hits` |
 | [Morgan Stanley](#morgan-stanley) | Complete student/graduate feed; `opportunity=sg` | U.S./stage/technical duties, deadline, matching campus detail and active Apply form | `resultSet` / `totalResults` |
 | [Anduril Industries](#anduril-industries) | Complete Greenhouse board; `content=true` | U.S. office match, technical intern/new-grad titles/duties, qualifications, safe identities and original dates | `jobs` / `meta.total` |
+| [Stripe](#stripe) | Complete Greenhouse board; `content=true` | Local U.S. offices/display locations, explicit technical early-career titles, qualifications and original dates | `jobs` / advisory `meta.total` |
 | [Coinbase](#coinbase) | Complete Greenhouse board; `content=true` | Local U.S. offices/display locations, technical early-career duties, qualifications, original dates and safe application identity | `jobs` / `meta.total` |
 | [D. E. Shaw & Co.](#d-e-shaw--co) | Complete public HTML; no server filters | Local Student audience, work status, U.S. offices, technical/financial/quantitative duties, active matching detail | `__NEXT_DATA__.props.pageProps.regularJobs` and `.internships` / array lengths and complete rendered IDs |
 | [Docusign](#docusign) | United States; public listings; relevance sort; 100 rows per numbered page | Local country, technical duties, intern/graduate evidence, qualifications, application identity and original dates | `jobs[].data` / `totalCount` |
@@ -2637,6 +2638,58 @@ curl -fsSL 'https://jobs.ashbyhq.com/skydio/1ac972b1-8094-4765-8869-63e1c4d50dea
 - Career evidence comes from explicit internship/early-career titles, checked against negative eligibility and mandatory experience. Flight Test Intern additionally needs role-specific software-validation duties. Optional/academic experience and zero-inclusive ranges do not become mandatory professional tenure. Expanding ambiguous titles requires verified role duties; never add an Engineering department filter.
 - The shared client owns HTTP/body retries; durable 429 cooldowns use the existing runner. Sanitized errors retain status, body shape/size, timing/attempt evidence, limits, impact and next behavior without raw bodies. Source smoke made one request and confirmed the counts above. Fixture tests use selected real records, synthetic mutations and isolated SQLite/fake Discord.
 - Notification mapping: `companies-3` / **🇳 Skydio**, with existing choices preserved. Registration and mapping are local; runtime activation and verification in channel `1560513991669846156` remain pending deployment.
+
+## Stripe
+
+Verified **2026-10-22**; implemented and registered as `stripe` / `company_api_stripe`. Activation and notification synchronization remain pending deployment.
+
+### Tested requests
+
+Full published inventory, including descriptions and offices (HTTP 200, no credentials or cookies):
+
+```bash
+curl --request GET 'https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true' \
+  --header 'Accept: application/json'
+```
+
+Separate internship detail, verified against the full-board record (discovery only; polling needs no detail requests):
+
+```bash
+curl --request GET 'https://boards-api.greenhouse.io/v1/boards/stripe/jobs/8128745' \
+  --header 'Accept: application/json'
+```
+
+Official website comparison and application-link controls (HTTP 200):
+
+```bash
+curl --location 'https://stripe.com/careers/search'
+```
+
+```bash
+curl --location 'https://stripe.com/careers/search?teams=University'
+```
+
+```bash
+curl --location 'https://stripe.com/jobs/search?gh_jid=8128745'
+```
+
+### Evidence and pagination
+
+- The [emerging-talent page](https://stripe.com/careers/emerging-talent) links to `careers/search?teams=University`; it is a filtered view of the same inventory, not a separate student board. The official application page embeds Greenhouse `for=stripe&token=8128745`, establishing the tenant.
+- [Greenhouse's public specification](https://docs.greenhouse.io/job-board.html#list-jobs) defines a full-board `jobs` array with optional `content=true`. The API returned 727 unique rows and advisory total 727. A fresh `content=true&page=2&per_page=1` diagnostic also returned the identical 727-ID set: these unsupported page parameters do not paginate. Runtime makes exactly one list request and validates an actual 2,000-row cap, ignoring missing/malformed/low/high totals. There is no offset increment, next cursor or empty terminal-page request.
+- The official search HTML embeds `__NEXT_DATA__.props.pageProps.jobIndexData.listings` plus country-coded `filters.locations`. Unfiltered and University-query HTML both contained the same complete 674-ID set. Public search JavaScript filters that array and expands each posting into location rows before slicing pages of 20. Browser page two changed visible jobs; those UI page numbers are not API offsets. All 674 website IDs appeared in the API. The 53 API-only titles have no accepted early-career title; their website omission mechanism is unknown. Therefore full-board equality is not claimed.
+- All 23 technical early-career candidate IDs matched between complete API and website inventories. Browser controls confirmed University alone spans two pages; adding United States yielded six eligible IDs plus high-school post 8241260 in one page. The observed combined URL is `https://stripe.com/careers/search?teams=University&locations=North+America--United+States`. API filtering is entirely local, so website query names are not sent to Greenhouse and no unverified multi-value facet semantics are assumed.
+- Browser accessibility and public HTML/scripts were inspected; full browser network request/response capture and a Postman GUI import were unavailable. The exact anonymous curl requests above were executed successfully. Import each block as a separate Postman request, retaining the query in the URL and leaving the body empty.
+- Six accepted jobs: internships 8128745 (SWE), 8194291 (Data Analyst), 8194283 (PhD Data Scientist); new grads 8128744 (SWE), 8212508 (SWE Early Career—Immediate Start), 7737124 (Product Manager Accelerator). Live smoke: one request, six observations, 721 rejections. All six original dates precede October 22: zero date-eligible deliveries on the checked date.
+- The internship list/detail fields matched, including `first_published=2026-08-31T18:20:45-04:00`, distinct from its October update time. The API URL `https://stripe.com/jobs/search?gh_jid=8128745` redirects to the matching live careers listing; the application page exposes the matching Greenhouse form. Runtime preserves the verified ID-bearing API URL and strips extra tracking parameters.
+
+### Scope editing and failure behavior
+
+- Keep collection broad: neither University nor Engineering is a runtime filter. Require explicit internship/new-grad/early-career title evidence and technical duties/title classification. High-school, experienced, unrelated and non-U.S. posts remain excluded; departments, full-time status and degree requirements alone never prove graduate eligibility.
+- Preserve `id` as the posting identity; null `internal_job_id` indicates a prospect post. `company_name`, safe URL/ID, nonempty description/location and original timezone-bearing date are required. Optional application deadlines must be valid and unexpired when present; update dates never replace publication dates.
+- Stripe's SWE jobs have a `US` office with null location; data jobs have explicit U.S. office addresses. Verified bare display aliases (San Francisco, South San Francisco HQ, Seattle, New York/New York City) are paired with U.S. office evidence and normalized to states. Semicolon alternatives may carry explicit countries/states; generic Remote/Americas and conflicting countries fail. Reverify new bare city aliases against the official country-coded directory before adding them.
+- Matching repeated public records deduplicate; incomplete individual records skip and count as rejections. Conflicting valid identities, malformed JSON/envelopes, HTTP failures and actual row caps fail the source without partial ingestion. Shared body retries and durable 429 cooldowns apply; operator attachments expose safe status/body shape/size, measured timings/attempts, limits, impact and next action, never response bodies or private metadata.
+- The fixture is an eleven-post sample with six real eligible posts and foreign/high-school/experienced controls; it is not the full board. Extra technical families, dates, duplicate/conflict and failure cases are synthetic. Source/logo smokes, local SQLite two-pass publishing, reporter privacy, reaction mapping and shared regression suites validate integration without real messages. Recheck live inventories when changing scope; no polling method can recover jobs the provider never returns.
 
 ## Palantir
 
