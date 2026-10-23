@@ -71,6 +71,8 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
+| T-Mobile | `company_api_tmobile` | Public Paradox careers HTML hydration and JobPosting details | Full inventory; local U.S., technical/student/graduate requirements and active Apply links | internship, new_grad |
+| Verizon | `company_api_verizon` | Public Workday `verizon/verizon-careers` search and details | Complete global board; local U.S., technical/student/graduate requirements and active applications | internship, new_grad |
 | Stripe | `company_api_stripe` | `boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true` | Full board; local U.S., technical intern/new-grad titles, requirements and original dates | both |
 | Booz Allen Hamilton | `company_api_boozallen` | Public Workday `bah/BAH_Jobs` search and details | Paid-intern facet plus seven graduate/qualification searches; local U.S., technical and explicit student/graduate requirements | internship, new_grad |
 | Cole Engineering Services | `company_api_coleengineering` | Public CESI iCIMS search HTML and JobPosting details | Complete board; local U.S., technical and explicit internship/graduate evidence | internship, new_grad |
@@ -750,10 +752,13 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Checked 2026-10-22: 437 distinct U.S. IDs, four eligible internships and one graduate role. The 26-ID student landing inventory matches the equivalent API facet exactly. Full general-website parity remains unverified because its ten-row pagination repeated and omitted IDs; repeated 500-row U.S. API snapshots were identical. Publication timestamps describe the current site posting, not a proven first-ever opening. See [requests and evidence](DIRECT_SCRAPER_CURLS.md#disney) for precise limits.
 - Registration includes the Disney Careers logo and companies-3 / 🇵 notification choice. Deployment and verification in channel `1560513991669846156` remain pending.
 
+### T-Mobile
 
-### Tmobile adapter prerequisite
+- `tmobile` scans the complete public careers HTML inventory, ten jobs per page, and checks up to 200 candidate JobPosting details at concurrency four. Empty arrays or a twice-observed HTTP 302 redirect to `/` terminate pagination; short/duplicate pages continue and 400 actual data pages bound collection. No server-side department or career filter narrows discovery.
+- Stable Paradox posting IDs, structured U.S. locations, matching requisitions/titles/locations and public Workday Apply links establish identity. Unknown individual records skip quietly; HTTP, envelope, conflict and pagination failures return no partial snapshot. Shared buffered-body recovery and durable 429 cooldowns apply.
+- Local technical and student/graduate qualification checks retain supported families, including ambiguous engineer/analyst/technician titles with relevant duties. Original `cf_date_posted` values agree with verified Workday dates; later JSON-LD timestamps do not replace them. Both tracks are supported, but the checked live inventory yielded two internships and no graduates.
+- [Request evidence and limitations](DIRECT_SCRAPER_CURLS.md#t-mobile) distinguish the verified HTML path from the restricted Paradox API and unverified broad Workday coverage. Runtime and notification activation await deployment.
 
-The `tmobile` adapter and sanitized fixture tests are available for direct construction. Registry, notification, logo and publishing integration follow in a separate change; the scheduler does not activate this adapter yet.
 
 ### Public JSON collection helper
 

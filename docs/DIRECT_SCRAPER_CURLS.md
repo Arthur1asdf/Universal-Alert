@@ -2799,6 +2799,11 @@ Future scope changes belong in local candidate/qualification checks, not an Engi
 
 The logo smoke passed and both the official original and centered tile were visually verified. Registration includes companies-3 / 🇾 **Verizon** for channel `1560513991669846156`; actual panel synchronization and runtime activation remain pending deployment. No Discord posts, production database writes, commit or push were performed.
 
+## T-Mobile
+
+Checked **2026-10-22 (America/New_York)**. Registered as `tmobile` / `company_api_tmobile`.
+Official [careers search](https://careers.t-mobile.com/) and [internship page](https://careers.t-mobile.com/internship?keyword=Internships&location_name=United+States&location_type=4).
+
 ## Disney
 
 **Checked 2026-10-22; implemented and registered locally as `disney` / `company_api_disney`. Deployment and live notification verification remain pending.**

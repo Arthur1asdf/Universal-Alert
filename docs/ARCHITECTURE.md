@@ -26,6 +26,8 @@ Each feed has a `FeedDefinition` with source ID, parser, provider, and poll inte
 
 ### Company Source Loop (`CompanySourcePipeline`)
 
+T-Mobile (`tmobile` / `company_api_tmobile`) validates complete Paradox HTML listing pages and candidate JSON-LD details before shared ingestion. Original publication days use existing historical suppression, deduplication and primary/consolidated/direct/All Jobs delivery. Individual unusable jobs recheck next poll; source failures emit no partial snapshot. Buffered-body retries, durable cooldowns, bundled logo enrichment and startup/60-second notification synchronization remain shared. Its `companies-3` / 🇷 choice awaits deployment and live verification; no new scheduler, database or configuration is needed. [Scope](SOURCES.md#t-mobile).
+
 Verizon (`verizon` / `company_api_verizon`) scans its complete public Workday listing before four-at-a-time candidate details. Local U.S./technical/early-career/qualification gates and original dates feed the existing runner, historical suppression, deduplication and primary/consolidated/direct/All Jobs paths. Incomplete jobs skip; source failures stop before ingestion. Shared transport retries and durable cooldowns retain recovery ownership. Its bundled logo and companies-3 / 🇾 choice use existing startup/60-second panel synchronization after deployment, with no new credentials, schema, scheduler or destinations. [Scope](SOURCES.md#verizon).
 
 Stripe (`stripe` / `company_api_stripe`) reads one complete public Greenhouse board per poll and applies local U.S./technical/early-career/qualification gates. Original publication dates, stable posting IDs and safe employer links enter the existing deduplication, historical suppression and primary/consolidated/direct/All Jobs paths. Matching records deduplicate; incomplete individual jobs skip, while conflicting valid records and source failures return no partial snapshot. Existing body retries, durable cooldowns, catalog logo and startup/60-second reaction synchronization apply without new configuration or schema. Its `companies-3` / 🇲 choice remains pending deployment and live verification. [Scope](SOURCES.md#stripe).
@@ -352,10 +354,6 @@ Palantir (`palantir` / `company_api_palantir`) uses the existing company runner,
 
 Disney joins the existing company runner through U.S. Phenom list/detail requests and emits only `JobObservation` records. Native careers applications and Disney Workday applications share the existing deduplication, source-date suppression and primary/direct/category/All Jobs publishing paths. Complete-body transport retries and durable 429 cooldowns remain owned by the shared HTTP client/runner. Disney requests use a cached request-local TLS context loaded from the installed certifi roots with HTTP/1.1 ALPN; certificate and hostname verification stay enabled. Individual unusable jobs recheck each poll; source failures cannot ingest a partial snapshot. No new scheduler, credentials, tables or configuration are required. The verified logo and companies-3 / 🇵 choice use existing startup/60-second notification synchronization after deployment. [Scope and limitations](SOURCES.md#disney).
 
-
-### Tmobile adapter prerequisite
-
-The `tmobile` adapter and sanitized fixture tests are available for direct construction. Registry, notification, logo and publishing integration follow in a separate change; the scheduler does not activate this adapter yet.
 
 ### Public JSON collection helper
 
