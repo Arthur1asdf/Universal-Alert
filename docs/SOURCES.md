@@ -74,6 +74,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | BAE Systems | `company_api_baesystems` | Phenom search plus public HTML hydration/JobPosting details | U.S. Entry level/Internship facets; local technical and qualification checks | internship, new_grad |
 | T-Mobile | `company_api_tmobile` | Public Paradox careers HTML hydration and JobPosting details | Full inventory; local U.S., technical/student/graduate requirements and active Apply links | internship, new_grad |
 | Verizon | `company_api_verizon` | Public Workday `verizon/verizon-careers` search and details | Complete global board; local U.S., technical/student/graduate requirements and active applications | internship, new_grad |
+| Reddit | `company_api_reddit` | `boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true` | Complete board; local U.S. technical early-career titles, qualifications and original dates | both |
 | Discord | `company_api_discord` | `api.greenhouse.io/v1/boards/{discord,discordinternational,internationaleor}/jobs?content=true` | Three complete boards; local U.S. offices, technical early-career titles, requirements and original dates | both |
 | Stripe | `company_api_stripe` | `boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true` | Full board; local U.S., technical intern/new-grad titles, requirements and original dates | both |
 | Booz Allen Hamilton | `company_api_boozallen` | Public Workday `bah/BAH_Jobs` search and details | Paid-intern facet plus seven graduate/qualification searches; local U.S., technical and explicit student/graduate requirements | internship, new_grad |
@@ -787,6 +788,14 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Checked 2026-10-22: 1,982 unique U.S. records, 39 candidate details, four internships and four new-grad listings; all eight dated 2026-09-21, so zero current-day deliveries. Complete browser/API comparison covered all 30 early-career IDs over three browser pages. Full 1,982-ID browser parity and separate Workday-board inventory parity remain unverified; no claim covers unlisted subsidiaries or generic remote jobs lacking U.S. evidence.
 - Shared-client smoke completed in 60 requests (21 search plus 39 details). AT&T's measured 10,637-byte CSP header needs a request-local 32 KiB field limit. Source/logo tests and sanitized fixtures retain actionable diagnostics without body/header dumps.
 - Notification choice: companies-3 / 🇶, label AT&T. Runtime activation and live verification in channel `1560513991669846156` remain pending deployment. [Requests and scope edits](DIRECT_SCRAPER_CURLS.md#att).
+
+### Reddit
+
+- `reddit` / `company_api_reddit` reads one complete anonymous Greenhouse board with descriptions. All U.S., explicit technical internship/new-grad title, qualification, application identity and original-date checks are local; generic Remote and regular/full-time metadata are insufficient.
+- Advertised semicolon/pipe-separated locations are validated independently. Optional office/recruitment metadata is not used as country or career evidence. Dates use offset-bearing `first_published`, never update/recruiting/target-hire dates; expired or unusable records skip quietly and recheck next poll.
+- Matching public IDs deduplicate; conflicting valid records, malformed envelopes, HTTP failures and more than 2,000 actual rows fail before ingestion. Advisory totals do not control completeness. Shared public JSON diagnostics, complete-body retries and durable cooldowns apply.
+- On 2026-10-23 the complete 160-ID API inventory matched the official careers HTML exactly; zero internships and zero new grads qualified. Website substring search for `intern` instead matched two International Payroll Analyst roles. Positive test variants are synthetic. See [requests and limitations](DIRECT_SCRAPER_CURLS.md#reddit).
+
 
 ## Discord
 

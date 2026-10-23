@@ -36,6 +36,7 @@ The [Citadel investigation](#citadel-investigation) records a Cloudflare interac
 | [Amazon](#amazon) | U.S.; university teams OR Intern class OR campus-FTE type in separate queries | Local U.S./technical/career/qualification/visibility gates; matching legacy date/detail | `searchHits[].fields` / `found`; detail `jobs[]` / `hits` |
 | [Morgan Stanley](#morgan-stanley) | Complete student/graduate feed; `opportunity=sg` | U.S./stage/technical duties, deadline, matching campus detail and active Apply form | `resultSet` / `totalResults` |
 | [Anduril Industries](#anduril-industries) | Complete Greenhouse board; `content=true` | U.S. office match, technical intern/new-grad titles/duties, qualifications, safe identities and original dates | `jobs` / `meta.total` |
+| [Reddit](#reddit) | Complete Greenhouse board; `content=true`, no scope filters | U.S. advertised locations, explicit technical early-career titles, qualifications, safe URLs and original dates | `jobs[]`; totals advisory |
 | [Stripe](#stripe) | Complete Greenhouse board; `content=true` | Local U.S. offices/display locations, explicit technical early-career titles, qualifications and original dates | `jobs` / advisory `meta.total` |
 | [Coinbase](#coinbase) | Complete Greenhouse board; `content=true` | Local U.S. offices/display locations, technical early-career duties, qualifications, original dates and safe application identity | `jobs` / `meta.total` |
 | [D. E. Shaw & Co.](#d-e-shaw--co) | Complete public HTML; no server filters | Local Student audience, work status, U.S. offices, technical/financial/quantitative duties, active matching detail | `__NEXT_DATA__.props.pageProps.regularJobs` and `.internships` / array lengths and complete rendered IDs |
@@ -3038,6 +3039,39 @@ No server technical-family or career-stage restriction is used. Software, data/A
 Full browser parity for all 1,982 U.S. IDs and independent Workday-board parity remain unverified. The complete early-career ID set and official technology-program IDs were checked; matching aggregate totals alone were not used as proof. The site's program marketing text can disagree about whether hiring is finished; current listed details with active Apply links supply operational evidence. Original datePosted is retained, never retrieval/update time. Pagination over a changing board cannot recover unseen IDs omitted by upstream reordering.
 
 Future scope changes: retain the broad country search and local role gates; changing country requires new structured-location evidence. Adding category facets would narrow coverage and needs full-ID verification. Multi-value OR/AND semantics were not tested because runtime uses only one country value. Check new-graduate qualifications separately from internships, do not assume ATTCollege or a degree is sufficient, and do not add an alternative Workday route without proving pagination and inventory parity. Individual malformed jobs skip/recheck next poll; HTTP, JSON/envelope, page identity, valid-record conflicts and actual-cap failures stop before ingestion with safe operator diagnostics.
+
+## Reddit
+
+Verified 2026-10-23 against [official careers](https://redditinc.com/careers) and its directly linked Reddit Greenhouse applications. Registered as `reddit` / `company_api_reddit`; runtime activation and live reaction synchronization remain pending deployment.
+
+Full-board list, including descriptions:
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true' \
+  --header 'Accept: application/json'
+```
+
+Separate detail verification (experienced Analytics Engineer control; collection does not need detail requests):
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/reddit/jobs/8282760' \
+  --header 'Accept: application/json'
+```
+
+- **Inventory:** one HTTP 200 response returned 160 rows, 160 unique IDs and advisory `meta.total=160`. All 160 IDs exactly matched the complete job links embedded in the official careers HTML: zero missing or extra IDs. The site's location-specific repeated links were deduplicated by Greenhouse post ID. No distinct student/university inventory was linked from the checked careers page; official emerging-talent material points back to this careers site.
+- **Pagination:** Greenhouse's [public list contract](https://docs.greenhouse.io/job-board.html#list-jobs) returns the full `jobs[]` array. The exact diagnostic request below returned the same 160-ID set despite `page=2&per_page=1`. These parameters do not paginate this board. Runtime makes one request, bounds actual rows at 2,000, deduplicates matching public IDs and ignores missing/malformed/low/high totals; conflicting valid records fail before ingestion.
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true&page=2&per_page=1' \
+  --header 'Accept: application/json'
+```
+
+- **Filters and counts:** no server-side country, stage or department filters. The full board has **0 eligible internships, 0 eligible new grads, 160 rejected and 0 deliveries**. All titles and descriptions were checked for early-career evidence. In the actual website UI, `search=intern` matches two *International Payroll Analyst* postings (`8192369`, `8234154`), not internships; `search=new+grad` reports no matches. Bounded role matching prevents the `international` false positive. No unverified country/facet or OR/AND API semantics are assumed.
+- **Fields:** `jobs[].id` is the post identity; `internal_job_id` must identify a real requisition. Require employer `Reddit`, nonempty content/title, individually U.S. advertised `location.name` alternatives, a matching HTTPS `job-boards.greenhouse.io/reddit/jobs/{id}` application and offset-bearing `first_published`. The Analytics Engineer list/detail ID, title, location, URL, content and original date agree (`2026-10-14T18:03:16-04:00`); its hosted page has an application form. `updated_at`, recruiting dates and target-hire dates are not original publication dates.
+- **Eligibility:** require explicit technical internship/new-grad title evidence and compatible role requirements. Full time, regular-worker metadata, generic Remote and degree requirements alone do not qualify. Mandatory tenure and negative student/graduate statements override title hints; preferred and academic experience are distinguished. Broad supported technical families remain available without Engineering-only discovery. Five selected live rejection controls are sanitized fixtures; all accepted internship, graduate and hardware examples are synthetic.
+- **Failure/recovery:** individual unusable records skip quietly and recheck next poll. HTTP/JSON/envelope/conflict/actual-cap failures preserve safe measured request and collection evidence through the shared operator reporter, with no partial ingestion. Shared complete-body retries and durable 429 cooldowns retain ownership; no credentials or copied cookies are used.
+- **Limitations:** browser controls and public HTML were inspected; the available browser interface did not expose network request/response capture. Anonymous curls established the exact method/parameters and were executed as written; Postman UI was not exercised. Parity is a discovery-time snapshot, not a runtime membership requirement. Future jobs without explicit title-stage evidence remain conservatively excluded; expand those rules only after verifying role-specific evidence, without narrowing the full-board request.
+
 
 ## Discord
 
