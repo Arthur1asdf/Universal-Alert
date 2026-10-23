@@ -282,7 +282,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_att_company_source.py` -- AT&T real tracks, location IDs, advisory totals, record skips, HTTP headers and operator regressions
 - `test_axiomspace_company_source.py` -- Axiom Space live internships, synthetic graduate/hardware cases, pagination, operator failures and cooldowns
 - `test_blueorigin_company_source.py` -- Blue Origin tracks, pagination/identity reports, HTML recovery and exhaustion, local scope and cooldown tests
-- `test_boeing_company_source.py` -- Boeing real tracks, record skips, pagination, operator reports, HTTP recovery and cooldowns
+- `test_boeing_company_source.py` -- Boeing real tracks, missing-detail skips, pagination, operator reports, HTTP recovery and cooldowns
 - `test_boozallen_company_source.py` -- Booz Allen live SWE/FPGA interns and SWE/AI graduates, eligibility, pagination and operator regressions
 - `test_branding.py`
 - `test_categories.py`

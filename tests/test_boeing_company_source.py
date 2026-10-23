@@ -2,6 +2,7 @@
 from copy import deepcopy
 import html
 import json
+import logging
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -11,7 +12,7 @@ import aiohttp
 
 from job_bot.company_sources.companies.boeing import API, ROOT, BoeingSource, BoeingResponseError
 from job_bot.company_sources.registry import create_company_source
-from job_bot.utils.http import RateLimitError
+from job_bot.utils.http import HttpResponseError, RateLimitError
 from test_riot_company_source import operator_output
 from test_company_http_recovery import Response, backoff, http_client
 
@@ -205,6 +206,95 @@ async def test_real_http_recovery(stage,backoff,caplog):
     http=http_client(send);result=await BoeingSource(http).fetch()
     assert len(result.observations)==1 and http.retry_attempts==2
     assert 'private-token' not in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('status', [404, 410])
+async def test_missing_detail_skips_job_and_rechecks_next_poll(status, config_factory, caplog):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+
+    caplog.set_level(logging.INFO)
+    a, b = job(), job('101919452784')
+    normal = client([a, b]).request.side_effect
+    replies = []
+
+    async def send(method, url, **kwargs):
+        if url == a['row']['url']:
+            reply = Response('<html>private-token: unavailable</html>', status=status)
+            reply.headers['Content-Type'] = 'text/html'
+        else:
+            reply = Response(await (await normal(method, url, **kwargs)).text())
+        replies.append(reply)
+        return reply
+
+    http = http_client(send)
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    pipeline = FeedPipeline(config=config, database=db, feeds=(),
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))))
+    runner = CompanySourceRunner(config=config, database=db, pipeline=pipeline)
+    try:
+        first = await runner.run('boeing', http)
+        assert first.canonical_created == 1 and first.rejected == 1
+        assert not first.failure_details and not first.retry_pending
+        assert (await db.get_latest_source_run(BoeingSource.source_id))['status'] == 'success'
+        assert http.request_count == 4 and http.request_attempts == 4 and http.retry_attempts == 0
+        assert all(reply.released for reply in replies)
+        assert f'reason=detail_http_{status}' in caplog.text
+        assert 'remaining-jobs-continue next=recheck-next-scheduled-poll' in caplog.text
+        assert not any(record.levelno >= logging.WARNING for record in caplog.records)
+        assert 'private-token' not in caplog.text
+
+        second = await runner.run('boeing', client([a, b]))
+        assert second.canonical_created == 1 and second.duplicates == 1
+        assert second.rejected == 0 and second.deliveries_queued == 0
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(('stage', 'status'), [('search', 404), ('search', 410), ('detail', 403), ('detail', 503)])
+async def test_other_http_failures_still_reach_operator(stage, status, config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+
+    a, b = job(), job('101919452784')
+    normal = client([a, b]).request.side_effect
+    replies = []
+
+    async def send(method, url, **kwargs):
+        if url == (API if stage == 'search' else b['row']['url']):
+            reply = Response('<html>private-token</html>', status=status)
+            reply.headers['Content-Type'] = 'text/html'
+        else:
+            reply = Response(await (await normal(method, url, **kwargs)).text())
+        replies.append(reply)
+        return reply
+
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    runner = CompanySourceRunner(config=config, database=db, pipeline=pipeline)
+    try:
+        with pytest.raises(HttpResponseError) as caught:
+            await runner.run('boeing', http_client(send, retries=0))
+        pipeline.ingest_observations.assert_not_awaited()
+        assert all(reply.released for reply in replies)
+        sent = await operator_output(config, caught.value)
+        for fragment in ['company_api_boeing', f'HTTP {status}', stage, 'body_chars', 'text/html',
+                         'request_elapsed_seconds', 'source_elapsed_seconds', 'attempts',
+                         'no partial', 'next scheduled']:
+            assert fragment in sent['attachment']
+        if stage == 'detail':
+            assert b['row']['id'] in sent['attachment']
+            assert 'batch_failed' in sent['attachment']
+        assert 'private-token' not in sent['attachment'] + sent['embed']
+    finally:
+        await db.close()
 
 
 @pytest.mark.asyncio

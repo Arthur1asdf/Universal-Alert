@@ -28,6 +28,7 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- Boeing detail HTTP 404/410 responses are single-job INFO skips, counted as rejected without an operator alert. Runner tests verify successful ingestion of remaining jobs, next-poll recovery and response cleanup. Search 404/410 and other detail HTTP failures retain operator attachments with source/job/request context, measured timings, HTTP/body evidence and no partial ingestion; private response contents stay excluded.
 - Datadog full-board validation preserves HTTP/body/timing evidence and actual row limits through the operator attachment. Conflicting valid public IDs stop before ingestion; identical repeats deduplicate and incomplete individual records skip quietly. Shared complete-body recovery and durable 429 cooldowns retain their existing retry ownership. Tests cover late conflicts, envelope/decode/transport failures, privacy and actual row-cap exhaustion without partial deliveries.
 
 - Blue Origin's one-request recovery for HTTP 200 HTML details retains initial response metrics under `initial_html_*`, separate from final-request metrics, plus the recovery request count/limit. Exhaustion retains the final error and cooldown policy with no partial ingestion; successful recovery stays quiet. Runner/operator-output tests cover persistent HTML, malformed recovery JSON and recovery rate limits without exposing bodies.
