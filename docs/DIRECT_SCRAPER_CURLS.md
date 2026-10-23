@@ -2815,6 +2815,8 @@ The logo smoke passed and both the official original and centered tile were visu
 Checked **2026-10-22 (America/New_York)**. Registered as `tmobile` / `company_api_tmobile`.
 Official [careers search](https://careers.t-mobile.com/) and [internship page](https://careers.t-mobile.com/internship?keyword=Internships&location_name=United+States&location_type=4).
 
+- Timeout follow-up, **2026-10-23**: a local anonymous GET of `/?page_number=3` returned HTTP 200 in 0.909s; cumulative curl timings were DNS 0.055s, connection 0.103s, TLS 0.248s and first byte 0.671s. This single local check does not reproduce the production timeout or establish production-route latency. It does not revalidate full inventory coverage; the longer source deadline is a bounded mitigation pending deployment and production observation.
+
 ### Production collection requests
 
 The public careers HTML contains JSON hydration; no credentials, cookies, browser session or API token is required. Exact tested Postman-importable search:
