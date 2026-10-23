@@ -43,6 +43,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/att.py": "AT&T complete U.S. TalentBrew inventory, local technical early-career gates and safe diagnostics",
     "tests/test_att_company_source.py": "AT&T real tracks, location IDs, advisory totals, record skips, HTTP headers and operator regressions",
     "tests/fixtures/company_sources/att_jobs.json": "Eleven selected AT&T public records with role/qualification excerpts; not the full inventory",
+    "job_bot/company_sources/logo_assets/originals/att.jpg": "Reviewed official AT&T blue globe and black wordmark JPEG",
+    "job_bot/company_sources/logo_assets/att.png": "Centered AT&T globe and wordmark on an opaque white tile",
     'job_bot/company_sources/public_json.py': 'Bounded public JSON requests, sanitized diagnostics, record collection and early-career helpers',
     "tests/test_disney_workflow.py": "Disney two-pass SQLite and fake-Discord tracks, historical suppression and direct/All Jobs copies",
     "job_bot/company_sources/companies/disney.py": "Disney U.S. Phenom inventory, native/Workday applications, local career gates and safe errors",

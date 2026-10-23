@@ -141,6 +141,8 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
 
 
 REGRESSIONS = [
+    ('att', ('identifier', 'value')), ('att', ('jobLocation', 0, 'address')),
+    ('att', ('hiringOrganization', 'name')),
     *[('disney', (key,)) for key in ('jobId', 'reqId', 'country', 'location', 'postedDate',
         'description', 'displayCareerSite', 'jobVisibility', 'siteType', 'visibilityType',
         'applyUrl', 'multi_location', '_managementLevelExternalLabel', '_workerSubTypeLabel')],
@@ -247,7 +249,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('disney', 'tmobile', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
+DETAIL_SOURCES = ('att', 'disney', 'tmobile', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
                   'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw',
                   'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'uber', 'netflix', 'abbott')
 

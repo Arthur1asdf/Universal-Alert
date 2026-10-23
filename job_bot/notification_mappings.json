@@ -95,7 +95,8 @@
         {"emoji": "🇴", "section": "company", "key": "cursor", "label": "Cursor"},
         {"emoji": "🇵", "section": "company", "key": "disney", "label": "Disney"},
         {"emoji": "🇷", "section": "company", "key": "tmobile", "label": "T-Mobile"},
-        {"emoji": "🇾", "section": "company", "key": "verizon", "label": "Verizon"}
+        {"emoji": "🇾", "section": "company", "key": "verizon", "label": "Verizon"},
+        {"emoji": "🇶", "section": "company", "key": "att", "label": "AT&T"}
       ]
     }
   ]

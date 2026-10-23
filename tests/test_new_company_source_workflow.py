@@ -16,6 +16,7 @@ from test_verizon_company_source import client as verizon_client, job as verizon
 from test_skydio_company_source import client as skydio_client, job as skydio_job, board as skydio_board
 from test_palantir_company_source import client as palantir_client, job as palantir_job, GRAD as PALANTIR_GRAD
 from test_coleengineering_company_source import client as cole_client, job as cole_job
+from test_att_company_source import client as att_client, job as att_job
 from test_boeing_company_source import client as boeing_client, job as boeing_job
 from test_optiver_company_source import client as optiver_client, job as optiver_job, board as optiver_board
 from test_amazon_company_source import client as amazon_client, job as amazon_job, clone as amazon_clone
@@ -62,12 +63,18 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'tmobile':
+    if source_key == 'att':
+        # Live internship/graduate identities; historical hardware and dates are synthetic.
+        http = att_client([att_job(datePosted=today[:10]),
+            att_job('100954809408', datePosted=today[:10]),
+            att_job('100954809888', title='Hardware Engineer Intern', datePosted=yesterday[:10])])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'tmobile':
         # Real internship, synthetic graduate/hardware and delivery dates.
         http = tmobile_client([tmobile_job(1, posted=today),
             tmobile_job(2, title='Software Engineer New Grad', description='New graduates welcome.', posted=today),
