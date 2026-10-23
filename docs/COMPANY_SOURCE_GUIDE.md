@@ -584,6 +584,8 @@ company-source interval.
 
 ### Fixture-based adapter tests
 
+- Discord uses the generic source/logo smoke commands with `discord`. Six sanitized real records cover current exclusions across all three boards; all positive internship, graduate, hardware and delivery-date examples are synthetic. Run `tests/test_discord_company_source.py` plus shared record/total, runner, notification/logo and two-pass publishing checks. Preserve combined-board atomicity, structured office filtering, original dates, actual row caps and operator-safe late failures. [Request evidence](DIRECT_SCRAPER_CURLS.md#discord).
+
 - Datadog uses the generic source and logo smoke commands with `datadog`. Its nine-record sample and SWE detail fixture cover three live internships and foreign/unrelated controls; graduates and hardware cases are synthetic. Run `tests/test_datadog_company_source.py`, shared unknown-record/advisory-total tests, notification/logo suites and the two-pass SQLite/fake-Discord workflow. Preserve structured career-stage conflicts, role-specific research duties and all-language inventory coverage; [discovery evidence](DIRECT_SCRAPER_CURLS.md#datadog) explains differing website/API language labels.
 
 

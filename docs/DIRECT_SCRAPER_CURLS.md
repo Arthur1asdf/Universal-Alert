@@ -3039,6 +3039,45 @@ Full browser parity for all 1,982 U.S. IDs and independent Workday-board parity 
 
 Future scope changes: retain the broad country search and local role gates; changing country requires new structured-location evidence. Adding category facets would narrow coverage and needs full-ID verification. Multi-value OR/AND semantics were not tested because runtime uses only one country value. Check new-graduate qualifications separately from internships, do not assume ATTCollege or a degree is sufficient, and do not add an alternative Workday route without proving pagination and inventory parity. Individual malformed jobs skip/recheck next poll; HTTP, JSON/envelope, page identity, valid-record conflicts and actual-cap failures stop before ingestion with safe operator diagnostics.
 
+## Discord
+
+**Verified 2026-10-23 (America/New_York); implemented and registered locally.** Official careers: [discord.com/careers](https://discord.com/careers). Its public inline script explicitly lists `discord`, `discordinternational` and `internationaleor` and fetches the following anonymous GET requests. No separate university/intern inventory was linked on the inspected page. No cookies, credentials, Origin or Referer are needed.
+
+```bash
+curl -fsSL 'https://api.greenhouse.io/v1/boards/discord/jobs?content=true' -H 'Accept: application/json'
+```
+
+```bash
+curl -fsSL 'https://api.greenhouse.io/v1/boards/discordinternational/jobs?content=true' -H 'Accept: application/json'
+```
+
+```bash
+curl -fsSL 'https://api.greenhouse.io/v1/boards/internationaleor/jobs?content=true' -H 'Accept: application/json'
+```
+
+Representative detail, verified for discovery only; runtime descriptions already arrive in the list response:
+
+```bash
+curl -fsSL 'https://api.greenhouse.io/v1/boards/discord/jobs/8642213002' -H 'Accept: application/json'
+```
+
+| Evidence | Checked result |
+| --- | --- |
+| Board responses | HTTP 200; `jobs[]` has 46 / 10 / 3 actual rows, each with distinct posting IDs; advisory `meta.total` agrees at check time |
+| Whole-site parity | All 59 unique rendered `discord.com/jobs/<id>` links exactly equal the three API ID sets combined; hosted main board also matches all 46 main API IDs |
+| Location filter | Website Remote (US) displays 11 IDs, exactly matching API `offices[].name=Remote (US)`; the UI uses offices, which can differ from free-text `location.name` |
+| Description/detail agreement | 8642213002 Software Engineer, Notifications: identical ID, title, location, application URL, content and original publication timestamp in list/detail; requires 2+ years of professional software experience; its rendered Apply Now link points to the same Greenhouse posting |
+| Eligible observations | 0 U.S. technical internships, 0 new grads; 59 rejected, three requests in the registered-source live smoke; these are inventory counts, not Discord deliveries |
+| Pagination | Complete-array endpoint: `content=true&page=2&per_page=1` returns the same 46 main-board IDs, not a second page; one request per board, no offsets/cursors |
+| Collection limits | 2,000 actual rows across the three boards; optional/malformed/drifting/low/high totals do not change collection, hash or eligibility |
+
+- All departments and locations are collected before local filtering; country, technical family and career-stage filters are not sent to the API. The website exposes single location/department dropdowns; no multi-value server filter semantics are assumed. Browser tooling exposed rendered DOM and public scripts but not network Response capture; method and response shapes were reproduced with anonymous curl, and full rendered IDs were compared independently. No native Postman session was used; the exact commands above are importable and were executed successfully in fresh curl processes.
+- Original `first_published` timestamps are retained with timezone offsets. Updated timestamps are ignored. Generic Software Engineer, Data Scientist and Product Designer roles in the live inventory require experienced candidates; the finance analyst's 1+ years requirement does not establish new-grad eligibility. The observed Bonus Points heading is treated as optional qualifications, while explicit early-career exclusions still override it. No positive live early-career role was found; six selected sanitized fixture records preserve real exclusion evidence, and all positive test examples are explicitly synthetic.
+- Scope edits belong in the adapter's local title/qualification and structured-office gates. Do not narrow to Engineering, synthesize dates, infer U.S. eligibility from the tenant name or generic Remote, or use featured/department display metadata as career stage. If Discord adds another official board or changes its public link host, reverify that inventory and URL contract first. Exact website membership is a discovery check, not a runtime failure condition.
+- Original and bundled logo were visually verified; the read-only source/logo smoke checks passed. The source uses shared HTTP/body retries and durable rate-limit cooldowns. Operator tests cover missing bodies, HTML/JSON/schema failures, actual caps, conflicting IDs, timeouts and later-board failures without partial ingestion or private data exposure. Synthetic two-pass SQLite/fake-Discord tests cover both tracks, historical suppression, no reposts, and primary/category/direct/All Jobs copies.
+- Validation: 141 Discord-focused adapter/shared checks passed. The full shared-checkout run completed with 8,865 passes, 30 skips and eight failures confined to the concurrently added BAE Systems tests/registry-coverage snapshot; this is not a full-suite pass. Local Markdown targets, Discord anchors, `make docs`, `make docs-check` and `git diff --check` passed.
+- Notification mapping is **companies-4 / 🇪 Discord** for channel `1560513991669846156`. Existing startup and 60-second synchronization will apply after deployment; live label/reaction verification and runtime activation remain pending. No production database, real Discord messages, bot restart, commit, push or deployment was used.
+
 ## BAE Systems
 
 Checked **2026-10-23**. Registered locally as `baesystems` / `company_api_baesystems`; deployment and live panel synchronization remain pending.
