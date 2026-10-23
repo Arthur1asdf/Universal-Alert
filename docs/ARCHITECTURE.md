@@ -353,6 +353,10 @@ Palantir (`palantir` / `company_api_palantir`) uses the existing company runner,
 Disney joins the existing company runner through U.S. Phenom list/detail requests and emits only `JobObservation` records. Native careers applications and Disney Workday applications share the existing deduplication, source-date suppression and primary/direct/category/All Jobs publishing paths. Complete-body transport retries and durable 429 cooldowns remain owned by the shared HTTP client/runner. Disney requests use a cached request-local TLS context loaded from the installed certifi roots with HTTP/1.1 ALPN; certificate and hostname verification stay enabled. Individual unusable jobs recheck each poll; source failures cannot ingest a partial snapshot. No new scheduler, credentials, tables or configuration are required. The verified logo and companies-3 / 🇵 choice use existing startup/60-second notification synchronization after deployment. [Scope and limitations](SOURCES.md#disney).
 
 
+### Tmobile adapter prerequisite
+
+The `tmobile` adapter and sanitized fixture tests are available for direct construction. Registry, notification, logo and publishing integration follow in a separate change; the scheduler does not activate this adapter yet.
+
 ### Public JSON collection helper
 
 `public_json.py` centralizes complete-body JSON reads, collection bounds, duplicate conflicts and safe request/count/timing evidence for public career boards. Failed snapshots stop before ingestion; transport retries and cooldowns remain owned by the shared client and runner. Dedicated operator-output tests verify body privacy and actionable decode, conflict and limit failures.

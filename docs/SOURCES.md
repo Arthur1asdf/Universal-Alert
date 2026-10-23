@@ -751,6 +751,10 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Registration includes the Disney Careers logo and companies-3 / 🇵 notification choice. Deployment and verification in channel `1560513991669846156` remain pending.
 
 
+### Tmobile adapter prerequisite
+
+The `tmobile` adapter and sanitized fixture tests are available for direct construction. Registry, notification, logo and publishing integration follow in a separate change; the scheduler does not activate this adapter yet.
+
 ### Public JSON collection helper
 
 `public_json.py` centralizes complete-body JSON reads, collection bounds, duplicate conflicts and safe request/count/timing evidence for public career boards. Failed snapshots stop before ingestion; transport retries and cooldowns remain owned by the shared client and runner. Dedicated operator-output tests verify body privacy and actionable decode, conflict and limit failures.

@@ -107,6 +107,7 @@ Core application code.
 - `companies/skydio.py` -- Skydio complete Ashby board, local technical early-career gates and safe failures
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
 - `companies/stripe.py` -- Stripe full Greenhouse board, local U.S. technical early-career gates and safe diagnostics
+- `companies/tmobile.py` -- T-Mobile public HTML inventory, verified redirect pagination and local early-career details
 - `companies/twilio.py` -- Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection
 - `companies/uber.py` -- Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection
 - `companies/verizon.py` -- Verizon full Workday inventory, local U.S. technical early-career gates and safe errors
@@ -355,6 +356,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_spacex_company_source.py` -- SpaceX live tracks, duty/location/qualification gates, full inventory failures, operator reports and cooldowns
 - `test_stress_micron_source.py` -- offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup
 - `test_stripe_company_source.py` -- Stripe live tracks, individual skips, duplicate records, original dates, HTTP recovery and cooldowns
+- `test_tmobile_company_source.py` -- T-Mobile real internships, synthetic graduates, HTML pagination, record skips and operator recovery
 - `test_track_classification.py`
 - `test_twilio_company_source.py` -- Twilio live exclusions, synthetic eligible tracks, strict pagination, operator output and cooldowns
 - `test_uber_company_source.py` -- Uber U.S.-only API requests, local title-only eligibility, real internship, pagination and safe failure regressions
@@ -459,6 +461,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/spacex_jobs.json` -- sanitized live SpaceX software, silicon, electrical, GNC and robotics jobs with rejected controls
 - `company_sources/stripe_detail.json` -- Sanitized Stripe SWE internship detail for list identity and original publication-date parity
 - `company_sources/stripe_jobs.json` -- Eleven sanitized Stripe posts: six eligible roles plus foreign, high-school and experienced controls
+- `company_sources/tmobile_jobs.json` -- selected sanitized T-Mobile internships, HR and experienced control records
 - `company_sources/twilio_jobs.json` -- sanitized Twilio U.S. inventory and technical candidate details; no live eligible roles
 - `company_sources/uber_intern_303922.json`
 - `company_sources/uber_jobs.json` -- sanitized Uber graduate, experienced, foreign and unrelated sample records
