@@ -716,3 +716,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Local gates require structured U.S. country plus explicit advertised U.S. locations, internship/new-grad titles and compatible requirements. Full-time metadata can accompany an explicit internship; unknown commitments are skipped. Role-specific duties admit technical deployment strategists, infrastructure and privacy engineers alongside the shared broad technical families.
 - Original `createdAt` maps to the UTC date-only value verified in Lever JobPosting `datePosted`; updates never refresh it. Missing/unusable records are quiet rejections, matching public duplicates deduplicate, and conflicting records/envelopes or more than 5,000 actual rows fail the complete snapshot. Public-only hashes ignore unknown metadata.
 - The live check accepted 35 internships and 28 graduates; most are historical. Palantir Technologies is an explicit employer alias. Registry/logo and companies-3 / 🇱 notification coverage are included; activation and live panel verification remain pending deployment.
+
+### Stripe adapter prerequisite
+
+- The unregistered `stripe` adapter reads the complete public Greenhouse board and applies local U.S. technical internship/graduate gates. It preserves source publication dates and excludes incomplete or ineligible records.
+- `tests/test_stripe_company_source.py` exercises selected sanitized public fixtures, eligibility, identity and date handling. Synthetic role mutations are labeled in the test module. Registry, notification, logo and end-to-end integration follow separately.
