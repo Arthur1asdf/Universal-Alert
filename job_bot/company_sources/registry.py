@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.palantir import PalantirSource
 from job_bot.company_sources.companies.coleengineering import ColeEngineeringSource
 from job_bot.company_sources.companies.boeing import BoeingSource
 from job_bot.company_sources.companies.meta import MetaSource
@@ -59,6 +60,7 @@ from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "datadog": DatadogSource,
+    "palantir": PalantirSource,
     "boozallen": BoozAllenSource,
     "coleengineering": ColeEngineeringSource,
     "boeing": BoeingSource,
