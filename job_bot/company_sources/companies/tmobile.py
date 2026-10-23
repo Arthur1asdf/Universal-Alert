@@ -48,6 +48,8 @@ class TMobileSource:
     max_pages = 400
     max_details = 200
     detail_concurrency = 4
+    # Allow slow listing/detail responses without changing other sources' limits.
+    request_timeout_seconds = 60
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient):
@@ -55,6 +57,9 @@ class TMobileSource:
 
     async def request_html(self, method: str, url: str, context: str, started: float, **kwargs):
         request_started = time.monotonic()
+        configured_timeout = getattr(self.http_client, '_timeout_seconds', None)
+        timeout = max(self.request_timeout_seconds,
+                      configured_timeout if type(configured_timeout) in (int, float) else 0)
         response = None
         counters = {k: getattr(self.http_client, k, None) for k in ('request_attempts', 'retry_attempts')}
         evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
@@ -64,14 +69,14 @@ class TMobileSource:
         def timing():
             evidence['source_elapsed_seconds'] = round(time.monotonic() - started, 3)
             evidence['request_elapsed_seconds'] = round(time.monotonic() - request_started, 3)
-            limit = getattr(self.http_client, '_timeout_seconds', None)
-            evidence['timeout_total_seconds'] = limit if isinstance(limit, (int, float)) else 'unavailable'
+            evidence['timeout_total_seconds'] = timeout
             evidence.update(request_counts(self.http_client, counters, response,
                                            concurrent=context.startswith('detail ') and self.detail_concurrency > 1))
 
         try:
             response = await self.http_client.request(method, url, headers={'Accept': 'text/html'},
-                                                      expected_status=(200, 302), allow_redirects=False, defer_rate_limits=True, read_body=True, **kwargs)
+                                                      expected_status=(200, 302), allow_redirects=False, defer_rate_limits=True,
+                                                      read_body=True, timeout=timeout, **kwargs)
             async with response:
                 evidence['status'] = response.status
                 mime = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
@@ -89,7 +94,9 @@ class TMobileSource:
                          if isinstance(error, RateLimitError) else 'The next scheduled source poll controls resumption.')
             error.scrape_explanation = (f'TMobile {context}. ' + error.scrape_explanation
                 + ' Impact: no partial observations or deliveries emitted. No adapter retry. ' + next_step)
-            error.args = (f'company_api_tmobile {context}\n{error}\n' + error.scrape_explanation
+            # Persisted cooldown recovery recognizes this safe HTTP status label.
+            status = f' returned {error.status}' if isinstance(error.status, int) else ''
+            error.args = (f'company_api_tmobile {context}{status}\n' + error.scrape_explanation
                           + '\nTMobile evidence: ' + json.dumps(error.alert_metrics, sort_keys=True),)
             raise
         except Exception as error:

@@ -206,6 +206,153 @@ async def test_transport_failure_has_safe_unavailable_evidence(config_factory):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('configured,expected', [(20, 60), (60, 60), (120, 120)])
+async def test_request_deadline_preserves_higher_limits_and_validation_evidence(configured, expected):
+    http = client([job()])
+    http._timeout_seconds = configured
+    result = await TMobileSource(http).fetch()
+    assert len(result.observations) == 1
+    assert all(call.kwargs['timeout'] == expected for call in http.request.await_args_list)
+    assert http._timeout_seconds == configured
+    bad = client(mutate=lambda *args: (200, '<html>private-token</html>', {}))
+    bad._timeout_seconds = configured
+    with pytest.raises(TMobileResponseError) as caught:
+        await TMobileSource(bad).fetch()
+    assert caught.value.alert_metrics['timeout_total_seconds'] == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('stage', ['search', 'detail'])
+@pytest.mark.parametrize('phase', ['headers', 'body'])
+async def test_timeout_exhaustion_keeps_budget_and_operator_evidence(config_factory, monkeypatch, stage, phase):
+    import asyncio
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    from job_bot.utils.http import HttpTimeoutError
+    from test_company_http_recovery import Response, http_client
+
+    clock = [100.0]
+    monkeypatch.setattr('job_bot.utils.http.time', SimpleNamespace(monotonic=lambda: clock[0]))
+
+    async def sleep(delay):
+        clock[0] += delay
+
+    async def stall():
+        clock[0] += 60
+        raise TimeoutError('private-token')
+
+    monkeypatch.setattr('job_bot.utils.http.asyncio', SimpleNamespace(
+        **(vars(asyncio) | {'sleep': AsyncMock(side_effect=sleep)})))
+    pair = job()
+    replies = [Response(search_html([pair['row']])), Response(search_html([] if stage == 'detail' else [pair['row']]))]
+    incomplete = []
+
+    async def send(*args, **kwargs):
+        assert kwargs['timeout'] == 60
+        if replies:
+            return replies.pop(0)
+        if phase == 'headers':
+            await stall()
+        response = Response(read=stall)
+        response.headers['Content-Type'] = 'text/html'
+        incomplete.append(response)
+        return response
+
+    http = http_client(send)
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database, feeds=(),
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))))
+    try:
+        with pytest.raises(HttpTimeoutError) as caught:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('tmobile', http)
+        error = caught.value
+        assert error.scrape_stats.observations == error.scrape_stats.deliveries_queued == 0
+        assert await database.get_delivery_counts() == {}
+        state = await database.get_feed_state(TMobileSource.source_id)
+        assert not state['baseline_complete']
+        output = await operator_output(config, error)
+        report = output['attachment']
+        for value in ('total=60s', '183.00s', '60.00s', 'attempts=3', 'limit=3',
+                      'transport_retries=2', 'Expected:', 'Impact:', 'Next:', 'Cause:',
+                      'no partial', 'next scheduled source poll', 'timeout_total_seconds'):
+            assert value in report
+        assert ('search page=3' if stage == 'search' else 'detail job=') in report
+        assert ('No HTTP response headers received' if phase == 'headers' else 'HTTP 200 headers received') in report
+        assert error.http_diagnostics['request_elapsed_seconds'] == 183
+        assert error.http_diagnostics['timeout_total_seconds'] == 60
+        assert (http.request_count, http.request_attempts, http.retry_attempts) == (3, 5, 2)
+        assert len(incomplete) == (3 if phase == 'body' else 0)
+        assert all(response.released for response in incomplete)
+        # Standalone exception and rendered explanation each retain one copy;
+        # nested HTTP causes must not append another transport explanation.
+        assert str(error).count('Client-side timeout:') == 1
+        assert error.scrape_failure.explanation.count('Client-side timeout:') == 1
+        assert report.count('Client-side timeout:') == 2
+        assert 'private-token' not in report + output['embed'] + state['last_error']
+        assert 'No body-read retry' not in report
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_request_deadline_keeps_immediate_429_deferral():
+    from job_bot.utils.http import RateLimitError
+    from test_company_http_recovery import Response, http_client
+    response = Response(status=429)
+    http = http_client([response])
+    with pytest.raises(RateLimitError) as caught:
+        await TMobileSource(http).fetch()
+    assert caught.value.http_diagnostics['timeout_total_seconds'] == 60
+    assert caught.value.retry_after_seconds == 7200
+    assert (http.request_count, http.request_attempts, http.retry_attempts) == (1, 1, 0)
+    response.read.assert_not_awaited()
+    assert response.released
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('phase', ['headers', 'body'])
+async def test_slow_response_uses_source_deadline_without_retry(phase, caplog):
+    import asyncio
+    import time
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+    from job_bot.utils.http import AsyncHttpClient, HttpTimeoutError
+
+    async def handler(request):
+        response = web.StreamResponse(headers={'Content-Type': 'text/html'})
+        if phase == 'body':
+            await response.prepare(request)
+        await asyncio.sleep(.2)
+        try:
+            if phase == 'headers':
+                await response.prepare(request)
+            await response.write(search_html([]).encode())
+            await response.write_eof()
+        except ConnectionResetError:
+            pass
+        return response
+
+    app = web.Application()
+    app.router.add_get('/', handler)
+    async with TestServer(app) as server:
+        async with AsyncHttpClient(timeout_seconds=.05, retries=0, user_agent='test') as http:
+            endpoint = str(server.make_url('/'))
+            with pytest.raises(HttpTimeoutError):
+                await http.request('GET', endpoint, read_body=True)
+            source = TMobileSource(http)
+            source.request_timeout_seconds = 1  # Scale the 60-second minimum for this test.
+            body, evidence, context = await source.request_html('GET', endpoint, 'search page=1', time.monotonic())
+            assert source.read_page(body, evidence, context) == []
+            assert http.request_count == http.request_attempts == 2
+            assert http.retry_attempts == 0
+            assert http.session.timeout.total == .05
+    assert not any(record.levelno >= 40 for record in caplog.records)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('stage', ['search','detail'])
 async def test_shared_http_recovers_status_and_body_failures(stage, backoff, caplog):
     from test_company_http_recovery import Response, http_client

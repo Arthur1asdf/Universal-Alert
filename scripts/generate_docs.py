@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+
     "job_bot/company_sources/companies/att.py": "AT&T complete U.S. TalentBrew inventory, local technical early-career gates and safe diagnostics",
     "tests/test_att_company_source.py": "AT&T real tracks, location IDs, advisory totals, record skips, HTTP headers and operator regressions",
     "tests/fixtures/company_sources/att_jobs.json": "Eleven selected AT&T public records with role/qualification excerpts; not the full inventory",
@@ -75,8 +76,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/verizon_jobs.json": "eight selected sanitized Verizon role and qualification excerpts; not a complete inventory",
     "job_bot/company_sources/logo_assets/verizon.png": "centered official red Verizon wordmark on a white tile",
     "job_bot/company_sources/logo_assets/originals/verizon.png": "reviewed official Verizon Workday PNG wordmark",
-    "job_bot/company_sources/companies/tmobile.py": "T-Mobile public HTML inventory, verified redirect pagination and local early-career details",
-    "tests/test_tmobile_company_source.py": "T-Mobile real internships, synthetic graduates, HTML pagination, record skips and operator recovery",
+    "job_bot/company_sources/companies/tmobile.py": "T-Mobile public HTML inventory, source-local deadline, verified pagination and early-career details",
+    "tests/test_tmobile_company_source.py": "T-Mobile eligibility, pagination, slow-response deadlines, bounded retries and operator recovery",
     "tests/fixtures/company_sources/tmobile_jobs.json": "selected sanitized T-Mobile internships, HR and experienced control records",
     "job_bot/company_sources/logo_assets/tmobile.png": "centered official T-Mobile magenta T on an opaque white tile",
     "job_bot/company_sources/logo_assets/originals/tmobile.png": "reviewed official T-Mobile JobPosting PNG logo",

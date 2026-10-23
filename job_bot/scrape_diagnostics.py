@@ -60,7 +60,11 @@ class ScrapeFailure:
             seen.add(id(current))
             if diagnostic := getattr(current, "http_diagnostics", None):
                 evidence = {**diagnostic, **evidence}
-                if current is not error and not transport_explanation:
+                # A structured outer HTTP error already explains its transport
+                # failure (including route-wide timing). Do not repeat an inner
+                # attempt's explanation; plain adapter wrappers still need it.
+                if (current is not error and not transport_explanation
+                        and not getattr(error, 'http_diagnostics', None)):
                     transport_explanation = getattr(current, "scrape_explanation", "")
             current = current.__cause__ or current.__context__
         frames = traceback.extract_tb(error.__traceback__)
