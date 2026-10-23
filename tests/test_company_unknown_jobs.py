@@ -136,6 +136,10 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
 
 
 REGRESSIONS = [
+    *[('disney', (key,)) for key in ('jobId', 'reqId', 'country', 'location', 'postedDate',
+        'description', 'displayCareerSite', 'jobVisibility', 'siteType', 'visibilityType',
+        'applyUrl', 'multi_location', '_managementLevelExternalLabel', '_workerSubTypeLabel')],
+    ('disney', ('multi_location', 0, 'country')), ('disney', ('multi_location', 0, 'location')),
     ('palantir', ('country',)), ('palantir', ('createdAt',)),
     ('palantir', ('lists', 0, 'content')), ('palantir', ('categories', 'allLocations')),
     ('stripe', ('offices', 0, 'name')), ('stripe', ('offices', 0, 'location')),
@@ -238,7 +242,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
+DETAIL_SOURCES = ('disney', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
                   'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw',
                   'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'uber', 'netflix', 'abbott')
 

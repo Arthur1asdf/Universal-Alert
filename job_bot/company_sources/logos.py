@@ -20,6 +20,11 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_disney": CompanyLogo(
+        "Disney",
+        "https://assets.phenompeople.com/CareerConnectResources/previewcms/TWNTWDUS/images/DisneyOnboardinglogo-1768818064062.png",
+        "https://join.disneycareers.com/global/en/search-results", "2026-10-22",
+    ),
     'company_api_verizon': CompanyLogo(
         'Verizon', 'https://verizon.wd12.myworkdayjobs.com/en-US/verizon-careers/assets/logo',
         'https://verizon.wd12.myworkdayjobs.com/en-US/verizon-careers', '2026-10-22',
