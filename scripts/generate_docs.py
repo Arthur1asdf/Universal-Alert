@@ -40,6 +40,8 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    'job_bot/company_sources/public_json.py': 'Bounded public JSON requests, sanitized diagnostics, record collection and early-career helpers',
+    "tests/test_public_json_source.py": "Shared public JSON operator diagnostics, body privacy, conflicts and collection bounds",
     "job_bot/company_sources/companies/palantir.py": "Palantir complete Lever board, U.S. technical early-career gates and safe diagnostics",
     "tests/test_palantir_company_source.py": "Palantir live tracks, broad duties, record skips, duplicate conflicts, HTTP recovery and cooldowns",
     "tests/fixtures/company_sources/palantir_jobs.json": "Nine sanitized Palantir public posts with role and qualification excerpts",
