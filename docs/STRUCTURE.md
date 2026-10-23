@@ -71,6 +71,7 @@ Core application code.
 - `companies/cisco.py` -- Cisco public Phenom early-career inventory with open-role, qualification and future-opportunity gates
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
 - `companies/coleengineering.py` -- Cole Engineering iCIMS HTML inventory, JobPosting details, displayed dates and safe diagnostics
+- `companies/cursor.py` -- Cursor full Ashby inventory, structured U.S. locations, technical early-career gates and safe errors
 - `companies/datadog.py` -- Datadog full Greenhouse board with local technical career gates, original dates and safe failures
 - `companies/deshaw.py` -- D. E. Shaw public hydration/card joins, unmatched-job skips and validated candidate details
 - `companies/docusign.py` -- Docusign bounded empty-page collection, ID deduplication, local early-career gates and original dates
@@ -126,6 +127,7 @@ Core application code.
 - `logo_assets/cisco.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/coinbase.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/coleengineering.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/cursor.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/datadog.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/deshaw.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/docusign.png` -- bundled 256px centered logo on opaque white
@@ -181,6 +183,7 @@ Core application code.
 - `logo_assets/originals/cisco.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/coinbase.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/coleengineering.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/cursor.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/datadog.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/deshaw.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/docusign.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -277,6 +280,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_unknown_jobs.py` -- all-company unusable job records, nested metadata and malformed detail jobs preserving valid observations
 - `test_config.py`
 - `test_core_tables.py` -- core-schema conversion, delivery recovery, URL history, and checkpoint preservation
+- `test_cursor_company_source.py` -- Cursor graduate controls, synthetic interns/hardware, record skips, operator reports and HTTP recovery
 - `test_datadog_company_source.py` -- Datadog real internship controls, synthetic graduates/hardware, identity, privacy and HTTP regressions
 - `test_deploy.py` -- deployment order, failure handling, readiness, and unit rendering
 - `test_deshaw_company_source.py` -- D. E. Shaw live tracks, record rejection, safe failures, HTTP recovery and cooldown regressions
@@ -386,6 +390,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/coinbase_jobs.json` -- sanitized complete Coinbase board with verified website ID parity and real internship controls
 - `company_sources/coleengineering_details.json` -- Sanitized Cole AI internship and two graduate-ineligible JobPosting controls
 - `company_sources/coleengineering_list.html` -- Sanitized complete nine-job Cole iCIMS result markup; no scripts or sessions
+- `company_sources/cursor_jobs.json` -- Four selected Cursor public graduate, foreign and non-early-career controls
 - `company_sources/datadog_detail.json` -- sanitized Datadog SWE internship detail for publication date and list parity
 - `company_sources/datadog_jobs.json` -- nine sanitized Datadog real-format jobs; selected inventory sample
 - `company_sources/deshaw_details.json` -- nine live D. E. Shaw candidate details including untrusted generation timestamps

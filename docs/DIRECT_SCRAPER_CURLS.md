@@ -2725,3 +2725,31 @@ Tested pagination diagnostic; advance `skip` by raw returned rows until `[]`, no
 ```bash
 curl -fsSL 'https://api.lever.co/v0/postings/palantir?mode=json&skip=100&limit=100'
 ```
+## Cursor
+
+**Checked 2026-10-22; implemented and registered as `cursor` / `company_api_cursor`. Deployment and live notification synchronization remain pending.**
+
+[Official careers](https://cursor.com/careers) embeds the public Ashby `cursor` tenant URLs and complete job records. Its linked [student page](https://cursor.com/en-US/students) describes student product access, not a separate recruiting inventory. The [provider specification](https://developers.ashbyhq.com/docs/public-job-posting-api) documents the complete public board.
+
+List, including descriptions (exact tested anonymous request; import into Postman):
+
+```bash
+curl -fsSL --max-time 45 'https://api.ashbyhq.com/posting-api/job-board/cursor' \
+  -H 'Accept: application/json'
+```
+
+Official detail used for discovery and application-availability verification (runtime needs no detail call):
+
+```bash
+curl -fsSL --max-time 45 'https://cursor.com/careers/software-engineer-new-grad-2027'
+```
+
+- HTTP 200 JSON, root `apiVersion: "1"`, rows at `jobs`; **127 rows / 127 unique IDs**. The API is a full-board endpoint with no pagination, country, keyword or career-stage parameters. No fabricated offset/page-two or server filter is needed. The runtime uses one request, bounds actual rows at 5,000 and ignores totals. `includeCompensation` is optional and unnecessary here.
+- Standalone HTML from the official careers page contains Next.js hydration with **127 matching stable IDs, zero extras/omissions**. Parsed public records also matched every title, primary/secondary location, publication timestamp, job/apply URL and listed state. Parsing used JSON decoding only, without executing downloaded scripts. This is a point-in-time comparison, not an atomic snapshot guarantee or runtime membership requirement.
+- The browser showed all-team/location selectors, an Engineering-only view, and Engineering + San Francisco filtering; the graduate remained visible and unrelated sales disappeared. These are UI filters only; collection remains broad. Browser network Response capture was unavailable in the exposed browser capabilities. The API contract and HTTP/HTML comparisons supplied request evidence; Postman UI import itself was not exercised.
+- Live smoke: **1 request, 0 internships, 1 new grad, 126 rejected**. Accepted ID `d0e5b41d-84ab-4887-bd3a-55589b11dd7b`, Software Engineer, New Grad 2027, advertises San Francisco / New York / Palo Alto and Spring 2027 graduation. The official detail renders the same role, locations and open application form. `publishedAt=2026-09-08T23:51:35.588+00:00` matches corporate hydration; no independent first-publication date was established. Ashby describes this field as the last publication timestamp, so retain it without claiming it is immutable first-publication history. It is historical for October 22 delivery; no backfill.
+- A tested anonymous GET to `https://jobs.ashbyhq.com/cursor/d0e5b41d-84ab-4887-bd3a-55589b11dd7b` returned HTTP 200 but only a JavaScript application shell, without job/date data. This is a diagnostic limitation, not a runtime detail source or date proof. Corporate HTML supplies the readable detail. No cookies or credentials are needed.
+- U.S. evidence comes from `address.postalAddress.addressCountry` on each primary/secondary alternative. City-only labels must agree with `addressLocality`; explicit foreign text is rejected. Publication dates, canonical tenant/UUID links, `isListed`, technical eligibility, early-career evidence and negative qualifications are checked locally. No department restriction loses hardware/data/design/other supported families.
+- Four selected sanitized records retain a real graduate and foreign/non-early-career/business controls. Internship, hardware and delivery-date positives are explicitly synthetic because no live eligible internship exists. Unknown records, repeated/conflicting IDs, malformed envelopes, actual limits, advisory totals, HTTP retries/cooldowns and safe operator attachments have regression coverage; both tracks run through two-pass SQLite/fake-Discord delivery tests.
+- Scope edits belong in `companies/cursor.py`; keep the complete board and adjust local gates with new public evidence. Do not infer new-grad eligibility from FullTime, a degree, a technical department or company boilerplate. Keep Anysphere aliases scoped to Cursor; do not merge unrelated SpaceX/xAI postings by shared description text.
+- Notification mapping: **Cursor / 🇴**, `companies-3`, channel `1560513991669846156`. Registry coverage and panel behavior are tested locally; existing startup/60-second synchronization will apply after deployment. No bot restart, real Discord messages or production database writes occurred.

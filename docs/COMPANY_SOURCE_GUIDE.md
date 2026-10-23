@@ -919,3 +919,9 @@ Skydio validation on 2026-10-22: the full shared-checkout suite passed 7,244 tes
 ### Four-company release verification
 
 Release checks on 2026-10-22 for Datadog, Palantir, Skydio and Stripe: the complete local suite passed 7,246 tests with 30 environment-dependent skips. Python compilation and generated documentation checks passed. Each adapter and integration commit also passed its isolated staged-tree checks, including notification mapping and logo coverage. GitHub CI and live deployment/panel synchronization are separate checks.
+### Cursor verification
+
+- Use the generic source smoke with `cursor` and logo smoke with `--source cursor`. Real selected graduate/control records and synthetic internship/hardware/date variants cover both tracks, quiet incomplete jobs, optional metadata, city-only U.S. location evidence, safe operator failures, complete-body retries and durable cooldowns.
+- Run `tests/test_cursor_company_source.py`, shared record-skip/unknown-job tests, two-pass SQLite/fake-Discord publishing, notification and logo suites. Keep the full-board no-pagination contract, matching/conflicting-ID distinction and advisory-total invariance. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#cursor) names the corporate hydration comparison and last-publication-date limitation.
+
+Cursor validation on 2026-10-22: 646 focused adapter/workflow/notification/logo checks passed with one environment-dependent skip; the final Cursor adapter, nested-field, quiet-reporting and two-pass workflow selection passed 138 checks. Source/logo smokes and local Markdown links passed. The full suite with localhost access passed 7,384 tests with 30 skips and one registry-coverage failure caused by concurrent Verizon registration; the fresh registry/notification recheck passed 59 tests with one skip after that work completed its fixture registration. This is not a claim of a completely green full-suite run or deployed panel synchronization.

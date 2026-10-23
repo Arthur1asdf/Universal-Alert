@@ -42,6 +42,8 @@ Morgan Stanley's registered source covers student/graduate programs, including P
 Publix's registered source covers the full public inventory with local technical internship/new-grad gates; see [scope and current availability](docs/SOURCES.md#publix).
 Optiver's registered source covers U.S. technical internships and graduates from its complete public Greenhouse board, preserving original dates and advertised locations; see [Optiver coverage](docs/SOURCES.md#optiver).
 Walmart's registered source combines broad U.S. Workday role families and internships, then validates technical duties and early-career qualifications locally; see [coverage and current results](docs/SOURCES.md#walmart).
+Cursor's registered source covers the complete public Ashby board with local U.S. technical internship/graduate checks; see [scope and verification](docs/SOURCES.md#cursor). Registration includes its logo and notification choice; live activation remains pending deployment.
+
 Skydio's registered source covers its complete listed Ashby board with local U.S. technical internship/graduate checks and source publication timestamps; see [scope and verification](docs/SOURCES.md#skydio).
 Stripe's registered source covers U.S. technical internships and new grads, including data and product roles, from its public Greenhouse board; original dates preserve historical suppression. See [coverage and current availability](docs/SOURCES.md#stripe).
 See the [skill workflow and local installation notes](docs/COMPANY_SOURCE_GUIDE.md#company-name-only-codex-workflow).
