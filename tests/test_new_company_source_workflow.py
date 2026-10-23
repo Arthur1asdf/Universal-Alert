@@ -11,6 +11,7 @@ from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
 from test_discord_company_source import client as discord_client, job as discord_job, board as discord_board
+from test_humana_company_source import client as humana_client, job as humana_job, graduate as humana_graduate
 from test_tmobile_company_source import client as tmobile_client, job as tmobile_job
 from test_cursor_company_source import client as cursor_client, job as cursor_job, board as cursor_board
 from test_verizon_company_source import client as verizon_client, job as verizon_job, graduate as verizon_graduate, clone as verizon_clone
@@ -64,12 +65,17 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['discord', 'att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['humana', 'discord', 'att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'discord':
+    if source_key == 'humana':
+        # Real internship plus synthetic graduate/hardware and delivery dates.
+        http = humana_client([humana_job(postedDate=today), humana_graduate(postedDate=today),
+            humana_job('R-999993', title='Hardware Engineer Intern', postedDate=yesterday)])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'discord':
         # No live early-career positives: both tracks/hardware/dates are synthetic.
         http = discord_client(discord_board(discord_job(first_published=today),
             discord_job(42, title='Hardware Engineer New Grad', first_published=today),

@@ -24,6 +24,9 @@ COMPANY_LOGOS: dict[str, CompanyLogo] = {
         'BAE Systems', 'https://cdn.phenompeople.com/CareerConnectResources/BAE1US/images/v-1787052708769-logo.png',
         'https://jobs.baesystems.com/global/en/early-career', '2026-10-23',
     ),
+    'company_api_humana': CompanyLogo('Humana',
+        'https://cdn.phenompeople.com/CareerConnectResources/HUMHUMUS/images/2023_Humana_Big-H-Solid_R_RGB_Green-1721660594599.png',
+        'https://careers.humana.com/us/en/search-results', '2026-10-23'),
     'company_api_discord': CompanyLogo(
         'Discord',
         'https://s2-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/025/200/original/New_Linkedin_Logo_LinkedIn.png?1725582586',

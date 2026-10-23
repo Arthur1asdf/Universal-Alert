@@ -47,6 +47,11 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'job_bot/company_sources/logo_assets/originals/baesystems.png': 'Reviewed BAE Systems red official careers wordmark',
     'job_bot/company_sources/logo_assets/baesystems.png': 'Centered BAE Systems wordmark on an opaque white tile',
 
+    'job_bot/company_sources/companies/humana.py': 'Humana public Phenom pagination, local technical early-career gates and safe diagnostics',
+    'tests/test_humana_company_source.py': 'Humana real internships, synthetic graduates, pagination, eligibility and operator/HTTP regressions',
+    'tests/fixtures/company_sources/humana_jobs.json': 'Five sanitized real Humana records: two internships and three rejected controls',
+    'job_bot/company_sources/logo_assets/originals/humana.png': 'Reviewed official green Humana H raster',
+    'job_bot/company_sources/logo_assets/humana.png': 'Centered Humana H on an opaque white 256px tile',
     "job_bot/company_sources/companies/discord.py": "Discord three-board Greenhouse inventory, U.S. early-career gates and safe failures",
     "tests/test_discord_company_source.py": "Discord live exclusions, synthetic tracks, combined-board failures, HTTP recovery and cooldowns",
     "tests/fixtures/company_sources/discord_jobs.json": "Six sanitized live Discord records across three boards; all are ineligible controls",

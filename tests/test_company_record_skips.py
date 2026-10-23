@@ -13,6 +13,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 SOURCES = (
     'baesystems',
+    'humana',
     'discord',
     'att',
     'universalparks', 'nbcuniversal', 'universalmusic',
