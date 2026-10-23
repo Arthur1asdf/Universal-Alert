@@ -1,0 +1,208 @@
+[
+  {
+    "row": {
+      "uniqueID": "C6FB4492B2F0B714C04B07335A78FB35",
+      "requisitionID": "REQ379190",
+      "title": "Summer 2027 Software Engineer – Cloud Security Summer Internship",
+      "originalURL": "summer-2027-software-engineer-cloud-security-summer-internship/job/C6FB4492B2F0B714C04B07335A78FB35",
+      "applyURL": "https://tmobile.wd1.myworkdayjobs.com/External/job/Atlanta-Georgia/Summer-2027-Software-Engineer---Cloud-Security-Summer-Internship_REQ379190/apply",
+      "isInternal": "false",
+      "postingType": "1",
+      "locations": [
+        {
+          "city": "Atlanta",
+          "stateAbbr": "GA",
+          "country": "United States",
+          "countryAbbr": "US"
+        },
+        {
+          "city": "Frisco",
+          "stateAbbr": "TX",
+          "country": "United States",
+          "countryAbbr": "US"
+        }
+      ],
+      "customFields": [
+        {
+          "cfKey": "cf_date_posted",
+          "value": "2026-10-20",
+          "key": "Date Posted"
+        }
+      ]
+    },
+    "detail": {
+      "@type": "JobPosting",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "T-Mobile",
+        "value": "REQ379190"
+      },
+      "title": "Summer 2027 Software Engineer – Cloud Security Summer Internship",
+      "url": "https://careers.t-mobile.com/summer-2027-software-engineer-cloud-security-summer-internship/job/C6FB4492B2F0B714C04B07335A78FB35",
+      "description": "<div><p>T-Mobile is synonymous with innovation–and you could be part of the team that disrupted an entire industry! We reinvented customer service, brought real 5G to the nation, and now we’re shaping the future of technology in wireless and beyond. Our work is as exciting as it is rewarding, so consider the career opportunity below as your invitation to grow with us, make big things happen with us, above all, #BEYOU with us. Together, we won’t stop!</p><p></p><p>Get hands-on experience, training—and a leg up on a bright future.</p><h3></h3><p></p>..T-Mobile didn’t become a leader by following the playbook. We got here by breaking it. We’re a disruptor that now plays on a higher tier, and we’re still raising the bar for millions of customers nationwide. If you want to work somewhere that sets the standard instead of matching it, this is your place. <br/><br/>This is an 11-week paid learning experience where you’ll do real work, not busywork. You’ll build relationships with other interns and leaders across the company, and you’ll be paired with mentors who will challenge you to grow skills that matter. We’ll give you hands-on projects with real stakes, and we expect your creativity and sharp ideas to make an immediate impact. You’ll work alongside T-Mobile employees who have your back and who still believe the best ideas can come from anyone.<h3></h3><p></p><p><b>What It's Like:</b></p><p><span>Cloud Security &amp; Infrastructure: Protect T-Mobile's cloud environments across AWS, Azure, and GCP by building secure, scalable infrastructure with security controls and standards built in.<br/><br/>Cloud Automation &amp; Enablement: Simplify cloud adoption through automated provisioning, standardized Terraform templates, and secure identity and access management.<br/><br/>Risk &amp; Vulnerability Management: Proactively identify and address security risks through continuous monitoring, vulnerability scanning, and automated remediation.<br/><br/>Compliance &amp; Governance: Drive security compliance and automation initiatives to reduce manual effort, improve efficiency, and maintain audit readiness.<br/><br/>Cross-Team Collaboration &amp; Innovation: Partner with Cloud Engineering, Cybersecurity, and other technology teams to strengthen security, enable innovation, and support T-Mobile's growth.</span></p><br/><p><span><b>What You'll Do:</b></span></p><p><span>Cloud Security Projects: Support initiatives to improve security across T-Mobile's AWS, Azure, and GCP cloud environments.<br/><br/>Automation &amp; Development: Work on scripting and automation projects using Python, Terraform, or similar tools to improve efficiency and reduce manual processes.<br/><br/>Security Monitoring &amp; Risk Management: Assist with identifying cloud security vulnerabilities, reviewing security findings, and supporting remediation efforts.<br/><br/>Cloud Governance &amp; Compliance: Help improve cloud security controls, documentation, and compliance reporting through automation.<br/><br/>Collaboration &amp; Learning: Work alongside experienced Cloud Engineering and Cybersecurity teams, gaining hands-on experience while contributing to real-world projects that strengthen T-Mobile's cloud security posture.</span></p><br/><p><span><b>Key Responsibilities:</b></span></p><p><span>Assist with monitoring cloud environments, reviewing security findings, and identifying potential vulnerabilities or misconfigurations.<br/><br/>Develop and improve scripts using Python, Terraform, or similar tools to automate security tasks and reduce manual effort.<br/><br/>Support the team in tracking security risks, investigating findings, and implementing remediation solutions.<br/><br/>Assist with cloud security controls, compliance reporting, and technical documentation.<br/><br/>Collaborate with Cloud Engineering and Cybersecurity teams to improve security processes, automation, and overall cloud security posture.</span></p><br/><p><span><b>What it Takes:</b></span></p><p><span>Currently pursuing a degree in Computer Science, Cybersecurity, Information Technology, Engineering, or a related field.<br/><br/>Basic understanding of cloud computing platforms such as AWS, Azure, or GCP.<br/><br/>Familiarity with programming or scripting languages such as Python.<br/><br/>Foundational knowledge of cybersecurity, networking, Linux, or cloud infrastructure.<br/><br/>Exposure to Git, Terraform, or automation tools through coursework, personal projects, or internships is a plus.<br/><br/>Strong problem-solving, analytical thinking, communication, and teamwork skills.<br/><br/>Eagerness to learn new technologies, take initiative, and work on real-world cloud security challenges.<br/><br/>Cloud or cybersecurity certifications, academic projects, or hands-on labs are a plus but not required.</span></p><h3></h3><p></p><p><span><b>Minimum Qualifications </b> </span></p><ul><li><ul><li><span>At least 18 years of age </span></li><li><span>Legally authorized to work in the United States now and in the future  </span></li><li><span>Must have one or more course(s) remaining in a Bachelors or Graduate degree program post internship </span></li><li><span>Employees of T-Mobile or Metro by T-Mobile are ineligible for external Summer Internships, please see Magenta Accelerator if interested  <br/> </span></li></ul></li></ul><p><span>Relocation assistance will be provided to program participants who reside more than 50 miles from the internship location. Intern wages range from $27/hour to $50/hour. </span></p><br/><p><span>The successful candidate’s actual pay will be based on education/STEM vs non-STEM designation.  </span></p><h3></h3><p></p>Never stop growing!<h3><span><span> </span></span></h3>As part of the T-Mobile team, you know the Un-carrier doesn’t have a corporate ladder–it’s more like a jungle gym of possibilities! We love helping our employees grow in their careers, because it’s that shared drive to aim high that drives our business and our culture forward. By applying for this career opportunity, you’re living our values while investing in your career growth–and we applaud it. You’re unstoppable!<h3><span><span> </span></span></h3>T-Mobile USA, Inc. is an Equal Opportunity Employer. All decisions concerning the employment relationship will be made without regard to age, race, ethnicity, color, religion, creed, sex, sexual orientation, gender identity or expression, genetic information, national origin, religious affiliation, marital status, citizenship status, veteran status, the presence of any physical or mental disability, or any other status or characteristic protected by federal, state, or local law. Discrimination, retaliation or harassment based upon any of these factors is wholly inconsistent with how we do business and will not be tolerated.<h3><span><span> </span></span></h3>Talent comes in all forms at the Un-carrier. If you are an individual with a disability and need reasonable accommodation at any point in the application or interview process, please let us know by emailing <a>ApplicantAccommodation@t-mobile.com</a> or calling <a>1-844-873-9500</a>. Please note, this contact channel is not a means to apply for or inquire about a position and we are unable to respond to non-accommodation related requests.</div>",
+      "datePosted": "2026-10-21T04:57:33.173183+00:00",
+      "hiringOrganization": {
+        "name": "T-Mobile"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "addressLocality": "Atlanta",
+            "addressRegion": "GA",
+            "addressCountry": "US"
+          }
+        },
+        {
+          "@type": "Place",
+          "address": {
+            "addressLocality": "Frisco",
+            "addressRegion": "TX",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "row": {
+      "uniqueID": "F9EEFE5CE6031CEFCEC39A69DF82225F",
+      "requisitionID": "REQ368322",
+      "title": "Summer 2027 Software Engineering Intern",
+      "originalURL": "summer-2027-software-engineering-intern/job/F9EEFE5CE6031CEFCEC39A69DF82225F",
+      "applyURL": "https://tmobile.wd1.myworkdayjobs.com/External/job/Bellevue-Washington/Summer-2027-Software-Engineering-Intern_REQ368322/apply",
+      "isInternal": "false",
+      "postingType": "1",
+      "locations": [
+        {
+          "city": "Bellevue",
+          "stateAbbr": "WA",
+          "country": "United States",
+          "countryAbbr": "US"
+        }
+      ],
+      "customFields": [
+        {
+          "cfKey": "cf_date_posted",
+          "value": "2026-10-15",
+          "key": "Date Posted"
+        }
+      ]
+    },
+    "detail": {
+      "@type": "JobPosting",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "T-Mobile",
+        "value": "REQ368322"
+      },
+      "title": "Summer 2027 Software Engineering Intern",
+      "url": "https://careers.t-mobile.com/summer-2027-software-engineering-intern/job/F9EEFE5CE6031CEFCEC39A69DF82225F",
+      "description": "<div><p>T-Mobile is synonymous with innovation–and you could be part of the team that disrupted an entire industry! We reinvented customer service, brought real 5G to the nation, and now we’re shaping the future of technology in wireless and beyond. Our work is as exciting as it is rewarding, so consider the career opportunity below as your invitation to grow with us, make big things happen with us, above all, #BEYOU with us. Together, we won’t stop!</p><p></p><p>Get hands-on experience, training—and a leg up on a bright future.</p><h3></h3><p></p>Learn. Achieve. Build a career.  <br/><br/>T-Mobile is revolutionizing the wireless industry for millions of customers nationwide. Working here means rolling up your sleeves and redefining the status quo with a team that has your back every step of the way!  <br/><br/>This is an 11-week paid learning experience during which you’ll be able to connect and network with other interns and leaders within the company. We invite you to come innovate with mentors who will challenge you to develop meaningful skills. You’ll contribute your creativity and outstanding ideas, while working alongside T-Mobile employees. We’ll give you hands-on projects and the chance to create an immediate impact.<h3></h3><p></p><p><b>What It’s Like</b></p><p>As an Associate, Software Engineer Intern, you’ll be part of a collaborative, fast-paced engineering environment where learning is built into the work. You’ll work alongside experienced software engineers, product managers, and designers who are invested in your growth and success. This internship offers hands-on experience building real-world software, exposure to modern development practices, and opportunities to contribute to projects that make an impact.</p><p></p><p><b>What You’ll Do</b></p><p>You’ll apply your technical skills to meaningful projects while learning industry best practices. Through mentorship and guided assignments, you’ll gain experience across the software development lifecycle and develop a strong foundation for a career in software engineering.</p><p></p><p><b>Key Responsibilities</b></p><ul><li><p>Assist in designing, developing, testing, and maintaining software applications</p></li><li><p>Write clean, readable, and well-documented code under the guidance of senior engineers</p></li><li><p>Participate in code reviews and incorporate feedback to improve code quality</p></li><li><p>Collaborate with cross-functional teams to understand requirements and deliver solutions</p></li><li><p>Debug issues and help improve system performance and reliability</p></li><li><p>Learn and apply modern development tools, frameworks, and methodologies (e.g., Agile, CI/CD)</p></li><li><p>Contribute ideas to improve products, processes, and engineering practices</p></li></ul><p></p><p><b>What It Takes</b></p><ul><li><p>Currently pursuing a bachelor’s or master’s degree in computer science, Software Engineering, or a related field</p></li><li><p>Basic knowledge of one or more programming languages (such as Java, Python, JavaScript, or C++)</p></li><li><p>Familiarity with data structures, algorithms, and object-oriented programming concepts</p></li><li><p>Interest in learning new technologies and solving technical problems</p></li><li><p>Strong communication skills and the ability to work effectively in a team environment</p></li><li><p>Eagerness to learn, take feedback, and grow as a software engineer</p></li></ul><h3></h3><p></p><p><span><b>Minimum Qualifications </b> </span></p><ul><li><span>At least 18 years of age </span></li><li><span>Legally authorized to work in the United States now and in the future  </span></li><li><span>Must have one or more course(s) remaining in a Bachelors or Graduate degree program post internship </span></li><li><span>Employees of T-Mobile or Metro by T-Mobile are ineligible for external Summer Internships, please see Magenta Accelerator if interested  <br/> </span></li></ul><p><span>Relocation assistance will be provided to program participants who reside more than 50 miles from the internship location. </span></p><br/><p><span>Intern wages range from $27/hour to $50/hour. The successful candidate’s actual pay will be based on education/STEM vs non-STEM designation.  </span></p><h3></h3><p></p>Never stop growing!<h3><span><span> </span></span></h3>As part of the T-Mobile team, you know the Un-carrier doesn’t have a corporate ladder–it’s more like a jungle gym of possibilities! We love helping our employees grow in their careers, because it’s that shared drive to aim high that drives our business and our culture forward. By applying for this career opportunity, you’re living our values while investing in your career growth–and we applaud it. You’re unstoppable!<h3><span><span> </span></span></h3>T-Mobile USA, Inc. is an Equal Opportunity Employer. All decisions concerning the employment relationship will be made without regard to age, race, ethnicity, color, religion, creed, sex, sexual orientation, gender identity or expression, genetic information, national origin, religious affiliation, marital status, citizenship status, veteran status, the presence of any physical or mental disability, or any other status or characteristic protected by federal, state, or local law. Discrimination, retaliation or harassment based upon any of these factors is wholly inconsistent with how we do business and will not be tolerated.<h3><span><span> </span></span></h3>Talent comes in all forms at the Un-carrier. If you are an individual with a disability and need reasonable accommodation at any point in the application or interview process, please let us know by emailing <a>ApplicantAccommodation@t-mobile.com</a> or calling <a>1-844-873-9500</a>. Please note, this contact channel is not a means to apply for or inquire about a position and we are unable to respond to non-accommodation related requests.</div>",
+      "datePosted": "2026-10-15T22:57:50.289183+00:00",
+      "hiringOrganization": {
+        "name": "T-Mobile"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "addressLocality": "Bellevue",
+            "addressRegion": "WA",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "row": {
+      "uniqueID": "B83DB3D83EE791A73621B7E929E84CA4",
+      "requisitionID": "REQ371763",
+      "title": "Engineer, SDET",
+      "originalURL": "engineer-sdet/job/B83DB3D83EE791A73621B7E929E84CA4",
+      "applyURL": "https://tmobile.wd1.myworkdayjobs.com/External/job/Overland-Park-Kansas/Engineer--SDET_REQ371763-1/apply",
+      "isInternal": "false",
+      "postingType": "1",
+      "locations": [
+        {
+          "city": "Overland Park",
+          "stateAbbr": "KS",
+          "country": "United States",
+          "countryAbbr": "US"
+        }
+      ],
+      "customFields": [
+        {
+          "cfKey": "cf_date_posted",
+          "value": "2026-10-16",
+          "key": "Date Posted"
+        }
+      ]
+    },
+    "detail": {
+      "@type": "JobPosting",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "T-Mobile",
+        "value": "REQ371763"
+      },
+      "title": "Engineer, SDET",
+      "url": "https://careers.t-mobile.com/engineer-sdet/job/B83DB3D83EE791A73621B7E929E84CA4",
+      "description": "<div><p><span>At T-Mobile, we invest in YOU!  Our Total Rewards Package ensures that employees get the same big love we give our customers.  All team members receive a competitive base salary and compensation package - this is Total Rewards. Employees enjoy multiple wealth-building opportunities through our annual stock grant, employee stock purchase plan, 401(k), and access to free, year-round money coaches. That’s how we’re UNSTOPPABLE for our employees!</span></p><h3></h3><p></p>Job Overview<br/>This role addresses technical challenges by translating business and functional requirements into test deliverables and systems, with a focus on the voice/IVR applications supporting our postpaid, prepaid, Assurance Wireless, Retail Store, and Metro by T-Mobile customer experiences. It primarily involves developing, implementing, and sustaining test automation processes throughout software development and sustainment lifecycles, including advancing test execution from manual processes toward automated tests integrated into the CI/CD pipeline. The role is distinguished by leading test automation strategy and creating maintainable, high-quality automated test code and frameworks across a complex, multi-application environment. Success is measured by the effectiveness of automated test execution, integration into delivery pipelines, and quality assurance outcomes. The work impacts organizational software quality and reliability, supporting development teams and enhancing customer satisfaction.<h3></h3><p></p><p><span><b>Job Responsibilities:</b><span> </span></span></p><ul><li><span>Develop and maintain automated and manual tests — including test cases for voice/IVR applications — to measure product quality and support continuous delivery pipelines.<span> </span></span></li></ul><ul><li><span>Ensure requirements and user stories are testable and clarify ambiguities to support accurate test design and execution.<span> </span></span></li></ul><ul><li><span>Coordinate with development and operations teams across supported applications and business lines to uphold testing practices and meet quality thresholds.<span> </span></span></li></ul><ul><li><span>Design, develop, and maintain automation tools, systems, and test data to support development and testing activities, including validating application responses against expected test data and call flows.<span> </span></span></li></ul><ul><li><span>Also responsible for other duties/projects as assigned by business management as needed.<span> </span></span></li></ul><br/><p><span><b>Education and Work Experience:</b><span> </span></span></p><ul><li><span>Bachelor's Degree plus 2 years of related work experience <br/>OR combination of education and experience deemed equivalent  (Required)<span> </span></span></li></ul><ul><li><span>Acceptable areas of study include Technical Discipline. Equivalent experience considered. (Preferred)<span> </span></span></li></ul><ul><li><span>2-4 years Professional experience using  3 or more development languages (e.g., C#, Java, JavaScript, etc.). (Preferred)<span> </span></span></li></ul><ul><li><span>2-4 years Professional experience using 3 or more automation tools (e.g., Selenium, TestNG, Appium, Sauce Labs, Rest Assured, Postman, Cucumber, Jasmine, Protractor, etc.). (Preferred)<span> </span></span></li></ul><ul><li><span>2-4 years Professional experience with various testing methodologies and strategies: Test Driven Development, Behavior Driven Development, etc. (Preferred)<span> </span></span></li></ul><ul><li><span>2-4 years Professional experience using CA Service Virtualization or equivalent. (Preferred)<span> </span></span></li></ul><ul><li><span>2-4 years Professional experience using issue-tracking software and agile project management systems. (Preferred)<span> </span></span></li></ul><ul><li><span>2-4 years Professional experience designing and developing applications on Unix or Windows environment, mobile platforms (Android or iOS) or designing complex multi-tiered applications. (Preferred)<span> </span></span></li></ul><br/><p><span><b>Required Knowledge, Skills and Abilities:</b></span></p><ul><li><span>Automated Testing<span> </span></span></li></ul><ul><li><span>Defects Management<span> </span></span></li></ul><ul><li><span>DevOps<span> </span></span></li></ul><ul><li><span>Java<span> </span></span></li></ul><ul><li><span>Requirements Analysis<span> </span></span></li></ul><ul><li><span>Scripting<span> </span></span></li></ul><ul><li><span>Software Testing<span> </span></span></li></ul><ul><li><span>Test Driven Development (TDD)<span> </span></span></li></ul><ul><li><span>Test Planning<span> </span></span></li></ul><br/><p><span><b>Preferred Knowledge, Skills and Abilities:</b></span></p><ul><li><span>Voice/IVR or speech-application testing experience<span> </span></span></li></ul><ul><li><span>GitLab and CI/CD pipeline experience<span> </span></span></li></ul><ul><li><span>Behavior-driven test scripting (e.g., Cucumber)<span> </span></span></li></ul><ul><li><span>Test data management and validation<span> </span></span></li></ul><ul><li><span>Critical thinking and ability to quickly ramp up on complex, multi-application systems<span> </span></span></li></ul><ul><li><span>Experience supporting multiple customer-facing business lines (e.g., postpaid, prepaid, Retail Store)<span> </span></span></li></ul><h3></h3><p></p><ul><li>At least 18 years of age</li><li>Legally authorized to work in the United States</li></ul><br/><b>Travel</b>:<br/>Travel Required (Yes/No): Yes<br/><br/><b>DOT Regulated</b>:<br/>DOT Regulated Position (Yes/No): No<br/>Safety Sensitive Position (Yes/No): No<br/><br/><h3></h3><p></p>Total Target Cash Earnings Opportunity: $82,800 - $149,385<h3></h3><p></p>National Base Pay Range: $72,000 - $129,900<h3></h3><p></p><p><span>The Total Target Cash Earnings Opportunity represents the expected total cash compensation for this role at target performance, combining base salary and annual incentive opportunity. Actual earnings may be higher or lower depending on individual performance and overall company results. </span></p><h3></h3><p></p>The base pay range reflects the compensation component of this opportunity. The candidate’s actual pay will be based on various factors, such as work location, qualifications, and experience, so the actual starting pay will vary within this range. To find the pay range for this role based on hiring location, <a>click here</a>.<h3></h3><p></p><p><span>At T-Mobile, employees in regular, non-temporary roles are eligible for an annual bonus or periodic sales incentive or bonus, based on their role. Corporate employees are eligible for a year-end bonus based on individual and/or company performance and which is set at a percentage of the employee’s eligible earnings in the prior year. Certain positions in Customer Care are eligible for monthly bonuses based on individual and/or team performance. The incentive component included in the Total Target Cash Earnings Opportunity reflects target performance. Actual earnings included in the Total Target Cash Earnings Opportunity reflect target performance; actual payouts may vary. </span><br/><br/>At T-Mobile, our benefits exemplify the spirit of One Team, Together! A big part of how we care for one another is working to ensure our benefits evolve to meet the needs of our team members. Full and part-time employees have access to the same benefits when eligible. We cover all of the bases, offering medical, dental and vision insurance, a flexible spending account, 401(k), employee stock grants, employee stock purchase plan, paid time off and up to 12 paid holidays - which total about 4 weeks for new full-time employees and about 2.5 weeks for new part-time employees annually - paid parental and family leave, family building benefits, back-up care, enhanced family support, childcare subsidy, tuition assistance, college coaching, short- and long-term disability, voluntary AD&amp;D coverage, voluntary accident coverage, voluntary life insurance, voluntary disability insurance, and voluntary long-term care insurance. We don't stop there - eligible employees can also receive mobile service &amp; home internet discounts, pet insurance, and access to commuter and transit programs! To learn about T-Mobile’s amazing benefits, check out <a><i>www.t-mobilebenefits.com</i></a><i>.</i></p><h3></h3><p></p>Never stop growing!<h3><span><span> </span></span></h3>As part of the T-Mobile team, you know the Un-carrier doesn’t have a corporate ladder–it’s more like a jungle gym of possibilities! We love helping our employees grow in their careers, because it’s that shared drive to aim high that drives our business and our culture forward. By applying for this career opportunity, you’re living our values while investing in your career growth–and we applaud it. You’re unstoppable!<h3><span><span> </span></span></h3>T-Mobile USA, Inc. is an Equal Opportunity Employer. All decisions concerning the employment relationship will be made without regard to age, race, ethnicity, color, religion, creed, sex, sexual orientation, gender identity or expression, genetic information, national origin, religious affiliation, marital status, citizenship status, veteran status, the presence of any physical or mental disability, or any other status or characteristic protected by federal, state, or local law. Discrimination, retaliation or harassment based upon any of these factors is wholly inconsistent with how we do business and will not be tolerated.<h3><span><span> </span></span></h3>Talent comes in all forms at the Un-carrier. If you are an individual with a disability and need reasonable accommodation at any point in the application or interview process, please let us know by emailing <a>ApplicantAccommodation@t-mobile.com</a> or calling <a>1-844-873-9500</a>. Please note, this contact channel is not a means to apply for or inquire about a position and we are unable to respond to non-accommodation related requests.</div>",
+      "datePosted": "2026-10-16T14:56:38.874445+00:00",
+      "hiringOrganization": {
+        "name": "T-Mobile"
+      },
+      "jobLocation": [
+        {
+          "@type": "Place",
+          "address": {
+            "addressLocality": "Overland Park",
+            "addressRegion": "KS",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "row": {
+      "uniqueID": "0C5EAE89E608A471E097D9784F41B90B",
+      "requisitionID": "REQ375880",
+      "title": "2027 Summer Human Resources & Workplace Experience Internship",
+      "originalURL": "2027-summer-human-resources-workplace-experience-internship/job/0C5EAE89E608A471E097D9784F41B90B",
+      "applyURL": "https://tmobile.wd1.myworkdayjobs.com/External/job/Overland-Park-Kansas/XMLNAME-2027-Summer-Human-Resources---Workplace-Experience-Internship_REQ375880/apply",
+      "isInternal": "false",
+      "postingType": "1",
+      "locations": [
+        {
+          "city": "Overland Park",
+          "stateAbbr": "KS",
+          "country": "United States",
+          "countryAbbr": "US"
+        },
+        {
+          "city": "Frisco",
+          "stateAbbr": "TX",
+          "country": "United States",
+          "countryAbbr": "US"
+        },
+        {
+          "city": "Bellevue",
+          "stateAbbr": "WA",
+          "country": "United States",
+          "countryAbbr": "US"
+        }
+      ],
+      "customFields": [
+        {
+          "cfKey": "cf_date_posted",
+          "value": "2026-10-19",
+          "key": "Date Posted"
+        }
+      ]
+    },
+    "detail": null
+  }
+]
