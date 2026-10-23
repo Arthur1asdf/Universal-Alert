@@ -66,3 +66,7 @@ Checkpointed batch failures include `committed_batches` and state that earlier i
 - eBay RippleMatch TLS setup failures identify the installed certifi roots and bundled Sectigo intermediate as operator checks, with safe exception types and unavailable HTTP evidence. Certificate rejection still flows through shared transport diagnostics and stops the combined snapshot. Regression coverage exercises the operator attachment and excludes raw certificate exception text.
 
 - Blue Origin no-progress failures report the three-page limit, consecutive stagnant pages, current page/offset and unique/new valid ID counts alongside request/body/timing evidence. A growing inventory is not capped at 20 pages. Repeated or malformed-only pages exhaust the budget and stop before ingestion; the next scheduled poll rechecks the source.
+
+### Public JSON collection helper
+
+`public_json.py` centralizes complete-body JSON reads, collection bounds, duplicate conflicts and safe request/count/timing evidence for public career boards. Failed snapshots stop before ingestion; transport retries and cooldowns remain owned by the shared client and runner. Dedicated operator-output tests verify body privacy and actionable decode, conflict and limit failures.

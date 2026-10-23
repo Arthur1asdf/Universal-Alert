@@ -725,3 +725,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Local gates require structured U.S. country plus explicit advertised U.S. locations, internship/new-grad titles and compatible requirements. Full-time metadata can accompany an explicit internship; unknown commitments are skipped. Role-specific duties admit technical deployment strategists, infrastructure and privacy engineers alongside the shared broad technical families.
 - Original `createdAt` maps to the UTC date-only value verified in Lever JobPosting `datePosted`; updates never refresh it. Missing/unusable records are quiet rejections, matching public duplicates deduplicate, and conflicting records/envelopes or more than 5,000 actual rows fail the complete snapshot. Public-only hashes ignore unknown metadata.
 - The live check accepted 35 internships and 28 graduates; most are historical. Palantir Technologies is an explicit employer alias. Registry/logo and companies-3 / 🇱 notification coverage are included; activation and live panel verification remain pending deployment.
+
+### Public JSON collection helper
+
+`public_json.py` centralizes complete-body JSON reads, collection bounds, duplicate conflicts and safe request/count/timing evidence for public career boards. Failed snapshots stop before ingestion; transport retries and cooldowns remain owned by the shared client and runner. Dedicated operator-output tests verify body privacy and actionable decode, conflict and limit failures.
