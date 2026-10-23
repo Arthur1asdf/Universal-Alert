@@ -111,6 +111,7 @@ Core application code.
 - `companies/tmobile.py` -- T-Mobile public HTML inventory, verified redirect pagination and local early-career details
 - `companies/twilio.py` -- Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection
 - `companies/uber.py` -- Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection
+- `companies/universalparks.py` -- Universal parks and Creative public JSON inventory with local technical early-career gates
 - `companies/verizon.py` -- Verizon full Workday inventory, local U.S. technical early-career gates and safe errors
 - `companies/visa.py` -- Visa dual Workday boards with validated posting/requisition formats and local eligibility
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
@@ -171,6 +172,7 @@ Core application code.
 - `logo_assets/tmobile.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/twilio.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/uber.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/universalparks.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/verizon.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/visa.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/voloridge.png` -- bundled 256px centered logo on opaque white
@@ -232,6 +234,7 @@ Core application code.
 - `logo_assets/originals/tmobile.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/twilio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/uber.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/universalparks.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/verizon.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/visa.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/voloridge.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -366,6 +369,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_track_classification.py`
 - `test_twilio_company_source.py` -- Twilio live exclusions, synthetic eligible tracks, strict pagination, operator output and cooldowns
 - `test_uber_company_source.py` -- Uber U.S.-only API requests, local title-only eligibility, real internship, pagination and safe failure regressions
+- `test_universal_company_sources.py` -- Universal fixtures, scopes, pagination, record skips, operator errors, HTTP recovery and two-pass publishing
 - `test_verizon_company_source.py` -- Verizon real internship/control fixtures, synthetic graduates, pagination and operator/HTTP regressions
 - `test_visa_company_source.py` -- Visa live graduate fixtures, synthetic internships, pagination, record skips, HTTP recovery and operator regressions
 - `test_voloridge_company_source.py` -- Voloridge live tracks, fellowship evidence, schema/privacy, HTTP recovery and operator regressions
@@ -472,6 +476,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/twilio_jobs.json` -- sanitized Twilio U.S. inventory and technical candidate details; no live eligible roles
 - `company_sources/uber_intern_303922.json`
 - `company_sources/uber_jobs.json` -- sanitized Uber graduate, experienced, foreign and unrelated sample records
+- `company_sources/universalparks_jobs.json` -- Selected sanitized Universal parks public job records; synthetic positives are created in tests
 - `company_sources/verizon_jobs.json` -- eight selected sanitized Verizon role and qualification excerpts; not a complete inventory
 - `company_sources/visa_jobs.json` -- sanitized complete Visa U.S. boards and public candidate details checked against website identities
 - `company_sources/voloridge_detail.json` -- sanitized Voloridge graduate detail for list identity and original-date parity

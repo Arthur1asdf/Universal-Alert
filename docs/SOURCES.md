@@ -769,6 +769,10 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Shared-client smoke completed in 60 requests (21 search plus 39 details). AT&T's measured 10,637-byte CSP header needs a request-local 32 KiB field limit. Source/logo tests and sanitized fixtures retain actionable diagnostics without body/header dumps.
 - Notification choice: companies-3 / 🇶, label AT&T. Runtime activation and live verification in channel `1560513991669846156` remain pending deployment. [Requests and scope edits](DIRECT_SCRAPER_CURLS.md#att).
 
+### universalparks integration
+
+Registered `universalparks` uses bounded public JSON collection and local U.S. technical internship/graduate gates. Source observations follow the shared ingestion and publishing pipeline. Its bundled logo and companies-4 notification choice are configured; live synchronization awaits deployment.
+
 ### Public JSON collection helper
 
 `public_json.py` centralizes complete-body JSON reads, collection bounds, duplicate conflicts and safe request/count/timing evidence for public career boards. Failed snapshots stop before ingestion; transport retries and cooldowns remain owned by the shared client and runner. Dedicated operator-output tests verify body privacy and actionable decode, conflict and limit failures.
