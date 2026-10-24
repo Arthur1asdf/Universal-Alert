@@ -11,6 +11,7 @@ from test_company_record_skips import OmitTitle, fixture_client
 
 SOURCES = (
     'rivian',
+    'proctergamble',
     'linkedin',
     'salesforce',
     'zipline',

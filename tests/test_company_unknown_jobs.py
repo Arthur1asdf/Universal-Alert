@@ -181,7 +181,10 @@ REGRESSIONS = [
         'jobVisibility', 'siteType', 'visibilityType', 'applyUrl', 'multi_location')],
     ('baesystems', ('multi_location', 0, 'country')),
     ('baesystems', ('multi_location', 0, 'location')),
-
+    *[('proctergamble', (key,)) for key in ('jobId', 'reqId', 'country', 'location', 'postedDate',
+        'applyUrl', 'experienceLevel', 'siteType', 'visibilityType', 'jobVisibility', 'description',
+        'displayCareerSite', 'postingStatus', 'multi_location')],
+    ('proctergamble', ('multi_location', 0, 'country')), ('proctergamble', ('multi_location', 0, 'location')),
     *[('humana', (key,)) for key in ('jobId', 'reqId', 'country', 'location', 'postedDate',
         'description', 'displayCareerSite', 'jobVisibility', 'siteType', 'visibilityType',
         'applyUrl', 'multi_location', 'postingStatus', 'jobStatus')],
@@ -310,7 +313,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('linkedin', 'atlassian', 'whatnot', 'baesystems', 'att', 'disney', 'tmobile', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
+DETAIL_SOURCES = ('proctergamble', 'linkedin', 'atlassian', 'whatnot', 'baesystems', 'att', 'disney', 'tmobile', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
                   'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw',
                   'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'uber', 'netflix', 'abbott')
 

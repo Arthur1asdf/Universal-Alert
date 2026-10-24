@@ -40,13 +40,17 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
-    'tests/fixtures/company_sources/proctergamble_jobs.json': 'Eleven sanitized P&G internship/graduate and excluded-control records',
     'job_bot/company_sources/companies/rivian.py': 'Rivian bounded U.S. Jibe inventory with technical early-career gates and application-pool exclusions',
     'tests/test_rivian_company_source.py': 'Rivian real both-track fixtures, advisory totals, quiet skips, atomic failures and HTTP cooldowns',
     'tests/fixtures/company_sources/rivian_jobs.json': 'Sixteen sanitized Rivian public software/electrical/graduate and excluded-control records',
     'job_bot/company_sources/logo_assets/originals/rivian.png': 'Reviewed official Rivian homepage touch icon',
     'job_bot/company_sources/logo_assets/rivian.png': 'Rivian black compass mark centered on an opaque white 256px tile',
 
+    'job_bot/company_sources/companies/proctergamble.py': 'P&G public Phenom pagination and local technical early-career qualification checks',
+    'tests/test_proctergamble_company_source.py': 'P&G real both-track fixtures, quiet record skips, pagination, safe operator failures and cooldowns',
+    'tests/fixtures/company_sources/proctergamble_jobs.json': 'Eleven sanitized P&G internship/graduate and excluded-control records',
+    'job_bot/company_sources/logo_assets/originals/proctergamble.png': 'Reviewed official blue P&G circular logo from its careers site',
+    'job_bot/company_sources/logo_assets/proctergamble.png': 'P&G circular mark centered on an opaque white 256px tile',
     'job_bot/company_sources/companies/linkedin.py': 'LinkedIn country-scoped SmartRecruiters pagination, public details and local technical early-career gates',
     'tests/test_linkedin_company_source.py': 'LinkedIn real internship, synthetic graduate controls, atomic operator failures and durable cooldowns',
     'tests/fixtures/company_sources/linkedin_jobs.json': 'Six sanitized LinkedIn public records covering an internship and experienced, business and foreign controls',
