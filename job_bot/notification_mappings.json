@@ -134,7 +134,8 @@
         {"emoji": "🇳", "section": "company", "key": "whatnot", "label": "Whatnot"},
         {"emoji": "🇴", "section": "company", "key": "rippling", "label": "Rippling"},
         {"emoji": "🇵", "section": "company", "key": "vercel", "label": "Vercel"},
-        {"emoji": "🇶", "section": "company", "key": "salesforce", "label": "Salesforce"}
+        {"emoji": "🇶", "section": "company", "key": "salesforce", "label": "Salesforce"},
+        {"emoji": "🇷", "section": "company", "key": "atlassian", "label": "Atlassian"}
       ]
     }
   ]

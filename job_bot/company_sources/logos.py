@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_atlassian": CompanyLogo("Atlassian",
+        "https://cdn.cookielaw.org/logos/42dec10d-7eac-4f9f-af3b-e0072302f8ff/adbbaf04-7e06-4ccd-9074-1ade85d2de71/fb29e5f5-b866-4412-b330-07ef65c09b84/Atlassian-horizontal-blue-rgb-540x67-4ecbd8e.png",
+        "https://www.atlassian.com/company/careers/all-jobs", "2026-10-23"),
     "company_api_salesforce": CompanyLogo("Salesforce",
         "https://www.salesforce.com/news/wp-content/uploads/sites/3/2021/05/Salesforce-logo.jpg",
         "https://www.salesforce.com/news/salesforce-logo/",

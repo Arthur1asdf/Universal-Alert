@@ -164,6 +164,9 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
 REGRESSIONS = [
     *[('salesforce', (key,)) for key in ('Job_Requisition_Ref_ID', 'Employee_Type', 'Countries', 'External_Job_Posting_Site', 'External_Job_Posting_Start_Date', 'Job_Requisition_Primary_Location', 'Job_Requisition_Additional_Locations', 'Job_Description')],
     *[('salesforce', ('Countries', 0))],
+    *[('atlassian', (key,)) for key in ('id', 'category', 'locations', 'applyUrl', 'datePosted', 'validThrough')],
+    ('atlassian', ('jobLocation', 0, 'address', 'addressCountry')),
+    ('atlassian', ('jobLocation', 0, 'address', 'addressLocality')),
     *[('rippling', (key,)) for key in ('locations', 'employmentType', 'description', 'unlistedFromSearch', 'createdOn', 'activeJobApplication')],
     *[('whatnot', (key,)) for key in ('employmentType', 'secondaryLocations', 'locationName')],
     *[('snowflake', (key,)) for key in ('employmentType', 'isListed', 'applyUrl', 'publishedAt', 'secondaryLocations')],
@@ -302,7 +305,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('whatnot', 'baesystems', 'att', 'disney', 'tmobile', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
+DETAIL_SOURCES = ('atlassian', 'whatnot', 'baesystems', 'att', 'disney', 'tmobile', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
                   'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw',
                   'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'uber', 'netflix', 'abbott')
 
