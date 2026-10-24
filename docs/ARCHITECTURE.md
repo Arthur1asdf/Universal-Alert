@@ -428,3 +428,7 @@ Salesforce validates its public summary and full-description feeds before return
 ### LinkedIn integration
 
 LinkedIn (`linkedin` / `company_api_linkedin`) validates country-scoped SmartRecruiters pagination and candidate details before returning observations through `JobObservation -> FeedPipeline -> TrackChannelPublisher`. Original release dates retain historical suppression; both tracks retain deduplication, SWE-first ordering, logo enrichment and primary/direct/category/All Jobs routing. Unknown jobs recheck next poll; failed snapshots emit no partial observations. Shared HTTP recovery and durable 429 cooldowns apply without new credentials, schema or scheduling. The companies-4 / 🇹 notification choice uses startup/60-second synchronization after deployment; live verification remains pending. [Provider scope](SOURCES.md#linkedin).
+
+### Procter & Gamble integration
+
+P&G (`proctergamble` / `company_api_proctergamble`) validates its public Phenom inventory before `JobObservation -> FeedPipeline -> TrackChannelPublisher`. Existing deduplication, date suppression, logo enrichment and both-track primary/direct/category/All Jobs copies apply. P&G and Procter and Gamble aliases join direct-source coverage. Individual unknown jobs recheck next poll; source failures remain atomic with shared HTTP retries and durable cooldowns. The companies-5 / 🇧 choice uses startup/60-second notification synchronization after deployment; live label/reaction verification is pending. [Collection scope](SOURCES.md#procter--gamble-pg).

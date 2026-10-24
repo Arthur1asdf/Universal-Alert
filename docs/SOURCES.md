@@ -929,6 +929,13 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Structured U.S. country evidence permits a remote location; generic remote without country evidence skips. Unknown individual records skip quietly and recheck next poll; transport, decode/error envelopes, conflicting valid records and actual limits fail with safe shared diagnostics and no partial ingestion. Both tracks use shared publishing and historical suppression.
 - October 23 verification: 206 hosted-board IDs exactly matched the API; 111 U.S. records yielded one historical internship and no graduates. Corporate LinkedIn job-search parity remains unverified; coverage is the SmartRecruiters employer board. [Requests, pagination, evidence and limitations](DIRECT_SCRAPER_CURLS.md#linkedin).
 
+### Procter & Gamble (P&G)
+
+- `proctergamble` / `company_api_proctergamble` reads P&G's anonymous Phenom U.S. search in 500-row requests through an empty page, then checks every U.S. Internship/Entry Level candidate detail. No department or technical-family filter narrows discovery.
+- Structured segmentation supports technical Manager/Leader titles. Local duties, required experience, external/open state, safe Workday identity and country-bearing location alternatives gate both tracks; generic business/warehouse/physical-product roles remain excluded. Preserve provider posting dates and Workday numbered posting suffixes; unknown individual jobs skip and recheck next poll.
+- Matching IDs deduplicate; conflicting public records, malformed envelopes, transport failures and actual caps return no partial snapshot. Shared HTTP body recovery and durable 429 cooldowns apply. Totals do not control pagination or hashes.
+- October 23: 221 search records, 18 eligible internships and 22 graduates. Two broad request ID sets matched; smaller API and website pages overlapped and omitted IDs. [Exact requests, date comparison and coverage limitations](DIRECT_SCRAPER_CURLS.md#procter--gamble-pg). Counts are inventory, not queued deliveries; runtime and notification activation remain pending.
+
 ## Rivian
 
 - Registered as `rivian` / `company_api_rivian`; official [careers](https://careers.rivian.com/careers-home/jobs) and [students](https://careers.rivian.com/students) use the same Jibe inventory. The separately branded Rivian and Volkswagen Group Technologies Ashby board is outside this employer's scope.

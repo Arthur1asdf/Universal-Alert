@@ -186,3 +186,8 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Atlassian provenance
 
 - `company_api_atlassian`: the [official careers page](https://www.atlassian.com/company/careers/all-jobs) renders the blue company logo in its consent panel from [this exact PNG](https://cdn.cookielaw.org/logos/42dec10d-7eac-4f9f-af3b-e0072302f8ff/adbbaf04-7e06-4ccd-9074-1ade85d2de71/fb29e5f5-b866-4412-b330-07ef65c09b84/Atlassian-horizontal-blue-rgb-540x67-4ecbd8e.png). Checked October 23, 2026: HTTP 200, image/png signature/MIME, 11,922 bytes. Reviewed original and centered opaque 256px white tile are bundled under `atlassian.png`; the read-only logo checker passed.
+
+### Procter & Gamble (P&G)
+
+- `company_api_proctergamble`: [official careers social-image PNG](https://assets.phenompeople.com/CareerConnectResources/prod/PGBPGNGLOBAL/images/ProcterGamble_logo_1024x512-1790168020536.png), linked by the [U.S. careers search](https://www.pgcareers.com/us/en/search-results); verified 2026-10-23.
+- The blue circular P&G mark and generated opaque white 256px tile were visually reviewed. Original: `logo_assets/originals/proctergamble.png`; tile: `logo_assets/proctergamble.png`. The generic source-logo smoke verifies anonymous access.

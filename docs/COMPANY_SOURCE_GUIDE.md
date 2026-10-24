@@ -1088,6 +1088,12 @@ Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass ch
 
 - October 23 validation: full suite 10,929 passed / 30 skipped after allowing localhost HTTP test servers; final LinkedIn-focused checks 162 passed; reaction/logo suites 245 passed / 1 skipped. Source/logo live smokes, `make docs`, `make docs-check`, local-link review and `git diff --check` passed. No deployment or real Discord messages were performed.
 
+### Procter & Gamble verification
+
+- Use the generic source smoke with `proctergamble` and logo smoke with `--source proctergamble`. Eleven sanitized records contain real software, controls, IT, analytics and AI internships/graduates plus business/experienced/physical-product controls; foreign, malformed, extra-family and workflow-date variants are synthetic.
+- Test P&G's explicit career segmentation and technical Manager/Leader duties, optional versus mandatory experience, degree alternatives, Workday numbered URLs, provider dates and structured detail locations. Shared record/total and two-pass SQLite/fake-Discord suites cover quiet skips/rechecks, historical suppression, no reposts and both tracks/copies. Operator attachments, late atomic failures, HTTP retries and durable cooldowns have regression coverage. [Discovery limitations](DIRECT_SCRAPER_CURLS.md#procter--gamble-pg) stay separate from runtime eligibility.
+- October 23 validation: **189 P&G-focused checks passed**, including two-pass publishing and All Jobs copies; **469 shared notification/logo/runner/HTTP checks passed, one skipped** with localhost access. Final live smoke: 113 requests, 40 accepted (18 internships/22 graduates), 181 rejected. Logo smoke, compilation, generated docs and whitespace checks passed. The broad checkout run recorded **11,329 passed, 26 skipped and four failures in concurrently edited Rivian tests**; the destructive PostgreSQL module was excluded. This is not an all-green full-suite or deployment claim. No production database or real Discord messages were used.
+
 ### Shared public-feed test mutations
 
 Shared malformed-record tests recognize Salesforce posting titles, Atlassian composition hydration and SmartRecruiters detail paths. Advisory-total mutations include their provider count aliases so pagination remains independent of reported totals.

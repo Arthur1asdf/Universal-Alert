@@ -3715,6 +3715,59 @@ curl --max-time 30 --fail-with-body -sS \
 
 Read `id`, `name`, `company.identifier`, `location`, `experienceLevel`, `releasedDate`, `defaultJobAd`, `visibility`, `active`, `postingUrl`, `applyUrl`, and `jobAd.sections.{jobDescription,qualifications}.text`. `Full-time` can describe an internship; `releasedDate` is preserved rather than replaced by fetch time.
 
+## Procter & Gamble (P&G)
+
+Checked **2026-10-23**. Registered as `proctergamble` / `company_api_proctergamble`.
+Official [U.S. search](https://www.pgcareers.com/us/en/search-results),
+[internships](https://www.pgcareers.com/us/en/internships),
+[recent graduates](https://www.pgcareers.com/us/en/recent-grads), and
+[student programs](https://www.pgcareers.com/us/en/student-programs) were inspected.
+The first three embed Phenom `eagerLoadRefineSearch`; student programs had no separate
+job array. Their public Apply links identify Workday tenant `pg`, site `1000`.
+The separately linked plant-technician site is outside this technical college scope.
+
+### Search — tested anonymous POST
+
+```bash
+curl 'https://www.pgcareers.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":500,"jobs":true,"counts":true,"selected_fields":{}}'
+```
+
+- HTTP 200; rows are `refineSearch.data.jobs[]`, with `status=200`. `hits` and `totalHits` are advisory. No cookies, tokens, Origin or Referer are required by the tested curl.
+- Two independent 500-row requests returned the same **221 unique IDs**, all with structured U.S. country evidence. Offset **221** returned an empty array. Advance `from` by the number of raw rows, including duplicates and rejected jobs, until empty; do not stop at a short page or a reported total. The observed return size was 221; an effective maximum of 500 has not been proven with a larger inventory.
+- A separate 100-row traversal returned 100, 100, 21 and zero rows but only **217 unique IDs**, missing four IDs from the 500-row control. Website traversal at offsets 0–230 returned 221 rows but **207 unique IDs**, all present in the API control; 14 API IDs were absent. Overlapping page order therefore prevents claiming complete small-page website/API parity. The broader single-page control recovered those IDs; pagination cannot recover unseen jobs omitted by upstream reordering if this board grows beyond one page.
+- Filter probes: `selected_fields.country=["United States of America"]` matched the unfiltered U.S.-locale ID set; `experienceLevel=["Internships"]` returned 40 IDs; `["Entry Level"]` returned 71. The combined country/stage query returned exactly their 111-ID union, establishing OR within stage and the checked country intersection. Internship/graduate landing-page samples use those same labels. Runtime keeps `selected_fields={}` and applies scope locally, without a department or SWE-only query.
+- Read-only browser inspection confirmed search results and page-two URL `?from=10&s=1`. Browser network request bodies/responses and Postman GUI import were unavailable; reproduction used public HTML hydration and anonymous HTTP probes. Matching full website/API inventory remains unverified beyond the stated sets.
+
+### Detail — tested anonymous POST
+
+```bash
+curl 'https://www.pgcareers.com/widgets' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"job","ddoKey":"jobDetail","jobId":"R000157498"}'
+```
+
+- HTTP 200; detail is `jobDetail.data.job`. Match public ID/title/location/stage/date/application identity; require `postingStatus=OPEN`, `displayCareerSite=true`, external visibility and U.S. alternatives in detail `multi_location[]`. Search `multi_location` contains strings, so the adapter deliberately uses detail objects for location validation.
+- `experienceLevel` is explicit career evidence. P&G's technical Manager/Leader roles can be entry level; duties and mandatory experience decide eligibility. Consumer-product/graphic design, generic warehouse operations, business/sales/accounting and experienced roles are excluded. Engineering/manufacturing/R&D umbrella openings qualify only with actual controls/robotics/data/UX duties, not a technical degree alone. Digital marketing technology can qualify through software duties. Unknown individual records skip and recheck next poll.
+- Workday application paths may end in `_R000154606-1/apply`; retain that posting suffix, remove only `/apply`, and keep the requisition ID as the stable observation identity. Queries/tracking and internal form metadata are not persisted.
+- Provider `postedDate` is preserved, independently of `dateCreated` and `jobUpdatedDate`. For `R000157498`, search/detail agree on September 30 and the linked Workday `startDate` is September 30; page JSON-LD instead says October 8. The later JSON-LD value is not used. This verifies the provider posting date, not an inaccessible original requisition creation history.
+
+Date/identity cross-check (verified HTTP 200, diagnostic only; not used by runtime):
+
+```bash
+curl 'https://pg.wd5.myworkdayjobs.com/wday/cxs/pg/1000/job/CINCINNATI-GENERAL-OFFICES/Site-Digital-IT-Manager-Internship_R000157498'
+```
+
+The final local eligibility check yields **18 internships and 22 new grads**, from
+221 search records; 181 are rejected. These are eligible inventory counts, not
+Discord delivery counts. Shared date suppression and deduplication still apply.
+Runtime bounds actual search pages to 50, rows to 5,000 and details to 200; source
+failures are atomic and totals never control completion. Changes to scope belong
+in local stage/duty/qualification checks; reverify these requests and page-size
+behavior before adding server facets. Registration, logo and companies-5 / 🇧 are
+ready locally; activation and channel `1560513991669846156` verification await deployment.
+
 ## Rivian
 
 Checked **2026-10-23**. Registered as `rivian` / `company_api_rivian`. Official [job search](https://careers.rivian.com/careers-home/jobs) and [students page](https://careers.rivian.com/students). Public Jibe/iCIMS GET requests require no credentials, cookies or anonymous-session initialization.

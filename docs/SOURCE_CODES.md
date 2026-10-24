@@ -59,3 +59,5 @@ the `direct_` or `company_api_` source-ID conventions automatically use `DS-1`.
 Add an explicit mapping and document it here for any new source family.
 
 Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code. Its gallery/iCIMS collection does not introduce a new footer-code family.
+
+- **Procter & Gamble (P&G)**: registry key `proctergamble`, source ID `company_api_proctergamble`, label `P&G Careers`; references `proctergamble/<Workday requisition ID>`. Both tracks use the shared company-source pipeline and existing `DS-1` footer code. [Scope](SOURCES.md#procter--gamble-pg).
