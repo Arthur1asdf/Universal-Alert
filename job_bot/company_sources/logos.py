@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_drw": CompanyLogo("DRW",
+        "https://www.drw.com/img/favicon/apple-touch-icon.png?v=3",
+        "https://www.drw.com/work-at-drw/listings", "2026-10-23"),
     'company_api_akunacapital': CompanyLogo('Akuna Capital',
         'https://akunacapital.com/wp-content/themes/akuna/apple-touch-icon.png',
         'https://akunacapital.com/careers/', '2026-10-23'),

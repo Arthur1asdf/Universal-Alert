@@ -77,12 +77,14 @@ from job_bot.company_sources.companies.xai import XAISource
 from job_bot.company_sources.companies.f5 import F5Source
 from job_bot.company_sources.companies.shopify import ShopifySource
 from job_bot.company_sources.companies.spotify import SpotifySource
+from job_bot.company_sources.companies.drw import DRWSource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "akunacapital": AkunaCapitalSource,
     "playstation": PlayStationSource,
     "spotify": SpotifySource,
+    "drw": DRWSource,
     "humana": HumanaSource,
     "reddit": RedditSource,
     "discord": DiscordSource,

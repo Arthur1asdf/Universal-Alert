@@ -12,6 +12,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    'drw',
     'akunacapital',
     'spotify',
     'playstation',

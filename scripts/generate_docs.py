@@ -40,6 +40,12 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/companies/drw.py": "DRW complete Greenhouse board with local office, technical-duty and explicit early-career gates",
+    "tests/test_drw_company_source.py": "DRW real tracks, synthetic hardware, malformed records, atomic operator errors and HTTP/cooldown checks",
+    "tests/fixtures/company_sources/drw_jobs.json": "Eleven sanitized DRW public records covering real tracks, overseas and experienced controls",
+    "tests/fixtures/company_sources/drw_detail.json": "Sanitized DRW software internship detail for list identity and original-date parity",
+    "job_bot/company_sources/logo_assets/originals/drw.png": "Reviewed official DRW raster touch icon",
+    "job_bot/company_sources/logo_assets/drw.png": "Centered DRW mark on an opaque white tile",
 
     "job_bot/company_sources/companies/akunacapital.py": "Akuna Capital full Greenhouse board with structured student-stage and local technical/U.S. gates",
     "tests/test_akunacapital_company_source.py": "Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions",
