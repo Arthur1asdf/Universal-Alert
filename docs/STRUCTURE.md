@@ -552,6 +552,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/pinterest_jobs.json` -- sanitized Pinterest university jobs including U.S. and foreign alternatives
 - `company_sources/playstation_detail.json` -- Sanitized PlayStation backend internship detail with original date and list identity parity
 - `company_sources/playstation_jobs.json` -- Twenty sanitized PlayStation/studio jobs across twelve boards with real internship and exclusion evidence
+- `company_sources/proctergamble_jobs.json` -- Eleven sanitized P&G internship/graduate and excluded-control records
 - `company_sources/publix_jobs.json` -- Sanitized Publix job headers and qualification excerpts; real rejected controls
 - `company_sources/ramp_jobs.json` -- sanitized Ramp public internship inventory
 - `company_sources/reddit_detail.json` -- Sanitized Reddit Analytics Engineer detail for list identity and original-date parity

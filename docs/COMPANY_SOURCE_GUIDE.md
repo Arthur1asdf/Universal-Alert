@@ -1095,3 +1095,7 @@ Shared malformed-record tests recognize Salesforce posting titles, Atlassian com
 ### Rivian fixture provenance
 
 The sixteen-record public fixture keeps role duties and qualifications needed to distinguish software/electrical early-career openings from application pools, experienced positions and mechanical controls. It excludes private application metadata. The fixture is committed separately from runtime registration for review.
+
+### Procter & Gamble fixture provenance
+
+The eleven-record public fixture retains the duties, career segmentation and qualification alternatives needed to test technical internships and graduates, plus business, experienced and physical-product controls. Public descriptions account for most fixture bytes; private application metadata is excluded. Fixtures are reviewed separately from runtime registration.
