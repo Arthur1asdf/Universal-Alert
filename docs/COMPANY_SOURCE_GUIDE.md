@@ -182,6 +182,7 @@ An adapter must:
 - construct the correct endpoint, method, headers, body, filters, sort, and pagination;
 - prioritize SWE across every employer while requesting all supported technical role families and early-career tracks, including hardware/chip/electrical roles; never lose these through SWE-only API filters;
 - defensively re-check important categories in the returned records;
+- when a provider seniority filter excludes a known eligible posting, compare the same public request with that filter removed, classify locally, and revise pagination so experienced rows cannot crowd out eligible jobs; Microsoft tests cover the exact missed posting and discovery beyond its former 200-row window;
 - generate a stable external ID from a requisition ID or equivalent;
 - produce direct, sanitized company application URLs;
 - include only U.S. locations, using the existing location helpers;

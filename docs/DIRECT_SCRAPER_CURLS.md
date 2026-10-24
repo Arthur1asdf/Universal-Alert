@@ -389,7 +389,7 @@ curl --get 'https://lockheedmartin.eightfold.ai/api/pcsx/search' \
 
 [Careers](https://careers.microsoft.com) · [Adapter](../job_bot/company_sources/companies/microsoft.py)
 
-Internships:
+Complete U.S. inventory; classify internships and new grads locally:
 
 ```bash
 curl --get 'https://apply.careers.microsoft.com/api/pcsx/search' \
@@ -398,26 +398,12 @@ curl --get 'https://apply.careers.microsoft.com/api/pcsx/search' \
   --data-urlencode 'query=' \
   --data-urlencode 'location=United States' \
   --data-urlencode 'start=0' \
-  --data-urlencode 'filter_seniority=Intern' \
   --data-urlencode 'sort_by=timestamp'
 ```
 
-Recent graduates:
-
-```bash
-curl --get 'https://apply.careers.microsoft.com/api/pcsx/search' \
-  --header 'Accept: application/json' \
-  --data-urlencode 'domain=microsoft.com' \
-  --data-urlencode 'query=' \
-  --data-urlencode 'location=United States' \
-  --data-urlencode 'start=0' \
-  --data-urlencode 'filter_seniority=Recent Graduate' \
-  --data-urlencode 'sort_by=timestamp'
-```
-
-- The current adapter advances `start` by 20 and stops at a 200-offset bound per seniority query or when the count is exhausted. It does not send a page-size parameter; check actual response lengths when investigating provider changes.
-- **For experienced roles later:** inspect current careers-site seniority options, update `seniority_filters` and the mapping inside `fetch`. Unknown seniority labels are currently skipped. Removing `filter_seniority` without changing that mapping would incorrectly label broad results as internships/new grads.
-- This adapter currently has no technical role/category request filter or technical-title allowlist. Review role eligibility before broadening it; keep U.S. validation.
+- Checked October 24, 2026: this public query reports 1,340 U.S. results and returns ten rows on page one. Increment `start` by actual returned length until an empty page; counts are advisory. The adapter fails closed above 5,000 actual rows or 501 requests.
+- Do not restore `filter_seniority`: an otherwise identical `query=intern` comparison omitted Tulsa requisition `200063146` with `Intern` selected and returned it without that filter. The advertised seniority options also lack the old `Recent Graduate` value.
+- Eligibility belongs in the adapter's local title and U.S. checks. No SWE-only discovery filter is used; the explicit technical families and Microsoft-specific research titles are documented in [SOURCES.md](SOURCES.md). Do not label every unfiltered result an internship or graduate role.
 
 ## NVIDIA
 
