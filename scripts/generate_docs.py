@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    'tests/fixtures/company_sources/rivian_jobs.json': 'Sixteen sanitized Rivian public software/electrical/graduate and excluded-control records',
 
     'job_bot/company_sources/companies/linkedin.py': 'LinkedIn country-scoped SmartRecruiters pagination, public details and local technical early-career gates',
     'tests/test_linkedin_company_source.py': 'LinkedIn real internship, synthetic graduate controls, atomic operator failures and durable cooldowns',
