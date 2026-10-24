@@ -1024,6 +1024,12 @@ Reddit validation on 2026-10-23: 125 Reddit adapter/shared-record/advisory-total
 - Use the generic source/logo smoke commands with `ziprecruiter`. Real internship/graduate fixtures and five exclusion controls cover list/detail parity and original dates; hardware, malformed fields, foreign locations and workflow dates are synthetic.
 - Tests cover complete arrays independent of totals, safe URL identity, quiet incomplete records/rechecks, qualification negatives, bounded rows, duplicate conflicts, operator-facing atomic failures, real shared HTTP body recovery and durable 429 deferral. Shared SQLite/fake-Discord tests verify both tracks, historical suppression, repeat ingestion and primary/direct/All Jobs copies. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#ziprecruiter) distinguishes verified Greenhouse parity from the inaccessible corporate widget.
 
+### Snowflake verification
+
+- Use the generic source/logo smoke commands with `snowflake`. The fixture contains a real AI research new grad and foreign/marketing/experienced controls; internship/hardware/delivery dates are synthetic. Test full-array termination, optional totals, matching/conflicting IDs, structured-country office labels, unknown individual records, safe operator attachments, shared complete-body retries and durable cooldown recovery. The shared two-pass SQLite/fake-Discord workflow covers both tracks, historical suppression and configured copies. The malformed-record harness keeps its HTML parser import at module scope so Ashby hydration support cannot shadow parsing for other providers.
+- Keep Ashby's last-publication timestamp distinct from original creation history, and keep corporate Phenom parity checks outside the runtime. The hosted-board/API ID sets match; overlapping corporate search pages leave full front-end coverage unverified. See [Snowflake evidence](DIRECT_SCRAPER_CURLS.md#snowflake).
+
+
 ### DRW verification
 
 - Use the generic source/logo smoke commands with `drw`. The small sanitized fixture contains real internship/graduate positives, overseas FPGA/software controls and an experienced role; hardware positives and workflow dates are synthetic.

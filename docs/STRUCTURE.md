@@ -114,6 +114,7 @@ Core application code.
 - `companies/rtx.py` -- RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics
 - `companies/shopify.py` -- Shopify complete careers hydration, candidate details, local eligibility and safe diagnostics
 - `companies/skydio.py` -- Skydio complete Ashby board, local technical early-career gates and safe failures
+- `companies/snowflake.py` -- Snowflake complete Ashby board with local U.S. technical early-career gates
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
 - `companies/spotify.py` -- Spotify full Lever board, local technical early-career gates and safe public-JSON diagnostics
 - `companies/stripe.py` -- Stripe full Greenhouse board, local U.S. technical early-career gates and safe diagnostics
@@ -186,6 +187,7 @@ Core application code.
 - `logo_assets/rtx.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/shopify.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/skydio.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/snowflake.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/spacex.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/spotify.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/stripe.png` -- bundled 256px centered logo on opaque white
@@ -259,6 +261,7 @@ Core application code.
 - `logo_assets/originals/rtx.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/shopify.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/skydio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/snowflake.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/spacex.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/spotify.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/stripe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -403,6 +406,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_scrape_status.py`
 - `test_shopify_company_source.py` -- Shopify live-format controls, synthetic tracks, hydration failures and durable cooldowns
 - `test_skydio_company_source.py` -- Skydio real tracks, record skips, advisory totals, operator reports, HTTP retries and cooldowns
+- `test_snowflake_company_source.py` -- Snowflake real graduate, synthetic internships, quiet skips, operator errors and HTTP/cooldown regressions
 - `test_spacex_company_source.py` -- SpaceX live tracks, duty/location/qualification gates, full inventory failures, operator reports and cooldowns
 - `test_spotify_company_source.py` -- Spotify real exclusion controls, synthetic tracks, incomplete records, operator reports and cooldowns
 - `test_stress_micron_source.py` -- offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup
@@ -523,6 +527,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/rtx_jobs.json` -- Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory
 - `company_sources/shopify_jobs.json` -- sanitized Shopify inventory and detail controls; no recruiting or application metadata
 - `company_sources/skydio_jobs.json` -- Seventeen selected Skydio public records with real duties and qualification excerpts
+- `company_sources/snowflake_jobs.json` -- Four sanitized Snowflake graduate, foreign internship, marketing and experienced public records
 - `company_sources/spacex_detail.json` -- sanitized SpaceX software internship detail for list/detail identity and original-date parity
 - `company_sources/spacex_jobs.json` -- sanitized live SpaceX software, silicon, electrical, GNC and robotics jobs with rejected controls
 - `company_sources/spotify_jobs.json` -- Four sanitized Spotify public sales, security, research and foreign engineering excerpts

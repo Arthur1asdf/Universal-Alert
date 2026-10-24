@@ -3371,6 +3371,41 @@ curl -L -sS 'https://www.ziprecruiter.com/jobs-widget-content/v1/02664eb7/all?in
 
 Future scope edits: keep broad full-board discovery and explicit U.S./career/technical gates; investigate the corporate widget again only through allowed public access. Do not assert that the Greenhouse board covers every corporate-only posting. Fixtures retain seven sanitized real-format jobs (both live tracks and five exclusions) plus the graduate detail; hardware, foreign-location, unknown-field and delivery-date mutations are synthetic. The reviewed official touch-icon supplies the bundled company logo. Notification `companies-4` / 🇱 uses existing startup/60-second synchronization after deployment; channel `1560513991669846156` has not been changed or live-verified by this work.
 
+## Snowflake
+
+Verified 2026-10-23 (America/New_York). Official [careers](https://careers.snowflake.com/us/en/), [university recruiting](https://careers.snowflake.com/us/en/university/), and the [linked Ashby board](https://jobs.ashbyhq.com/snowflake) identify the `snowflake` tenant. Implemented and registered as `snowflake` / `company_api_snowflake`; activation and notification synchronization remain pending deployment.
+
+### Complete inventory — import into Postman
+
+```bash
+curl --request GET 'https://api.ashbyhq.com/posting-api/job-board/snowflake' \
+  --header 'Accept: application/json'
+```
+
+- HTTP 200; `apiVersion: "1"`, `jobs[]`; **354 rows / 354 unique posting IDs**. No credentials, cookies, initialization, body or extra headers required. The [provider contract](https://developers.ashbyhq.com/docs/public-job-posting-api) returns all published postings in one array; there is no next page or supported date/country/career filter. The exact curl was executed outside the browser.
+- Country-only, `limit=1&offset=1`, and combined `limit=1&offset=1000&country=United%20States&employmentType=Intern` probes returned the same 354 IDs. These unsupported parameters do not narrow or paginate the board; omit them in production. No multi-value facet semantics apply.
+- Local gates require listed state, a canonical UUID and matching Snowflake job/application URLs, structured U.S. country with a usable advertised location, technical duties/title, explicit title-based career stage or `employmentType: Intern`, and compatible qualifications. FullTime alone does not imply new grad. All departments are collected, including hardware/data/security/design/PM families. Individual unknown jobs skip quietly and recheck next poll. Matching public records deduplicate; conflicting records, invalid envelopes/HTTP and more than 5,000 actual rows stop the snapshot before ingestion. Metadata totals are ignored.
+- Live smoke: **0 internships / 1 new grad**, 353 rejected, one request. The accepted role is **AI Research Scientist, New Grad – Agents & Reinforcement Learning**, Bellevue, Washington, ID `1bad12df-f443-426f-9d09-e96fc780d698`. The U.S. Product Marketing, AI-Powered Data Engineering Intern is unrelated marketing; engineering internships in Berlin/Zurich are foreign. Four records use the structured Intern type, which is not itself a U.S./technical eligibility count.
+
+### Detail verification — import into Postman
+
+```bash
+curl --request GET 'https://jobs.ashbyhq.com/snowflake/1bad12df-f443-426f-9d09-e96fc780d698'
+```
+
+- HTTP 200 public HTML. `script[type="application/ld+json"]` contains JobPosting identity, title, U.S. location, `directApply: true`, and `datePosted: 2026-09-03`; these match the API's graduate record. Details are already included in the full API response, so the scheduled adapter makes no detail requests.
+- The adapter retains timezone-aware `publishedAt` (`2026-09-03T21:07:05.402+00:00` for this job). Ashby documents this as **last publication**, not original creation. Its calendar date agrees with both JobPosting and Phenom `postedDate` for the checked role; first-ever publication history is unavailable. Do not replace it with discovery time, an update timestamp or today's date. The accepted job is historical and creates no current-day delivery; both-track/hardware delivery tests use explicitly synthetic dates/roles.
+
+### Website comparison and limits
+
+- Decoded public `window.__appData.jobBoard.jobPostings` without executing downloaded scripts: **all 354 hosted-board IDs equal the API set**, with no missing/extra IDs. Hosted title/location/employment metadata and the representative graduate detail agree. The university page's five displayed targeted jobs point to the same Ashby tenant; it is a curated sample, not a complete graduate inventory.
+- Independently traversed the corporate Phenom HTML search with `?from=0&s=1`, increments of 10 through 350 (9 rows), then 360 (empty). `size=100` still returned 10. Across the scan, 359 raw rows collapsed to 306 unique Ashby apply IDs; overlapping/reordered pages mean this is **not proof of complete Phenom coverage**. Repeated page-10 requests returned different ID sets. The scan contained the accepted graduate with matching title, Bellevue location and September 3 date.
+- Four observed Phenom-only IDs were absent from the fresh complete Ashby board: three UK roles and one U.S. Senior Product Manager. All are outside configured scope. Fifty-two API IDs were absent from the overlapping Phenom scan, including foreign/experienced roles. The provider's cause and full corporate-front-end parity remain unverified; no complete-coverage claim is made for that front end. Runtime uses the verified full Ashby array and does not enforce discovery-time website membership.
+- Verification used public HTML/hydration and standalone HTTP, not captured browser network requests or an interactive Postman session. Curls are Postman-importable. To broaden future scope, adjust local eligibility and tests; do not add ignored API filters or restrict collection to Engineering. API changes during collection cannot be repaired using reported totals.
+- Validation: 148 Snowflake-specific/source-integration checks pass; source and logo live smokes, two-pass SQLite/fake-Discord delivery, notification coverage, generated docs and whitespace checks pass. The shared malformed-record suite passes 1,182 cases after removing a redundant parser import that shadowed other HTML providers. The full suite with localhost enabled reported 9,810 passed, 30 skipped and 169 failures from the previously loaded helper and concurrent registry/mapping edits; the final rerun of those affected suites passed 1,243 tests with one skip. No clean single full-suite run is claimed against this concurrently changing checkout.
+- Sanitized fixtures retain four real graduate/foreign/marketing/experienced records with public qualification excerpts. Private hydration config, hiring-manager data and application-form fields are excluded. Catalog logo and `companies-4` / 🇲 Snowflake are prepared for the existing startup/60-second sweep; channel `1560513991669846156` has not been changed or verified live.
+
+
 ## DRW
 
 Checked **2026-10-23 (America/New_York)**. Implemented and registered locally as `drw` / `company_api_drw`; not deployed. [Official search](https://www.drw.com/work-at-drw/listings), [internships](https://www.drw.com/work-at-drw/interns) and [graduates](https://www.drw.com/work-at-drw/graduates) lead to the same inventory. The official Software Developer Intern Apply link identifies Greenhouse tenant `drweng` and public post `7992936`.

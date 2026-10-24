@@ -12,6 +12,7 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 
 | Company | Source ID | Image | Provenance | Verified image |
 | --- | --- | --- | --- | --- |
+| Snowflake | `company_api_snowflake` | [Official touch icon](https://www.snowflake.com/etc.clientlibs/snowflake-site/clientlibs/clientlib-react/resources/apple-touch-icon.png?v=3) | [Corporate icon link](https://www.snowflake.com/en/) | PNG, 180 × 180; blue Snowflake mark, original and centered white 256px tile visually checked 2026-10-23 |
 | Akuna Capital | `company_api_akunacapital` | [Official touch icon](https://akunacapital.com/wp-content/themes/akuna/apple-touch-icon.png) | [Careers icon link](https://akunacapital.com/careers/) | PNG, 180 × 180, 3,616 bytes; cyan mark on dark teal, centered white 256px tile; original/tile visually checked 2026-10-23 |
 | Spotify | `company_api_spotify` | [Official careers PNG](https://www.lifeatspotify.com/icons/icon-512x512.png) | [Careers touch-icon link](https://www.lifeatspotify.com/jobs) | PNG, 512 × 512, 8,885 bytes; dark Spotify mark on centered opaque white 256px tile; checked 2026-10-23 |
 | DRW | `company_api_drw` | [Logo](https://www.drw.com/img/favicon/apple-touch-icon.png?v=3) | [Official careers touch-icon link](https://www.drw.com/work-at-drw/listings) | PNG, 180 × 180; checked 2026-10-23; white DRW wordmark in dark circle, visually checked original and centered 256px white tile |

@@ -75,6 +75,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | BAE Systems | `company_api_baesystems` | Phenom search plus public HTML hydration/JobPosting details | U.S. Entry level/Internship facets; local technical and qualification checks | internship, new_grad |
 | T-Mobile | `company_api_tmobile` | Public Paradox careers HTML hydration and JobPosting details | Full inventory; local U.S., technical/student/graduate requirements and active Apply links | internship, new_grad |
 | Verizon | `company_api_verizon` | Public Workday `verizon/verizon-careers` search and details | Complete global board; local U.S., technical/student/graduate requirements and active applications | internship, new_grad |
+| Snowflake | `company_api_snowflake` | Complete public Ashby board | Local U.S. technical internship/new-grad gates; publication timestamps | both |
 | DRW | `company_api_drw` | Complete public Greenhouse `drweng` board | Local U.S. offices, technical duties, explicit internship/graduate evidence and original dates | both |
 | PlayStation | `company_api_playstation` | 12 officially linked Greenhouse boards | Complete arrays; local U.S., technical internship/new-grad, qualifications and original-date gates | both |
 | Reddit | `company_api_reddit` | `boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true` | Complete board; local U.S. technical early-career titles, qualifications and original dates | both |
@@ -855,6 +856,12 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - `ziprecruiter` / `company_api_ziprecruiter` collects the complete public Greenhouse `ziprecruiter` board with `content=true`. Local explicit U.S., technical-family, internship/graduate, qualification and deadline checks retain original `first_published` timestamps and stable posting IDs. Broad collection includes all departments; generic Remote is not U.S. evidence.
 - One full-array request, capped at 5,000 actual rows, ignores advisory totals and unsupported pagination/filter parameters. Matching records deduplicate; incomplete individual jobs skip and recheck next poll; HTTP/envelope/conflict/cap failures emit no partial observations. Shared complete-body recovery and durable 429 cooldowns apply.
 - Verified 2026-10-23: all 44 API IDs equal the hosted board's 44 posting IDs; one live internship and one live new grad, both historical, with 42 exclusions. The corporate university page links equivalent roles, but its blocked careers widget prevents complete cross-inventory parity. See [requests and limitations](DIRECT_SCRAPER_CURLS.md#ziprecruiter).
+
+### Snowflake
+
+- `snowflake` / `company_api_snowflake` reads one complete Ashby `jobs[]` array across all departments. Country, public application identity, listed state, early-career title/Intern metadata, technical family and qualification gates run locally. FullTime alone is insufficient; foreign locations and marketing roles remain excluded. Snowflake office labels normalize to city/state/country for shared location identity.
+- Original creation history is unavailable: timezone-aware `publishedAt` is the provider's last-publication timestamp, matching the checked JobPosting and Phenom publication day. No discovery/update-time fallback is used. Public fields alone enter snapshots; unknown records skip and recheck next poll. Matching IDs deduplicate; invalid envelopes/HTTP, conflicting valid records and more than 5,000 raw rows fail before ingestion. Totals and unsupported pagination parameters are ignored.
+- October 23 verification: all 354 API IDs equal the hosted Ashby board; live smoke accepted **0 internships / 1 new grad**, rejecting 353. The September 3 graduate is historical. Corporate Phenom search pages overlap, so complete front-end parity remains unverified. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#snowflake). The bundled logo and companies-4 🇲 notification choice await deployment and live synchronization.
 
 ## DRW
 
