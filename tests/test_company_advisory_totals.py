@@ -10,6 +10,11 @@ from test_company_record_skips import OmitTitle, fixture_client
 
 
 SOURCES = (
+    'rippling',
+    'drw',
+    'akunacapital',
+    'ziprecruiter',
+    'playstation',
     'baesystems',
     'humana',
     'discord',
@@ -26,7 +31,7 @@ SOURCES = (
     'netflix', 'nvidia', 'optiver', 'pinterest', 'publix', 'riot', 'robinhood',
     'spacex', 'twilio', 'uber', 'visa', 'voloridge', 'walmart', 'waymo', 'xai',
 )
-TOTAL_KEYS = {'totalJob', 'total', 'totalCount', 'totalRecords', 'totalHits', 'TotalJobsCount',
+TOTAL_KEYS = {'totalItems', 'totalPages', 'totalJob', 'total', 'totalCount', 'totalRecords', 'totalHits', 'TotalJobsCount',
               'totalResults', 'found', 'count', 'hits'}
 
 

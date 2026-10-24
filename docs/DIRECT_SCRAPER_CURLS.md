@@ -37,6 +37,7 @@ The [Citadel investigation](#citadel-investigation) records a Cloudflare interac
 | [Morgan Stanley](#morgan-stanley) | Complete student/graduate feed; `opportunity=sg` | U.S./stage/technical duties, deadline, matching campus detail and active Apply form | `resultSet` / `totalResults` |
 | [Anduril Industries](#anduril-industries) | Complete Greenhouse board; `content=true` | U.S. office match, technical intern/new-grad titles/duties, qualifications, safe identities and original dates | `jobs` / `meta.total` |
 | [Reddit](#reddit) | Complete Greenhouse board; `content=true`, no scope filters | U.S. advertised locations, explicit technical early-career titles, qualifications, safe URLs and original dates | `jobs[]`; totals advisory |
+| [DRW](#drw) | Complete Greenhouse `drweng` board; `content=true` | Local U.S. office/display, technical duties, explicit internship/graduate evidence, qualifications and original dates | `jobs[]`; `meta.total` advisory |
 | [Stripe](#stripe) | Complete Greenhouse board; `content=true` | Local U.S. offices/display locations, explicit technical early-career titles, qualifications and original dates | `jobs` / advisory `meta.total` |
 | [Coinbase](#coinbase) | Complete Greenhouse board; `content=true` | Local U.S. offices/display locations, technical early-career duties, qualifications, original dates and safe application identity | `jobs` / `meta.total` |
 | [D. E. Shaw & Co.](#d-e-shaw--co) | Complete public HTML; no server filters | Local Student audience, work status, U.S. offices, technical/financial/quantitative duties, active matching detail | `__NEXT_DATA__.props.pageProps.regularJobs` and `.internships` / array lengths and complete rendered IDs |
@@ -3211,3 +3212,315 @@ This returns `jobDetail.data.job` but omits the earlier JSON-LD posting date. Th
 - Final read-only shared smoke: **245 HTTP requests** (two search pages and 243 details), **280 candidates**, **66 accepted** (**24 internships/co-ops + 42 new grads**) and **214 rejected**. These are eligible inventory counts, not current-day deliveries; no live ingestion or publishing was performed. The full repository suite passed **8,882 tests**, with **30 skipped**; subsequent nested-field regressions passed separately. Notification, bundled-logo, source-logo URL and isolated two-pass publishing checks passed.
 - BAE Systems has the verified bundled red wordmark and **companies-4 / 🇩** notification option. Registry/mapping validation does not update Discord; channel `1560513991669846156` synchronization awaits authorized deployment. No bot restart, database writes, Discord posts, commits or pushes were performed for this integration.
 - To change scope later, reverify country/stage facet values and ID sets. Keep all supported technical families, local required-tenure checks, original structured dates and raw-offset pagination. Do not replace the date with a refresh timestamp or add an Engineering-only discovery facet.
+
+## Spotify
+
+Verified **2026-10-23 (America/New_York)**; registered as `spotify` / `company_api_spotify`.
+
+- Official [careers search](https://www.lifeatspotify.com/jobs), [student programs](https://www.lifeatspotify.com/start-your-journey/students), and [hiring FAQ](https://www.lifeatspotify.com/start-your-journey) identify Spotify's public Lever tenant. The student page announces forthcoming 2027 internship information; its Emerging Talent program extends previous Spotify internships and is not itself an open application.
+- Runtime reads the entire anonymous Lever JSON array once, with no country, department, stage, keyword or date filter. U.S. location, technical duties, early-career evidence, compatible requirements and application identity are local gates. No cookies, credentials or special headers are required.
+- Actual API inventory: **90 unique postings**, including **27 with primary country US**. The hosted [Lever board](https://jobs.lever.co/spotify) has exactly the same 90 application IDs. Separate `limit=30&skip=0/30/60/90` probes returned **30/30/30/0**, whose union matches the full-array request. Runtime uses the unpaginated full-board contract, with a 5,000-actual-row cap and no metadata total dependency.
+- Main-site parity: the production script calls `GET https://api.lifeatspotify.com/wp-json/animal/v1/job/search`, reads `result`, and slices pages in the browser; it deliberately removes the UI `p` parameter before requesting. All **80** site slugs were resolved through each official detail page's `__NEXT_DATA__.props.pageProps.job.id`; all 80 IDs occur in the Lever array, with identical titles and `createdAt` timestamps and `state=published`. No main-site job was omitted by Lever. The hosted board/API expose ten additional jobs: eight foreign and two experienced/nontechnical U.S. jobs. Why the main site's feed omits those ten is unverified; do not claim identical full main-site and API inventories. Runtime membership does not depend on the main-site feed.
+- Filter checks on the main-site endpoint: `l=new-york` returned 23, `l=los-angeles` 4, and `l=new-york,los-angeles` 25; the latter IDs equal the union, confirming OR. `j=internship`, `c=students`, and combined `l=new-york&j=internship` each returned zero. `q=new%20grad` returned 51 mixed jobs and is not an exact graduate-stage filter. No server-side filter is used in the adapter, preserving technical families across departments.
+- Live adapter smoke: **0 internships, 0 new grads; 90 rejected; one request**. No publication or Discord messages occurred. Real fixture excerpts cover U.S. sales, security, research and foreign engineering exclusions; every accepted internship/graduate/hardware variant is synthetic.
+- Public fields: `id`, `text`, `country`, `categories.location/allLocations/commitment`, `descriptionPlain`, `lists[].text/content`, `hostedUrl`, `applyUrl`, `createdAt`. Empty introductions are valid when structured sections supply content. `Permanent` and `Short Term` do not establish early career; explicit title/Internship metadata or narrowly matched graduate qualification evidence is required. Research titles additionally need computing duties. Unknown or unusable individual records are quiet skips and are reconsidered next poll.
+- `createdAt` maps to its original UTC calendar date: the example below is `2026-10-23`, matching hosted JobPosting `datePosted`; the older Security Engineer control also matches `2026-09-24`, confirming that verification time is not substituted. API detail exactly matched the listing record, and its public application form returned HTTP 200 without submitting or retaining form data. Missing/unusable creation dates are rejected; update timestamps never substitute. Duplicate matching public records deduplicate; conflicting valid records, bad envelopes, transport failures or actual cap violations discard the snapshot with safe operator evidence. HTTP retries and durable 429 cooldowns use the shared client/runner.
+- Discovery used published scripts, static HTML/hydration and standalone HTTP probes; browser network responses and the Postman UI were not captured. These exact curl requests were executed without saved cookies and are Postman-importable. Main-site/Lever changes during a poll can still change inventory; ID-set comparisons describe the checked snapshot.
+
+Runtime list request (complete array; no subsequent page required):
+
+```bash
+curl -fsSL 'https://api.lever.co/v0/postings/spotify?mode=json'
+```
+
+Separate verified detail request (discovery only; runtime list already has the content):
+
+```bash
+curl -fsSL 'https://api.lever.co/v0/postings/spotify/2a55d6c9-c564-443a-be3e-a3851db5a93b?mode=json'
+```
+
+Optional pagination reproduction: increment `skip` by the returned raw row count; continue through short pages to an empty array. Do not paginate by eligible-job count or inferred totals.
+
+```bash
+curl -fsSL 'https://api.lever.co/v0/postings/spotify?mode=json&limit=30&skip=30'
+```
+
+Main-site comparison request (discovery only; `result` is the complete client-paginated array):
+
+```bash
+curl -fsSL 'https://api.lifeatspotify.com/wp-json/animal/v1/job/search'
+```
+
+Future scope edits belong in Spotify's local country/stage/technical gates. Do not introduce an Engineering-only facet or interpret arbitrary keyword results as graduate evidence. Registration includes the reviewed careers raster logo and companies-4 **🇭 Spotify** preference. Runtime activation and channel `1560513991669846156` label/reaction verification remain pending deployment.
+
+
+## PlayStation
+
+Checked **2026-10-23 (America/New_York)**. Implemented and registered locally as `playstation` / `company_api_playstation`; not deployed. Official [careers](https://careers.playstation.com/), [early careers](https://careers.playstation.com/early-careers), and [search](https://careers.playstation.com/jobs/page/1) share the Paradox-rendered inventory. The Apply links establish the Greenhouse tenants below. No cookies, tokens or credentials are needed.
+
+### Complete public boards — exact tested GET requests
+
+Each line is an independent Postman-importable request. `content=true` includes descriptions. Read `jobs[]`; `meta.total` is diagnostic only. There is no pagination in these full-board runtime requests. A tested `page=2&per_page=1` internship request still returned the same 24 IDs; do not loop on those ignored parameters. No server country, stage or department filters are used; every eligibility gate is local.
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/usinternshipspubliccareerssite/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/sonyinteractiveentertainmentglobal/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/insomniac/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/bungie/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/firesprite/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/haven/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/havenenglish/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/housemarque/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/naughtydog/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/pdi/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/siei/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/teamlfg/jobs?content=true'
+```
+
+### Detail — verified comparison, not a runtime request
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/usinternshipspubliccareerssite/jobs/6221802004'
+```
+
+The detail is a single job object. Its public ID, title, location, application URL, original date, deadline and description matched the list. Forms/compliance, cost-center and unrelated metadata are excluded from fixtures and observations. Job `6221802004` is Backend Software Engineering Intern - Undergraduate, San Mateo; `first_published=2026-10-19T17:33:43-04:00`, distinct from `updated_at=2026-10-23T14:18:16-04:00`. Do not use the refresh timestamp for delivery eligibility. The matching careers-page JSON-LD reports `datePosted=2026-10-19T23:01:29.017334+00:00`, later than Greenhouse's first publication on the same day; the adapter preserves the earlier authoritative Greenhouse timestamp.
+
+### Website comparison and counts
+
+- Public HTML and browser-visible search were inspected. The available browser tools did not expose network request/response capture; collection was independently reproduced using HTML Apply links and anonymous HTTP. No claim is made that an XHR method/body was observed. Postman import was not exercised in a Postman UI; these exact commands ran through standalone curl.
+- All eight unfiltered website pages exposed 367 unique `(board, posting ID)` Greenhouse application identities; each exists in the 368-record API union. Per-board counts: internships 24, global 196, Insomniac 26, Bungie 5, Firesprite 1, Haven 3, Haven English 3, Housemarque 5, Naughty Dog 17, Polyphony Digital 18, SIE Japan 58, teamLFG 12. The sole API extra is `sonyinteractiveentertainmentglobal/6233950004`, Sr. Software Development Engineer in Test, AI/ML, Waterloo, Canada. It fails both country and seniority gates. Unfiltered parity is not claimed; the site's delayed/omitted row cause is unknown.
+- The complete website country query `filter[country][0]=United States` returned 198 unique application IDs across four pages, exactly matching the API union after advertised U.S. location filtering (no extra or missing IDs). Keyword-only `keyword=intern` and combined country/keyword queries each returned 44 IDs on one page; keyword search is not a career-stage contract. The adapter accepts 27 actual U.S. technical internships (22 on the internship board, five at Insomniac), all present in the official U.S. result set. No live eligible new-grad or hardware positive was found; tests label those variants synthetic.
+- The live shared smoke returned **12 requests, 368 records, 27 internships, zero new grads, 341 rejections**. These are eligible inventory counts, not delivery counts. All 27 have original dates of October 19–20, so current-day delivery eligibility is zero on October 23 and historical backfill is suppressed; no production messages or database writes were performed. Website totals and page labels were not used to validate runtime content.
+- Core gates: explicit U.S. advertised alternatives; positive posting/requisition IDs; matching HTTPS application host/tenant/ID; original offset-bearing date; usable and unexpired deadline if present; technical duties and defensible early-career evidence; compatible mandatory experience. Optional experience does not hide later mandatory sections. Studio programming, UX/accessibility and shader internships require role-specific duties, not broad company copy. Unrelated game art, marketing, production and strategy are excluded.
+- Future scope edits: add only employer-linked boards with independently verified identity and full-array behavior; retain board-scoped IDs. Never infer U.S. from Remote, citizenship language or locale. Preserve all role families, use local filters, and recheck whole eligible ID sets when coverage changes. Bounds are 12 board requests and 5,000 raw rows; a failed board discards the combined snapshot, while unusable individual rows are counted and retried next poll.
+- Notification mapping covers `playstation` as **companies-4 / 🇮 / PlayStation**. Logo HTTP/format and visual checks passed. Deployment, runtime activation and label/reaction verification in channel `1560513991669846156` remain pending.
+
+## Akuna Capital
+
+Verified 2026-10-23. Registered as `akunacapital` / `company_api_akunacapital`.
+
+- Official [careers](https://akunacapital.com/careers/) JavaScript loads [akuna_jobs.json](https://akunacapital.com/wp-content/uploads/akuna_jobs.json); its department configuration names the `akunacapital` Greenhouse tenant. The [early-careers page](https://akunacapital.com/work-with-us/early-careers/) links to the same inventory with a client-side experience filter. The official job page embeds Greenhouse with `for=akunacapital`; the similarly named `akunacapitalllc` search result is not this verified tenant.
+- Read-only HTTP and public HTML/script inspection established the request path; interactive browser network capture and Postman UI import were not performed. The exact curls below succeeded anonymously without cookies or credentials.
+- Complete ID-set comparison: API `jobs[]` and website JSON array each contained the same 38 unique IDs. Every title, `location.name` versus `locationRaw`, application URL and `first_published` agreed. Website filter labels normalize API `Junior` to `Early Careers`: Chicago internships had eight IDs and Chicago early-career roles had five, with matching sets after this normalization. The eight internship candidates include accounting and the Sneak Peek event, which are excluded locally.
+- Adding `location=Chicago`, then `location=Chicago&experience=Intern`, still returned all 38 IDs. These are website filters, not effective API filters. `limit=1&page=2` also returned the same 38 IDs: this is a complete-board endpoint, with no pagination. API totals remain advisory; the adapter bounds actual rows at 2,000. No engineering-only discovery filter is used. UI experience/location facets are single selections; the inspected script combines different facets with AND and specialty selections with AND.
+- Live smoke: one request, 38 records, **6 internships, 5 new grads, 27 rejected**. Includes software/platform and quantitative development/research internships, entry-level C++/Python engineers, junior quantitative development/research and the student Junior Trader role. No live hardware positive was present; tests use synthetic hardware variants. All accepted publication dates were historical on the check date, so these counts do not imply current-day Discord deliveries.
+- `Experience=Intern` plus a student internship section supports internships; `Experience=Junior` plus `Student - Full Time` supports graduates. Explicit experienced metadata, incompatible required tenure, unrelated duties, campus events and talent communities override loose title evidence. The Junior Quantitative Risk Analyst is experienced and excluded. Junior Trader needs quantitative strategy/options market-making duties as well as student metadata. Generic Remote is insufficient; bare Chicago is resolved only against a structured U.S. Chicago office.
+- Internship `8018847` and graduate `8013085` detail APIs matched their listing records. Their official pages had corresponding JobPosting IDs, U.S. locations, active Greenhouse application embeds and `datePosted=2026-07-13`, agreeing with `first_published`. `updated_at` is never substituted. Runtime needs no detail calls because `content=true` includes the complete public requirements.
+- Scope edits belong in `companies/akunacapital.py`; recheck both metadata fields and all technical families before narrowing. Missing/unknown individual records skip and retry next poll; malformed envelopes, HTTP failures, conflicting valid records and actual-row limits fail before ingestion. Discovery parity is not a runtime exact-membership constraint.
+- The logo is the official careers touch-icon PNG; originals and centered white tile are bundled. Notification mapping `companies-4` / 🇯 is ready. Runtime activation and live verification in channel `1560513991669846156` remain pending deployment.
+
+Complete search/list request (no next page):
+
+```bash
+curl -fsSL 'https://boards-api.greenhouse.io/v1/boards/akunacapital/jobs?content=true'
+```
+
+Representative internship detail (verification only):
+
+```bash
+curl -fsSL 'https://boards-api.greenhouse.io/v1/boards/akunacapital/jobs/8018847'
+```
+
+Representative graduate detail (verification only):
+
+```bash
+curl -fsSL 'https://boards-api.greenhouse.io/v1/boards/akunacapital/jobs/8013085'
+```
+
+Website inventory control (root array; client-side filters):
+
+```bash
+curl -fsSL 'https://akunacapital.com/wp-content/uploads/akuna_jobs.json'
+```
+
+## ZipRecruiter
+
+Checked **2026-10-23**. Registered as `ziprecruiter` / `company_api_ziprecruiter`; activation remains pending deployment.
+
+| Evidence | Result |
+| --- | --- |
+| [Official careers](https://www.ziprecruiter.com/careers) | Browser HTML loads but positions remain at “Loading open positions”; standalone GET returns HTTP 403 challenge HTML (5,442 bytes) |
+| [University program](https://www.ziprecruiter.com/university) | Links to employer-hosted Software Engineer Intern (`jid=cf6a085e79f12d1c`) and New Grad (`jid=8f0051c5ffe2c132`) in Santa Monica; standalone GET returns HTTP 403 challenge HTML |
+| [Public Greenhouse board](https://job-boards.greenhouse.io/ziprecruiter) | HTTP 200, 44 distinct posting links; complete ID set equals the API's 44 IDs |
+| Board identity | Public board and every API record name ZipRecruiter; role descriptions, Santa Monica location and qualifications match the two university-linked employer postings. Greenhouse pages carry the employer's applicant privacy link and active application form. The current corporate page does not expose a Greenhouse link; this tenant was found through public search and cross-checked, not inferred from a guessed slug. |
+| API inventory | HTTP 200, `jobs[]`, 44 returned/unique records, advisory `meta.total=44`; one eligible internship, one eligible new grad, 42 rejected |
+| Original dates | Internship `8180455`: `2026-09-23T15:03:20-04:00`; graduate `8127108`: `2026-09-24T12:18:41-04:00`; zero date-eligible deliveries on the check date |
+
+**Working complete inventory (Postman import):**
+
+```bash
+curl -L -sS 'https://boards-api.greenhouse.io/v1/boards/ziprecruiter/jobs?content=true'
+```
+
+**Working graduate detail (discovery/parity check, not a runtime request):**
+
+```bash
+curl -L -sS 'https://boards-api.greenhouse.io/v1/boards/ziprecruiter/jobs/8127108'
+```
+
+- No cookies, credentials, body or special public headers are required. Runtime adds `Accept: application/json` through the shared HTTP client. Both internship (`8180455`) and graduate (`8127108`) detail reads matched normalized list fields. Search records include complete descriptions and original `first_published` dates; `updated_at` is never a publication-date fallback.
+- Pagination: one full `jobs[]` array. The exact `?content=true&page=2&per_page=1` probe returned the identical 44 records; the no-query baseline returned the same IDs. Do not loop pages or trust totals. Runtime bounds actual rows at 5,000 and deduplicates stable posting IDs; conflicting normalized public records fail atomically.
+- Individual `?content=true&search=intern` and `?content=true&location=United%20States` controls and their combined `?content=true&search=intern&location=United%20States` probe all returned the same 44 IDs, so these parameters are not used as filters. Country, internship/new-grad, technical family, required tenure, application URL/identity and deadline checks run locally. No SWE-only or department discovery restriction applies. Generic Remote lacks sufficient U.S. evidence.
+- Both live eligible tracks match the university-linked role titles, qualifications and locations. Full Greenhouse HTML/API ID parity is verified; complete corporate-widget/Greenhouse parity is **unverified**, because the widget request below returns 403. No browser-network response capture was available; the public script and DOM hydration established the widget method, path, org ID, query and headers. Search-index reads supplied the university page and job descriptions; they are not a runtime collection path.
+- The corporate script `19j-n5kvcz6ww.js` calls GET `/jobs-widget-content/v1/02664eb7/all`, with `instructions=1`, `show_posted_days=0` and a timestamp cache-buster. It groups by title/location and paginates 20 groups locally. The tested request below omits that cache-buster; no working widget contract or ID mapping is claimed. A browser visit to the corporate graduate detail also encountered security verification. Access restrictions were not bypassed.
+
+**Failing diagnostic request (HTTP 403; never scheduled):**
+
+```bash
+curl -L -sS 'https://www.ziprecruiter.com/jobs-widget-content/v1/02664eb7/all?instructions=1&show_posted_days=0' \
+  -H 'Accept: text/html' \
+  -H 'X-Requested-With: XMLHttpRequest'
+```
+
+Future scope edits: keep broad full-board discovery and explicit U.S./career/technical gates; investigate the corporate widget again only through allowed public access. Do not assert that the Greenhouse board covers every corporate-only posting. Fixtures retain seven sanitized real-format jobs (both live tracks and five exclusions) plus the graduate detail; hardware, foreign-location, unknown-field and delivery-date mutations are synthetic. The reviewed official touch-icon supplies the bundled company logo. Notification `companies-4` / 🇱 uses existing startup/60-second synchronization after deployment; channel `1560513991669846156` has not been changed or live-verified by this work.
+
+## Snowflake
+
+Verified 2026-10-23 (America/New_York). Official [careers](https://careers.snowflake.com/us/en/), [university recruiting](https://careers.snowflake.com/us/en/university/), and the [linked Ashby board](https://jobs.ashbyhq.com/snowflake) identify the `snowflake` tenant. Implemented and registered as `snowflake` / `company_api_snowflake`; activation and notification synchronization remain pending deployment.
+
+### Complete inventory — import into Postman
+
+```bash
+curl --request GET 'https://api.ashbyhq.com/posting-api/job-board/snowflake' \
+  --header 'Accept: application/json'
+```
+
+- HTTP 200; `apiVersion: "1"`, `jobs[]`; **354 rows / 354 unique posting IDs**. No credentials, cookies, initialization, body or extra headers required. The [provider contract](https://developers.ashbyhq.com/docs/public-job-posting-api) returns all published postings in one array; there is no next page or supported date/country/career filter. The exact curl was executed outside the browser.
+- Country-only, `limit=1&offset=1`, and combined `limit=1&offset=1000&country=United%20States&employmentType=Intern` probes returned the same 354 IDs. These unsupported parameters do not narrow or paginate the board; omit them in production. No multi-value facet semantics apply.
+- Local gates require listed state, a canonical UUID and matching Snowflake job/application URLs, structured U.S. country with a usable advertised location, technical duties/title, explicit title-based career stage or `employmentType: Intern`, and compatible qualifications. FullTime alone does not imply new grad. All departments are collected, including hardware/data/security/design/PM families. Individual unknown jobs skip quietly and recheck next poll. Matching public records deduplicate; conflicting records, invalid envelopes/HTTP and more than 5,000 actual rows stop the snapshot before ingestion. Metadata totals are ignored.
+- Live smoke: **0 internships / 1 new grad**, 353 rejected, one request. The accepted role is **AI Research Scientist, New Grad – Agents & Reinforcement Learning**, Bellevue, Washington, ID `1bad12df-f443-426f-9d09-e96fc780d698`. The U.S. Product Marketing, AI-Powered Data Engineering Intern is unrelated marketing; engineering internships in Berlin/Zurich are foreign. Four records use the structured Intern type, which is not itself a U.S./technical eligibility count.
+
+### Detail verification — import into Postman
+
+```bash
+curl --request GET 'https://jobs.ashbyhq.com/snowflake/1bad12df-f443-426f-9d09-e96fc780d698'
+```
+
+- HTTP 200 public HTML. `script[type="application/ld+json"]` contains JobPosting identity, title, U.S. location, `directApply: true`, and `datePosted: 2026-09-03`; these match the API's graduate record. Details are already included in the full API response, so the scheduled adapter makes no detail requests.
+- The adapter retains timezone-aware `publishedAt` (`2026-09-03T21:07:05.402+00:00` for this job). Ashby documents this as **last publication**, not original creation. Its calendar date agrees with both JobPosting and Phenom `postedDate` for the checked role; first-ever publication history is unavailable. Do not replace it with discovery time, an update timestamp or today's date. The accepted job is historical and creates no current-day delivery; both-track/hardware delivery tests use explicitly synthetic dates/roles.
+
+### Website comparison and limits
+
+- Decoded public `window.__appData.jobBoard.jobPostings` without executing downloaded scripts: **all 354 hosted-board IDs equal the API set**, with no missing/extra IDs. Hosted title/location/employment metadata and the representative graduate detail agree. The university page's five displayed targeted jobs point to the same Ashby tenant; it is a curated sample, not a complete graduate inventory.
+- Independently traversed the corporate Phenom HTML search with `?from=0&s=1`, increments of 10 through 350 (9 rows), then 360 (empty). `size=100` still returned 10. Across the scan, 359 raw rows collapsed to 306 unique Ashby apply IDs; overlapping/reordered pages mean this is **not proof of complete Phenom coverage**. Repeated page-10 requests returned different ID sets. The scan contained the accepted graduate with matching title, Bellevue location and September 3 date.
+- Four observed Phenom-only IDs were absent from the fresh complete Ashby board: three UK roles and one U.S. Senior Product Manager. All are outside configured scope. Fifty-two API IDs were absent from the overlapping Phenom scan, including foreign/experienced roles. The provider's cause and full corporate-front-end parity remain unverified; no complete-coverage claim is made for that front end. Runtime uses the verified full Ashby array and does not enforce discovery-time website membership.
+- Verification used public HTML/hydration and standalone HTTP, not captured browser network requests or an interactive Postman session. Curls are Postman-importable. To broaden future scope, adjust local eligibility and tests; do not add ignored API filters or restrict collection to Engineering. API changes during collection cannot be repaired using reported totals.
+- Validation: 148 Snowflake-specific/source-integration checks pass; source and logo live smokes, two-pass SQLite/fake-Discord delivery, notification coverage, generated docs and whitespace checks pass. The shared malformed-record suite passes 1,182 cases after removing a redundant parser import that shadowed other HTML providers. The full suite with localhost enabled reported 9,810 passed, 30 skipped and 169 failures from the previously loaded helper and concurrent registry/mapping edits; the final rerun of those affected suites passed 1,243 tests with one skip. No clean single full-suite run is claimed against this concurrently changing checkout.
+- Sanitized fixtures retain four real graduate/foreign/marketing/experienced records with public qualification excerpts. Private hydration config, hiring-manager data and application-form fields are excluded. Catalog logo and `companies-4` / 🇲 Snowflake are prepared for the existing startup/60-second sweep; channel `1560513991669846156` has not been changed or verified live.
+
+
+## DRW
+
+Checked **2026-10-23 (America/New_York)**. Implemented and registered locally as `drw` / `company_api_drw`; not deployed. [Official search](https://www.drw.com/work-at-drw/listings), [internships](https://www.drw.com/work-at-drw/interns) and [graduates](https://www.drw.com/work-at-drw/graduates) lead to the same inventory. The official Software Developer Intern Apply link identifies Greenhouse tenant `drweng` and public post `7992936`.
+
+Complete search, with no server-side scope filters:
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/drweng/jobs?content=true' \
+  -H 'Accept: application/json'
+```
+
+Representative internship and graduate details (verification only; runtime needs only the full board):
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/drweng/jobs/7992936' \
+  -H 'Accept: application/json'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/drweng/jobs/7980165' \
+  -H 'Accept: application/json'
+```
+
+- **Shape/pagination:** HTTP 200 object containing `jobs[]`; `meta.total=164`, 164 rows and 164 unique post IDs. Greenhouse's [documented complete-board GET](https://docs.greenhouse.io/job-board.html#list-jobs) needs no pagination. The diagnostic request below returned the identical complete 164-ID set; `page=2&per_page=1` is ignored. Runtime bounds actual rows at 2,000, never derives completion from a total and never loops through this ignored parameter.
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/drweng/jobs?content=true&page=2&per_page=1' \
+  -H 'Accept: application/json'
+```
+
+- **Website parity:** anonymous search HTML embeds `__NEXT_DATA__.props.pageProps.jobData.en`. All 164 `internal_job_id` values match the 164 API requisition identities exactly, with no missing/extra IDs. The browser Campus filter displayed all 22 Campus roles; the full board also includes graduate Prediction Markets Trader outside Campus. All eight French hydration requisition IDs also exist in the same board; seven advertise Canada and one advertises the U.S. The official Campus subset has 22 requisitions, while Greenhouse Campus departments contain 21: Floor Trader is categorized under FICC Options Trading by Greenhouse. This verified category difference does not change complete-board membership. No subsidiary boards are included.
+- **Filtering:** neither the verified API nor runtime uses a country/career/department/keyword filter; all scope checks are local. The website's category selection is a presentation filter, not an API filter. No combined-facet OR/AND behavior is required or claimed. Match each displayed city to its structured office's U.S. country; reject generic Remote and contradictory countries. `Chicago, Illinois`, `Chicago, IL`, New York/NYC aliases and multi-city records are handled. A nullable Remote office does not invalidate advertised Chicago/New York positions.
+- **Eligible inventory:** four internships: `7992936` Software Developer, `7818540` Quantitative Research, `7668776` Quantitative Trading Analyst, `7993004` Venture Capital Analyst. Four graduates: `7980165` Software Developer, `8030406` Quantitative Researcher, `8207750` Floor Trader, `7520816` Prediction Markets Trader. Financial-model/discounted-cash-flow duties support the analyst; model/algorithm-building duties support trader roles. The latter explicitly invites new graduates outside Campus; the other graduates require degree completion in December 2026–June/August 2027. Campus or a degree alone is insufficient. Foreign FPGA/software roles and experienced AI engineering controls are rejected; positive U.S. hardware tests are synthetic.
+- **Fields/dates:** use post `id` as external identity, retain requisition `internal_job_id`, trim the API's `company_name="DRW "`, validate the matching HTTPS application path and preserve offset-bearing `first_published`. Both sampled details agree with list ID/title/location/content/application URL/original date. Internship `7992936` was first published `2026-07-13T10:09:04-04:00`; the custom site's generic `date` equals `updated_at=2026-10-20T20:53:04-04:00`, so it must not replace publication. All eight accepted posts predate the checked day: **zero date-eligible deliveries**, not eight new Discord posts.
+- **Validation/limitations:** live source smoke returned 8 accepted / 156 rejected in one request; logo HTTP/signature and both original/tile appearance passed. Browser Campus/detail/application-form inspection plus anonymous HTML and exact curls established provenance and availability. Browser network response capture and the Postman UI were not exercised; the tested curls are importable and need no credentials/cookies. Fixture tests cover real tracks and exclusions, malformed records, duplicate/conflicting IDs, advisory totals and row bounds; shared SQLite/fake-Discord tests cover repeat ingestion, historical suppression and both-track copies. The API parity comparison is discovery evidence, not a runtime exact-membership constraint.
+- **Future scope:** retain the full-board request when changing local career/family gates. Reverify official display-office aliases and role-specific requirements before admitting additional patterns. Do not replace original dates with update/discovery dates or treat company marketing as graduate evidence. All retained observations use allowlisted public job fields; application forms and unrelated metadata are excluded.
+- **Activation:** companies-4 / 🇰 DRW is mapped for channel `1560513991669846156`; deployment and live label/reaction verification remain pending the existing startup/60-second synchronization sweep. No bot restart or Discord post was performed.
+
+## Whatnot
+
+Checked **2026-10-23**. **Registered** as `whatnot` / `company_api_whatnot`.
+[Official careers](https://www.whatnot.com/careers) and [job search](https://www.whatnot.com/careers/discover)
+link candidate applications to the verified [Whatnot Ashby tenant](https://jobs.ashbyhq.com/whatnot).
+The emerging-talent section links back into the same careers site; no separate student inventory was found.
+
+### Tested anonymous collection requests
+
+Complete board (HTML; no credentials or required custom headers):
+
+```bash
+curl -fsSL --max-time 45 'https://jobs.ashbyhq.com/whatnot'
+```
+
+Internship detail (HTML hydration plus JobPosting JSON-LD):
+
+```bash
+curl -fsSL --max-time 45 'https://jobs.ashbyhq.com/whatnot/928ffdca-b316-40ce-b82b-94b570919bcd'
+```
+
+New-grad detail:
+
+```bash
+curl -fsSL --max-time 45 'https://jobs.ashbyhq.com/whatnot/29bad846-de60-4be7-a222-69b97e044930'
+```
+
+**Failing diagnostic only — not used by the adapter:** the provider's documented posting API returned HTTP 404 with `Not Found` on two fresh anonymous checks. The cause is unknown.
+
+```bash
+curl -sS --max-time 45 'https://api.ashbyhq.com/posting-api/job-board/whatnot' \
+  -H 'Accept: application/json'
+```
+
+### Verified fields, coverage and limitations
+
+- Parse the JSON literal assigned to `window.__appData` without executing downloaded scripts. Require organization name `Whatnot` and slug `whatnot`. Board records are at `jobBoard.jobPostings`; candidate details are at `posting`. Retain no telemetry tokens, application forms, hiring-team data or raw HTML in observations or fixtures.
+- The complete board contained **142 rows / 142 unique IDs**. The actual corporate browser's 142 `/careers/roles/<UUID>` links had an identical sorted ID set: SHA-256 of newline-joined sorted IDs `c583885e7449cb1567f8cf9ef5f437039515c1ad387754d1cd37b88d733a07a1`. This checks every ID, not just totals or sampled titles. The corporate Early Career filter yielded the same three IDs as the board's early-career roles: SWE intern, SWE graduate and excluded Category Associate business program. Support/trust-agent graduate roles elsewhere remain unrelated exclusions.
+- There is one full HTML inventory, no observed pagination/cursor or server-side country/stage filters. All U.S. and technical gates are local across departments; no invented page-two request or metadata-total loop bound. Up to 5,000 actual rows and 200 sequential candidate details are allowed; matching duplicates deduplicate and conflicting public records fail. These limits must fail visibly rather than return a partial snapshot.
+- Live smoke: **34 requests = 1 board + 33 candidate details**, **1 internship**, **1 new grad**, **140 rejected**. Generic technical titles receive details to check role-specific early-career qualifications. Software/Android/iOS/security, hardware/electrical, data/AI, product, IT, quant, analyst and UX families remain eligible; experienced, foreign, unrelated, unlisted and confidential jobs are excluded. `FullTime` describes the live internship too, so it is not a career-stage filter.
+- The internship UUID above advertises San Francisco and New York; its requirements specify a degree in progress, graduating December 2027–summer 2028. The graduate UUID advertises New York, San Francisco, Los Angeles and Seattle, with graduation by summer 2027. List, detail hydration and JSON-LD identity/title/description agree. `directApply: true` and listed/non-confidential flags establish public application availability; no application is submitted.
+- Both candidate JSON-LD records expose `datePosted: 2026-08-31`, stable across the discovery requests and live smoke. Hydration has no publication date. Preserve the source date; no independent immutable first-publication history was established. Both are historical for October 23 delivery, so **zero current-day deliveries**, not two backfill posts.
+- Locations use explicit advertised U.S. city/state alternatives plus the detail JSON-LD postal country. The primary location must agree with its country; a verified foreign primary can coexist with retained U.S. alternatives. Generic Remote alone is insufficient. Missing/unusable records skip and retry next poll; HTTP, malformed envelopes, conflicts and actual caps stop before ingestion. Shared complete-body retries and durable 429 cooldowns apply.
+- Corporate HTML curl requests returned 403; the accessible corporate browser and public Ashby HTML supplied verification. Browser network request/Response capture was unavailable because the configured network-inspection browser profile was in use. No header/filter network semantics are claimed, and no cookies or authentication were copied. The tested curls are Postman-importable; Postman itself was not run. Full ID parity is a discovery check, not a runtime membership requirement; future provider changes can invalidate the checked inventory.
+- To widen scope, change local role/qualification gates and fixtures; retain broad board discovery, U.S. validation, both tracks and independent detail checks. Do not substitute the failing API, infer graduates from employment type, or synthesize dates.
+- Notification `companies-4` / 🇳 **Whatnot** and the verified bundled logo are prepared. Runtime activation and live verification in channel `1560513991669846156` await deployment and the existing startup/60-second synchronization sweep.
+
+## Rippling
+
+**Registered locally; checked 2026-10-23.** Official [careers search](https://www.rippling.com/careers/open-roles) links `ats.rippling.com/rippling/jobs/<uuid>`. The ATS board root redirects back to the corporate careers page; its public embedded board provides the listing API contract. No credentials, cookies, tokens or special browser headers are needed.
+
+### Tested collection requests — import into Postman
+
+U.S. listing, exactly reproduced outside the browser:
+
+```bash
+curl -sS --max-time 30 'https://ats.rippling.com/api/v2/board/rippling/jobs?groupJobsByLocation=false&page=0&pageSize=1000&country=US' \
+  -H 'Accept: application/json'
+```
+
+Increment `page` by one until `items` is empty. The exact `page=1` request returned an empty array after 464 rows on page zero. `pageSize=1000` is the frontend's maximum; the unfiltered control returned all 651 rows. Requests with size 100 returned 100 rows on pages zero and one, with different records. Totals and total-page metadata are diagnostic only. Runtime caps are 10 data pages plus one empty boundary request, 10,000 raw rows and 100 candidate details; changing inventory may omit IDs never returned by the provider.
+
+Candidate detail (HTML containing JSON hydration, not a JSON API):
+
+```bash
+curl -sS -L --max-time 30 'https://ats.rippling.com/rippling/jobs/f255bf03-9173-4c0a-8a18-7cc43c27ded8'
+```
+
+Read `script#__NEXT_DATA__` → `props.pageProps.apiData.jobPost`. Validate `apiData.jobBoard` as production Rippling, then the job's UUID, name, public URL, listed state, active application, locations, employment type and `description.role`. Do not store application forms, questionnaires or other hiring metadata. No scripts are executed while decoding hydration.
+
+### Verified filters, inventory and date limitations
+
+- The unfiltered API returned 651 location rows / 378 unique posting UUIDs. All 14 corporate website pages (13 × 50, then 1) contained the identical full UUID set. Sorted newline-separated UUIDs had SHA-256 `b91e3681c2c385cd21a630c3ba89a20d9a1591900715fa83fb5816a0c72e0ae3` on both sides. The embedded board at `https://ats.rippling.com/embed/rippling/jobs?pageSize=1000` also contained the same 651 rows / 378 UUIDs. This is a discovery comparison, not a runtime exact-membership requirement.
+- `country=US` returned 464 rows / 208 UUIDs, matching local U.S. filtering of the global inventory. `searchQuery=intern` alone and combined with `country=US` returned nine location rows / five UUIDs, matching the website's internship search. Combined `searchQuery=graduate&country=US` returned zero rows. No department, technical family or career keyword filter runs in the adapter; it checks graduate requirements separately in technical details across departments.
+- Live smoke: 18 requests (listing + empty boundary + 16 technical candidates), five internships, zero graduates, 203 rejected unique postings. Accepted titles include data science, full-stack software, backend software and machine learning (summer and winter). Non-intern engineering II details required 2+ years of professional experience; other non-intern technical candidates did not establish graduate eligibility.
+- Posting UUID is identity; repeated rows with different advertised locations merge under that UUID. Exact duplicates deduplicate, conflicting identity/location records fail, and malformed individual rows/details skip. Generic Remote cannot supply country evidence. Only shared U.S. locations appearing in the detail survive.
+- `createdOn` is exposed, but no original publication date was verified; inspected `jobPost.jsonLd` values were null and job pages showed no posting date. Keep `posted_date=None`. Five existing roles may therefore be deliverable under **No time**; these are not five newly published jobs. Tests use a separately labeled synthetic known historical observation for shared suppression.
+- Discovery used public HTML/scripts, browser-visible search/pagination and anonymous HTTP probes. Full network request/response interception was unavailable. The embedded frontend revealed method, endpoint and page/filter parameters; standalone curls and complete website UUID comparison verified the path. No distinct university/student board was found from the inspected careers navigation; full subsidiary coverage is not claimed.
+- For future scope changes, keep country evidence and merge all location alternatives; change local eligibility only with verified role evidence. Do not add Engineering-only filters or infer new-grad eligibility from full-time/temporary labels, degrees or company boilerplate. Reverify the date contract before using `createdOn`.
+- Registration includes the official bundled logo and `companies-4` 🇴 `Rippling`. Runtime activation and channel `1560513991669846156` synchronization/verification remain pending deployment; no live Discord messages were sent.

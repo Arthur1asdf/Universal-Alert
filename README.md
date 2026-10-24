@@ -1,7 +1,7 @@
 # CS Job Poster
 
 A Discord bot for U.S. CS internships and new-grad jobs. It reads GitHub job lists,
-Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources), including Cisco, F5, Reddit, Shopify and Verizon,
+Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources), including Akuna Capital, Cisco, DRW, F5, PlayStation, Reddit, Shopify and Verizon,
 deduplicates using available company, title, location, and application-link evidence,
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.
@@ -263,3 +263,11 @@ AT&T is registered locally through its broad U.S. careers search and structured 
 Humana is registered locally with broad public careers discovery and local U.S. technical internship/new-grad gates. The current inventory yields two historical internships; [coverage and the website ordering limitation](docs/SOURCES.md#humana). The verified logo and companies-4 🇫 notification choice await deployment and live synchronization.
 
 BAE Systems is registered for U.S. technical internships/co-ops and entry-level roles. It uses public Phenom listings and job-page posting dates with local qualification checks; see [coverage and date evidence](docs/SOURCES.md#bae-systems). Runtime activation and its 🇩 notification choice remain pending deployment.
+
+Spotify is registered locally using its complete public Lever board and local U.S. technical internship/new-grad checks. The verified inventory currently has no eligible roles; [requests and coverage limits](docs/DIRECT_SCRAPER_CURLS.md#spotify). Runtime activation and the companies-4 🇭 notification choice await deployment and live synchronization.
+
+ZipRecruiter is registered locally using its complete public Greenhouse board with U.S. technical internship/new-grad checks. The live check found one role per track, both historical; [requests and corporate-widget coverage limits](docs/DIRECT_SCRAPER_CURLS.md#ziprecruiter). Runtime activation and the companies-4 🇱 notification choice await deployment and live synchronization.
+
+Whatnot is registered locally using its public Ashby HTML board and structured job details, with broad U.S. technical internship/new-grad checks. The live check found one role per track, both historical; [verified requests and API limitation](docs/DIRECT_SCRAPER_CURLS.md#whatnot). Runtime activation and the companies-4 🇳 notification choice await deployment and live synchronization.
+
+Rippling is registered locally using its public ATS search and job details. The live check found five eligible internships and no graduates; posting dates remain unknown, so existing roles may publish under **No time**. [Verified requests and coverage](docs/DIRECT_SCRAPER_CURLS.md#rippling). Runtime activation and the companies-4 🇴 notification choice await deployment and live synchronization.

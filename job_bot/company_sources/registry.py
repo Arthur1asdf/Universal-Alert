@@ -1,5 +1,13 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.rippling import RipplingSource
+
+from job_bot.company_sources.companies.snowflake import SnowflakeSource
+
+from job_bot.company_sources.companies.ziprecruiter import ZipRecruiterSource
+
+from job_bot.company_sources.companies.akunacapital import AkunaCapitalSource
+from job_bot.company_sources.companies.playstation import PlayStationSource
 from job_bot.company_sources.companies.humana import HumanaSource
 
 from job_bot.company_sources.companies.reddit import RedditSource
@@ -71,9 +79,19 @@ from job_bot.company_sources.companies.spacex import SpaceXSource
 from job_bot.company_sources.companies.xai import XAISource
 from job_bot.company_sources.companies.f5 import F5Source
 from job_bot.company_sources.companies.shopify import ShopifySource
+from job_bot.company_sources.companies.spotify import SpotifySource
+from job_bot.company_sources.companies.drw import DRWSource
+from job_bot.company_sources.companies.whatnot import WhatnotSource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "whatnot": WhatnotSource,
+    "snowflake": SnowflakeSource,
+    "ziprecruiter": ZipRecruiterSource,
+    "akunacapital": AkunaCapitalSource,
+    "playstation": PlayStationSource,
+    "spotify": SpotifySource,
+    "drw": DRWSource,
     "humana": HumanaSource,
     "reddit": RedditSource,
     "discord": DiscordSource,
@@ -124,6 +142,7 @@ COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "google": GoogleSource,
     "robinhood": RobinhoodSource,
     "hrt": HRTSource,
+    "rippling": RipplingSource,
     "ibm": IBMSource,
     "janestreet": JaneStreetSource,
     "lockheed": LockheedSource,

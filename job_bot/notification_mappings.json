@@ -124,7 +124,15 @@
         {"emoji": "🇩", "section": "company", "key": "baesystems", "label": "BAE Systems"},
         {"emoji": "🇪", "section": "company", "key": "discord", "label": "Discord"},
         {"emoji": "🇫", "section": "company", "key": "humana", "label": "Humana"},
-        {"emoji": "🇬", "section": "company", "key": "reddit", "label": "Reddit"}
+        {"emoji": "🇬", "section": "company", "key": "reddit", "label": "Reddit"},
+        {"emoji": "🇭", "section": "company", "key": "spotify", "label": "Spotify"},
+        {"emoji": "🇮", "section": "company", "key": "playstation", "label": "PlayStation"},
+        {"emoji": "🇯", "section": "company", "key": "akunacapital", "label": "Akuna Capital"},
+        {"emoji": "🇰", "section": "company", "key": "drw", "label": "DRW"},
+        {"emoji": "🇱", "section": "company", "key": "ziprecruiter", "label": "ZipRecruiter"},
+        {"emoji": "🇲", "section": "company", "key": "snowflake", "label": "Snowflake"},
+        {"emoji": "🇳", "section": "company", "key": "whatnot", "label": "Whatnot"},
+        {"emoji": "🇴", "section": "company", "key": "rippling", "label": "Rippling"}
       ]
     }
   ]

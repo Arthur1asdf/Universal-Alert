@@ -1,0 +1,90 @@
+{
+  "928ffdca-b316-40ce-b82b-94b570919bcd": {
+    "organization": {
+      "name": "Whatnot",
+      "hostedJobsPageSlug": "whatnot"
+    },
+    "posting": {
+      "id": "928ffdca-b316-40ce-b82b-94b570919bcd",
+      "title": "Software Engineer Intern (Summer 2027)",
+      "locationName": "San Francisco, CA",
+      "secondaryLocationNames": [
+        "New York, NY"
+      ],
+      "employmentType": "FullTime",
+      "isListed": true,
+      "isConfidential": false,
+      "applicationDeadline": null,
+      "descriptionHtml": "<p>💻 Role</p><p>We are looking for intellectually curious, highly motivated individuals to join us for a 12-16 week hybrid internship during Summer 2027. Our interns work in cross-functional multidisciplinary teams enabling you to directly impact the direction of our platform. Your code and ideas will contribute to solving some of the most complex technical challenges we face today and define future engineering initiatives. Some sample projects you might work on are:</p><p>Building new features for users in our live-streams</p><p>Implementing growth tactics and strategies to scale our buyer and seller flows</p><p>Building systems at scale that help us deliver a high trust marketplace experience</p><p>By the end of your internship, you will have contributed to one of the fastest growing marketplaces ever while gaining core industry skills of project ideation, management and collaboration.</p><p>We offer flexibility to work from home or from one of our global office hubs, and we value in-person time for planning, problem-solving, and connection. Team members in this role must live within commuting distance of our New York City or San Francisco or hubs during the internship.</p><p>👋 You</p><p>People who do well at Whatnot tend to be comfortable figuring things out as they go, biased toward action, and genuinely curious about what they&#x27;re building. They care more about outcomes than credit and stay close to the product and the people using it.</p><p>As our next Engineering Intern you should have some industry software engineering experience, plus</p><p>Pursuing a degree in computer science or other related major graduating in Dec 2027 or by Summer 2028</p><p>Problem solver and out-of-the-box thinker</p><p>Willing to take risks and build product and systems for 1M+ users</p><p>Ability to pick up on new technologies quickly</p>"
+    },
+    "jsonLd": {
+      "@type": "JobPosting",
+      "title": "Software Engineer Intern (Summer 2027)",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Whatnot",
+        "value": "928ffdca-b316-40ce-b82b-94b570919bcd"
+      },
+      "datePosted": "2026-08-31",
+      "hiringOrganization": {
+        "name": "Whatnot"
+      },
+      "jobLocation": {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "San Francisco",
+          "addressRegion": "California",
+          "addressCountry": "United States"
+        }
+      },
+      "directApply": true,
+      "description": "<p>💻 Role</p><p>We are looking for intellectually curious, highly motivated individuals to join us for a 12-16 week hybrid internship during Summer 2027. Our interns work in cross-functional multidisciplinary teams enabling you to directly impact the direction of our platform. Your code and ideas will contribute to solving some of the most complex technical challenges we face today and define future engineering initiatives. Some sample projects you might work on are:</p><p>Building new features for users in our live-streams</p><p>Implementing growth tactics and strategies to scale our buyer and seller flows</p><p>Building systems at scale that help us deliver a high trust marketplace experience</p><p>By the end of your internship, you will have contributed to one of the fastest growing marketplaces ever while gaining core industry skills of project ideation, management and collaboration.</p><p>We offer flexibility to work from home or from one of our global office hubs, and we value in-person time for planning, problem-solving, and connection. Team members in this role must live within commuting distance of our New York City or San Francisco or hubs during the internship.</p><p>👋 You</p><p>People who do well at Whatnot tend to be comfortable figuring things out as they go, biased toward action, and genuinely curious about what they&#x27;re building. They care more about outcomes than credit and stay close to the product and the people using it.</p><p>As our next Engineering Intern you should have some industry software engineering experience, plus</p><p>Pursuing a degree in computer science or other related major graduating in Dec 2027 or by Summer 2028</p><p>Problem solver and out-of-the-box thinker</p><p>Willing to take risks and build product and systems for 1M+ users</p><p>Ability to pick up on new technologies quickly</p>"
+    }
+  },
+  "29bad846-de60-4be7-a222-69b97e044930": {
+    "organization": {
+      "name": "Whatnot",
+      "hostedJobsPageSlug": "whatnot"
+    },
+    "posting": {
+      "id": "29bad846-de60-4be7-a222-69b97e044930",
+      "title": "Software Engineer, 2027 New Grad",
+      "locationName": "New York, NY",
+      "secondaryLocationNames": [
+        "San Francisco, CA",
+        "Los Angeles, CA",
+        "Seattle, WA"
+      ],
+      "employmentType": "FullTime",
+      "isListed": true,
+      "isConfidential": false,
+      "applicationDeadline": null,
+      "descriptionHtml": "<p>💻 Role</p><p>We are looking for intellectually curious, highly motivated individuals to join us post grad in 2027. The most important skills you’ll need to have are making sound product decisions and shipping high-quality products fast. We look for engineers with great product instincts who can own whole projects from start to finish.</p><p>The engineering team operates with a high level of autonomy so we need to hire people we can trust. Your ability to make good trade-offs and exercise good judgment is essential to us. Some job duties include:</p><p>Building new features for users in our live-streams</p><p>Implementing growth tactics and strategies to scale our buyer and seller flows</p><p>Building systems at scale that help us deliver a high trust marketplace experience</p><p>Writing product or system development code</p><p>Designing, implementing, and operating our most critical and scalable services</p><p>Carefully evaluating the technical tradeoffs of every decision</p><p>Supporting features at every phase, from design through implementation and launch</p><p>Triage product or system issues and debug/track/resolve by analyzing the sources of issues, network, or service operations and quality.</p><p>We offer flexibility to work from home or from one of our global office hubs, and we value in-person time for planning, problem-solving, and connection. Team members in this role must live within commuting distance of one of our following hubs; Los Angeles, New York City, San Francisco, or Seattle</p><p>👋 You</p><p>People who do well at Whatnot tend to be comfortable figuring things out as they go, biased toward action, and genuinely curious about what they&#x27;re building. They care more about outcomes than credit and stay close to the product and the people using it.</p><p>As our next Engineer you should have some industry software engineering experience, plus:</p><p>Graduated with a CS or Software Engineering degree by Summer 2027</p><p>Problem solver and out-of-the-box thinker</p><p>Willing to take risks and build product and systems for 1M+ users</p><p>Capable of building scalable systems</p><p>Excellent product instincts. You first think about users rather than the best technical solution</p><p>You are known for shipping products and features lightning-fast</p><p>Ability to pick up on new technologies very quickly</p><p>Open to relocation to Los Angeles, New York City, San Francisco, or Seattle</p>"
+    },
+    "jsonLd": {
+      "@type": "JobPosting",
+      "title": "Software Engineer, 2027 New Grad",
+      "identifier": {
+        "@type": "PropertyValue",
+        "name": "Whatnot",
+        "value": "29bad846-de60-4be7-a222-69b97e044930"
+      },
+      "datePosted": "2026-08-31",
+      "hiringOrganization": {
+        "name": "Whatnot"
+      },
+      "jobLocation": {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "New York",
+          "addressRegion": "New York",
+          "addressCountry": "United States"
+        }
+      },
+      "directApply": true,
+      "description": "<p>💻 Role</p><p>We are looking for intellectually curious, highly motivated individuals to join us post grad in 2027. The most important skills you’ll need to have are making sound product decisions and shipping high-quality products fast. We look for engineers with great product instincts who can own whole projects from start to finish.</p><p>The engineering team operates with a high level of autonomy so we need to hire people we can trust. Your ability to make good trade-offs and exercise good judgment is essential to us. Some job duties include:</p><p>Building new features for users in our live-streams</p><p>Implementing growth tactics and strategies to scale our buyer and seller flows</p><p>Building systems at scale that help us deliver a high trust marketplace experience</p><p>Writing product or system development code</p><p>Designing, implementing, and operating our most critical and scalable services</p><p>Carefully evaluating the technical tradeoffs of every decision</p><p>Supporting features at every phase, from design through implementation and launch</p><p>Triage product or system issues and debug/track/resolve by analyzing the sources of issues, network, or service operations and quality.</p><p>We offer flexibility to work from home or from one of our global office hubs, and we value in-person time for planning, problem-solving, and connection. Team members in this role must live within commuting distance of one of our following hubs; Los Angeles, New York City, San Francisco, or Seattle</p><p>👋 You</p><p>People who do well at Whatnot tend to be comfortable figuring things out as they go, biased toward action, and genuinely curious about what they&#x27;re building. They care more about outcomes than credit and stay close to the product and the people using it.</p><p>As our next Engineer you should have some industry software engineering experience, plus:</p><p>Graduated with a CS or Software Engineering degree by Summer 2027</p><p>Problem solver and out-of-the-box thinker</p><p>Willing to take risks and build product and systems for 1M+ users</p><p>Capable of building scalable systems</p><p>Excellent product instincts. You first think about users rather than the best technical solution</p><p>You are known for shipping products and features lightning-fast</p><p>Ability to pick up on new technologies very quickly</p><p>Open to relocation to Los Angeles, New York City, San Francisco, or Seattle</p>"
+    }
+  }
+}

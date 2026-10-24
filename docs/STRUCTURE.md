@@ -59,6 +59,7 @@ Core application code.
 - `certificates/sectigo_public_server_authentication_ca_dv_r36.pem` -- Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required
 - `companies/abbott.py` -- Abbott Phenom U.S. pagination, public visibility validation and safe request/ID diagnostics
 - `companies/adobe.py` -- Adobe Phenom university inventory with safe experience-level gates and bounded candidate details
+- `companies/akunacapital.py` -- Akuna Capital full Greenhouse board with structured student-stage and local technical/U.S. gates
 - `companies/amazon.py` -- Amazon U.S. inventories with validated detail IDs, original dates and local eligibility
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
@@ -81,6 +82,7 @@ Core application code.
 - `companies/docusign.py` -- Docusign bounded empty-page collection, ID deduplication, local early-career gates and original dates
 - `companies/doordash.py` -- DoorDash USA Greenhouse inventory with safe metadata names, local eligibility and diagnostics
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
+- `companies/drw.py` -- DRW complete Greenhouse board with local office, technical-duty and explicit early-career gates
 - `companies/ebay.py` -- eBay Phenom/RippleMatch inventories with scoped verified TLS chain support and local eligibility
 - `companies/epic.py` -- Epic Systems matched public inventories, quiet unknown-job skips and U.S. Avature details
 - `companies/f5.py` -- F5 Workday inventory with safe posting IDs, normalized U.S. locations and early-career details
@@ -103,15 +105,19 @@ Core application code.
 - `companies/optiver.py` -- Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors
 - `companies/palantir.py` -- Palantir complete Lever board, U.S. technical early-career gates and safe diagnostics
 - `companies/pinterest.py` -- Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates
+- `companies/playstation.py` -- PlayStation twelve-board Greenhouse inventory with local U.S. technical early-career gates
 - `companies/publix.py` -- Publix full WordPress inventory, header identity validation, local eligibility and safe diagnostics
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
 - `companies/reddit.py` -- Reddit full Greenhouse board with local U.S. technical early-career gates and shared safe diagnostics
 - `companies/riot.py` -- Riot Greenhouse board with bounded body-transfer recovery, local eligibility and safe diagnostics
+- `companies/rippling.py` -- Rippling country-scoped ATS pagination and public detail hydration with local early-career gates
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
 - `companies/rtx.py` -- RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics
 - `companies/shopify.py` -- Shopify complete careers hydration, candidate details, local eligibility and safe diagnostics
 - `companies/skydio.py` -- Skydio complete Ashby board, local technical early-career gates and safe failures
+- `companies/snowflake.py` -- Snowflake complete Ashby board with local U.S. technical early-career gates
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
+- `companies/spotify.py` -- Spotify full Lever board, local technical early-career gates and safe public-JSON diagnostics
 - `companies/stripe.py` -- Stripe full Greenhouse board, local U.S. technical early-career gates and safe diagnostics
 - `companies/tmobile.py` -- T-Mobile public HTML inventory, source-local deadline, verified pagination and early-career details
 - `companies/twilio.py` -- Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection
@@ -123,9 +129,12 @@ Core application code.
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
 - `companies/walmart.py` -- Walmart U.S. career-stage queries across departments, retained-record rewinds, candidate-page reread validation and early-career gates
 - `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
+- `companies/whatnot.py` -- Whatnot full Ashby HTML board and JobPosting details with local technical early-career gates
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
+- `companies/ziprecruiter.py` -- ZipRecruiter full Greenhouse board with local U.S. technical early-career eligibility
 - `logo_assets/abbott.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/adobe.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/akunacapital.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/amazon.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/amd.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/anduril.png` -- bundled 256px centered logo on opaque white
@@ -148,6 +157,7 @@ Core application code.
 - `logo_assets/docusign.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/doordash.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/dropbox.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/drw.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/ebay.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/epic.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/f5.png` -- bundled 256px centered logo on opaque white
@@ -170,15 +180,19 @@ Core application code.
 - `logo_assets/optiver.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/palantir.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/pinterest.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/playstation.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/publix.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/ramp.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/reddit.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/riot.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/rippling.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/robinhood.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/rtx.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/shopify.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/skydio.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/snowflake.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/spacex.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/spotify.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/stripe.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/tmobile.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/twilio.png` -- bundled 256px centered logo on opaque white
@@ -190,9 +204,12 @@ Core application code.
 - `logo_assets/voloridge.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/walmart.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/waymo.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/whatnot.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/xai.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/ziprecruiter.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/originals/abbott.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/adobe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/akunacapital.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/amazon.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/amd.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/anduril.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -215,6 +232,7 @@ Core application code.
 - `logo_assets/originals/docusign.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/doordash.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/dropbox.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/drw.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ebay.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/epic.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/f5.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -238,15 +256,19 @@ Core application code.
 - `logo_assets/originals/optiver.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/palantir.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/pinterest.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/playstation.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/publix.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ramp.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/reddit.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/riot.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/rippling.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/robinhood.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/rtx.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/shopify.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/skydio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/snowflake.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/spacex.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/spotify.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/stripe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/tmobile.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/twilio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -258,7 +280,9 @@ Core application code.
 - `logo_assets/originals/voloridge.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/walmart.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/waymo.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/whatnot.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/xai.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/ziprecruiter.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 
 ### job_bot/utils/
 
@@ -286,6 +310,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `conftest.py` -- shared fixtures; isolates Jobright credentials/webhooks and company proxy settings from the local environment
 - `test_abbott_company_source.py` -- Abbott pagination/transport operator evidence, public visibility, eligibility and no-partial-ingestion regressions
 - `test_added_company_sources.py` -- Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions
+- `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
 - `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
 - `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
@@ -329,6 +354,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_docusign_company_source.py` -- Docusign eligibility, advisory totals, ID deduplication, pagination bounds, operator reports and durable cooldowns
 - `test_doordash_company_source.py` -- DoorDash live early-career fixtures, scope, complete snapshots, operator diagnostics and cooldowns
 - `test_dropbox_company_source.py` -- Dropbox real-format rejected inventory, synthetic eligible tracks, and operator error coverage
+- `test_drw_company_source.py` -- DRW real tracks, synthetic hardware, malformed records, atomic operator errors and HTTP/cooldown checks
 - `test_ebay_company_source.py` -- eBay live tracks, synthetic hardware, schema/pagination failures, privacy and cooldown regressions
 - `test_employer_metadata.py` -- structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries
 - `test_environment.py`
@@ -367,6 +393,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_optiver_company_source.py` -- Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns
 - `test_palantir_company_source.py` -- Palantir live tracks, broad duties, record skips, duplicate conflicts, HTTP recovery and cooldowns
 - `test_pinterest_company_source.py` -- Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion
+- `test_playstation_company_source.py` -- PlayStation real internships, synthetic graduate/hardware, atomic failures and safe HTTP/cooldown checks
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
 - `test_posting_identity.py` -- posting-ID parsing, company acronyms, missing/conflicting states, and warning evidence
@@ -379,13 +406,16 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_reddit_company_source.py` -- Reddit real rejection controls, synthetic tracks, record skips, totals, operator errors and HTTP recovery
 - `test_repair_direct_logos.py` -- historical logo repair scope, preservation, idempotence and verification tests
 - `test_riot_company_source.py` -- Riot live internship and synthetic graduate eligibility, full inventories, operator errors and cooldowns
+- `test_rippling_company_source.py` -- Rippling location-row merging, real internships, synthetic graduates, safe failures and HTTP cooldowns
 - `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
 - `test_rtx_company_source.py` -- RTX real tracks, pagination, checkpoint/cooldown recovery, operator reports and isolated publishing
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
 - `test_shopify_company_source.py` -- Shopify live-format controls, synthetic tracks, hydration failures and durable cooldowns
 - `test_skydio_company_source.py` -- Skydio real tracks, record skips, advisory totals, operator reports, HTTP retries and cooldowns
+- `test_snowflake_company_source.py` -- Snowflake real graduate, synthetic internships, quiet skips, operator errors and HTTP/cooldown regressions
 - `test_spacex_company_source.py` -- SpaceX live tracks, duty/location/qualification gates, full inventory failures, operator reports and cooldowns
+- `test_spotify_company_source.py` -- Spotify real exclusion controls, synthetic tracks, incomplete records, operator reports and cooldowns
 - `test_stress_micron_source.py` -- offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup
 - `test_stripe_company_source.py` -- Stripe live tracks, individual skips, duplicate records, original dates, HTTP recovery and cooldowns
 - `test_tmobile_company_source.py` -- T-Mobile eligibility, pagination, slow-response deadlines, bounded retries and operator recovery
@@ -398,8 +428,10 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_voloridge_company_source.py` -- Voloridge live tracks, fellowship evidence, schema/privacy, HTTP recovery and operator regressions
 - `test_walmart_company_source.py` -- Walmart boundary/current-page job skips, retained-record rewinds, bounded recovery and operator reports
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
+- `test_whatnot_company_source.py` -- Whatnot real tracks, malformed records, atomic operator errors and durable HTTP/cooldown checks
 - `test_workday_link_mirror.py` -- Workday host and track/thread selection, delivery isolation and operator-facing failure coverage
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns
+- `test_ziprecruiter_company_source.py` -- ZipRecruiter real tracks, local eligibility, atomic operator failures and HTTP/cooldown checks
 
 ### tests/fixtures/
 
@@ -416,6 +448,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/abbott_search.json` -- sanitized Abbott search candidates with string locations
 - `company_sources/adobe_details.json` -- Adobe public qualifications, career metadata, locations, and original dates
 - `company_sources/adobe_search.json` -- sanitized Adobe U.S. university search response and exact facets
+- `company_sources/akunacapital_detail.json` -- Sanitized Akuna C++ internship detail for listing identity and original-date parity
+- `company_sources/akunacapital_jobs.json` -- Eleven sanitized real Akuna internship, graduate, experienced, foreign and event controls
 - `company_sources/amazon_jobs.json` -- twelve sanitized Amazon search records and nine public candidate date/details; synthetic envelopes live in tests
 - `company_sources/amd_jobs.json` -- sanitized real AMD student and graduate records with foreign and ineligible controls
 - `company_sources/anduril_detail.json` -- sanitized Anduril software-intern detail independently matched to the list
@@ -447,6 +481,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/doordash_canada_detail.json` -- sanitized officially linked Canadian internship rejection control
 - `company_sources/doordash_jobs.json` -- sanitized DoorDash USA posts with both live tracks and experienced/unrelated controls
 - `company_sources/dropbox_jobs.json` -- sanitized Dropbox public board sample; all live sample roles are ineligible
+- `company_sources/drw_detail.json` -- Sanitized DRW software internship detail for list identity and original-date parity
+- `company_sources/drw_jobs.json` -- Eleven sanitized DRW public records covering real tracks, overseas and experienced controls
 - `company_sources/ebay_jobs.json` -- sanitized eBay U.S. Phenom board and distinct RippleMatch student jobs with real both-track details
 - `company_sources/epic_ids.json` -- sanitized Epic active search IDs
 - `company_sources/epic_intern.html` -- sanitized Epic software internship requirements and application link
@@ -487,18 +523,24 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/optiver_jobs.json` -- Sanitized Optiver 14 live U.S. early-career jobs and five rejection controls; sample envelope
 - `company_sources/palantir_jobs.json` -- Nine sanitized Palantir public posts with role and qualification excerpts
 - `company_sources/pinterest_jobs.json` -- sanitized Pinterest university jobs including U.S. and foreign alternatives
+- `company_sources/playstation_detail.json` -- Sanitized PlayStation backend internship detail with original date and list identity parity
+- `company_sources/playstation_jobs.json` -- Twenty sanitized PlayStation/studio jobs across twelve boards with real internship and exclusion evidence
 - `company_sources/publix_jobs.json` -- Sanitized Publix job headers and qualification excerpts; real rejected controls
 - `company_sources/ramp_jobs.json` -- sanitized Ramp public internship inventory
 - `company_sources/reddit_detail.json` -- Sanitized Reddit Analytics Engineer detail for list identity and original-date parity
 - `company_sources/reddit_jobs.json` -- Five sanitized Reddit experienced, foreign and unrelated records; no live eligible roles
 - `company_sources/riot_detail.json` -- sanitized Riot internship detail for list/detail parity and original date verification
 - `company_sources/riot_jobs.json` -- sanitized Riot live internship, experienced, foreign and unrelated control posts
+- `company_sources/rippling_details.json` -- Three public Rippling role excerpts with form metadata removed and unverified creation dates
+- `company_sources/rippling_jobs.json` -- Sanitized Rippling internship location rows plus experienced, foreign and business controls
 - `company_sources/robinhood_jobs.json` -- sanitized Robinhood early-talent jobs and rejection examples
 - `company_sources/rtx_jobs.json` -- Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory
 - `company_sources/shopify_jobs.json` -- sanitized Shopify inventory and detail controls; no recruiting or application metadata
 - `company_sources/skydio_jobs.json` -- Seventeen selected Skydio public records with real duties and qualification excerpts
+- `company_sources/snowflake_jobs.json` -- Four sanitized Snowflake graduate, foreign internship, marketing and experienced public records
 - `company_sources/spacex_detail.json` -- sanitized SpaceX software internship detail for list/detail identity and original-date parity
 - `company_sources/spacex_jobs.json` -- sanitized live SpaceX software, silicon, electrical, GNC and robotics jobs with rejected controls
+- `company_sources/spotify_jobs.json` -- Four sanitized Spotify public sales, security, research and foreign engineering excerpts
 - `company_sources/stripe_detail.json` -- Sanitized Stripe SWE internship detail for list identity and original publication-date parity
 - `company_sources/stripe_jobs.json` -- Eleven sanitized Stripe posts: six eligible roles plus foreign, high-school and experienced controls
 - `company_sources/tmobile_jobs.json` -- selected sanitized T-Mobile internships, HR and experienced control records
@@ -513,8 +555,12 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/voloridge_jobs.json` -- sanitized complete Voloridge board with real internships, graduates and rejected controls
 - `company_sources/walmart_jobs.json` -- Selected Walmart live internships, graduate and rejected controls with sanitized qualification excerpts
 - `company_sources/waymo_jobs.json` -- sanitized Waymo public Greenhouse jobs and eligibility metadata
+- `company_sources/whatnot_board.json` -- Five sanitized Whatnot public board records with both tracks and exclusion controls
+- `company_sources/whatnot_details.json` -- Real Whatnot internship and graduate hydration/JSON-LD role excerpts and publication dates
 - `company_sources/xai_details.json` -- sanitized xAI internship and two graduate details for original-date and identity parity
 - `company_sources/xai_jobs.json` -- sanitized complete xAI / SpaceXSI board with real internship and graduate jobs
+- `company_sources/ziprecruiter_detail.json` -- Sanitized ZipRecruiter graduate detail for original-date and listing parity
+- `company_sources/ziprecruiter_jobs.json` -- Seven sanitized real ZipRecruiter jobs with both tracks and exclusion controls
 
 ## scripts/
 

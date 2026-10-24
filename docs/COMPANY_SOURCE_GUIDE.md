@@ -996,3 +996,59 @@ Reddit validation on 2026-10-23: 125 Reddit adapter/shared-record/advisory-total
 - Final isolated-branch validation on 2026-10-23: **8,959 passed, 30 skipped** with localhost access, superseding the earlier shared-checkout integration failures above. Compilation, local Markdown targets, generated documentation and whitespace checks passed. PostgreSQL integration checks remain among the environment-dependent skips locally; pull-request CI supplies disposable PostgreSQL.
 - BAE Systems, Discord, Humana and Reddit each passed focused adapter/shared-record/workflow checks and notification/logo validation before their individual implementation commits. Shared HTML transport and T-Mobile timeout/diagnostic changes were separate prerequisites/fixes; every implementation was immediately followed by documentation. The largest implementation commit is 815 changed lines, including 137 fixture lines.
 - Runtime activation and the new companies-4 letters D–G require deployment and live verification in channel `1560513991669846156`; local mapping tests do not establish live synchronization. The T-Mobile deadline remains a mitigation pending production latency evidence.
+
+### Spotify verification
+
+- Validation on 2026-10-23: full workspace suite passed **9,221 tests, 30 skipped** with localhost access; the final Spotify eligibility refinement passed **122 focused checks**. Notification/logo checks, source/logo live smoke, generated docs, local links and whitespace checks passed. Both-track positives are synthetic; deployment and live notification verification remain pending.
+- Spotify uses the generic source/logo smoke commands with `spotify`. Four real exclusion controls and explicitly synthetic positive variants cover both tracks, structured graduate qualifications, computing research duties, empty introductions, original dates, full-board array bounds, quiet malformed jobs and safe operator reports. Shared record-skip, complete-body recovery, durable cooldown and SQLite/fake-Discord tests verify retry safety, historical suppression and two-pass primary/direct/All Jobs publishing. See [Spotify request evidence](DIRECT_SCRAPER_CURLS.md#spotify) for the verified main-site/hosted-board scope difference.
+
+
+### PlayStation verification
+
+- Run the generic source/logo smoke commands with `playstation`. The 20-record sanitized sample covers real software, AI, programming, UX/accessibility and shader internships plus excluded controls across every board. Graduate/hardware/date variants are synthetic.
+- Test all-board atomicity, tenant-scoped identities, original dates, deadlines, required versus preferred tenure, studio duties, quiet incomplete rows and advisory totals. `test_playstation_company_source.py` exercises late failures through the operator attachment, real shared HTTP body recovery and persisted cooldowns; shared record and SQLite/fake-Discord tests cover both tracks, repeat suppression and historical/primary/direct/All Jobs routing.
+- Keep website/API ID comparisons at discovery time. Do not introduce a runtime exact-membership requirement or infer eligibility from a campus/studio label. [Request evidence](DIRECT_SCRAPER_CURLS.md#playstation) names the verified coverage and browser-network limitation.
+
+- PlayStation handoff validation on 2026-10-23: full current-checkout suite **9,221 passed, 30 skipped** with localhost access (including concurrent Spotify work); focused PlayStation final checks **125 passed**. Notification suite **61 passed, one skipped** after resolving the temporary concurrent letter collision. Live source/logo checks, generated file map, local Markdown targets, compilation and whitespace checks passed. No deployment or real Discord publishing occurred.
+
+
+### Akuna Capital verification
+
+- Run the source/logo smoke commands with `akunacapital`. Eleven sanitized real records and an internship detail cover both live tracks, foreign/experienced/unrelated controls, student Junior Trader duties and the experienced Junior Risk Analyst exclusion. Hardware and delivery dates are synthetic.
+- Run `tests/test_akunacapital_company_source.py`, shared record/metadata/advisory-total checks, notifications/logos and the two-pass SQLite/fake-Discord workflow. Verify original dates, `gh_jid` identity, both stage fields, quiet individual skips, atomic conflict/HTTP/cap diagnostics, body retries, durable cooldowns and historical suppression without messages to real Discord. [Request evidence](DIRECT_SCRAPER_CURLS.md#akuna-capital).
+
+### ZipRecruiter verification
+
+- Validation on 2026-10-23: **125 focused checks passed**; notification/logo suites **233 passed, one skipped**; live source/logo smoke, compilation, generated docs, local Markdown targets and whitespace checks passed. The first full run had 9,791 passes/30 skips and one concurrent registry mismatch, resolved by the notification rerun. A stable snapshot taken during other work had 9,805 passes/30 skips and 172 failures in concurrent Whatnot/shared-helper changes, with no ZipRecruiter failures; all affected modules subsequently passed **1,392 tests** in the current checkout. This is not a claim of a clean full-suite run at a single final revision. No deployment or Discord posting occurred.
+
+- Use the generic source/logo smoke commands with `ziprecruiter`. Real internship/graduate fixtures and five exclusion controls cover list/detail parity and original dates; hardware, malformed fields, foreign locations and workflow dates are synthetic.
+- Tests cover complete arrays independent of totals, safe URL identity, quiet incomplete records/rechecks, qualification negatives, bounded rows, duplicate conflicts, operator-facing atomic failures, real shared HTTP body recovery and durable 429 deferral. Shared SQLite/fake-Discord tests verify both tracks, historical suppression, repeat ingestion and primary/direct/All Jobs copies. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#ziprecruiter) distinguishes verified Greenhouse parity from the inaccessible corporate widget.
+
+### Snowflake verification
+
+- Use the generic source/logo smoke commands with `snowflake`. The fixture contains a real AI research new grad and foreign/marketing/experienced controls; internship/hardware/delivery dates are synthetic. Test full-array termination, optional totals, matching/conflicting IDs, structured-country office labels, unknown individual records, safe operator attachments, shared complete-body retries and durable cooldown recovery. The shared two-pass SQLite/fake-Discord workflow covers both tracks, historical suppression and configured copies. The malformed-record harness keeps its HTML parser import at module scope so Ashby hydration support cannot shadow parsing for other providers.
+- Keep Ashby's last-publication timestamp distinct from original creation history, and keep corporate Phenom parity checks outside the runtime. The hosted-board/API ID sets match; overlapping corporate search pages leave full front-end coverage unverified. See [Snowflake evidence](DIRECT_SCRAPER_CURLS.md#snowflake).
+
+
+### DRW verification
+
+- Use the generic source/logo smoke commands with `drw`. The small sanitized fixture contains real internship/graduate positives, overseas FPGA/software controls and an experienced role; hardware positives and workflow dates are synthetic.
+- Preserve country-bearing office/display agreement, nullable unused Remote offices, original dates and explicit role-specific graduation evidence. Tests cover broad duties outside Campus, conflicting career text, quiet malformed jobs, advisory totals, duplicate identities, actual row bounds and private-metadata exclusion. Operator-output, real HTTP retry/cooldown and two-pass SQLite/fake-Discord tests verify failure atomicity, historical suppression and both-track primary/direct/All Jobs delivery. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#drw). DRW-focused adapter/shared workflow coverage passed 131 checks on October 23; live source and logo smoke checks also passed.
+
+### Whatnot verification
+
+Use the generic source/logo smoke commands with `whatnot`. Preserve strict, non-executing Ashby HTML hydration parsing plus candidate JobPosting dates/identity checks; the documented JSON posting endpoint is unavailable for this tenant. Real internship/graduate fixtures retain role qualifications, with synthetic family/date/malformed-field cases kept explicit. Run the Whatnot, shared record-skip/unknown-job, HTTP recovery/cooldown, two-pass SQLite/fake-Discord, logo and reaction suites. Check safe late-detail failures and no partial ingestion separately from quiet individual skips. [Exact requests and discovery limits](DIRECT_SCRAPER_CURLS.md#whatnot).
+
+Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass checks passed; the live source and raster-logo smoke checks passed. The broad suite excluded destructive Postgres integration and recorded 10,103 passes, 26 skips and two failures in concurrently edited Rippling tests; both subsequently passed targeted rechecks against the updated working tree. Notification/logo coverage and generated documentation checks are separate required gates.
+
+### Rippling verification
+
+- Run the generic source smoke command with `rippling`, its adapter tests, shared incomplete-record/advisory-total suites and the two-pass SQLite/fake-Discord workflow. Fixtures contain real internships and exclusions; graduate/hardware and known historical observations are synthetic.
+- Preserve page-number advancement over raw location rows, empty termination, UUID location merging, public detail identity and sanitized hydration. Creation timestamps must remain excluded until independently verified as publication dates. Tests cover No time delivery, both tracks/copies, repeated-job suppression, independent historical suppression, late atomic failures through operator reports, HTTP recovery and persisted cooldowns. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#rippling).
+- Validation on 2026-10-23: full repository suite passed (10,152 tests, 30 skipped); subsequent Rippling-focused regressions passed (166 tests), including unrelated account-management titles, explicit negative graduate eligibility and allowlisted employment metadata. Live source and logo smoke checks passed; notification coverage and simulated synchronization passed in the suite. No production activation or channel posting was performed.
+
+### Eight-company release verification — 2026-10-23
+
+- Final isolated-branch suite: **10,164 passed, 30 skipped** with localhost access. This supersedes the partial/concurrent-work results above; environment-dependent PostgreSQL checks remain skipped locally. Compilation, generated documentation, whitespace and 255 local Markdown targets passed.
+- Each company passed focused adapter/shared-record and notification/logo checks before its implementation commit. Whatnot's HTML helper changes also passed all affected shared suites (2,111 checks). ZipRecruiter and Snowflake now participate explicitly in the two-pass publishing regression, covering both tracks, historical suppression, duplicate runs and primary/direct/All Jobs copies.
+- Eight separate company implementation commits each have an immediate documentation follow-up. The largest implementation is 884 changed text lines, including 428 fixture lines. Existing company choices and letter assignments remain unchanged; companies-4 letters H–O require deployment and live label/reaction verification in channel `1560513991669846156`.

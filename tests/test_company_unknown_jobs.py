@@ -70,6 +70,16 @@ class ChangeJobField(OmitTitle):
         return value
 
     def body(self, text):
+        if 'window.__appData = ' in text:
+            soup = BeautifulSoup(text, 'html.parser')
+            for script in soup.find_all('script'):
+                raw = script.get_text()
+                if raw.startswith('window.__appData = '):
+                    value, _ = json.JSONDecoder().raw_decode(raw.split(' = ', 1)[1])
+                    script.string = 'window.__appData = ' + json.dumps(self.mutate(value)) + ';'
+                elif script.get('type') == 'application/ld+json':
+                    script.string = json.dumps(self.mutate(json.loads(raw)))
+            return str(soup)
         if 'phApp.ddo = ' in text:
             start = text.index('phApp.ddo = ') + len('phApp.ddo = ')
             value, end = json.JSONDecoder().raw_decode(text[start:])
@@ -116,7 +126,9 @@ class ChangeJobField(OmitTitle):
     async def request(self, *args, **kwargs):
         # Shopify, Meta and D. E. Shaw's HTML detail URLs have no shared /job/ prefix.
         detail_only = self.detail_only
-        if detail_only and self.key in {'shopify', 'meta', 'deshaw'}:
+        if detail_only and self.key == 'whatnot':
+            self.detail_only = args[1] == COMPANY_SOURCE_REGISTRY[self.key].api_url
+        elif detail_only and self.key in {'shopify', 'meta', 'deshaw'}:
             self.detail_only = args[1] == COMPANY_SOURCE_REGISTRY[self.key].source_url or args[1].endswith('/sitemap.xml')
         try:
             return await super().request(*args, **kwargs)
@@ -145,6 +157,10 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
 
 
 REGRESSIONS = [
+    *[('rippling', (key,)) for key in ('locations', 'employmentType', 'description', 'unlistedFromSearch', 'createdOn', 'activeJobApplication')],
+    *[('whatnot', (key,)) for key in ('employmentType', 'secondaryLocations', 'locationName')],
+    *[('snowflake', (key,)) for key in ('employmentType', 'isListed', 'applyUrl', 'publishedAt', 'secondaryLocations')],
+    ('snowflake', ('address', 'postalAddress', 'addressCountry')),
     *[('baesystems', (key,)) for key in ('jobId', 'reqId', 'country', 'location',
         'description', 'requiredSkillsEducation', 'careerLevel', 'displayCareerSite',
         'jobVisibility', 'siteType', 'visibilityType', 'applyUrl', 'multi_location')],
@@ -154,6 +170,15 @@ REGRESSIONS = [
         'description', 'displayCareerSite', 'jobVisibility', 'siteType', 'visibilityType',
         'applyUrl', 'multi_location', 'postingStatus', 'jobStatus')],
     ('humana', ('multi_location', 0, 'country')), ('humana', ('multi_location', 0, 'location')),
+    ('ziprecruiter', ('location', 'name')), ('ziprecruiter', ('application_deadline',)),
+    ('ziprecruiter', ('first_published',)),
+    ('drw', ('location', 'name')), ('drw', ('offices', 0, 'name')),
+    ('drw', ('offices', 0, 'location')), ('drw', ('application_deadline',)),
+    ('drw', ('first_published',)),
+    ('playstation', ('location', 'name')), ('playstation', ('application_deadline',)),
+    ('playstation', ('first_published',)),
+    *[('akunacapital', field) for field in [('location','name'), ('metadata',0,'value'),
+        ('metadata',1,'value'), ('offices',0,'location'), ('first_published',), ('application_deadline',)]],
     ('reddit', ('location', 'name')), ('reddit', ('application_deadline',)),
     ('att', ('identifier', 'value')), ('att', ('jobLocation', 0, 'address')),
     ('att', ('hiringOrganization', 'name')),
@@ -265,7 +290,7 @@ async def test_unknown_job_is_reported_as_success_without_operator_ping(key, con
         await database.close()
 
 
-DETAIL_SOURCES = ('baesystems', 'att', 'disney', 'tmobile', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
+DETAIL_SOURCES = ('whatnot', 'baesystems', 'att', 'disney', 'tmobile', 'verizon', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'walmart', 'f5', 'axiomspace', 'blueorigin', 'visa', 'leidos', 'amazon',
                   'adobe', 'capitalone', 'apple', 'ebay', 'epic', 'cisco', 'deshaw',
                   'shopify', 'meta', 'northropgrumman', 'micron', 'twilio', 'uber', 'netflix', 'abbott')
 

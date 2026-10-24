@@ -71,9 +71,14 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
+| Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
+| Akuna Capital | `company_api_akunacapital` | `boards-api.greenhouse.io/v1/boards/akunacapital/jobs?content=true` | Full board; local U.S., structured student career stage, technical duties and qualification gates | both |
 | BAE Systems | `company_api_baesystems` | Phenom search plus public HTML hydration/JobPosting details | U.S. Entry level/Internship facets; local technical and qualification checks | internship, new_grad |
 | T-Mobile | `company_api_tmobile` | Public Paradox careers HTML hydration and JobPosting details | Full inventory; local U.S., technical/student/graduate requirements and active Apply links | internship, new_grad |
 | Verizon | `company_api_verizon` | Public Workday `verizon/verizon-careers` search and details | Complete global board; local U.S., technical/student/graduate requirements and active applications | internship, new_grad |
+| Snowflake | `company_api_snowflake` | Complete public Ashby board | Local U.S. technical internship/new-grad gates; publication timestamps | both |
+| DRW | `company_api_drw` | Complete public Greenhouse `drweng` board | Local U.S. offices, technical duties, explicit internship/graduate evidence and original dates | both |
+| PlayStation | `company_api_playstation` | 12 officially linked Greenhouse boards | Complete arrays; local U.S., technical internship/new-grad, qualifications and original-date gates | both |
 | Reddit | `company_api_reddit` | `boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true` | Complete board; local U.S. technical early-career titles, qualifications and original dates | both |
 | Discord | `company_api_discord` | `api.greenhouse.io/v1/boards/{discord,discordinternational,internationaleor}/jobs?content=true` | Three complete boards; local U.S. offices, technical early-career titles, requirements and original dates | both |
 | Stripe | `company_api_stripe` | `boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true` | Full board; local U.S., technical intern/new-grad titles, requirements and original dates | both |
@@ -112,6 +117,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Riot Games | `company_api_riot` | `https://boards-api.greenhouse.io/v1/boards/riotgames/jobs` | Complete board; local U.S. office, technical early-career title and qualification gates | internship, new_grad |
 | Voloridge Investment Management | `company_api_voloridge` | `https://boards-api.greenhouse.io/v1/boards/voloridgeinvestmentmanagement/jobs` | Complete board; local U.S. office, technical early-career and qualification gates | internship, new_grad |
 | HRT | `company_api_hrt` | `https://boards-api.greenhouse.io/v1/boards/wehrtyou/jobs` | Local structured Internship / Full-Time: New Grad, technical category and role checks | internship, new_grad |
+| ZipRecruiter | `company_api_ziprecruiter` | `boards-api.greenhouse.io/v1/boards/ziprecruiter/jobs?content=true` | Complete board; local U.S., technical, internship/graduate and qualification checks | internship, new_grad |
 | IBM | `company_api_ibm` | `https://www-api.ibm.com/search/api/v2` | Internship, Entry Level | internship, new_grad |
 | D. E. Shaw & Co. | `company_api_deshaw` | `https://www.deshaw.com/careers` public HTML hydration plus candidate details | Local student/Intern metadata, U.S. offices, relevant roles and requirements | internship, new_grad |
 | Jane Street | `company_api_janestreet` | `https://www.janestreet.com/jobs/main.json` plus published position directory | Local structured Internship / Co-Op / Full-Time: New Grad and U.S. technical gates | internship, new_grad |
@@ -822,3 +828,61 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - The official early-career board returned 280 candidates: 56 Internship and 224 Entry level, with disjoint stage sets whose union matched the combined API. Exact requests, live accepted counts and website-pagination limits are recorded in [BAE request evidence](DIRECT_SCRAPER_CURLS.md#bae-systems). The UK/global recruitment board is outside this U.S. source.
 
 - Public inventory helpers support buffered HTML and JSON through the same request budget. JSON decoding remains outside transport retries; incomplete transfers retain safe response/timing evidence and fail before source ingestion.
+
+### Spotify
+
+- `spotify` / `company_api_spotify` reads the complete public Lever array with no server-side scope filters. Local gates require explicit U.S. locations, technical role evidence, internship/graduate evidence and compatible qualifications. Empty introductions may use structured duties/requirements; generic Permanent/Short Term commitments and student marketing do not establish eligibility.
+- Original `createdAt` UTC dates match hosted JobPosting dates; missing/unusable dates reject only the individual job. Valid matching IDs deduplicate, malformed jobs are quiet rejections, and conflicting public records/envelopes or more than 5,000 actual rows fail before ingestion. The shared public-JSON transport supplies complete-body retries, safe operator diagnostics and durable 429 cooldowns.
+- Verified 90 API/hosted-board IDs, covering all 80 main-site IDs. The ten additional API jobs are outside eligible scope; the main-site omission mechanism is unverified. Live count: zero internships and zero new grads. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#spotify) distinguish full-board coverage, filter probes and synthetic test positives. Companies-4 🇭 and the bundled logo await deployment/live synchronization.
+
+
+## PlayStation
+
+- `playstation` / `company_api_playstation` combines the 12 Greenhouse boards linked by [official careers](https://careers.playstation.com/): the global and U.S. internship inventories plus Insomniac, Bungie, Firesprite, Haven (both languages), Housemarque, Naughty Dog, Polyphony Digital, SIE Japan and teamLFG. Board-scoped posting identities stay distinct; no department/keyword restriction discards supported technical families.
+- Each anonymous `content=true` response contains a full `jobs` array. Totals are advisory; pagination parameters were ignored in the tested internship board. Collection is bounded at 5,000 raw rows across 12 requests, with no runtime detail calls. Matching duplicate public records collapse, incomplete rows skip, and conflicting valid records or any failed board discard the combined fetch before ingestion.
+- Explicit advertised U.S. alternatives, safe board/job application URLs, positive requisition IDs, original offset-bearing `first_published` dates are required; deadlines must be usable and unexpired when supplied. Local early-career/qualification gates reject senior, unrelated, high-school and contradictory roles. Original `updated_at` refreshes are ignored. Programming, accessibility/user research and technical art titles need role-specific engine, usability or shader evidence; studio art/production internships are not accepted merely because they are at a games company.
+- Checked 2026-10-23: 368 API jobs; 27 eligible internships, zero new grads, 341 rejected. The complete 198-ID U.S. website and API sets matched exactly, including all 27 eligible IDs. Their October 19–20 publication dates are historical, so none would backfill on October 23. The full site exposed 367 unique Greenhouse application IDs; the sole API extra was an ineligible Canadian senior role. This is verified eligible-scope coverage, not a claim that unfiltered inventories are identical. Counts can change between reads. Graduate/hardware positive tests are synthetic.
+- Catalog logo, shared retries/cooldowns, primary/direct/category/All Jobs copies and historical suppression apply. Notification `companies-4` / 🇮 is prepared; runtime activation and live channel verification remain pending deployment. [Exact requests and comparison limits](DIRECT_SCRAPER_CURLS.md#playstation).
+
+
+## Akuna Capital
+
+- Collects the complete official Greenhouse board in one request, with no server-side role/country filters or pagination. Totals are advisory; matching IDs deduplicate and conflicting public records fail atomically, bounded by 2,000 actual rows.
+- Requires Intern/student internship or Junior/student full-time metadata, technical roles and U.S. job locations. Bare Chicago requires its structured U.S. office. Junior Trader additionally requires quantitative trading duties; experienced Junior Risk Analyst, events, talent pools, generic Remote and unrelated roles are excluded.
+- Retains original `first_published` offsets and validated employer `gh_jid` links; no update-date substitution or runtime detail fetches. Individual unusable records skip quietly and recheck next poll; public JSON/transport failures retain shared actionable diagnostics and cooldowns.
+- Verified 38 matching official/API IDs, six eligible internships and five graduates. All accepted dates were historical; hardware controls are synthetic. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#akuna-capital).
+
+### ZipRecruiter
+
+- `ziprecruiter` / `company_api_ziprecruiter` collects the complete public Greenhouse `ziprecruiter` board with `content=true`. Local explicit U.S., technical-family, internship/graduate, qualification and deadline checks retain original `first_published` timestamps and stable posting IDs. Broad collection includes all departments; generic Remote is not U.S. evidence.
+- One full-array request, capped at 5,000 actual rows, ignores advisory totals and unsupported pagination/filter parameters. Matching records deduplicate; incomplete individual jobs skip and recheck next poll; HTTP/envelope/conflict/cap failures emit no partial observations. Shared complete-body recovery and durable 429 cooldowns apply.
+- Verified 2026-10-23: all 44 API IDs equal the hosted board's 44 posting IDs; one live internship and one live new grad, both historical, with 42 exclusions. The corporate university page links equivalent roles, but its blocked careers widget prevents complete cross-inventory parity. See [requests and limitations](DIRECT_SCRAPER_CURLS.md#ziprecruiter).
+
+### Snowflake
+
+- `snowflake` / `company_api_snowflake` reads one complete Ashby `jobs[]` array across all departments. Country, public application identity, listed state, early-career title/Intern metadata, technical family and qualification gates run locally. FullTime alone is insufficient; foreign locations and marketing roles remain excluded. Snowflake office labels normalize to city/state/country for shared location identity.
+- Original creation history is unavailable: timezone-aware `publishedAt` is the provider's last-publication timestamp, matching the checked JobPosting and Phenom publication day. No discovery/update-time fallback is used. Public fields alone enter snapshots; unknown records skip and recheck next poll. Matching IDs deduplicate; invalid envelopes/HTTP, conflicting valid records and more than 5,000 raw rows fail before ingestion. Totals and unsupported pagination parameters are ignored.
+- October 23 verification: all 354 API IDs equal the hosted Ashby board; live smoke accepted **0 internships / 1 new grad**, rejecting 353. The September 3 graduate is historical. Corporate Phenom search pages overlap, so complete front-end parity remains unverified. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#snowflake). The bundled logo and companies-4 🇲 notification choice await deployment and live synchronization.
+
+## DRW
+
+- `drw` / `company_api_drw` reads the complete public `drweng` Greenhouse board once per poll, without country, department or keyword filters. The returned array is bounded at 2,000 raw rows; totals are advisory, identical public records deduplicate, and conflicting valid IDs fail the snapshot. No runtime detail requests are needed.
+- Local eligibility matches advertised cities to country-bearing offices, allowing verified U.S. alternatives and ignoring an unused nullable Remote office. Unknown/contradictory display locations skip. Titles or role-specific graduation ranges establish career stage; Campus metadata, degree requirements and employer boilerplate alone do not. Internship graduation ranges cannot establish graduate hiring.
+- Broad technical titles remain eligible, including hardware. Floor/Prediction Markets Trader require role-specific model/algorithm development; Venture Capital Analyst Intern requires financial-model or discounted-cash-flow duties. Negative eligibility and mandatory experience override positive evidence. Original `first_published` timestamps and matching hosted application IDs are required; prospect posts and expired deadlines skip.
+- Checked October 23, 2026: 164 API records match the official English site's 164 requisition identities; eight eligible U.S. records comprise four internships and four graduates. All are historical. Requests, per-track IDs, date discrepancies, locale scope and discovery limitations are in the [DRW curl reference](DIRECT_SCRAPER_CURLS.md#drw).
+
+## Whatnot
+
+- **Registered:** `whatnot` / `company_api_whatnot`; [official careers](https://www.whatnot.com/careers/discover), [verified requests and full-ID parity](DIRECT_SCRAPER_CURLS.md#whatnot).
+- **Collection:** anonymous Ashby board HTML `window.__appData.jobBoard.jobPostings`, then sequential technical U.S. candidate details (`posting` plus JobPosting JSON-LD). The documented posting API returned 404. One complete board has no pagination; actual bounds are 5,000 rows and 200 details. Totals never control collection.
+- **Eligibility:** broad technical families across departments, explicit U.S. locations/country, internship/graduate evidence in titles or role requirements, listed/non-confidential state, direct application availability, valid dates and list/detail agreement. FullTime alone is not career evidence. Unknown jobs skip until the next poll; HTTP/envelope/conflict/cap failures emit no partial snapshot.
+- **Dates and identity:** stable Ashby UUIDs; JSON-LD `datePosted`, never retrieval time. Checked inventory: 142 jobs, 33 candidate details, one SWE internship and one SWE graduate, both dated August 31, 2026; historical delivery suppression applies. No independent immutable publication history was established.
+- **Integration:** shared HTTP diagnostics/retries, durable 429 cooldowns, ingestion/deduplication, logos and existing publishing. The `companies-4` / 🇳 choice is mapped; activation and live panel verification remain pending deployment.
+
+## Rippling
+
+- Registered as `rippling` / `company_api_rippling`; the official careers page links the company's own ATS. Country-scoped pages return location rows, which merge by UUID with title/URL and repeated-location conflict checks. The verified 1,000-row request advances by page number to an empty array, including after short/duplicate-only pages; totals never control collection. Caps are 10 data pages, 10,000 raw rows and 100 candidate details.
+- Structured U.S. country/location evidence is rechecked locally. Technical candidates across departments receive public details; explicit student/graduate titles or role-specific graduate requirements qualify, subject to incompatible requirements and active listed applications. Unknown records and unmatched list/detail identities skip quietly and are rechecked next poll; HTTP, envelope, valid-record conflicts and caps discard the fetch.
+- On 2026-10-23, all 378 unique global IDs matched the careers website and API; 464 U.S. location rows represented 208 postings. The live adapter made 18 requests and accepted five internships, zero graduates; 203 unique postings were rejected. There is no separately verified university inventory.
+- `createdOn` is not a verified original publication date and `jsonLd` was null in inspected details. Observations remain undated, so existing jobs may publish under **No time** on activation; neither season nor discovery time substitutes for publication time. Form/questionnaire metadata is excluded from stored records.
+- Logo and notification mapping are included (`companies-4`, 🇴). Runtime activation and label/reaction verification in channel `1560513991669846156` remain pending deployment. [Tested requests and scope-editing notes](DIRECT_SCRAPER_CURLS.md#rippling).
