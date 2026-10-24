@@ -3559,6 +3559,40 @@ HTTP 200. Summer internship ID, title, full description, location, offices, appl
 The bundled logo is the official [180px touch icon](https://assets.vercel.com/image/upload/q_auto/front/favicon/vercel/apple-touch-icon-180x180.png) linked by careers HTML; HTTP 200 PNG, 534 bytes, visually verified. Registry/logo coverage and companies-4 **🇵 Vercel** are included together. The existing startup/60-second panel synchronization will apply it to configured channel `1560513991669846156` after deployment; it has not been verified live.
 
 
+## Atlassian
+
+Verified **2026-10-23 (America/New_York)**; registered as `atlassian` / `company_api_atlassian`.
+
+| Evidence | Verified behavior |
+| --- | --- |
+| Official inventories | [All jobs](https://www.atlassian.com/company/careers/all-jobs) and [early careers](https://www.atlassian.com/company/careers/earlycareers); the latter links back to the same gallery, not a separate student inventory |
+| Listing response | HTTP 200 HTML, approximately 1.97 MB; decode only the JSON value after `window._uniformPreloadedComposition=` and locate the single `careersGallery` component through composition slots; rows are `parameters.data.value[]`, public fields under `fields` |
+| Complete ID comparison | 337 standalone hydration IDs equaled all 337 browser-rendered detail-link IDs; no missing or extra IDs. The gallery renders all results, without pagination or a job-search XHR |
+| Filters | Browser filters run locally: Interns = 12, Graduates = 5, both = 17 (OR), both plus United States = 15 (AND); graduates plus United States = 4. Current UI serializes multiple teams with a semicolon; the early-careers marketing links still use a comma. The scraper requests no server filters and checks countries/stages locally |
+| Candidate/detail parity | All 15 U.S. early-career rows had matching linked iCIMS job IDs/titles/categories, U.S. cities, public JobPosting descriptions and Apply links. Separate WAC SWE internship/graduate details were also checked; WAC page `dateModified` is a CMS date, not publication |
+| Dates | iCIMS `datePosted` is present and offset-bearing; SWE internship 26266 remained `2026-09-01T04:00:00.000Z` across fresh requests. Other accepted dates span September 1–October 5. `validThrough` is an expiry check, never a posting date |
+| Live smoke | 337 actual rows, 15 candidate details, 16 requests, 13 accepted: **9 internships + 4 graduates**, 324 rejected. **Zero current-day deliveries** on October 23 under shared historical suppression |
+| Accepted IDs | Interns: 26266, 26267, 26268, 26270, 26271, 26272, 26273, 26274, 26843. Graduates: 25813, 25998, 25999, 26000 |
+| Technical breadth | Includes SWE, security, data/ML, product/design and Research Intern 26270 (AI research tools and UX methods). AI Demand Intelligence 26843 includes building an AI agent and propensity model; ordinary marketing 26846/26847 is excluded. Canada 26275/26070 is excluded |
+| Limits | One full listing response; no offset, limit, page-two or total-count contract. Bound actual rows at 5,000, candidate details at 200 and HTML at 10 MB. Unknown rows skip and recheck next poll; transport/envelope/conflicting identity failures emit no partial snapshot. Matching duplicate IDs deduplicate; optional counters never govern collection |
+| Limitations | Coverage is the official gallery, not an independently enumerated union of every regional ATS portal. No credentials, session cookies or downloaded script execution. Original dates cannot prove earlier repost history. Inventories may change after verification; no hardware openings were observed (hardware tests are synthetic). Requests were executed with curl; GUI Postman import was not performed |
+
+Exact anonymous listing request, also used with this header by the shared runtime client:
+
+```bash
+curl -L --max-time 45 -H 'Accept: application/json' \
+  'https://www.atlassian.com/company/careers/all-jobs'
+```
+
+Separate job detail request (HTML with one JobPosting JSON-LD record). Use each listed `fields.applyUrl`, remove its application query, and add `in_iframe=1`; preserve the listed tenant and job path:
+
+```bash
+curl -L --max-time 45 -H 'Accept: application/json' \
+  'https://careers-americas.icims.com/jobs/26266/software-engineer-intern%2c-2027-summer-u.s./job?in_iframe=1'
+```
+
+No pagination is required. Both requests return HTML despite the Accept header; it matches the shared client's verified public request. No cookie or Authorization header is needed. The outer iCIMS page is a generic branded wrapper; its iframe supplies job data. Application mode leads to candidate login and is not the collection endpoint. For future scope edits, retain full-board discovery, review new gallery category values/official tenant links, and extend local role evidence with fixtures; do not filter the gallery to Engineering alone.
+
 ## Salesforce
 
 Checked **2026-10-23**. Registered as `salesforce` / `company_api_salesforce`; activation and live notification synchronization are pending deployment.

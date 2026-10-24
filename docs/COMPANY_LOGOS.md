@@ -175,3 +175,8 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### ZipRecruiter provenance
 
 - `company_api_ziprecruiter`: [official careers touch-icon](https://www.ziprecruiter.com/zrs/starterview/63a271f9/apple-touch-icon.png), linked by [careers HTML](https://www.ziprecruiter.com/careers). Checked 2026-10-23: HTTP 200, PNG, 180 × 180, 2,560 bytes. The green office-chair mark on dark teal and its centered white 256px tile were visually reviewed; source and tile are bundled under `ziprecruiter.png`.
+
+
+### Atlassian provenance
+
+- `company_api_atlassian`: the [official careers page](https://www.atlassian.com/company/careers/all-jobs) renders the blue company logo in its consent panel from [this exact PNG](https://cdn.cookielaw.org/logos/42dec10d-7eac-4f9f-af3b-e0072302f8ff/adbbaf04-7e06-4ccd-9074-1ade85d2de71/fb29e5f5-b866-4412-b330-07ef65c09b84/Atlassian-horizontal-blue-rgb-540x67-4ecbd8e.png). Checked October 23, 2026: HTTP 200, image/png signature/MIME, 11,922 bytes. Reviewed original and centered opaque 256px white tile are bundled under `atlassian.png`; the read-only logo checker passed.

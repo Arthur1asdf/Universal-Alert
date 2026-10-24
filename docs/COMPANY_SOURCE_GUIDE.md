@@ -1062,9 +1062,18 @@ Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass ch
 - Run `tests/test_vercel_company_source.py` and shared record/unknown-field/advisory-total, notification/logo and two-pass SQLite/fake-Discord suites. Cover administrative offices versus advertised cities, optional qualifications, explicit career exclusions, original dates, empty boards, duplicate conflicts, actual caps, operator attachments, complete-body retries and persisted cooldowns. Both tracks retain historical suppression and primary/direct/category/All Jobs routing. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#vercel).
 - Validation on 2026-10-23: final Vercel-only baseline snapshot passed the full suite (10,316 passed, 30 skipped); the active checkout passed 628 notification/logo/registry checks plus 117 Vercel adapter/workflow checks. Isolation avoided concurrent unrelated scraper edits; localhost HTTP tests required sandbox escalation. Read-only source/logo smoke, generated docs checks and whitespace validation passed.
 
+### Atlassian verification
+
+- Use the shared source/logo smoke commands with `atlassian`. The seven-row real-format gallery fixture and five sanitized detail excerpts cover real internship/graduate, research/AI, foreign, senior and marketing cases; hardware and delivery-date mutations are synthetic.
+- Preserve the server-rendered composition's newline assignment boundary, slot-only traversal and public iCIMS iframe wrapper. Shared malformed-record tests cover nested country/city fields; unknown individual jobs skip, while JSON/envelope and public identity conflicts fail atomically. Full-board metadata is advisory and does not create pagination.
+- October 23 validation: targeted Atlassian tests, notification/logo/runner checks and both live smoke commands passed. The full suite initially passed 10,744 tests with 30 skips; all 11 localhost-server failures/errors passed when rerun with loopback binding permitted. No production database or Discord messages were used.
+- Run the Atlassian adapter tests, shared record/unknown-job tests, notification/logo suites and full repository suite. Two-pass SQLite/fake-Discord tests verify both tracks, historical suppression and primary/direct/All Jobs copies; HTTP recovery, operator attachments and durable cooldown exhaustion/reset have dedicated regressions. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#atlassian).
+
 ### Salesforce verification
 
 - Use the generic source smoke checker with `salesforce` and logo checker with `--source salesforce`. The adapter reads the same summary/full-description feeds as the website; full-board arrays have no API pagination. Preserve local filtering so the Regular-labeled College Grad role is included.
 - Eleven sanitized real records cover both tracks, technical duties outside SWE, foreign and business controls; hardware, failure and delivery-date variants are synthetic. Run `tests/test_salesforce_company_source.py` and the shared unknown-record, advisory-total, runner, notification/logo and two-pass SQLite/fake-Discord suites. Test quiet unmatched jobs, optional expiry, conflicting valid fields, late-source failures through operator attachments and durable cooldown recovery. [Discovery details](DIRECT_SCRAPER_CURLS.md#salesforce).
 
 ### Shared public-feed test mutations
+
+Shared malformed-record tests recognize Salesforce posting titles, Atlassian composition hydration and SmartRecruiters detail paths. Advisory-total mutations include their provider count aliases so pagination remains independent of reported totals.

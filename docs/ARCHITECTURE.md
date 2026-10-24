@@ -410,6 +410,12 @@ Whatnot (`whatnot` / `company_api_whatnot`) validates one complete Ashby HTML in
 Vercel (`vercel` / `company_api_vercel`) validates one full Greenhouse board before returning observations through `JobObservation -> FeedPipeline -> TrackChannelPublisher`. Local eligibility, original dates and stable posting IDs retain the existing historical suppression, deduplication, logo enrichment and both-track primary/consolidated/direct/All Jobs paths. Shared public-JSON diagnostics, body retries and durable 429 cooldowns apply without new credentials, schema or scheduling. Its companies-4 / 🇵 notification choice uses the existing startup/60-second synchronization; activation and live channel verification remain pending deployment. [Provider scope](SOURCES.md#vercel).
 
 
+### Atlassian integration
+
+- `atlassian` / `company_api_atlassian` validates the full public gallery and linked candidate details before returning observations to the existing company runner. Shared source priority, deduplication, original-date suppression, primary/consolidated/direct/All Jobs copies and logo enrichment apply without a new scheduler, schema or credentials.
+- Incomplete individual records recheck on the next poll; shared complete-body HTTP recovery and durable 429 cooldowns govern transport failures. The source never emits partial observations on an envelope or identity failure.
+- The `companies-4` / 🇷 Atlassian notification choice is ready for startup/60-second synchronization after deployment. Live channel `1560513991669846156` verification remains pending; local registration does not update Discord.
+
 ### Salesforce integration
 
 Salesforce validates its public summary and full-description feeds before returning observations through `JobObservation -> FeedPipeline -> TrackChannelPublisher`. Unmatched/incomplete individual jobs skip until the next poll; conflicting valid records and whole-source failures emit no partial snapshot. The existing public-JSON request layer provides complete-body retries, measured operator diagnostics and durable 429 cooldowns. Source calendar dates retain historical suppression, deduplication, SWE-first ordering, bundled logos and primary/direct/category/All Jobs delivery. No schema, credentials or scheduler are added. The companies-4 / 🇶 notification choice uses startup/60-second synchronization after deployment; live verification is pending. [Provider scope](SOURCES.md#salesforce).

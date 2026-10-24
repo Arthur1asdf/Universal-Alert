@@ -57,3 +57,5 @@ Assign each new GitHub list the next unused `GH-<number>` in `SOURCE_CODES` and 
 its row here. Never renumber or reuse an existing code. Direct scrapers following
 the `direct_` or `company_api_` source-ID conventions automatically use `DS-1`.
 Add an explicit mapping and document it here for any new source family.
+
+Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code. Its gallery/iCIMS collection does not introduce a new footer-code family.

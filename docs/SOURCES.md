@@ -898,6 +898,13 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Checked 2026-10-23: all 95 API IDs matched official careers HTML; browser U.S. and U.S.+Engineering views matched 76 and 18 scoped IDs. Two eligible U.S. internships, zero confirmed graduates; both internships were first published September 8 and produce no current-day deliveries. Graduate/hardware tests are synthetic. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#vercel).
 
 
+### Atlassian
+
+- `atlassian` / `company_api_atlassian` reads the complete public careers-page composition, then the officially linked iCIMS JobPosting iframe for U.S. early-career candidates. Full-board discovery spans all gallery categories; countries, stage, technical duties, qualifications, dates, expiry and Apply availability are validated locally.
+- One gallery response has no pagination. Actual caps are 5,000 rows, 200 details and 10 MB per HTML response; matching duplicate IDs deduplicate. Unknown individual records and unmatched location alternatives skip until next poll. Malformed envelopes, transport failures and conflicting valid IDs/titles/categories/employers stop before ingestion with shared actionable diagnostics and durable 429 cooldowns.
+- Original iCIMS `datePosted` is required and retains its offset; CMS modification times and graduation years never substitute. September–October dates in the verified inventory suppress historical backfill. Runtime requests do not enumerate other ATS inventories independently of the official gallery.
+- October 23 verification: 337 gallery IDs matched the browser exactly; 15 U.S. early-career details yielded **9 internships and 4 graduates**, including AI/UX research and an AI-agent implementation role. Foreign and ordinary marketing roles were excluded. [Requests and evidence](DIRECT_SCRAPER_CURLS.md#atlassian).
+
 ## Salesforce
 
 - **Registered:** `salesforce` / `company_api_salesforce`; [official careers](https://www.salesforce.com/company/careers/jobs/) and [Futureforce](https://www.salesforce.com/company/careers/university/). [Requests and comparison evidence](DIRECT_SCRAPER_CURLS.md#salesforce).
