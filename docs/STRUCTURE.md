@@ -59,6 +59,7 @@ Core application code.
 - `certificates/sectigo_public_server_authentication_ca_dv_r36.pem` -- Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required
 - `companies/abbott.py` -- Abbott Phenom U.S. pagination, public visibility validation and safe request/ID diagnostics
 - `companies/adobe.py` -- Adobe Phenom university inventory with safe experience-level gates and bounded candidate details
+- `companies/akunacapital.py` -- Akuna Capital full Greenhouse board with structured student-stage and local technical/U.S. gates
 - `companies/amazon.py` -- Amazon U.S. inventories with validated detail IDs, original dates and local eligibility
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
@@ -128,6 +129,7 @@ Core application code.
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
 - `logo_assets/abbott.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/adobe.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/akunacapital.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/amazon.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/amd.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/anduril.png` -- bundled 256px centered logo on opaque white
@@ -197,6 +199,7 @@ Core application code.
 - `logo_assets/xai.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/originals/abbott.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/adobe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/akunacapital.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/amazon.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/amd.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/anduril.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -292,6 +295,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `conftest.py` -- shared fixtures; isolates Jobright credentials/webhooks and company proxy settings from the local environment
 - `test_abbott_company_source.py` -- Abbott pagination/transport operator evidence, public visibility, eligibility and no-partial-ingestion regressions
 - `test_added_company_sources.py` -- Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions
+- `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
 - `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
 - `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
@@ -424,6 +428,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/abbott_search.json` -- sanitized Abbott search candidates with string locations
 - `company_sources/adobe_details.json` -- Adobe public qualifications, career metadata, locations, and original dates
 - `company_sources/adobe_search.json` -- sanitized Adobe U.S. university search response and exact facets
+- `company_sources/akunacapital_detail.json` -- Sanitized Akuna C++ internship detail for listing identity and original-date parity
+- `company_sources/akunacapital_jobs.json` -- Eleven sanitized real Akuna internship, graduate, experienced, foreign and event controls
 - `company_sources/amazon_jobs.json` -- twelve sanitized Amazon search records and nine public candidate date/details; synthetic envelopes live in tests
 - `company_sources/amd_jobs.json` -- sanitized real AMD student and graduate records with foreign and ineligible controls
 - `company_sources/anduril_detail.json` -- sanitized Anduril software-intern detail independently matched to the list

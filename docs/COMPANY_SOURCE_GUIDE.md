@@ -1010,3 +1010,9 @@ Reddit validation on 2026-10-23: 125 Reddit adapter/shared-record/advisory-total
 - Keep website/API ID comparisons at discovery time. Do not introduce a runtime exact-membership requirement or infer eligibility from a campus/studio label. [Request evidence](DIRECT_SCRAPER_CURLS.md#playstation) names the verified coverage and browser-network limitation.
 
 - PlayStation handoff validation on 2026-10-23: full current-checkout suite **9,221 passed, 30 skipped** with localhost access (including concurrent Spotify work); focused PlayStation final checks **125 passed**. Notification suite **61 passed, one skipped** after resolving the temporary concurrent letter collision. Live source/logo checks, generated file map, local Markdown targets, compilation and whitespace checks passed. No deployment or real Discord publishing occurred.
+
+
+### Akuna Capital verification
+
+- Run the source/logo smoke commands with `akunacapital`. Eleven sanitized real records and an internship detail cover both live tracks, foreign/experienced/unrelated controls, student Junior Trader duties and the experienced Junior Risk Analyst exclusion. Hardware and delivery dates are synthetic.
+- Run `tests/test_akunacapital_company_source.py`, shared record/metadata/advisory-total checks, notifications/logos and the two-pass SQLite/fake-Discord workflow. Verify original dates, `gh_jid` identity, both stage fields, quiet individual skips, atomic conflict/HTTP/cap diagnostics, body retries, durable cooldowns and historical suppression without messages to real Discord. [Request evidence](DIRECT_SCRAPER_CURLS.md#akuna-capital).

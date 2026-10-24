@@ -71,6 +71,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
+| Akuna Capital | `company_api_akunacapital` | `boards-api.greenhouse.io/v1/boards/akunacapital/jobs?content=true` | Full board; local U.S., structured student career stage, technical duties and qualification gates | both |
 | BAE Systems | `company_api_baesystems` | Phenom search plus public HTML hydration/JobPosting details | U.S. Entry level/Internship facets; local technical and qualification checks | internship, new_grad |
 | T-Mobile | `company_api_tmobile` | Public Paradox careers HTML hydration and JobPosting details | Full inventory; local U.S., technical/student/graduate requirements and active Apply links | internship, new_grad |
 | Verizon | `company_api_verizon` | Public Workday `verizon/verizon-careers` search and details | Complete global board; local U.S., technical/student/graduate requirements and active applications | internship, new_grad |
@@ -838,3 +839,11 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Explicit advertised U.S. alternatives, safe board/job application URLs, positive requisition IDs, original offset-bearing `first_published` dates are required; deadlines must be usable and unexpired when supplied. Local early-career/qualification gates reject senior, unrelated, high-school and contradictory roles. Original `updated_at` refreshes are ignored. Programming, accessibility/user research and technical art titles need role-specific engine, usability or shader evidence; studio art/production internships are not accepted merely because they are at a games company.
 - Checked 2026-10-23: 368 API jobs; 27 eligible internships, zero new grads, 341 rejected. The complete 198-ID U.S. website and API sets matched exactly, including all 27 eligible IDs. Their October 19–20 publication dates are historical, so none would backfill on October 23. The full site exposed 367 unique Greenhouse application IDs; the sole API extra was an ineligible Canadian senior role. This is verified eligible-scope coverage, not a claim that unfiltered inventories are identical. Counts can change between reads. Graduate/hardware positive tests are synthetic.
 - Catalog logo, shared retries/cooldowns, primary/direct/category/All Jobs copies and historical suppression apply. Notification `companies-4` / 🇮 is prepared; runtime activation and live channel verification remain pending deployment. [Exact requests and comparison limits](DIRECT_SCRAPER_CURLS.md#playstation).
+
+
+## Akuna Capital
+
+- Collects the complete official Greenhouse board in one request, with no server-side role/country filters or pagination. Totals are advisory; matching IDs deduplicate and conflicting public records fail atomically, bounded by 2,000 actual rows.
+- Requires Intern/student internship or Junior/student full-time metadata, technical roles and U.S. job locations. Bare Chicago requires its structured U.S. office. Junior Trader additionally requires quantitative trading duties; experienced Junior Risk Analyst, events, talent pools, generic Remote and unrelated roles are excluded.
+- Retains original `first_published` offsets and validated employer `gh_jid` links; no update-date substitution or runtime detail fetches. Individual unusable records skip quietly and recheck next poll; public JSON/transport failures retain shared actionable diagnostics and cooldowns.
+- Verified 38 matching official/API IDs, six eligible internships and five graduates. All accepted dates were historical; hardware controls are synthetic. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#akuna-capital).

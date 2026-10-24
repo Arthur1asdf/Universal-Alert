@@ -12,6 +12,7 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 
 | Company | Source ID | Image | Provenance | Verified image |
 | --- | --- | --- | --- | --- |
+| Akuna Capital | `company_api_akunacapital` | [Official touch icon](https://akunacapital.com/wp-content/themes/akuna/apple-touch-icon.png) | [Careers icon link](https://akunacapital.com/careers/) | PNG, 180 × 180, 3,616 bytes; cyan mark on dark teal, centered white 256px tile; original/tile visually checked 2026-10-23 |
 | Spotify | `company_api_spotify` | [Official careers PNG](https://www.lifeatspotify.com/icons/icon-512x512.png) | [Careers touch-icon link](https://www.lifeatspotify.com/jobs) | PNG, 512 × 512, 8,885 bytes; dark Spotify mark on centered opaque white 256px tile; checked 2026-10-23 |
 | PlayStation | `company_api_playstation` | [Logo](https://s4-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/015/800/original/Screenshot_2026-04-16_at_10.37.35%E2%80%AFAM.png?1777987163) | [Official Greenhouse board](https://job-boards.greenhouse.io/sonyinteractiveentertainmentglobal) | PNG, 1028 × 186, 45,588 bytes; SIE/PlayStation mark, original and centered white tile visually checked 2026-10-23 |
 | Reddit | `company_api_reddit` | [Official PNG](https://recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/000/004/762/original/200x75.png?1705381755) | [Official job application header](https://job-boards.greenhouse.io/reddit/jobs/8282760) | PNG, 200 × 75, 5,544 bytes; orange Snoo/wordmark centered on white 256px tile; visually checked 2026-10-23 |

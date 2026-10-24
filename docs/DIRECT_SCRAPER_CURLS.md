@@ -3293,3 +3293,41 @@ The detail is a single job object. Its public ID, title, location, application U
 - Core gates: explicit U.S. advertised alternatives; positive posting/requisition IDs; matching HTTPS application host/tenant/ID; original offset-bearing date; usable and unexpired deadline if present; technical duties and defensible early-career evidence; compatible mandatory experience. Optional experience does not hide later mandatory sections. Studio programming, UX/accessibility and shader internships require role-specific duties, not broad company copy. Unrelated game art, marketing, production and strategy are excluded.
 - Future scope edits: add only employer-linked boards with independently verified identity and full-array behavior; retain board-scoped IDs. Never infer U.S. from Remote, citizenship language or locale. Preserve all role families, use local filters, and recheck whole eligible ID sets when coverage changes. Bounds are 12 board requests and 5,000 raw rows; a failed board discards the combined snapshot, while unusable individual rows are counted and retried next poll.
 - Notification mapping covers `playstation` as **companies-4 / 🇮 / PlayStation**. Logo HTTP/format and visual checks passed. Deployment, runtime activation and label/reaction verification in channel `1560513991669846156` remain pending.
+
+## Akuna Capital
+
+Verified 2026-10-23. Registered as `akunacapital` / `company_api_akunacapital`.
+
+- Official [careers](https://akunacapital.com/careers/) JavaScript loads [akuna_jobs.json](https://akunacapital.com/wp-content/uploads/akuna_jobs.json); its department configuration names the `akunacapital` Greenhouse tenant. The [early-careers page](https://akunacapital.com/work-with-us/early-careers/) links to the same inventory with a client-side experience filter. The official job page embeds Greenhouse with `for=akunacapital`; the similarly named `akunacapitalllc` search result is not this verified tenant.
+- Read-only HTTP and public HTML/script inspection established the request path; interactive browser network capture and Postman UI import were not performed. The exact curls below succeeded anonymously without cookies or credentials.
+- Complete ID-set comparison: API `jobs[]` and website JSON array each contained the same 38 unique IDs. Every title, `location.name` versus `locationRaw`, application URL and `first_published` agreed. Website filter labels normalize API `Junior` to `Early Careers`: Chicago internships had eight IDs and Chicago early-career roles had five, with matching sets after this normalization. The eight internship candidates include accounting and the Sneak Peek event, which are excluded locally.
+- Adding `location=Chicago`, then `location=Chicago&experience=Intern`, still returned all 38 IDs. These are website filters, not effective API filters. `limit=1&page=2` also returned the same 38 IDs: this is a complete-board endpoint, with no pagination. API totals remain advisory; the adapter bounds actual rows at 2,000. No engineering-only discovery filter is used. UI experience/location facets are single selections; the inspected script combines different facets with AND and specialty selections with AND.
+- Live smoke: one request, 38 records, **6 internships, 5 new grads, 27 rejected**. Includes software/platform and quantitative development/research internships, entry-level C++/Python engineers, junior quantitative development/research and the student Junior Trader role. No live hardware positive was present; tests use synthetic hardware variants. All accepted publication dates were historical on the check date, so these counts do not imply current-day Discord deliveries.
+- `Experience=Intern` plus a student internship section supports internships; `Experience=Junior` plus `Student - Full Time` supports graduates. Explicit experienced metadata, incompatible required tenure, unrelated duties, campus events and talent communities override loose title evidence. The Junior Quantitative Risk Analyst is experienced and excluded. Junior Trader needs quantitative strategy/options market-making duties as well as student metadata. Generic Remote is insufficient; bare Chicago is resolved only against a structured U.S. Chicago office.
+- Internship `8018847` and graduate `8013085` detail APIs matched their listing records. Their official pages had corresponding JobPosting IDs, U.S. locations, active Greenhouse application embeds and `datePosted=2026-07-13`, agreeing with `first_published`. `updated_at` is never substituted. Runtime needs no detail calls because `content=true` includes the complete public requirements.
+- Scope edits belong in `companies/akunacapital.py`; recheck both metadata fields and all technical families before narrowing. Missing/unknown individual records skip and retry next poll; malformed envelopes, HTTP failures, conflicting valid records and actual-row limits fail before ingestion. Discovery parity is not a runtime exact-membership constraint.
+- The logo is the official careers touch-icon PNG; originals and centered white tile are bundled. Notification mapping `companies-4` / 🇯 is ready. Runtime activation and live verification in channel `1560513991669846156` remain pending deployment.
+
+Complete search/list request (no next page):
+
+```bash
+curl -fsSL 'https://boards-api.greenhouse.io/v1/boards/akunacapital/jobs?content=true'
+```
+
+Representative internship detail (verification only):
+
+```bash
+curl -fsSL 'https://boards-api.greenhouse.io/v1/boards/akunacapital/jobs/8018847'
+```
+
+Representative graduate detail (verification only):
+
+```bash
+curl -fsSL 'https://boards-api.greenhouse.io/v1/boards/akunacapital/jobs/8013085'
+```
+
+Website inventory control (root array; client-side filters):
+
+```bash
+curl -fsSL 'https://akunacapital.com/wp-content/uploads/akuna_jobs.json'
+```
