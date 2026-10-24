@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 
+from job_bot.company_sources.companies.rivian import RivianSource
+
 from job_bot.company_sources.companies.linkedin import LinkedInSource
 
 from job_bot.company_sources.companies.atlassian import AtlassianSource
@@ -97,6 +99,7 @@ from job_bot.utils.http import AsyncHttpClient
 
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "rivian": RivianSource,
     "linkedin": LinkedInSource,
     "atlassian": AtlassianSource,
     "salesforce": SalesforceSource,

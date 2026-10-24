@@ -162,6 +162,9 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
 
 
 REGRESSIONS = [
+    *[('rivian', field) for field in [('slug',), ('req_id',), ('description',), ('responsibilities',),
+        ('qualifications',), ('posted_date',), ('country_code',), ('employment_type',),
+        ('meta_data', 'client_code'), ('meta_data', 'icims', 'jps_is_public'), ('categories', 0, 'name')]],
     *[('linkedin', field) for field in [('location', 'country'), ('location', 'region'),
         ('experienceLevel', 'id'), ('company', 'identifier'), ('releasedDate',), ('defaultJobAd',), ('visibility',)]],
     *[('salesforce', (key,)) for key in ('Job_Requisition_Ref_ID', 'Employee_Type', 'Countries', 'External_Job_Posting_Site', 'External_Job_Posting_Start_Date', 'Job_Requisition_Primary_Location', 'Job_Requisition_Additional_Locations', 'Job_Description')],

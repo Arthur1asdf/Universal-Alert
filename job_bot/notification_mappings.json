@@ -139,6 +139,12 @@
         {"emoji": "🇸", "section": "company", "key": "zipline", "label": "Zipline"},
         {"emoji": "🇹", "section": "company", "key": "linkedin", "label": "LinkedIn"}
       ]
+    },
+    {
+      "key": "companies-5",
+      "options": [
+        {"emoji": "🇦", "section": "company", "key": "rivian", "label": "Rivian"}
+      ]
     }
   ]
 }

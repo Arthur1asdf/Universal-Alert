@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_rivian": CompanyLogo("Rivian",
+        "https://rivian.com/apple-touch-icon.png",
+        "https://rivian.com/", "2026-10-23"),
     "company_api_linkedin": CompanyLogo("LinkedIn",
         "https://c.smartrecruiters.com/sr-company-logo-prod-aws-dc5/5f2d95e63ff055086a07acbf/huge?r=s3-eu-central-1&_1732655220055",
         "https://jobs.smartrecruiters.com/LinkedIn3/744000156616169", "2026-10-23"),
