@@ -1,7 +1,7 @@
 # CS Job Poster
 
 A Discord bot for U.S. CS internships and new-grad jobs. It reads GitHub job lists,
-Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources), including Akuna Capital, Atlassian, Cisco, DRW, F5, PlayStation, Reddit, Salesforce, Shopify and Verizon,
+Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources), including Akuna Capital, Atlassian, Cisco, DRW, F5, PlayStation, Reddit, Rivian, Salesforce, Shopify and Verizon,
 deduplicates using available company, title, location, and application-link evidence,
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.

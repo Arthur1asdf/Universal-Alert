@@ -113,6 +113,7 @@ Core application code.
 - `companies/reddit.py` -- Reddit full Greenhouse board with local U.S. technical early-career gates and shared safe diagnostics
 - `companies/riot.py` -- Riot Greenhouse board with bounded body-transfer recovery, local eligibility and safe diagnostics
 - `companies/rippling.py` -- Rippling country-scoped ATS pagination and public detail hydration with local early-career gates
+- `companies/rivian.py` -- Rivian bounded U.S. Jibe inventory with technical early-career gates and application-pool exclusions
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
 - `companies/rtx.py` -- RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics
 - `companies/salesforce.py` -- Salesforce full summary/description feeds with local U.S. technical early-career gates
@@ -193,6 +194,7 @@ Core application code.
 - `logo_assets/reddit.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/riot.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/rippling.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/rivian.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/robinhood.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/rtx.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/salesforce.png` -- bundled 256px centered logo on opaque white
@@ -274,6 +276,7 @@ Core application code.
 - `logo_assets/originals/reddit.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/riot.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/rippling.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/rivian.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/robinhood.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/rtx.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/salesforce.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -424,6 +427,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_repair_direct_logos.py` -- historical logo repair scope, preservation, idempotence and verification tests
 - `test_riot_company_source.py` -- Riot live internship and synthetic graduate eligibility, full inventories, operator errors and cooldowns
 - `test_rippling_company_source.py` -- Rippling location-row merging, real internships, synthetic graduates, safe failures and HTTP cooldowns
+- `test_rivian_company_source.py` -- Rivian real both-track fixtures, advisory totals, quiet skips, atomic failures and HTTP cooldowns
 - `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
 - `test_rtx_company_source.py` -- RTX real tracks, pagination, checkpoint/cooldown recovery, operator reports and isolated publishing
 - `test_salesforce_company_source.py` -- Salesforce real tracks, feed reconciliation, malformed records, safe failures and HTTP cooldowns

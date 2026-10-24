@@ -3714,3 +3714,43 @@ curl --max-time 30 --fail-with-body -sS \
 ```
 
 Read `id`, `name`, `company.identifier`, `location`, `experienceLevel`, `releasedDate`, `defaultJobAd`, `visibility`, `active`, `postingUrl`, `applyUrl`, and `jobAd.sections.{jobDescription,qualifications}.text`. `Full-time` can describe an internship; `releasedDate` is preserved rather than replaced by fetch time.
+
+## Rivian
+
+Checked **2026-10-23**. Registered as `rivian` / `company_api_rivian`. Official [job search](https://careers.rivian.com/careers-home/jobs) and [students page](https://careers.rivian.com/students). Public Jibe/iCIMS GET requests require no credentials, cookies or anonymous-session initialization.
+
+Search (Postman-importable):
+
+```bash
+curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&page=1&limit=100&internal=false'
+```
+
+Candidate detail, verified HTML with JobPosting JSON-LD (discovery only; the adapter obtains full fields from search):
+
+```bash
+curl --request GET 'https://careers.rivian.com/careers-home/jobs/33748?lang=en-us'
+```
+
+Student-category comparison (diagnostic scope, deliberately not the runtime filter):
+
+```bash
+curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&categories=Internships%20%26%20Early%20Career&page=1&limit=100&internal=false'
+```
+
+| Check | Observed evidence |
+| --- | --- |
+| Unfiltered control | 944 reported jobs; the first ten API IDs/titles/Apply links match the initial website results |
+| Country filter | 914 U.S. jobs, 100 actual rows per page on pages 1–9, 14 on page 10, empty `jobs` on page 11; page two has distinct IDs |
+| Student category / combined country+category | Both return the same 56 U.S. IDs, matching all 56 visible website links; not every candidate is eligible |
+| Full website/API parity | All 914 stable IDs match across ten rendered website pages; zero missing/extra IDs. SHA-256 of sorted comma-separated IDs: `cb885d225a4f76f69980f89815d7ad04f0a8e11cc7f5336b64388d7317453feb` |
+| Detail parity | SWE internship `33748`, electronics internship `34040` and graduate electrical `31207` have matching titles, public links and original JSON-LD/API timestamps: `2026-09-21T22:39:00+0000`, `2026-10-05T19:43:00+0000`, `2026-05-20T18:16:00+0000` |
+| Live adapter | 13 requests; 24 internships, 4 new grads, 886 rejected. One accepted internship (`34674`) is dated 2026-10-23 in America/New_York; no messages were sent |
+| Unusable diagnostic | GET `https://careers.rivian.com/api/jobs/33748` returned HTTP 404; use the working HTML detail URL above |
+
+- **Request discovery:** official HTML loads `https://app.jibecdn.com/prod/search/4.11.225/main.js`; its public request builder uses GET `/api/jobs` and `internal=false`. Browser category selection and pagination were inspected, with complete rendered ID extraction. Raw browser network Response capture was unavailable; method/parameters were verified from the public builder and independent HTTP, not a captured XHR. The website supports 5/10/25/100 rows; the adapter uses the verified 100-row size without claiming the endpoint's absolute maximum.
+- **Response paths:** `jobs[]` contains `data`; read `slug`/`req_id`, `title`, `description` (role summary), `responsibilities`, `qualifications`, `posted_date`, `apply_url`, structured location alternatives, public flags and `meta_data.client_code`/`icims.jps_is_public`. `totalCount`, `count` and pagination metadata are advisory only. Never retain internal config, tracking, screener or form metadata.
+- **Pagination:** increment `page` by one, keeping `limit=100`, until `jobs=[]`; never stop at a short page or reported total. Continue duplicate-only pages within 2,000 raw rows and 20 data pages, allowing an extra empty terminal page. Verify page one and the empty boundary. Matching public records deduplicate; valid-record conflicts fail without partial ingestion. Unknown/unmatched individual records are rejected and reconsidered next poll.
+- **Local scope:** explicit U.S. country/name agreement per retained location; actual technical duties and student/graduate evidence; compatible qualifications; active public application IDs; original offset-bearing dates. Full Time and Part Time are not career-stage evidence. The summer bucket postings explicitly say they are not official openings and are excluded. Mechanical vehicle hardware, manufacturing, service trades and unrelated business work do not enter OTHER. Generic software-tooling and electrical validation roles require role-specific duties. Preferred tenure, academic experience and degree alternatives do not become mandatory professional tenure; later required sections remain binding.
+- **Scope edits:** do not narrow to the student category, SWE keywords or engineering departments: graduate `31207` is outside the category, while `30306`, `30776` and `34080` show other qualifying graduate patterns. The students FAQ sends new grads to the full board. No multi-value facet is used, so OR/AND semantics within a facet remain unverified. Country and category combined membership was checked. The separate Rivian/Volkswagen joint venture Ashby board is not covered by this Rivian source.
+- **Limits:** live pagination can omit unseen IDs during upstream reorder even after matching boundary checks; this verified snapshot is not a guarantee of future atomicity. Search relevance is not publication-date order, so the adapter scans its bounded board and lets shared date suppression prevent historical backfill. JSON-LD detail samples corroborate dates; runtime does not perform one detail request per candidate.
+- **Activation:** code, fixtures, logo and companies-5 🇦 mapping are present; bot deployment and live channel `1560513991669846156` synchronization are pending.
