@@ -323,6 +323,7 @@ Environment settings are loaded at startup. Pending and suppressed deliveries fo
 
 ### Company pagination boundaries
 
+- Microsoft collects the complete country inventory before local title classification and ingestion. Search/schema/conflict/actual-cap failures emit no partial snapshot; safe page/offset, timing, HTTP/body and limit evidence reaches the operator attachment. Complete-body transport retries and durable 429 deferral use the shared client/runner. Existing date suppression and publishing destinations remain unchanged; a discovery fix does not backfill historical posts.
 - Netflix advances through matching duplicate-only pages, which can occur between a short page and its empty boundary. Repeated public records deduplicate; conflicts fail with query/offset/first-record positions and measured HTTP evidence. Its existing bounded polling window remains unchanged.
 
 - All provider totals are optional diagnostic metadata. Actual records determine accepted jobs, rejections and hashes; actual page/row limits bound collection. Metadata differences alone never retry or fail a source.
