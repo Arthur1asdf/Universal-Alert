@@ -37,6 +37,7 @@ The [Citadel investigation](#citadel-investigation) records a Cloudflare interac
 | [Morgan Stanley](#morgan-stanley) | Complete student/graduate feed; `opportunity=sg` | U.S./stage/technical duties, deadline, matching campus detail and active Apply form | `resultSet` / `totalResults` |
 | [Anduril Industries](#anduril-industries) | Complete Greenhouse board; `content=true` | U.S. office match, technical intern/new-grad titles/duties, qualifications, safe identities and original dates | `jobs` / `meta.total` |
 | [Reddit](#reddit) | Complete Greenhouse board; `content=true`, no scope filters | U.S. advertised locations, explicit technical early-career titles, qualifications, safe URLs and original dates | `jobs[]`; totals advisory |
+| [DRW](#drw) | Complete Greenhouse `drweng` board; `content=true` | Local U.S. office/display, technical duties, explicit internship/graduate evidence, qualifications and original dates | `jobs[]`; `meta.total` advisory |
 | [Stripe](#stripe) | Complete Greenhouse board; `content=true` | Local U.S. offices/display locations, explicit technical early-career titles, qualifications and original dates | `jobs` / advisory `meta.total` |
 | [Coinbase](#coinbase) | Complete Greenhouse board; `content=true` | Local U.S. offices/display locations, technical early-career duties, qualifications, original dates and safe application identity | `jobs` / `meta.total` |
 | [D. E. Shaw & Co.](#d-e-shaw--co) | Complete public HTML; no server filters | Local Student audience, work status, U.S. offices, technical/financial/quantitative duties, active matching detail | `__NEXT_DATA__.props.pageProps.regularJobs` and `.internships` / array lengths and complete rendered IDs |
@@ -3331,3 +3332,38 @@ Website inventory control (root array; client-side filters):
 ```bash
 curl -fsSL 'https://akunacapital.com/wp-content/uploads/akuna_jobs.json'
 ```
+
+## DRW
+
+Checked **2026-10-23 (America/New_York)**. Implemented and registered locally as `drw` / `company_api_drw`; not deployed. [Official search](https://www.drw.com/work-at-drw/listings), [internships](https://www.drw.com/work-at-drw/interns) and [graduates](https://www.drw.com/work-at-drw/graduates) lead to the same inventory. The official Software Developer Intern Apply link identifies Greenhouse tenant `drweng` and public post `7992936`.
+
+Complete search, with no server-side scope filters:
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/drweng/jobs?content=true' \
+  -H 'Accept: application/json'
+```
+
+Representative internship and graduate details (verification only; runtime needs only the full board):
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/drweng/jobs/7992936' \
+  -H 'Accept: application/json'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/drweng/jobs/7980165' \
+  -H 'Accept: application/json'
+```
+
+- **Shape/pagination:** HTTP 200 object containing `jobs[]`; `meta.total=164`, 164 rows and 164 unique post IDs. Greenhouse's [documented complete-board GET](https://docs.greenhouse.io/job-board.html#list-jobs) needs no pagination. The diagnostic request below returned the identical complete 164-ID set; `page=2&per_page=1` is ignored. Runtime bounds actual rows at 2,000, never derives completion from a total and never loops through this ignored parameter.
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/drweng/jobs?content=true&page=2&per_page=1' \
+  -H 'Accept: application/json'
+```
+
+- **Website parity:** anonymous search HTML embeds `__NEXT_DATA__.props.pageProps.jobData.en`. All 164 `internal_job_id` values match the 164 API requisition identities exactly, with no missing/extra IDs. The browser Campus filter displayed all 22 Campus roles; the full board also includes graduate Prediction Markets Trader outside Campus. All eight French hydration requisition IDs also exist in the same board; seven advertise Canada and one advertises the U.S. The official Campus subset has 22 requisitions, while Greenhouse Campus departments contain 21: Floor Trader is categorized under FICC Options Trading by Greenhouse. This verified category difference does not change complete-board membership. No subsidiary boards are included.
+- **Filtering:** neither the verified API nor runtime uses a country/career/department/keyword filter; all scope checks are local. The website's category selection is a presentation filter, not an API filter. No combined-facet OR/AND behavior is required or claimed. Match each displayed city to its structured office's U.S. country; reject generic Remote and contradictory countries. `Chicago, Illinois`, `Chicago, IL`, New York/NYC aliases and multi-city records are handled. A nullable Remote office does not invalidate advertised Chicago/New York positions.
+- **Eligible inventory:** four internships: `7992936` Software Developer, `7818540` Quantitative Research, `7668776` Quantitative Trading Analyst, `7993004` Venture Capital Analyst. Four graduates: `7980165` Software Developer, `8030406` Quantitative Researcher, `8207750` Floor Trader, `7520816` Prediction Markets Trader. Financial-model/discounted-cash-flow duties support the analyst; model/algorithm-building duties support trader roles. The latter explicitly invites new graduates outside Campus; the other graduates require degree completion in December 2026–June/August 2027. Campus or a degree alone is insufficient. Foreign FPGA/software roles and experienced AI engineering controls are rejected; positive U.S. hardware tests are synthetic.
+- **Fields/dates:** use post `id` as external identity, retain requisition `internal_job_id`, trim the API's `company_name="DRW "`, validate the matching HTTPS application path and preserve offset-bearing `first_published`. Both sampled details agree with list ID/title/location/content/application URL/original date. Internship `7992936` was first published `2026-07-13T10:09:04-04:00`; the custom site's generic `date` equals `updated_at=2026-10-20T20:53:04-04:00`, so it must not replace publication. All eight accepted posts predate the checked day: **zero date-eligible deliveries**, not eight new Discord posts.
+- **Validation/limitations:** live source smoke returned 8 accepted / 156 rejected in one request; logo HTTP/signature and both original/tile appearance passed. Browser Campus/detail/application-form inspection plus anonymous HTML and exact curls established provenance and availability. Browser network response capture and the Postman UI were not exercised; the tested curls are importable and need no credentials/cookies. Fixture tests cover real tracks and exclusions, malformed records, duplicate/conflicting IDs, advisory totals and row bounds; shared SQLite/fake-Discord tests cover repeat ingestion, historical suppression and both-track copies. The API parity comparison is discovery evidence, not a runtime exact-membership constraint.
+- **Future scope:** retain the full-board request when changing local career/family gates. Reverify official display-office aliases and role-specific requirements before admitting additional patterns. Do not replace original dates with update/discovery dates or treat company marketing as graduate evidence. All retained observations use allowlisted public job fields; application forms and unrelated metadata are excluded.
+- **Activation:** companies-4 / 🇰 DRW is mapped for channel `1560513991669846156`; deployment and live label/reaction verification remain pending the existing startup/60-second synchronization sweep. No bot restart or Discord post was performed.

@@ -1016,3 +1016,8 @@ Reddit validation on 2026-10-23: 125 Reddit adapter/shared-record/advisory-total
 
 - Run the source/logo smoke commands with `akunacapital`. Eleven sanitized real records and an internship detail cover both live tracks, foreign/experienced/unrelated controls, student Junior Trader duties and the experienced Junior Risk Analyst exclusion. Hardware and delivery dates are synthetic.
 - Run `tests/test_akunacapital_company_source.py`, shared record/metadata/advisory-total checks, notifications/logos and the two-pass SQLite/fake-Discord workflow. Verify original dates, `gh_jid` identity, both stage fields, quiet individual skips, atomic conflict/HTTP/cap diagnostics, body retries, durable cooldowns and historical suppression without messages to real Discord. [Request evidence](DIRECT_SCRAPER_CURLS.md#akuna-capital).
+
+### DRW verification
+
+- Use the generic source/logo smoke commands with `drw`. The small sanitized fixture contains real internship/graduate positives, overseas FPGA/software controls and an experienced role; hardware positives and workflow dates are synthetic.
+- Preserve country-bearing office/display agreement, nullable unused Remote offices, original dates and explicit role-specific graduation evidence. Tests cover broad duties outside Campus, conflicting career text, quiet malformed jobs, advisory totals, duplicate identities, actual row bounds and private-metadata exclusion. Operator-output, real HTTP retry/cooldown and two-pass SQLite/fake-Discord tests verify failure atomicity, historical suppression and both-track primary/direct/All Jobs delivery. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#drw). DRW-focused adapter/shared workflow coverage passed 131 checks on October 23; live source and logo smoke checks also passed.
