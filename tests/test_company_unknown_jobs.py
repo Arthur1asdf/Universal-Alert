@@ -154,6 +154,8 @@ REGRESSIONS = [
         'description', 'displayCareerSite', 'jobVisibility', 'siteType', 'visibilityType',
         'applyUrl', 'multi_location', 'postingStatus', 'jobStatus')],
     ('humana', ('multi_location', 0, 'country')), ('humana', ('multi_location', 0, 'location')),
+    ('ziprecruiter', ('location', 'name')), ('ziprecruiter', ('application_deadline',)),
+    ('ziprecruiter', ('first_published',)),
     ('drw', ('location', 'name')), ('drw', ('offices', 0, 'name')),
     ('drw', ('offices', 0, 'location')), ('drw', ('application_deadline',)),
     ('drw', ('first_published',)),

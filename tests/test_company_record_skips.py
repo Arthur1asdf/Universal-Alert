@@ -15,6 +15,7 @@ SOURCES = (
     'drw',
     'akunacapital',
     'spotify',
+    'ziprecruiter',
     'playstation',
     'baesystems',
     'humana',

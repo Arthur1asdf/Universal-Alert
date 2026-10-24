@@ -46,6 +46,12 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/drw_detail.json": "Sanitized DRW software internship detail for list identity and original-date parity",
     "job_bot/company_sources/logo_assets/originals/drw.png": "Reviewed official DRW raster touch icon",
     "job_bot/company_sources/logo_assets/drw.png": "Centered DRW mark on an opaque white tile",
+    'job_bot/company_sources/companies/ziprecruiter.py': 'ZipRecruiter full Greenhouse board with local U.S. technical early-career eligibility',
+    'job_bot/company_sources/logo_assets/originals/ziprecruiter.png': 'Reviewed official ZipRecruiter careers touch-icon raster',
+    'job_bot/company_sources/logo_assets/ziprecruiter.png': 'Centered ZipRecruiter office-chair mark on a white 256px tile',
+    'tests/test_ziprecruiter_company_source.py': 'ZipRecruiter real tracks, local eligibility, atomic operator failures and HTTP/cooldown checks',
+    'tests/fixtures/company_sources/ziprecruiter_jobs.json': 'Seven sanitized real ZipRecruiter jobs with both tracks and exclusion controls',
+    'tests/fixtures/company_sources/ziprecruiter_detail.json': 'Sanitized ZipRecruiter graduate detail for original-date and listing parity',
 
     "job_bot/company_sources/companies/akunacapital.py": "Akuna Capital full Greenhouse board with structured student-stage and local technical/U.S. gates",
     "tests/test_akunacapital_company_source.py": "Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions",

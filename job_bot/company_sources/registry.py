@@ -2,6 +2,7 @@ from __future__ import annotations
 
 
 
+from job_bot.company_sources.companies.ziprecruiter import ZipRecruiterSource
 
 from job_bot.company_sources.companies.akunacapital import AkunaCapitalSource
 from job_bot.company_sources.companies.playstation import PlayStationSource
@@ -81,6 +82,7 @@ from job_bot.company_sources.companies.drw import DRWSource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "ziprecruiter": ZipRecruiterSource,
     "akunacapital": AkunaCapitalSource,
     "playstation": PlayStationSource,
     "spotify": SpotifySource,
