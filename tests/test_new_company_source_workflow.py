@@ -75,12 +75,18 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['vercel', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'spotify', 'playstation', 'humana', 'discord', 'reddit', 'att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['salesforce', 'vercel', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'spotify', 'playstation', 'humana', 'discord', 'reddit', 'att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'rippling':
+    if source_key == 'salesforce':
+        from test_salesforce_company_source import client, board, job, GRAD
+        http = client(board(job(External_Job_Posting_Start_Date=today[:10]),
+            job(GRAD, Job_Posting_Title='Hardware Engineer New Grad', External_Job_Posting_Start_Date=today[:10]),
+            job('JR999', External_Job_Posting_Start_Date=yesterday[:10])))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'rippling':
         from job_bot.company_sources.companies.rippling import RipplingSource
         old_id = '00000000-0000-4000-8000-000000000043'
         original = RipplingSource.to_observation
@@ -552,7 +558,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
             if source_key in {'rippling', 'deshaw', 'morganstanley'}:
                 assert all(any('No time' in field.value for field in embed.fields)
                            for embed in channels[primary].sent)
-            if source_key in {'vercel', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'playstation', 'spotify', 'reddit', 'discord', 'tmobile', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'}:
+            if source_key in {'salesforce', 'vercel', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'playstation', 'spotify', 'reddit', 'discord', 'tmobile', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}
