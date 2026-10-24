@@ -112,6 +112,7 @@ Core application code.
 - `companies/shopify.py` -- Shopify complete careers hydration, candidate details, local eligibility and safe diagnostics
 - `companies/skydio.py` -- Skydio complete Ashby board, local technical early-career gates and safe failures
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
+- `companies/spotify.py` -- Spotify full Lever board, local technical early-career gates and safe public-JSON diagnostics
 - `companies/stripe.py` -- Stripe full Greenhouse board, local U.S. technical early-career gates and safe diagnostics
 - `companies/tmobile.py` -- T-Mobile public HTML inventory, source-local deadline, verified pagination and early-career details
 - `companies/twilio.py` -- Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection
@@ -179,6 +180,7 @@ Core application code.
 - `logo_assets/shopify.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/skydio.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/spacex.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/spotify.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/stripe.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/tmobile.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/twilio.png` -- bundled 256px centered logo on opaque white
@@ -247,6 +249,7 @@ Core application code.
 - `logo_assets/originals/shopify.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/skydio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/spacex.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/spotify.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/stripe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/tmobile.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/twilio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -386,6 +389,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_shopify_company_source.py` -- Shopify live-format controls, synthetic tracks, hydration failures and durable cooldowns
 - `test_skydio_company_source.py` -- Skydio real tracks, record skips, advisory totals, operator reports, HTTP retries and cooldowns
 - `test_spacex_company_source.py` -- SpaceX live tracks, duty/location/qualification gates, full inventory failures, operator reports and cooldowns
+- `test_spotify_company_source.py` -- Spotify real exclusion controls, synthetic tracks, incomplete records, operator reports and cooldowns
 - `test_stress_micron_source.py` -- offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup
 - `test_stripe_company_source.py` -- Stripe live tracks, individual skips, duplicate records, original dates, HTTP recovery and cooldowns
 - `test_tmobile_company_source.py` -- T-Mobile eligibility, pagination, slow-response deadlines, bounded retries and operator recovery
@@ -499,6 +503,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/skydio_jobs.json` -- Seventeen selected Skydio public records with real duties and qualification excerpts
 - `company_sources/spacex_detail.json` -- sanitized SpaceX software internship detail for list/detail identity and original-date parity
 - `company_sources/spacex_jobs.json` -- sanitized live SpaceX software, silicon, electrical, GNC and robotics jobs with rejected controls
+- `company_sources/spotify_jobs.json` -- Four sanitized Spotify public sales, security, research and foreign engineering excerpts
 - `company_sources/stripe_detail.json` -- Sanitized Stripe SWE internship detail for list identity and original publication-date parity
 - `company_sources/stripe_jobs.json` -- Eleven sanitized Stripe posts: six eligible roles plus foreign, high-school and experienced controls
 - `company_sources/tmobile_jobs.json` -- selected sanitized T-Mobile internships, HR and experienced control records

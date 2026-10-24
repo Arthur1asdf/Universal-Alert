@@ -3211,3 +3211,43 @@ This returns `jobDetail.data.job` but omits the earlier JSON-LD posting date. Th
 - Final read-only shared smoke: **245 HTTP requests** (two search pages and 243 details), **280 candidates**, **66 accepted** (**24 internships/co-ops + 42 new grads**) and **214 rejected**. These are eligible inventory counts, not current-day deliveries; no live ingestion or publishing was performed. The full repository suite passed **8,882 tests**, with **30 skipped**; subsequent nested-field regressions passed separately. Notification, bundled-logo, source-logo URL and isolated two-pass publishing checks passed.
 - BAE Systems has the verified bundled red wordmark and **companies-4 / 🇩** notification option. Registry/mapping validation does not update Discord; channel `1560513991669846156` synchronization awaits authorized deployment. No bot restart, database writes, Discord posts, commits or pushes were performed for this integration.
 - To change scope later, reverify country/stage facet values and ID sets. Keep all supported technical families, local required-tenure checks, original structured dates and raw-offset pagination. Do not replace the date with a refresh timestamp or add an Engineering-only discovery facet.
+
+## Spotify
+
+Verified **2026-10-23 (America/New_York)**; registered as `spotify` / `company_api_spotify`.
+
+- Official [careers search](https://www.lifeatspotify.com/jobs), [student programs](https://www.lifeatspotify.com/start-your-journey/students), and [hiring FAQ](https://www.lifeatspotify.com/start-your-journey) identify Spotify's public Lever tenant. The student page announces forthcoming 2027 internship information; its Emerging Talent program extends previous Spotify internships and is not itself an open application.
+- Runtime reads the entire anonymous Lever JSON array once, with no country, department, stage, keyword or date filter. U.S. location, technical duties, early-career evidence, compatible requirements and application identity are local gates. No cookies, credentials or special headers are required.
+- Actual API inventory: **90 unique postings**, including **27 with primary country US**. The hosted [Lever board](https://jobs.lever.co/spotify) has exactly the same 90 application IDs. Separate `limit=30&skip=0/30/60/90` probes returned **30/30/30/0**, whose union matches the full-array request. Runtime uses the unpaginated full-board contract, with a 5,000-actual-row cap and no metadata total dependency.
+- Main-site parity: the production script calls `GET https://api.lifeatspotify.com/wp-json/animal/v1/job/search`, reads `result`, and slices pages in the browser; it deliberately removes the UI `p` parameter before requesting. All **80** site slugs were resolved through each official detail page's `__NEXT_DATA__.props.pageProps.job.id`; all 80 IDs occur in the Lever array, with identical titles and `createdAt` timestamps and `state=published`. No main-site job was omitted by Lever. The hosted board/API expose ten additional jobs: eight foreign and two experienced/nontechnical U.S. jobs. Why the main site's feed omits those ten is unverified; do not claim identical full main-site and API inventories. Runtime membership does not depend on the main-site feed.
+- Filter checks on the main-site endpoint: `l=new-york` returned 23, `l=los-angeles` 4, and `l=new-york,los-angeles` 25; the latter IDs equal the union, confirming OR. `j=internship`, `c=students`, and combined `l=new-york&j=internship` each returned zero. `q=new%20grad` returned 51 mixed jobs and is not an exact graduate-stage filter. No server-side filter is used in the adapter, preserving technical families across departments.
+- Live adapter smoke: **0 internships, 0 new grads; 90 rejected; one request**. No publication or Discord messages occurred. Real fixture excerpts cover U.S. sales, security, research and foreign engineering exclusions; every accepted internship/graduate/hardware variant is synthetic.
+- Public fields: `id`, `text`, `country`, `categories.location/allLocations/commitment`, `descriptionPlain`, `lists[].text/content`, `hostedUrl`, `applyUrl`, `createdAt`. Empty introductions are valid when structured sections supply content. `Permanent` and `Short Term` do not establish early career; explicit title/Internship metadata or narrowly matched graduate qualification evidence is required. Research titles additionally need computing duties. Unknown or unusable individual records are quiet skips and are reconsidered next poll.
+- `createdAt` maps to its original UTC calendar date: the example below is `2026-10-23`, matching hosted JobPosting `datePosted`; the older Security Engineer control also matches `2026-09-24`, confirming that verification time is not substituted. API detail exactly matched the listing record, and its public application form returned HTTP 200 without submitting or retaining form data. Missing/unusable creation dates are rejected; update timestamps never substitute. Duplicate matching public records deduplicate; conflicting valid records, bad envelopes, transport failures or actual cap violations discard the snapshot with safe operator evidence. HTTP retries and durable 429 cooldowns use the shared client/runner.
+- Discovery used published scripts, static HTML/hydration and standalone HTTP probes; browser network responses and the Postman UI were not captured. These exact curl requests were executed without saved cookies and are Postman-importable. Main-site/Lever changes during a poll can still change inventory; ID-set comparisons describe the checked snapshot.
+
+Runtime list request (complete array; no subsequent page required):
+
+```bash
+curl -fsSL 'https://api.lever.co/v0/postings/spotify?mode=json'
+```
+
+Separate verified detail request (discovery only; runtime list already has the content):
+
+```bash
+curl -fsSL 'https://api.lever.co/v0/postings/spotify/2a55d6c9-c564-443a-be3e-a3851db5a93b?mode=json'
+```
+
+Optional pagination reproduction: increment `skip` by the returned raw row count; continue through short pages to an empty array. Do not paginate by eligible-job count or inferred totals.
+
+```bash
+curl -fsSL 'https://api.lever.co/v0/postings/spotify?mode=json&limit=30&skip=30'
+```
+
+Main-site comparison request (discovery only; `result` is the complete client-paginated array):
+
+```bash
+curl -fsSL 'https://api.lifeatspotify.com/wp-json/animal/v1/job/search'
+```
+
+Future scope edits belong in Spotify's local country/stage/technical gates. Do not introduce an Engineering-only facet or interpret arbitrary keyword results as graduate evidence. Registration includes the reviewed careers raster logo and companies-4 **🇭 Spotify** preference. Runtime activation and channel `1560513991669846156` label/reaction verification remain pending deployment.
