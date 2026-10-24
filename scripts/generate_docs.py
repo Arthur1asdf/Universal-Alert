@@ -41,6 +41,11 @@ ROOT_FILES = [
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
 
+    'job_bot/company_sources/companies/linkedin.py': 'LinkedIn country-scoped SmartRecruiters pagination, public details and local technical early-career gates',
+    'tests/test_linkedin_company_source.py': 'LinkedIn real internship, synthetic graduate controls, atomic operator failures and durable cooldowns',
+    'tests/fixtures/company_sources/linkedin_jobs.json': 'Six sanitized LinkedIn public records covering an internship and experienced, business and foreign controls',
+    'job_bot/company_sources/logo_assets/originals/linkedin.png': 'Reviewed LinkedIn blue wordmark from its public SmartRecruiters job header',
+    'job_bot/company_sources/logo_assets/linkedin.png': 'LinkedIn blue wordmark centered on an opaque white 256px tile',
 
     'job_bot/company_sources/companies/salesforce.py': 'Salesforce full summary/description feeds with local U.S. technical early-career gates',
     'tests/test_salesforce_company_source.py': 'Salesforce real tracks, feed reconciliation, malformed records, safe failures and HTTP cooldowns',

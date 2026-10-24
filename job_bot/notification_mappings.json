@@ -136,7 +136,8 @@
         {"emoji": "🇵", "section": "company", "key": "vercel", "label": "Vercel"},
         {"emoji": "🇶", "section": "company", "key": "salesforce", "label": "Salesforce"},
         {"emoji": "🇷", "section": "company", "key": "atlassian", "label": "Atlassian"},
-        {"emoji": "🇸", "section": "company", "key": "zipline", "label": "Zipline"}
+        {"emoji": "🇸", "section": "company", "key": "zipline", "label": "Zipline"},
+        {"emoji": "🇹", "section": "company", "key": "linkedin", "label": "LinkedIn"}
       ]
     }
   ]
