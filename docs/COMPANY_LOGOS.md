@@ -12,6 +12,10 @@ remove assets, so the check date is evidence, not an uptime guarantee.
 
 | Company | Source ID | Image | Provenance | Verified image |
 | --- | --- | --- | --- | --- |
+| LinkedIn | `company_api_linkedin` | [Official PNG](https://c.smartrecruiters.com/sr-company-logo-prod-aws-dc5/5f2d95e63ff055086a07acbf/huge?r=s3-eu-central-1&_1732655220055) | [Public employer job header](https://jobs.smartrecruiters.com/LinkedIn3/744000156616169) | PNG, 364 × 128, 1,691 bytes; blue LinkedIn wordmark, original and centered opaque white 256px tile visually checked 2026-10-23 |
+| Rivian | `company_api_rivian` | [Logo](https://rivian.com/apple-touch-icon.png) | [Official homepage touch-icon link](https://rivian.com/) | PNG, 180 × 180, 2,664 bytes; black compass mark centered on white 256px tile, visually verified 2026-10-23 |
+| Salesforce | `company_api_salesforce` | [Official JPG](https://www.salesforce.com/news/wp-content/uploads/sites/3/2021/05/Salesforce-logo.jpg) | [Newsroom download](https://www.salesforce.com/news/salesforce-logo/) | JPEG, 4000 × 2250, 201,249 bytes; checked 2026-10-23; blue cloud/white wordmark, original and centered opaque 256px tile visually verified |
+| Vercel | `company_api_vercel` | [Official touch icon](https://assets.vercel.com/image/upload/q_auto/front/favicon/vercel/apple-touch-icon-180x180.png) | [Careers icon link](https://vercel.com/careers) | PNG, 180 × 180, 534 bytes; white triangle on black square, original and centered white 256px tile visually checked 2026-10-23 |
 | Whatnot | `company_api_whatnot` | [Official wordmark PNG](https://app.ashbyhq.com/api/images/org-theme-wordmark/9a8c595d-30c8-4deb-9e8e-a74df5bfbfc7/1b7398a2-451d-4c7a-a4c8-25566e22fe10/a49adc5f-bb30-4cf8-81db-178178f1ae15.png) | [Official Ashby theme](https://jobs.ashbyhq.com/whatnot) | PNG, 1627 × 315, 25,589 bytes; yellow/black mark and wordmark on centered white 256px tile, visually checked 2026-10-23; square-logo URL returned SVG and was not used |
 | Rippling | `company_api_rippling` | [Official touch icon](https://www.rippling.com/favicons/apple-touch-icon.png) | [Careers icon link](https://www.rippling.com/careers/open-roles) | PNG, 180 × 180; white Rippling mark on berry, original and centered white 256px tile visually checked 2026-10-23 |
 | Snowflake | `company_api_snowflake` | [Official touch icon](https://www.snowflake.com/etc.clientlibs/snowflake-site/clientlibs/clientlib-react/resources/apple-touch-icon.png?v=3) | [Corporate icon link](https://www.snowflake.com/en/) | PNG, 180 × 180; blue Snowflake mark, original and centered white 256px tile visually checked 2026-10-23 |
@@ -173,3 +177,17 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### ZipRecruiter provenance
 
 - `company_api_ziprecruiter`: [official careers touch-icon](https://www.ziprecruiter.com/zrs/starterview/63a271f9/apple-touch-icon.png), linked by [careers HTML](https://www.ziprecruiter.com/careers). Checked 2026-10-23: HTTP 200, PNG, 180 × 180, 2,560 bytes. The green office-chair mark on dark teal and its centered white 256px tile were visually reviewed; source and tile are bundled under `ziprecruiter.png`.
+
+
+### Zipline provenance
+
+- `company_api_zipline` uses the [official Apple touch icon](https://www.zipline.com/apple-touch-icon.png), linked by its [careers HTML](https://www.zipline.com/open-roles). Checked 2026-10-23: anonymous HTTP 200, PNG MIME/signature, 180 × 180, 5,842 bytes. The white paired mark on purple and its centered opaque 256px white tile were visually reviewed. Original and tile are bundled as `zipline.png`; the read-only logo smoke passed.
+
+### Atlassian provenance
+
+- `company_api_atlassian`: the [official careers page](https://www.atlassian.com/company/careers/all-jobs) renders the blue company logo in its consent panel from [this exact PNG](https://cdn.cookielaw.org/logos/42dec10d-7eac-4f9f-af3b-e0072302f8ff/adbbaf04-7e06-4ccd-9074-1ade85d2de71/fb29e5f5-b866-4412-b330-07ef65c09b84/Atlassian-horizontal-blue-rgb-540x67-4ecbd8e.png). Checked October 23, 2026: HTTP 200, image/png signature/MIME, 11,922 bytes. Reviewed original and centered opaque 256px white tile are bundled under `atlassian.png`; the read-only logo checker passed.
+
+### Procter & Gamble (P&G)
+
+- `company_api_proctergamble`: [official careers social-image PNG](https://assets.phenompeople.com/CareerConnectResources/prod/PGBPGNGLOBAL/images/ProcterGamble_logo_1024x512-1790168020536.png), linked by the [U.S. careers search](https://www.pgcareers.com/us/en/search-results); verified 2026-10-23.
+- The blue circular P&G mark and generated opaque white 256px tile were visually reviewed. Original: `logo_assets/originals/proctergamble.png`; tile: `logo_assets/proctergamble.png`. The generic source-logo smoke verifies anonymous access.

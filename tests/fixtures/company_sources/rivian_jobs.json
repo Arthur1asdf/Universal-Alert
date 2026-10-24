@@ -1,0 +1,628 @@
+{
+  "jobs": [
+    {
+      "data": {
+        "slug": "33748",
+        "req_id": "33748",
+        "title": "Software Engineering Intern - Design Automation (Spring 2027 Co-Op)",
+        "description": "Rivian internships are experiences optimized for student candidates.\u202fTo be eligible, you must be an undergraduate or graduate student in an accredited program during the internship term with an expected graduation date between December 2027 and 2029. Rivian's Internship Program requires active student enrollment. Information regarding your expected degree completion date is collected solely to verify eligibility and determine your availability for future full-time opportunities. Rivian is an equal opportunity employer and does not use graduation dates to determine the age of applicants or as a basis for discriminatory hiring decisions. If you are not pursuing a degree, please see our full time positions on our Rivian careers site. Note that if your university has specific requirements for internship programs, it is your responsibility to fulfill those requirements. Our Spring Co-Op program runs from Jan - Aug, 2027. In order to be considered for this role, you must be available to work full time (40 hours per week), onsite, for the entire duration. If you are unable to work during the spring semester, please apply to our Summer Internship Program. No Visa Sponsorship Accelerates EV Hardware Development: Developing custom automation scripts for Cadence tools eliminates repetitive manual tasks in schematic entry and routing, significantly speeding up the design cycles for Rivian's complex electronic control units. Reduces Costly Manufacturing Errors: Automated design rule checks and standardized component generation minimize human error in critical PCB layouts, preventing expensive hardware respins for high-stakes systems like battery management and infotainment. Optimizes Senior Engineering Bandwidth: Dedicating a Coop to build these specialized workflow tools frees up Rivian's senior hardware engineers to focus on core vehicle innovation and architecture rather than daily CAD tool management.",
+        "responsibilities": "Develop Custom Automation Scripts: Write and deploy SKILL, Python, and TCL scripts within Cadence Allegro and OrCAD to eliminate manual data entry during schematic capture and board routing. Integrate ECAD/MCAD Workflows: Create automated bridges between Cadence tools and mechanical CAD software to ensure accurate, real-time synchronization of complex EV packaging constraints and board outlines. Enhance Component Library Management: Build tools to automatically generate, verify, and update PCB footprint and schematic symbol libraries by syncing directly with Rivian\u2019s Product Lifecycle Management (PLM) database. Implement Advanced Rule Checking: Program custom Design Rule Checks (DRCs) tailored to Rivian's high-voltage and high-speed signal integrity requirements, preventing manufacturing errors before tape-out. Deploy and Document Toolchains: Package the developed automation tools into user-friendly interfaces, write technical documentation, and train the hardware engineering team to adopt the new workflows.",
+        "qualifications": "Must be currently pursuing a bachelors or masters degree at an accredited university. Actively pursuing a degree or one closely related in computer science, electrical engineering, mechatronics, or similar. Possesses strong programming fundamentals with proficiency in Python, TCL, or C++, alongside an aptitude for learning proprietary EDA languages like Cadence SKILL. Demonstrates foundational knowledge of schematic capture and PCB layout processes, ideally with academic or project experience using Cadence OrCAD, Allegro, or similar ECAD platforms. Understands core hardware design principles, including component lifecycle management, basic signal integrity, and standard manufacturing constraints. Exhibits strong problem-solving skills with a track record of personal projects or coursework focused on software automation, API integration, or streamlining repetitive technical workflows.",
+        "posted_date": "2026-09-21T22:39:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Palo Alto",
+        "state": "California",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/33748/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "34040",
+        "req_id": "34040",
+        "title": "Engineering Intern - Electronics Design (Spring 2027 Co-Op)",
+        "description": "Rivian internships & co-ops are experiences optimized for student candidates.\u202fTo be eligible, you must be an undergraduate or graduate student in an accredited program during the entire internship or co-op term. If you are not pursuing a degree, please see our full time positions at Rivian.com/careers. Note that if your university has specific requirements for internship programs, it is your responsibility to fulfill those requirements. Our Spring Co-op program runs from Jan-Aug 2027. In order to be considered for this role, you must be available to work onsite, full time (40 hours per week), for the entire duration. If you're unable to work during the spring semester, please instead apply to our Summer Internship Program. No Visa Sponsorship In this role, the Electronics Design Engineering Intern will contribute to the electrical system prototyping, design, bring-up, and/or validation for proprietary electrical systems within current and next generation of Rivian electric vehicles and accessories.",
+        "responsibilities": "Create proof of concept deliverables for next generation circuits Design and develop analog, digital, and mixed-signal circuits to meet Rivian Standards Perform circuit simulations and analyses to ensure design integrity and performance. Develop custom PCBAs, prototype FW, and/or simple mechanical fixtures Debug and troubleshoot hardware issues at the board and system level. Generate comprehensive design documentation, including specifications, test reports, and manufacturing instructions. Participate in design reviews and contribute to continuous improvement initiatives.",
+        "qualifications": "Must be currently pursuing a bachelors, masters, or PhD degree at an accredited university Actively pursuing a degree or one closely related in Electrical Engineering, Computer Engineering, or Mechatronics Strong understanding of analog and digital circuit design principles. Experience with circuit simulation tools (e.g., SPICE, MATLAB/Simulink). Experience with schematic capture and/or layout tools (e.g., Altium Designer, OrCAD, PADS). Hands on experience with lab equipment (Oscilloscope, Logic Analyzer, spectrum analyzer) #LI-HH2",
+        "posted_date": "2026-10-05T19:43:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Palo Alto",
+        "state": "California",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/34040/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "31207",
+        "req_id": "31207",
+        "title": "Early Career - Electrical Engineer, Special Projects",
+        "description": "Based in Irvine, CA, the Special Projects Team is the hands-on heartbeat of Rivian's future, where you\u2019ll get out from behind the desk to turn ambitious concepts into physical reality. We are responsible for everything from clean-sheet electrical architecture and rapid prototyping to full-vehicle builds, including engineering the show-stopping prototypes for the R2, R3, and R3X unveils. Our mission is to rapidly construct early-stage development assets that drive Rivian\u2019s critical production decisions, meaning you will be actively translating design intent into functioning physical assemblies right on the shop floor. You won\u2019t just be building future models; you'll also get your hands dirty retrofitting existing vehicles for high-profile, unique applications like a Grey's Anatomy Ambulance or the Ben & Jerry\u2019s Ice Cream Van. We prioritize agility and rapid problem-solving over bureaucratic red tape, allowing you to work shoulder-to-shoulder with an elite crew of fabricators, machinists, and designers at breakneck speeds. This role is highly collaborative and fast-paced while offering experience working on a wide range of interesting projects.",
+        "responsibilities": "Design ground-up hardware for show cars and early prototypes, fl exing your expertise across mechatronics, LV/HV wiring, and power electronics. Program microcontrollers and write embedded software to transform static assemblies into dynamic, fully functional electromechanical systems. Partner with cross-functional teams to translate ambitious ideas into reality, designing clever surrogate hardware to bypass bottlenecks and hit aggressive timelines. Maintain clean, actionable documentation so your custom architectures can be easily serviced, duplicated, or evolved for future projects.",
+        "qualifications": "An understanding of LV and HV vehicle architecture for circuit and wiring design Ability to design PCBs and integrate their functions into vehicle architectures The ability to collaborate to fi nd solutions complex problems in unfamiliar systems Experience with mechatronics systems such as powering and actuating motors for testing applications The ability to quickly make tradeoff s and decisions to drive progress The ability to develop software for custom prototypes designed within this same role. Strong teamwork skills, the ability to collaborate, and a positive attitude Bachelors Degree with an Engineering Focus",
+        "posted_date": "2026-05-20T18:16:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Quality"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Irvine",
+        "state": "California",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/31207/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "30776",
+        "req_id": "30776",
+        "title": "Early Career - Cloud Engineer, Cloud Operations",
+        "description": "The Cloud Engineer will design, operate, and continuously improve Rivian\u2019s multi-cloud infrastructure with a strategic focus on our expansion into Google Cloud Platform (GCP), AI/LLM enabled workloads, and our already mature AWS environment. This is a hands-on, operations-focused role that drives infrastructure automation, security, observability, and cost optimization for mission-critical cloud workloads.",
+        "responsibilities": "Leverage AI tools and technologies to deliver cloud solutions that enable teams to operate cloud workloads that are performance and cost optimized. Operate and secure core networking, accounts, and workload identities (IAM/SSO) in GCP . Enable and operationalize cloud services to support AI/ML and LLM workloads, including AWS Bedrock and GCP AI platforms. Automate infrastructure end-to-end using Terraform (IaC), AWX/Ansible, and CI/CD best practices. Maintain and troubleshoot critical workloads, including EKS/Kubernetes environments, HPC clusters, and large-scale storage. Implement and improve observability best practices (e.g. AWS CloudWatch, GCP Monitoring) and participate in on-call rotations and incident response. Drive cost e\ufb03ciency (FinOps mindset) by supporting ongoing cost reviews and optimization efforts.",
+        "qualifications": "Growth mindset with the ability to evaluate/learn new technologies quickly and apply them to deliver solutions that meet Business needs. Hands-on experience operating production workloads on GCP (AWS is a plus). Expertise in Infrastructure-as-Code (Cloud Formation, CDK, Terraform) and configuration management (Ansible/AWX). Strong knowledge of coreGCP services (GKE, networking, Vertex AI/Gemini). Practical experience with observability tools (e.g., Datadog) and strong debugging skills across distributed systems. Proficiency in a modern programming or scripting language for tooling and automation (e.g., Python, Go). Proficiency in generating software using coding agents; productionizing vibe-coded applications.",
+        "posted_date": "2026-05-04T15:45:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Atlanta",
+        "state": "Georgia",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/30776/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "30306",
+        "req_id": "30306",
+        "title": "Early Career - Durability Analytics Engineer",
+        "description": "No Visa Sponsorship The Durability Attribute engineers predict and test the range of loads and stresses Rivian vehicles will experience over life and need to be durable for\u2014a challenging prediction problem with many unknowns. With access to large-scale vehicle fleet data and software-defined vehicles that offer greater scope for control and autonomy, vehicle durability is at the forefront of data-driven engineering at Rivian ensuring the \u201cForever\u201d in Rivian\u2019s mission of Keeping the World Adventurous Forever. As a Durability Analytics Engineer, you will be part of the collaborative team of simulation, test, and data analytics engineers making Rivian vehicles adventurous yet durable for our customers. You will work with real-world, virtual, and vehicle test data, to identify, classify, and predict customer travel, driving, road surfaces, and other use cases, as well as undesirable events such as ground strikes or recovery events that impact loads on the vehicle and cause lifetime degradation. You will also develop and correlate a hybrid of data- and physics-based models to predict loads and vibrations at various suspension, body, and propulsion components to reduce the need for repeated complex-physics simulations and instrumented vehicle tests. Through your work, you will have the opportunity to improve process automation, efficiency, and standardization of vehicle durability target development.",
+        "responsibilities": "Fleet Data Analytics: Develop fleet data analyses mapping travel, driving, road infrastructure, and vehicle usage across the US and other markets. Build classification models to identify usage archetypes, usage frequency, and their correlations. Data-Driven Modeling and Standardization: , Develop and validate machine learning models to estimate vehicle loads, drive events, fatigue damage, and vibration spectra from vehicle CAN data signals, wheel-force transducer data, or accelerometer data. Develop models to standardize vibration spectra at different vehicle locations across vehicle variants and platforms. Learn from simulation and test data to develop a library of regression models for variance in component loads and fatigue damage with variations in system design parameters and usage types. Process Optimization: Automate processes such as component block cycle development and accelerated duty cycle development from real-world duty cycle. Apply machine learning on past CAE results to develop ways to reduce the number of CAE test cases and runs.",
+        "qualifications": "Bachelor's degree in Mechanical Engineering, Aerospace Engineering, Computer Science or similar. A good understanding of vehicle physics and automotive engineering, is preferred. Passion for Rivian\u2019s mission and commitment to fostering an inclusive, respectful, and collaborative workplace. 1-3 years experience in data analytics for automotive or related engineering applications, preferred. Experience with Python (Pandas, Numpy), PySpark, Matlab, and SQL applied to big datasets. Project or research experience with large time series datasets is desired. Demonstrated expertise with various machine learning techniques applied to automotive use data, test data, or simulation data. Experience in fatigue life estimation (e.g., Rainflow counting, Miner\u2019s Rule) and statistical methods (e.g., Weibull analysis) Demonstrated experience in analytical writing (reports, white papers, publications) and clear-and-concise presentations, with attention to detail.",
+        "posted_date": "2026-08-18T20:23:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Irvine",
+        "state": "California",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/30306/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "34303",
+        "req_id": "34303",
+        "title": "Software Engineering - Summer 2027 Internships",
+        "description": "Internship Term: Summer 2027 This is a bucket application, and is not an official opening. Your application can be considered for Rivian\u2019s 2027 internship programs. If you are selected, you will receive communication with specific responsibilities and qualifications for the role you are being considered for. Rivian internships are experiences optimized for student candidates.\u202fTo be eligible, you must be an undergraduate or graduate student in an accredited program during the internship term with an expected graduation date between Fall 2027 through Spring 2029. Rivian's Internship Program requires active student enrollment. Information regarding your expected degree completion date is collected solely to verify eligibility and determine your availability for future full-time opportunities. Rivian is an equal opportunity employer and does not use graduation dates to determine the age of applicants or as a basis for discriminatory hiring decisions. No Visa Sponsorship If you are not pursuing a degree, please see our full-time positions on our Rivian careers site. Note that if your university has specific requirements for internship programs, it is your responsibility to fulfill those requirements.",
+        "responsibilities": "Applying to this opening will place you into consideration for Rivian\u2019s 2027 summer internship program. Teams your application can be considered for include: Digital Platforms Mobile Development (Android or iOS) Internal Applications DevOps Fullstack Development Front-end Development Back-end Development",
+        "qualifications": "Must be currently pursuing a bachelors, masters, or PhD degree Actively pursuing a degree, or one closely related, in Computer Science, Computer Engineering, or similar. Experience in software development and coding in one or more of the following languages: Python, Java, Javascript, Kotlin, Ruby, GoLang, Typescript, or similar. Experience and familiarity with data structures and algorithms. Must have excellent written and verbal communication skills Ability to navigate ambiguity in a fast-paced environment Capable of working as a member of a team across several cross functional disciplines, including with external stakeholders",
+        "posted_date": "2026-10-09T17:07:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": true,
+        "city": "Palo Alto",
+        "state": "California",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [
+          {
+            "city": "Atlanta",
+            "state": "Georgia",
+            "country": "United States",
+            "country_code": "US"
+          },
+          {
+            "city": "Irvine",
+            "state": "California",
+            "country": "United States",
+            "country_code": "US"
+          },
+          {
+            "city": "Normal",
+            "state": "Illinois",
+            "country": "United States",
+            "country_code": "US"
+          },
+          {
+            "city": "Plymouth",
+            "state": "Michigan",
+            "country": "United States",
+            "country_code": "US"
+          }
+        ],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/34303/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "33399",
+        "req_id": "33399",
+        "title": "Early Career - Mechanical Design Engineer, Interior Trim",
+        "description": "No Visa Sponsorship As a member of Rivian\u2019s Cockpit and Trim Engineering team, you will play a key role in shaping innovation and impactful products from concept through volume production. Your contributions will help drive the development of high-performing and sustainable solutions. Interior Engineering is a place to be innovative and creative while contributing to a culture of trust and continuous improvement.",
+        "responsibilities": "Design, develop, and model Class A plastic injection-molded components (Hard trims) & compression molded/wrapped components (Soft trims) for the interior of Rivian vehicles from concept through production that achieve performance, timing, and commercial targets Utilize Catia V6/3D Experience to develop high-quality 3D parametric data utilizing generative shape design, part design, and Sketcher Workbench. Develop high-quality 2D drawings in Catia V6 Collaborate closely with studio designers to achieve design themes Responsible for the quality, cost, weight, timing, and engineering integrity of interior trim components Engage cross-functionally, ensuring seamless collaboration with internal teams, suppliers, and key stakeholders to align with broader company goals and drive success in the area of responsibility Design and develop the engineering bill of materials and perform change management using Enovia as a part management tool Design and develop DFMEAs with the cross-functional team and cascade dependencies to cross-functional partners Cross-functional collaboration, problem solving, and project organization Support the creation of Product Validation plans, coordinate validation activities, and sign off validation results Exhibit \u201cRivian Compass\u201d values in everything you do",
+        "qualifications": "Bachelor of Science degree in Mechanical Engineering minimum Minimum of 2 years of experience in automotive Class A Injection Molding/compression molding/wrapping development experience Experience in Catia V5/V6 including Sketcher, GSD, and part workbenches preferred Knowledge of various manufacturing processes such as injection molding, thermal forming, 3D printing, and cut/sew/wrapping Strong understanding of engineering first principles Eagerness to learn and excellent communication skills Ability to self-direct while managing ambiguity Curiosity and high learning agility Ability to travel domestically and internationally to support vehicle launch activities",
+        "posted_date": "2026-09-03T23:14:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Irvine",
+        "state": "California",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/33399/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "32131",
+        "req_id": "32131",
+        "title": "Early Career - Validation Engineer, Vehicle Hardware",
+        "description": "No Visa Sponsorship Rivian is on a mission to keep the world adventurous forever \u2014 through emissions\u2011free Electric Adventure Vehicles and a community of curious, courageous people who challenge what\u2019s possible. You\u2019ll join the Vehicle Hardware Validation team, partnering with Exterior and broader Vehicle Hardware Engineering to ensure our interior, closures, structures, and chassis systems perform robustly in the real world.",
+        "responsibilities": "Own vehicle hardware validation plans Develop and manage comprehensive subsystem validation plans (DVPs) for Exteriors across specific vehicle programs, aligned to DFMEA and requirements. Define verification strategies at system, subsystem, and component level, including ED/DV/MV coverage and build\u2011phase alignment. Define clear, data\u2011driven criteria Partner with CAE and DREs to link physical validation to analytical predictions and regulatory/certification requirements. Continuously improve test methods and coverage Research and benchmark new industry validation methods; identify gaps in Rivian\u2019s current portfolio and introduce new tests needed to achieve target vehicle performance for Exteriors and vehicle hardware. Develop and revise Rivian Testing Standards (RTS), capturing lessons learned from previous test programs. Lead vendor collaboration and on\u2011site execution Work closely with external test labs to quote, source, plan, and schedule validation testing to meet program budgets, maturity needs, and timing milestones (SVP/IVP/CVP/FVP). Provide hands-on support at labs (Rivian and external) for setup, shakedown, debug, and first\u2011time or complex tests; ensure fixtures, tooling, and procedures are safe, robust, and compliant with RTS and RPS guidance. Troubleshoot issues and drive closure Assist in troubleshooting issues identified during validation (performance, durability, BSR/NVH, fit/finish, or safety concerns), working with DREs, CAE, reliability and suppliers to identify root cause, define corrective actions, and document outcomes. Use DFMEA, test data, and field/quality feedback to refine validation plans and requirements. Own test documentation and compliance Receive, catalog, and archive external test reports and Rivian test reports in accordance with record retention and data\u2011management policies; ensure traceability to DVP line items and parts/maturity. Develop tools, fixtures, and cost models Design or review validation\u2011specific tools and fixtures in CAD (e.g., durability rigs, impact fixtures, environmental setups) to ensure repeatable, representative loading and boundary conditions. Own and continuously improve the test cost estimator for vehicle hardware validation: generate cost estimates, challenge supplier quotes, and highlight trade\u2011offs between scope, timing, risk, and budget. Collaborate across teams Partner daily with Product Engineering (DREs), CAE, TPMs, supplier quality, lab technicians, and external partners to align on priorities, risks, and trade\u2011offs.",
+        "qualifications": "Education & experience Bachelor\u2019s or Master's degree in Mechanical Engineering or related field; advanced degree a plus. 1-2+ years of experience in automotive (or closely related) requirements, validation, and/or mechanical system design, with significant exposure to strength, fatigue, and durability testing for structural and/or Exterior components. Technical skills Deep familiarity with vehicle hardware validation (Exterior, Interior, Closures, Structures, and/or Chassis): environmental, durability, mechanical, and functional tests; BSR/NVH and craftsmanship a plus. Experience developing and interpreting DVP&R, test standards (OEM or industry), and DFMEA\u2011driven validation plans. Strong command of statistical methods for validation (sample size, reliability/confidence intervals, attribute vs. variable data). Practical experience designing, commissioning, or improving test fixtures and tooling using CAD. Proficiency with Microsoft Office and Google Workspace; comfort working in Jira and other lifecycle/requirements tools (e.g., Jama, Flow, Enovia) is a plus. Soft skills Proven ability to self\u2011direct in a fast\u2011changing program environment, while keeping stakeholders aligned on priorities and risks. Strong written and verbal communication skills; able to synthesize complex test results into clear recommendations for engineers, TPMs, and leadership. Collaborative mindset and a track record of building trust with design, validation, supplier, and lab partners.",
+        "posted_date": "2026-07-08T16:50:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Irvine",
+        "state": "California",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/32131/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "31067",
+        "req_id": "31067",
+        "title": "Early Career - Cybersecurity Application Security Engineer",
+        "description": "We are seeking an experienced Application Security Engineer to join our Enterprise Cybersecurity team as an application security engineer to support the broader application security program. The role will be crucial in enhancing and maintaining the secure software development lifecycle (SSDLC) at Rivian. The ideal candidate will guide software development teams to develop secure code and identify and remediate application security vulnerabilities.",
+        "responsibilities": "Assess security scanner findings (SAST, DAST) within our source code and help guide application teams prioritize and resolve these issues. Integrated and optimized security tooling within Gitlab CI/CD and other DevOps technologies to ensure 'secure-by-design' development Review source code and application architectures to identify and communicate security vulnerabilities in proposed designs. Work closely with Rivian\u2019s penetration testing team to identify remediations for security vulnerabilities identified. Coordinate the ingestion and prioritization of vulnerabilities reported through Bug Bounty initiatives.",
+        "qualifications": "Passion for Cybersecurity and a desire to stay current with industry best practices and tools. Proven technical proficiency in software development or scripting (e.g., Go, Python) to engineer security-focused tools and automated workflows. 2+ years of application security experience. Hands on experience with reviewing and remediating common software vulnerabilities Experience with Gitlab CI/CD or other popular DevOps technologies Strong problem-solving and decision-making capabilities Preferred Qualifications Experience in the automotive, manufacturing, or technology industries. Experience with cloud native (AWS preferred) and Kubernetes hosted applications Experience performing threat modeling and security reviews",
+        "posted_date": "2026-05-18T15:57:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Information Technology"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Atlanta",
+        "state": "Georgia",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/31067/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "28409",
+        "req_id": "28409",
+        "title": "Early Career - Electrical System Engineer II",
+        "description": "We are looking for a highly motivated Electrical Systems Engineer who will spearhead critical electrical subsystem development for Rivian\u2019s Public Charging Network. In this role you will be responsible for leading the development of controls and safety related PCBAs from proof of concept to production.",
+        "responsibilities": "\u25cf Ownership of electrical sub-systems and safety critical functions within the new DC High Hower Charging Product Line ecosystem \u25cf Driving key design decisions with cross functional coordination amongst the relevant stakeholders, including hardware and software development teams \u25cf Ownership of requirements for the electrical sub-systems including maintaining requirements baselines at key project milestones/gates. \u25cf Contribute to architecture development and electrical system-level design for all charging products \u25cf Participate in component or subsystem design trade studies impacting overall system \u25cf Collaborate with validation teams on system/sub-system plans for requirement traceability. This includes taking ownership of the requirements from definition through to comprehensive testing and verification. \u25cf Proactively and independently solve routine problems, contributing meaningfully to team objectives. \u25cf Work closely with the software team to define interfaces, troubleshoot issues, and ensure the successful integration of charging hardware and software systems including creating interface control documentation. \u25cf Analyze test data to identify performance trends and areas for optimization in electrical and power systems. \u25cf Work closely with the design team to suggest and implement modifications that improve product performance, durability, and user satisfaction. \u25cf Create and maintain essential technical documentation, including schematics, manuals, specifications, and test reports. \u25cf As a highly skilled specialist, you will contribute to the development of concepts and techniques and complete complex tasks in creative and effective ways.",
+        "qualifications": "Required Qualifications: \u25cf Bachelor\u2019s degree in Electrical Engineering, Software Engineering, or equivalent. \u25cf Typically requires a minimum of 3+ years of system integration or system engineering responsibilities. \u25cf Proficiency in requirements management tools and agile project management tools (Jira and Confluence preferred). \u25cf Experience with DFMEA principles and Functional Safety Analysis. \u25cf Proficiency in leveraging data analysis and systems engineering tools as part of daily workflow. Preferred Qualifications: \u25cf Experience developing EV charging products or significant understanding of the EV charging space \u25cf Compliance experience with UL/IEEE/SAE standards is a plus. \u25cf Demonstrated experience in systems engineering or electrical engineering design within electric vehicle charging, power conversion equipment, and/or renewable energy (PV, energy storage). \u25cf Experience working with high-voltage systems \u25cf Confident in use of data analysis platforms such as Databricks, Hex \u25cf Experience working with simulation software such as Matlab, LTSpice, QSpice \u25cf Experience working with different communication protocols and integrating complex systems",
+        "posted_date": "2025-12-22T16:15:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Energy & Charging"
+          }
+        ],
+        "multipleLocations": true,
+        "city": "Torrance",
+        "state": "California",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [
+          {
+            "city": "Irvine",
+            "state": "California",
+            "country": "United States",
+            "country_code": "US"
+          }
+        ],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/28409/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "34080",
+        "req_id": "34080",
+        "title": "Early Career - Attributes Method Engineer",
+        "description": "We are seeking a driven Attributes Methods Engineer to develop, implement, and maintain scalable engineering processes, data systems, and tooling. In this role, you will be a key technical contributor within the Architecture, Safety & Attributes (ASA) team, working independently to bridge the gap between engineering needs and software/data solutions. You will go beyond identifying inefficiencies to actively building data management pipelines, automating simulation (CAE/CFD) workflows, and deploying tools that improve the quality and speed of vehicle development. Your ability to collaborate across teams and deliver robust, user-friendly solutions will be critical to our success No Visa Sponsorship",
+        "responsibilities": "Continuous Improvement: Identify gaps and inefficiencies in current processes and propose creative and practical solutions. Workflow Automation: Mainly Python based scripting to automate repetitive tasks. Tooling Development: Build and maintain in-house desktop and web applications, automation scripts, and databases to support engineering workflows at scale. Process Integration: Collaborate with attribute teams, IT, and PLM departments to seamlessly integrate departmental workflows into broader company platforms Optimization and AI: Understand the latest tools and methods available and apply where appropriate to gain process efficiency. Cross-Functional Collaboration: Work closely with other teams and individuals, including vehicle attribute and design engineers, to support shared goals and projects. Communication: Clearly communicate your ideas, findings, and progress to the team and adapt your approach where necessary to achieve the best outcome. Documentation: Produce clear and structured guides for any tools or processes developed. Problem Solving: Act as a technical resource for process and methods; troubleshoot complex workflow bottlenecks and implement sustainable, automated fixes. Advanced Analysis Support: Support the integration of High-Performance Computing (HPC) optimizations and advanced analytics to accelerate CAE and engineering analysis",
+        "qualifications": "An undergraduate degree in software engineering, computer / data science or engineering, coupled with a proven track record (ideally 2-4 years experience). Fundamental understanding and knowledge of mechanical, automotive, or aerospace principles. Proficiency in coding with Python. Proficiency in AI, including agent creation, coding / software development, process automation Demonstrated ability to collaborate effectively within a team environment. Strong communication skills with the ability to convey technical information clearly. An adaptable mindset with a proven ability to compromise when necessary. An appreciation for the power of intuition in developing robust processes. Preferred Qualifications: An understanding of an engineering development process A keen interest in AI in general Experience in Graphical User Interface (GUI) development. Familiarity with the principles of virtual vs. physical testing. Version control (Git) Knowledge of web development technologies",
+        "posted_date": "2026-09-30T22:13:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Irvine",
+        "state": "California",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/34080/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "33746",
+        "req_id": "33746",
+        "title": "Software Engineering Intern - Product Lifecycle Management (Spring 2027 Co-Op)",
+        "description": "Rivian internships are experiences optimized for student candidates.\u202fTo be eligible, you must be an undergraduate or graduate student in an accredited program during the internship term with an expected graduation date between December 2027 and 2029. Rivian's Internship Program requires active student enrollment. Information regarding your expected degree completion date is collected solely to verify eligibility and determine your availability for future full-time opportunities. Rivian is an equal opportunity employer and does not use graduation dates to determine the age of applicants or as a basis for discriminatory hiring decisions. If you are not pursuing a degree, please see our full time positions on our Rivian careers site. Note that if your university has specific requirements for internship programs, it is your responsibility to fulfill those requirements. Our Spring Co-Op program runs from Jan - Aug, 2027. In order to be considered for this role, you must be available to work full time (40 hours per week), onsite, for the entire duration. If you are unable to work during the spring semester, please apply to our Summer Internship Program. No Visa Sponsorship Accelerated Vehicle Design: Automating Catia V6 regression testing allows Rivian to significantly speed up vehicle engineering cycles by instantly catching CAD integration errors that would otherwise require tedious manual inspection. Intelligent Quality Control: Integrating AI into this automation framework enables the system to predict and prioritize high-risk design changes, ensuring the structural and functional integrity of complex EV models after every system update. Strategic Talent Pipeline: Creating a dedicated Coop role for this project provides a cost-effective way to modernize Rivian's product lifecycle management (PLM) workflows while training early-career engineers in their specific software ecosystem.",
+        "responsibilities": "C++ API Integration: Programmatically interact with the Dassault Syst\u00e8mes ecosystem by leveraging Catia V6 C++ APIs (CAA RADE) to extract geometric data, manipulate 3D assemblies, and execute automated sequences directly within the CAD environment. Agentic AI Implementation: Design and deploy autonomous AI agents capable of exploring complex vehicle assemblies, dynamically generating edge-case test scenarios, and prioritizing high-risk structural changes without human intervention. Full-Stack Application Development: Build and maintain scalable backend infrastructure and internal tooling that orchestrates the execution of these AI-driven tests, providing a seamless interface for Rivian's mechanical and software engineering teams. Automated Regression Architecture: Architect a robust continuous integration (CI) pipeline that connects the Catia V6 environment with the AI testing framework, ensuring comprehensive regression suites run reliably after every major PLM or vehicle design update. Intelligent Debugging & Analysis: Analyze complex geometric failures and systemic anomalies flagged by the AI agents, collaborating cross-functionally to resolve bugs, refine the testing algorithms, and ensure the structural integrity of Rivian's EV platforms.",
+        "qualifications": "Must be currently pursuing a bachelors or masters degree at an accredited university. Actively pursuing a degree or one closely related in computer science or a closely related computational field. C++ & Spatial Geometry: Strong proficiency in C++ object-oriented programming with a solid grasp of 3D mathematics, vector geometry, and ideally, prior exposure to complex CAD APIs like Catia V6 CAA RADE. Applied Agentic AI: Demonstrated experience or advanced coursework working with autonomous AI agents, large language models (LLMs), or reinforcement learning frameworks applied to automated decision-making and workflow orchestration. Modern Software Engineering: Hands-on experience building scalable backend services or full-stack applications using Python or similar modern languages, coupled with working knowledge of REST APIs, version control (Git), and CI/CD pipelines. Cross-Disciplinary Execution: Exceptional analytical problem-solving skills with the ability to translate mechanical engineering constraints into robust software architecture, driven by a strong passion for the electric vehicle industry.",
+        "posted_date": "2026-09-21T22:51:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Palo Alto",
+        "state": "California",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/33746/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "33725",
+        "req_id": "33725",
+        "title": "Engineering Intern - Test and Validation, Charging Products (Spring 2027 Co-Op)",
+        "description": "Internship Term: Rivian internships are experiences optimized for student candidates.\u202fTo be eligible, you must be an undergraduate or graduate student in an accredited program during the internship term with an expected graduation date between December 2027 - 2029. Rivian's Internship Program requires active student enrollment. Information regarding your expected degree completion date is collected solely to verify eligibility and determine your availability for future full-time opportunities. Rivian is an equal opportunity employer and does not use graduation dates to determine the age of applicants or as a basis for discriminatory hiring decisions. If you are not pursuing a degree, please see our full time positions on our Rivian careers site. Note that if your university has specific requirements for internship programs, it is your responsibility to fulfill those requirements. Our Spring Co-Op program runs from Jan - Aug, 2027. In order to be considered for this role, you must be available to work full time (40 hours per week), onsite, for the entire duration. If you are unable to work during the spring semester, please apply to our Summer Internship Program. No Visa Sponsorship The Test & Validation Engineering intern will support the development and validation of current and next-generation EV charging products. This candidate will have the opportunity to learn how electrical and software-enabled products are tested from early conception through final validation. The role will be a mixture of validation planning, test preparation, hands-on lab testing, data collection and document preparation.",
+        "responsibilities": "Support the creation and maintenance of product validation plans, test matrices. Help translate product requirements into clear, measurable test objectives and acceptance criteria. Assist with developing test procedures, test setups, checklists, and laboratory work instructions. Collect, organize, and perform initial analysis of test data; identify trends, anomalies, and potential failures. Support failure investigation and root-cause analysis for issues identified during testing. Participate in design reviews, requirements reviews, risk assessments, and validation readiness discussions.",
+        "qualifications": "Must be currently pursuing a bachelors or masters degree at an accredited university. Actively pursuing a degree or one closely related in electrical engineering, mechanical engineering, computer engineering, or systems engineering. Willingness to learn laboratory equipment, test methods, and safety practices. Basic understanding of electrical circuits, measurement principles, and engineering fundamentals. Ability to read and interpret technical requirements, schematics, drawings, or specifications. Effective written and verbal communication skills. Ability to work collaboratively in a fast-paced, cross-functional environment.",
+        "posted_date": "2026-09-17T15:23:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Torrance",
+        "state": "California",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/33725/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "33798",
+        "req_id": "33798",
+        "title": "Engineering Intern - Product Development Systems (Spring 2027 Co-Op)",
+        "description": "Rivian internships are experiences optimized for student candidates.\u202fTo be eligible, you must be an undergraduate or graduate student in an accredited program during the internship term with an expected graduation date between December 2027 and 2029. Rivian's Internship Program requires active student enrollment. Information regarding your expected degree completion date is collected solely to verify eligibility and determine your availability for future full-time opportunities. Rivian is an equal opportunity employer and does not use graduation dates to determine the age of applicants or as a basis for discriminatory hiring decisions. If you are not pursuing a degree, please see our full time positions on our Rivian careers site. Note that if your university has specific requirements for internship programs, it is your responsibility to fulfill those requirements. Our Spring Co-Op program runs from Jan - Aug, 2027. In order to be considered for this role, you must be available to work full time (40 hours per week), onsite, for the entire duration. If you are unable to work during the spring semester, please apply to our Summer Internship Program. No Visa Sponsorship This Mechanical Engineering Process and Automation Co-Op directly accelerates Rivian's vehicle development by replacing repetitive design tasks with intelligent, automated workflows. By streamlining CAD and PLM data pipelines, the role empowers core engineering teams to focus entirely on hardware innovation and optimization rather than manual data entry. Ultimately, this increased engineering velocity drives faster, more reliable production cycles and ensures Rivian's electric vehicles get to market with uncompromising quality and rigor.",
+        "responsibilities": "Map and analyze existing mechanical design, packaging, and release workflows across hardware teams to identify bottlenecks and manual data-entry tasks. Develop, test, and deploy custom scripts and CAD API tools to automate repetitive drafting, modeling, and analytical processes. Streamline data flow within Product Lifecycle Management (PLM) systems, optimizing Bill of Materials (BOM) structuring and part revision control. Partner directly with core mechanical engineers to gather requirements, test automated prototypes, and ensure new tools align with strict design standards. Author comprehensive technical documentation and conduct training sessions to drive adoption of new automated workflows across the engineering organization.",
+        "qualifications": "Must be currently pursuing a bachelors or masters degree at an accredited university. Actively pursuing a degree or one closely related in mechanical engineering, mechatronics, or similar. Solid grasp of core fundamentals (GD&T, DFM/DFA). High proficiency in industry-standard parametric CAD software (e.g., CATIA, SolidWorks, NX) and exposure to PLM environments (e.g., Enovia, Teamcenter). Demonstrated hands-on experience with programming or scripting languages such as Python, VBA, MATLAB, or C++ applied to engineering problems. Strong systems-thinking capability with a proven track record of applying continuous improvement or lean methodologies to complex projects or processes. Excellent cross-functional communication skills, specifically the ability to translate software/automation concepts to mechanical stakeholders and influence adoption.",
+        "posted_date": "2026-09-21T22:35:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Torrance",
+        "state": "California",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/33798/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "33808",
+        "req_id": "33808",
+        "title": "Engineering Intern - Mechanical Power Electronics (Spring 2027 Co-Op)",
+        "description": "Rivian internships are experiences optimized for student candidates.\u202fTo be eligible, you must be an undergraduate or graduate student in an accredited program during the internship term with an expected graduation date between December 2027 and 2029. Rivian's Internship Program requires active student enrollment. Information regarding your expected degree completion date is collected solely to verify eligibility and determine your availability for future full-time opportunities. Rivian is an equal opportunity employer and does not use graduation dates to determine the age of applicants or as a basis for discriminatory hiring decisions. If you are not pursuing a degree, please see our full time positions on our Rivian careers site. Note that if your university has specific requirements for internship programs, it is your responsibility to fulfill those requirements. Our Spring Co-op program runs from Jan-Aug 2027. In order to be considered for this role, you must be available to work onsite, full time (40 hours per week), for the entire duration. If you're unable to work during the spring semester, please instead apply to our Summer Internship Program. No Visa Sponsorship The mechanical power electronics engineering intern will focus on supporting the production ramp-up of our R2 vehicle.",
+        "responsibilities": "Perform tester log analysis to help troubleshoot electrical end of line failures on production lines. Develop efficiency dashboards using AI tools to help track issues and station down time trends related to assembly lines. Support the teardown and inspection of assemblies to help determine the failure root cause. Support with flashing printed circuit boards using in-house test equipment. Participate in cross-functional team meetings to help leverage lessons learned and improvements for future production lines.",
+        "qualifications": "Must be currently pursuing a bachelors, masters, or PhD degree at an accredited university Actively pursuing a degree or one closely related in Mechanical Engineering Familiar with the assembly and mechanical function of power electronics components such as DC traction inverters, DC-DC converters, AC-DC onboard charger, or high voltage power distribution systems. Familiar reading mechanical drawings to check component tolerancing (GD&T). Familiar with methods and techniques used to solve quality issues (i.e. 8Ds, fishbone, 5-whys). General understanding on how to read and interpret electrical schematics. Handy with tools to support necessary mechanical teardowns. Experience using AI tools that can generate production line efficiency dashboards. Knowledge of 3D CAD systems like CATIA is preferred. #LI-HH2",
+        "posted_date": "2026-09-30T14:40:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Normal",
+        "state": "Illinois",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/33808/login"
+      }
+    },
+    {
+      "data": {
+        "slug": "34297",
+        "req_id": "34297",
+        "title": "Supply Chain, Purchasing, Procurement and Logistics - Summer 2027 Internships",
+        "description": "Internship Term: Summer 2027 This is a bucket application, and is not an official opening. Your application can be considered for Rivian\u2019s 2027 internship programs. If you are selected, you will receive communication with specific responsibilities and qualifications for the role you are being considered for. Rivian internships are experiences optimized for student candidates.\u202fTo be eligible, you must be an undergraduate or graduate student in an accredited program during the internship term with an expected graduation date between Fall 2028 through Spring 2029. Rivian's Internship Program requires active student enrollment. Information regarding your expected degree completion date is collected solely to verify eligibility and determine your availability for future full-time opportunities. Rivian is an equal opportunity employer and does not use graduation dates to determine the age of applicants or as a basis for discriminatory hiring decisions. If you are not pursuing a degree, please see our full time positions on our Rivian careers site. Note that if your university has specific requirements for internship programs, it is your responsibility to fulfill those requirements.",
+        "responsibilities": "Applying to this opening will place you into consideration for Rivian\u2019s 2026 summer internship program. Teams your application can be considered for include: Material Flow Logistics Procurement Supply Chain Analytics Global Supply Chain Management Business Analytics",
+        "qualifications": "Currently pursuing a Bachelor\u2019s or Master\u2019s degree in Supply Chain Management, Industrial Engineering, Logistics, Operations Research, Business Analytics, or a related field. Expected graduation date between Fall 2027 and Spring 2029. Advanced proficiency in Microsoft Excel (e.g., VLOOKUP/XLOOKUP, Pivot Tables, data modeling). Demonstrated ability to analyze large datasets to inform operational and strategic decision-making. Strong communication skills and a comfort working cross-functionally in a fast-paced, evolving environment.",
+        "posted_date": "2026-10-09T13:33:00+0000",
+        "posting_expiry_date": null,
+        "internal": false,
+        "searchable": true,
+        "applyable": true,
+        "employment_type": "FULL_TIME",
+        "tags1": [
+          "Full Time"
+        ],
+        "categories": [
+          {
+            "name": "Internships & Early Career"
+          }
+        ],
+        "multipleLocations": false,
+        "city": "Normal",
+        "state": "Illinois",
+        "country": "United States",
+        "country_code": "US",
+        "additional_locations": [],
+        "meta_data": {
+          "client_code": "rivian",
+          "icims": {
+            "jps_is_public": true
+          }
+        },
+        "apply_url": "https://us-careers-rivian.icims.com/jobs/34297/login"
+      }
+    }
+  ]
+}

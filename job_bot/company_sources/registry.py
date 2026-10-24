@@ -1,5 +1,19 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.proctergamble import ProcterGambleSource
+
+from job_bot.company_sources.companies.rivian import RivianSource
+
+from job_bot.company_sources.companies.linkedin import LinkedInSource
+
+from job_bot.company_sources.companies.atlassian import AtlassianSource
+
+from job_bot.company_sources.companies.salesforce import SalesforceSource
+
+from job_bot.company_sources.companies.zipline import ZiplineSource
+
+from job_bot.company_sources.companies.vercel import VercelSource
+
 from job_bot.company_sources.companies.rippling import RipplingSource
 
 from job_bot.company_sources.companies.snowflake import SnowflakeSource
@@ -84,7 +98,15 @@ from job_bot.company_sources.companies.drw import DRWSource
 from job_bot.company_sources.companies.whatnot import WhatnotSource
 from job_bot.utils.http import AsyncHttpClient
 
+
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "proctergamble": ProcterGambleSource,
+    "rivian": RivianSource,
+    "linkedin": LinkedInSource,
+    "atlassian": AtlassianSource,
+    "salesforce": SalesforceSource,
+    "zipline": ZiplineSource,
+    "vercel": VercelSource,
     "whatnot": WhatnotSource,
     "snowflake": SnowflakeSource,
     "ziprecruiter": ZipRecruiterSource,

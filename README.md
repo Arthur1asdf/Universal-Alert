@@ -1,7 +1,7 @@
 # CS Job Poster
 
 A Discord bot for U.S. CS internships and new-grad jobs. It reads GitHub job lists,
-Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources), including Akuna Capital, Cisco, DRW, F5, PlayStation, Reddit, Shopify and Verizon,
+Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources), including Akuna Capital, Atlassian, Cisco, DRW, F5, PlayStation, Reddit, Rivian, Salesforce, Shopify and Verizon,
 deduplicates using available company, title, location, and application-link evidence,
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.
@@ -271,3 +271,13 @@ ZipRecruiter is registered locally using its complete public Greenhouse board wi
 Whatnot is registered locally using its public Ashby HTML board and structured job details, with broad U.S. technical internship/new-grad checks. The live check found one role per track, both historical; [verified requests and API limitation](docs/DIRECT_SCRAPER_CURLS.md#whatnot). Runtime activation and the companies-4 🇳 notification choice await deployment and live synchronization.
 
 Rippling is registered locally using its public ATS search and job details. The live check found five eligible internships and no graduates; posting dates remain unknown, so existing roles may publish under **No time**. [Verified requests and coverage](docs/DIRECT_SCRAPER_CURLS.md#rippling). Runtime activation and the companies-4 🇴 notification choice await deployment and live synchronization.
+
+
+Vercel is registered with a complete public Greenhouse feed and local U.S. technical internship/new-grad checks. The October 23 verification found two historical internships and no explicit graduate openings; original dates prevent backfill. [Verified requests](docs/DIRECT_SCRAPER_CURLS.md#vercel). Runtime activation and the companies-4 🇵 notification choice await deployment and live synchronization.
+
+
+Zipline is registered locally using its complete public Greenhouse board with U.S. technical internship/new-grad checks, including verified robotics roles. The live check found 31 eligible internships and no graduates, all historical; [tested requests and coverage](docs/DIRECT_SCRAPER_CURLS.md#zipline). Runtime activation and the companies-4 🇸 notification choice await deployment and live synchronization.
+
+LinkedIn is registered locally using its verified SmartRecruiters employer board, with U.S. technical internship/new-grad checks and original publication dates. The October 23 smoke found one historical internship and no graduates. [Tested requests and coverage limits](docs/DIRECT_SCRAPER_CURLS.md#linkedin). Activation and the companies-4 🇹 LinkedIn notification choice await deployment and live synchronization.
+
+Procter & Gamble (P&G) is registered locally through its public careers API, with U.S. technical internship/new-grad checks that preserve eligible technical Manager/Leader roles. [Verified requests and pagination limits](docs/DIRECT_SCRAPER_CURLS.md#procter--gamble-pg). Runtime activation and the companies-5 🇧 notification choice await deployment and live synchronization.

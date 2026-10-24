@@ -583,6 +583,9 @@ company-source interval.
 
 ### Fixture-based adapter tests
 
+- Rivian uses the generic source/logo smoke commands with `rivian`. Sixteen sanitized real records cover software/electronics internships, graduates inside and outside the student category, application pools and experienced/mechanical controls. Test Full Time internship metadata, original dates, local duties, mandatory versus preferred tenure, advisory totals, short/duplicate pages, actual bounds, quiet malformed records, complete-body recovery, operator attachments and persisted cooldowns. Shared SQLite/fake-Discord checks cover both tracks, historical suppression and repeat-safe primary/direct/All Jobs delivery. [Request evidence](DIRECT_SCRAPER_CURLS.md#rivian) records the complete website/API ID comparison. Final October 23 validation: 11,329 tests passed and 30 skipped in the full checkout run; all eleven localhost-socket failures passed when rerun with socket access (11,340 passing cases across the two runs). Rivian's earlier concurrent-test failures were resolved before this final run. Live source/logo smoke, generated docs and whitespace checks passed; deployment remains pending.
+
+
 - Discord uses the generic source/logo smoke commands with `discord`. Six sanitized real records cover current exclusions across all three boards; all positive internship, graduate, hardware and delivery-date examples are synthetic. Run `tests/test_discord_company_source.py` plus shared record/total, runner, notification/logo and two-pass publishing checks. Preserve combined-board atomicity, structured office filtering, original dates, actual row caps and operator-safe late failures. [Request evidence](DIRECT_SCRAPER_CURLS.md#discord).
 
 - Datadog uses the generic source and logo smoke commands with `datadog`. Its nine-record sample and SWE detail fixture cover three live internships and foreign/unrelated controls; graduates and hardware cases are synthetic. Run `tests/test_datadog_company_source.py`, shared unknown-record/advisory-total tests, notification/logo suites and the two-pass SQLite/fake-Discord workflow. Preserve structured career-stage conflicts, role-specific research duties and all-language inventory coverage; [discovery evidence](DIRECT_SCRAPER_CURLS.md#datadog) explains differing website/API language labels.
@@ -1052,3 +1055,59 @@ Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass ch
 - Final isolated-branch suite: **10,164 passed, 30 skipped** with localhost access. This supersedes the partial/concurrent-work results above; environment-dependent PostgreSQL checks remain skipped locally. Compilation, generated documentation, whitespace and 255 local Markdown targets passed.
 - Each company passed focused adapter/shared-record and notification/logo checks before its implementation commit. Whatnot's HTML helper changes also passed all affected shared suites (2,111 checks). ZipRecruiter and Snowflake now participate explicitly in the two-pass publishing regression, covering both tracks, historical suppression, duplicate runs and primary/direct/All Jobs copies.
 - Eight separate company implementation commits each have an immediate documentation follow-up. The largest implementation is 884 changed text lines, including 428 fixture lines. Existing company choices and letter assignments remain unchanged; companies-4 letters H–O require deployment and live label/reaction verification in channel `1560513991669846156`.
+
+
+### Vercel verification
+
+- Use the generic source smoke with `vercel` and logo smoke with `--source vercel`. Five sanitized records cover two live internships and foreign/experienced/business controls; graduate, hardware and workflow dates are synthetic.
+- Run `tests/test_vercel_company_source.py` and shared record/unknown-field/advisory-total, notification/logo and two-pass SQLite/fake-Discord suites. Cover administrative offices versus advertised cities, optional qualifications, explicit career exclusions, original dates, empty boards, duplicate conflicts, actual caps, operator attachments, complete-body retries and persisted cooldowns. Both tracks retain historical suppression and primary/direct/category/All Jobs routing. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#vercel).
+- Validation on 2026-10-23: final Vercel-only baseline snapshot passed the full suite (10,316 passed, 30 skipped); the active checkout passed 628 notification/logo/registry checks plus 117 Vercel adapter/workflow checks. Isolation avoided concurrent unrelated scraper edits; localhost HTTP tests required sandbox escalation. Read-only source/logo smoke, generated docs checks and whitespace validation passed.
+
+### Zipline verification
+
+- Use the generic source and logo smoke commands with `zipline`. Eleven sanitized real records cover software, electrical, six robotics title families and foreign/unrelated/experienced controls; positive graduate and delivery-date variants are synthetic.
+- Run `tests/test_zipline_company_source.py`, shared record-skip/unknown-job/advisory-total checks, notification/logo tests and the two-pass SQLite/fake-Discord workflow. Preserve full-array semantics, original dates, safe URLs, role-specific robotics evidence, no partial snapshots, body recovery and durable cooldowns. [Discovery and curl evidence](DIRECT_SCRAPER_CURLS.md#zipline).
+- Validation on 2026-10-23: 144 Zipline-specific adapter/shared/workflow checks passed; notification/logo suites passed (160 passed, one skipped), as did source/logo live smoke and documentation checks. Full-suite run: 10,750 passed, 30 skipped, two failures in concurrent Atlassian unknown-field/workflow work; Zipline checks remained green.
+
+### Atlassian verification
+
+- Use the shared source/logo smoke commands with `atlassian`. The seven-row real-format gallery fixture and five sanitized detail excerpts cover real internship/graduate, research/AI, foreign, senior and marketing cases; hardware and delivery-date mutations are synthetic.
+- Preserve the server-rendered composition's newline assignment boundary, slot-only traversal and public iCIMS iframe wrapper. Shared malformed-record tests cover nested country/city fields; unknown individual jobs skip, while JSON/envelope and public identity conflicts fail atomically. Full-board metadata is advisory and does not create pagination.
+- October 23 validation: targeted Atlassian tests, notification/logo/runner checks and both live smoke commands passed. The full suite initially passed 10,744 tests with 30 skips; all 11 localhost-server failures/errors passed when rerun with loopback binding permitted. No production database or Discord messages were used.
+- Run the Atlassian adapter tests, shared record/unknown-job tests, notification/logo suites and full repository suite. Two-pass SQLite/fake-Discord tests verify both tracks, historical suppression and primary/direct/All Jobs copies; HTTP recovery, operator attachments and durable cooldown exhaustion/reset have dedicated regressions. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#atlassian).
+
+### Salesforce verification
+
+- Use the generic source smoke checker with `salesforce` and logo checker with `--source salesforce`. The adapter reads the same summary/full-description feeds as the website; full-board arrays have no API pagination. Preserve local filtering so the Regular-labeled College Grad role is included.
+- Eleven sanitized real records cover both tracks, technical duties outside SWE, foreign and business controls; hardware, failure and delivery-date variants are synthetic. Run `tests/test_salesforce_company_source.py` and the shared unknown-record, advisory-total, runner, notification/logo and two-pass SQLite/fake-Discord suites. Test quiet unmatched jobs, optional expiry, conflicting valid fields, late-source failures through operator attachments and durable cooldown recovery. [Discovery details](DIRECT_SCRAPER_CURLS.md#salesforce).
+
+### LinkedIn verification
+
+- Run the generic source/logo smoke commands with `linkedin`. Real fixtures cover the U.S. internship plus experienced, business and foreign controls; graduate/hardware identities and workflow dates are synthetic.
+- Keep raw-offset empty-page pagination and advisory totals independent. Regressions cover short/duplicate/all-invalid pages, unknown fields and enums, corrected-detail reconsideration without reposts, non-default ads, structured U.S. remote locations, qualification sections and senior metadata, safe late-detail/operator failures, shared body retries and durable cooldowns. Shared two-pass SQLite/fake-Discord tests verify both tracks, historical suppression, no reposts and configured copies. Complete hosted-board/API parity is discovery evidence, not a runtime membership gate; [corporate-search coverage limitations](DIRECT_SCRAPER_CURLS.md#linkedin) remain explicit.
+
+- October 23 validation: full suite 10,929 passed / 30 skipped after allowing localhost HTTP test servers; final LinkedIn-focused checks 162 passed; reaction/logo suites 245 passed / 1 skipped. Source/logo live smokes, `make docs`, `make docs-check`, local-link review and `git diff --check` passed. No deployment or real Discord messages were performed.
+
+### Procter & Gamble verification
+
+- Use the generic source smoke with `proctergamble` and logo smoke with `--source proctergamble`. Eleven sanitized records contain real software, controls, IT, analytics and AI internships/graduates plus business/experienced/physical-product controls; foreign, malformed, extra-family and workflow-date variants are synthetic.
+- Test P&G's explicit career segmentation and technical Manager/Leader duties, optional versus mandatory experience, degree alternatives, Workday numbered URLs, provider dates and structured detail locations. Shared record/total and two-pass SQLite/fake-Discord suites cover quiet skips/rechecks, historical suppression, no reposts and both tracks/copies. Operator attachments, late atomic failures, HTTP retries and durable cooldowns have regression coverage. [Discovery limitations](DIRECT_SCRAPER_CURLS.md#procter--gamble-pg) stay separate from runtime eligibility.
+- October 23 validation: **189 P&G-focused checks passed**, including two-pass publishing and All Jobs copies; **469 shared notification/logo/runner/HTTP checks passed, one skipped** with localhost access. Final live smoke: 113 requests, 40 accepted (18 internships/22 graduates), 181 rejected. Logo smoke, compilation, generated docs and whitespace checks passed. The broad checkout run recorded **11,329 passed, 26 skipped and four failures in concurrently edited Rivian tests**; the destructive PostgreSQL module was excluded. This is not an all-green full-suite or deployment claim. No production database or real Discord messages were used.
+
+### Shared public-feed test mutations
+
+Shared malformed-record tests recognize Salesforce posting titles, Atlassian composition hydration and SmartRecruiters detail paths. Advisory-total mutations include their provider count aliases so pagination remains independent of reported totals.
+
+### Rivian fixture provenance
+
+The sixteen-record public fixture keeps role duties and qualifications needed to distinguish software/electrical early-career openings from application pools, experienced positions and mechanical controls. It excludes private application metadata. The fixture is committed separately from runtime registration for review.
+
+### Procter & Gamble fixture provenance
+
+The eleven-record public fixture retains the duties, career segmentation and qualification alternatives needed to test technical internships and graduates, plus business, experienced and physical-product controls. Public descriptions account for most fixture bytes; private application metadata is excluded. Fixtures are reviewed separately from runtime registration.
+
+### Final fifteen-source branch verification
+
+- Final combined checkout: **11,340 passed, 30 skipped** with localhost access. This supersedes the earlier concurrent-checkout failures above. Environment-dependent PostgreSQL checks remain skipped locally and run in the pull-request workflow against its disposable database. Compilation, generated documentation and whitespace checks passed.
+- Each of the seven additional company integrations has a separate documentation follow-up and passed staged-snapshot adapter, notification and two-pass publishing checks. Shared provider-shape test helpers and the larger Rivian/P&G fixtures have separate prerequisite commits. The largest new implementation is 857 changed text lines; fixture prerequisites contain 629 and 732 lines including generator descriptions.
+- Existing company pages and reactions are preserved. New companies-4 letters P–T and companies-5 letters A–B rely on startup/60-second synchronization after deployment; live label/reaction verification remains pending. NASA investigation notes do not register a source.

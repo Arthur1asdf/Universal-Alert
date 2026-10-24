@@ -10,6 +10,12 @@ from test_company_record_skips import OmitTitle, fixture_client
 
 
 SOURCES = (
+    'rivian',
+    'proctergamble',
+    'linkedin',
+    'salesforce',
+    'zipline',
+    'vercel',
     'rippling',
     'drw',
     'akunacapital',
@@ -31,8 +37,8 @@ SOURCES = (
     'netflix', 'nvidia', 'optiver', 'pinterest', 'publix', 'riot', 'robinhood',
     'spacex', 'twilio', 'uber', 'visa', 'voloridge', 'walmart', 'waymo', 'xai',
 )
-TOTAL_KEYS = {'totalItems', 'totalPages', 'totalJob', 'total', 'totalCount', 'totalRecords', 'totalHits', 'TotalJobsCount',
-              'totalResults', 'found', 'count', 'hits'}
+TOTAL_KEYS = {'Count', 'Total_Jobs', 'totalItems', 'totalPages', 'totalJob', 'total', 'totalCount', 'totalRecords', 'totalHits', 'TotalJobsCount',
+              'totalFound', 'totalResults', 'found', 'count', 'hits'}
 
 
 class AdvisoryTotals(OmitTitle):

@@ -10,6 +10,7 @@ from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
+from test_zipline_company_source import client as zipline_client, job as zipline_job, board as zipline_board
 from test_ziprecruiter_company_source import client as ziprecruiter_client, job as ziprecruiter_job, board as ziprecruiter_board
 from test_snowflake_company_source import client as snowflake_client, job as snowflake_job, board as snowflake_board, INTERN as SNOW_INTERN, OLD as SNOW_OLD
 from test_drw_company_source import client as drw_client, job as drw_job, board as drw_board
@@ -19,6 +20,7 @@ from test_spotify_company_source import client as spotify_client, job as spotify
 from test_discord_company_source import client as discord_client, job as discord_job, board as discord_board
 from test_playstation_company_source import client as playstation_client, job as playstation_job, board as playstation_board
 from test_akunacapital_company_source import client as akuna_client, job as akuna_job, board as akuna_board
+from test_vercel_company_source import client as vercel_client, job as vercel_job, board as vercel_board
 from test_reddit_company_source import client as reddit_client, job as reddit_job, board as reddit_board
 from test_humana_company_source import client as humana_client, job as humana_job, graduate as humana_graduate
 from test_tmobile_company_source import client as tmobile_client, job as tmobile_job
@@ -74,12 +76,37 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'spotify', 'playstation', 'humana', 'discord', 'reddit', 'att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['rivian', 'proctergamble', 'linkedin', 'salesforce', 'atlassian', 'zipline', 'vercel', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'spotify', 'playstation', 'humana', 'discord', 'reddit', 'att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'rippling':
+    if source_key == 'proctergamble':
+        from test_proctergamble_company_source import client, job, graduate
+        http = client([job(postedDate=today), graduate(postedDate=today),
+                       job('R999993', title='Hardware Engineer Intern', postedDate=yesterday)])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'linkedin':
+        from test_linkedin_company_source import client, job
+        http = client([job(posted=today), job(42, title='Hardware Engineer New Grad', posted=today),
+                       job(43, posted=yesterday)])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'atlassian':
+        from test_atlassian_company_source import client, job, details
+        data = details()
+        rows = [job(), job('25813', title='Hardware Engineer, 2027 Graduate U.S.'), job('26270')]
+        data['25813']['title'] = rows[1]['fields']['title']
+        for key in ('26266', '25813', '26270'):
+            data[key]['datePosted'] = yesterday if key == '26270' else today
+        http = client(rows, data)
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'salesforce':
+        from test_salesforce_company_source import client, board, job, GRAD
+        http = client(board(job(External_Job_Posting_Start_Date=today[:10]),
+            job(GRAD, Job_Posting_Title='Hardware Engineer New Grad', External_Job_Posting_Start_Date=today[:10]),
+            job('JR999', External_Job_Posting_Start_Date=yesterday[:10])))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'rippling':
         from job_bot.company_sources.companies.rippling import RipplingSource
         old_id = '00000000-0000-4000-8000-000000000043'
         original = RipplingSource.to_observation
@@ -91,6 +118,12 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         http = rippling_client([rippling_job(),
             rippling_job(RIPPLING_GRAD, name='Hardware Engineer New Grad'),
             rippling_job(old_id, name='Software Engineer Intern')])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'zipline':
+        http = zipline_client(zipline_board(
+            zipline_job(first_published=today),
+            zipline_job(42, title='Hardware Engineer New Grad', first_published=today),
+            zipline_job(43, first_published=yesterday)))
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'ziprecruiter':
         # Real internship and synthetic hardware/graduate/history variants.
@@ -146,6 +179,12 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         http = discord_client(discord_board(discord_job(first_published=today),
             discord_job(42, title='Hardware Engineer New Grad', first_published=today),
             discord_job(43, title='Data Science Intern', first_published=yesterday)))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'vercel':
+        # Real internship shape; graduate/hardware and delivery dates are synthetic.
+        http = vercel_client(vercel_board(vercel_job(first_published=today),
+            vercel_job(42, title='Hardware Engineer New Grad', first_published=today),
+            vercel_job(43, title='Data Science Intern', first_published=yesterday)))
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'reddit':
         # Both tracks, hardware and delivery dates are synthetic.
@@ -332,6 +371,12 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         grad = amd_job('85806', posted_date=today)
         old = amd_job('91767', posted_date=yesterday)
         http = amd_client([intern, grad, old])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'rivian':
+        from test_rivian_company_source import client, job, graduate, clone, page
+        intern, grad = job(posted_date=today), graduate(posted_date=today)
+        old = clone(43, posted_date=yesterday)
+        http = client(pages={1: page([intern, intern, grad], 0), 2: page([grad, old], 99999)})
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'docusign':
         # Real intern; synthetic graduate, historical identity and controlled dates.
@@ -545,7 +590,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
             if source_key in {'rippling', 'deshaw', 'morganstanley'}:
                 assert all(any('No time' in field.value for field in embed.fields)
                            for embed in channels[primary].sent)
-            if source_key in {'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'playstation', 'spotify', 'reddit', 'discord', 'tmobile', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'}:
+            if source_key in {'proctergamble', 'rivian', 'salesforce', 'atlassian', 'vercel', 'zipline', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'playstation', 'spotify', 'reddit', 'discord', 'tmobile', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}

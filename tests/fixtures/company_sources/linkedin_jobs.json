@@ -1,0 +1,256 @@
+[
+  {
+    "listing": {
+      "id": "744000156616169",
+      "name": "Software Engineer Intern, Undergraduate - Summer 2027 (Mountain View, CA)",
+      "releasedDate": "2026-10-20T16:54:42.275Z",
+      "company": {
+        "identifier": "LinkedIn3"
+      },
+      "location": {
+        "city": "Mountain View",
+        "region": "CA",
+        "country": "us"
+      },
+      "experienceLevel": {
+        "id": "internship",
+        "label": "Internship"
+      },
+      "defaultJobAd": true,
+      "visibility": "PUBLIC"
+    },
+    "detail": {
+      "id": "744000156616169",
+      "name": "Software Engineer Intern, Undergraduate - Summer 2027 (Mountain View, CA)",
+      "releasedDate": "2026-10-20T16:54:42.275Z",
+      "company": {
+        "identifier": "LinkedIn3"
+      },
+      "location": {
+        "city": "Mountain View",
+        "region": "CA",
+        "country": "us"
+      },
+      "experienceLevel": {
+        "id": "internship",
+        "label": "Internship"
+      },
+      "defaultJobAd": true,
+      "visibility": "PUBLIC",
+      "active": true,
+      "postingUrl": "https://jobs.smartrecruiters.com/LinkedIn3/744000156616169-software-engineer-intern-undergraduate-summer-2027-mountain-view-ca-",
+      "applyUrl": "https://jobs.smartrecruiters.com/LinkedIn3/744000156616169-software-engineer-intern-undergraduate-summer-2027-mountain-view-ca-?oga=true",
+      "jobAd": {
+        "sections": {
+          "jobDescription": {
+            "text": "This internship role will be based out of Headquarters in Mountain View, California.\nAt LinkedIn, our approach to flexible work is centered on trust and optimized for culture, connection, clarity, and the evolving needs of our business. The work location of this role is hybrid, meaning it will be performed both from home and from a LinkedIn office on select days, as determined by the business needs of the team.\nLinkedIn is looking for Undergraduate Software Engineering Interns to learn, grow, and work with some of the brightest technical talent. As the engineering landscape evolves, we are developing the next generation of technical talent with strong computer science fundamentals, and the engineering judgment to build impactful products and platforms. Interns may work on advanced information-retrieval algorithms, massive-scale infrastructure and storage solutions, and large-scale applications for users across web and mobile devices.\nYou may contribute to data-heavy platforms and applications, including next-generation data infrastructure for storage, streams, media, and analytics. You will help scale LinkedIn infrastructure to support massive data growth across the LinkedIn ecosystem and work with distributed systems, algorithms, caching, queuing, and distributed data storage. You may also use modern AI-powered development tools and emerging technologies to accelerate experimentation, debugging, and technical problem-solving while applying engineering judgment to validate and improve solutions.\nThis internship offers the opportunity to strengthen systems-oriented skills, including multithreading, concurrency, scalability, and performance, and to work on cutting-edge open-source systems. You will collaborate with engineers, receive feedback, and participate in LinkedIn\u2019s broader intern community while exploring how AI and emerging technologies are changing software development.\nCandidates must be enrolled in an undergraduate degree program and have an expected graduation date of December 2027 or later.\nOur internships are 12 weeks in length and will have the option of two intern sessions:\n\u2022 May 24th, 2027 - August 13th, 2027\n\u2022 June 14th, 2027 - September 3rd, 2027\nResponsibilities:\nScale distributed applications and make architectural tradeoffs using synchronous and asynchronous design patterns. Write code that delivers speed and quality. Apply AI-powered development tools where appropriate to accelerate experimentation and implementation while maintaining engineering rigor.\nDevelop multi-tier, scalable, high-volume, high-performance, and reliable user-centric applications that operate 24x7.\nProduce high-quality software with unit-tested, code-reviewed work checked regularly for continuous integration.\nEvaluate technical solutions, test assumptions, and apply engineering judgement to validate and improve solutions before integration.\nApply strong computer science fundamentals and engineering judgment to complex, real-world challenges at scale.\nPartner with engineers, mentors, and cross-functional teammates to exchange feedback and deepen technical skills."
+          },
+          "qualifications": {
+            "text": "Basic Qualifications\nPursuing a B.A. or B.S. degree in Computer Science or a related technical field and returning to the program after completion of the internship.\nProgramming experience in Java, C, C++, C#, Python, Rust, Ruby, or a similar object-oriented programming language.\nKnowledge of core computer science concepts, object-oriented design, algorithm design, data structures, problem-solving, and complexity analysis.\nPreferred Qualifications\nExperience working in a short-cycle, agile, and iterative development team.\nStrong competencies in data structures, algorithms, software design, and object-oriented programming.\nExperience building, testing, debugging, or scaling software applications or systems through coursework, internships, research, hackathons, open-source contributions, or personal projects.\nSuggested Skills\nDistributed Systems\nOperating Systems\nCloud Computing\nSoftware Engineering\nData Structures and Algorithms\nTechnical Problem-Solving\nAs part of the application process for this role, after an initial qualifications review, candidates are required to successfully complete the HackerRank online code challenge. Instructions for completion of the code challenge will be sent to you if your application is selected to move forward in the process.\nLinkedIn is committed to fair and equitable compensation practices.\nThe pay range for this role is $45 to $55. Actual compensation packages are based on several factors that are unique to each candidate, including but not limited to skill set, depth of experience, certifications, and specific work location. This may be different in other locations due to differences in the cost of labor.\nThe total compensation package for this position may also include annual performance bonus, stock, benefits and/or other applicable incentive compensation plans. For more information, visit https://careers.linkedin.com/benefits."
+          }
+        }
+      }
+    }
+  },
+  {
+    "listing": {
+      "id": "744000149684236",
+      "name": "Software Engineer - AI Platform",
+      "releasedDate": "2026-09-15T18:00:07.984Z",
+      "company": {
+        "identifier": "LinkedIn3"
+      },
+      "location": {
+        "city": "Mountain View",
+        "region": "CA",
+        "country": "us"
+      },
+      "experienceLevel": {
+        "id": "associate",
+        "label": "Associate"
+      },
+      "defaultJobAd": true,
+      "visibility": "PUBLIC"
+    },
+    "detail": {
+      "id": "744000149684236",
+      "name": "Software Engineer - AI Platform",
+      "releasedDate": "2026-09-15T18:00:07.984Z",
+      "company": {
+        "identifier": "LinkedIn3"
+      },
+      "location": {
+        "city": "Mountain View",
+        "region": "CA",
+        "country": "us"
+      },
+      "experienceLevel": {
+        "id": "associate",
+        "label": "Associate"
+      },
+      "defaultJobAd": true,
+      "visibility": "PUBLIC",
+      "active": true,
+      "postingUrl": "https://jobs.smartrecruiters.com/LinkedIn3/744000149684236-software-engineer-ai-platform",
+      "applyUrl": "https://jobs.smartrecruiters.com/LinkedIn3/744000149684236-software-engineer-ai-platform?oga=true",
+      "jobAd": {
+        "sections": {
+          "jobDescription": {
+            "text": "At LinkedIn, our approach to flexible work is centered on trust and optimized for culture, connection, clarity, and the evolving needs of our business. The work location of this role is hybrid, meaning it will be performed both from home and from a LinkedIn office on select days, as determined by the business needs of the team.\nJob Description\nJoin us to push the boundaries of scaling large models together. The team is responsible for scaling LinkedIn\u2019s AI model training, feature engineering and serving with hundreds of billions of parameters models and large scale feature engineering infra for all AI use cases from recommendation models, large language models, to computer vision models. We optimize performance across algorithms, AI frameworks, data infra, compute software, and hardware to harness the power of our GPU fleet with thousands of latest GPU cards. The team also works closely with the open source community and has many open source committers (TensorFlow, Horovod, Ray, vLLM, Hugginface, DeepSpeed etc.) in the team. Additionally, this team focussed on technologies like LLMs, GNNs, Incremental Learning, Online Learning and Serving performance optimizations across billions of user queries\nModel Training Infrastructure: As an engineer on the AI Training Infra team, you will play a crucial role in building the next-gen training infrastructure to power AI use cases. You will design and implement high performance data I/O, work with open source technologies to identify and resolve issues in popular libraries like PyTorch, Huggingface etc., enable distributed training over 100s of billions of parameter models, debug and optimize deep learning training, and provide advanced support for internal AI teams in areas like model parallelism, tensor parallelism etc. Finally, you will assist in and guide the development of containerized pipeline orchestration infrastructure, including developing and distributing stable base container images, providing advanced profiling and observability, and updating internally maintained versions of deep learning frameworks and their companion libraries like CUDA, cuTile, cuDNN, NCCL, RDMA, Tensorflow, PyTorch, TorchRec, Flash Attention, PyTorch Lightning and more.\nFeature Engineering: this team shapes the future of AI with the state-of-the-art Feature Platform, which empowers AI Users to effortlessly create, compute, store, consume, monitor, and govern features within online, offline, and nearline environments, optimizing the process for model training and serving. As an engineer in the team, you will explore and innovate within the online, offline, and nearline spaces at scale (millions of QPS, multi terabytes of data, etc), developing and refining the infrastructure necessary to transform raw data into valuable feature insights. Utilizing leading open-source technologies like Spark, Beam, and Flink and more, you will play a crucial role in processing and structuring feature data, ensuring its most optimal storage in the Feature Store, and serving feature data with high performance.\nModel Serving Infrastructure: this team builds low latency high performance applications serving very large & complex models across LLM and Personalization models. As an engineer, you will build compute efficient infra on top of native cloud, enable GPU based inference for a large variety of use cases, cuda level optimizations for high performance, enable on-device and online training. Challenges include scale (10s of thousands of QPS, multiple terabytes of data, billions of model parameters), agility (experiment with hundreds of new ML models per quarter using thousands of features), and enabling GPU inference at scale.\nML Ops: The MLOps and Experimentation team is responsible for the infrastructure that runs MLOps and experimentation systems across LinkedIn. From Ramping to Observability, this org powers the AI products that define LinkedIn. This team, inside MLOps, is responsible for AI Metadata, Observability, Orchestration, Ramping and Experimentation for all models; building tools that enable our product and infrastructure engineers to optimize their models and deliver the best performance possible.\nAs a Software Engineer, you will have first-hand opportunities to advance one of the most scalable AI platforms in the world. At the same time, you will work together with our talented teams of researchers and engineers to build your career and your personal brand in the AI industry.\nResponsibilities\nDesigning, implementing, and optimizing the performance of large-scale distributed serving or training for personalized recommendation as well as large language models.\nImproving the observability and understandability of various systems with a focus on improving developer productivity and system sustenance.\nPartner with peers, leads and partners to define, scope, prioritize, and build impactful features at a high velocity."
+          },
+          "qualifications": {
+            "text": "Basic Qualifications:\nBachelor\u2019s Degree in Computer Science or related technical discipline, or equivalent practical experience\n1+ years of experience in the industry with leading/ building deep learning systems.\nExperience with Java, C++, Python, Go, Rust, C# and/or Functional languages such as Scala or other relevant coding languages\nExperience, qualifications in Machine Learning, AI\nPreferred Qualifications:\n2+ years of relevant work experience\nMS or PhD in Computer Science or related technical discipline\nExperience building ML applications, LLM serving, GPU serving\nExperience with search systems or similar large-scale distributed systems\nExperience with distributed data processing engines like Flink, Beam, Spark etc., feature engineering\nExperience in distributed machine learning training infrastructure, including technologies like Horovod, PyTorch FSDP, DeepSpeed, Hugginface, PyTorch Lightning, LLMs, GNNs, MLFlow, Kubeflow and large scale distributed systems\nFamiliarity with containers and container orchestration systems like Kubernetes\nExperience in deep learning frameworks and tensor libraries like PyTorch, Tensorflow, JAX/FLAX\nSuggested Skills\nDistributed Systems\nBackend Systems Infrastructure\nJava/Golang/Rust/Python\nML Algorithm Development, Machine Learning and Deep Learning\nInformation Retrieval, Recommendation Systems, Distributed Serving and Big Data\nYou will Benefit from our Culture\nWe strongly believe in the well-being of our employees and their families. That is why we offer generous health and wellness programs and time away for employees of all levels. LinkedIn is committed to fair and equitable compensation practices.\nThe pay range for this role is $120,000 - $195,000. Actual compensation packages are based on several factors that are unique to each candidate, including but not limited to skill set, depth of experience, certifications, and specific work location. This may be different in other locations due to differences in the cost of labor.\nThe total compensation package for this position may also include annual performance bonus, stock, benefits and/or other applicable incentive compensation plans. For more information, visit https://careers.linkedin.com/benefits."
+          }
+        }
+      }
+    }
+  },
+  {
+    "listing": {
+      "id": "744000149665989",
+      "name": "Software Engineer - Systems and Infrastructure",
+      "releasedDate": "2026-09-15T16:16:56.308Z",
+      "company": {
+        "identifier": "LinkedIn3"
+      },
+      "location": {
+        "city": "Mountain View",
+        "region": "CA",
+        "country": "us"
+      },
+      "experienceLevel": {
+        "id": "associate",
+        "label": "Associate"
+      },
+      "defaultJobAd": true,
+      "visibility": "PUBLIC"
+    },
+    "detail": {
+      "id": "744000149665989",
+      "name": "Software Engineer - Systems and Infrastructure",
+      "releasedDate": "2026-09-15T16:16:56.308Z",
+      "company": {
+        "identifier": "LinkedIn3"
+      },
+      "location": {
+        "city": "Mountain View",
+        "region": "CA",
+        "country": "us"
+      },
+      "experienceLevel": {
+        "id": "associate",
+        "label": "Associate"
+      },
+      "defaultJobAd": true,
+      "visibility": "PUBLIC",
+      "active": true,
+      "postingUrl": "https://jobs.smartrecruiters.com/LinkedIn3/744000149665989-software-engineer-systems-and-infrastructure-",
+      "applyUrl": "https://jobs.smartrecruiters.com/LinkedIn3/744000149665989-software-engineer-systems-and-infrastructure-?oga=true",
+      "jobAd": {
+        "sections": {
+          "jobDescription": {
+            "text": "As part of our world-class software engineering team, you will help build the next-generation infrastructure and platforms that power LinkedIn\u2019s products, business, and AI-first future. This includes data infrastructure, storage systems, streaming platforms, traffic and network infrastructure, and other foundational platforms that enable reliable, scalable, and AI-first product experiences.\nOur infrastructure enables teams across LinkedIn to build, deploy, and operate AI-first products at scale. You will work on foundational systems that make it possible to process massive volumes of data, serve low-latency online experiences, power personalized and AI-first user experiences, and ensure reliability, security, privacy, and compliance across the full technology stack.\nWe are building next-generation data infrastructure, including storage, streams, media, and analytics platforms. You will help scale LinkedIn\u2019s infrastructure to handle massive data growth across the LinkedIn ecosystem as we continue to grow our membership, products, and AI-first experiences. Bring your experience in distributed systems and algorithms, along with a strong systems orientation across concurrency, scalability, performance, caching, queuing, and distributed data storage. You should be excited to work on cutting-edge infrastructure systems that make a real impact at company scale.\nAt LinkedIn, our approach to flexible work is centered on trust and optimized for culture, connection, clarity, and the evolving needs of our business. The work location of this role is hybrid, meaning it will be performed both from home and from a LinkedIn office on select days, as determined by the business needs of the team.\nResponsibilities\nYou will design, implement, and optimize the performance of large-scale distributed systems with security and compliance in mind.\nYou will participate in design and code reviews to maintain our high development Standards.\nYou will partner with peers, leads and partners to define, scope, prioritize, and build impactful features at a high velocity."
+          },
+          "qualifications": {
+            "text": "Basic Qualifications\nBA/BS Degree in Computer Science or related technical discipline, or related practical experience\n1+ years of industry experience in software design, development, and algorithm related solutions\nExperience programming in Object-oriented languages such as Java, C++, Python, Go, C#, Rust and/or Functional languages such as Scala\nPreferred Qualifications\n2+ years of relevant work experience - MS or PhD in Computer Science or related technical discipline\nExperience designing building and triaging complex, large scale distributed systems\nExperience with industry, opensource, and/or academic research in technologies such as GCP, S3, Azure, Iceberg, Spark, Flink, Trino, Airflow, Kubernetes, GraphQL, GRPC, Kafka, Pinot, ClickHouse, or Cassandra.\nSuggested Skills\nDistributed systems\nBackend Systems Infrastructure\nJava/Golang/Rust/Python\nYou will Benefit from our Culture\nWe strongly believe in the well-being of our employees and their families. That is why we offer generous health and wellness programs and time away for employees of all levels. LinkedIn is committed to fair and equitable compensation practices.\nThe pay range for this role is $120,000 - $195,000. Actual compensation packages are based on several factors that are unique to each candidate, including but not limited to skill set, depth of experience, certifications, and specific work location. This may be different in other locations due to differences in the cost of labor.\nThe total compensation package for this position may also include annual performance bonus, stock, benefits and/or other applicable incentive compensation plans. For more information, visit https://careers.linkedin.com/benefits."
+          }
+        }
+      }
+    }
+  },
+  {
+    "listing": {
+      "id": "744000154131499",
+      "name": "SMB Account Executive - Talent & Learning",
+      "releasedDate": "2026-10-07T14:57:56.704Z",
+      "company": {
+        "identifier": "LinkedIn3"
+      },
+      "location": {
+        "city": "San Francisco",
+        "region": "CA",
+        "country": "us"
+      },
+      "experienceLevel": {
+        "id": "entry_level",
+        "label": "Entry Level"
+      },
+      "defaultJobAd": true,
+      "visibility": "PUBLIC"
+    },
+    "detail": {
+      "id": "744000154131499",
+      "name": "SMB Account Executive - Talent & Learning",
+      "releasedDate": "2026-10-07T14:57:56.704Z",
+      "company": {
+        "identifier": "LinkedIn3"
+      },
+      "location": {
+        "city": "San Francisco",
+        "region": "CA",
+        "country": "us"
+      },
+      "experienceLevel": {
+        "id": "entry_level",
+        "label": "Entry Level"
+      },
+      "defaultJobAd": true,
+      "visibility": "PUBLIC",
+      "active": true,
+      "postingUrl": "https://jobs.smartrecruiters.com/LinkedIn3/744000154131499-smb-account-executive-talent-learning",
+      "applyUrl": "https://jobs.smartrecruiters.com/LinkedIn3/744000154131499-smb-account-executive-talent-learning?oga=true",
+      "jobAd": {
+        "sections": {
+          "jobDescription": {
+            "text": "At LinkedIn, our approach to flexible work is centered on trust and optimized for culture, connection, clarity, and the evolving needs of our business. The work location of this role is hybrid, meaning it will be performed both from home and from a LinkedIn office on select days, as determined by the business needs of the team.\nWe are looking for a Talent Solutions Account Executive to join our team in tapping into potential client opportunities and generating new business. You will be responsible for responding to inbound inquiries as well as blanketing your region with outbound activity. You will strategically approach target companies and teams, identify the best technology options and sell corporate solutions for recruitment. Although you strive to meet and exceed quota, you will always act in the best interest of the client.\nResponsibilities:\nProspect relentlessly to build pipeline and build strong personal relationships with prospects\nCreate reliable forecasts and be completely transparent with management on the pipeline status\nClose new business consistently at or above quota level\nDevelop and execute on a strategic plan for the territory and document and distribute competitive information\nInvest in colleagues and give coaching and advice when you see an opportunity for improvement\nWork to develop and circulate the set of best practices that will be the foundation of this team\nListen to the needs of the market and share insights with product and marketing teams\nBe proactive about solving problems even if it\u2019s outside of your area and be ready to take on additional initiatives and responsibilities as they emerge\nSeek out opportunities to be a leader and do everything you can to help the company achieve its larger objectives"
+          },
+          "qualifications": {
+            "text": "Basic Qualifications:\n2+ years of applicable sales experience\nPreferred Qualifications:\nExperience with recruiting, recruitment media and HR software\nExperience with SaaS opportunities and Salesforce.com platform\nExperience selling IT or recruiting solutions\nKnowledge of software contract terms and conditions with the ability to create fair transactions\nStrong negotiation and accurate forecasting skills\nDemonstrated ability to find, manage and close high-level business in an evangelist sales environment\nAbility to assess business opportunities and use data to inform decision making and persuade others\nAbility to manage a large number of prospect situations simultaneously while positioning company products against direct and indirect competitors\nSuggested Skills:\nCommunication\nOrganization Skills\nGoal Setting\nDiscovery Process\nDeal Closure\nLinkedIn is committed to fair and equitable compensation practices.\nThe pay range for this role is $113,000 to $160,000 OTE. Actual compensation packages are based on several factors that are unique to each candidate, including but not limited to skill set, depth of experience, certifications, and specific work location. This may be different in other locations due to differences in the cost of labor.\nThe total compensation package for this position may also include annual performance bonus, stock, benefits and/or other applicable incentive compensation plans. For more information, visit https://careers.linkedin.com/benefits ."
+          }
+        }
+      }
+    }
+  },
+  {
+    "listing": {
+      "id": "744000157580244",
+      "name": "Staff Software Engineer, Capacity Engineering",
+      "releasedDate": "2026-10-23T23:47:51.170Z",
+      "company": {
+        "identifier": "LinkedIn3"
+      },
+      "location": {
+        "city": "Mountain View",
+        "region": "CA",
+        "country": "us"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "defaultJobAd": true,
+      "visibility": "PUBLIC"
+    }
+  },
+  {
+    "listing": {
+      "id": "744000157445429",
+      "name": "Talent Account Executive - Talent Solutions - Staffing (Italian & French)",
+      "releasedDate": "2026-10-23T11:05:16.379Z",
+      "company": {
+        "identifier": "LinkedIn3"
+      },
+      "location": {
+        "city": "Dublin",
+        "region": "County Dublin",
+        "country": "ie"
+      },
+      "experienceLevel": {
+        "id": "entry_level",
+        "label": "Entry Level"
+      },
+      "defaultJobAd": true,
+      "visibility": "PUBLIC"
+    }
+  }
+]
