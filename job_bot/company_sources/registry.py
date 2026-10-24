@@ -80,9 +80,11 @@ from job_bot.company_sources.companies.f5 import F5Source
 from job_bot.company_sources.companies.shopify import ShopifySource
 from job_bot.company_sources.companies.spotify import SpotifySource
 from job_bot.company_sources.companies.drw import DRWSource
+from job_bot.company_sources.companies.whatnot import WhatnotSource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "whatnot": WhatnotSource,
     "snowflake": SnowflakeSource,
     "ziprecruiter": ZipRecruiterSource,
     "akunacapital": AkunaCapitalSource,

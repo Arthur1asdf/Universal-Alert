@@ -1,0 +1,76 @@
+{
+  "organization": {
+    "name": "Whatnot",
+    "hostedJobsPageSlug": "whatnot"
+  },
+  "jobBoard": {
+    "jobPostings": [
+      {
+        "id": "0f421489-5da7-4381-a6d1-740dad313700",
+        "title": "Application Security Engineer",
+        "locationName": "Krak\u00f3w, Poland",
+        "secondaryLocations": [],
+        "employmentType": "FullTime"
+      },
+      {
+        "id": "f07d5c56-4e0e-4ee9-8fa4-e4d048cac9a6",
+        "title": "Category Associate - New Grad Business Program",
+        "locationName": "New York, NY",
+        "secondaryLocations": [
+          {
+            "locationName": "San Francisco, CA"
+          },
+          {
+            "locationName": "Los Angeles, CA"
+          }
+        ],
+        "employmentType": "FullTime"
+      },
+      {
+        "id": "69a9b206-f08e-4cb7-93e2-3a9e9a562772",
+        "title": "Senior Software Engineer",
+        "locationName": "San Francisco, CA",
+        "secondaryLocations": [
+          {
+            "locationName": "New York, NY"
+          },
+          {
+            "locationName": "Los Angeles, CA"
+          },
+          {
+            "locationName": "Seattle, WA"
+          }
+        ],
+        "employmentType": "FullTime"
+      },
+      {
+        "id": "29bad846-de60-4be7-a222-69b97e044930",
+        "title": "Software Engineer, 2027 New Grad",
+        "locationName": "New York, NY",
+        "secondaryLocations": [
+          {
+            "locationName": "San Francisco, CA"
+          },
+          {
+            "locationName": "Los Angeles, CA"
+          },
+          {
+            "locationName": "Seattle, WA"
+          }
+        ],
+        "employmentType": "FullTime"
+      },
+      {
+        "id": "928ffdca-b316-40ce-b82b-94b570919bcd",
+        "title": "Software Engineer Intern (Summer 2027)",
+        "locationName": "San Francisco, CA",
+        "secondaryLocations": [
+          {
+            "locationName": "New York, NY"
+          }
+        ],
+        "employmentType": "FullTime"
+      }
+    ]
+  }
+}

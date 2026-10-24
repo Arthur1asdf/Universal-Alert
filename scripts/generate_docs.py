@@ -40,6 +40,12 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    'job_bot/company_sources/companies/whatnot.py': 'Whatnot full Ashby HTML board and JobPosting details with local technical early-career gates',
+    'tests/test_whatnot_company_source.py': 'Whatnot real tracks, malformed records, atomic operator errors and durable HTTP/cooldown checks',
+    'tests/fixtures/company_sources/whatnot_board.json': 'Five sanitized Whatnot public board records with both tracks and exclusion controls',
+    'tests/fixtures/company_sources/whatnot_details.json': 'Real Whatnot internship and graduate hydration/JSON-LD role excerpts and publication dates',
+    'job_bot/company_sources/logo_assets/originals/whatnot.png': 'Reviewed official Whatnot raster wordmark',
+    'job_bot/company_sources/logo_assets/whatnot.png': 'Whatnot mark and wordmark centered on an opaque white tile',
     "job_bot/company_sources/companies/drw.py": "DRW complete Greenhouse board with local office, technical-duty and explicit early-career gates",
     "tests/test_drw_company_source.py": "DRW real tracks, synthetic hardware, malformed records, atomic operator errors and HTTP/cooldown checks",
     "tests/fixtures/company_sources/drw_jobs.json": "Eleven sanitized DRW public records covering real tracks, overseas and experienced controls",

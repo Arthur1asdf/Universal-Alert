@@ -12,6 +12,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    'whatnot',
     'drw',
     'snowflake',
     'akunacapital',
@@ -134,6 +135,17 @@ class OmitTitle:
         return value
 
     def body(self, text):
+        if 'window.__appData = ' in text:
+            from bs4 import BeautifulSoup
+            soup = BeautifulSoup(text, 'html.parser')
+            for script in soup.find_all('script'):
+                raw = script.get_text()
+                if raw.startswith('window.__appData = '):
+                    value, _ = json.JSONDecoder().raw_decode(raw.split(' = ', 1)[1])
+                    script.string = 'window.__appData = ' + json.dumps(self.mutate(value)) + ';'
+                elif script.get('type') == 'application/ld+json':
+                    script.string = json.dumps(self.mutate(json.loads(raw)))
+            return str(soup)
         if 'phApp.ddo = ' in text:
             start = text.index('phApp.ddo = ') + len('phApp.ddo = ')
             value, end = json.JSONDecoder().raw_decode(text[start:])

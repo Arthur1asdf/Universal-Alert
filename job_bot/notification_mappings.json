@@ -130,7 +130,8 @@
         {"emoji": "🇯", "section": "company", "key": "akunacapital", "label": "Akuna Capital"},
         {"emoji": "🇰", "section": "company", "key": "drw", "label": "DRW"},
         {"emoji": "🇱", "section": "company", "key": "ziprecruiter", "label": "ZipRecruiter"},
-        {"emoji": "🇲", "section": "company", "key": "snowflake", "label": "Snowflake"}
+        {"emoji": "🇲", "section": "company", "key": "snowflake", "label": "Snowflake"},
+        {"emoji": "🇳", "section": "company", "key": "whatnot", "label": "Whatnot"}
       ]
     }
   ]
