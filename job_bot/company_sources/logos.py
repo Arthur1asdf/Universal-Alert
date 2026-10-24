@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_vercel": CompanyLogo("Vercel",
+        "https://assets.vercel.com/image/upload/q_auto/front/favicon/vercel/apple-touch-icon-180x180.png",
+        "https://vercel.com/careers", "2026-10-23"),
     "company_api_rippling": CompanyLogo("Rippling",
         "https://www.rippling.com/favicons/apple-touch-icon.png",
         "https://www.rippling.com/careers/open-roles", "2026-10-23"),

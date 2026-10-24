@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+
+from job_bot.company_sources.companies.vercel import VercelSource
+
 from job_bot.company_sources.companies.rippling import RipplingSource
 
 from job_bot.company_sources.companies.snowflake import SnowflakeSource
@@ -84,7 +87,9 @@ from job_bot.company_sources.companies.drw import DRWSource
 from job_bot.company_sources.companies.whatnot import WhatnotSource
 from job_bot.utils.http import AsyncHttpClient
 
+
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "vercel": VercelSource,
     "whatnot": WhatnotSource,
     "snowflake": SnowflakeSource,
     "ziprecruiter": ZipRecruiterSource,

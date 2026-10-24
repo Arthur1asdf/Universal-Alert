@@ -40,6 +40,14 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+
+
+    'job_bot/company_sources/companies/vercel.py': 'Vercel full Greenhouse board with advertised U.S. locations and local technical early-career gates',
+    'tests/test_vercel_company_source.py': 'Vercel real internships, synthetic graduates, safe failures, malformed records and HTTP cooldowns',
+    'tests/fixtures/company_sources/vercel_jobs.json': 'Five sanitized Vercel records covering two real internships and experienced/foreign/business controls',
+    'tests/fixtures/company_sources/vercel_detail.json': 'Vercel summer internship public detail for identity and original publication-date parity',
+    'job_bot/company_sources/logo_assets/originals/vercel.png': 'Reviewed official Vercel raster touch icon',
+    'job_bot/company_sources/logo_assets/vercel.png': 'Vercel triangle mark centered on an opaque white 256px tile',
     'job_bot/company_sources/companies/rippling.py': 'Rippling country-scoped ATS pagination and public detail hydration with local early-career gates',
     'tests/test_rippling_company_source.py': 'Rippling location-row merging, real internships, synthetic graduates, safe failures and HTTP cooldowns',
     'tests/fixtures/company_sources/rippling_jobs.json': 'Sanitized Rippling internship location rows plus experienced, foreign and business controls',

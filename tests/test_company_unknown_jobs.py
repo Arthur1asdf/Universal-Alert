@@ -171,13 +171,13 @@ REGRESSIONS = [
         'jobVisibility', 'siteType', 'visibilityType', 'applyUrl', 'multi_location')],
     ('baesystems', ('multi_location', 0, 'country')),
     ('baesystems', ('multi_location', 0, 'location')),
-    
+
     *[('humana', (key,)) for key in ('jobId', 'reqId', 'country', 'location', 'postedDate',
         'description', 'displayCareerSite', 'jobVisibility', 'siteType', 'visibilityType',
         'applyUrl', 'multi_location', 'postingStatus', 'jobStatus')],
     ('humana', ('multi_location', 0, 'country')), ('humana', ('multi_location', 0, 'location')),
-    
-    
+
+
     ('ziprecruiter', ('location', 'name')), ('ziprecruiter', ('application_deadline',)),
     ('ziprecruiter', ('first_published',)),
     ('drw', ('location', 'name')), ('drw', ('offices', 0, 'name')),
@@ -187,8 +187,8 @@ REGRESSIONS = [
     ('playstation', ('first_published',)),
     *[('akunacapital', field) for field in [('location','name'), ('metadata',0,'value'),
         ('metadata',1,'value'), ('offices',0,'location'), ('first_published',), ('application_deadline',)]],
-    
-    
+    ('vercel', ('location', 'name')), ('vercel', ('offices',)),
+    ('vercel', ('offices', 0, 'location')), ('vercel', ('application_deadline',)),
     ('reddit', ('location', 'name')), ('reddit', ('application_deadline',)),
     ('att', ('identifier', 'value')), ('att', ('jobLocation', 0, 'address')),
     ('att', ('hiringOrganization', 'name')),
