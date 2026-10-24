@@ -1,0 +1,99 @@
+[
+  {
+    "id": "2a55d6c9-c564-443a-be3e-a3851db5a93b",
+    "text": "Account Executive - Commercial, Spotify Technology",
+    "country": "US",
+    "createdAt": 1792767640768,
+    "descriptionPlain": "Spotify Technology is our business-to-business software team, helping organizations improve how they build and deliver software. Our products, including Backstage Portal, Confidence, and Xirp, support developers and AI-powered systems as they navigate increasingly complex engineering environments.",
+    "categories": {
+      "commitment": "Permanent",
+      "department": "Operations and Business Support",
+      "location": "New York, NY",
+      "team": "Platform",
+      "allLocations": [
+        "New York, NY"
+      ]
+    },
+    "lists": [
+      {
+        "text": "Who You Are",
+        "content": "<div>\n<p>\u2022 You have 4+ years of experience in a quota-carrying sales role, including 2+ years in a revenue-closing role, ideally in SaaS, developer platforms, or cloud services.</p>\n<p>\u2022 You have a proven track record of achieving and exceeding targets in a fast-paced, high-volume B2B environment, ideally selling to small and medium-sized businesses (SMB) or mid-market companies.</p>\n<p>\u2022 You are skilled at managing fast sales cycles efficiently while maintaining a thoughtful and effective discovery process.</p>\n<p>\u2022 You bring strong judgment when working with incomplete information, allowing you to prioritize high-potential opportunities and confidently move away from poorly qualified deals.</p>\n<p>\u2022 You have experience selling to technical stakeholders, including CTOs, engineering leaders, developers, or DevOps teams.</p>\n<p>\u2022 You are familiar with software development, Product Management, DevOps tools, or developer ecosystems.</p>\n<p>\u2022 You can clearly communicate technical benefits and business value to both technical and non-technical stakeholders.</p>\n<p>\u2022 You bring strong communication, presentation, negotiation, and closing skills.</p>\n<p>\u2022 You are highly organized and disciplined in pipeline management, forecasting, and CRM hygiene.</p>\n<p>\u2022 You are excited to help build a scalable sales motion with AI and enjoy working with innovative products in an evolving technology landscape.</p>\n</div>"
+      }
+    ],
+    "hostedUrl": "https://jobs.lever.co/spotify/2a55d6c9-c564-443a-be3e-a3851db5a93b",
+    "applyUrl": "https://jobs.lever.co/spotify/2a55d6c9-c564-443a-be3e-a3851db5a93b/apply"
+  },
+  {
+    "id": "186b763a-2a61-4563-8813-ff6b40c9c8a7",
+    "text": "Backend Engineer II - Data Platform",
+    "country": "SE",
+    "createdAt": 1790590791162,
+    "descriptionPlain": "",
+    "categories": {
+      "commitment": "Permanent",
+      "department": "Engineering",
+      "location": "Stockholm",
+      "team": "Platform",
+      "allLocations": [
+        "Stockholm",
+        "London"
+      ]
+    },
+    "lists": [
+      {
+        "text": "Who You Are",
+        "content": "<div>\n\n<li>You have solid experience building and running backend services and APIs in production with Java, and you care about API design, versioning and backward compatibility.</li>\n<li>You're comfortable with SQL and have worked with data pipelines or a cloud data warehouse such as BigQuery, Snowflake or Databricks. Hands-on experience with batch or streaming frameworks like Beam, Flink or Spark is a plus.</li>\n<li>You have a working understanding of data engineering concepts such as orchestration, metadata management, data quality, governance and lineage.</li>\n<li>You break problems down into clear, shippable steps, reasoning through tradeoffs and risks and converging on clear recommendations.</li>\n<li>You own the quality of what you ship, including code written with AI assistance, and you care about operating it well after launch.</li>\n<li>You are a strong communicator and collaborator who enjoys working across teams, and you're comfortable in a dynamic platform environment where many engineers depend on what you build and priorities evolve with the business.</li>\n\n</div>"
+      }
+    ],
+    "hostedUrl": "https://jobs.lever.co/spotify/186b763a-2a61-4563-8813-ff6b40c9c8a7",
+    "applyUrl": "https://jobs.lever.co/spotify/186b763a-2a61-4563-8813-ff6b40c9c8a7/apply"
+  },
+  {
+    "id": "0eebb462-b5a2-4e3a-b830-d8ef7505b014",
+    "text": "Research Scientist - Generative Audio",
+    "country": "US",
+    "createdAt": 1783694446886,
+    "descriptionPlain": "We are seeking Research Scientists (across all levels of seniority) to join our Artist-First AI Music Lab. Our team pioneers and advances state-of-the-art generative technologies for music that create breakthrough experiences for fans and artists. We invent entirely new listening experiences that center and celebrate artists and creatives. All of our products will put artists and songwriters first, through these four principles:",
+    "categories": {
+      "commitment": "Permanent",
+      "department": "Data and Analytics",
+      "location": "New York, NY",
+      "team": "Music",
+      "allLocations": [
+        "New York, NY"
+      ]
+    },
+    "lists": [
+      {
+        "text": "Who You Are",
+        "content": "<div>\n\n<li role=\"presentation\">You have a Ph.D. in Computer Science, Mathematics, Engineering, or a related field. Previous industry experience is helpful.</li>\n<li role=\"presentation\">You have experience in one or more of the following fields: generative modeling, machine learning, music information retrieval, speech processing, audio processing, signal processing, probabilistic modeling, computer vision, or related areas.</li>\n<li role=\"presentation\">You have deep expertise in at least one of the focus areas above\u2014whether that's vocal/speech synthesis, post-training alignment techniques (e.g., PPO, GRPO, DPO), or audio-to-audio generation and text-guided music editing.</li>\n<li role=\"presentation\">You have publications at leading conferences such as ICASSP, ISMIR, INTERSPEECH, ICLR, AAAI, IJCAI, NeurIPS, ICML, CVPR, ECCV, ICCV, or related venues.</li>\n<li role=\"presentation\">You have strong coding skills in Python, PyTorch, and NumPy.</li>\n<li role=\"presentation\">You are a creative problem solver who is passionate about building outstanding products that add real value to millions of people.</li>\n<li role=\"presentation\">You are enthusiastic about turning research ideas into products operating at scale.</li>\n<li role=\"presentation\">You can explain complex topics in simple terms, and you enjoy building strong relationships with colleagues and stakeholders.</li>\n\n</div>"
+      }
+    ],
+    "hostedUrl": "https://jobs.lever.co/spotify/0eebb462-b5a2-4e3a-b830-d8ef7505b014",
+    "applyUrl": "https://jobs.lever.co/spotify/0eebb462-b5a2-4e3a-b830-d8ef7505b014/apply"
+  },
+  {
+    "id": "cb29d857-395b-401d-9749-367e666ff870",
+    "text": "Security Engineer - Detection and Response",
+    "country": "US",
+    "createdAt": 1790275959195,
+    "descriptionPlain": "The Platform team creates the technology that enables Spotify to learn quickly and scale easily, enabling rapid growth in our users and our business around the globe. Spanning many disciplines, we work to make the business work; creating the infrastructure, tooling, frameworks, and capabilities needed to welcome a billion customers.",
+    "categories": {
+      "commitment": "Permanent",
+      "department": "Engineering",
+      "location": "New York, NY",
+      "team": "Platform",
+      "allLocations": [
+        "New York, NY"
+      ]
+    },
+    "lists": [
+      {
+        "text": "Who You Are",
+        "content": "<div>\n<ul style=\"margin-top: 0px; margin-bottom: 0px; padding-inline-start: 48px;\">\n<li style=\"font-size: 11pt; font-family: Arial, sans-serif;\">\n<p style=\"margin-top: 0pt; margin-bottom: 0pt;\"><span style=\"font-size: 11pt;\">You are curious, collaborative, and comfortable making progress in an ambiguous and rapidly changing environment.</span></p>\n</li>\n<li style=\"font-size: 11pt; font-family: Arial, sans-serif;\">\n<p style=\"margin-top: 0pt; margin-bottom: 0pt;\"><span style=\"font-size: 11pt;\">You have 3+ years of hands-on experience in security operations, incident response, threat detection, detection engineering, or closely related work.</span></p>\n</li>\n<li style=\"font-size: 11pt; font-family: Arial, sans-serif;\">\n<p style=\"margin-top: 0pt; margin-bottom: 0pt;\"><span style=\"font-size: 11pt;\">You understand how analysts triage and investigate alerts and how detection quality affects their decisions and workload.</span></p>\n</li>\n<li style=\"font-size: 11pt; font-family: Arial, sans-serif;\">\n<p style=\"margin-top: 0pt; margin-bottom: 0pt;\"><span style=\"font-size: 11pt;\">You know how to create and tune detections based on attacker behavior, available telemetry, and an expected investigation path.</span></p>\n</li>\n<li style=\"font-size: 11pt; font-family: Arial, sans-serif;\">\n<p style=\"margin-top: 0pt; margin-bottom: 0pt;\"><span style=\"font-size: 11pt;\">You are experienced with security platforms such as SIEM, EDR, SOAR, or comparable monitoring and response technologies.</span></p>\n</li>\n<li style=\"font-size: 11pt; font-family: Arial, sans-serif;\">\n<p style=\"margin-top: 0pt; margin-bottom: 0pt;\"><span style=\"font-size: 11pt;\">You can write code or use an automation platform to analyze security telemetry, enrich alerts, build investigation workflows, and remove repetitive work. Experience with Python or a similar language is valuable.</span></p>\n</li>\n<li style=\"font-size: 11pt; font-family: Arial, sans-serif;\">\n<p style=\"margin-top: 0pt; margin-bottom: 0pt;\"><span style=\"font-size: 11pt;\">You understand modern detection-as-code practices, including GitHub, peer review, CI/CD, testing, and safely managing production detection content.</span></p>\n</li>\n<li style=\"font-size: 11pt; font-family: Arial, sans-serif;\">\n<p style=\"margin-top: 0pt; margin-bottom: 0pt;\"><span style=\"font-size: 11pt;\">You have experience working with at least one major cloud platform, such as Google Cloud, AWS, or Azure.</span></p>\n</li>\n<li style=\"font-size: 11pt; font-family: Arial, sans-serif;\">\n<p style=\"margin-top: 0pt; margin-bottom: 0pt;\"><span style=\"font-size: 11pt;\">You understand common threats affecting SaaS-oriented corporate and production environments.</span></p>\n</li>\n<li style=\"font-size: 11pt; font-family: Arial, sans-serif;\">\n<p style=\"margin-top: 0pt; margin-bottom: 0pt;\"><span style=\"font-size: 11pt;\">You care about clear documentation, inclusive collaboration, and explaining security concepts to people with different backgrounds and levels of expertise.</span></p>\n</li>\n<li style=\"font-size: 11pt; font-family: Arial, sans-serif;\">\n<p style=\"margin-top: 0pt; margin-bottom: 0pt;\"><span style=\"font-size: 11pt;\">You are excited to create and critically evaluate cutting-edge AI workflows for detection development, alert triage, security investigations, and response, while applying sound security judgment and appropriate human oversight.</span></p>\n</li>\n\n</ul></div>"
+      }
+    ],
+    "hostedUrl": "https://jobs.lever.co/spotify/cb29d857-395b-401d-9749-367e666ff870",
+    "applyUrl": "https://jobs.lever.co/spotify/cb29d857-395b-401d-9749-367e666ff870/apply"
+  }
+]

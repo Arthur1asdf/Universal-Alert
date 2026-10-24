@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+
     'job_bot/company_sources/companies/baesystems.py': 'BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates',
     'tests/test_baesystems_company_source.py': 'BAE live tracks, malformed records, pagination, safe operator errors and HTTP/cooldown tests',
     'tests/test_baesystems_workflow.py': 'BAE two-pass SQLite and fake-Discord publishing, historical suppression and both tracks',
@@ -104,6 +105,11 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/tmobile.png": "centered official T-Mobile magenta T on an opaque white tile",
     "job_bot/company_sources/logo_assets/originals/tmobile.png": "reviewed official T-Mobile JobPosting PNG logo",
     "tests/test_public_json_source.py": "Shared public JSON/HTML recovery, operator diagnostics, body privacy and collection bounds",
+    "job_bot/company_sources/companies/spotify.py": "Spotify full Lever board, local technical early-career gates and safe public-JSON diagnostics",
+    "tests/test_spotify_company_source.py": "Spotify real exclusion controls, synthetic tracks, incomplete records, operator reports and cooldowns",
+    "tests/fixtures/company_sources/spotify_jobs.json": "Four sanitized Spotify public sales, security, research and foreign engineering excerpts",
+    "job_bot/company_sources/logo_assets/originals/spotify.png": "Reviewed official Spotify careers 512px PNG mark",
+    "job_bot/company_sources/logo_assets/spotify.png": "Centered Spotify mark on an opaque white 256px tile",
     "job_bot/company_sources/companies/palantir.py": "Palantir complete Lever board, U.S. technical early-career gates and safe diagnostics",
     "tests/test_palantir_company_source.py": "Palantir live tracks, broad duties, record skips, duplicate conflicts, HTTP recovery and cooldowns",
     "tests/fixtures/company_sources/palantir_jobs.json": "Nine sanitized Palantir public posts with role and qualification excerpts",

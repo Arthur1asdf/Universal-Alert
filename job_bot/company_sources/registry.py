@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+
+
+
 from job_bot.company_sources.companies.humana import HumanaSource
 
 from job_bot.company_sources.companies.reddit import RedditSource
@@ -71,9 +74,11 @@ from job_bot.company_sources.companies.spacex import SpaceXSource
 from job_bot.company_sources.companies.xai import XAISource
 from job_bot.company_sources.companies.f5 import F5Source
 from job_bot.company_sources.companies.shopify import ShopifySource
+from job_bot.company_sources.companies.spotify import SpotifySource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "spotify": SpotifySource,
     "humana": HumanaSource,
     "reddit": RedditSource,
     "discord": DiscordSource,
