@@ -265,3 +265,5 @@ Humana is registered locally with broad public careers discovery and local U.S. 
 BAE Systems is registered for U.S. technical internships/co-ops and entry-level roles. It uses public Phenom listings and job-page posting dates with local qualification checks; see [coverage and date evidence](docs/SOURCES.md#bae-systems). Runtime activation and its 🇩 notification choice remain pending deployment.
 
 Spotify is registered locally using its complete public Lever board and local U.S. technical internship/new-grad checks. The verified inventory currently has no eligible roles; [requests and coverage limits](docs/DIRECT_SCRAPER_CURLS.md#spotify). Runtime activation and the companies-4 🇭 notification choice await deployment and live synchronization.
+
+ZipRecruiter is registered locally using its complete public Greenhouse board with U.S. technical internship/new-grad checks. The live check found one role per track, both historical; [requests and corporate-widget coverage limits](docs/DIRECT_SCRAPER_CURLS.md#ziprecruiter). Runtime activation and the companies-4 🇱 notification choice await deployment and live synchronization.

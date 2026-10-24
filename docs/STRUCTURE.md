@@ -128,6 +128,7 @@ Core application code.
 - `companies/walmart.py` -- Walmart U.S. career-stage queries across departments, retained-record rewinds, candidate-page reread validation and early-career gates
 - `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
+- `companies/ziprecruiter.py` -- ZipRecruiter full Greenhouse board with local U.S. technical early-career eligibility
 - `logo_assets/abbott.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/adobe.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/akunacapital.png` -- bundled 256px centered logo on opaque white
@@ -199,6 +200,7 @@ Core application code.
 - `logo_assets/walmart.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/waymo.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/xai.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/ziprecruiter.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/originals/abbott.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/adobe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/akunacapital.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -271,6 +273,7 @@ Core application code.
 - `logo_assets/originals/walmart.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/waymo.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/xai.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/ziprecruiter.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 
 ### job_bot/utils/
 
@@ -416,6 +419,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
 - `test_workday_link_mirror.py` -- Workday host and track/thread selection, delivery isolation and operator-facing failure coverage
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns
+- `test_ziprecruiter_company_source.py` -- ZipRecruiter real tracks, local eligibility, atomic operator failures and HTTP/cooldown checks
 
 ### tests/fixtures/
 
@@ -538,6 +542,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/waymo_jobs.json` -- sanitized Waymo public Greenhouse jobs and eligibility metadata
 - `company_sources/xai_details.json` -- sanitized xAI internship and two graduate details for original-date and identity parity
 - `company_sources/xai_jobs.json` -- sanitized complete xAI / SpaceXSI board with real internship and graduate jobs
+- `company_sources/ziprecruiter_detail.json` -- Sanitized ZipRecruiter graduate detail for original-date and listing parity
+- `company_sources/ziprecruiter_jobs.json` -- Seven sanitized real ZipRecruiter jobs with both tracks and exclusion controls
 
 ## scripts/
 

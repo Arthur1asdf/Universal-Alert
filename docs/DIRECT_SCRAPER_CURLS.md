@@ -3333,6 +3333,44 @@ Website inventory control (root array; client-side filters):
 curl -fsSL 'https://akunacapital.com/wp-content/uploads/akuna_jobs.json'
 ```
 
+## ZipRecruiter
+
+Checked **2026-10-23**. Registered as `ziprecruiter` / `company_api_ziprecruiter`; activation remains pending deployment.
+
+| [Official careers](https://www.ziprecruiter.com/careers) | Browser HTML loads but positions remain at “Loading open positions”; standalone GET returns HTTP 403 challenge HTML (5,442 bytes) |
+| [University program](https://www.ziprecruiter.com/university) | Links to employer-hosted Software Engineer Intern (`jid=cf6a085e79f12d1c`) and New Grad (`jid=8f0051c5ffe2c132`) in Santa Monica; standalone GET returns HTTP 403 challenge HTML |
+| [Public Greenhouse board](https://job-boards.greenhouse.io/ziprecruiter) | HTTP 200, 44 distinct posting links; complete ID set equals the API's 44 IDs |
+| Board identity | Public board and every API record name ZipRecruiter; role descriptions, Santa Monica location and qualifications match the two university-linked employer postings. Greenhouse pages carry the employer's applicant privacy link and active application form. The current corporate page does not expose a Greenhouse link; this tenant was found through public search and cross-checked, not inferred from a guessed slug. |
+
+
+**Working complete inventory (Postman import):**
+
+```bash
+curl -L -sS 'https://boards-api.greenhouse.io/v1/boards/ziprecruiter/jobs?content=true'
+```
+
+**Working graduate detail (discovery/parity check, not a runtime request):**
+
+```bash
+curl -L -sS 'https://boards-api.greenhouse.io/v1/boards/ziprecruiter/jobs/8127108'
+```
+
+- No cookies, credentials, body or special public headers are required. Runtime adds `Accept: application/json` through the shared HTTP client. Both internship (`8180455`) and graduate (`8127108`) detail reads matched normalized list fields. Search records include complete descriptions and original `first_published` dates; `updated_at` is never a publication-date fallback.
+- Pagination: one full `jobs[]` array. The exact `?content=true&page=2&per_page=1` probe returned the identical 44 records; the no-query baseline returned the same IDs. Do not loop pages or trust totals. Runtime bounds actual rows at 5,000 and deduplicates stable posting IDs; conflicting normalized public records fail atomically.
+- Individual `?content=true&search=intern` and `?content=true&location=United%20States` controls and their combined `?content=true&search=intern&location=United%20States` probe all returned the same 44 IDs, so these parameters are not used as filters. Country, internship/new-grad, technical family, required tenure, application URL/identity and deadline checks run locally. No SWE-only or department discovery restriction applies. Generic Remote lacks sufficient U.S. evidence.
+- Both live eligible tracks match the university-linked role titles, qualifications and locations. Full Greenhouse HTML/API ID parity is verified; complete corporate-widget/Greenhouse parity is **unverified**, because the widget request below returns 403. No browser-network response capture was available; the public script and DOM hydration established the widget method, path, org ID, query and headers. Search-index reads supplied the university page and job descriptions; they are not a runtime collection path.
+- The corporate script `19j-n5kvcz6ww.js` calls GET `/jobs-widget-content/v1/02664eb7/all`, with `instructions=1`, `show_posted_days=0` and a timestamp cache-buster. It groups by title/location and paginates 20 groups locally. The tested request below omits that cache-buster; no working widget contract or ID mapping is claimed. A browser visit to the corporate graduate detail also encountered security verification. Access restrictions were not bypassed.
+
+**Failing diagnostic request (HTTP 403; never scheduled):**
+
+```bash
+curl -L -sS 'https://www.ziprecruiter.com/jobs-widget-content/v1/02664eb7/all?instructions=1&show_posted_days=0' \
+  -H 'Accept: text/html' \
+  -H 'X-Requested-With: XMLHttpRequest'
+```
+
+Future scope edits: keep broad full-board discovery and explicit U.S./career/technical gates; investigate the corporate widget again only through allowed public access. Do not assert that the Greenhouse board covers every corporate-only posting. Fixtures retain seven sanitized real-format jobs (both live tracks and five exclusions) plus the graduate detail; hardware, foreign-location, unknown-field and delivery-date mutations are synthetic. The reviewed official touch-icon supplies the bundled company logo. Notification `companies-4` / 🇱 uses existing startup/60-second synchronization after deployment; channel `1560513991669846156` has not been changed or live-verified by this work.
+
 ## DRW
 
 Checked **2026-10-23 (America/New_York)**. Implemented and registered locally as `drw` / `company_api_drw`; not deployed. [Official search](https://www.drw.com/work-at-drw/listings), [internships](https://www.drw.com/work-at-drw/interns) and [graduates](https://www.drw.com/work-at-drw/graduates) lead to the same inventory. The official Software Developer Intern Apply link identifies Greenhouse tenant `drweng` and public post `7992936`.

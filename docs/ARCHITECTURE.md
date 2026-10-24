@@ -383,4 +383,10 @@ BAE Systems enters the existing company runner and `JobObservation` → `FeedPip
 
 Spotify uses the existing company runner and `JobObservation` → `FeedPipeline` → `TrackChannelPublisher` path. Its full Lever array receives local eligibility checks before ingestion, preserving original dates, historical suppression, deduplication and normal primary/direct/category/All Jobs publishing. Shared public-JSON errors discard failed snapshots and durable 429 cooldowns persist across runners. No new credentials, settings, scheduler or tables are introduced. Companies-4 🇭 Spotify activates through the existing startup/60-second notification sweep after deployment; live channel verification remains pending.
 
+### ZipRecruiter integration
+
+- The registered full-board adapter enters the existing `JobObservation` → `FeedPipeline` → `TrackChannelPublisher` path, retaining original dates for historical suppression and duplicate matching. Both tracks use primary, consolidated, direct category and All Jobs publishing; no schema, scheduler or configuration changes are needed.
+- Invalid individual records skip quietly; failed inventories never reach ingestion. Shared HTTP body recovery, durable rate-limit deferral and catalog logo enrichment apply. `companies-4` / 🇱 synchronizes through existing startup/60-second notification maintenance after deployment; live activation is pending. [Source scope](SOURCES.md#ziprecruiter).
+
+
 DRW (`drw` / `company_api_drw`) enters the existing company runner, logo enrichment and `JobObservation` → `FeedPipeline` → `TrackChannelPublisher` path. Its one-request snapshot uses shared public-JSON diagnostics, complete-body transport retries and durable 429 cooldowns. Invalid individual jobs skip and are reconsidered next poll; a failed envelope or conflicting valid record emits no partial snapshot. Original dates retain historical suppression and repeat ingestion does not repost. No schema, scheduler or credential changes are needed. The companies-4 🇰 DRW notification choice awaits deployment and the existing startup/60-second panel sweep; live channel verification remains pending.

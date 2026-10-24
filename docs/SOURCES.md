@@ -115,6 +115,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Riot Games | `company_api_riot` | `https://boards-api.greenhouse.io/v1/boards/riotgames/jobs` | Complete board; local U.S. office, technical early-career title and qualification gates | internship, new_grad |
 | Voloridge Investment Management | `company_api_voloridge` | `https://boards-api.greenhouse.io/v1/boards/voloridgeinvestmentmanagement/jobs` | Complete board; local U.S. office, technical early-career and qualification gates | internship, new_grad |
 | HRT | `company_api_hrt` | `https://boards-api.greenhouse.io/v1/boards/wehrtyou/jobs` | Local structured Internship / Full-Time: New Grad, technical category and role checks | internship, new_grad |
+| ZipRecruiter | `company_api_ziprecruiter` | `boards-api.greenhouse.io/v1/boards/ziprecruiter/jobs?content=true` | Complete board; local U.S., technical, internship/graduate and qualification checks | internship, new_grad |
 | IBM | `company_api_ibm` | `https://www-api.ibm.com/search/api/v2` | Internship, Entry Level | internship, new_grad |
 | D. E. Shaw & Co. | `company_api_deshaw` | `https://www.deshaw.com/careers` public HTML hydration plus candidate details | Local student/Intern metadata, U.S. offices, relevant roles and requirements | internship, new_grad |
 | Jane Street | `company_api_janestreet` | `https://www.janestreet.com/jobs/main.json` plus published position directory | Local structured Internship / Co-Op / Full-Time: New Grad and U.S. technical gates | internship, new_grad |
@@ -848,6 +849,12 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Requires Intern/student internship or Junior/student full-time metadata, technical roles and U.S. job locations. Bare Chicago requires its structured U.S. office. Junior Trader additionally requires quantitative trading duties; experienced Junior Risk Analyst, events, talent pools, generic Remote and unrelated roles are excluded.
 - Retains original `first_published` offsets and validated employer `gh_jid` links; no update-date substitution or runtime detail fetches. Individual unusable records skip quietly and recheck next poll; public JSON/transport failures retain shared actionable diagnostics and cooldowns.
 - Verified 38 matching official/API IDs, six eligible internships and five graduates. All accepted dates were historical; hardware controls are synthetic. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#akuna-capital).
+
+### ZipRecruiter
+
+- `ziprecruiter` / `company_api_ziprecruiter` collects the complete public Greenhouse `ziprecruiter` board with `content=true`. Local explicit U.S., technical-family, internship/graduate, qualification and deadline checks retain original `first_published` timestamps and stable posting IDs. Broad collection includes all departments; generic Remote is not U.S. evidence.
+- One full-array request, capped at 5,000 actual rows, ignores advisory totals and unsupported pagination/filter parameters. Matching records deduplicate; incomplete individual jobs skip and recheck next poll; HTTP/envelope/conflict/cap failures emit no partial observations. Shared complete-body recovery and durable 429 cooldowns apply.
+- Verified 2026-10-23: all 44 API IDs equal the hosted board's 44 posting IDs; one live internship and one live new grad, both historical, with 42 exclusions. The corporate university page links equivalent roles, but its blocked careers widget prevents complete cross-inventory parity. See [requests and limitations](DIRECT_SCRAPER_CURLS.md#ziprecruiter).
 
 ## DRW
 

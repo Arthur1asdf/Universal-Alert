@@ -1017,6 +1017,13 @@ Reddit validation on 2026-10-23: 125 Reddit adapter/shared-record/advisory-total
 - Run the source/logo smoke commands with `akunacapital`. Eleven sanitized real records and an internship detail cover both live tracks, foreign/experienced/unrelated controls, student Junior Trader duties and the experienced Junior Risk Analyst exclusion. Hardware and delivery dates are synthetic.
 - Run `tests/test_akunacapital_company_source.py`, shared record/metadata/advisory-total checks, notifications/logos and the two-pass SQLite/fake-Discord workflow. Verify original dates, `gh_jid` identity, both stage fields, quiet individual skips, atomic conflict/HTTP/cap diagnostics, body retries, durable cooldowns and historical suppression without messages to real Discord. [Request evidence](DIRECT_SCRAPER_CURLS.md#akuna-capital).
 
+### ZipRecruiter verification
+
+- Validation on 2026-10-23: **125 focused checks passed**; notification/logo suites **233 passed, one skipped**; live source/logo smoke, compilation, generated docs, local Markdown targets and whitespace checks passed. The first full run had 9,791 passes/30 skips and one concurrent registry mismatch, resolved by the notification rerun. A stable snapshot taken during other work had 9,805 passes/30 skips and 172 failures in concurrent Whatnot/shared-helper changes, with no ZipRecruiter failures; all affected modules subsequently passed **1,392 tests** in the current checkout. This is not a claim of a clean full-suite run at a single final revision. No deployment or Discord posting occurred.
+
+- Use the generic source/logo smoke commands with `ziprecruiter`. Real internship/graduate fixtures and five exclusion controls cover list/detail parity and original dates; hardware, malformed fields, foreign locations and workflow dates are synthetic.
+- Tests cover complete arrays independent of totals, safe URL identity, quiet incomplete records/rechecks, qualification negatives, bounded rows, duplicate conflicts, operator-facing atomic failures, real shared HTTP body recovery and durable 429 deferral. Shared SQLite/fake-Discord tests verify both tracks, historical suppression, repeat ingestion and primary/direct/All Jobs copies. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#ziprecruiter) distinguishes verified Greenhouse parity from the inaccessible corporate widget.
+
 ### DRW verification
 
 - Use the generic source/logo smoke commands with `drw`. The small sanitized fixture contains real internship/graduate positives, overseas FPGA/software controls and an experienced role; hardware positives and workflow dates are synthetic.

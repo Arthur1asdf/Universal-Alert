@@ -166,3 +166,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 - Verified October 23, 2026 on the [official careers page](https://jobs.baesystems.com/global/en/early-career): [red BAE Systems PNG wordmark](https://cdn.phenompeople.com/CareerConnectResources/BAE1US/images/v-1787052708769-logo.png). The reviewed original and proportional centered 256px white tile are bundled as `baesystems.png`; runtime cards use the existing catalog and attachment path.
 
 - Northrop Grumman tile refresh, 2026-10-23: the existing official white-on-black wordmark is proportionally centered with more white padding on its 256px tile. The original source image and catalog URL remain unchanged; visual inspection and all 87 logo checks passed.
+
+### ZipRecruiter provenance
+
+- `company_api_ziprecruiter`: [official careers touch-icon](https://www.ziprecruiter.com/zrs/starterview/63a271f9/apple-touch-icon.png), linked by [careers HTML](https://www.ziprecruiter.com/careers). Checked 2026-10-23: HTTP 200, PNG, 180 × 180, 2,560 bytes. The green office-chair mark on dark teal and its centered white 256px tile were visually reviewed; source and tile are bundled under `ziprecruiter.png`.
