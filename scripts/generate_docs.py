@@ -41,6 +41,12 @@ ROOT_FILES = [
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
 
+    "job_bot/company_sources/companies/playstation.py": "PlayStation twelve-board Greenhouse inventory with local U.S. technical early-career gates",
+    "tests/test_playstation_company_source.py": "PlayStation real internships, synthetic graduate/hardware, atomic failures and safe HTTP/cooldown checks",
+    "tests/fixtures/company_sources/playstation_jobs.json": "Twenty sanitized PlayStation/studio jobs across twelve boards with real internship and exclusion evidence",
+    "tests/fixtures/company_sources/playstation_detail.json": "Sanitized PlayStation backend internship detail with original date and list identity parity",
+    "job_bot/company_sources/logo_assets/originals/playstation.png": "Reviewed official SIE and PlayStation raster wordmark",
+    "job_bot/company_sources/logo_assets/playstation.png": "Centered SIE and PlayStation mark on an opaque white tile",
     'job_bot/company_sources/companies/baesystems.py': 'BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates',
     'tests/test_baesystems_company_source.py': 'BAE live tracks, malformed records, pagination, safe operator errors and HTTP/cooldown tests',
     'tests/test_baesystems_workflow.py': 'BAE two-pass SQLite and fake-Discord publishing, historical suppression and both tracks',

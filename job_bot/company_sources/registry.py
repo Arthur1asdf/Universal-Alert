@@ -3,6 +3,7 @@ from __future__ import annotations
 
 
 
+from job_bot.company_sources.companies.playstation import PlayStationSource
 from job_bot.company_sources.companies.humana import HumanaSource
 
 from job_bot.company_sources.companies.reddit import RedditSource
@@ -78,6 +79,7 @@ from job_bot.company_sources.companies.spotify import SpotifySource
 from job_bot.utils.http import AsyncHttpClient
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "playstation": PlayStationSource,
     "spotify": SpotifySource,
     "humana": HumanaSource,
     "reddit": RedditSource,

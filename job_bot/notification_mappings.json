@@ -125,7 +125,8 @@
         {"emoji": "🇪", "section": "company", "key": "discord", "label": "Discord"},
         {"emoji": "🇫", "section": "company", "key": "humana", "label": "Humana"},
         {"emoji": "🇬", "section": "company", "key": "reddit", "label": "Reddit"},
-        {"emoji": "🇭", "section": "company", "key": "spotify", "label": "Spotify"}
+        {"emoji": "🇭", "section": "company", "key": "spotify", "label": "Spotify"},
+        {"emoji": "🇮", "section": "company", "key": "playstation", "label": "PlayStation"}
       ]
     }
   ]

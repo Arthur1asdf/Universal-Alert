@@ -154,6 +154,8 @@ REGRESSIONS = [
         'description', 'displayCareerSite', 'jobVisibility', 'siteType', 'visibilityType',
         'applyUrl', 'multi_location', 'postingStatus', 'jobStatus')],
     ('humana', ('multi_location', 0, 'country')), ('humana', ('multi_location', 0, 'location')),
+    ('playstation', ('location', 'name')), ('playstation', ('application_deadline',)),
+    ('playstation', ('first_published',)),
     ('reddit', ('location', 'name')), ('reddit', ('application_deadline',)),
     ('att', ('identifier', 'value')), ('att', ('jobLocation', 0, 'address')),
     ('att', ('hiringOrganization', 'name')),
