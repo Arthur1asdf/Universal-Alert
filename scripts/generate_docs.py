@@ -41,6 +41,12 @@ ROOT_FILES = [
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
 
+    "job_bot/company_sources/companies/akunacapital.py": "Akuna Capital full Greenhouse board with structured student-stage and local technical/U.S. gates",
+    "tests/test_akunacapital_company_source.py": "Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions",
+    "tests/fixtures/company_sources/akunacapital_jobs.json": "Eleven sanitized real Akuna internship, graduate, experienced, foreign and event controls",
+    "tests/fixtures/company_sources/akunacapital_detail.json": "Sanitized Akuna C++ internship detail for listing identity and original-date parity",
+    "job_bot/company_sources/logo_assets/originals/akunacapital.png": "Reviewed official Akuna Capital careers touch-icon PNG",
+    "job_bot/company_sources/logo_assets/akunacapital.png": "Centered Akuna cyan and teal mark on an opaque white 256px tile",
     "job_bot/company_sources/companies/playstation.py": "PlayStation twelve-board Greenhouse inventory with local U.S. technical early-career gates",
     "tests/test_playstation_company_source.py": "PlayStation real internships, synthetic graduate/hardware, atomic failures and safe HTTP/cooldown checks",
     "tests/fixtures/company_sources/playstation_jobs.json": "Twenty sanitized PlayStation/studio jobs across twelve boards with real internship and exclusion evidence",

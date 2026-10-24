@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    'company_api_akunacapital': CompanyLogo('Akuna Capital',
+        'https://akunacapital.com/wp-content/themes/akuna/apple-touch-icon.png',
+        'https://akunacapital.com/careers/', '2026-10-23'),
     "company_api_playstation": CompanyLogo("PlayStation",
         'https://s4-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/015/800/original/Screenshot_2026-04-16_at_10.37.35%E2%80%AFAM.png?1777987163',
         "https://job-boards.greenhouse.io/sonyinteractiveentertainmentglobal", "2026-10-23"),

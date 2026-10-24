@@ -10,6 +10,7 @@ from test_company_record_skips import OmitTitle, fixture_client
 
 
 SOURCES = (
+    'akunacapital',
     'playstation',
     'baesystems',
     'humana',

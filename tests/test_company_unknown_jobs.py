@@ -156,6 +156,8 @@ REGRESSIONS = [
     ('humana', ('multi_location', 0, 'country')), ('humana', ('multi_location', 0, 'location')),
     ('playstation', ('location', 'name')), ('playstation', ('application_deadline',)),
     ('playstation', ('first_published',)),
+    *[('akunacapital', field) for field in [('location','name'), ('metadata',0,'value'),
+        ('metadata',1,'value'), ('offices',0,'location'), ('first_published',), ('application_deadline',)]],
     ('reddit', ('location', 'name')), ('reddit', ('application_deadline',)),
     ('att', ('identifier', 'value')), ('att', ('jobLocation', 0, 'address')),
     ('att', ('hiringOrganization', 'name')),
