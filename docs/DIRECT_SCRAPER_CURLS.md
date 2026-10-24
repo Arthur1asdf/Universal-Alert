@@ -417,7 +417,7 @@ curl --get 'https://apply.careers.microsoft.com/api/pcsx/search' \
 
 - The current adapter advances `start` by 20 and stops at a 200-offset bound per seniority query or when the count is exhausted. It does not send a page-size parameter; check actual response lengths when investigating provider changes.
 - **For experienced roles later:** inspect current careers-site seniority options, update `seniority_filters` and the mapping inside `fetch`. Unknown seniority labels are currently skipped. Removing `filter_seniority` without changing that mapping would incorrectly label broad results as internships/new grads.
-- This adapter currently has no technical role/category request filter or technical-title allowlist. Review role eligibility before broadening it; keep U.S. validation.
+- Local title checks now require technical and early-career evidence and explicit U.S. locations, including for remote roles. Upstream seniority results do not determine the track. The search filters remain in place pending the full-inventory discovery change.
 
 ## NVIDIA
 

@@ -143,6 +143,8 @@ IBM uses a POST JSON search API with U.S. country and Internship/Entry Level ter
 
 Microsoft uses a GET API with `filter_seniority` params, paginated (20 per page, up to 200 results per seniority level), sorted by timestamp. Microsoft ignores advertised counts and follows actual position arrays within its existing 200-result per-seniority polling window; metadata alone never ends or invalidates a fetch.
 
+Microsoft independently classifies returned titles as internships/co-ops or explicit new/recent-graduate, entry-level or early-career roles. Technical software, hardware/electrical/silicon, data/AI, security, product and design families remain eligible, with explicit support for Microsoft research, applied science and datacenter technician titles. Senior, nontechnical, management and Engineer II+ roles are rejected even if the upstream seniority facet includes them. Remote work alone is not U.S. location evidence. The sanitized Tulsa requisition `200063146` regression verifies local acceptance; discovery still uses the existing seniority queries at this stage.
+
 ### Concurrent candidate details
 
 - Leidos, Blue Origin, Visa, Axiom Space, F5, Walmart, Uber and Abbott fetch independent candidate details in batches of four after complete search validation. Requests, filters, page-size limits, local eligibility, dates and final snapshot ordering are unchanged; concurrency reduces waiting without narrowing the inventory.

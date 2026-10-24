@@ -538,6 +538,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/microsoft_empty.json`
 - `company_sources/microsoft_malformed.json`
 - `company_sources/microsoft_page_1.json`
+- `company_sources/microsoft_tulsa.json`
 - `company_sources/morganstanley_jobs.json` -- sanitized 13-job campus sample and minimal public details; excludes session/form metadata
 - `company_sources/nbcuniversal_jobs.json` -- Selected sanitized NBCUniversal public job records; synthetic positives are created in tests
 - `company_sources/netflix_details.json` -- sanitized Netflix internship details with authoritative posting dates
