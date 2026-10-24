@@ -1062,6 +1062,12 @@ Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass ch
 - Run `tests/test_vercel_company_source.py` and shared record/unknown-field/advisory-total, notification/logo and two-pass SQLite/fake-Discord suites. Cover administrative offices versus advertised cities, optional qualifications, explicit career exclusions, original dates, empty boards, duplicate conflicts, actual caps, operator attachments, complete-body retries and persisted cooldowns. Both tracks retain historical suppression and primary/direct/category/All Jobs routing. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#vercel).
 - Validation on 2026-10-23: final Vercel-only baseline snapshot passed the full suite (10,316 passed, 30 skipped); the active checkout passed 628 notification/logo/registry checks plus 117 Vercel adapter/workflow checks. Isolation avoided concurrent unrelated scraper edits; localhost HTTP tests required sandbox escalation. Read-only source/logo smoke, generated docs checks and whitespace validation passed.
 
+### Zipline verification
+
+- Use the generic source and logo smoke commands with `zipline`. Eleven sanitized real records cover software, electrical, six robotics title families and foreign/unrelated/experienced controls; positive graduate and delivery-date variants are synthetic.
+- Run `tests/test_zipline_company_source.py`, shared record-skip/unknown-job/advisory-total checks, notification/logo tests and the two-pass SQLite/fake-Discord workflow. Preserve full-array semantics, original dates, safe URLs, role-specific robotics evidence, no partial snapshots, body recovery and durable cooldowns. [Discovery and curl evidence](DIRECT_SCRAPER_CURLS.md#zipline).
+- Validation on 2026-10-23: 144 Zipline-specific adapter/shared/workflow checks passed; notification/logo suites passed (160 passed, one skipped), as did source/logo live smoke and documentation checks. Full-suite run: 10,750 passed, 30 skipped, two failures in concurrent Atlassian unknown-field/workflow work; Zipline checks remained green.
+
 ### Atlassian verification
 
 - Use the shared source/logo smoke commands with `atlassian`. The seven-row real-format gallery fixture and five sanitized detail excerpts cover real internship/graduate, research/AI, foreign, senior and marketing cases; hardware and delivery-date mutations are synthetic.

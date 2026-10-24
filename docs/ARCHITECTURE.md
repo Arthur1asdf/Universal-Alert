@@ -410,6 +410,10 @@ Whatnot (`whatnot` / `company_api_whatnot`) validates one complete Ashby HTML in
 Vercel (`vercel` / `company_api_vercel`) validates one full Greenhouse board before returning observations through `JobObservation -> FeedPipeline -> TrackChannelPublisher`. Local eligibility, original dates and stable posting IDs retain the existing historical suppression, deduplication, logo enrichment and both-track primary/consolidated/direct/All Jobs paths. Shared public-JSON diagnostics, body retries and durable 429 cooldowns apply without new credentials, schema or scheduling. Its companies-4 / 🇵 notification choice uses the existing startup/60-second synchronization; activation and live channel verification remain pending deployment. [Provider scope](SOURCES.md#vercel).
 
 
+### Zipline integration
+
+Zipline validates one complete public board before returning observations through `JobObservation -> FeedPipeline -> TrackChannelPublisher`. Shared deduplication, historical suppression, logo enrichment and both-track primary/direct/category/All Jobs delivery apply without new tables, credentials or scheduling. Source failures emit no partial snapshot; unknown records recheck next poll. The `companies-4` / 🇸 notification option uses startup/60-second synchronization after deployment; live activation and channel verification remain pending. [Collection scope](SOURCES.md#zipline).
+
 ### Atlassian integration
 
 - `atlassian` / `company_api_atlassian` validates the full public gallery and linked candidate details before returning observations to the existing company runner. Shared source priority, deduplication, original-date suppression, primary/consolidated/direct/All Jobs copies and logo enrichment apply without a new scheduler, schema or credentials.

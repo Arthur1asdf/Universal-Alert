@@ -118,6 +118,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Riot Games | `company_api_riot` | `https://boards-api.greenhouse.io/v1/boards/riotgames/jobs` | Complete board; local U.S. office, technical early-career title and qualification gates | internship, new_grad |
 | Voloridge Investment Management | `company_api_voloridge` | `https://boards-api.greenhouse.io/v1/boards/voloridgeinvestmentmanagement/jobs` | Complete board; local U.S. office, technical early-career and qualification gates | internship, new_grad |
 | HRT | `company_api_hrt` | `https://boards-api.greenhouse.io/v1/boards/wehrtyou/jobs` | Local structured Internship / Full-Time: New Grad, technical category and role checks | internship, new_grad |
+| Zipline | `company_api_zipline` | Greenhouse `flyzipline` complete public jobs array | Local U.S., technical internship/graduate, qualification and deadline gates | internship, new_grad |
 | ZipRecruiter | `company_api_ziprecruiter` | `boards-api.greenhouse.io/v1/boards/ziprecruiter/jobs?content=true` | Complete board; local U.S., technical, internship/graduate and qualification checks | internship, new_grad |
 | IBM | `company_api_ibm` | `https://www-api.ibm.com/search/api/v2` | Internship, Entry Level | internship, new_grad |
 | D. E. Shaw & Co. | `company_api_deshaw` | `https://www.deshaw.com/careers` public HTML hydration plus candidate details | Local student/Intern metadata, U.S. offices, relevant roles and requirements | internship, new_grad |
@@ -897,6 +898,12 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Unknown individual jobs are quiet counted rejections and recheck next poll. Envelope/JSON/HTTP failures, conflicting valid IDs and actual row caps retain shared actionable diagnostics with no partial observations. Complete-body transport retries and durable 429 cooldowns use existing infrastructure.
 - Checked 2026-10-23: all 95 API IDs matched official careers HTML; browser U.S. and U.S.+Engineering views matched 76 and 18 scoped IDs. Two eligible U.S. internships, zero confirmed graduates; both internships were first published September 8 and produce no current-day deliveries. Graduate/hardware tests are synthetic. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#vercel).
 
+
+## Zipline
+
+- Registered `zipline` / `company_api_zipline` collects one full Greenhouse `flyzipline` array, independently of optional totals. Local U.S., early-career, technical and qualification checks retain broad software/hardware/data coverage; six verified robotics internship title families additionally require role-specific computing evidence.
+- Positive posting/requisition IDs, employer identity, safe corporate application URLs and timezone-aware original `first_published` dates are required. Generic employer introduction/form conclusion is removed; prospect forms, foreign/ambiguous locations, senior/business-only roles and expired deadlines skip quietly. Unknown jobs recheck next poll; envelope/transport/conflict/actual row-cap failures return no partial snapshot with shared safe diagnostics and durable cooldowns.
+- Verified 349/349 website/API IDs and 33/33 combined U.S./software-filter IDs. Live smoke found 31 internships, no new grads and 318 rejections; every accepted date is historical. Graduate test cases are synthetic. [Exact requests, fields and limitations](DIRECT_SCRAPER_CURLS.md#zipline).
 
 ### Atlassian
 

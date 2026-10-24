@@ -274,3 +274,6 @@ Rippling is registered locally using its public ATS search and job details. The 
 
 
 Vercel is registered with a complete public Greenhouse feed and local U.S. technical internship/new-grad checks. The October 23 verification found two historical internships and no explicit graduate openings; original dates prevent backfill. [Verified requests](docs/DIRECT_SCRAPER_CURLS.md#vercel). Runtime activation and the companies-4 🇵 notification choice await deployment and live synchronization.
+
+
+Zipline is registered locally using its complete public Greenhouse board with U.S. technical internship/new-grad checks, including verified robotics roles. The live check found 31 eligible internships and no graduates, all historical; [tested requests and coverage](docs/DIRECT_SCRAPER_CURLS.md#zipline). Runtime activation and the companies-4 🇸 notification choice await deployment and live synchronization.

@@ -3559,6 +3559,40 @@ HTTP 200. Summer internship ID, title, full description, location, offices, appl
 The bundled logo is the official [180px touch icon](https://assets.vercel.com/image/upload/q_auto/front/favicon/vercel/apple-touch-icon-180x180.png) linked by careers HTML; HTTP 200 PNG, 534 bytes, visually verified. Registry/logo coverage and companies-4 **🇵 Vercel** are included together. The existing startup/60-second panel synchronization will apply it to configured channel `1560513991669846156` after deployment; it has not been verified live.
 
 
+## Zipline
+
+Verified **2026-10-23**; registered locally as `zipline` / `company_api_zipline`. Employer identity is the drone-delivery company at [zipline.com](https://www.zipline.com/careers), whose [open roles](https://www.zipline.com/open-roles) load the Greenhouse `flyzipline` tenant. This is unrelated to zipline.io. The careers landing page links this same inventory; no separate student/graduate inventory was observed.
+
+### Tested requests
+
+Complete public inventory, including descriptions (Postman-importable; no cookies or authentication):
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/flyzipline/jobs?content=true' -H 'Accept: application/json'
+```
+
+Representative detail, used for discovery parity only (the adapter needs no detail requests):
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/flyzipline/jobs/7907191003' -H 'Accept: application/json'
+```
+
+### Collection and coverage evidence
+
+- The official site's public JavaScript explicitly fetches the inventory URL above with GET, then reads `jobs`. It filters title substrings, department names and location alternatives locally and reveals 10 additional cards per scroll. Browser request/response network capture was unavailable; public script inspection, live DOM job links and anonymous HTTP requests supplied the evidence. No downloaded script was executed to parse data.
+- All **349 API IDs** equalled the **349 website IDs** after scrolling to the final card, with no missing or extra IDs. Combined website `locations=USA&q=Software` results also matched the API's locally filtered **33 IDs**. Multi-location alternatives and multiple selected departments/locations are OR within their facet; title/country/department facets combine with AND, as shown in the public request-builder/filter code. Multiple-value UI parity was not separately exercised.
+- GET without parameters, `content=true&page=2&per_page=1`, `content=true&location=USA`, and `content=true&location=USA&search=Software` each returned the same 349 IDs. The pagination/filter parameters in these diagnostic controls are ignored. This is one complete `jobs` array, not a page loop; `meta.total` is advisory. Runtime caps actual returned rows at 5,000, validates the array, deduplicates matching public IDs and fails conflicting valid records without partial ingestion.
+- Job `7907191003` (Software Engineer Intern, Spring 2027) matched list/detail ID, title, location, URL, description and original timestamp. Its live corporate detail page rendered an open Greenhouse application form for the same tenant/ID. Representative software, electrical and robotics records were checked across the complete inventory.
+- Live smoke: **349 rows, 31 eligible internships, 0 eligible new grads, 318 rejected, 1 request**. All eligible dates precede the checked day: **0 date-eligible deliveries**. Counts describe the observed snapshot, not a guarantee about future inventory. No live graduate positive was found; graduate fixtures are explicitly synthetic. No runtime website/API exact-membership requirement is introduced.
+
+### Field mapping and future scope edits
+
+- Public `id` is the stable posting ID; positive `internal_job_id` distinguishes a real requisition from prospect/mailing-list forms. Trim the public `company_name` (`Zipline ` in current records). Retain original timezone-aware `first_published`; never substitute `updated_at`. Reject unusable dates, expired deadlines and unsafe/mismatched URLs quietly.
+- Application URLs are restricted to `https://www.zipline.com/open-roles/{id}?gh_jid={id}`; an advertised conflicting `gh_jid` is rejected and unrelated query values are discarded. Descriptions come from decoded `content`, excluding scripts, styles, employer introduction and form conclusion. Only allowlisted public fields reach observations.
+- Fetch all departments, then apply local explicit U.S., technical-role, internship/new-grad and qualification gates. Software, firmware, electrical, hardware, data and technical program roles use shared eligibility. Verified Computational Physics, Controls, Droid Autonomy, Maps, Flight Test and Zip Motion Planning internship titles additionally require computing/robotics evidence in the role description. Business-only internships, senior roles, foreign/ambiguous locations and mailing lists remain excluded.
+- To widen future coverage, change local eligibility with new real evidence and regression fixtures; do not add unverified Greenhouse country/keyword/page parameters. Unknown individual records recheck next poll; whole-response/HTTP/conflict/cap failures stop the snapshot through shared operator diagnostics, body retries and durable 429 cooldowns.
+- Official raster logo and `companies-4` / 🇸 notification choice are bundled. Runtime activation and live label/reaction synchronization in channel `1560513991669846156` remain **pending deployment**.
+
 ## Atlassian
 
 Verified **2026-10-23 (America/New_York)**; registered as `atlassian` / `company_api_atlassian`.
