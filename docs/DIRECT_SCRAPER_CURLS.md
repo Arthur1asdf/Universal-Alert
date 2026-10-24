@@ -3251,3 +3251,45 @@ curl -fsSL 'https://api.lifeatspotify.com/wp-json/animal/v1/job/search'
 ```
 
 Future scope edits belong in Spotify's local country/stage/technical gates. Do not introduce an Engineering-only facet or interpret arbitrary keyword results as graduate evidence. Registration includes the reviewed careers raster logo and companies-4 **🇭 Spotify** preference. Runtime activation and channel `1560513991669846156` label/reaction verification remain pending deployment.
+
+
+## PlayStation
+
+Checked **2026-10-23 (America/New_York)**. Implemented and registered locally as `playstation` / `company_api_playstation`; not deployed. Official [careers](https://careers.playstation.com/), [early careers](https://careers.playstation.com/early-careers), and [search](https://careers.playstation.com/jobs/page/1) share the Paradox-rendered inventory. The Apply links establish the Greenhouse tenants below. No cookies, tokens or credentials are needed.
+
+### Complete public boards — exact tested GET requests
+
+Each line is an independent Postman-importable request. `content=true` includes descriptions. Read `jobs[]`; `meta.total` is diagnostic only. There is no pagination in these full-board runtime requests. A tested `page=2&per_page=1` internship request still returned the same 24 IDs; do not loop on those ignored parameters. No server country, stage or department filters are used; every eligibility gate is local.
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/usinternshipspubliccareerssite/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/sonyinteractiveentertainmentglobal/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/insomniac/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/bungie/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/firesprite/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/haven/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/havenenglish/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/housemarque/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/naughtydog/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/pdi/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/siei/jobs?content=true'
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/teamlfg/jobs?content=true'
+```
+
+### Detail — verified comparison, not a runtime request
+
+```bash
+curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/usinternshipspubliccareerssite/jobs/6221802004'
+```
+
+The detail is a single job object. Its public ID, title, location, application URL, original date, deadline and description matched the list. Forms/compliance, cost-center and unrelated metadata are excluded from fixtures and observations. Job `6221802004` is Backend Software Engineering Intern - Undergraduate, San Mateo; `first_published=2026-10-19T17:33:43-04:00`, distinct from `updated_at=2026-10-23T14:18:16-04:00`. Do not use the refresh timestamp for delivery eligibility. The matching careers-page JSON-LD reports `datePosted=2026-10-19T23:01:29.017334+00:00`, later than Greenhouse's first publication on the same day; the adapter preserves the earlier authoritative Greenhouse timestamp.
+
+### Website comparison and counts
+
+- Public HTML and browser-visible search were inspected. The available browser tools did not expose network request/response capture; collection was independently reproduced using HTML Apply links and anonymous HTTP. No claim is made that an XHR method/body was observed. Postman import was not exercised in a Postman UI; these exact commands ran through standalone curl.
+- All eight unfiltered website pages exposed 367 unique `(board, posting ID)` Greenhouse application identities; each exists in the 368-record API union. Per-board counts: internships 24, global 196, Insomniac 26, Bungie 5, Firesprite 1, Haven 3, Haven English 3, Housemarque 5, Naughty Dog 17, Polyphony Digital 18, SIE Japan 58, teamLFG 12. The sole API extra is `sonyinteractiveentertainmentglobal/6233950004`, Sr. Software Development Engineer in Test, AI/ML, Waterloo, Canada. It fails both country and seniority gates. Unfiltered parity is not claimed; the site's delayed/omitted row cause is unknown.
+- The complete website country query `filter[country][0]=United States` returned 198 unique application IDs across four pages, exactly matching the API union after advertised U.S. location filtering (no extra or missing IDs). Keyword-only `keyword=intern` and combined country/keyword queries each returned 44 IDs on one page; keyword search is not a career-stage contract. The adapter accepts 27 actual U.S. technical internships (22 on the internship board, five at Insomniac), all present in the official U.S. result set. No live eligible new-grad or hardware positive was found; tests label those variants synthetic.
+- The live shared smoke returned **12 requests, 368 records, 27 internships, zero new grads, 341 rejections**. These are eligible inventory counts, not delivery counts. All 27 have original dates of October 19–20, so current-day delivery eligibility is zero on October 23 and historical backfill is suppressed; no production messages or database writes were performed. Website totals and page labels were not used to validate runtime content.
+- Core gates: explicit U.S. advertised alternatives; positive posting/requisition IDs; matching HTTPS application host/tenant/ID; original offset-bearing date; usable and unexpired deadline if present; technical duties and defensible early-career evidence; compatible mandatory experience. Optional experience does not hide later mandatory sections. Studio programming, UX/accessibility and shader internships require role-specific duties, not broad company copy. Unrelated game art, marketing, production and strategy are excluded.
+- Future scope edits: add only employer-linked boards with independently verified identity and full-array behavior; retain board-scoped IDs. Never infer U.S. from Remote, citizenship language or locale. Preserve all role families, use local filters, and recheck whole eligible ID sets when coverage changes. Bounds are 12 board requests and 5,000 raw rows; a failed board discards the combined snapshot, while unusable individual rows are counted and retried next poll.
+- Notification mapping covers `playstation` as **companies-4 / 🇮 / PlayStation**. Logo HTTP/format and visual checks passed. Deployment, runtime activation and label/reaction verification in channel `1560513991669846156` remain pending.
