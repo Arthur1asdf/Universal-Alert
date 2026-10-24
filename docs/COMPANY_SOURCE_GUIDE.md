@@ -1052,3 +1052,7 @@ Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass ch
 - Final isolated-branch suite: **10,164 passed, 30 skipped** with localhost access. This supersedes the partial/concurrent-work results above; environment-dependent PostgreSQL checks remain skipped locally. Compilation, generated documentation, whitespace and 255 local Markdown targets passed.
 - Each company passed focused adapter/shared-record and notification/logo checks before its implementation commit. Whatnot's HTML helper changes also passed all affected shared suites (2,111 checks). ZipRecruiter and Snowflake now participate explicitly in the two-pass publishing regression, covering both tracks, historical suppression, duplicate runs and primary/direct/All Jobs copies.
 - Eight separate company implementation commits each have an immediate documentation follow-up. The largest implementation is 884 changed text lines, including 428 fixture lines. Existing company choices and letter assignments remain unchanged; companies-4 letters H–O require deployment and live label/reaction verification in channel `1560513991669846156`.
+
+### Shared public-feed test mutations
+
+Shared malformed-record tests recognize Salesforce posting titles, Atlassian composition hydration and SmartRecruiters detail paths. Advisory-total mutations include their provider count aliases so pagination remains independent of reported totals.
