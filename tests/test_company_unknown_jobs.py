@@ -15,7 +15,7 @@ from test_company_record_skips import OmitTitle, SOURCES, fixture_client
 
 class ChangeJobField(OmitTitle):
     """Mutate one real fixture job, retaining HTTP envelopes and other records."""
-    title_fields = {'title', 'Title', 'name', 'jobTitle', 'postingTitle', 'externalName', 'position', 'displayName', 'text'}
+    title_fields = {'title', 'Title', 'name', 'jobTitle', 'postingTitle', 'externalName', 'position', 'displayName', 'text', 'Job_Posting_Title'}
 
     def __init__(self, key, title, field, mode, *, detail_only=False):
         super().__init__(fixture_client(key), title, mode, detail_only=detail_only)
@@ -70,6 +70,11 @@ class ChangeJobField(OmitTitle):
         return value
 
     def body(self, text):
+        marker = 'window._uniformPreloadedComposition='
+        if marker in text:
+            start = text.index(marker) + len(marker)
+            value, end = json.JSONDecoder().raw_decode(text[start:])
+            return text[:start] + json.dumps(self.mutate(value)) + text[start+end:]
         if 'window.__appData = ' in text:
             soup = BeautifulSoup(text, 'html.parser')
             for script in soup.find_all('script'):
@@ -166,10 +171,13 @@ REGRESSIONS = [
         'jobVisibility', 'siteType', 'visibilityType', 'applyUrl', 'multi_location')],
     ('baesystems', ('multi_location', 0, 'country')),
     ('baesystems', ('multi_location', 0, 'location')),
+    
     *[('humana', (key,)) for key in ('jobId', 'reqId', 'country', 'location', 'postedDate',
         'description', 'displayCareerSite', 'jobVisibility', 'siteType', 'visibilityType',
         'applyUrl', 'multi_location', 'postingStatus', 'jobStatus')],
     ('humana', ('multi_location', 0, 'country')), ('humana', ('multi_location', 0, 'location')),
+    
+    
     ('ziprecruiter', ('location', 'name')), ('ziprecruiter', ('application_deadline',)),
     ('ziprecruiter', ('first_published',)),
     ('drw', ('location', 'name')), ('drw', ('offices', 0, 'name')),
@@ -179,6 +187,8 @@ REGRESSIONS = [
     ('playstation', ('first_published',)),
     *[('akunacapital', field) for field in [('location','name'), ('metadata',0,'value'),
         ('metadata',1,'value'), ('offices',0,'location'), ('first_published',), ('application_deadline',)]],
+    
+    
     ('reddit', ('location', 'name')), ('reddit', ('application_deadline',)),
     ('att', ('identifier', 'value')), ('att', ('jobLocation', 0, 'address')),
     ('att', ('hiringOrganization', 'name')),

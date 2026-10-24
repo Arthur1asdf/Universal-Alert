@@ -113,7 +113,7 @@ class OmitTitle:
                     else:
                         value[key] = [self.value()]
                     continue
-                if key in {'title', 'Title', 'name', 'jobTitle', 'postingTitle', 'externalName', 'position', 'displayName', 'text'} and isinstance(item, str) and clean_feed_text(item) == self.title:
+                if key in {'title', 'Title', 'name', 'jobTitle', 'postingTitle', 'externalName', 'position', 'displayName', 'Job_Posting_Title', 'text'} and isinstance(item, str) and clean_feed_text(item) == self.title:
                     self.changed += 1
                     if self.mode == 'missing':
                         del value[key]
@@ -136,6 +136,11 @@ class OmitTitle:
         return value
 
     def body(self, text):
+        marker = 'window._uniformPreloadedComposition='
+        if marker in text:
+            start = text.index(marker) + len(marker)
+            value, end = json.JSONDecoder().raw_decode(text[start:])
+            return text[:start] + json.dumps(self.mutate(value)) + text[start+end:]
         if 'window.__appData = ' in text:
             from bs4 import BeautifulSoup
             soup = BeautifulSoup(text, 'html.parser')
@@ -208,7 +213,7 @@ class OmitTitle:
         params, body = kwargs.get('params', {}), kwargs.get('json', {})
         url = args[1]
         mutate = not self.detail_only or (
-            '/job/' in url or url.endswith('/job') or '/direct-apply/' in url or '/opp/' in url or body.get('ddoKey') == 'jobDetail'
+            '/job/' in url or '/postings/' in url or url.endswith('/job') or '/direct-apply/' in url or '/opp/' in url or body.get('ddoKey') == 'jobDetail'
             or 'position_id' in params or 'ById;' in params.get('finder', '')
             or (url == 'https://www.amazon.jobs/en/search' and 'base_query' in params)
         )
