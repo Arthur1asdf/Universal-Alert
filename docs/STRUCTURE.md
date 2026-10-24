@@ -556,6 +556,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/riot_jobs.json` -- sanitized Riot live internship, experienced, foreign and unrelated control posts
 - `company_sources/rippling_details.json` -- Three public Rippling role excerpts with form metadata removed and unverified creation dates
 - `company_sources/rippling_jobs.json` -- Sanitized Rippling internship location rows plus experienced, foreign and business controls
+- `company_sources/rivian_jobs.json` -- Sixteen sanitized Rivian public software/electrical/graduate and excluded-control records
 - `company_sources/robinhood_jobs.json` -- sanitized Robinhood early-talent jobs and rejection examples
 - `company_sources/rtx_jobs.json` -- Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory
 - `company_sources/salesforce_jobs.json` -- Eleven sanitized Salesforce records with real internships, graduates and rejection controls

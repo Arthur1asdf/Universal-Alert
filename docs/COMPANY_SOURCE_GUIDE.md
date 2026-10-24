@@ -1090,3 +1090,7 @@ Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass ch
 ### Shared public-feed test mutations
 
 Shared malformed-record tests recognize Salesforce posting titles, Atlassian composition hydration and SmartRecruiters detail paths. Advisory-total mutations include their provider count aliases so pagination remains independent of reported totals.
+
+### Rivian fixture provenance
+
+The sixteen-record public fixture keeps role duties and qualifications needed to distinguish software/electrical early-career openings from application pools, experienced positions and mechanical controls. It excludes private application metadata. The fixture is committed separately from runtime registration for review.
