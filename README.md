@@ -277,3 +277,5 @@ Vercel is registered with a complete public Greenhouse feed and local U.S. techn
 
 
 Zipline is registered locally using its complete public Greenhouse board with U.S. technical internship/new-grad checks, including verified robotics roles. The live check found 31 eligible internships and no graduates, all historical; [tested requests and coverage](docs/DIRECT_SCRAPER_CURLS.md#zipline). Runtime activation and the companies-4 🇸 notification choice await deployment and live synchronization.
+
+LinkedIn is registered locally using its verified SmartRecruiters employer board, with U.S. technical internship/new-grad checks and original publication dates. The October 23 smoke found one historical internship and no graduates. [Tested requests and coverage limits](docs/DIRECT_SCRAPER_CURLS.md#linkedin). Activation and the companies-4 🇹 LinkedIn notification choice await deployment and live synchronization.

@@ -1080,6 +1080,13 @@ Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass ch
 - Use the generic source smoke checker with `salesforce` and logo checker with `--source salesforce`. The adapter reads the same summary/full-description feeds as the website; full-board arrays have no API pagination. Preserve local filtering so the Regular-labeled College Grad role is included.
 - Eleven sanitized real records cover both tracks, technical duties outside SWE, foreign and business controls; hardware, failure and delivery-date variants are synthetic. Run `tests/test_salesforce_company_source.py` and the shared unknown-record, advisory-total, runner, notification/logo and two-pass SQLite/fake-Discord suites. Test quiet unmatched jobs, optional expiry, conflicting valid fields, late-source failures through operator attachments and durable cooldown recovery. [Discovery details](DIRECT_SCRAPER_CURLS.md#salesforce).
 
+### LinkedIn verification
+
+- Run the generic source/logo smoke commands with `linkedin`. Real fixtures cover the U.S. internship plus experienced, business and foreign controls; graduate/hardware identities and workflow dates are synthetic.
+- Keep raw-offset empty-page pagination and advisory totals independent. Regressions cover short/duplicate/all-invalid pages, unknown fields and enums, corrected-detail reconsideration without reposts, non-default ads, structured U.S. remote locations, qualification sections and senior metadata, safe late-detail/operator failures, shared body retries and durable cooldowns. Shared two-pass SQLite/fake-Discord tests verify both tracks, historical suppression, no reposts and configured copies. Complete hosted-board/API parity is discovery evidence, not a runtime membership gate; [corporate-search coverage limitations](DIRECT_SCRAPER_CURLS.md#linkedin) remain explicit.
+
+- October 23 validation: full suite 10,929 passed / 30 skipped after allowing localhost HTTP test servers; final LinkedIn-focused checks 162 passed; reaction/logo suites 245 passed / 1 skipped. Source/logo live smokes, `make docs`, `make docs-check`, local-link review and `git diff --check` passed. No deployment or real Discord messages were performed.
+
 ### Shared public-feed test mutations
 
 Shared malformed-record tests recognize Salesforce posting titles, Atlassian composition hydration and SmartRecruiters detail paths. Advisory-total mutations include their provider count aliases so pagination remains independent of reported totals.

@@ -3674,3 +3674,43 @@ curl -L --max-time 40 -sS 'https://salesforce.wd12.myworkdayjobs.com/External_Ca
 - Full rendered-site parity was checked for both global graduate pages and the complete U.S. early-career sets, not all 1,584 UI cards. Full feeds themselves have exact ID/shared-field parity. Separately hosted subsidiary/legacy Futureforce inventories are not claimed as independently complete; feed records expose legacy internship board links, while the current official Futureforce page uses this shared inventory. No application was submitted.
 - Future scope edits belong in Salesforce's local career/technical/location gates. Keep structured stages, explicit early-career titles and role-specific graduate qualifications; avoid a department filter (internships are labeled Fixed Term & Temporary). Generic Remote, foreign alternatives and unknown enums do not establish U.S. eligibility. Optional experience and academic research are allowed; explicit disqualifiers override broad stage labels. Missing/unmatched jobs skip until the next poll; the discovery-time exact set comparison is not a runtime requirement.
 - Notification mapping: `companies-4` / 🇶 Salesforce, channel `1560513991669846156`; startup/60-second live synchronization remains pending deployment. Official newsroom logo passes MIME/signature verification. The Workday logo was rejected for an unsupported MIME despite PNG bytes; it is not the catalog URL.
+
+## LinkedIn
+
+Checked **2026-10-23**. Registered as `linkedin` / `company_api_linkedin`.
+
+| Official surface | Inventory and coverage |
+| --- | --- |
+| [Corporate careers](https://careers.linkedin.com/) | General job search links to LinkedIn's own company/jobs surface |
+| [Technical internships](https://careers.linkedin.com/pathways-programs/internships/Technical) | Links to LinkedIn engineering/internship search; no separate public student feed discovered |
+| [Graduate engineering](https://careers.linkedin.com/pathways-programs/entry-level/technical) | Links to LinkedIn engineering/entry-level search; Associate/full-time/degree-only metadata is not graduate evidence |
+| [Hosted employer board](https://careers.smartrecruiters.com/LinkedIn3) | Verified LinkedIn branding, tenant `LinkedIn3`, public application pages and company identity; all 206 hosted-board IDs matched the 206 API IDs exactly |
+
+- Collection uses the anonymous SmartRecruiters company API with only `country=us`. No cookies, tokens, locale headers, department or SWE keyword filters are needed. Both tracks and all supported technical families are checked locally. The `q=intern` diagnostic returned 68 worldwide and 35 U.S. matches, including experienced jobs: it is unsuitable as an internship gate. No multi-value facets are used or claimed verified.
+- Unfiltered pages returned **100 + 100 + 6 + 0** rows at offsets **0, 100, 200, 206**, with 206 unique IDs. Requesting `limit=1000` returned only 100 rows. U.S. pages returned **100 + 11 + 0** at offsets **0, 100, 111**; their IDs equal the U.S. subset of the full board. `content` is the required array; `totalFound`, echoed `offset` and `limit` are advisory. Advance by raw returned rows, including skipped/duplicate records, until empty; never stop on a short or duplicate-only page. Bounds are 30 search requests, 3,000 raw rows and 200 candidate details.
+- Website parity used the board's actual server-rendered HTML and its public JavaScript request builder: `/LinkedIn3/api/groups?page=1` through `4`, plus `/LinkedIn3/api/more?type=location&value=<encoded location>&page=1` onward to empty for every truncated location. Compared complete stable-ID sets, not totals or ordering. The internship's title, Mountain View location, application identity and microdata `datePosted=2026-10-20T16:54:42.275Z` agree with API details.
+- Browser network capture was unavailable because the dedicated browser profile was occupied; public HTML/scripts and fresh cookie-free HTTP requests supplied the evidence. Corporate LinkedIn job search returned a browser redirect/bootstrap to the anonymous HTTP client, so complete parity with that separate surface remains unverified. The adapter covers the verified SmartRecruiters board; it does not claim all LinkedIn-hosted or subsidiary inventories. No downloaded scripts were executed, no login restriction was bypassed, and Postman itself was not automated.
+- The live shared smoke made **29 requests** (three listing pages and 26 public, non-excluded candidate details), accepted **1 internship / 0 new grads**, and rejected 110 U.S. records. The internship is historical, so it is not a current-day delivery. Associate software jobs `744000149684236` and `744000149665989` require industry experience and lack explicit graduate eligibility. Graduate/hardware positive test cases are synthetic. Company-wide boilerplate and optional qualifications cannot establish eligibility.
+- Details require matching public list/detail identity, title, location, release timestamp and career metadata; public visibility, active state, safe matching employer posting/apply URLs and valid original release dates. Only role description and qualifications are retained. Unknown individual records skip and recheck next poll; HTTP/JSON/error envelopes, conflicting valid records and actual bounds fail before ingestion. Existing HTTP retries and durable 429 cooldowns own recovery. Pagination over a moving inventory cannot recover IDs the provider never returns.
+- Non-default ads remain eligible: the verified hosted board lists eight U.S. records with `defaultJobAd=false`, including location-specific variants. Preserve their distinct public posting IDs; this flag is not a closed/unlisted signal.
+- Scope changes belong in `LinkedInSource.candidate` / `track`; retain country checks and broad discovery. Reverify tenant, pagination and separate corporate inventories before changing server filters. Notification choice `companies-4` / 🇹 **LinkedIn** is configured for channel `1560513991669846156`; activation and live reaction verification remain pending deployment.
+
+Tested list request (Postman-importable; `Accept` matches the adapter but anonymous curl also works without it):
+
+```bash
+curl --max-time 30 --fail-with-body -sS \
+  -H 'Accept: application/json' \
+  'https://api.smartrecruiters.com/v1/companies/LinkedIn3/postings?country=us&limit=100&offset=0'
+```
+
+Use `offset=100` for page two, then add the actual row count (11 at verification) to request `offset=111`, which returned an empty `content` array. The effective maximum is 100 rows even if a larger limit is requested.
+
+Tested detail request:
+
+```bash
+curl --max-time 30 --fail-with-body -sS \
+  -H 'Accept: application/json' \
+  'https://api.smartrecruiters.com/v1/companies/LinkedIn3/postings/744000156616169'
+```
+
+Read `id`, `name`, `company.identifier`, `location`, `experienceLevel`, `releasedDate`, `defaultJobAd`, `visibility`, `active`, `postingUrl`, `applyUrl`, and `jobAd.sections.{jobDescription,qualifications}.text`. `Full-time` can describe an internship; `releasedDate` is preserved rather than replaced by fetch time.
