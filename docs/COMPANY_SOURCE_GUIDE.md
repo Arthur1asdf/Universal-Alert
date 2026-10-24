@@ -1062,4 +1062,9 @@ Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass ch
 - Run `tests/test_vercel_company_source.py` and shared record/unknown-field/advisory-total, notification/logo and two-pass SQLite/fake-Discord suites. Cover administrative offices versus advertised cities, optional qualifications, explicit career exclusions, original dates, empty boards, duplicate conflicts, actual caps, operator attachments, complete-body retries and persisted cooldowns. Both tracks retain historical suppression and primary/direct/category/All Jobs routing. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#vercel).
 - Validation on 2026-10-23: final Vercel-only baseline snapshot passed the full suite (10,316 passed, 30 skipped); the active checkout passed 628 notification/logo/registry checks plus 117 Vercel adapter/workflow checks. Isolation avoided concurrent unrelated scraper edits; localhost HTTP tests required sandbox escalation. Read-only source/logo smoke, generated docs checks and whitespace validation passed.
 
+### Salesforce verification
+
+- Use the generic source smoke checker with `salesforce` and logo checker with `--source salesforce`. The adapter reads the same summary/full-description feeds as the website; full-board arrays have no API pagination. Preserve local filtering so the Regular-labeled College Grad role is included.
+- Eleven sanitized real records cover both tracks, technical duties outside SWE, foreign and business controls; hardware, failure and delivery-date variants are synthetic. Run `tests/test_salesforce_company_source.py` and the shared unknown-record, advisory-total, runner, notification/logo and two-pass SQLite/fake-Discord suites. Test quiet unmatched jobs, optional expiry, conflicting valid fields, late-source failures through operator attachments and durable cooldown recovery. [Discovery details](DIRECT_SCRAPER_CURLS.md#salesforce).
+
 ### Shared public-feed test mutations

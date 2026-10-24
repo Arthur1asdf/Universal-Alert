@@ -3557,3 +3557,52 @@ curl -fsSL 'https://boards-api.greenhouse.io/v1/boards/vercel/jobs/6181759004' \
 HTTP 200. Summer internship ID, title, full description, location, offices, application URL and original date exactly matched its list record. The direct public application is <https://job-boards.greenhouse.io/vercel/jobs/6181759004>; the official detail is <https://vercel.com/careers/software-engineering-intern-summer-27-6181759004>. The list already contains the required fields, so polling does not fetch details or application forms. No cookies, authentication or locale headers were needed.
 
 The bundled logo is the official [180px touch icon](https://assets.vercel.com/image/upload/q_auto/front/favicon/vercel/apple-touch-icon-180x180.png) linked by careers HTML; HTTP 200 PNG, 534 bytes, visually verified. Registry/logo coverage and companies-4 **🇵 Vercel** are included together. The existing startup/60-second panel synchronization will apply it to configured channel `1560513991669846156` after deployment; it has not been verified live.
+
+
+## Salesforce
+
+Checked **2026-10-23**. Registered as `salesforce` / `company_api_salesforce`; activation and live notification synchronization are pending deployment.
+
+### Official inventory and reproducible requests
+
+- [Careers search](https://www.salesforce.com/company/careers/jobs/) and [Futureforce](https://www.salesforce.com/company/careers/university/) link internship/new-graduate searches to the same careers component. Public [careers.js](https://c.salesforce.com/digital/xsf/components/v1-stable/careers.js) defines anonymous GETs for summary `jobs_1.json`, then full-description `jobs_2.json`; it merges by `Job_Requisition_Ref_ID` and filters/paginates locally. Its fallback backup filenames were inspected in source but not used or verified for adapter collection.
+- Browser network capture is unavailable in this session. Request method/URLs and client filtering/merge behavior were read from public scripts, reproduced with fresh credential-free curl clients, and checked against rendered browser results. No scripts were executed to parse downloaded data; no cookies, tokens or locale headers are needed. Requests below were actually executed and are Postman-importable.
+
+Summary/list request:
+
+```bash
+curl -L --max-time 60 -sS 'https://a.sfdcstatic.com/digital/xsf/careers/prod/jobs_1.json'
+```
+
+Full-description/detail request (all jobs in one response, not a per-ID endpoint):
+
+```bash
+curl -L --max-time 60 -sS 'https://a.sfdcstatic.com/digital/xsf/careers/prod/jobs_2.json'
+```
+
+Representative public Workday job page, verified HTTP 200 with matching requisition and original JSON-LD date:
+
+```bash
+curl -L --max-time 40 -sS 'https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/California---San-Francisco/Summer-2027-Intern---Software-Engineer_JR340771-1'
+```
+
+- Both JSON bodies are objects with `Report_Entry` arrays. Summary: 1,584 rows / 2,316,080 bytes; full descriptions: 1,584 rows / 10,743,903 bytes. Both returned HTTP 200. `Count`, `Total_Jobs` and `Fetch_Timestamp` are advisory, never iteration bounds or hash inputs. There is no request page-size cap or offset protocol: each URL supplies the complete array. Do not append website filters or page numbers to these feeds.
+- Core paths are `Report_Entry[].Job_Requisition_Ref_ID`, `Job_Posting_Title`, `Employee_Type`, `Countries`, `Job_Requisition_Primary_Location`, semicolon-separated `Job_Requisition_Additional_Locations`, `External_Job_Posting_Site`, `External_Job_Posting_Start_Date`, optional `External_Job_Posting_End_Date`, and full-feed `Job_Description`. The adapter strips HTML attributes/scripts and retains only allowlisted public fields. Its 20,000 combined raw-row cap is independent of metadata totals.
+
+### Website/API comparison and scope
+
+| Check | Verified result |
+| --- | --- |
+| Unfiltered feeds | Identical complete sets of 1,584 IDs and shared public fields; 23 Intern, 36 New Grads, 1,507 Regular, 13 Fixed Term, 4 Contractor, 1 supplier-provided |
+| New Grads website, all countries | 36 IDs across actual UI pages of 20 + 16; exact equality with locally filtered full feed, independent of order |
+| U.S. New Grads website | All 4 IDs match: JR340479, JR347430, JR358838, JR363678 |
+| U.S. Intern website | All 9 IDs match: JR340771, JR362217, JR362499, JR362508, JR362509, JR363252, JR364363, JR364911, JR365111 |
+| U.S. Intern + New Grads | All 13 IDs match their union: OR within employeeTypes, AND with country; no UI next page |
+| Additional College Grad | JR355250 appears under a U.S. College Grad search and has Employee_Type=Regular; its title and role-specific graduate description qualify it outside the New Grads facet |
+| Representative details | Browser AI Research JR365111 and College Grad JR355250 titles, locations and Apply links agree with full-feed records; Workday SWE internship JR340771 page exposes datePosted=2026-08-31 |
+
+- Eligible live result: **6 internships** (JR340771, JR362217, JR363252, JR364363, JR364911, JR365111) and **3 graduates** (JR358838, JR355250, JR363678). This includes technical data/AI research, product analytics and solution prototyping outside SWE titles. Three MBA business-value consulting internships and two business-development graduates are excluded. The read-only smoke reported two requests and 1,575 rejections. All accepted dates are before October 23, so current-day deliveries are zero; repeated historical inventory establishes deduplication state without backfill.
+- The UI parses date-only values through `new Date(...).toLocaleDateString(...)`, causing October 20 / October 14 source dates to display October 19 / October 13 in the inspected U.S. browser. The adapter preserves the source calendar dates. Dates are provider publication fields, not independently proven immutable posting history.
+- Full rendered-site parity was checked for both global graduate pages and the complete U.S. early-career sets, not all 1,584 UI cards. Full feeds themselves have exact ID/shared-field parity. Separately hosted subsidiary/legacy Futureforce inventories are not claimed as independently complete; feed records expose legacy internship board links, while the current official Futureforce page uses this shared inventory. No application was submitted.
+- Future scope edits belong in Salesforce's local career/technical/location gates. Keep structured stages, explicit early-career titles and role-specific graduate qualifications; avoid a department filter (internships are labeled Fixed Term & Temporary). Generic Remote, foreign alternatives and unknown enums do not establish U.S. eligibility. Optional experience and academic research are allowed; explicit disqualifiers override broad stage labels. Missing/unmatched jobs skip until the next poll; the discovery-time exact set comparison is not a runtime requirement.
+- Notification mapping: `companies-4` / 🇶 Salesforce, channel `1560513991669846156`; startup/60-second live synchronization remains pending deployment. Official newsroom logo passes MIME/signature verification. The Workday logo was rejected for an unsupported MIME despite PNG bytes; it is not the catalog URL.

@@ -113,6 +113,7 @@ Core application code.
 - `companies/rippling.py` -- Rippling country-scoped ATS pagination and public detail hydration with local early-career gates
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
 - `companies/rtx.py` -- RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics
+- `companies/salesforce.py` -- Salesforce full summary/description feeds with local U.S. technical early-career gates
 - `companies/shopify.py` -- Shopify complete careers hydration, candidate details, local eligibility and safe diagnostics
 - `companies/skydio.py` -- Skydio complete Ashby board, local technical early-career gates and safe failures
 - `companies/snowflake.py` -- Snowflake complete Ashby board with local U.S. technical early-career gates
@@ -189,6 +190,7 @@ Core application code.
 - `logo_assets/rippling.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/robinhood.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/rtx.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/salesforce.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/shopify.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/skydio.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/snowflake.png` -- bundled 256px centered logo on opaque white
@@ -266,6 +268,7 @@ Core application code.
 - `logo_assets/originals/rippling.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/robinhood.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/rtx.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/salesforce.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/shopify.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/skydio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/snowflake.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -412,6 +415,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_rippling_company_source.py` -- Rippling location-row merging, real internships, synthetic graduates, safe failures and HTTP cooldowns
 - `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
 - `test_rtx_company_source.py` -- RTX real tracks, pagination, checkpoint/cooldown recovery, operator reports and isolated publishing
+- `test_salesforce_company_source.py` -- Salesforce real tracks, feed reconciliation, malformed records, safe failures and HTTP cooldowns
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
 - `test_shopify_company_source.py` -- Shopify live-format controls, synthetic tracks, hydration failures and durable cooldowns
@@ -539,6 +543,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/rippling_jobs.json` -- Sanitized Rippling internship location rows plus experienced, foreign and business controls
 - `company_sources/robinhood_jobs.json` -- sanitized Robinhood early-talent jobs and rejection examples
 - `company_sources/rtx_jobs.json` -- Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory
+- `company_sources/salesforce_jobs.json` -- Eleven sanitized Salesforce records with real internships, graduates and rejection controls
 - `company_sources/shopify_jobs.json` -- sanitized Shopify inventory and detail controls; no recruiting or application metadata
 - `company_sources/skydio_jobs.json` -- Seventeen selected Skydio public records with real duties and qualification excerpts
 - `company_sources/snowflake_jobs.json` -- Four sanitized Snowflake graduate, foreign internship, marketing and experienced public records
