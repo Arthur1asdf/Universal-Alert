@@ -68,7 +68,7 @@ async def test_microsoft_fetch_adapts_intern_us_jobs() -> None:
     assert result.observations[0].locations == ["Redmond, WA, US"]
     assert result.observations[0].posted_date == "2026-08-15"
     assert result.observations[1].external_id == "7654321"
-    assert result.observations[1].track == "internship"
+    assert result.observations[1].track == "new_grad"
 
 
 @pytest.mark.asyncio
@@ -81,7 +81,7 @@ async def test_microsoft_fetch_new_grad_track() -> None:
     result = await source.fetch()
 
     assert len(result.observations) == 2
-    assert all(obs.track == "new_grad" for obs in result.observations)
+    assert [obs.track for obs in result.observations] == ["internship", "new_grad"]
 
 
 @pytest.mark.asyncio
@@ -118,7 +118,7 @@ def test_microsoft_adapter_rejects_non_us_jobs() -> None:
         "postedTs": 1786795200,
         "positionUrl": "/careers/job/9999999",
     }
-    assert source.to_observation(position, track="internship") is None
+    assert source.to_observation(position) is None
 
 
 def test_microsoft_adapter_rejects_missing_title() -> None:
@@ -132,10 +132,10 @@ def test_microsoft_adapter_rejects_missing_title() -> None:
         "postedTs": 1786795200,
         "positionUrl": "/careers/job/9999999",
     }
-    assert source.to_observation(position, track="internship") is None
+    assert source.to_observation(position) is None
 
 
-def test_microsoft_adapter_accepts_remote_us() -> None:
+def test_microsoft_adapter_rejects_remote_without_us_evidence() -> None:
     source = MicrosoftSource(FakeHttpClient([]))  # type: ignore[arg-type]
     position = {
         "id": "abc-123",
@@ -147,9 +147,10 @@ def test_microsoft_adapter_accepts_remote_us() -> None:
         "workLocationOption": "Remote",
         "positionUrl": "/careers/job/8888888",
     }
-    obs = source.to_observation(position, track="internship")
-    assert obs is not None
-    assert obs.locations == ["United States (Remote)"]
+    obs = source.to_observation(position)
+    assert obs is None
+    position["locations"] = ["United States (Remote)"]
+    assert source.to_observation(position).locations == ["United States (Remote)"]
 
 
 def test_microsoft_posted_date_from_unix_timestamp() -> None:
@@ -167,7 +168,7 @@ async def test_microsoft_pagination() -> None:
                 {
                     "id": f"id-{i}",
                     "displayJobId": str(1000 + i),
-                    "name": f"Intern Role {i}",
+                    "name": f"Software Engineering Intern {i + 1000}",
                     "locations": ["Seattle, Washington, United States"],
                     "standardizedLocations": ["Seattle, WA, US"],
                     "postedTs": 1786795200,
@@ -184,7 +185,7 @@ async def test_microsoft_pagination() -> None:
                 {
                     "id": f"id-{i}",
                     "displayJobId": str(1000 + i),
-                    "name": f"Intern Role {i}",
+                    "name": f"Software Engineering Intern {i + 1000}",
                     "locations": ["Seattle, Washington, United States"],
                     "standardizedLocations": ["Seattle, WA, US"],
                     "postedTs": 1786795200,
@@ -212,3 +213,43 @@ def test_company_source_registry_constructs_microsoft() -> None:
     http = FakeHttpClient([])
     source = create_company_source("microsoft", http)  # type: ignore[arg-type]
     assert isinstance(source, MicrosoftSource)
+
+
+def job(**changes):
+    return {**_fixture('microsoft_tulsa.json'), **changes}
+
+
+
+@pytest.mark.parametrize('title,track', [
+    ('Software Engineering Intern', 'internship'), ('Hardware Engineering Co-op', 'internship'),
+    ('Silicon Engineer Internship', 'internship'), ('Electrical Engineering Intern', 'internship'),
+    ('Data Science: PhD Internship Opportunities - Redmond', 'internship'),
+    ('Research Intern - Algorithms Group: Theory', 'internship'),
+    ('Applied Science: Internship Opportunities - Redmond', 'internship'),
+    ('Security Research Intern', 'internship'), ('Security Assurance Intern - CTJ - TS', 'internship'),
+    ('Data Center Technicians INTERN', 'internship'), ('Product Management Intern', 'internship'),
+    ('Technical Program Management Intern', 'internship'), ('UX Design Intern', 'internship'),
+    ('Software Engineer - Recent Graduate', 'new_grad'), ('Hardware Engineer - New Grad', 'new_grad'),
+    ('Data Scientist - Entry Level', 'new_grad'), ('Software Engineer - Early Career', 'new_grad'),
+])
+def test_local_supported_families_and_tracks(title, track):
+    assert MicrosoftSource(None).to_observation(job(name=title)).track == track
+
+
+
+@pytest.mark.parametrize('title', [
+    'Software Engineer', 'Software Engineer II- CTJ- POLY', 'Senior Software Engineer Intern',
+    'Principal Software Engineer - New Grad', 'Software Engineer II - New Graduate',
+    'Software Engineering Manager Intern', 'Marketing Intern', 'Business Program Management INTERN',
+    'Construction Project Management INTERN', 'International Sales', 'Software Engineer Intern / New Grad',
+    'Security Research', 'Research Intern - Marketing',
+])
+def test_local_exclusions_ignore_provider_seniority(title):
+    assert MicrosoftSource(None).to_observation(job(name=title, seniority='Intern')) is None
+
+
+
+def test_exact_tulsa_posting_is_locally_eligible():
+    obs = MicrosoftSource(None).to_observation(job())
+    assert obs.external_id == '200063146' and obs.track == 'internship'
+    assert obs.locations == ['Tulsa, OK, US'] and obs.posted_date == '2026-10-23'

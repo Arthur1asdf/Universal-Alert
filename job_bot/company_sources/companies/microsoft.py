@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any, ClassVar
 
 from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.eligibility import career_track, technical_title, words
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import (
     clean_feed_text,
@@ -75,7 +77,7 @@ class MicrosoftSource:
                 all_raw.append(positions)
 
                 for position in positions:
-                    observation = self.to_observation(position, track=track)
+                    observation = self.to_observation(position)
                     if observation is None:
                         rejected += 1
                     else:
@@ -112,14 +114,30 @@ class MicrosoftSource:
         count = count if type(count) is int and count >= 0 else None
         return job_rows(positions), count
 
+    @staticmethod
+    def _track(title: str) -> str | None:
+        track = career_track(title)
+        text = words(title)
+        # Microsoft's research and datacenter internships are technical even
+        # when their titles omit the shared software/data/hardware keywords.
+        technical = technical_title(title) or bool(re.search(
+            r"\b(?:research intern|applied science|security (?:research|assurance)|data center technician|cloud solutions? engineer)s?\b", text,
+        ))
+        if not track or not technical or re.search(r"\b(?:engineer|scientist|developer|manager) (?:ii|iii|iv|[2-9])\b", text):
+            return None
+        return track
+
     def to_observation(
-        self, position: Mapping[str, Any], *, track: str
+        self, position: Mapping[str, Any]
     ) -> JobObservation | None:
         if not isinstance(position, Mapping):
             return None
         if not isinstance(position.get("name"), str):
             return None
         title = clean_feed_text(position.get("name"))
+        track = self._track(title)
+        if track is None:
+            return None
         external_id = clean_feed_text(position.get("displayJobId") or position.get("id"))
         position_url = str(position.get("positionUrl") or "")
 
@@ -175,10 +193,6 @@ class MicrosoftSource:
                     loc_str, trusted_us=False, context="microsoft"
                 ):
                     return loc_str
-
-        work_option = clean_feed_text(position.get("workLocationOption"))
-        if work_option.casefold() == "remote":
-            return "United States (Remote)"
 
         return ""
 
