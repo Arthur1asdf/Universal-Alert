@@ -929,6 +929,12 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Structured U.S. country evidence permits a remote location; generic remote without country evidence skips. Unknown individual records skip quietly and recheck next poll; transport, decode/error envelopes, conflicting valid records and actual limits fail with safe shared diagnostics and no partial ingestion. Both tracks use shared publishing and historical suppression.
 - October 23 verification: 206 hosted-board IDs exactly matched the API; 111 U.S. records yielded one historical internship and no graduates. Corporate LinkedIn job-search parity remains unverified; coverage is the SmartRecruiters employer board. [Requests, pagination, evidence and limitations](DIRECT_SCRAPER_CURLS.md#linkedin).
 
+## NASA — investigation only
+
+- NASA remains **unregistered**. Its official internships page links STEM Gateway for OSTEM; its careers page links USAJOBS for civil-service and Pathways jobs. The public browser showed 80 internship opportunities, but standalone STEM Gateway HTML contained only an Aura application shell and its job-data request was not reproduced.
+- Standalone NASA USAJOBS search and the anonymous documented Search API returned HTTP 403. USAJOBS documents issued-key authentication; no authenticated collection was attempted. Eligible counts for both tracks and full inventory parity remain unknown.
+- [Diagnostic curls, observed IDs, date caveats and missing verification](DIRECT_SCRAPER_CURLS.md#nasa-investigation). No NASA registry, logo or notification entry is installed, and no NASA deployment/live channel synchronization is ready. Existing aggregator handling remains governed by current registry membership.
+
 ### Procter & Gamble (P&G)
 
 - `proctergamble` / `company_api_proctergamble` reads P&G's anonymous Phenom U.S. search in 500-row requests through an empty page, then checks every U.S. Internship/Entry Level candidate detail. No department or technical-family filter narrows discovery.

@@ -3715,6 +3715,54 @@ curl --max-time 30 --fail-with-body -sS \
 
 Read `id`, `name`, `company.identifier`, `location`, `experienceLevel`, `releasedDate`, `defaultJobAd`, `visibility`, `active`, `postingUrl`, `applyUrl`, and `jobAd.sections.{jobDescription,qualifications}.text`. `Full-time` can describe an internship; `releasedDate` is preserved rather than replaced by fetch time.
 
+## NASA investigation
+
+Checked **2026-10-23 (America/New_York)**. **Investigated only; not implemented or registered.**
+
+### Official inventories and observed scope
+
+| Official entry | Listing inventory | Evidence and limitation |
+| --- | --- | --- |
+| [NASA internships](https://www.nasa.gov/learning-resources/internship-programs/) | [STEM Gateway](https://stemgateway.nasa.gov/public/s/explore-opportunities) | Anonymous browser rendered 98 opportunities across all types, then 80 with only Internships selected; 15 cards per page, with 30/45 page-size options. These are UI-reported totals, not a collected/eligible count. |
+| [NASA careers/application guide](https://www.nasa.gov/careers/how-to-apply/) | [NASA USAJOBS search](https://www.usajobs.gov/search/results?d=NN&p=1) | Official link uses department `NN`; civil-service and Pathways inventory is distinct from OSTEM. Standalone request returned HTTP 403, HTML, 425 bytes. |
+| [USAJOBS Search API](https://developer.usajobs.gov/api-reference/get-api-search) | `data.usajobs.gov/api/Search` | Anonymous diagnostic returned HTTP 403, HTML, 422 bytes. [Authentication documentation](https://developer.usajobs.gov/guides/authentication) requires an issued API key and its registered email User-Agent. No credential was supplied or inferred; the 403 body does not establish its upstream cause. |
+
+- STEM Gateway's selected internship view showed stable public IDs including `a0BSJ000008g7QH2AY` (Digital Engineering Developer), `a0BSJ000008jzlt2AA` (Data Analytics SUMMER 2027 Intern), and `a0BSJ000008k2Wr2AI` (Fiber Optic Sensing System - EE/CS Intern Summer 2027). No SWE-only discovery filter was applied.
+- A fresh standalone GET returned HTTP 200, `text/html;charset=UTF-8`, 80,257 bytes, with Salesforce Aura application bootstrap/scripts rather than those rendered job records. Public app/bootstrap/resource scripts were inspected as text without executing downloaded code. A derived Explore-view bootstrap diagnostic returned `aura:clientOutOfSync`; it is not a verified listing endpoint.
+- The selected browser tools exposed rendered DOM but no request/response-body capture. The actual listing/detail method, body, public headers, anonymous initialization and response row path remain unverified. Presence of a reCAPTCHA resource alone does not prove that collection requires solving it; no challenge was solved or bypassed.
+- Website/API ID parity, all pages, effective API limits, termination, record-level U.S./technical eligibility, application availability and new-grad coverage remain unverified. **Eligible internships, new grads and date-eligible deliveries are unknown, not zero.** Browser visibility alone is insufficient for an `AsyncHttpClient` adapter.
+- Displayed posting dates included 2023/2024 dates alongside October 2026 registration starts; other cards had blank posting dates. Registration start, program year, and today's date must not substitute for original publication dates. Date semantics need verification before ingestion.
+
+### Exact tested diagnostic requests — import separately into Postman
+
+Public listing page, HTTP 200 **application shell only**, not a job-data API:
+
+```bash
+curl -L -sS --max-time 40 'https://stemgateway.nasa.gov/public/s/explore-opportunities'
+```
+
+Official NASA USAJOBS listing, **failed HTTP 403** in the standalone client:
+
+```bash
+curl -L -sS --max-time 40 'https://www.usajobs.gov/search/results?d=NN&p=1'
+```
+
+Documented search endpoint, **failed anonymous HTTP 403**, not a working collector:
+
+```bash
+curl -sS --max-time 40 'https://data.usajobs.gov/api/Search?Organization=NN&ResultsPerPage=25&Page=1'
+```
+
+- The executed commands additionally saved responses in temporary files and printed status/content-type/byte counts; the requests above have identical methods, URLs and headers, without local output paths. No cookies or authorization headers were used.
+- `Organization=NN` is a candidate API scope derived from NASA's department identity; record-level filter semantics were not verified because access failed. USAJOBS documents numbered `Page` and `ResultsPerPage` parameters (maximum requested size 500), but no page-two/final-page behavior was verified here. Do not treat documented limits or totals as measured completion evidence.
+- No detail endpoint was verified, so no working detail curl is claimed. The `/public/s/explore-opportunities/internships` variant returned HTTP 404 with the same shell size; use the officially linked Explore page and its visible Internships filter for manual inspection.
+
+### Required next evidence before integration
+
+- Capture STEM Gateway's actual public listing and detail requests using browser network inspection, reproduce them in fresh anonymous clients, and verify all-page IDs, filters, dates and application links. Keep NASA's software, hardware/electrical, data/AI and other supported technical families; apply country and career-stage checks locally even if server filters exist.
+- For civil-service/new-grad coverage, use legitimately issued USAJOBS credentials through approved secret configuration or establish another officially linked reproducible public inventory. Do not copy browser credentials, guess keys or bypass the observed access restriction. Separate contractor/JPL inventories must not silently stand in for all NASA jobs.
+- Only after a working collection path is verified, add the adapter, tests, logo, registry/source ID and A–T notification choice together. No NASA notification option or live channel update was made; there is no NASA runtime artifact ready to deploy. README/runtime/schema and generator descriptions were reviewed and need no NASA changes for this documentation-only investigation.
+
 ## Procter & Gamble (P&G)
 
 Checked **2026-10-23**. Registered as `proctergamble` / `company_api_proctergamble`.
