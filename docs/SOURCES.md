@@ -71,6 +71,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
+| Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
 | Akuna Capital | `company_api_akunacapital` | `boards-api.greenhouse.io/v1/boards/akunacapital/jobs?content=true` | Full board; local U.S., structured student career stage, technical duties and qualification gates | both |
 | BAE Systems | `company_api_baesystems` | Phenom search plus public HTML hydration/JobPosting details | U.S. Entry level/Internship facets; local technical and qualification checks | internship, new_grad |
 | T-Mobile | `company_api_tmobile` | Public Paradox careers HTML hydration and JobPosting details | Full inventory; local U.S., technical/student/graduate requirements and active Apply links | internship, new_grad |
@@ -877,3 +878,11 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - **Eligibility:** broad technical families across departments, explicit U.S. locations/country, internship/graduate evidence in titles or role requirements, listed/non-confidential state, direct application availability, valid dates and list/detail agreement. FullTime alone is not career evidence. Unknown jobs skip until the next poll; HTTP/envelope/conflict/cap failures emit no partial snapshot.
 - **Dates and identity:** stable Ashby UUIDs; JSON-LD `datePosted`, never retrieval time. Checked inventory: 142 jobs, 33 candidate details, one SWE internship and one SWE graduate, both dated August 31, 2026; historical delivery suppression applies. No independent immutable publication history was established.
 - **Integration:** shared HTTP diagnostics/retries, durable 429 cooldowns, ingestion/deduplication, logos and existing publishing. The `companies-4` / 🇳 choice is mapped; activation and live panel verification remain pending deployment.
+
+## Rippling
+
+- Registered as `rippling` / `company_api_rippling`; the official careers page links the company's own ATS. Country-scoped pages return location rows, which merge by UUID with title/URL and repeated-location conflict checks. The verified 1,000-row request advances by page number to an empty array, including after short/duplicate-only pages; totals never control collection. Caps are 10 data pages, 10,000 raw rows and 100 candidate details.
+- Structured U.S. country/location evidence is rechecked locally. Technical candidates across departments receive public details; explicit student/graduate titles or role-specific graduate requirements qualify, subject to incompatible requirements and active listed applications. Unknown records and unmatched list/detail identities skip quietly and are rechecked next poll; HTTP, envelope, valid-record conflicts and caps discard the fetch.
+- On 2026-10-23, all 378 unique global IDs matched the careers website and API; 464 U.S. location rows represented 208 postings. The live adapter made 18 requests and accepted five internships, zero graduates; 203 unique postings were rejected. There is no separately verified university inventory.
+- `createdOn` is not a verified original publication date and `jsonLd` was null in inspected details. Observations remain undated, so existing jobs may publish under **No time** on activation; neither season nor discovery time substitutes for publication time. Form/questionnaire metadata is excluded from stored records.
+- Logo and notification mapping are included (`companies-4`, 🇴). Runtime activation and label/reaction verification in channel `1560513991669846156` remain pending deployment. [Tested requests and scope-editing notes](DIRECT_SCRAPER_CURLS.md#rippling).

@@ -3337,11 +3337,14 @@ curl -fsSL 'https://akunacapital.com/wp-content/uploads/akuna_jobs.json'
 
 Checked **2026-10-23**. Registered as `ziprecruiter` / `company_api_ziprecruiter`; activation remains pending deployment.
 
+| Evidence | Result |
+| --- | --- |
 | [Official careers](https://www.ziprecruiter.com/careers) | Browser HTML loads but positions remain at “Loading open positions”; standalone GET returns HTTP 403 challenge HTML (5,442 bytes) |
 | [University program](https://www.ziprecruiter.com/university) | Links to employer-hosted Software Engineer Intern (`jid=cf6a085e79f12d1c`) and New Grad (`jid=8f0051c5ffe2c132`) in Santa Monica; standalone GET returns HTTP 403 challenge HTML |
 | [Public Greenhouse board](https://job-boards.greenhouse.io/ziprecruiter) | HTTP 200, 44 distinct posting links; complete ID set equals the API's 44 IDs |
 | Board identity | Public board and every API record name ZipRecruiter; role descriptions, Santa Monica location and qualifications match the two university-linked employer postings. Greenhouse pages carry the employer's applicant privacy link and active application form. The current corporate page does not expose a Greenhouse link; this tenant was found through public search and cross-checked, not inferred from a guessed slug. |
-
+| API inventory | HTTP 200, `jobs[]`, 44 returned/unique records, advisory `meta.total=44`; one eligible internship, one eligible new grad, 42 rejected |
+| Original dates | Internship `8180455`: `2026-09-23T15:03:20-04:00`; graduate `8127108`: `2026-09-24T12:18:41-04:00`; zero date-eligible deliveries on the check date |
 
 **Working complete inventory (Postman import):**
 
@@ -3487,3 +3490,37 @@ curl -sS --max-time 45 'https://api.ashbyhq.com/posting-api/job-board/whatnot' \
 - Corporate HTML curl requests returned 403; the accessible corporate browser and public Ashby HTML supplied verification. Browser network request/Response capture was unavailable because the configured network-inspection browser profile was in use. No header/filter network semantics are claimed, and no cookies or authentication were copied. The tested curls are Postman-importable; Postman itself was not run. Full ID parity is a discovery check, not a runtime membership requirement; future provider changes can invalidate the checked inventory.
 - To widen scope, change local role/qualification gates and fixtures; retain broad board discovery, U.S. validation, both tracks and independent detail checks. Do not substitute the failing API, infer graduates from employment type, or synthesize dates.
 - Notification `companies-4` / 🇳 **Whatnot** and the verified bundled logo are prepared. Runtime activation and live verification in channel `1560513991669846156` await deployment and the existing startup/60-second synchronization sweep.
+
+## Rippling
+
+**Registered locally; checked 2026-10-23.** Official [careers search](https://www.rippling.com/careers/open-roles) links `ats.rippling.com/rippling/jobs/<uuid>`. The ATS board root redirects back to the corporate careers page; its public embedded board provides the listing API contract. No credentials, cookies, tokens or special browser headers are needed.
+
+### Tested collection requests — import into Postman
+
+U.S. listing, exactly reproduced outside the browser:
+
+```bash
+curl -sS --max-time 30 'https://ats.rippling.com/api/v2/board/rippling/jobs?groupJobsByLocation=false&page=0&pageSize=1000&country=US' \
+  -H 'Accept: application/json'
+```
+
+Increment `page` by one until `items` is empty. The exact `page=1` request returned an empty array after 464 rows on page zero. `pageSize=1000` is the frontend's maximum; the unfiltered control returned all 651 rows. Requests with size 100 returned 100 rows on pages zero and one, with different records. Totals and total-page metadata are diagnostic only. Runtime caps are 10 data pages plus one empty boundary request, 10,000 raw rows and 100 candidate details; changing inventory may omit IDs never returned by the provider.
+
+Candidate detail (HTML containing JSON hydration, not a JSON API):
+
+```bash
+curl -sS -L --max-time 30 'https://ats.rippling.com/rippling/jobs/f255bf03-9173-4c0a-8a18-7cc43c27ded8'
+```
+
+Read `script#__NEXT_DATA__` → `props.pageProps.apiData.jobPost`. Validate `apiData.jobBoard` as production Rippling, then the job's UUID, name, public URL, listed state, active application, locations, employment type and `description.role`. Do not store application forms, questionnaires or other hiring metadata. No scripts are executed while decoding hydration.
+
+### Verified filters, inventory and date limitations
+
+- The unfiltered API returned 651 location rows / 378 unique posting UUIDs. All 14 corporate website pages (13 × 50, then 1) contained the identical full UUID set. Sorted newline-separated UUIDs had SHA-256 `b91e3681c2c385cd21a630c3ba89a20d9a1591900715fa83fb5816a0c72e0ae3` on both sides. The embedded board at `https://ats.rippling.com/embed/rippling/jobs?pageSize=1000` also contained the same 651 rows / 378 UUIDs. This is a discovery comparison, not a runtime exact-membership requirement.
+- `country=US` returned 464 rows / 208 UUIDs, matching local U.S. filtering of the global inventory. `searchQuery=intern` alone and combined with `country=US` returned nine location rows / five UUIDs, matching the website's internship search. Combined `searchQuery=graduate&country=US` returned zero rows. No department, technical family or career keyword filter runs in the adapter; it checks graduate requirements separately in technical details across departments.
+- Live smoke: 18 requests (listing + empty boundary + 16 technical candidates), five internships, zero graduates, 203 rejected unique postings. Accepted titles include data science, full-stack software, backend software and machine learning (summer and winter). Non-intern engineering II details required 2+ years of professional experience; other non-intern technical candidates did not establish graduate eligibility.
+- Posting UUID is identity; repeated rows with different advertised locations merge under that UUID. Exact duplicates deduplicate, conflicting identity/location records fail, and malformed individual rows/details skip. Generic Remote cannot supply country evidence. Only shared U.S. locations appearing in the detail survive.
+- `createdOn` is exposed, but no original publication date was verified; inspected `jobPost.jsonLd` values were null and job pages showed no posting date. Keep `posted_date=None`. Five existing roles may therefore be deliverable under **No time**; these are not five newly published jobs. Tests use a separately labeled synthetic known historical observation for shared suppression.
+- Discovery used public HTML/scripts, browser-visible search/pagination and anonymous HTTP probes. Full network request/response interception was unavailable. The embedded frontend revealed method, endpoint and page/filter parameters; standalone curls and complete website UUID comparison verified the path. No distinct university/student board was found from the inspected careers navigation; full subsidiary coverage is not claimed.
+- For future scope changes, keep country evidence and merge all location alternatives; change local eligibility only with verified role evidence. Do not add Engineering-only filters or infer new-grad eligibility from full-time/temporary labels, degrees or company boilerplate. Reverify the date contract before using `createdOn`.
+- Registration includes the official bundled logo and `companies-4` 🇴 `Rippling`. Runtime activation and channel `1560513991669846156` synchronization/verification remain pending deployment; no live Discord messages were sent.
