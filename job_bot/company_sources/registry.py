@@ -5,6 +5,7 @@ from job_bot.company_sources.companies.atlassian import AtlassianSource
 
 from job_bot.company_sources.companies.salesforce import SalesforceSource
 
+from job_bot.company_sources.companies.zipline import ZiplineSource
 
 from job_bot.company_sources.companies.vercel import VercelSource
 
@@ -96,6 +97,7 @@ from job_bot.utils.http import AsyncHttpClient
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "atlassian": AtlassianSource,
     "salesforce": SalesforceSource,
+    "zipline": ZiplineSource,
     "vercel": VercelSource,
     "whatnot": WhatnotSource,
     "snowflake": SnowflakeSource,

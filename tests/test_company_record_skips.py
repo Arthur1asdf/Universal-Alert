@@ -14,6 +14,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 SOURCES = (
     'atlassian',
     'salesforce',
+    'zipline',
     'vercel',
     'rippling',
     'whatnot',
