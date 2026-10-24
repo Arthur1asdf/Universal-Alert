@@ -3440,3 +3440,50 @@ curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/dr
 - **Validation/limitations:** live source smoke returned 8 accepted / 156 rejected in one request; logo HTTP/signature and both original/tile appearance passed. Browser Campus/detail/application-form inspection plus anonymous HTML and exact curls established provenance and availability. Browser network response capture and the Postman UI were not exercised; the tested curls are importable and need no credentials/cookies. Fixture tests cover real tracks and exclusions, malformed records, duplicate/conflicting IDs, advisory totals and row bounds; shared SQLite/fake-Discord tests cover repeat ingestion, historical suppression and both-track copies. The API parity comparison is discovery evidence, not a runtime exact-membership constraint.
 - **Future scope:** retain the full-board request when changing local career/family gates. Reverify official display-office aliases and role-specific requirements before admitting additional patterns. Do not replace original dates with update/discovery dates or treat company marketing as graduate evidence. All retained observations use allowlisted public job fields; application forms and unrelated metadata are excluded.
 - **Activation:** companies-4 / 🇰 DRW is mapped for channel `1560513991669846156`; deployment and live label/reaction verification remain pending the existing startup/60-second synchronization sweep. No bot restart or Discord post was performed.
+
+## Whatnot
+
+Checked **2026-10-23**. **Registered** as `whatnot` / `company_api_whatnot`.
+[Official careers](https://www.whatnot.com/careers) and [job search](https://www.whatnot.com/careers/discover)
+link candidate applications to the verified [Whatnot Ashby tenant](https://jobs.ashbyhq.com/whatnot).
+The emerging-talent section links back into the same careers site; no separate student inventory was found.
+
+### Tested anonymous collection requests
+
+Complete board (HTML; no credentials or required custom headers):
+
+```bash
+curl -fsSL --max-time 45 'https://jobs.ashbyhq.com/whatnot'
+```
+
+Internship detail (HTML hydration plus JobPosting JSON-LD):
+
+```bash
+curl -fsSL --max-time 45 'https://jobs.ashbyhq.com/whatnot/928ffdca-b316-40ce-b82b-94b570919bcd'
+```
+
+New-grad detail:
+
+```bash
+curl -fsSL --max-time 45 'https://jobs.ashbyhq.com/whatnot/29bad846-de60-4be7-a222-69b97e044930'
+```
+
+**Failing diagnostic only — not used by the adapter:** the provider's documented posting API returned HTTP 404 with `Not Found` on two fresh anonymous checks. The cause is unknown.
+
+```bash
+curl -sS --max-time 45 'https://api.ashbyhq.com/posting-api/job-board/whatnot' \
+  -H 'Accept: application/json'
+```
+
+### Verified fields, coverage and limitations
+
+- Parse the JSON literal assigned to `window.__appData` without executing downloaded scripts. Require organization name `Whatnot` and slug `whatnot`. Board records are at `jobBoard.jobPostings`; candidate details are at `posting`. Retain no telemetry tokens, application forms, hiring-team data or raw HTML in observations or fixtures.
+- The complete board contained **142 rows / 142 unique IDs**. The actual corporate browser's 142 `/careers/roles/<UUID>` links had an identical sorted ID set: SHA-256 of newline-joined sorted IDs `c583885e7449cb1567f8cf9ef5f437039515c1ad387754d1cd37b88d733a07a1`. This checks every ID, not just totals or sampled titles. The corporate Early Career filter yielded the same three IDs as the board's early-career roles: SWE intern, SWE graduate and excluded Category Associate business program. Support/trust-agent graduate roles elsewhere remain unrelated exclusions.
+- There is one full HTML inventory, no observed pagination/cursor or server-side country/stage filters. All U.S. and technical gates are local across departments; no invented page-two request or metadata-total loop bound. Up to 5,000 actual rows and 200 sequential candidate details are allowed; matching duplicates deduplicate and conflicting public records fail. These limits must fail visibly rather than return a partial snapshot.
+- Live smoke: **34 requests = 1 board + 33 candidate details**, **1 internship**, **1 new grad**, **140 rejected**. Generic technical titles receive details to check role-specific early-career qualifications. Software/Android/iOS/security, hardware/electrical, data/AI, product, IT, quant, analyst and UX families remain eligible; experienced, foreign, unrelated, unlisted and confidential jobs are excluded. `FullTime` describes the live internship too, so it is not a career-stage filter.
+- The internship UUID above advertises San Francisco and New York; its requirements specify a degree in progress, graduating December 2027–summer 2028. The graduate UUID advertises New York, San Francisco, Los Angeles and Seattle, with graduation by summer 2027. List, detail hydration and JSON-LD identity/title/description agree. `directApply: true` and listed/non-confidential flags establish public application availability; no application is submitted.
+- Both candidate JSON-LD records expose `datePosted: 2026-08-31`, stable across the discovery requests and live smoke. Hydration has no publication date. Preserve the source date; no independent immutable first-publication history was established. Both are historical for October 23 delivery, so **zero current-day deliveries**, not two backfill posts.
+- Locations use explicit advertised U.S. city/state alternatives plus the detail JSON-LD postal country. The primary location must agree with its country; a verified foreign primary can coexist with retained U.S. alternatives. Generic Remote alone is insufficient. Missing/unusable records skip and retry next poll; HTTP, malformed envelopes, conflicts and actual caps stop before ingestion. Shared complete-body retries and durable 429 cooldowns apply.
+- Corporate HTML curl requests returned 403; the accessible corporate browser and public Ashby HTML supplied verification. Browser network request/Response capture was unavailable because the configured network-inspection browser profile was in use. No header/filter network semantics are claimed, and no cookies or authentication were copied. The tested curls are Postman-importable; Postman itself was not run. Full ID parity is a discovery check, not a runtime membership requirement; future provider changes can invalidate the checked inventory.
+- To widen scope, change local role/qualification gates and fixtures; retain broad board discovery, U.S. validation, both tracks and independent detail checks. Do not substitute the failing API, infer graduates from employment type, or synthesize dates.
+- Notification `companies-4` / 🇳 **Whatnot** and the verified bundled logo are prepared. Runtime activation and live verification in channel `1560513991669846156` await deployment and the existing startup/60-second synchronization sweep.
