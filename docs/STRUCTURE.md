@@ -124,6 +124,7 @@ Core application code.
 - `companies/uber.py` -- Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection
 - `companies/universalmusic.py` -- Universal Music U.S. Workday inventory and candidate-detail eligibility checks
 - `companies/universalparks.py` -- Universal parks and Creative public JSON inventory with local technical early-career gates
+- `companies/vercel.py` -- Vercel full Greenhouse board with advertised U.S. locations and local technical early-career gates
 - `companies/verizon.py` -- Verizon full Workday inventory, local U.S. technical early-career gates and safe errors
 - `companies/visa.py` -- Visa dual Workday boards with validated posting/requisition formats and local eligibility
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
@@ -199,6 +200,7 @@ Core application code.
 - `logo_assets/uber.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/universalmusic.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/universalparks.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/vercel.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/verizon.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/visa.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/voloridge.png` -- bundled 256px centered logo on opaque white
@@ -275,6 +277,7 @@ Core application code.
 - `logo_assets/originals/uber.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/universalmusic.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/universalparks.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/vercel.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/verizon.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/visa.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/voloridge.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -423,6 +426,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_twilio_company_source.py` -- Twilio live exclusions, synthetic eligible tracks, strict pagination, operator output and cooldowns
 - `test_uber_company_source.py` -- Uber U.S.-only API requests, local title-only eligibility, real internship, pagination and safe failure regressions
 - `test_universal_company_sources.py` -- Universal fixtures, scopes, pagination, record skips, operator errors, HTTP recovery and two-pass publishing
+- `test_vercel_company_source.py` -- Vercel real internships, synthetic graduates, safe failures, malformed records and HTTP cooldowns
 - `test_verizon_company_source.py` -- Verizon real internship/control fixtures, synthetic graduates, pagination and operator/HTTP regressions
 - `test_visa_company_source.py` -- Visa live graduate fixtures, synthetic internships, pagination, record skips, HTTP recovery and operator regressions
 - `test_voloridge_company_source.py` -- Voloridge live tracks, fellowship evidence, schema/privacy, HTTP recovery and operator regressions
@@ -549,6 +553,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/uber_jobs.json` -- sanitized Uber graduate, experienced, foreign and unrelated sample records
 - `company_sources/universalmusic_jobs.json` -- Selected sanitized Universal Music public job records; synthetic positives are created in tests
 - `company_sources/universalparks_jobs.json` -- Selected sanitized Universal parks public job records; synthetic positives are created in tests
+- `company_sources/vercel_detail.json` -- Vercel summer internship public detail for identity and original publication-date parity
+- `company_sources/vercel_jobs.json` -- Five sanitized Vercel records covering two real internships and experienced/foreign/business controls
 - `company_sources/verizon_jobs.json` -- eight selected sanitized Verizon role and qualification excerpts; not a complete inventory
 - `company_sources/visa_jobs.json` -- sanitized complete Visa U.S. boards and public candidate details checked against website identities
 - `company_sources/voloridge_detail.json` -- sanitized Voloridge graduate detail for list identity and original-date parity

@@ -17,6 +17,7 @@ The [five-source investigation](#investigated-sources--capital-one-apple-adobe-t
 also records Capital One, Apple, Adobe, Tesla, and Notion, with unresolved requests clearly labeled.
 The [Meta reference](#meta-investigation) records the removed sitemap/JSON-LD scraper and its heavy rate limiting.
 The [Citadel investigation](#citadel-investigation) records a Cloudflare interactive challenge; the [Tesla investigation](#tesla-investigation) records Akamai Access Denied. These are separate blocking providers and request paths. Both direct sources remain unregistered, with no verified complete alternative collector.
+The [NASA investigation](#nasa-investigation) records accessible browser listings but an unreproduced STEM Gateway data request, plus USAJOBS access/authentication limitations; NASA remains unregistered.
 
 ## Using this reference
 
@@ -3524,3 +3525,35 @@ Read `script#__NEXT_DATA__` → `props.pageProps.apiData.jobPost`. Validate `api
 - Discovery used public HTML/scripts, browser-visible search/pagination and anonymous HTTP probes. Full network request/response interception was unavailable. The embedded frontend revealed method, endpoint and page/filter parameters; standalone curls and complete website UUID comparison verified the path. No distinct university/student board was found from the inspected careers navigation; full subsidiary coverage is not claimed.
 - For future scope changes, keep country evidence and merge all location alternatives; change local eligibility only with verified role evidence. Do not add Engineering-only filters or infer new-grad eligibility from full-time/temporary labels, degrees or company boilerplate. Reverify the date contract before using `createdOn`.
 - Registration includes the official bundled logo and `companies-4` 🇴 `Rippling`. Runtime activation and channel `1560513991669846156` synchronization/verification remain pending deployment; no live Discord messages were sent.
+
+## Vercel
+
+Verified **2026-10-23**. Implemented and registered as `vercel` / `company_api_vercel`; runtime activation and notification panel verification remain pending deployment.
+
+Official careers: <https://vercel.com/careers>. Its public HTML links to the Vercel Greenhouse tenant and contains all current listing IDs. No separate student/university/graduate inventory was linked; the two seasonal internships live on this board. Browser inspection exposes Location and Department filters, no career-stage filter or pagination. Network request/response capture is unavailable in this browser tool: verification used visible DOM, public HTML and fresh credential-free HTTP requests, without executing downloaded scripts. These curls were executed as written; GUI Postman import was not exercised.
+
+### Complete inventory
+
+```bash
+curl -fsSL 'https://boards-api.greenhouse.io/v1/boards/vercel/jobs?content=true' \
+  -H 'Accept: application/json'
+```
+
+- HTTP 200, JSON `jobs[]`; 95 returned rows/unique IDs and reported `meta.total=95`. Exact ID-set parity with all 95 official careers listing links and embedded Greenhouse links, no missing/extra IDs. Browser-filtered U.S. view contained 76 IDs, matching local country checks; U.S. plus Engineering contained 18, matching `Career Site Categories=Engineering`. Both eligible internships appeared in those views. The runtime deliberately keeps every department, including Security & IT, Design, Product and Data.
+- [Greenhouse's documented contract](https://docs.greenhouse.io/job-board.html#list-jobs) returns all published posts. No pagination is needed. A diagnostic GET with `content=true&page=2&per_page=1` still returned the same complete 95-ID set: these unsupported page/limit parameters are ignored, not a second page. The adapter makes exactly one list request and never compares the jobs array against a metadata total.
+- Website filters are client-side: standalone HTML for `?location=United+States` and `?location=United+States&function=Engineering` still contains all 95 listings before hydration; the browser DOM contains the filtered 76/18 sets. Do not copy those query parameters into the API. Multi-value OR semantics were not exercised because neither API filters nor multiple filter values are used by the adapter.
+- Fields: integer `id` (posting identity), positive `internal_job_id` (exclude prospect forms), `company_name`, `title`, `content`, `location.name`, `offices[].name/location`, `absolute_url`, `first_published`, optional `application_deadline`. Ignore administrative/form metadata; sanitize public role fields only. `updated_at` can differ and is not an original publication date.
+- Scope: local U.S. advertised-location, technical-family and explicit internship/graduate checks. Offices can be AMER or San Francisco even when the display advertises NYC/Austin; retain verified advertised cities, with U.S./AMER office corroboration. Reject generic Remote/AMER and unrecognized/contradictory labels. Add new display vocabulary only after official verification. Preferred/bonus qualifications do not become mandatory tenure; explicit negatives still reject.
+- Live result: **2 internships, 0 new grads, 93 rejected**, one request. Internship IDs `6181759004` (Summer 2027) and `6181755004` (Winter 2027), both San Francisco, require current enrollment with Fall 2027/Spring 2028 graduation. Their original dates are `2026-09-08T11:31:06-04:00` and `2026-09-08T11:31:09-04:00`; **zero current-day deliveries**. The full descriptions contain no explicit eligible graduate evidence. General SWE roles without senior words are not assumed to be new-grad roles.
+- Limits: 2,000 actual rows; malformed individual records skip/recheck, matching IDs deduplicate, conflicting valid records and malformed whole responses stop before ingestion. No runtime website/API exact-membership requirement. Future upstream changes need re-verification; a complete returned board cannot reveal jobs never supplied by the provider.
+
+### Public detail control (discovery only)
+
+```bash
+curl -fsSL 'https://boards-api.greenhouse.io/v1/boards/vercel/jobs/6181759004' \
+  -H 'Accept: application/json'
+```
+
+HTTP 200. Summer internship ID, title, full description, location, offices, application URL and original date exactly matched its list record. The direct public application is <https://job-boards.greenhouse.io/vercel/jobs/6181759004>; the official detail is <https://vercel.com/careers/software-engineering-intern-summer-27-6181759004>. The list already contains the required fields, so polling does not fetch details or application forms. No cookies, authentication or locale headers were needed.
+
+The bundled logo is the official [180px touch icon](https://assets.vercel.com/image/upload/q_auto/front/favicon/vercel/apple-touch-icon-180x180.png) linked by careers HTML; HTTP 200 PNG, 534 bytes, visually verified. Registry/logo coverage and companies-4 **🇵 Vercel** are included together. The existing startup/60-second panel synchronization will apply it to configured channel `1560513991669846156` after deployment; it has not been verified live.

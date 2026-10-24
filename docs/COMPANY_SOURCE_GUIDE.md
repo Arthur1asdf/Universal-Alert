@@ -583,6 +583,8 @@ company-source interval.
 
 ### Fixture-based adapter tests
 
+
+
 - Discord uses the generic source/logo smoke commands with `discord`. Six sanitized real records cover current exclusions across all three boards; all positive internship, graduate, hardware and delivery-date examples are synthetic. Run `tests/test_discord_company_source.py` plus shared record/total, runner, notification/logo and two-pass publishing checks. Preserve combined-board atomicity, structured office filtering, original dates, actual row caps and operator-safe late failures. [Request evidence](DIRECT_SCRAPER_CURLS.md#discord).
 
 - Datadog uses the generic source and logo smoke commands with `datadog`. Its nine-record sample and SWE detail fixture cover three live internships and foreign/unrelated controls; graduates and hardware cases are synthetic. Run `tests/test_datadog_company_source.py`, shared unknown-record/advisory-total tests, notification/logo suites and the two-pass SQLite/fake-Discord workflow. Preserve structured career-stage conflicts, role-specific research duties and all-language inventory coverage; [discovery evidence](DIRECT_SCRAPER_CURLS.md#datadog) explains differing website/API language labels.
@@ -1053,6 +1055,11 @@ Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass ch
 - Each company passed focused adapter/shared-record and notification/logo checks before its implementation commit. Whatnot's HTML helper changes also passed all affected shared suites (2,111 checks). ZipRecruiter and Snowflake now participate explicitly in the two-pass publishing regression, covering both tracks, historical suppression, duplicate runs and primary/direct/All Jobs copies.
 - Eight separate company implementation commits each have an immediate documentation follow-up. The largest implementation is 884 changed text lines, including 428 fixture lines. Existing company choices and letter assignments remain unchanged; companies-4 letters H–O require deployment and live label/reaction verification in channel `1560513991669846156`.
 
-### Shared public-feed test mutations
 
-Shared malformed-record tests recognize Salesforce posting titles, Atlassian composition hydration and SmartRecruiters detail paths. Advisory-total mutations include their provider count aliases so pagination remains independent of reported totals.
+### Vercel verification
+
+- Use the generic source smoke with `vercel` and logo smoke with `--source vercel`. Five sanitized records cover two live internships and foreign/experienced/business controls; graduate, hardware and workflow dates are synthetic.
+- Run `tests/test_vercel_company_source.py` and shared record/unknown-field/advisory-total, notification/logo and two-pass SQLite/fake-Discord suites. Cover administrative offices versus advertised cities, optional qualifications, explicit career exclusions, original dates, empty boards, duplicate conflicts, actual caps, operator attachments, complete-body retries and persisted cooldowns. Both tracks retain historical suppression and primary/direct/category/All Jobs routing. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#vercel).
+- Validation on 2026-10-23: final Vercel-only baseline snapshot passed the full suite (10,316 passed, 30 skipped); the active checkout passed 628 notification/logo/registry checks plus 117 Vercel adapter/workflow checks. Isolation avoided concurrent unrelated scraper edits; localhost HTTP tests required sandbox escalation. Read-only source/logo smoke, generated docs checks and whitespace validation passed.
+
+### Shared public-feed test mutations
