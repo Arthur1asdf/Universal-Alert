@@ -1,0 +1,165 @@
+{
+  "items": [
+    {
+      "id": "f255bf03-9173-4c0a-8a18-7cc43c27ded8",
+      "name": "Data Science Intern - Summer 2027",
+      "url": "https://ats.rippling.com/rippling/jobs/f255bf03-9173-4c0a-8a18-7cc43c27ded8",
+      "department": {
+        "name": "Engineering"
+      },
+      "locations": [
+        {
+          "name": "San Francisco, CA",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "California",
+          "stateCode": "CA",
+          "city": "San Francisco",
+          "workplaceType": "ON_SITE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "f64b6158-9534-4bab-9457-45556166b262",
+      "name": "Full Stack Software Engineer Intern - Summer 2027",
+      "url": "https://ats.rippling.com/rippling/jobs/f64b6158-9534-4bab-9457-45556166b262",
+      "department": {
+        "name": "Engineering"
+      },
+      "locations": [
+        {
+          "name": "Seattle, WA",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "Washington",
+          "stateCode": "WA",
+          "city": "Seattle",
+          "workplaceType": "ON_SITE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "f64b6158-9534-4bab-9457-45556166b262",
+      "name": "Full Stack Software Engineer Intern - Summer 2027",
+      "url": "https://ats.rippling.com/rippling/jobs/f64b6158-9534-4bab-9457-45556166b262",
+      "department": {
+        "name": "Engineering"
+      },
+      "locations": [
+        {
+          "name": "San Francisco, CA",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "California",
+          "stateCode": "CA",
+          "city": "San Francisco",
+          "workplaceType": "ON_SITE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "f64b6158-9534-4bab-9457-45556166b262",
+      "name": "Full Stack Software Engineer Intern - Summer 2027",
+      "url": "https://ats.rippling.com/rippling/jobs/f64b6158-9534-4bab-9457-45556166b262",
+      "department": {
+        "name": "Engineering"
+      },
+      "locations": [
+        {
+          "name": "New York, NY",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "New York",
+          "stateCode": "NY",
+          "city": "New York",
+          "workplaceType": "ON_SITE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "844d2bdf-d672-46d9-a763-6788ba803248",
+      "name": "Software Engineer II, Backend - Financial Product",
+      "url": "https://ats.rippling.com/rippling/jobs/844d2bdf-d672-46d9-a763-6788ba803248",
+      "department": {
+        "name": "Engineering"
+      },
+      "locations": [
+        {
+          "name": "San Francisco, CA",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "California",
+          "stateCode": "CA",
+          "city": "San Francisco",
+          "workplaceType": "ON_SITE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "844d2bdf-d672-46d9-a763-6788ba803248",
+      "name": "Software Engineer II, Backend - Financial Product",
+      "url": "https://ats.rippling.com/rippling/jobs/844d2bdf-d672-46d9-a763-6788ba803248",
+      "department": {
+        "name": "Engineering"
+      },
+      "locations": [
+        {
+          "name": "Seattle, WA",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "Washington",
+          "stateCode": "WA",
+          "city": "Seattle",
+          "workplaceType": "ON_SITE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "336db642-a679-41de-b195-b3a1ebb60441",
+      "name": "Staff Technical Program Manager",
+      "url": "https://ats.rippling.com/rippling/jobs/336db642-a679-41de-b195-b3a1ebb60441",
+      "department": {
+        "name": "Bizops"
+      },
+      "locations": [
+        {
+          "name": "Bangalore, India",
+          "country": "India",
+          "countryCode": "IN",
+          "state": "Karnataka",
+          "stateCode": "KA",
+          "city": "Bangalore",
+          "workplaceType": "ON_SITE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "84d388b6-7656-434c-8862-0312eb6b97ac",
+      "name": "Business Operations Manager",
+      "url": "https://ats.rippling.com/rippling/jobs/84d388b6-7656-434c-8862-0312eb6b97ac",
+      "department": {
+        "name": "Bizops"
+      },
+      "locations": [
+        {
+          "name": "New York, NY",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "New York",
+          "stateCode": "NY",
+          "city": "New York",
+          "workplaceType": "ON_SITE"
+        }
+      ],
+      "language": "en-US"
+    }
+  ],
+  "totalItems": 8
+}

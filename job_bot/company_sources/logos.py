@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_rippling": CompanyLogo("Rippling",
+        "https://www.rippling.com/favicons/apple-touch-icon.png",
+        "https://www.rippling.com/careers/open-roles", "2026-10-23"),
     'company_api_whatnot': CompanyLogo('Whatnot',
         'https://app.ashbyhq.com/api/images/org-theme-wordmark/9a8c595d-30c8-4deb-9e8e-a74df5bfbfc7/1b7398a2-451d-4c7a-a4c8-25566e22fe10/a49adc5f-bb30-4cf8-81db-178178f1ae15.png',
         'https://jobs.ashbyhq.com/whatnot', '2026-10-23'),

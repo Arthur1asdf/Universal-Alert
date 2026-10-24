@@ -1,0 +1,101 @@
+{
+  "f255bf03-9173-4c0a-8a18-7cc43c27ded8": {
+    "jobBoard": {
+      "slug": "rippling",
+      "companyName": "Rippling",
+      "isTest": false
+    },
+    "jobPost": {
+      "uuid": "f255bf03-9173-4c0a-8a18-7cc43c27ded8",
+      "name": "Data Science Intern - Summer 2027",
+      "url": "https://ats.rippling.com/rippling/jobs/f255bf03-9173-4c0a-8a18-7cc43c27ded8",
+      "workLocations": [
+        "San Francisco, CA"
+      ],
+      "employmentType": {
+        "label": "TEMP",
+        "id": "Temporary / Intern"
+      },
+      "createdOn": "2026-09-21T16:52:52.420000-07:00",
+      "unlistedFromSearch": false,
+      "companyName": "Rippling",
+      "description": {
+        "role": "About the role\nHere at Rippling, we believe in our early talent\u2019s potential, experience, and aspirations. Our mission is to create opportunities for students through mentorship and training, ownership through impactful projects, and, of course, fun through our dynamic startup culture.\nAs a Data Science Intern, you will join our Data Science Team in Summer 2027 (May-August) to work shoulder to shoulder with seasoned data scientists and engineers focused on increasing the impact of Rippling\u2019s product, go-to-market, risk, finance, and operations teams.\nRippling interns gain experience doing the work of full-time data scientists, including building data products, machine learning models, AI-assisted analytics workflows, and production pipelines. Projects are meaningful to the business and scoped so interns can see the full impact of their work.\nDuring your 12 weeks at Rippling, we will provide the tools, mentorship, and context you need to be successful. Your dedicated mentor and manager will support your learning and development, and you will join fellow interns for socials, leader talks, and opportunities to learn how a fast-growing company operates.\nWhat you will do\nUse machine learning, statistical analysis, and AI-assisted workflows to analyze customer and product data, uncover insights, and support better decisions.\nDesign, build, and evaluate predictive models for customer revenue, behavior, retention, risk, and product adoption.\nPrototype responsible uses of generative AI, LLMs, or other AI techniques that improve analysis quality, decision support, automation, or user experience.\nBuild and deploy data and ML pipelines that deliver reliable predictions, recommendations, or insights at scale.\nEvaluate model and AI system performance with clear metrics, thoughtful validation, and attention to accuracy, bias, reliability, and business impact.\nActively participate in team meetings to scope, drive, and communicate progress on your projects.\nPresent your work, methods, tradeoffs, and recommendations to Data Science, R&D, and business leaders.\nBuild relationships with your intern cohort and learn from executives and teams across Rippling.\nWhat you will need\nCurrently enrolled in a Bachelor\u2019s or Master\u2019s degree in data science, statistics, computer science, economics, engineering, mathematics, or a related quantitative field, with at least one semester or quarter remaining after the internship.\nPrevious internship, co-op, research, or project experience in data science, analytics, machine learning, AI, or a related technical area.\nStrong programming skills, especially in SQL and Python.\nExperience working with data analysis or machine learning tools such as pandas, scikit-learn, PyTorch, TensorFlow, notebooks, dbt, or similar frameworks.\nFamiliarity with modern AI concepts such as LLM prompting, embeddings, model evaluation, or responsible AI practices.\nExcellent communication skills, including the ability to explain technical work, assumptions, and recommendations to technical and non-technical audiences.\nAbility to adapt quickly, get your hands dirty with industrial- and startup-grade code and systems, and make pragmatic tradeoffs in ambiguity.\nPassion and drive to constantly learn and develop your data science, engineering, and product judgment.\nEven if you don\u2019t meet all of the requirements listed here, we still encourage you to apply. Skills can be used in lots of different ways and your life and professional experience may be relevant beyond what our list of requirements has outlined.\nAdditional Information\nRippling is an equal opportunity employer. We are committed to building a diverse and inclusive workforce and do not discriminate based on race, religion, color, national origin, ancestry, physical disability, mental disability, medical condition, genetic information, marital status, sex, gender, gender identity, gender expression, age, sexual orientation, veteran or military status, or any other legally protected characteristics, Rippling is committed to providing reasonable accommodations for candidates with disabilities who need assistance during the hiring process. To request a reasonable accommodation, please email accomodations@rippling.com\nRippling highly values having employees working in-office to foster a collaborative work environment and company culture. \u00a0For office-based employees (employees who live within a 40 mile radius of a Rippling office), Rippling considers working in the office, at least three days a week under current policy, to be an essential function of the employee's role. Interns will be based out of one of our San Francisco and New York offices."
+      },
+      "activeJobApplication": {
+        "basicQuestions": [
+          {
+            "fieldType": "SHORT_ANSWER"
+          }
+        ]
+      }
+    }
+  },
+  "f64b6158-9534-4bab-9457-45556166b262": {
+    "jobBoard": {
+      "slug": "rippling",
+      "companyName": "Rippling",
+      "isTest": false
+    },
+    "jobPost": {
+      "uuid": "f64b6158-9534-4bab-9457-45556166b262",
+      "name": "Full Stack Software Engineer Intern - Summer 2027",
+      "url": "https://ats.rippling.com/rippling/jobs/f64b6158-9534-4bab-9457-45556166b262",
+      "workLocations": [
+        "San Francisco, CA",
+        "New York, NY",
+        "Seattle, WA"
+      ],
+      "employmentType": {
+        "label": "TEMP",
+        "id": "Temporary / Intern"
+      },
+      "createdOn": "2026-09-21T09:23:18.392000-07:00",
+      "unlistedFromSearch": false,
+      "companyName": "Rippling",
+      "description": {
+        "role": "About the role\nAt Rippling, Engineering is at the heart of our business and culture. \u00a0We believe in our early talent\u2019s potential, experience and aspirations. Our mission is to open the realm of possibilities and opportunities for students by fostering growth through mentorship and training, ownership through impactful and innovative projects, and, of course, fun through our diverse culture and work hard, play harder attitude. As an Engineering Intern, you will join one of our many teams in Summer 2027 (May/June-August/September) to develop robust, well-designed products, implement new updates and features, and solve complex problems that affect our business and our clients. \u00a0Rippling Interns gain the experience of full-time engineers with responsibilities, ownership, and opportunity. \u00a0Interns will be assigned projects that not only have an impact on the business, but that are also scoped to fit within the time constraints of their internship so they can see the full impact of their work.\nWe provide our interns exciting and innovative projects to work on that allow them to see the fruition of their work. During your 13 weeks at Rippling, we will provide all of the tools needed to be successful. \u00a0Your dedicated mentor and manager will provide support for your learning and development throughout your time with us. You will join your fellow interns in a variety of socials, talks with Rippling leaders, and more!\nOur goal is to identify exceptional emerging engineers who can continue their careers at Rippling after graduation, growing into full-time contributors on our team.\nNote that this is a full stack software internship role! This means you will be working in the front end and the back end.\nWhat you will do\nUtilize your software engineering experience to tackle important projects, solving problems, and developing quality code\nThink critically and apply your knowledge to real world, complex problems\nActively participate in team meetings to scope, drive, and progress your projects\nLearn about the business, our clients\u2019 needs, and the impact of your team and related projects\nAttend Meet & Greets with various executives and teams to gain a holistic view of what it takes to run a company like Rippling\nFoster relationships with your intern cohort and teams through both exclusive internship social events and company/office-wide events\nWhat you will need\nPrevious internship/Co-op experience in software engineering, specifically in the backend with Python and the frontend using JavaScript and HTML/CSS\nCurrently enrolled in a Bachelor\u2019s or Master's degree in computer science or in a related field with a graduation date after the completion of the internship\nExcellent communication skills to work cross functionally and across departments\nSolid frontend programming skills with an emphasis on backend experience and knowledge\nAbility to adapt and ask action-oriented questions to progress\nPassion and drive to constantly learn and develop your engineering skills\nEven if you don\u2019t meet all of the requirements listed here, we still encourage you to apply. Skills can be used in lots of different ways and your life and professional experience may be relevant beyond what our list of requirements has outlined.\nAbout the team\nHere at Rippling, we have many teams that span across all different types of work varying from product development to platform enhancement.\nOur various product teams have a combination of both directly user-facing products as well as interfaces for other engineering teams. There are challenges for the team that range from building for usability to scaling for massive growth and a wide array of engineering requirements.\nRippling\u2019s platform engineering teams provide a layer of abstractions for every product team to build quickly and scale effortlessly. Providing a strong platform layer enables Rippling to build as a startup of startups. These teams are responsible for building the foundational software that powers the Rippling platform.\nAdditional Information\nRippling is an equal opportunity employer. We are committed to building a diverse and inclusive workforce and do not discriminate based on race, religion, color, national origin, ancestry, physical disability, mental disability, medical condition, genetic information, marital status, sex, gender, gender identity, gender expression, age, sexual orientation, veteran or military status, or any other legally protected characteristics, Rippling is committed to providing reasonable accommodations for candidates with disabilities who need assistance during the hiring process. To request a reasonable accommodation, please email\naccomodations@rippling.com\nRippling highly values having employees working in-office to foster a collaborative work environment and company culture. For office-based employees (employees who live within a defined radius of a Rippling office), Rippling considers working in the office, at least three days a week under current policy, to be an essential function of the employee's role."
+      },
+      "activeJobApplication": {
+        "basicQuestions": [
+          {
+            "fieldType": "SHORT_ANSWER"
+          }
+        ]
+      }
+    }
+  },
+  "844d2bdf-d672-46d9-a763-6788ba803248": {
+    "jobBoard": {
+      "slug": "rippling",
+      "companyName": "Rippling",
+      "isTest": false
+    },
+    "jobPost": {
+      "uuid": "844d2bdf-d672-46d9-a763-6788ba803248",
+      "name": "Software Engineer II, Backend - Financial Product",
+      "url": "https://ats.rippling.com/rippling/jobs/844d2bdf-d672-46d9-a763-6788ba803248",
+      "workLocations": [
+        "San Francisco, CA",
+        "Seattle, WA"
+      ],
+      "employmentType": {
+        "label": "SALARIED_FT",
+        "id": "Salaried, full-time"
+      },
+      "createdOn": "2025-11-13T07:27:45.307000-08:00",
+      "unlistedFromSearch": false,
+      "companyName": "Rippling",
+      "description": {
+        "role": "About the Financial Product Engineering Team\nThe Financial Product Engineering team is at the forefront of Rippling's expansion into FinTech. Our mission is to build a unified, global financial system for businesses\u2014one that is fundamentally integrated with the company's employee, HR, and IT data. We simplify complex, cross-functional processes like global payroll, corporate spending, and expense management, ensuring businesses have precise control and real-time visibility over all money movement.\nWhat We Build\nOur team builds and maintains the core financial products that enable businesses to operate seamlessly, covering areas such as:\nGlobal Payroll:\nDeveloping the systems for calculating, filing, and processing payroll across multiple countries, including tax logic, compliance, and direct money movement infrastructure.\nSpend Management:\nWe\u2019re building the system that gives companies total visibility and control over every dollar they spend. Our platform unifies corporate cards, reimbursements, procurement, bill pay, and travel into one integrated workflow that connects directly to accounting and payroll. Unlike point solutions, Rippling Spend ties policy enforcement, approvals, and accounting in real time, so finance teams can manage spend proactively instead of reconciling it after the facts\nTax & Compliance Platforms:\nDesigning robust, scalable systems to handle complex, rapidly changing tax and regulatory requirements across all jurisdictions. We operate in a zero tolerance domain for accuracy, timelines and compliance. Our platform manages calculation, setup, filings and payments of taxes for US and ever expanding international markets.\nBanking & Fintech Infrastructure:\nWe\u2019re building the simplest, invisible, intelligent financial backbone for global money movement. This platform delivers secure, fault-tolerant, scalable primitives for money movement, billing, reconciliation, compliance, and financial intelligence, enabling rapid launch of financial products with minimal effort, and zero disbursement failures or manual intervention.\nWhat you will do\nDesign, implement, and test reliable backend services and APIs that power core product features and business logic at scale.\nWork across key technical domains, including API design, data modeling, event modeling, and optimizing service performance.\nOwn the development lifecycle for defined features, from implementation and testing to deployment, monitoring, and support in a production environment.\nEffectively integrate into cross-functional teams, contribute to technical discovery, and rapidly learn from code and system feedback.\nWhat you will need\n2+ years of professional experience as a backend engineer, preferably with Python, Go, or a similar production language, and strong experience with relational databases (e.g., PostgreSQL).\nCare about business impact, balancing technical craft with speed and the bottom line to deliver value quickly.\nAbility to thrive in fast-paced, dynamic environments, demonstrating resilience and agility in the face of changing product needs.\nExcellent skills in communicating complex technical ideas with clarity to enable effective collaboration with peers and stakeholders.\nAdditional Information\nRippling is an equal opportunity employer. We are committed to building a diverse and inclusive workforce and do not discriminate based on race, religion, color, national origin, ancestry, physical disability, mental disability, medical condition, genetic information, marital status, sex, gender, gender identity, gender expression, age, sexual orientation, veteran or military status, or any other legally protected characteristics, Rippling is committed to providing reasonable accommodations for candidates with disabilities who need assistance during the hiring process. To request a reasonable accommodation, please email accomodations@rippling.com\nRippling highly values having employees working in-office to foster a collaborative work environment and company culture.  For office-based employees (employees who live within a defined radius of a Rippling office), Rippling considers working in the office, at least three days a week under current policy, to be an essential function of the employee's role.\nThis role will receive a competitive salary + benefits + equity. The salary for US-based employees will be aligned with one of the ranges below based on location; see which tier applies to your location\nhere\n.\nA variety of factors are considered when determining someone\u2019s compensation\u2013including a candidate\u2019s professional background, experience, and location. Final offer amounts may vary from the amounts listed below."
+      },
+      "activeJobApplication": {
+        "basicQuestions": [
+          {
+            "fieldType": "SHORT_ANSWER"
+          }
+        ]
+      }
+    }
+  }
+}

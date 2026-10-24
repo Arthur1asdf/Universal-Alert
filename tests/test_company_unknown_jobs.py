@@ -157,6 +157,7 @@ async def test_unknown_job_record_preserves_other_jobs(key, mode, monkeypatch, c
 
 
 REGRESSIONS = [
+    *[('rippling', (key,)) for key in ('locations', 'employmentType', 'description', 'unlistedFromSearch', 'createdOn', 'activeJobApplication')],
     *[('whatnot', (key,)) for key in ('employmentType', 'secondaryLocations', 'locationName')],
     *[('snowflake', (key,)) for key in ('employmentType', 'isListed', 'applyUrl', 'publishedAt', 'secondaryLocations')],
     ('snowflake', ('address', 'postalAddress', 'addressCountry')),

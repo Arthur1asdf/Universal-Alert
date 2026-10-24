@@ -40,6 +40,12 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    'job_bot/company_sources/companies/rippling.py': 'Rippling country-scoped ATS pagination and public detail hydration with local early-career gates',
+    'tests/test_rippling_company_source.py': 'Rippling location-row merging, real internships, synthetic graduates, safe failures and HTTP cooldowns',
+    'tests/fixtures/company_sources/rippling_jobs.json': 'Sanitized Rippling internship location rows plus experienced, foreign and business controls',
+    'tests/fixtures/company_sources/rippling_details.json': 'Three public Rippling role excerpts with form metadata removed and unverified creation dates',
+    'job_bot/company_sources/logo_assets/originals/rippling.png': 'Reviewed official Rippling corporate touch-icon raster',
+    'job_bot/company_sources/logo_assets/rippling.png': 'Rippling mark centered on an opaque white 256px tile',
     'job_bot/company_sources/companies/whatnot.py': 'Whatnot full Ashby HTML board and JobPosting details with local technical early-career gates',
     'tests/test_whatnot_company_source.py': 'Whatnot real tracks, malformed records, atomic operator errors and durable HTTP/cooldown checks',
     'tests/fixtures/company_sources/whatnot_board.json': 'Five sanitized Whatnot public board records with both tracks and exclusion controls',

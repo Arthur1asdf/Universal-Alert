@@ -14,6 +14,7 @@ from test_ziprecruiter_company_source import client as ziprecruiter_client, job 
 from test_snowflake_company_source import client as snowflake_client, job as snowflake_job, board as snowflake_board, INTERN as SNOW_INTERN, OLD as SNOW_OLD
 from test_drw_company_source import client as drw_client, job as drw_job, board as drw_board
 from test_whatnot_company_source import client as whatnot_client, job as whatnot_job, GRAD as WHATNOT_GRAD, OLD as WHATNOT_OLD
+from test_rippling_company_source import client as rippling_client, job as rippling_job, GRAD as RIPPLING_GRAD
 from test_spotify_company_source import client as spotify_client, job as spotify_job, GRAD as SPOTIFY_GRAD, OLD as SPOTIFY_OLD
 from test_discord_company_source import client as discord_client, job as discord_job, board as discord_board
 from test_playstation_company_source import client as playstation_client, job as playstation_job, board as playstation_board
@@ -73,12 +74,25 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['ziprecruiter', 'snowflake', 'whatnot', 'drw', 'akunacapital', 'spotify', 'playstation', 'humana', 'discord', 'reddit', 'att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'spotify', 'playstation', 'humana', 'discord', 'reddit', 'att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'ziprecruiter':
+    if source_key == 'rippling':
+        from job_bot.company_sources.companies.rippling import RipplingSource
+        old_id = '00000000-0000-4000-8000-000000000043'
+        original = RipplingSource.to_observation
+        # Known historical observation is synthetic; live createdOn stays ignored.
+        def dated(self, row, detail):
+            observation = original(self, row, detail)
+            return replace(observation, posted_date=yesterday) if row['id'] == old_id else observation
+        monkeypatch.setattr(RipplingSource, 'to_observation', dated)
+        http = rippling_client([rippling_job(),
+            rippling_job(RIPPLING_GRAD, name='Hardware Engineer New Grad'),
+            rippling_job(old_id, name='Software Engineer Intern')])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'ziprecruiter':
         # Real internship and synthetic hardware/graduate/history variants.
         http = ziprecruiter_client(ziprecruiter_board(
             ziprecruiter_job(first_published=today),
@@ -528,10 +542,10 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         for primary, mirror in [(111, 333), (222, 444)]:
             assert {e.footer.text: e.to_dict() for e in channels[primary].sent} == {e.footer.text: e.to_dict() for e in direct_posts(channels[mirror])}
             assert all('DS-1' in e.footer.text for e in channels[primary].sent)
-            if source_key in {'deshaw', 'morganstanley'}:
+            if source_key in {'rippling', 'deshaw', 'morganstanley'}:
                 assert all(any('No time' in field.value for field in embed.fields)
                            for embed in channels[primary].sent)
-            if source_key in {'ziprecruiter', 'snowflake', 'whatnot', 'drw', 'akunacapital', 'playstation', 'spotify', 'reddit', 'discord', 'tmobile', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'}:
+            if source_key in {'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'playstation', 'spotify', 'reddit', 'discord', 'tmobile', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}

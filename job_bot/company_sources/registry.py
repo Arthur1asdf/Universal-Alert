@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.rippling import RipplingSource
 
 from job_bot.company_sources.companies.snowflake import SnowflakeSource
 
@@ -141,6 +142,7 @@ COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
     "google": GoogleSource,
     "robinhood": RobinhoodSource,
     "hrt": HRTSource,
+    "rippling": RipplingSource,
     "ibm": IBMSource,
     "janestreet": JaneStreetSource,
     "lockheed": LockheedSource,
