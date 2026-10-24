@@ -1105,3 +1105,9 @@ The sixteen-record public fixture keeps role duties and qualifications needed to
 ### Procter & Gamble fixture provenance
 
 The eleven-record public fixture retains the duties, career segmentation and qualification alternatives needed to test technical internships and graduates, plus business, experienced and physical-product controls. Public descriptions account for most fixture bytes; private application metadata is excluded. Fixtures are reviewed separately from runtime registration.
+
+### Final fifteen-source branch verification
+
+- Final combined checkout: **11,340 passed, 30 skipped** with localhost access. This supersedes the earlier concurrent-checkout failures above. Environment-dependent PostgreSQL checks remain skipped locally and run in the pull-request workflow against its disposable database. Compilation, generated documentation and whitespace checks passed.
+- Each of the seven additional company integrations has a separate documentation follow-up and passed staged-snapshot adapter, notification and two-pass publishing checks. Shared provider-shape test helpers and the larger Rivian/P&G fixtures have separate prerequisite commits. The largest new implementation is 857 changed text lines; fixture prerequisites contain 629 and 732 lines including generator descriptions.
+- Existing company pages and reactions are preserved. New companies-4 letters P–T and companies-5 letters A–B rely on startup/60-second synchronization after deployment; live label/reaction verification remains pending. NASA investigation notes do not register a source.
