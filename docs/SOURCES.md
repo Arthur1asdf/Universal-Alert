@@ -880,11 +880,10 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ## Whatnot
 
-- **Registered:** `whatnot` / `company_api_whatnot`; [official careers](https://www.whatnot.com/careers/discover), [verified requests and full-ID parity](DIRECT_SCRAPER_CURLS.md#whatnot).
-- **Collection:** anonymous Ashby board HTML `window.__appData.jobBoard.jobPostings`, then sequential technical U.S. candidate details (`posting` plus JobPosting JSON-LD). The documented posting API returned 404. One complete board has no pagination; actual bounds are 5,000 rows and 200 details. Totals never control collection.
-- **Eligibility:** broad technical families across departments, explicit U.S. locations/country, internship/graduate evidence in titles or role requirements, listed/non-confidential state, direct application availability, valid dates and list/detail agreement. FullTime alone is not career evidence. Unknown jobs skip until the next poll; HTTP/envelope/conflict/cap failures emit no partial snapshot.
-- **Dates and identity:** stable Ashby UUIDs; JSON-LD `datePosted`, never retrieval time. Checked inventory: 142 jobs, 33 candidate details, one SWE internship and one SWE graduate, both dated August 31, 2026; historical delivery suppression applies. No independent immutable publication history was established.
-- **Integration:** shared HTTP diagnostics/retries, durable 429 cooldowns, ingestion/deduplication, logos and existing publishing. The `companies-4` / 🇳 choice is mapped; activation and live panel verification remain pending deployment.
+- Registered as `whatnot` / `company_api_whatnot`; official careers link to its Ashby tenant. Anonymous `ApiJobBoardWithTeams` GraphQL supplies the complete `jobPostings` array; no HTML board inventory is used. The separately documented posting endpoint returned 404, but this public frontend API works.
+- Local broad technical/U.S. filters select candidate details, which retain public hydration and JobPosting parsing. Require early-career evidence, listed/non-confidential state, application availability, original dates and list/detail agreement. FullTime alone does not establish career stage.
+- Bounds remain 5,000 rows and 200 details; no API pagination. Unknown individual jobs recheck next poll; transport/envelope/conflict/cap failures emit no partial observations. Shared retries, cooldowns, deduplication and publishing remain unchanged.
+- October 25 API/HTML inventories matched all 141 IDs; 34 adapter requests accepted one internship and one graduate. Original August 31 dates retain historical suppression. The companies-4 / 🇳 mapping is unchanged and live activation remains pending. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
 
 ## Rippling
 

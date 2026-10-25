@@ -399,7 +399,7 @@ DRW (`drw` / `company_api_drw`) enters the existing company runner, logo enrichm
 
 ### Whatnot integration
 
-Whatnot (`whatnot` / `company_api_whatnot`) validates one complete Ashby HTML inventory and candidate JobPosting details before returning observations. Local U.S., broad technical and early-career gates feed the existing `JobObservation -> FeedPipeline -> TrackChannelPublisher` path. Source publication dates retain historical suppression; repeat jobs deduplicate. Unknown records recheck next poll, while envelope/transport/conflict/cap failures return no partial observations. Existing body retries, durable 429 cooldowns, bundled logos and primary/direct/category/All Jobs routing apply without new credentials, schema or scheduler. Its companies-4 / 🇳 choice awaits deployment and live startup/60-second panel verification. [Provider evidence](DIRECT_SCRAPER_CURLS.md#whatnot).
+Whatnot (`whatnot` / `company_api_whatnot`) validates an anonymous Ashby GraphQL inventory and candidate HTML/JobPosting details. Existing local eligibility, original dates, snapshot failure behavior, shared ingestion and notification choice remain unchanged; deployment/live synchronization remain pending.
 
 ### Rippling integration
 

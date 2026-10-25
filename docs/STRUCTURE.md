@@ -136,7 +136,7 @@ Core application code.
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
 - `companies/walmart.py` -- Walmart U.S. career-stage queries across departments, retained-record rewinds, candidate-page reread validation and early-career gates
 - `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
-- `companies/whatnot.py` -- Whatnot full Ashby HTML board and JobPosting details with local technical early-career gates
+- `companies/whatnot.py` -- Whatnot anonymous Ashby GraphQL inventory and early-career JobPosting details
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
 - `companies/zipline.py` -- Zipline full Greenhouse inventory, U.S. technical early-career and robotics-duty gates
 - `companies/ziprecruiter.py` -- ZipRecruiter full Greenhouse board with local U.S. technical early-career eligibility

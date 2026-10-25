@@ -3433,6 +3433,8 @@ curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/dr
 
 ## Whatnot
 
+**Historical investigation:** the collection instructions and counts below predate the October 25 migration. Use [the current API/sitemap requests](#api-and-sitemap-migration-2026-10-25) for runtime discovery; old HTML listing requests are research evidence only.
+
 Checked **2026-10-23**. **Registered** as `whatnot` / `company_api_whatnot`.
 [Official careers](https://www.whatnot.com/careers) and [job search](https://www.whatnot.com/careers/discover)
 link candidate applications to the verified [Whatnot Ashby tenant](https://jobs.ashbyhq.com/whatnot).
@@ -3845,3 +3847,10 @@ curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&
 ## API and sitemap migration 2026-10-25
 
 Direct company discovery requires a public job-data API or official XML sitemap. HTML remains allowed for individual details and necessary API initialization. Cold sitemap scans need details for every URL; unchanged details refresh weekly through durable checkpoints.
+
+## Whatnot
+
+- Registered as `whatnot` / `company_api_whatnot`; official careers link to its Ashby tenant. Anonymous `ApiJobBoardWithTeams` GraphQL supplies the complete `jobPostings` array; no HTML board inventory is used. The separately documented posting endpoint returned 404, but this public frontend API works.
+- Local broad technical/U.S. filters select candidate details, which retain public hydration and JobPosting parsing. Require early-career evidence, listed/non-confidential state, application availability, original dates and list/detail agreement. FullTime alone does not establish career stage.
+- Bounds remain 5,000 rows and 200 details; no API pagination. Unknown individual jobs recheck next poll; transport/envelope/conflict/cap failures emit no partial observations. Shared retries, cooldowns, deduplication and publishing remain unchanged.
+- October 25 API/HTML inventories matched all 141 IDs; 34 adapter requests accepted one internship and one graduate. Original August 31 dates retain historical suppression. The companies-4 / 🇳 mapping is unchanged and live activation remains pending. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
