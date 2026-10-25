@@ -397,7 +397,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/spacex_detail.json": "sanitized SpaceX software internship detail for list/detail identity and original-date parity",
     "job_bot/company_sources/logo_assets/spacex.png": "centered opaque white tile with the SpaceX black wordmark",
     "job_bot/company_sources/logo_assets/originals/spacex.png": "reviewed SpaceX wordmark from its official Greenhouse application page",
-    "job_bot/company_sources/companies/shopify.py": "Shopify complete careers hydration, candidate details, local eligibility and safe diagnostics",
+    'job_bot/company_sources/companies/shopify.py': 'Shopify public careers data API, candidate details and local eligibility',
     "tests/test_shopify_company_source.py": "Shopify live-format controls, synthetic tracks, hydration failures and durable cooldowns",
     "tests/fixtures/company_sources/shopify_jobs.json": "sanitized Shopify inventory and detail controls; no recruiting or application metadata",
     "job_bot/company_sources/logo_assets/shopify.png": "centered Shopify green bag mark on a white tile",
