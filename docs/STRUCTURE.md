@@ -72,7 +72,7 @@ Core application code.
 - `companies/blueorigin.py` -- Blue Origin progress-guarded Workday pagination, one-shot HTML detail recovery, local eligibility and safe operator evidence
 - `companies/boeing.py` -- Boeing global sitemap, cached JobPosting eligibility and safe batch failures
 - `companies/boozallen.py` -- Booz Allen Workday internship and graduate searches with local qualifications and confirmed pagination
-- `companies/capitalone.py` -- Capital One XML sitemap and original-date JobPosting details
+- `companies/capitalone.py` -- Capital One paginated HTML-card API and original-date JobPosting details
 - `companies/cisco.py` -- Cisco public Phenom early-career inventory with open-role, qualification and future-opportunity gates
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
 - `companies/coleengineering.py` -- Cole Engineering iCIMS sitemap and undated eligible JobPosting details
@@ -348,6 +348,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_boeing_company_source.py` -- Boeing eligibility, unavailable details, operator reports, HTTP recovery and cooldowns
 - `test_boozallen_company_source.py` -- Booz Allen live SWE/FPGA interns and SWE/AI graduates, eligibility, pagination and operator regressions
 - `test_branding.py`
+- `test_capitalone_api.py` -- Capital One HTML-card API pagination and safe operator failure regressions
 - `test_categories.py`
 - `test_category_mirror.py`
 - `test_cisco_company_source.py` -- Cisco real graduate/future-opportunity fixtures, synthetic internships, pagination and operator/HTTP/cooldown regressions

@@ -359,9 +359,10 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Capital One (TalentBrew)
 
-- Registry key `capitalone`; discover all job URLs in the official `jobs_sitemap.xml`, including posting boards 31238 and 1732. The former TalentBrew endpoint is accessible (HTTP 200 on October 25) but returns HTML job cards inside JSON. This migration implements the no-HTML-inventory policy; it is not a response to API access denial. Retired searches and campus facets no longer control coverage.
-- Details require JobPosting JSON-LD, matching canonical URL, an `R...` requisition (scalar or PropertyValue), structured U.S. locations and a valid original `datePosted`. Normalize unpadded dates without inventing timezones. Internships require student evidence; applied research requires computing duties. Campus tags alone do not admit graduates.
-- All new URLs receive details in durable batches of at most 100; existing and rejected jobs refresh weekly. Sitemap dates never become posting dates. A live October 25 detail check accepted the current PhD applied-research internship with its original September 8 date. Full new-inventory eligible counts remain unverified.
+- Registry key `capitalone`; POST the public TalentBrew `search-jobs/resultspost` API for U.S. Internship and Campus Graduates facets. JSON `results` contains HTML cards; validate applied filters and current-page counters, deduplicate across both searches and continue short/duplicate pages to an empty page. Totals are advisory; limits are 100 rows/page, 10 data pages/facet and 100 candidate details.
+- Details require JobPosting JSON-LD, matching title/canonical URL (posting boards 31238 or 1732), an `R...` requisition (scalar or PropertyValue), structured U.S. locations and a valid original `datePosted`. Normalize unpadded dates without inventing timezones. Internships require student evidence; applied research requires computing duties. Campus tags alone do not admit graduates.
+- Recollect candidates every poll; prior sitemap checkpoints are unused. HTTP 404/410 skips only that detail and retries next poll. Transport, envelope, identity and actual-limit failures retain measured safe diagnostics and discard the entire snapshot before ingestion.
+- October 25: full API and sitemap matched all 1,864 IDs. The two filtered queries covered all three U.S. title-qualified candidates in the 1,810-job U.S. API inventory. Complete adapter check: seven requests, three internships, 1.28 seconds; original September 8 dates preserved. No new-grad positive was live; synthetic coverage remains. See the request reference for scope and timing limitations.
 
 ### Adobe (Phenom university inventory)
 

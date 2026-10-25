@@ -3862,7 +3862,7 @@ curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&
 
 ## API and sitemap migration 2026-10-25
 
-Current direct-company inventory uses verified anonymous APIs or official XML sitemaps. HTML remains allowed for individual job details and minimal API bootstrap, never inventory listing cards/hydration. The nine migrations below preserve local U.S. and supported technical-family checks. Original dates are kept when trustworthy; Cole now uses No time because sitemap/details do not expose the former listing date. A blocked API does not make a sitemap automatically complete.
+Current direct-company inventory uses verified anonymous APIs or official XML sitemaps. HTML remains allowed for individual job details and minimal API bootstrap, with verified HTML-returning search APIs also allowed; full listing-page/hydration crawls remain excluded. The nine migrations below preserve local U.S. and supported technical-family checks. Original dates are kept when trustworthy; Cole now uses No time because sitemap/details do not expose the former listing date. A blocked API does not make a sitemap automatically complete.
 
 ### Current inventory requests
 
@@ -3873,7 +3873,7 @@ curl --request GET 'https://careers.t-mobile.com/sitemap.xml' --header 'Accept: 
 curl --request GET 'https://careers.t-mobile.com/sitemap-7ef34b4e-en.xml' --header 'Accept: application/xml, text/xml'
 ```
 
-Capital One's previous `POST /search-jobs/resultspost` endpoint was rechecked on October 25: HTTP 200, JSON envelope with HTML in `results`. It was not blocked; sitemap discovery replaces HTML-fragment parsing under the new inventory policy.
+Capital One uses its working `POST /search-jobs/resultspost` API again; HTML cards inside JSON are allowed. See the route review below. Its sitemap curl remains comparison evidence.
 
 Cole, Boeing and Capital One each expose a job URL set. Ignore non-job navigation entries; do not filter by guessed title slugs.
 
@@ -3958,3 +3958,25 @@ This Android role is an experienced control, not an eligible internship. The tar
 - New sitemap URLs require details to establish title/location/eligibility. Checkpointed batches are at most 100 details (Epic 50), sequential; the runner continues pending work after each durable commit. Warm polls skip unchanged details until a seven-day refresh. Rejected and 404/410 details are cached too; corrections can therefore take seven days. Sitemap `lastmod` never becomes a publication date or forces a refresh.
 - Final inventory additions/removals do not discard valid work; disappeared jobs are excluded, additions remain pending. Conflicting URLs for the same ID and HTTP/envelope failures abort the uncommitted batch. Earlier successful batches stay committed.
 - No bot restart, database/Discord writes, deployment or notification changes occurred. Existing channel choices remain covered by tests; production activation and live panel synchronization remain pending deployment.
+
+## API route review 2026-10-25
+
+### Capital One
+
+- Anonymous full API scan: 1,864 IDs, exactly equal to the same-day sitemap (zero differences), 20 requests / 11.35 s. U.S.-only: 1,810 IDs, 20 requests / 8.96 s. Internship and Graduates queries each ended on page two; their union contained five distinct jobs and all three U.S. candidates selected by the adapter's title rules from the broad scan. No department/SWE-only filter is applied.
+- Restored complete adapter: four search requests plus three details, three internships, two rejections, 1.28 s. Each date is September 8, 2026; these are inventory observations, not current-day deliveries. Sitemap discovery would require 1,864 cold detail reads before applying equivalent detail-based gates; no full sitemap elapsed-time benchmark was run. Cached sitemap polls can be cheaper but refresh existing details only weekly; the API now refreshes its candidates every poll.
+- Single-machine measurements with retries disabled are observations, not latency guarantees. Live counts can change; no actual new-grad positive was present. Coverage was checked by ID sets, independently of reported totals.
+
+Tested search (increment `CurrentPage` until an empty result; retain 100 records/page). For the second query replace the second facet with `{"ID":"Graduates","FacetType":5,"IsApplied":true,"FieldName":"custom_fields.Campus"}`:
+
+```bash
+curl --request POST 'https://www.capitalonecareers.com/search-jobs/resultspost' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{"CurrentPage":1,"RecordsPerPage":100,"SearchResultsModuleName":"Search Results","SearchFiltersModuleName":"Search Filters","SearchType":5,"FacetFilters":[{"ID":"6252001","FacetType":2,"IsApplied":true},{"ID":"Internship","FacetType":5,"IsApplied":true,"FieldName":"industry"}]}'
+```
+
+Tested separate detail; parse its JobPosting JSON-LD, including PropertyValue requisition IDs:
+
+```bash
+curl --request GET 'https://www.capitalonecareers.com/job/new-york/current-phd-applied-research-internship-program-summer-2027/31238/101041287424' --header 'Accept: text/html'
+```
