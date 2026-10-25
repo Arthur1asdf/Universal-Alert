@@ -16,7 +16,7 @@ from test_company_http_recovery import Response, http_client, backoff
 from test_coleengineering_company_source import response
 from test_stripe_company_source import operator_output
 
-KEYS = ('coleengineering', 'boeing', 'capitalone')
+KEYS = ('tmobile', 'coleengineering', 'boeing', 'capitalone')
 
 
 def fixture_client(key):
@@ -171,6 +171,28 @@ async def test_detail_body_retry_and_late_failure_are_atomic(backoff, config_fac
     assert source._checkpoint == {} and all(r.released for r in replies)
 
 
+@pytest.mark.asyncio
+async def test_batch_failure_never_ingests_or_commits_checkpoint(config_factory):
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from test_tmobile_company_source import client, job
+    records = [job(1), job(2)]
+    def mutate(url, kwargs, status, body, headers):
+        if url.endswith(records[1]['row']['uniqueID']):
+            body = '<script type="application/ld+json">private-token</script>'
+        return status, body, headers
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    try:
+        runner = CompanySourceRunner(config=config, database=database, pipeline=FeedPipeline(config=config, database=database, publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=()))
+        with pytest.raises(PublicInventoryError):
+            await runner.run('tmobile', client(records, mutate=mutate))
+        assert await database.get_delivery_counts() == {}
+        assert await database.get_company_source_checkpoint('company_api_tmobile') is None
+    finally:
+        await database.close()
 
 
 @pytest.mark.parametrize('identifier,accepted', [
