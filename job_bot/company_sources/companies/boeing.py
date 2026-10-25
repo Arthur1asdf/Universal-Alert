@@ -1,4 +1,4 @@
-"""Boeing's public TalentBrew search and JobPosting details, including listed subsidiaries."""
+"""Boeing's public sitemap and JobPosting details, including listed subsidiaries."""
 from __future__ import annotations
 
 import hashlib
@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
-from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.sitemap import SitemapSource, same_host_job
 from job_bot.company_sources.concurrency import detail_batches, request_counts
 from job_bot.company_sources.eligibility import EXCLUDED, GRAD, INTERN, TECHNICAL, career_track, words
 from job_bot.company_sources.records import skip_record
@@ -44,7 +44,7 @@ class BoeingResponseError(ValueError):
                          + json.dumps(self.alert_metrics, sort_keys=True))
 
 
-class BoeingSource:
+class BoeingSource(SitemapSource):
     source_id = 'company_api_boeing'
     company_name = 'Boeing'
     source_url = ROOT
@@ -54,17 +54,6 @@ class BoeingSource:
     max_details = 250
     detail_concurrency = 4
     defers_rate_limits = True
-
-    def __init__(self, http_client: AsyncHttpClient):
-        self.http_client = http_client
-
-    @classmethod
-    def params(cls, page):
-        return {'CurrentPage': page, 'RecordsPerPage': cls.page_size,
-                'SearchResultsModuleName': 'Search Results', 'SearchFiltersModuleName': 'Search Filters',
-                'SearchType': 5, 'SortCriteria': 0, 'SortDirection': 1,
-                'FacetFilters[0].ID': '6252001', 'FacetFilters[0].FacetType': 2,
-                'FacetFilters[0].IsApplied': 'true'}
 
     async def request(self, url, stage, started, **kwargs):
         response = None
@@ -279,61 +268,18 @@ class BoeingSource:
             raw_data={'job_id': row['id'], 'requisition_id': req, 'description': text,
                       'employment_type': post.get('employmentType') if isinstance(post.get('employmentType'), str) else None})
 
-    async def fetch(self):
-        started = time.monotonic()
-        unique, invalid, requests = {}, 0, 0
-        for page in range(1, self.max_pages + 2):
-            body, evidence, context = await self.request(API, f'search country=US page={page} limit={self.page_size}',
-                                                         started, params=self.params(page))
-            requests += 1
-            rows = self.read_page(body, page, evidence, context)
-            evidence.update(unique_ids=len(unique), rejected_rows=invalid, pages_checked=requests)
-            if not rows:
-                break
-            if page > self.max_pages:
-                raise BoeingResponseError(f'empty page after <= {self.max_pages} pages',
-                                          f'nonempty page={page}', evidence, context)
-            for row in rows:
-                if row is None:
-                    invalid += 1
-                    skip_record(self.source_id, 'search_job')
-                    continue
-                old = unique.get(row['id'])
-                if old is not None and old != row:
-                    raise BoeingResponseError('matching public records for repeated ID',
-                                              f'conflicting job_id={row["id"]}', evidence, context)
-                unique[row['id']] = row
-        candidates = [row for row in unique.values() if self.candidate(row)]
-        if len(candidates) > self.max_details:
-            raise BoeingResponseError(f'<= {self.max_details} candidate details',
-                                      f'candidates={len(candidates)}', evidence, context)
+    sitemap_urls = (ROOT + '/sitemap.xml',)
 
-        async def one(row):
-            try:
-                body, ev, ctx = await self.request(row['url'], f'detail job_id={row["id"]}', started)
-            except HttpResponseError as error:
-                # Search can still list a detail URL that is no longer available.
-                # Keep this exception local to one job; inventory failures must propagate.
-                if error.status not in (404, 410):
-                    raise
-                skip_record(self.source_id, f'detail_http_{error.status}')
-                return None
-            ev.update(unique_ids=len(unique), candidates=len(candidates), search_requests=requests)
-            post, apply = self.detail(body, ev, ctx)
-            observation = self.to_observation(row, post, apply)
-            if observation is not None and (observation.title != row['title'] or post['url'] != row['url']):
-                raise BoeingResponseError('matching list/detail title and posting URL',
-                                          f'conflicting job_id={row["id"]}', ev, ctx)
-            if observation is None:
-                skip_record(self.source_id, 'detail_job_or_eligibility')
-            return observation
+    def job_identity(self, url):
+        return same_host_job(url, 'jobs.boeing.com', r'/job/[^/]+/[^/]+/[0-9]+/([0-9]+)')
 
-        observations = []
-        async for batch in detail_batches(candidates, one, limit=self.detail_concurrency):
-            observations.extend(o for _, o in batch if o is not None)
-        requests += len(candidates)
-        content = [(o.external_id, o.title, o.locations, o.application_url, o.track, o.posted_date, o.raw_data)
-                   for o in sorted(observations, key=lambda o: o.external_id)]
-        return CompanySourceResult(source_id=self.source_id, observations=observations, pages_checked=requests,
-            rejected=invalid + len(unique) - len(observations),
-            content_sha=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest())
+    async def read_job(self, url, job_id):
+        body = await self.request_text('GET', url, f'detail job_id={job_id}')
+        post, apply = self.detail(body, self.metrics(), self.context)
+        if not isinstance(post, Mapping) or not isinstance(post.get('title'), str):
+            return None
+        if not self.valid_url(post.get('url')):
+            return None
+        if post['url'] != url:
+            self.fail('JobPosting URL matching sitemap', f'conflicting job_id={job_id}')
+        return self.to_observation(dict(id=job_id, url=url, title=clean_feed_text(post['title'])), post, apply)
