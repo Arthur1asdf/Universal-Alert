@@ -3875,7 +3875,7 @@ curl --request GET 'https://careers.t-mobile.com/sitemap-7ef34b4e-en.xml' --head
 
 Capital One uses its working `POST /search-jobs/resultspost` API again; HTML cards inside JSON are allowed. See the route review below. Its sitemap curl remains comparison evidence.
 
-Cole, Boeing and Capital One each expose a job URL set. Ignore non-job navigation entries; do not filter by guessed title slugs.
+Cole uses its job sitemap. Boeing and Capital One sitemap requests below are comparison evidence; their runtime now uses APIs as documented in the route review. Ignore non-job navigation entries; do not filter by guessed title slugs.
 
 ```bash
 curl --request GET 'https://jobs-cesi.icims.com/sitemap.xml' --header 'Accept: application/xml, text/xml'
@@ -3979,4 +3979,27 @@ Tested separate detail; parse its JobPosting JSON-LD, including PropertyValue re
 
 ```bash
 curl --request GET 'https://www.capitalonecareers.com/job/new-york/current-phd-applied-research-internship-program-summer-2027/31238/101041287424' --header 'Accept: text/html'
+```
+
+### Boeing
+
+- Global API: 1,036 IDs / 12 requests / 6.30 s; U.S. API: 858 IDs / ten requests / 4.97 s. Sitemap: 1,040 job URLs; all API IDs present. Four sitemap-only details (96915796512, 99478829216, 99701665472, 99744103424) explicitly name Australia. Their raw JSON-LD contains control characters, so location inspection used a tolerant research decoder; this does not change runtime parsing. No unexplained U.S. omissions were found in this comparison, but sitemap entries matching the API were not all independently country-audited.
+- Restored complete adapter: ten search requests plus 81 candidate details at concurrency four, seven accepted (one internship, six graduates), 851 rejected, 8.56 s. Sitemap cold discovery would fetch all 1,040 details; full sitemap elapsed time was not benchmarked. API candidates refresh each poll, compared with weekly refreshes on the retired cached path.
+- Empty page is terminal; totals do not bound collection. API remains broad U.S. inventory without department or career-stage filters. Earlier 15/100-row ID parity evidence remains in the historical Boeing section; current scope/counts above supersede its old counts.
+
+Tested API request, incrementing `CurrentPage` through the empty page:
+
+```bash
+curl --get 'https://jobs.boeing.com/search-jobs/results' \
+  --data-urlencode 'CurrentPage=1' --data-urlencode 'RecordsPerPage=100' \
+  --data-urlencode 'SearchResultsModuleName=Search Results' --data-urlencode 'SearchFiltersModuleName=Search Filters' \
+  --data-urlencode 'SearchType=5' --data-urlencode 'SortCriteria=0' --data-urlencode 'SortDirection=1' \
+  --data-urlencode 'FacetFilters[0].ID=6252001' --data-urlencode 'FacetFilters[0].FacetType=2' \
+  --data-urlencode 'FacetFilters[0].IsApplied=true'
+```
+
+Separate detail; this is a transport/JSON-LD example, not an eligibility claim:
+
+```bash
+curl --request GET 'https://jobs.boeing.com/job/maryland-heights/entry-level-software-engineer/185/102350726656' --header 'Accept: text/html'
 ```

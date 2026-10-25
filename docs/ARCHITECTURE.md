@@ -365,7 +365,7 @@ RTX uses the existing source checkpoint/continuation contract: complete unfilter
 
 ### Boeing source integration
 
-Boeing (`boeing` / `company_api_boeing`) uses the global official sitemap and sequential checkpointed details with local U.S./technical/early-career gates. Unknown details and 404/410 refresh weekly; source failures discard the uncommitted batch. Existing retries, cooldowns, date suppression, publishing and notification mechanisms remain shared; activation is pending deployment.
+Boeing (`boeing` / `company_api_boeing`) paginates the full U.S. TalentBrew HTML-card API and fetches candidate details with concurrency four. Local technical/early-career gates and original dates remain unchanged. Unknown details and 404/410 recheck next poll; source failures discard the full snapshot before ingestion. Prior sitemap checkpoints are unused. Existing retries, cooldowns, date suppression, publishing and notification mechanisms remain shared; activation is pending deployment.
 
 Palantir (`palantir` / `company_api_palantir`) uses the existing company runner, complete-body HTTP retries and durable 429 cooldowns. Its complete public Lever snapshot enters `JobObservation` → `FeedPipeline` → `TrackChannelPublisher`, preserving original date-only historical suppression and normal primary/direct/category/All Jobs copies. No additional settings, scheduler or database tables are needed. The Palantir notification choice activates through the existing startup/60-second panel sweep after deployment.
 
@@ -436,6 +436,6 @@ P&G (`proctergamble` / `company_api_proctergamble`) validates its public Phenom 
 
 ### Shared discovery checkpoints
 
-T-Mobile, Boeing, Cole and Atlassian share XML discovery; Epic supplies an API ID inventory to the same batch collector. The existing runner persists versioned ID/URL hashes and check times in `app_state` after each successful batch. At most 100 sequential details (50 for Epic) are processed per batch, with continuation while pending work remains. Cold runs cover every URL; warm polls only fetch new/changed URLs or details older than seven days. Accepted, rejected and unavailable details share this refresh interval; `lastmod` is ignored.
+T-Mobile, Cole and Atlassian share XML discovery; Epic supplies an API ID inventory to the same batch collector. The existing runner persists versioned ID/URL hashes and check times in `app_state` after each successful batch. At most 100 sequential details (50 for Epic) are processed per batch, with continuation while pending work remains. Cold runs cover every URL; warm polls only fetch new/changed URLs or details older than seven days. Accepted, rejected and unavailable details share this refresh interval; `lastmod` is ignored.
 
 The final inventory removes vanished IDs and leaves additions pending. A URL conflict for the same identity or transport/envelope failure aborts the batch without advancing its checkpoint. Earlier committed batches remain valid; collection is not atomic across the whole initial inventory. Existing scheduler slots, durable cooldowns, deduplication and publishing remain in charge. No tables, source IDs, notification mappings or production configuration changed.
