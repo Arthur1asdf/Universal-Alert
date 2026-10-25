@@ -699,7 +699,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - `coleengineering` discovers the official CESI iCIMS sitemap, then validates JobPosting details and matching Apply links. No HTML listing pagination remains. The shared durable collector checks every new URL and refreshes known/rejected details weekly.
 - Local gates retain supported technical families, explicit U.S. locations and defensible internship/graduate evidence. Boilerplate, junior titles and a degree alone do not establish eligibility. Incorrect Metova organization metadata is not used for employer identity.
 - **Date limitation:** sitemap/detail responses provide no trustworthy original date. Request-dependent JSON-LD dates are excluded; observations now remain undated and use the existing **No time** policy, rather than historical suppression based on former HTML listing dates. This can make previously unseen older jobs publishable. Never infer dates from sitemap `lastmod`.
-- October 25 sitemap contained 11 job URLs; a bounded five-detail smoke accepted AI Intern with no date. Full fresh HTML/sitemap parity remains unverified. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
+- October 25 sitemap and current HTML listing matched all 11 job IDs with no differences; a bounded five-detail smoke accepted AI Intern with no date. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
 
 ### Booz Allen Hamilton
 
@@ -767,7 +767,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Sitemap/detail requests allow `max(60, REQUEST_TIMEOUT_SECONDS)` seconds per attempt. Shared retries and durable 429 cooldowns apply. Exhaustion discards the current batch; previously committed batches remain saved.
 - Stable Paradox IDs, structured U.S. locations and validated public Workday Apply links establish identity. For eligible technical early-career candidates, the anonymous Workday detail JSON must match the requisition and supply original `startDate`; later Paradox JSON-LD dates do not replace it. No broad Workday inventory is substituted for Paradox coverage.
 - Existing local technical and student/graduate qualification gates remain. Unknown details and 404/410 are quiet cached skips; existing details refresh weekly.
-- October 25 sitemap contained 2,429 job URLs. A targeted cloud-security internship check accepted Atlanta/Frisco with original October 20 date in two requests. Full new-inventory eligible counts and fresh complete HTML parity remain unverified; deployment and notification synchronization are pending. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
+- October 25 sitemap contained 2,429 job URLs. A targeted cloud-security internship check accepted Atlanta/Frisco with original October 20 date in two requests. The completed same-day website research traversal matched all 2,429 sitemap IDs after rechecking a transient empty page; full eligible counts remain unverified; deployment and notification synchronization are pending. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
 
 ## Universal careers sources
 

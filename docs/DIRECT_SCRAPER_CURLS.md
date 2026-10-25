@@ -4003,3 +4003,27 @@ Separate detail; this is a transport/JSON-LD example, not an eligibility claim:
 ```bash
 curl --request GET 'https://jobs.boeing.com/job/maryland-heights/entry-level-software-engineer/185/102350726656' --header 'Accept: text/html'
 ```
+
+### Other routes reviewed
+
+The registry has 82 adapters. Review of inventory entry points found structured/HTML-returning APIs or official sitemaps; remaining full-page HTML reads serve details, API initialization or verification. AT&T already uses a TalentBrew HTML-card API and remains unchanged under the clarified policy. Existing structured APIs were retained; this review did not freshly benchmark every employer. The nine recently migrated sources received the following focused comparison. Measurements below are local read-only checks with retries disabled; bounded batches are not complete-company timings.
+
+| Source | Retained route and reason | Latest check |
+| --- | --- | --- |
+| Whatnot | Full-board GraphQL API; the richer posting API still returns HTTP 404, so candidate HTML details remain necessary | 141 IDs previously matched same-day board HTML; complete adapter 34 requests / 5.57 s / two eligible |
+| Shopify | React Router data API supplies all jobs; sitemap offers no metadata advantage | All 122 IDs previously matched same-day HTML; complete adapter 19 requests / 4.57 s / zero eligible |
+| D. E. Shaw | Careers JSON API after public build-ID bootstrap; sitemap misses internship inventory | Same-day parity of 93 regular plus 12 internship IDs; complete adapter 11 requests / 2.60 s / nine eligible |
+| Epic | Complete ID API plus direct numeric Avature details and durable cache; no verified richer public inventory | Five-detail batch seven requests / 3.44 s / one eligible; complete-run time not measured |
+| Cole Engineering | Official iCIMS sitemap; no verified public search API. Full HTML search remains research-only | All 11 sitemap job IDs exactly match current listing; five-detail batch seven requests / 1.88 s / one eligible |
+| Atlassian | Six official iCIMS portal sitemaps; corporate gallery uses local filtering, with no verified anonymous job-search API | Same-day union matched all 334 gallery IDs; five-detail batch 17 requests / 4.58 s / five eligible |
+| T-Mobile | Official sitemap; observed Paradox POST still returns HTTP 403. Workday's broader inventory/rewind behavior remains unverified for equivalent coverage | All 2,429 sitemap IDs matched the completed website research traversal; five-detail batch nine requests / 3.62 s; no eligible sample rows |
+
+- T-Mobile research initially saw an empty response on page 108 after 1,070 IDs. Fresh reads of pages 108 and 109 returned ten jobs each; resuming from 108 reached the page-244 redirect. Across the two traversal segments, all 2,429 unique website IDs matched all 2,429 sitemap IDs with zero differences. This resolves the observed coverage comparison; the transient empty response's cause is unknown and shows why a single empty website page cannot independently prove completeness. The comparison is not an atomic snapshot or a full detail/eligibility benchmark. No blocked API was bypassed.
+- Cole still lacks a trustworthy original publication date in sitemap/details; its existing No time limitation remains. API format flexibility does not make its full HTML listing an API.
+- Previously established sitemap adapters Meta and Northrop were also reviewed without changing their paced collectors. Meta has no verified working complete search API and historical rate limits; its full search/sitemap parity remains unverified. Northrop's sitemap uses previously checked slug/title candidate parity, paced PCS details and durable deltas, avoiding dozens of search pages. Neither was subjected to a new heavy crawl, and no claim of a newly proven global optimum is made.
+- API and sitemap latency depends on inventory size, metadata, caching and refresh requirements. Capital One and Boeing now refresh selected details every poll. Remaining sitemap collectors retain weekly refreshes; a warm two-request inventory poll is not equivalent in freshness to a complete API poll. No source IDs, notification mappings or deployment settings changed in this review.
+
+### Validation and activation
+
+- Full suite after both restorations: **11,247 passed, 30 skipped** (97.52 s). This includes reaction-notification coverage; the focused Capital One/shared/notification run passed 842 with one skip, and Boeing/shared checks passed 775.
+- Compilation, skill validation, generated documentation, whitespace and 287 local link targets passed. Implementation commits remain focused and each has its separate documentation follow-up. Verification used local fixtures, isolated test databases and read-only public requests; deployment, runtime activation and live notification synchronization remain pending.
