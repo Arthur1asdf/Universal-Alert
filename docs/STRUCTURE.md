@@ -65,7 +65,7 @@ Core application code.
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
 - `companies/apple.py` -- Apple token-initialized searches, inventory recovery and safely joined detail location IDs
-- `companies/atlassian.py` -- Atlassian full gallery hydration and iCIMS details with local country, career, technical and original-date gates
+- `companies/atlassian.py` -- Atlassian six-portal iCIMS sitemaps and validated early-career JobPosting details
 - `companies/att.py` -- AT&T complete U.S. TalentBrew inventory, local technical early-career gates and safe diagnostics
 - `companies/axiomspace.py` -- Axiom Space complete Workday inventory, technical early-career details and safe diagnostics
 - `companies/baesystems.py` -- BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates
@@ -339,7 +339,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
 - `test_anduril_company_source.py` -- Anduril eligibility, record skips, slow-body deadlines, bounded HTTP recovery and operator reports
 - `test_apple_company_source.py` -- Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation
-- `test_atlassian_company_source.py` -- Atlassian real tracks, safe hydration, malformed records, atomic operator errors and HTTP cooldowns
+- `test_atlassian_company_source.py` -- Atlassian sitemap/detail eligibility, malformed records, atomic batch errors and HTTP cooldowns
 - `test_att_company_source.py` -- AT&T real tracks, location IDs, advisory totals, record skips, HTTP headers and operator regressions
 - `test_axiomspace_company_source.py` -- Axiom Space live internships, synthetic graduate/hardware cases, pagination, operator failures and cooldowns
 - `test_baesystems_company_source.py` -- BAE live tracks, malformed records, pagination, safe operator errors and HTTP/cooldown tests

@@ -3597,6 +3597,8 @@ curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/fl
 
 ## Atlassian
 
+**Historical investigation:** the collection instructions and counts below predate the October 25 migration. Use [the current API/sitemap requests](#api-and-sitemap-migration-2026-10-25) for runtime discovery; old HTML listing requests are research evidence only.
+
 Verified **2026-10-23 (America/New_York)**; registered as `atlassian` / `company_api_atlassian`.
 
 | Evidence | Verified behavior |
@@ -3860,68 +3862,99 @@ curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&
 
 ## API and sitemap migration 2026-10-25
 
-Direct company discovery requires a public job-data API or official XML sitemap. HTML remains allowed for individual details and necessary API initialization. Cold sitemap scans need details for every URL; unchanged details refresh weekly through durable checkpoints.
+Current direct-company inventory uses verified anonymous APIs or official XML sitemaps. HTML remains allowed for individual job details and minimal API bootstrap, never inventory listing cards/hydration. The nine migrations below preserve local U.S. and supported technical-family checks. Original dates are kept when trustworthy; Cole now uses No time because sitemap/details do not expose the former listing date. A blocked API does not make a sitemap automatically complete.
 
-## Whatnot
+### Current inventory requests
 
-- Registered as `whatnot` / `company_api_whatnot`; official careers link to its Ashby tenant. Anonymous `ApiJobBoardWithTeams` GraphQL supplies the complete `jobPostings` array; no HTML board inventory is used. The separately documented posting endpoint returned 404, but this public frontend API works.
-- Local broad technical/U.S. filters select candidate details, which retain public hydration and JobPosting parsing. Require early-career evidence, listed/non-confidential state, application availability, original dates and list/detail agreement. FullTime alone does not establish career stage.
-- Bounds remain 5,000 rows and 200 details; no API pagination. Unknown individual jobs recheck next poll; transport/envelope/conflict/cap failures emit no partial observations. Shared retries, cooldowns, deduplication and publishing remain unchanged.
-- October 25 API/HTML inventories matched all 141 IDs; 34 adapter requests accepted one internship and one graduate. Original August 31 dates retain historical suppression. The companies-4 / 🇳 mapping is unchanged and live activation remains pending. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
+T-Mobile index and its observed job child (read the index each time; the child suffix can change):
 
+```bash
+curl --request GET 'https://careers.t-mobile.com/sitemap.xml' --header 'Accept: application/xml, text/xml'
+curl --request GET 'https://careers.t-mobile.com/sitemap-7ef34b4e-en.xml' --header 'Accept: application/xml, text/xml'
+```
 
-### Shopify (public careers data API)
+Capital One's previous `POST /search-jobs/resultspost` endpoint was rechecked on October 25: HTTP 200, JSON envelope with HTML in `results`. It was not blocked; sitemap discovery replaces HTML-fragment parsing under the new inventory policy.
 
-- Registry key `shopify`; anonymous GET `/careers.data` supplies the complete React Router reference-table JSON inventory. Candidate pages still supply individual detail hydration. No scripts execute; both complete API inventory reads must agree before ingestion.
-- Retain supported technical families, published/listed state and active application forms, explicit U.S. metadata and defensible internship/graduate evidence. Generic Americas/Global/Remote labels alone do not establish U.S. eligibility. Closed program pages and notification forms remain excluded.
-- Preserve `ashby_jid` identity and original date-only `publishedDate`; private hiring/form metadata is not persisted. HTTP body recovery and durable cooldowns remain shared.
-- October 25 HTML/API parity: 122 IDs, no differences; 19 adapter requests, zero eligible jobs. Positive-track tests remain synthetic. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
+Cole, Boeing and Capital One each expose a job URL set. Ignore non-job navigation entries; do not filter by guessed title slugs.
 
+```bash
+curl --request GET 'https://jobs-cesi.icims.com/sitemap.xml' --header 'Accept: application/xml, text/xml'
+curl --request GET 'https://jobs.boeing.com/sitemap.xml' --header 'Accept: application/xml, text/xml'
+curl --request GET 'https://www.capitalonecareers.com/jobs_sitemap.xml' --header 'Accept: application/xml, text/xml'
+```
 
-### D. E. Shaw & Co.
+Atlassian requires all six officially linked portals, including the global-mobility tenant. Matching numeric IDs can appear on multiple portals.
 
-- Registered as `deshaw` / `company_api_deshaw`. Read only the public build ID from homepage HTML, then obtain `regularJobs` and `internships` through the anonymous Next.js careers JSON data endpoint. HTML cards and hydration no longer supply inventory; the public sitemap is incomplete for internships. Bounds remain 2,000 public rows and 100 candidate details.
-- Matching office codes/names establish U.S. locations. Student audience plus Intern/Regular Full-Time distinguishes tracks; explicit seniority, negative eligibility and incompatible requirements override metadata. Technical, quantitative and reviewed investment-analysis families remain supported; broad rotational and proprietary-trading roles remain excluded.
-- Candidate details validate identity, role fields, active/nonexploratory state and Apply availability. Unknown individual records skip; transport, envelope or conflicting identity failures stop ingestion. Shared retries and durable cooldowns apply.
-- Request-dependent detail dates are not publication evidence: observations remain undated and use **No time**. October 25 API and HTML inventories matched all 93 regular + 12 internship IDs; the read-only API adapter accepted nine jobs in 11 requests. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
+```bash
+curl --request GET 'https://campus-americas.icims.com/sitemap.xml' --header 'Accept: application/xml, text/xml'
+curl --request GET 'https://campus-globalcareers-atlassian.icims.com/sitemap.xml' --header 'Accept: application/xml, text/xml'
+curl --request GET 'https://careers-americas.icims.com/sitemap.xml' --header 'Accept: application/xml, text/xml'
+curl --request GET 'https://careers-apac-atlassian.icims.com/sitemap.xml' --header 'Accept: application/xml, text/xml'
+curl --request GET 'https://globalcareers-atlassian.icims.com/sitemap.xml' --header 'Accept: application/xml, text/xml'
+curl --request GET 'https://globalmobility-careers-atlassian.icims.com/sitemap.xml' --header 'Accept: application/xml, text/xml'
+```
 
+Epic's full API returns IDs, with no pagination; each maps directly to a numeric Avature detail URL. Shopify's React Router data endpoint returns reference-table JSON with MIME `text/x-script`; decode selected job/location fields without executing scripts. No HTML listing request is necessary.
 
-### Epic Systems (public ID API and Avature details)
+```bash
+curl --request GET 'https://careers.epic.com/cached-api/jobs/search/' --header 'Accept: application/json'
+curl --request GET 'https://www.shopify.com/careers.data' --header 'Accept: text/x-script'
+```
 
-- Registry key `epic`; the complete anonymous cached search API supplies IDs, joined directly to canonical numeric Avature detail URLs. No jobs-page hydration inventory or Technical facet is used. The 300-ID cap remains; up to 50 details form each durable batch.
-- Every new ID receives a detail check. Local gates require a supported technical early-career role, role-specific Madison relocation evidence and a matching active application ID. Generic Software Developer and physical-security operations roles remain excluded. Details supply title, qualifications and location; no synthetic listing state is inserted.
-- Missing publication dates remain unknown and use shared **No time** handling. Existing details and quiet rejections refresh weekly; the initial run drains checkpointed batches. See the shared discovery policy below.
-- October 25 bounded smoke: five details, seven requests, one accepted UX internship. This is a batch check, not a complete current eligible count.
+D. E. Shaw uses a public Next.js build-specific careers JSON route. Read only `__NEXT_DATA__.buildId` from the first response; the second URL shows the observed build and must change when the site deploys. Runtime resolves it afresh, rather than pinning this value. The sitemap omits internships and is not an equivalent fallback.
 
+```bash
+curl --request GET 'https://www.deshaw.com/' --header 'Accept: text/html'
+curl --request GET 'https://www.deshaw.com/_next/data/W7cfzDUtRHVRD7FvYh-VO/en/careers.json' --header 'Accept: application/json'
+```
 
-### Capital One (TalentBrew)
+Whatnot's public frontend GraphQL API returns `data.jobBoard.jobPostings` in one response. The separately documented Ashby posting endpoint's 404 does not apply to this endpoint.
 
-- Registry key `capitalone`; discover all job URLs in the official `jobs_sitemap.xml`, including posting boards 31238 and 1732. The former TalentBrew endpoint is accessible (HTTP 200 on October 25) but returns HTML job cards inside JSON. This migration implements the no-HTML-inventory policy; it is not a response to API access denial. Retired searches and campus facets no longer control coverage.
-- Details require JobPosting JSON-LD, matching canonical URL, an `R...` requisition (scalar or PropertyValue), structured U.S. locations and a valid original `datePosted`. Normalize unpadded dates without inventing timezones. Internships require student evidence; applied research requires computing duties. Campus tags alone do not admit graduates.
-- All new URLs receive details in durable batches of at most 100; existing and rejected jobs refresh weekly. Sitemap dates never become posting dates. A live October 25 detail check accepted the current PhD applied-research internship with its original September 8 date. Full new-inventory eligible counts remain unverified.
+```bash
+curl --request POST 'https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiJobBoardWithTeams' \
+  --header 'Content-Type: application/json' --header 'Accept: application/json' \
+  --data-raw '{"operationName":"ApiJobBoardWithTeams","variables":{"organizationHostedJobsPageName":"whatnot"},"query":"query ApiJobBoardWithTeams($organizationHostedJobsPageName: String!) { jobBoard: jobBoardWithTeams(organizationHostedJobsPageName: $organizationHostedJobsPageName) { jobPostings { id title locationName employmentType secondaryLocations { locationName } } } }"}'
+```
 
+### Current detail requests
 
-### Boeing
+These exact public examples were rechecked during the migration. Substitute URLs/IDs from the current inventory; a job can close later. All HTML parsing is confined to individual detail fields, structured JobPosting data and validated application links.
 
-- Discover the official global job sitemap, preserving TalentBrew IDs and listed subsidiaries; U.S. filtering happens in details. HTML result fragments, page facets and listing pagination are no longer used. Up to 100 sequential details form a durable batch; every new URL is checked, including ambiguous slugs.
-- JobPosting JSON-LD supplies original dates, structured U.S. locations and qualifications; validated Apply Now links establish application availability. Existing broad technical and internship/entry-level gates remain. Uncertain location/qualification records skip quietly.
-- Detail HTTP 404/410 skips only that job and is cached until the weekly refresh. Other transport/envelope failures discard the current batch; already committed batches remain durable. New/removed sitemap IDs between reads are individual changes; conflicting URLs for one ID fail safely.
-- October 25 bounded smoke completed seven requests/five details. Full current search/sitemap parity and eligible counts remain unverified. Existing logo and companies-3 / 🇮 mapping are unchanged; deployment and live synchronization remain pending. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
+```bash
+curl --location 'https://careers.t-mobile.com/summer-2027-software-engineer-cloud-security-summer-internship/job/C6FB4492B2F0B714C04B07335A78FB35' --header 'Accept: text/html'
+curl --location 'https://jobs-cesi.icims.com/jobs/11367/ai-intern/job?in_iframe=1' --header 'Accept: text/html'
+curl --location 'https://jobs.boeing.com/job/maryland-heights/entry-level-software-engineer/185/102350726656' --header 'Accept: text/html'
+curl --location 'https://www.capitalonecareers.com/job/new-york/current-phd-applied-research-internship-program-summer-2027/31238/101041287424' --header 'Accept: text/html'
+curl --location 'https://campus-americas.icims.com/jobs/26270/research-intern%2c-2027-summer-u.s./job?in_iframe=1' --header 'Accept: text/html'
+curl --location 'https://epic.avature.net/Careers/FolderDetail/1437' --header 'Accept: text/html'
+curl --location 'https://www.shopify.com/careers/software-engineers_ea5811c0-0353-4468-a1a5-0ef776748b31' --header 'Accept: text/html'
+curl --location 'https://www.deshaw.com/careers/software-developer-intern-new-york-summer-2027-5894' --header 'Accept: text/html'
+curl --location 'https://jobs.ashbyhq.com/whatnot/928ffdca-b316-40ce-b82b-94b570919bcd' --header 'Accept: text/html'
+```
 
+T-Mobile also follows the validated Workday Apply link to anonymous CXS detail JSON and takes matching `jobPostingInfo.startDate`, not the later Paradox structured date. A tested example of that JSON contract:
 
-### Cole Engineering Services
+```bash
+curl --request GET 'https://tmobile.wd1.myworkdayjobs.com/wday/cxs/tmobile/External/job/Overland-Park-Kansas/Sr-Software-Engineer--Android_REQ350330-1' --header 'Accept: application/json'
+```
 
-- Verified employer aliases `Cole Engineering` and `CESI` share this source; By Light and Cole Engineering Solutions do not.
-- `coleengineering` discovers the official CESI iCIMS sitemap, then validates JobPosting details and matching Apply links. No HTML listing pagination remains. The shared durable collector checks every new URL and refreshes known/rejected details weekly.
-- Local gates retain supported technical families, explicit U.S. locations and defensible internship/graduate evidence. Boilerplate, junior titles and a degree alone do not establish eligibility. Incorrect Metova organization metadata is not used for employer identity.
-- **Date limitation:** sitemap/detail responses provide no trustworthy original date. Request-dependent JSON-LD dates are excluded; observations now remain undated and use the existing **No time** policy, rather than historical suppression based on former HTML listing dates. This can make previously unseen older jobs publishable. Never infer dates from sitemap `lastmod`.
-- October 25 sitemap contained 11 job URLs; a bounded five-detail smoke accepted AI Intern with no date. Full fresh HTML/sitemap parity remains unverified. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
+This Android role is an experienced control, not an eligible internship. The targeted cloud-security internship validated its matching requisition and original October 20 date; Capital One accepted the current PhD applied-research internship with original September 8 date and PropertyValue requisition format. Boeing's example was rejected by its existing qualification gates; a working detail request is not an eligibility claim.
 
+### Coverage, timing and activation limits
 
-### T-Mobile
+| Source | October 25 evidence | Read-only adapter work |
+| --- | --- | --- |
+| Whatnot | All 141 API IDs matched saved HTML inventory | 34 requests, 2 eligible (1 internship, 1 graduate), 7.07 s |
+| Shopify | All 122 data-API IDs matched saved HTML inventory | 19 requests, 0 eligible, 10.77 s |
+| D. E. Shaw | 93 regular + 12 internship API IDs matched HTML inventory | 11 requests, 9 eligible, 2.32 s |
+| Atlassian | Six sitemap union matched all 334 gallery IDs | Five-detail batch: 17 requests, 5 eligible, 4.26 s |
+| T-Mobile | 2,429 sitemap URLs; checked internship matches present | Five-detail batch: 9 requests, 0 eligible, 2.48 s; targeted cloud-security detail accepted separately |
+| Cole | 11 job URLs in sitemap | Five-detail batch: 7 requests, 1 undated AI internship, 2.00 s |
+| Boeing | Job URLs extracted from global mixed sitemap; live additions/removals observed | Five-detail batch: 7 requests, 0 eligible, 1.32 s |
+| Capital One | 1,864 job URLs, both 31238 and 1732 boards | Five-detail batch: 7 requests, 0 eligible, 1.18 s; targeted PhD internship accepted separately |
+| Epic | Complete public API IDs map directly to numeric details | Five-detail batch: 7 requests, 1 undated UX internship, 4.03 s |
 
-- `tmobile` follows the official sitemap index to its allowlisted job sitemap. The restricted Paradox API is not retried through an HTML inventory fallback. Every new URL receives JobPosting details in durable batches of at most 100; no keyword, department or SWE-only discovery filter drops supported roles.
-- Sitemap/detail requests allow `max(60, REQUEST_TIMEOUT_SECONDS)` seconds per attempt. Shared retries and durable 429 cooldowns apply. Exhaustion discards the current batch; previously committed batches remain saved.
-- Stable Paradox IDs, structured U.S. locations and validated public Workday Apply links establish identity. For eligible technical early-career candidates, the anonymous Workday detail JSON must match the requisition and supply original `startDate`; later Paradox JSON-LD dates do not replace it. No broad Workday inventory is substituted for Paradox coverage.
-- Existing local technical and student/graduate qualification gates remain. Unknown details and 404/410 are quiet cached skips; existing details refresh weekly.
-- October 25 sitemap contained 2,429 job URLs. A targeted cloud-security internship check accepted Atlanta/Frisco with original October 20 date in two requests. Full new-inventory eligible counts and fresh complete HTML parity remain unverified; deployment and notification synchronization are pending. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
+- These are isolated samples with transport retries disabled, not a production benchmark or a full cold crawl of cached sources. Fresh complete HTML/sitemap parity for T-Mobile, Boeing, Capital One and Cole remains unverified. Historical counts above must not be treated as current migration results.
+- New sitemap URLs require details to establish title/location/eligibility. Checkpointed batches are at most 100 details (Epic 50), sequential; the runner continues pending work after each durable commit. Warm polls skip unchanged details until a seven-day refresh. Rejected and 404/410 details are cached too; corrections can therefore take seven days. Sitemap `lastmod` never becomes a publication date or forces a refresh.
+- Final inventory additions/removals do not discard valid work; disappeared jobs are excluded, additions remain pending. Conflicting URLs for the same ID and HTTP/envelope failures abort the uncommitted batch. Earlier successful batches stay committed.
+- No bot restart, database/Discord writes, deployment or notification changes occurred. Existing channel choices remain covered by tests; production activation and live panel synchronization remain pending deployment.

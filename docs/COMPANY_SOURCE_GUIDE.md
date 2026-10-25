@@ -1073,7 +1073,7 @@ Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass ch
 ### Atlassian verification
 
 - Use the shared source/logo smoke commands with `atlassian`. The seven-row real-format gallery fixture and five sanitized detail excerpts cover real internship/graduate, research/AI, foreign, senior and marketing cases; hardware and delivery-date mutations are synthetic.
-- Preserve the server-rendered composition's newline assignment boundary, slot-only traversal and public iCIMS iframe wrapper. Shared malformed-record tests cover nested country/city fields; unknown individual jobs skip, while JSON/envelope and public identity conflicts fail atomically. Full-board metadata is advisory and does not create pagination.
+- Preserve all six officially linked iCIMS sitemap portals and validated individual details. Shared malformed-record tests cover nested country/city fields; unknown individual jobs skip, while XML/envelope and public identity conflicts discard the current batch. Test checkpoint restart, weekly refresh and cross-portal ID deduplication.
 - October 23 validation: targeted Atlassian tests, notification/logo/runner checks and both live smoke commands passed. The full suite initially passed 10,744 tests with 30 skips; all 11 localhost-server failures/errors passed when rerun with loopback binding permitted. No production database or Discord messages were used.
 - Run the Atlassian adapter tests, shared record/unknown-job tests, notification/logo suites and full repository suite. Two-pass SQLite/fake-Discord tests verify both tracks, historical suppression and primary/direct/All Jobs copies; HTTP recovery, operator attachments and durable cooldown exhaustion/reset have dedicated regressions. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#atlassian).
 
@@ -1097,7 +1097,7 @@ Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass ch
 
 ### Shared public-feed test mutations
 
-Shared malformed-record tests recognize Salesforce posting titles, Atlassian composition hydration and SmartRecruiters detail paths. Advisory-total mutations include their provider count aliases so pagination remains independent of reported totals.
+Shared malformed-record tests recognize Salesforce posting titles, Atlassian JobPosting details and SmartRecruiters detail paths. Advisory-total mutations include their provider count aliases so pagination remains independent of reported totals.
 
 ### Rivian fixture provenance
 
@@ -1119,3 +1119,6 @@ The eleven-record public fixture retains the duties, career segmentation and qua
 - Sitemaps usually supply URLs, not job titles, locations or original dates. Validate those from API/individual detail data; never infer eligibility from ambiguous slugs or publication dates from `lastmod`. Compare complete ID inventories when possible and clearly bound sample-only evidence.
 - For the shared collector, test XML namespace/limits/allowlists, no slug-based exclusions, duplicate/conflicting identities, additions/removals, durable checkpoint restart, weekly refresh, full-versus-batched output, late transport failure and operator-safe diagnostics. Run `tests/test_sitemap_discovery.py` with each changed adapter's tests and shared record/workflow/reaction suites.
 - Checkpoints include accepted and rejected jobs. Version bumps force reevaluation after policy changes; ordinary unchanged details refresh weekly. A failed batch must not advance the checkpoint or ingest its observations; successful earlier batches remain durable. Benchmark cold and warm work separately.
+- October 25 migration verification: full suite 11,221 passed / 30 skipped, including Capital One PropertyValue compatibility and notification coverage. A subsequent Cole diagnostic-context fix has an additional operator regression and focused verification. All live checks were read-only. See the curl reference for current IDs, bounded timings and coverage limitations. Registration/source codes/notification choices were unchanged; deployment and live synchronization remain pending.
+
+Commit preparation verified all ten implementation snapshots independently, with a documentation commit immediately after each. The largest implementation changes 454 lines. Final notification checks passed 61 tests with one environment-dependent skip; compilation, skill validation, generated documentation and local-link checks passed. Capital One's old search endpoint was separately rechecked as HTTP 200 with HTML in its JSON `results` field.

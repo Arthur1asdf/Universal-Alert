@@ -418,8 +418,8 @@ Zipline validates one complete public board before returning observations throug
 
 ### Atlassian integration
 
-- `atlassian` / `company_api_atlassian` validates the full public gallery and linked candidate details before returning observations to the existing company runner. Shared source priority, deduplication, original-date suppression, primary/consolidated/direct/All Jobs copies and logo enrichment apply without a new scheduler, schema or credentials.
-- Incomplete individual records recheck on the next poll; shared complete-body HTTP recovery and durable 429 cooldowns govern transport failures. The source never emits partial observations on an envelope or identity failure.
+- `atlassian` / `company_api_atlassian` validates all six officially linked iCIMS sitemaps and checkpointed individual details before returning observations to the existing company runner. Shared source priority, deduplication, original-date suppression, primary/consolidated/direct/All Jobs copies and logo enrichment apply without a new scheduler, schema or credentials.
+- Incomplete individual records refresh weekly; shared complete-body HTTP recovery and durable 429 cooldowns govern transport failures. An envelope or identity failure discards the current batch.
 - The `companies-4` / 🇷 Atlassian notification choice is ready for startup/60-second synchronization after deployment. Live channel `1560513991669846156` verification remains pending; local registration does not update Discord.
 
 ### Salesforce integration
@@ -436,6 +436,6 @@ P&G (`proctergamble` / `company_api_proctergamble`) validates its public Phenom 
 
 ### Shared discovery checkpoints
 
-The shared collector supports XML discovery and an API-supplied ID inventory. The existing runner persists versioned ID/URL hashes and check times in `app_state` after each successful batch. At most 100 sequential details (50 for Epic) are processed per batch, with continuation while pending work remains. Cold runs cover every URL; warm polls only fetch new/changed URLs or details older than seven days. Accepted, rejected and unavailable details share this refresh interval; `lastmod` is ignored.
+T-Mobile, Boeing, Capital One, Cole and Atlassian share XML discovery; Epic supplies an API ID inventory to the same batch collector. The existing runner persists versioned ID/URL hashes and check times in `app_state` after each successful batch. At most 100 sequential details (50 for Epic) are processed per batch, with continuation while pending work remains. Cold runs cover every URL; warm polls only fetch new/changed URLs or details older than seven days. Accepted, rejected and unavailable details share this refresh interval; `lastmod` is ignored.
 
 The final inventory removes vanished IDs and leaves additions pending. A URL conflict for the same identity or transport/envelope failure aborts the batch without advancing its checkpoint. Earlier committed batches remain valid; collection is not atomic across the whole initial inventory. Existing scheduler slots, durable cooldowns, deduplication and publishing remain in charge. No tables, source IDs, notification mappings or production configuration changed.
