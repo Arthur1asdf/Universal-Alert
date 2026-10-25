@@ -214,7 +214,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/originals/boeing.png": "Reviewed official Boeing blue symbol and wordmark raster",
     "job_bot/company_sources/logo_assets/boeing.png": "Centered Boeing mark on an opaque white 256px tile",
     ".github/pull_request_template.md": "required Why and What changed sections for concise PR descriptions",
-    "job_bot/company_sources/companies/coleengineering.py": "Cole Engineering iCIMS HTML inventory, JobPosting details, displayed dates and safe diagnostics",
+    'job_bot/company_sources/companies/coleengineering.py': 'Cole Engineering iCIMS sitemap and undated eligible JobPosting details',
     "tests/test_coleengineering_company_source.py": "Cole real internship/controls, synthetic graduates, HTML pagination, errors and cooldowns",
     "tests/fixtures/company_sources/coleengineering_list.html": "Sanitized complete nine-job Cole iCIMS result markup; no scripts or sessions",
     "tests/fixtures/company_sources/coleengineering_details.json": "Sanitized Cole AI internship and two graduate-ineligible JobPosting controls",

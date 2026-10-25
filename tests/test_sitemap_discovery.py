@@ -16,7 +16,7 @@ from test_company_http_recovery import Response, http_client, backoff
 from test_coleengineering_company_source import response
 from test_stripe_company_source import operator_output
 
-KEYS = ('boeing', 'capitalone')
+KEYS = ('coleengineering', 'boeing', 'capitalone')
 
 
 def fixture_client(key):
