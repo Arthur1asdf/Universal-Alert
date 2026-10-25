@@ -117,7 +117,7 @@ Each adapter implements the `CompanySource` protocol: `__init__(http_client)` an
 - A deferred HTTP 429 applies at least a one-hour cooldown, extended by `Retry-After`. `REQUEST_RETRIES` bounds deferred retries after the initial attempt. Pending retries and cooldown skips produce quiet warnings; exhausted attempts are errors. Only a complete successful source run resets the retry count.
 - Later company polls skip only the cooling source until its next eligible poll; other sources continue normally. Skips do not consume attempts or extend the deadline. Startup restores saved deadlines, including those recorded by the earlier first-429 error behavior.
 
-Shopify joins the same company runner through public careers-page hydration and candidate details. It validates the complete inventory again after details, fails changed snapshots before ingestion, and uses shared HTTP body retries and durable 429 cooldowns. Original date-only publication values feed the existing date suppression, deduplication, primary/direct/category/All Jobs publishing paths. No additional scheduler, credentials or tables are required.
+Shopify joins the company runner through its public React Router data API and individual HTML details. Complete API inventory rereads validate identity before shared ingestion. Original dates, HTTP retries, durable cooldowns and normal publishing remain unchanged.
 
 Company sources queue current-day, future, and undated observations before suppressing known historical listings. The publisher applies the shared date policy below.
 

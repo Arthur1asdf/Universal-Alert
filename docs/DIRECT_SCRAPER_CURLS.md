@@ -2163,6 +2163,8 @@ curl -sS -G --max-time 40 'https://jobs.northropgrumman.com/api/pcsx/position_de
 
 ## Shopify
 
+**Historical investigation:** the collection instructions and counts below predate the October 25 migration. Use [the current API/sitemap requests](#api-and-sitemap-migration-2026-10-25) for runtime discovery; old HTML listing requests are research evidence only.
+
 Registered as `shopify` / `company_api_shopify`. Verified 2026-10-16 (America/New_York).
 Official [careers](https://www.shopify.com/careers), [internships](https://internships.shopify.com/),
 [APM](https://apm.shopify.com/), [design apprentices](https://shopify.design/dap), and
@@ -3854,3 +3856,11 @@ Direct company discovery requires a public job-data API or official XML sitemap.
 - Local broad technical/U.S. filters select candidate details, which retain public hydration and JobPosting parsing. Require early-career evidence, listed/non-confidential state, application availability, original dates and list/detail agreement. FullTime alone does not establish career stage.
 - Bounds remain 5,000 rows and 200 details; no API pagination. Unknown individual jobs recheck next poll; transport/envelope/conflict/cap failures emit no partial observations. Shared retries, cooldowns, deduplication and publishing remain unchanged.
 - October 25 API/HTML inventories matched all 141 IDs; 34 adapter requests accepted one internship and one graduate. Original August 31 dates retain historical suppression. The companies-4 / 🇳 mapping is unchanged and live activation remains pending. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
+
+
+### Shopify (public careers data API)
+
+- Registry key `shopify`; anonymous GET `/careers.data` supplies the complete React Router reference-table JSON inventory. Candidate pages still supply individual detail hydration. No scripts execute; both complete API inventory reads must agree before ingestion.
+- Retain supported technical families, published/listed state and active application forms, explicit U.S. metadata and defensible internship/graduate evidence. Generic Americas/Global/Remote labels alone do not establish U.S. eligibility. Closed program pages and notification forms remain excluded.
+- Preserve `ashby_jid` identity and original date-only `publishedDate`; private hiring/form metadata is not persisted. HTTP body recovery and durable cooldowns remain shared.
+- October 25 HTML/API parity: 122 IDs, no differences; 19 adapter requests, zero eligible jobs. Positive-track tests remain synthetic. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).

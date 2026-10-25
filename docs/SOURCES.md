@@ -137,7 +137,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | SpaceX | `company_api_spacex` | `https://boards-api.greenhouse.io/v1/boards/spacex/jobs` | Complete board; local U.S. locations, technical internship/new-grad duties, qualifications and original dates | internship, new_grad |
 | xAI / SpaceXSI | `company_api_xai` | `https://boards-api.greenhouse.io/v1/boards/xai/jobs` | Complete board; local U.S. technical internships and explicit role-specific graduate evidence | internship, new_grad |
 | Waymo | `company_api_waymo` | `https://boards-api.greenhouse.io/v1/boards/waymo/jobs` | Complete board; local U.S., technical intern/new-grad title, Job Level metadata, and required qualifications | internship, new_grad |
-| Shopify | `company_api_shopify` | `https://www.shopify.com/careers` | Complete HTML hydration plus candidate details; local U.S., technical, internship/graduate and published/listed gates | internship, new_grad |
+| Shopify | `company_api_shopify` | `https://www.shopify.com/careers.data` | Complete data API plus candidate details; local U.S., technical, internship/graduate and published/listed gates | internship, new_grad |
 
 IBM uses a POST JSON search API with U.S. country and Internship/Entry Level terms only. Local technical titles determine role relevance, regardless of career-area metadata. The country/stage-only request was verified on 2026-10-20: 338 reported matches; its existing newest-60 window accepted 32 and rejected 28 in one request. IBM treats Elasticsearch totals as optional diagnostics, continues its existing bounded polling window from actual hits, and hashes returned records without total metadata.
 
@@ -592,13 +592,12 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Verified 2026-10-16: all 305 IDs match both x.ai's rendered careers inventory and the xAI subset of SpaceX's public careers data. Local eligibility yields **2 internships and 2 new grads**, all Palo Alto and historical; first collection does not backfill them. See [requests and discovery limits](DIRECT_SCRAPER_CURLS.md#xai--spacexsi).
 
 
-### Shopify (public careers hydration)
+### Shopify (public careers data API)
 
-- Registry key `shopify`; anonymous HTML GETs decode the main page's React Router `jobPostingsWithJobs` and `atsLocations` references, then candidate `jobPosting` details. No downloaded scripts execute. Both complete inventory reads must agree; duplicates, invalid envelopes, excessive inventory/details and conflicting identities fail before ingestion.
-- Local gates retain technical families across departments, require published/listed jobs with an application form, explicit U.S. location metadata and defensible internship/graduate evidence. Generic Americas/Global/Remote locations and general engineering titles do not establish eligibility. Product/design apprenticeships can qualify; closed program pages and notification forms cannot.
-- Validated employer application URLs preserve `ashby_jid` identity. Original `publishedDate` values remain date-only; required missing/invalid dates reject individual jobs. Recruiting teams, internal requisitions and application/survey fields are never persisted. HTTP body recovery and durable 429 cooldowns use the shared client/runner.
-- The successful live check found 121 postings, checked 17 candidate details and accepted 0 internships / 0 new grads. Both positive tracks in tests are synthetic. See [verified requests and coverage limits](DIRECT_SCRAPER_CURLS.md#shopify).
-
+- Registry key `shopify`; anonymous GET `/careers.data` supplies the complete React Router reference-table JSON inventory. Candidate pages still supply individual detail hydration. No scripts execute; both complete API inventory reads must agree before ingestion.
+- Retain supported technical families, published/listed state and active application forms, explicit U.S. metadata and defensible internship/graduate evidence. Generic Americas/Global/Remote labels alone do not establish U.S. eligibility. Closed program pages and notification forms remain excluded.
+- Preserve `ashby_jid` identity and original date-only `publishedDate`; private hiring/form metadata is not persisted. HTTP body recovery and durable cooldowns remain shared.
+- October 25 HTML/API parity: 122 IDs, no differences; 19 adapter requests, zero eligible jobs. Positive-track tests remain synthetic. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
 
 ### Morgan Stanley
 

@@ -119,7 +119,7 @@ Core application code.
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
 - `companies/rtx.py` -- RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics
 - `companies/salesforce.py` -- Salesforce full summary/description feeds with local U.S. technical early-career gates
-- `companies/shopify.py` -- Shopify complete careers hydration, candidate details, local eligibility and safe diagnostics
+- `companies/shopify.py` -- Shopify public careers data API, candidate details and local eligibility
 - `companies/skydio.py` -- Skydio complete Ashby board, local technical early-career gates and safe failures
 - `companies/snowflake.py` -- Snowflake complete Ashby board with local U.S. technical early-career gates
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
