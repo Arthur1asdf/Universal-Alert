@@ -896,8 +896,8 @@ PR #44 integration validation after merging the Walmart boundary-reconciliation 
 
 ### Boeing verification
 
-- Use the shared source smoke with `boeing` and logo smoke with `--source boeing`. Selected real fixtures preserve public job identities and qualification excerpts; pagination envelopes, mutations and publishing dates are synthetic.
-- Regressions cover both tracks, hardware/software, uncertain country/record skips, actual empty-page termination, duplicate-only pages, advisory totals, caps/conflicts, safe operator attachments, shared HTTP recovery and persisted cooldowns. The two-pass SQLite/fake-Discord workflow verifies historical suppression, no reposts and primary/direct/All Jobs copies. Run `tests/test_reaction_notifications.py` with adapter and shared record tests; [the request reference](DIRECT_SCRAPER_CURLS.md#boeing) records coverage and deployment limitations.
+- Use the shared source smoke with `boeing` and logo smoke with `--source boeing`. Selected real fixtures preserve public job identities and qualification excerpts; sitemap envelopes, mutations and publishing dates are synthetic.
+- Regressions cover both tracks, hardware/software, uncertain country/record skips, sitemap duplicates/URL conflicts, checkpoint restarts, batch failures and caps, safe operator attachments, shared HTTP recovery and persisted cooldowns. The two-pass SQLite/fake-Discord workflow verifies historical suppression, no reposts and primary/direct/All Jobs copies. Run `tests/test_reaction_notifications.py` with adapter and shared record tests; [the request reference](DIRECT_SCRAPER_CURLS.md#boeing) records coverage and deployment limitations.
 
 
 ### Booz Allen verification

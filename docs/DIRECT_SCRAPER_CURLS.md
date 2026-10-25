@@ -2456,6 +2456,8 @@ curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.
 
 ## Boeing
 
+**Historical investigation:** the collection instructions and counts below predate the October 25 migration. Use [the current API/sitemap requests](#api-and-sitemap-migration-2026-10-25) for runtime discovery; old HTML listing requests are research evidence only.
+
 Checked **2026-10-22**. Official [careers](https://jobs.boeing.com/), [internships](https://jobs.boeing.com/internships), and [entry-level](https://jobs.boeing.com/entry-level) pages use TalentBrew search. The main Workday board is not the whole website inventory: public site Apply links also identify Spirit iCIMS, Insitu Workday and Boeing Intelligence & Analytics Taleo inventories. The adapter covers jobs actually listed on Boeing's public site; separately indexed, unlisted Workday `INTERN` jobs are not inferred to be current website listings.
 
 ### Tested search request
@@ -3893,3 +3895,11 @@ Direct company discovery requires a public job-data API or official XML sitemap.
 - Registry key `capitalone`; discover all job URLs in the official `jobs_sitemap.xml`, including posting boards 31238 and 1732. The former TalentBrew endpoint is accessible (HTTP 200 on October 25) but returns HTML job cards inside JSON. This migration implements the no-HTML-inventory policy; it is not a response to API access denial. Retired searches and campus facets no longer control coverage.
 - Details require JobPosting JSON-LD, matching canonical URL, an `R...` requisition (scalar or PropertyValue), structured U.S. locations and a valid original `datePosted`. Normalize unpadded dates without inventing timezones. Internships require student evidence; applied research requires computing duties. Campus tags alone do not admit graduates.
 - All new URLs receive details in durable batches of at most 100; existing and rejected jobs refresh weekly. Sitemap dates never become posting dates. A live October 25 detail check accepted the current PhD applied-research internship with its original September 8 date. Full new-inventory eligible counts remain unverified.
+
+
+### Boeing
+
+- Discover the official global job sitemap, preserving TalentBrew IDs and listed subsidiaries; U.S. filtering happens in details. HTML result fragments, page facets and listing pagination are no longer used. Up to 100 sequential details form a durable batch; every new URL is checked, including ambiguous slugs.
+- JobPosting JSON-LD supplies original dates, structured U.S. locations and qualifications; validated Apply Now links establish application availability. Existing broad technical and internship/entry-level gates remain. Uncertain location/qualification records skip quietly.
+- Detail HTTP 404/410 skips only that job and is cached until the weekly refresh. Other transport/envelope failures discard the current batch; already committed batches remain durable. New/removed sitemap IDs between reads are individual changes; conflicting URLs for one ID fail safely.
+- October 25 bounded smoke completed seven requests/five details. Full current search/sitemap parity and eligible counts remain unverified. Existing logo and companies-3 / 🇮 mapping are unchanged; deployment and live synchronization remain pending. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
