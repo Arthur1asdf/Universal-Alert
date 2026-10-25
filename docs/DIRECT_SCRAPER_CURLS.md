@@ -609,6 +609,8 @@ curl --get 'https://boards-api.greenhouse.io/v1/boards/robinhood/jobs' \
 
 ## Epic Systems
 
+**Historical investigation:** the collection instructions and counts below predate the October 25 migration. Use [the current API/sitemap requests](#api-and-sitemap-migration-2026-10-25) for runtime discovery; old HTML listing requests are research evidence only.
+
 This is **Epic Systems**, the healthcare software company.
 [All jobs](https://careers.epic.com/jobs/) · [Software internship](https://careers.epic.com/jobs/intern/) · [Software development](https://careers.epic.com/jobs/softwaredevelopment/)
 
@@ -3874,3 +3876,11 @@ Direct company discovery requires a public job-data API or official XML sitemap.
 - Matching office codes/names establish U.S. locations. Student audience plus Intern/Regular Full-Time distinguishes tracks; explicit seniority, negative eligibility and incompatible requirements override metadata. Technical, quantitative and reviewed investment-analysis families remain supported; broad rotational and proprietary-trading roles remain excluded.
 - Candidate details validate identity, role fields, active/nonexploratory state and Apply availability. Unknown individual records skip; transport, envelope or conflicting identity failures stop ingestion. Shared retries and durable cooldowns apply.
 - Request-dependent detail dates are not publication evidence: observations remain undated and use **No time**. October 25 API and HTML inventories matched all 93 regular + 12 internship IDs; the read-only API adapter accepted nine jobs in 11 requests. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
+
+
+### Epic Systems (public ID API and Avature details)
+
+- Registry key `epic`; the complete anonymous cached search API supplies IDs, joined directly to canonical numeric Avature detail URLs. No jobs-page hydration inventory or Technical facet is used. The 300-ID cap remains; up to 50 details form each durable batch.
+- Every new ID receives a detail check. Local gates require a supported technical early-career role, role-specific Madison relocation evidence and a matching active application ID. Generic Software Developer and physical-security operations roles remain excluded. Details supply title, qualifications and location; no synthetic listing state is inserted.
+- Missing publication dates remain unknown and use shared **No time** handling. Existing details and quiet rejections refresh weekly; the initial run drains checkpointed batches. See the shared discovery policy below.
+- October 25 bounded smoke: five details, seven requests, one accepted UX internship. This is a batch check, not a complete current eligible count.

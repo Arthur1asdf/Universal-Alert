@@ -114,7 +114,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Notion | `company_api_notion` | `https://api.ashbyhq.com/posting-api/job-board/notion` | Listed U.S. technical roles; explicit intern/new-grad title; contradictory-description rejection | internship, new_grad |
 | AMD | `company_api_amd` | `https://careers.amd.com/api/jobs` | U.S. student category and recent-graduate tag searches; local technical, career and experience checks | internship, new_grad |
 | Apple | `company_api_apple` | `https://jobs.apple.com/en-us/search`, `/api/v1/search`, `/api/v1/jobDetails/{id}` | U.S. internship JSON filters; exact-phrase global graduate API candidates with local U.S./title/qualification checks | internship, new_grad |
-| Epic Systems | `company_api_epic` | `https://careers.epic.com/cached-api/jobs/search/` plus page/Avature details | Local open/published, explicit early-career technical title and U.S. requirements | internship, new_grad |
+| Epic Systems | `company_api_epic` | `https://careers.epic.com/cached-api/jobs/search/` plus direct numeric Avature details | Local active application, early-career technical title and U.S. requirements | internship, new_grad |
 | Robinhood | `company_api_robinhood` | `https://boards-api.greenhouse.io/v1/boards/robinhood/jobs` | Local early-talent metadata plus explicit technical intern/new-grad title | internship, new_grad |
 | Riot Games | `company_api_riot` | `https://boards-api.greenhouse.io/v1/boards/riotgames/jobs` | Complete board; local U.S. office, technical early-career title and qualification gates | internship, new_grad |
 | Voloridge Investment Management | `company_api_voloridge` | `https://boards-api.greenhouse.io/v1/boards/voloridgeinvestmentmanagement/jobs` | Complete board; local U.S. office, technical early-career and qualification gates | internship, new_grad |
@@ -314,15 +314,12 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Incomplete response bodies retry the same board request within the shared `REQUEST_RETRIES + 1` budget and per-attempt timeout. Complete JSON/schema failures do not gain retries. Exhaustion stops before ingestion and retains HTTP status, body phase, timings and attempt counts in operator reports.
 - Live check 2026-10-06: 159 inventory rows yielded ten internships and one new-grad role before date suppression. Shared posting identity checks and similarity warnings apply.
 
-### Epic Systems (ID search, page hydration, Avature details)
+### Epic Systems (public ID API and Avature details)
 
-- Registry key `epic`; fetch the full ID inventory and public jobs page. The Technical facet omits UX, so filter locally across consolidated families. Decode Next.js string data without executing scripts and join IDs present in both inventories to `avaturePositions`. Skip unmatched IDs regardless of known or unknown eligibility, count rejections and reconsider next poll while matching valid jobs continue.
-- Require open/published state, a positive reference number, populated name/background/summary, and explicit technical early-career titles. Bound inventory to 300 IDs and candidate details to 50. Malformed hydration envelopes and conflicting valid identities fail the run; unusable individual metadata rejects only that job.
-- `epic_unmatched_jobs_skipped` reports only inventory/difference counts at INFO without an operator ping or provider values. It does not infer additions, removals or a cache fault from one disagreement. Rejection accounting includes unmatched IDs from either inventory without double-counting malformed API IDs.
-- Read candidate Avature JobPosting HTML, matching title and application ID, and role-specific relocation requirements establishing Madison, WI. Generic Madison footer text or citizenship does not establish location. Generic Software Developer and physical-security operations roles are excluded.
-- Preserve a detail publication date if supplied; the verified internships supply none and deliberately use shared missing-date/No time behavior. Never assign the scrape date. Public details are fetched only for candidates.
-- Live check 2026-10-06: 39 IDs, four requests, two eligible undated internships (software and UX); no explicit new-grad role qualified. These can queue under the existing missing-date policy.
-- Diagnostic check at 2026-10-08 03:11 UTC: API and page both contained the same 40 IDs. Both advertised `s-maxage=3600, stale-while-revalidate=300`; API `X-Cache` was `TCP_HIT`, page `TCP_MISS`. Independently cached responses are a plausible explanation for the earlier mismatch, not a confirmed cause; the current check did not reproduce it.
+- Registry key `epic`; the complete anonymous cached search API supplies IDs, joined directly to canonical numeric Avature detail URLs. No jobs-page hydration inventory or Technical facet is used. The 300-ID cap remains; up to 50 details form each durable batch.
+- Every new ID receives a detail check. Local gates require a supported technical early-career role, role-specific Madison relocation evidence and a matching active application ID. Generic Software Developer and physical-security operations roles remain excluded. Details supply title, qualifications and location; no synthetic listing state is inserted.
+- Missing publication dates remain unknown and use shared **No time** handling. Existing details and quiet rejections refresh weekly; the initial run drains checkpointed batches. See the shared discovery policy below.
+- October 25 bounded smoke: five details, seven requests, one accepted UX internship. This is a batch check, not a complete current eligible count.
 
 ### Jane Street first-party job feed
 
