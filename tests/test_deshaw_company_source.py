@@ -5,6 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+from job_bot.company_sources.public_json import PublicInventoryError
+
 import pytest
 
 from job_bot.company_sources.companies.deshaw import DEShawResponseError, DEShawSource
@@ -48,8 +50,10 @@ def client(rows=None, *, data=None, details=None, body=None, status=200, headers
         details = {str(r['id']): r['data'] for group in ('regularJobs', 'internships')
                    for r in data.get(group, []) if isinstance(r, dict) and isinstance(r.get('data'), dict)}
     async def request(method, url, **kwargs):
-        is_detail = url != DEShawSource.source_url
-        response_body = page_html({'jobData': details.get(url.rsplit('-', 1)[-1])}, apply=apply) if is_detail else page_html(data)
+        is_detail = '/careers/' in url and '/_next/data/' not in url
+        response_body = (page_html({'jobData': details.get(url.rsplit('-', 1)[-1])}, apply=apply) if is_detail else
+            json.dumps({'pageProps': data}) if '/_next/data/' in url else
+            '<script id="__NEXT_DATA__" type="application/json">{"buildId":"test-build"}</script>')
         fail = not fail_detail or is_detail
         response = SimpleNamespace(status=status if fail else 200,
             headers=headers if fail and headers is not None else {'Content-Type': 'text/html'},
@@ -67,7 +71,7 @@ async def test_complete_live_inventory_both_tracks_and_details():
     details = json.loads(Path('tests/fixtures/company_sources/deshaw_details.json').read_text())
     http = client(details=details)
     result = await create_company_source('deshaw', http).fetch()
-    assert len(result.observations) == 9 and result.rejected == 95 and result.pages_checked == 10
+    assert len(result.observations) == 9 and result.rejected == 95 and result.pages_checked == 11
     assert sum(o.track == 'internship' for o in result.observations) == 6
     assert sum(o.track == 'new_grad' for o in result.observations) == 3
     assert {o.external_id for o in result.observations} == set(details)
@@ -77,11 +81,11 @@ async def test_complete_live_inventory_both_tracks_and_details():
     assert all('datePosted' not in o.raw_data and 'hireType' not in o.raw_data for o in result.observations)
     for call in http.request.await_args_list:
         assert call.args[0] == 'GET'
-        assert call.kwargs == dict(headers={'Accept': 'text/html'}, expected_status=(200,),
+        assert call.kwargs == dict(headers={'Accept': 'text/html' if '/careers/' in call.args[1] and '/_next/data/' not in call.args[1] else 'application/json'}, expected_status=(200,),
                                    read_body=True, defer_rate_limits=True)
     assert result.content_sha == (await DEShawSource(client()).fetch()).content_sha
     empty = await DEShawSource(client([])).fetch()
-    assert empty.observations == [] and empty.rejected == 0 and empty.pages_checked == 1
+    assert empty.observations == [] and empty.rejected == 0 and empty.pages_checked == 2
 
 
 @pytest.mark.parametrize('field,value', [
@@ -166,7 +170,7 @@ async def test_incomplete_records_skip_and_recover(field, mode, detail_only, cap
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('case', ['missing_array', 'fetch_flag', 'cap', 'duplicate', 'nested_identity',
-    'duplicate_card', 'detail_identity', 'detail_drift', 'detail_cap'])
+    'detail_identity', 'detail_drift', 'detail_cap'])
 async def test_inventory_failures_reach_operator(case, config_factory):
     data = listing([job(2646), job()])
     details = {'2646': job(2646), '5894': job()}
@@ -181,7 +185,7 @@ async def test_inventory_failures_reach_operator(case, config_factory):
     source = DEShawSource(client(data=data, details=details))
     if case == 'cap': source.max_jobs = 1
     if case == 'detail_cap': source.max_details = 1
-    with pytest.raises(DEShawResponseError) as caught: await source.fetch()
+    with pytest.raises((DEShawResponseError, PublicInventoryError)) as caught: await source.fetch()
     sent = await operator_output(config_factory(), caught.value)
     for value in (expected, 'Received:', 'no partial', 'Unknown', 'next scheduled poll', 'GET https://www.deshaw.com/',
                   'page=1', 'body_chars', 'status', '200', 'request_elapsed_seconds', 'timeout_total_seconds',
@@ -201,11 +205,11 @@ async def test_inventory_failures_reach_operator(case, config_factory):
 async def test_html_envelope_http_and_late_failures(body, status, fail_detail, config_factory):
     http = client([job()], body=body, status=status, fail_detail=fail_detail,
                   headers={'Content-Type': 'text/html', 'Set-Cookie': 'private-token'})
-    with pytest.raises(DEShawResponseError) as caught: await DEShawSource(http).fetch()
+    with pytest.raises((DEShawResponseError, PublicInventoryError)) as caught: await DEShawSource(http).fetch()
     sent = await operator_output(config_factory(), caught.value)
     assert str(status) in sent['attachment'] and 'body_chars' in sent['attachment']
     assert 'private-token' not in sent['attachment'] + sent['embed']
-    assert http.request.await_count == (2 if fail_detail else 1)
+    assert http.request.await_count == (3 if fail_detail else 1)
     if fail_detail: assert 'job_id=5894' in sent['attachment'] and 'detail' in sent['attachment']
 
 
@@ -231,7 +235,7 @@ async def test_late_failure_ingests_nothing(config_factory):
         publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
     details = {'2646': job(2646), '5894': job(displayName='Electrical Engineer Intern')}
     try:
-        with pytest.raises(DEShawResponseError):
+        with pytest.raises((DEShawResponseError, PublicInventoryError)):
             await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run(
                 'deshaw', client([job(2646), job()], details=details))
         assert await database.get_delivery_counts() == {}
@@ -246,11 +250,12 @@ from test_company_http_recovery import Response, http_client, backoff
 async def test_real_http_recovers_headers_status_and_body(backoff, caplog):
     import aiohttp
     unavailable, incomplete = Response(status=503), Response(error=aiohttp.ClientPayloadError('private-token'))
-    listing_response, detail = Response(page_html(listing([job()]))), Response(page_html({'jobData': job()}))
-    http = http_client([TimeoutError('private-token'), unavailable, incomplete, listing_response, detail], retries=3)
+    bootstrap = Response('<script id="__NEXT_DATA__" type="application/json">{"buildId":"test-build"}</script>')
+    listing_response, detail = Response(json.dumps({'pageProps': listing([job()])})), Response(page_html({'jobData': job()}))
+    http = http_client([TimeoutError('private-token'), unavailable, incomplete, bootstrap, listing_response, detail], retries=3)
     result = await DEShawSource(http).fetch()
     assert len(result.observations) == 1
-    assert (http.request_count, http.request_attempts, http.retry_attempts) == (2, 5, 3)
+    assert (http.request_count, http.request_attempts, http.retry_attempts) == (3, 6, 3)
     assert all(r.released for r in (unavailable, incomplete, listing_response, detail))
     assert 'private-token' not in caplog.text and not any(r.levelno >= 40 for r in caplog.records)
 
@@ -258,7 +263,7 @@ async def test_real_http_recovers_headers_status_and_body(backoff, caplog):
 @pytest.mark.asyncio
 async def test_real_http_late_exhaustion_preserves_metrics(backoff, config_factory):
     from job_bot.utils.http import HttpTimeoutError
-    replies = [Response(page_html(listing([job()])))] + [Response(error=TimeoutError('private-token')) for _ in range(3)]
+    replies = [Response('<script id="__NEXT_DATA__" type="application/json">{"buildId":"test-build"}</script>'), Response(json.dumps({'pageProps': listing([job()])}))] + [Response(error=TimeoutError('private-token')) for _ in range(3)]
     http = http_client(replies)
     with pytest.raises(HttpTimeoutError) as caught: await DEShawSource(http).fetch()
     sent = await operator_output(config_factory(), caught.value)
@@ -341,25 +346,3 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
         assert await database.get_delivery_counts() == {}
     finally:
         await database.close()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('case', ['missing_card', 'extra_card', 'wrong_card_id', 'unknown_card'])
-async def test_unmatched_cards_skip_individual_jobs(case, caplog):
-    data = listing([job(2646), job()])
-    if case == 'missing_card':
-        data['rendered_ids'].pop()
-    elif case == 'extra_card':
-        data['rendered_ids'].append('42')
-    elif case == 'unknown_card':
-        data['rendered_ids'][0] = 'private-token'
-    else:
-        data['rendered_ids'][0] = '42'
-    result = await DEShawSource(client(data=data)).fetch()
-    expected = {'2646', '5894'} if case == 'extra_card' else {'2646'} if case == 'missing_card' else {'5894'}
-    assert {o.external_id for o in result.observations} == expected
-    assert result.rejected == (2 if case == 'wrong_card_id' else 1)
-    assert all(record.levelno < 40 for record in caplog.records)
-    assert 'private-token' not in caplog.text
-    corrected = await DEShawSource(client([job(2646), job()])).fetch()
-    assert len(corrected.observations) == 2 and corrected.rejected == 0

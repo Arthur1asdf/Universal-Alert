@@ -274,7 +274,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/anduril_detail.json": "sanitized Anduril software-intern detail independently matched to the list",
     "job_bot/company_sources/logo_assets/originals/anduril.png": "reviewed Anduril black company mark from its verified Greenhouse application page",
     "job_bot/company_sources/logo_assets/anduril.png": "centered Anduril company mark on a white 256px tile",
-    "job_bot/company_sources/companies/deshaw.py": "D. E. Shaw public hydration/card joins, unmatched-job skips and validated candidate details",
+    'job_bot/company_sources/companies/deshaw.py': 'D. E. Shaw public Next.js careers data API and validated candidate details',
     "tests/test_deshaw_company_source.py": "D. E. Shaw live tracks, record rejection, safe failures, HTTP recovery and cooldown regressions",
     "tests/fixtures/company_sources/deshaw_jobs.json": "sanitized complete D. E. Shaw public regular/internship hydration and rendered IDs",
     "tests/fixtures/company_sources/deshaw_details.json": "nine live D. E. Shaw candidate details including untrusted generation timestamps",
