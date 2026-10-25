@@ -78,7 +78,7 @@ Core application code.
 - `companies/coleengineering.py` -- Cole Engineering iCIMS HTML inventory, JobPosting details, displayed dates and safe diagnostics
 - `companies/cursor.py` -- Cursor full Ashby inventory, structured U.S. locations, technical early-career gates and safe errors
 - `companies/datadog.py` -- Datadog full Greenhouse board with local technical career gates, original dates and safe failures
-- `companies/deshaw.py` -- D. E. Shaw public hydration/card joins, unmatched-job skips and validated candidate details
+- `companies/deshaw.py` -- D. E. Shaw public Next.js careers data API and validated candidate details
 - `companies/discord.py` -- Discord three-board Greenhouse inventory, U.S. early-career gates and safe failures
 - `companies/disney.py` -- Disney U.S. Phenom inventory, native/Workday applications, local career gates and safe errors
 - `companies/docusign.py` -- Docusign bounded empty-page collection, ID deduplication, local early-career gates and original dates

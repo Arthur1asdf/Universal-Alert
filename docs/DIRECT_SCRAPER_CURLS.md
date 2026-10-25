@@ -1997,6 +1997,8 @@ curl --fail --silent --show-error 'https://visa.wd5.myworkdayjobs.com/wday/cxs/v
 
 ## D. E. Shaw & Co.
 
+**Historical investigation:** the collection instructions and counts below predate the October 25 migration. Use [the current API/sitemap requests](#api-and-sitemap-migration-2026-10-25) for runtime discovery; old HTML listing requests are research evidence only.
+
 - **Registered:** `deshaw` / `company_api_deshaw`, checked **2026-10-16 (America/New_York)**. [Official careers](https://www.deshaw.com/careers), [internships](https://www.deshaw.com/careers/internships), and [campus recruiting](https://www.campus.deshaw.com/) confirm this is the investment firm D. E. Shaw & Co., not D. E. Shaw Research or the separate India inventory.
 - **Collection:** the public careers HTML contains one `script#__NEXT_DATA__[type="application/json"]`. Decode JSON, never execute it. Public rows are `props.pageProps.regularJobs[].data` and `props.pageProps.internships[].data`; `jobsFetchingError` must be false. `internalJobs` is outside the public inventory and is never collected, saved in fixtures or emitted. No separate public job-search API was verified; browser network request/response capture was unavailable. Public HTML, the page's referenced careers/filter scripts, browser DOM and fresh standalone GETs establish the working path.
 - **Counts and pagination:** 93 regular rows + 11 internship rows = 104 unique public jobs. Both `/careers` and `/careers/internships` returned identical complete ID sets. The browser initially shows four regular jobs and four internships; expanding both displays all 104 IDs with no differences from its hydration or the standalone inventory. This is a complete response, not a four-row server page: there is no offset/page-two request, server limit or publication ordering to rely on. Bounds are 2,000 rows and 100 candidate detail GETs; exceeding either fails without partial ingestion.
@@ -3864,3 +3866,11 @@ Direct company discovery requires a public job-data API or official XML sitemap.
 - Retain supported technical families, published/listed state and active application forms, explicit U.S. metadata and defensible internship/graduate evidence. Generic Americas/Global/Remote labels alone do not establish U.S. eligibility. Closed program pages and notification forms remain excluded.
 - Preserve `ashby_jid` identity and original date-only `publishedDate`; private hiring/form metadata is not persisted. HTTP body recovery and durable cooldowns remain shared.
 - October 25 HTML/API parity: 122 IDs, no differences; 19 adapter requests, zero eligible jobs. Positive-track tests remain synthetic. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
+
+
+### D. E. Shaw & Co.
+
+- Registered as `deshaw` / `company_api_deshaw`. Read only the public build ID from homepage HTML, then obtain `regularJobs` and `internships` through the anonymous Next.js careers JSON data endpoint. HTML cards and hydration no longer supply inventory; the public sitemap is incomplete for internships. Bounds remain 2,000 public rows and 100 candidate details.
+- Matching office codes/names establish U.S. locations. Student audience plus Intern/Regular Full-Time distinguishes tracks; explicit seniority, negative eligibility and incompatible requirements override metadata. Technical, quantitative and reviewed investment-analysis families remain supported; broad rotational and proprietary-trading roles remain excluded.
+- Candidate details validate identity, role fields, active/nonexploratory state and Apply availability. Unknown individual records skip; transport, envelope or conflicting identity failures stop ingestion. Shared retries and durable cooldowns apply.
+- Request-dependent detail dates are not publication evidence: observations remain undated and use **No time**. October 25 API and HTML inventories matched all 93 regular + 12 internship IDs; the read-only API adapter accepted nine jobs in 11 requests. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).

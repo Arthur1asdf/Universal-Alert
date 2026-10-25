@@ -850,7 +850,7 @@ strategies merge into the rest of the application.
 
 ### D. E. Shaw verification
 
-- Use the shared source smoke with `deshaw` and logo smoke with `--source deshaw`. Complete public list fixtures and all nine eligible details cover real internship/graduate tracks; hardware variants and failure mutations are synthetic. Verify hydrated/rendered ID parity, healthy empty inventories, caps, duplicate/changed identities, quiet incomplete-job rejection, active applications and safe operator attachments after late detail failures.
+- Use the shared source smoke with `deshaw` and logo smoke with `--source deshaw`. Complete public list fixtures and all nine eligible details cover real internship/graduate tracks; hardware variants and failure mutations are synthetic. Verify Next.js careers data-API inventories, minimal build-ID bootstrap, healthy empty inventories, caps, duplicate/changed identities, quiet incomplete-job rejection, active applications and safe operator attachments after late detail failures.
 - Preserve unknown publication dates: repeated live detail requests change `datePosted` with page generation. Tests exercise real-client header/status/body recovery, cancellation, 403/429 behavior, durable cooldowns and two-pass SQLite/fake-Discord primary/direct/category/All Jobs publishing. Only a synthetic historical observation tests date suppression. See [request and audience evidence](DIRECT_SCRAPER_CURLS.md#d-e-shaw--co) before changing stage or financial/quantitative role scope.
 
 
