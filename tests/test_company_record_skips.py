@@ -384,21 +384,3 @@ async def test_all_incomplete_first_page_does_not_hide_later_jobs():
     result = await create_company_source('blueorigin', module.client(jobs, mutate=missing)).fetch()
     assert len(result.observations) == 1 and result.rejected == 20
     assert result.observations[0].raw_data['jobReqId'] == 'R21'
-
-
-@pytest.mark.asyncio
-async def test_capital_one_missing_id_is_counted_and_rejected():
-    import re
-    http = fixture_client('capitalone')
-    normal = http.post_json.side_effect
-
-    async def missing(*args, **kwargs):
-        data, headers, status = await normal(*args, **kwargs)
-        data['results'] = re.sub(r' data-job-id="[^"]+"', '', data['results'])
-        return data, headers, status
-
-    http.post_json.side_effect = missing
-    result = await create_company_source('capitalone', http).fetch()
-    assert not result.observations
-    assert result.rejected == 2 and result.pages_checked == 4
-    http.get_text.assert_not_awaited()

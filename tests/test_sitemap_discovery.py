@@ -16,7 +16,7 @@ from test_company_http_recovery import Response, http_client, backoff
 from test_coleengineering_company_source import response
 from test_stripe_company_source import operator_output
 
-KEYS = ()
+KEYS = ('capitalone',)
 
 
 def fixture_client(key):
@@ -169,3 +169,18 @@ async def test_detail_body_retry_and_late_failure_are_atomic(backoff, config_fac
     assert 'job_id=2' in output['attachment'] and 'no partial' in output['attachment']
     assert 'attempts=3' in output['attachment'] and 'private-token' not in str(output)
     assert source._checkpoint == {} and all(r.released for r in replies)
+
+
+
+
+@pytest.mark.parametrize('identifier,accepted', [
+    ({'@type': 'PropertyValue', 'name': 'Job ID', 'value': 'R244323'}, True),
+    ({'@type': 'PropertyValue', 'value': None}, False),
+    ({'@type': 'PropertyValue', 'value': {'private-token': 'R244323'}}, False),
+    ({'@type': 'Unknown', 'value': 'R244323'}, False),
+])
+def test_capital_one_live_property_value_identifier(identifier, accepted):
+    from test_added_company_sources import capital_detail, capital_row
+    from job_bot.company_sources.companies.capitalone import CapitalOneSource
+    detail = capital_detail(identifier=identifier)
+    assert bool(CapitalOneSource.to_observation(capital_row(detail), detail)) == accepted

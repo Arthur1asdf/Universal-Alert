@@ -85,7 +85,12 @@ def capital_client(records=None):
     async def text(url, **kwargs):
         detail=next(d for r,d in records if r['url']==url)
         return '<script type="application/ld+json">'+__import__('json').dumps({'@type':'JobPosting',**detail})+'</script>', {}, 200
-    return SimpleNamespace(post_json=AsyncMock(side_effect=post),get_text=AsyncMock(side_effect=text))
+    async def request(method, url, **kwargs):
+        from sitemap_helpers import sitemap
+        from test_coleengineering_company_source import response
+        body = sitemap([r['url'] for r,d in records]) if url.endswith('jobs_sitemap.xml') else (await text(url))[0]
+        return response(body)
+    return SimpleNamespace(request=AsyncMock(side_effect=request),post_json=AsyncMock(side_effect=post),get_text=AsyncMock(side_effect=text))
 
 
 def notion_client(data=None):
@@ -93,7 +98,7 @@ def notion_client(data=None):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key,factory,count,requests', [('adobe',adobe_client,2,4),('capitalone',capital_client,1,5),('notion',notion_client,5,1)])
+@pytest.mark.parametrize('key,factory,count,requests', [('adobe',adobe_client,2,4),('capitalone',capital_client,1,3),('notion',notion_client,5,1)])
 async def test_registered_fetches_are_deterministic_and_only_emit_us(key,factory,count,requests):
     result=await create_company_source(key,factory()).fetch()
     assert len(result.observations)==count and result.pages_checked==requests
@@ -193,28 +198,6 @@ def test_capital_one_new_grad_mapping_needs_title_not_campus_tag():
         CapitalOneSource.to_observation(capital_row(),capital_detail(url='https://evil.example/job'))
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize('failure',['missing','filter','truncated','repeat','detail','cap'])
-async def test_capital_one_changed_contract_fails(failure):
-    source=CapitalOneSource(capital_client())
-    if failure=='cap':source.max_details=0
-    elif failure=='detail':source.http_client.get_text=AsyncMock(return_value=('<html>Unavailable</html>',{},200))
-    else:
-        d=load('capitalone_intern.json')
-        if failure=='missing':d={}
-        if failure=='filter':d['results']=d['results'].replace('6252001','42')
-        if failure=='truncated':d['results']=d['results'].replace('data-total-job-results="3"','data-total-job-results="4"')
-        if failure=='repeat':
-            d['results']=d['results'].replace('100341360912','101041287424')
-        source.http_client.post_json=AsyncMock(return_value=(d,{},200))
-    if failure == 'detail':
-        result = await source.fetch()
-        assert result.observations == [] and result.rejected > 0
-        return
-    with pytest.raises(CapitalOneResponseError):await source.fetch()
-
-
-
 def test_notion_fulltime_intern_and_explicit_not_newgrad():
     rows=load('notion_jobs.json')['jobs']
     data=next(j for j in rows if 'Data Science Intern' in j['title'])
@@ -246,7 +229,6 @@ async def test_notion_bad_inventory_fails(data):
     with pytest.raises(NotionResponseError):await NotionSource(http).fetch()
 
 
-
 @pytest.mark.asyncio
 async def test_valid_empty_adobe_capitalone_notion():
     assert not (await AdobeSource(adobe_client([])).fetch()).observations
@@ -263,17 +245,6 @@ async def test_adobe_complete_pagination_and_no_duplicate_details(monkeypatch):
     calls=http.post_json.await_args_list
     assert [c.kwargs['json'].get('from') for c in calls]==[0,1,2]
     assert [c.kwargs['json']['jobId'] for c in http.request.await_args_list]==['R172064','R172085']
-
-
-@pytest.mark.asyncio
-async def test_capitalone_complete_pages_and_campus_overlap(monkeypatch):
-    monkeypatch.setattr(CapitalOneSource,'page_size',1)
-    d=capital_detail()
-    other=capital_detail(url=d['url'].replace('101041287424','42'))
-    http=capital_client([(capital_row(),d),(capital_row(other,'42'),other)])
-    result=await CapitalOneSource(http).fetch()
-    assert len(result.observations)==2 and result.pages_checked==8
-    assert http.get_text.await_count==2
 
 
 @pytest.mark.asyncio
@@ -428,7 +399,6 @@ async def test_adobe_detail_errors_reach_operator_without_partial_ingestion_or_s
                           stats=caught.value.scrape_stats, unexpected_error=caught.value)
     assert expected in sent['attachment'] and 'job_id=R172085' in sent['attachment']
     assert 'private-token' not in sent['attachment'] + sent['embed']
-
 
 
 @pytest.mark.asyncio

@@ -510,7 +510,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "scripts/smoke_lockheed_source.py": "live Lockheed Martin adapter verification without credentials, database writes, or Discord",
     "job_bot/company_sources/eligibility.py": "Shared technical and chip-design titles, tracks, and required-experience checks for company adapters",
     "job_bot/company_sources/companies/adobe.py": "Adobe Phenom university inventory with safe experience-level gates and bounded candidate details",
-    "job_bot/company_sources/companies/capitalone.py": "Capital One TalentBrew filtered HTML fragments and original-date JobPosting details",
+    'job_bot/company_sources/companies/capitalone.py': 'Capital One XML sitemap and original-date JobPosting details',
     "job_bot/company_sources/companies/notion.py": "Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks",
     "tests/test_added_company_sources.py": "Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions",
     "tests/fixtures/company_sources/adobe_search.json": "sanitized Adobe U.S. university search response and exact facets",

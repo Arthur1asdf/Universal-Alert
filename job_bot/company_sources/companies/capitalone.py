@@ -11,7 +11,7 @@ from urllib.parse import urljoin, urlsplit
 from bs4 import BeautifulSoup
 
 from job_bot.company_sources.records import has_fields, inventory_key, read_record
-from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.sitemap import SitemapSource, same_host_job
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
@@ -22,7 +22,7 @@ class CapitalOneResponseError(ValueError):
     pass
 
 
-class CapitalOneSource:
+class CapitalOneSource(SitemapSource):
     source_id = "company_api_capitalone"
     company_name = "Capital One"
     source_url = "https://www.capitalonecareers.com/search-jobs"
@@ -30,9 +30,6 @@ class CapitalOneSource:
     page_size = 100
     max_pages = 10
     max_details = 100
-
-    def __init__(self, http_client: AsyncHttpClient) -> None:
-        self.http_client = http_client
 
     @classmethod
     def body(cls, campus: bool, page: int) -> dict:
@@ -50,7 +47,7 @@ class CapitalOneSource:
         safe = sanitize_application_url(urljoin("https://www.capitalonecareers.com", value))
         parsed = urlsplit(safe.url)
         if (safe.host != "www.capitalonecareers.com" or parsed.scheme != "https"
-                or not re.fullmatch(r"/job/[^/]+/[^/]+/31238/" + re.escape(job_id), parsed.path)):
+                or not re.fullmatch(r"/job/[^/]+/[^/]+/(?:31238|1732)/" + re.escape(job_id), parsed.path)):
             return ""
         return safe.url
 
@@ -109,73 +106,43 @@ class CapitalOneSource:
         error.scrape_explanation = str(error).split('\n', 1)[1]
         return error
 
-    async def fetch(self) -> CompanySourceResult:
-        started = time.monotonic()
-        unique, requests = {}, 0
-        skipped = 0
-        for campus in (False, True):
-            seen = {}
-            for page in range(1, self.max_pages + 2):
-                request_started = time.monotonic()
-                data, headers, status = await self.http_client.post_json(self.api_url, json=self.body(campus, page))
-                requests += 1
-                self._search_evidence = dict(page=page, campus=campus, page_limit=self.max_pages,
-                    page_size=self.page_size, status=status, body_kind='decoded JSON with results HTML',
-                    body_chars='unavailable: successful post_json body is not exposed',
-                    content_type='application/json' if headers.get('Content-Type', '').startswith('application/json') else 'other/missing',
-                    source_elapsed_seconds=round(time.monotonic() - started, 3),
-                    request_elapsed_seconds=round(time.monotonic() - request_started, 3),
-                    requests=requests, timeout_total_seconds=getattr(self.http_client, '_timeout_seconds', 'unavailable'))
+    sitemap_urls = ('https://www.capitalonecareers.com/jobs_sitemap.xml',)
+
+    def job_identity(self, url):
+        return same_host_job(url, 'www.capitalonecareers.com', r'/job/[^/]+/[^/]+/(?:31238|1732)/([0-9]+)')
+
+    async def read_job(self, url, job_id):
+        body = await self.request_text('GET', url, f'detail job_id={job_id}')
+        try:
+            detail = self.read_detail(body)
+        except CapitalOneResponseError:
+            scripts = BeautifulSoup(body, 'html.parser').select('script[type="application/ld+json"]')
+            if len(scripts) == 1:
                 try:
-                    rows, count = self.read_page(data, campus, page)
-                except CapitalOneResponseError:
-                    raise self._pagination_error('results HTML with matching page and filters', 'invalid response/page/filter envelope') from None
-                if not rows:
-                    break
-                if len(rows) > self.page_size or page > self.max_pages:
-                    raise self._pagination_error(f'page rows <= {self.page_size}; empty boundary within {self.max_pages} data pages', f'page={page}; rows={len(rows)}')
-                for index, row in enumerate(rows):
-                    key = inventory_key(row.get('id'), page, index)
-                    if key in seen and seen[key] == row:
-                        continue
-                    if key in seen:
-                        raise self._pagination_error('matching public fields for repeated IDs', f'conflicting repeated ID; page={page}; row={index}')
-                    seen[key] = row
-                    if not has_fields(self.source_id, row, 'id', 'title', 'url'):
-                        skipped += 1
-                        continue
-                    if row['id'] in unique and unique[row['id']] != row:
-                        raise self._pagination_error('matching records across campus inventories', f'conflicting record; page={page}; row={index}')
-                    unique[row['id']] = row
-            else:
-                raise CapitalOneResponseError("Capital One page limit exceeded")
-        observations, evidence, rejected, details = [], [], skipped, 0
-        for row in unique.values():
-            evidence.append(row)
-            if not self.candidate(row['title']):
-                rejected += 1
-                continue
-            details += 1
-            if details > self.max_details:
-                raise CapitalOneResponseError("Capital One detail limit exceeded")
-            html, _, _ = await self.http_client.get_text(row['url'])
-            requests += 1
-            detail = read_record(self.source_id, self.read_detail, html, error=CapitalOneResponseError)
-            evidence.append(detail)
-            observation = read_record(self.source_id, self.to_observation, row, detail, error=CapitalOneResponseError) if detail is not None else None
-            if observation is None:
-                rejected += 1
-            else:
-                observations.append(observation)
-        return CompanySourceResult(source_id=self.source_id, observations=observations, pages_checked=requests,
-            rejected=rejected, content_sha=hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest())
+                    record = json.loads(scripts[0].get_text())
+                except (ValueError, RecursionError):
+                    pass
+                else:
+                    if not isinstance(record, dict) or record.get('@type') != 'JobPosting':
+                        return None
+            self.fail('one valid JobPosting JSON-LD object', 'missing or malformed detail envelope')
+        if not isinstance(detail.get('title'), str):
+            return None
+        if self.job_identity(detail.get('url')) is None:
+            return None
+        if self.safe_url(detail['url'], job_id) != url:
+            self.fail('detail identity matching sitemap URL', f'conflicting job_id={job_id}')
+        return self.to_observation(dict(id=job_id, title=clean_feed_text(detail['title']), url=url), detail)
 
     @classmethod
     def to_observation(cls, row: Mapping, detail: Mapping) -> JobObservation | None:
         title = clean_feed_text(detail.get('title'))
         if title != row['title'] or cls.safe_url(detail.get('url'), row['id']) != row['url']:
             raise CapitalOneResponseError("Capital One detail identity does not match search")
-        if not cls.candidate(title) or not re.fullmatch(r'R[1-9][0-9]*', str(detail.get('identifier') or '')):
+        identifier = detail.get('identifier')
+        if isinstance(identifier, Mapping):
+            identifier = identifier.get('value') if identifier.get('@type') == 'PropertyValue' else None
+        if not cls.candidate(title) or not isinstance(identifier, str) or not re.fullmatch(r'R[1-9][0-9]*', identifier):
             return None
         description = detail.get('description')
         if not isinstance(description, str) or not description.strip() or incompatible_requirements(description):
