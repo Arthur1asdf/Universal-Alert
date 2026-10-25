@@ -3841,3 +3841,7 @@ curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&
 - **Scope edits:** do not narrow to the student category, SWE keywords or engineering departments: graduate `31207` is outside the category, while `30306`, `30776` and `34080` show other qualifying graduate patterns. The students FAQ sends new grads to the full board. No multi-value facet is used, so OR/AND semantics within a facet remain unverified. Country and category combined membership was checked. The separate Rivian/Volkswagen joint venture Ashby board is not covered by this Rivian source.
 - **Limits:** live pagination can omit unseen IDs during upstream reorder even after matching boundary checks; this verified snapshot is not a guarantee of future atomicity. Search relevance is not publication-date order, so the adapter scans its bounded board and lets shared date suppression prevent historical backfill. JSON-LD detail samples corroborate dates; runtime does not perform one detail request per candidate.
 - **Activation:** code, fixtures, logo and companies-5 🇦 mapping are present; bot deployment and live channel `1560513991669846156` synchronization are pending.
+
+## API and sitemap migration 2026-10-25
+
+Direct company discovery requires a public job-data API or official XML sitemap. HTML remains allowed for individual details and necessary API initialization. Cold sitemap scans need details for every URL; unchanged details refresh weekly through durable checkpoints.

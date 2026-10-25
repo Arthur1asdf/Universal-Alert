@@ -433,3 +433,9 @@ LinkedIn (`linkedin` / `company_api_linkedin`) validates country-scoped SmartRec
 ### Procter & Gamble integration
 
 P&G (`proctergamble` / `company_api_proctergamble`) validates its public Phenom inventory before `JobObservation -> FeedPipeline -> TrackChannelPublisher`. Existing deduplication, date suppression, logo enrichment and both-track primary/direct/category/All Jobs copies apply. P&G and Procter and Gamble aliases join direct-source coverage. Individual unknown jobs recheck next poll; source failures remain atomic with shared HTTP retries and durable cooldowns. The companies-5 / 🇧 choice uses startup/60-second notification synchronization after deployment; live label/reaction verification is pending. [Collection scope](SOURCES.md#procter--gamble-pg).
+
+### Shared discovery checkpoints
+
+The shared collector supports XML discovery and an API-supplied ID inventory. The existing runner persists versioned ID/URL hashes and check times in `app_state` after each successful batch. At most 100 sequential details (50 for Epic) are processed per batch, with continuation while pending work remains. Cold runs cover every URL; warm polls only fetch new/changed URLs or details older than seven days. Accepted, rejected and unavailable details share this refresh interval; `lastmod` is ignored.
+
+The final inventory removes vanished IDs and leaves additions pending. A URL conflict for the same identity or transport/envelope failure aborts the batch without advancing its checkpoint. Earlier committed batches remain valid; collection is not atomic across the whole initial inventory. Existing scheduler slots, durable cooldowns, deduplication and publishing remain in charge. No tables, source IDs, notification mappings or production configuration changed.

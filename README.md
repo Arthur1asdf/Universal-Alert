@@ -1,7 +1,7 @@
 # CS Job Poster
 
 A Discord bot for U.S. CS internships and new-grad jobs. It reads GitHub job lists,
-Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources), including Akuna Capital, Atlassian, Cisco, DRW, F5, PlayStation, Reddit, Rivian, Salesforce, Shopify and Verizon,
+Jobright, Internship Engine, and [registered company careers APIs and sitemaps](docs/SOURCES.md#company-api-sources), including Akuna Capital, Atlassian, Cisco, DRW, F5, PlayStation, Reddit, Rivian, Salesforce, Shopify and Verizon,
 deduplicates using available company, title, location, and application-link evidence,
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.
@@ -281,3 +281,5 @@ Zipline is registered locally using its complete public Greenhouse board with U.
 LinkedIn is registered locally using its verified SmartRecruiters employer board, with U.S. technical internship/new-grad checks and original publication dates. The October 23 smoke found one historical internship and no graduates. [Tested requests and coverage limits](docs/DIRECT_SCRAPER_CURLS.md#linkedin). Activation and the companies-4 🇹 LinkedIn notification choice await deployment and live synchronization.
 
 Procter & Gamble (P&G) is registered locally through its public careers API, with U.S. technical internship/new-grad checks that preserve eligible technical Manager/Leader roles. [Verified requests and pagination limits](docs/DIRECT_SCRAPER_CURLS.md#procter--gamble-pg). Runtime activation and the companies-5 🇧 notification choice await deployment and live synchronization.
+
+Direct company discovery now requires a public API or official XML sitemap; individual HTML details remain supported. Migrated sitemap sources save durable detail batches in the existing checkpoint store. Cold scans fetch every new URL; warm polls skip unchanged details until a seven-day refresh. This reduces repeat requests but does not guarantee a faster first scan. See [current migration evidence and limitations](docs/DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
