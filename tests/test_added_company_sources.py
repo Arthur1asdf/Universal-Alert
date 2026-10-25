@@ -86,10 +86,10 @@ def capital_client(records=None):
         detail=next(d for r,d in records if r['url']==url)
         return '<script type="application/ld+json">'+__import__('json').dumps({'@type':'JobPosting',**detail})+'</script>', {}, 200
     async def request(method, url, **kwargs):
-        from sitemap_helpers import sitemap
-        from test_coleengineering_company_source import response
-        body = sitemap([r['url'] for r,d in records]) if url.endswith('jobs_sitemap.xml') else (await text(url))[0]
-        return response(body)
+        if method == 'POST':
+            data, _, _ = await post(url, **kwargs)
+            return AdobeResponse(data)
+        return AdobeResponse(body=(await text(url))[0], headers={'Content-Type': 'text/html'})
     return SimpleNamespace(request=AsyncMock(side_effect=request),post_json=AsyncMock(side_effect=post),get_text=AsyncMock(side_effect=text))
 
 
@@ -98,7 +98,7 @@ def notion_client(data=None):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key,factory,count,requests', [('adobe',adobe_client,2,4),('capitalone',capital_client,1,3),('notion',notion_client,5,1)])
+@pytest.mark.parametrize('key,factory,count,requests', [('adobe',adobe_client,2,4),('capitalone',capital_client,1,5),('notion',notion_client,5,1)])
 async def test_registered_fetches_are_deterministic_and_only_emit_us(key,factory,count,requests):
     result=await create_company_source(key,factory()).fetch()
     assert len(result.observations)==count and result.pages_checked==requests

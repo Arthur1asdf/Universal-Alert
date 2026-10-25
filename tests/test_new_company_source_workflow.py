@@ -579,7 +579,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         assert first.deliveries_suppressed == suppressed
         assert first.deliveries_queued == interns + grads
         second = await runner.run(source_key, http)
-        assert second.duplicates == (0 if source_key in {'atlassian','tmobile','coleengineering','boeing','epic','capitalone'} else expected)
+        assert second.duplicates == (0 if source_key in {'atlassian','tmobile','coleengineering','boeing','epic'} else expected)
         assert second.canonical_created == second.deliveries_queued == 0
         state = await database.get_feed_state('company_api_' + source_key)
         assert state['baseline_complete'] and not state['last_error']

@@ -1,28 +1,26 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import re
-import time
 from collections.abc import Mapping
 from datetime import date
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 
-from job_bot.company_sources.records import has_fields, inventory_key, read_record
-from job_bot.company_sources.sitemap import SitemapSource, same_host_job
+from job_bot.company_sources.records import has_fields, skip_record
+from job_bot.company_sources.public_json import PublicJsonSource
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
-from job_bot.utils.http import AsyncHttpClient
+from job_bot.utils.http import HttpResponseError
 
 
 class CapitalOneResponseError(ValueError):
     pass
 
 
-class CapitalOneSource(SitemapSource):
+class CapitalOneSource(PublicJsonSource):
     source_id = "company_api_capitalone"
     company_name = "Capital One"
     source_url = "https://www.capitalonecareers.com/search-jobs"
@@ -52,7 +50,7 @@ class CapitalOneSource(SitemapSource):
         return safe.url
 
     @classmethod
-    def read_page(cls, data: object, campus: bool, page: int) -> tuple[list[dict], int]:
+    def read_page(cls, data: object, campus: bool, page: int) -> tuple[list[dict], int | None]:
         if not isinstance(data, Mapping) or not isinstance(data.get("results"), str):
             raise CapitalOneResponseError("Capital One response is missing results HTML")
         soup = BeautifulSoup(data['results'], 'html.parser')
@@ -94,45 +92,69 @@ class CapitalOneSource(SitemapSource):
     def candidate(title: str) -> bool:
         return bool(career_track(title) and (technical_title(title) or re.search(r'\bapplied research\b', title, re.I)))
 
-    def _pagination_error(self, expected: str, observed: str) -> CapitalOneResponseError:
-        error = CapitalOneResponseError(
-            f'company_api_capitalone search/pagination POST {self.api_url}\n'
-            f'Expected: {expected}. Received: {observed}. '
-            'Impact: Capital One stopped before ingestion; no partial observations or deliveries. '
-            'Cause: Unknown beyond the recorded response. '
-            'Next: No adapter retry; the next scheduled poll retries. Check returned page records and scope.\n'
-            + 'HTTP/body evidence: ' + json.dumps(self._search_evidence, sort_keys=True))
-        error.scrape_summary = 'Capital One returned an invalid search inventory.'
-        error.scrape_explanation = str(error).split('\n', 1)[1]
-        return error
-
-    sitemap_urls = ('https://www.capitalonecareers.com/jobs_sitemap.xml',)
-
-    def job_identity(self, url):
-        return same_host_job(url, 'www.capitalonecareers.com', r'/job/[^/]+/[^/]+/(?:31238|1732)/([0-9]+)')
-
-    async def read_job(self, url, job_id):
-        body = await self.request_text('GET', url, f'detail job_id={job_id}')
-        try:
-            detail = self.read_detail(body)
-        except CapitalOneResponseError:
-            scripts = BeautifulSoup(body, 'html.parser').select('script[type="application/ld+json"]')
-            if len(scripts) == 1:
+    async def fetch(self):
+        self.begin()
+        unique, rejected = {}, 0
+        for campus in (False, True):
+            for page in range(1, self.max_pages + 2):
+                data = await self.request_json('POST', self.api_url,
+                    f'search campus={campus} page={page} limit={self.page_size}', json=self.body(campus, page))
                 try:
-                    record = json.loads(scripts[0].get_text())
-                except (ValueError, RecursionError):
-                    pass
-                else:
-                    if not isinstance(record, dict) or record.get('@type') != 'JobPosting':
-                        return None
-            self.fail('one valid JobPosting JSON-LD object', 'missing or malformed detail envelope')
-        if not isinstance(detail.get('title'), str):
-            return None
-        if self.job_identity(detail.get('url')) is None:
-            return None
-        if self.safe_url(detail['url'], job_id) != url:
-            self.fail('detail identity matching sitemap URL', f'conflicting job_id={job_id}')
-        return self.to_observation(dict(id=job_id, title=clean_feed_text(detail['title']), url=url), detail)
+                    rows, _ = self.read_page(data, campus, page)
+                except CapitalOneResponseError:
+                    self.fail('results HTML with matching page and applied filters', 'invalid response/page/filter envelope')
+                self.rows += len(rows)
+                if not rows:
+                    break
+                if len(rows) > self.page_size or page > self.max_pages:
+                    self.fail(f'<= {self.page_size} rows per page; <= {self.max_pages} nonempty pages',
+                              f'page={page}; rows={len(rows)}')
+                for row in rows:
+                    if not has_fields(self.source_id, row, 'id', 'title', 'url'):
+                        rejected += 1
+                        continue
+                    if row['id'] in unique and unique[row['id']] != row:
+                        self.fail('matching public fields for repeated IDs across both searches',
+                                  f'conflicting job_id={row["id"]}')
+                    unique[row['id']] = row
+                self.unique_ids = len(unique)
+        candidates = [row for row in unique.values() if self.candidate(row['title'])]
+        if len(candidates) > self.max_details:
+            self.fail(f'<= {self.max_details} candidate details', f'candidates={len(candidates)}')
+        observations = []
+        for row in candidates:
+            try:
+                body = await self.request_text('GET', row['url'], f'detail job_id={row["id"]}',
+                                               headers={'Accept': 'text/html'})
+            except HttpResponseError as error:
+                if error.status not in (404, 410):
+                    raise
+                skip_record(self.source_id, f'detail_http_{error.status}')
+                continue
+            try:
+                detail = self.read_detail(body)
+            except CapitalOneResponseError:
+                scripts = BeautifulSoup(body, 'html.parser').select('script[type="application/ld+json"]')
+                if len(scripts) == 1:
+                    try:
+                        record = json.loads(scripts[0].get_text())
+                    except (ValueError, RecursionError):
+                        pass
+                    else:
+                        if not isinstance(record, dict) or record.get('@type') != 'JobPosting':
+                            continue
+                self.fail('one valid JobPosting JSON-LD object', 'missing or malformed detail envelope')
+            if not isinstance(detail.get('title'), str) or not detail['title'].strip():
+                continue
+            if not self.safe_url(detail.get('url'), row['id']):
+                continue
+            try:
+                observation = self.to_observation(row, detail)
+            except CapitalOneResponseError:
+                self.fail('detail title and URL matching search identity', f'conflicting job_id={row["id"]}')
+            if observation is not None:
+                observations.append(observation)
+        return self.result(observations, rejected + len(unique) - len(observations))
 
     @classmethod
     def to_observation(cls, row: Mapping, detail: Mapping) -> JobObservation | None:
