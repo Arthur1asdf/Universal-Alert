@@ -1,4 +1,4 @@
-"""Atlassian's complete careers hydration and officially linked iCIMS details."""
+"""Atlassian's public iCIMS sitemaps and officially linked iCIMS details."""
 from __future__ import annotations
 
 import json
@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 from job_bot.company_sources.eligibility import career_track, technical_title
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, strings
 from job_bot.company_sources.records import skip_record
+from job_bot.company_sources.sitemap import SitemapSource
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 from job_bot.utils.posting_dates import parse_posting_date
@@ -18,7 +19,7 @@ from job_bot.utils.posting_dates import parse_posting_date
 MARKER = 'window._uniformPreloadedComposition='
 HOSTS = {'careers-americas.icims.com', 'campus-americas.icims.com',
          'globalcareers-atlassian.icims.com', 'campus-globalcareers-atlassian.icims.com',
-         'careers-apac-atlassian.icims.com'}
+         'careers-apac-atlassian.icims.com', 'globalmobility-careers-atlassian.icims.com'}
 CATEGORIES = {'Analytics & Data Science', 'Atlassian Corporate Engineering (ACE)', 'Design',
               'Engineering', 'Finance & Accounting', 'Graduates', 'Interns', 'Legal', 'Marketing',
               'Other', 'People', 'Product Management', 'Program Management', 'Sales', 'Security', 'Support'}
@@ -50,7 +51,7 @@ def identity(value):
     return None
 
 
-class AtlassianSource(PublicJsonSource):
+class AtlassianSource(SitemapSource):
     source_id = 'company_api_atlassian'
     company_name = 'Atlassian'
     source_url = 'https://www.atlassian.com/company/careers/all-jobs'
@@ -64,27 +65,11 @@ class AtlassianSource(PublicJsonSource):
             self.fail('nonempty HTML <= 10000000 characters', f'body_chars={len(body)}')
         return BeautifulSoup(body, 'html.parser')
 
-    async def inventory(self):
-        soup = await self.page(self.source_url, 'search full-board page=1')
-        scripts = [s.string for s in soup.find_all('script') if s.string and MARKER in s.string]
-        if len(scripts) != 1:
-            self.fail('one public composition JSON assignment', f'matching_scripts={len(scripts)}')
-        try:
-            fragment = scripts[0].split(MARKER, 1)[1]
-            tree, end = json.JSONDecoder().raw_decode(fragment)
-            suffix = fragment[end:]
-            if (not (suffix.startswith(';') or re.match(r'\s*\n\s*window\.', suffix))
-                    or not isinstance(tree, dict) or tree.get('type') != 'page'):
-                raise ValueError
-            galleries = [n for n in components(tree) if n.get('type') == 'careersGallery']
-            if len(galleries) != 1:
-                raise ValueError
-            rows = galleries[0]['parameters']['data']['value']
-            if not isinstance(rows, list):
-                raise ValueError
-        except (ValueError, KeyError, TypeError, RecursionError):
-            self.fail('valid page composition with one careersGallery data array', 'missing/malformed inventory envelope')
-        return rows
+    sitemap_urls = tuple(f'https://{host}/sitemap.xml' for host in sorted(HOSTS))
+
+    def job_identity(self, url):
+        link = identity(url)
+        return (urlsplit(url).netloc + '/' + link[0], url) if link and link[1] == url else None
 
     @staticmethod
     def public_record(raw):
@@ -125,34 +110,39 @@ class AtlassianSource(PublicJsonSource):
         return stage or ('Internship' if title_track == 'internship' else
                          'Entry Level' if title_track == 'new_grad' or graduate else None)
 
-    async def fetch(self):
-        self.begin()
-        seen = {}
-        rejected = self.add_page(await self.inventory(), seen, self.public_record)
-        candidates = [r for r in seen.values() if self.us_locations(r) and self.stage(r)]
-        rejected += len(seen) - len(candidates)
-        if len(candidates) > self.max_details:
-            self.fail(f'at most {self.max_details} candidate details', f'candidates={len(candidates)}')
-        observations = []
-        for row in candidates:
-            soup = await self.page(row['url'], f'detail job_id={row["id"]} in_iframe=1', params={'in_iframe': 1})
-            if not soup.select_one('.iCIMS_MainWrapper'):
-                self.fail('public iCIMS detail wrapper', 'missing detail envelope')
-            details = []
-            for script in soup.select('script[type="application/ld+json"]'):
-                try:
-                    detail = json.loads(script.string or '')
-                except (ValueError, RecursionError):
-                    self.fail('decodable public JSON-LD', 'malformed structured-data envelope')
-                if isinstance(detail, dict) and detail.get('@type') == 'JobPosting':
-                    details.append(detail)
-            observation = self.to_observation(row, details[0], soup) if len(details) == 1 else None
-            if observation is None:
-                skip_record(self.source_id, 'job_fields')
-                rejected += 1
-            else:
-                observations.append(observation)
-        return self.result(observations, rejected)
+    async def read_job(self, url, job_id):
+        job_id = job_id.rsplit('/', 1)[-1]
+        soup = await self.page(url, f'detail job_id={job_id} in_iframe=1', params={'in_iframe': 1})
+        if not soup.select_one('.iCIMS_MainWrapper'):
+            self.fail('public iCIMS detail wrapper', 'missing detail envelope')
+        details = []
+        for script in soup.select('script[type="application/ld+json"]'):
+            try:
+                detail = json.loads(script.string or '')
+            except (ValueError, RecursionError):
+                self.fail('decodable public JSON-LD', 'malformed structured-data envelope')
+            if isinstance(detail, dict) and detail.get('@type') == 'JobPosting':
+                details.append(detail)
+        if len(details) != 1:
+            return None
+        detail = details[0]
+        if not strings(detail, 'title', 'occupationalCategory', 'url'):
+            return None
+        if identity(detail['url']) is None:
+            return None
+        if identity(detail['url']) != (job_id, url):
+            self.fail('detail identity matching sitemap URL', f'conflicting job_id={job_id}')
+        places = detail.get('jobLocation')
+        if not isinstance(places, list):
+            return None
+        locations = []
+        for place in places:
+            address = place.get('address') if isinstance(place, dict) else None
+            if strings(address, 'addressCountry', 'addressLocality') and address['addressCountry'] == 'US':
+                locations.append(address['addressLocality'] + ' - United States')
+        row = dict(id=job_id, url=url, title=clean_feed_text(detail['title']),
+                   category=detail['occupationalCategory'], locations=locations)
+        return self.to_observation(row, detail, soup)
 
     def to_observation(self, row, detail, soup):
         if not strings(detail, 'title', 'url', 'description', 'datePosted', 'occupationalCategory'):

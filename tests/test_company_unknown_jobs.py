@@ -176,7 +176,7 @@ REGRESSIONS = [
         ('experienceLevel', 'id'), ('company', 'identifier'), ('releasedDate',), ('defaultJobAd',), ('visibility',)]],
     *[('salesforce', (key,)) for key in ('Job_Requisition_Ref_ID', 'Employee_Type', 'Countries', 'External_Job_Posting_Site', 'External_Job_Posting_Start_Date', 'Job_Requisition_Primary_Location', 'Job_Requisition_Additional_Locations', 'Job_Description')],
     *[('salesforce', ('Countries', 0))],
-    *[('atlassian', (key,)) for key in ('id', 'category', 'locations', 'applyUrl', 'datePosted', 'validThrough')],
+    *[('atlassian', (key,)) for key in ('occupationalCategory', 'url', 'datePosted', 'validThrough')],
     ('atlassian', ('jobLocation', 0, 'address', 'addressCountry')),
     ('atlassian', ('jobLocation', 0, 'address', 'addressLocality')),
     *[('rippling', (key,)) for key in ('locations', 'employmentType', 'description', 'unlistedFromSearch', 'createdOn', 'activeJobApplication')],
