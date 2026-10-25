@@ -20,8 +20,8 @@ It follows this discovery process through integration by default; an explicitly 
 ## 2. Locate the data source
 
 - Observe Fetch/XHR requests during an initial load, one filter change, pagination, and opening a representative eligible job. Record requests that supply jobs, counts/facets, and job details separately.
-- Inspect public page scripts when necessary to identify the request builder. Inventory collection must use a verified public data API or official XML sitemap; do not crawl HTML listings, listing hydration or HTML fragments inside JSON. HTML is allowed for research, necessary public API initialization and individual job details.
-- Prefer a public provider JSON API linked to the official site. Identify whether the search returns complete records, summaries, or only IDs requiring a second data source.
+- Inspect public page scripts when necessary to identify the request builder. Inventory collection must use a verified public data API or official XML sitemap; public search APIs can return JSON, HTML fragments inside JSON, or HTML directly. Verify the endpoint contract; response format alone does not disqualify it. Do not crawl full HTML listing pages or listing hydration. HTML is allowed for research, necessary public API initialization and individual job details.
+- Prefer a verified public provider search API linked to the official site. Identify whether the search returns complete records, summaries, or only IDs requiring a second data source.
 - Follow discovered public endpoints only. Do not confuse analytics, applications, login, candidate profiles, or internal employee APIs with public job discovery.
 - Copy the smallest reproducible request: method, URL, plain query values/repeated keys, JSON body, and required headers. Never commit cookies, CSRF tokens, account sessions, or credentials. A 200 response containing a login page is not success.
 
@@ -39,7 +39,7 @@ It follows this discovery process through integration by default; an explicitly 
 - If the API is forbidden, unavailable or unusable, inspect the official robots.txt and sitemap index. Validate all relevant job sitemaps and compare stable IDs with the official inventory; corporate sitemaps can omit entire hiring tracks. No usable API or complete sitemap means a blocked source, not an HTML listing fallback.
 - Validate bounded XML, trusted hosts and job paths before fetching details. Reject DTD/entities, malformed envelopes, conflicting identities and exceeded bounds with safe operator diagnostics.
 - Read titles, locations, qualifications and original publication dates from API records or individual job details. Sitemap lastmod is only an update hint. Avoid unverified slug exclusions; preserve ambiguous and non-SWE technical candidates.
-- Compare total request counts and elapsed time, including details. Cache only through the existing durable checkpoint contract and periodically refresh unchanged jobs; do not assume sitemap discovery alone makes an initial scan faster.
+- Select the fastest verified complete route using equivalent ID coverage, total request counts and elapsed time, including details. API metadata can avoid thousands of unnecessary detail reads. Preserve supported technical families, hiring tracks, original dates and freshness; document any unverified alternative. Cache only through the existing durable checkpoint contract and periodically refresh unchanged jobs; do not assume sitemap discovery alone makes an initial scan faster.
 
 ## 3. Prove filters work
 
