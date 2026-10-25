@@ -70,6 +70,13 @@ class ChangeJobField(OmitTitle):
         return value
 
     def body(self, text):
+        # React Router's data endpoint uses the same reference table without HTML.
+        if text.startswith('[{"_'):
+            from test_shopify_company_source import _Hydration, html
+            tree = _Hydration(text, data_api=True)
+            data = self.mutate(tree.decode(0))
+            route = next(iter(data))
+            return html(data[route]['data'], route, data_api=True)
         marker = 'window._uniformPreloadedComposition='
         if marker in text:
             start = text.index(marker) + len(marker)
@@ -134,7 +141,7 @@ class ChangeJobField(OmitTitle):
         if detail_only and self.key == 'whatnot':
             self.detail_only = args[1] == COMPANY_SOURCE_REGISTRY[self.key].api_url
         elif detail_only and self.key in {'shopify', 'meta', 'deshaw'}:
-            self.detail_only = args[1] == COMPANY_SOURCE_REGISTRY[self.key].source_url or args[1].endswith('/sitemap.xml')
+            self.detail_only = args[1] == COMPANY_SOURCE_REGISTRY[self.key].source_url or args[1].endswith('.data') or '/_next/data/' in args[1] or args[1].endswith('/sitemap.xml')
         try:
             return await super().request(*args, **kwargs)
         finally:

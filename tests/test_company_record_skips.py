@@ -146,6 +146,19 @@ class OmitTitle:
         return value
 
     def body(self, text):
+        # React Router's data endpoint uses the same reference table without HTML.
+        if text.startswith('[{"_'):
+            from test_shopify_company_source import _Hydration, html
+            tree = _Hydration(text, data_api=True)
+            data = self.mutate(tree.decode(0))
+            route = next(iter(data))
+            return html(data[route]['data'], route, data_api=True)
+        if 'application/ld+json' in text and 'window.__appData' not in text:
+            from bs4 import BeautifulSoup
+            soup = BeautifulSoup(text, 'html.parser')
+            for script in soup.select('script[type="application/ld+json"]'):
+                script.string = json.dumps(self.mutate(json.loads(script.get_text())))
+            return str(soup)
         marker = 'window._uniformPreloadedComposition='
         if marker in text:
             start = text.index(marker) + len(marker)
@@ -223,7 +236,7 @@ class OmitTitle:
         params, body = kwargs.get('params', {}), kwargs.get('json', {})
         url = args[1]
         mutate = not self.detail_only or (
-            '/job/' in url or '/postings/' in url or url.endswith('/job') or '/direct-apply/' in url or '/opp/' in url or body.get('ddoKey') == 'jobDetail'
+            '/job/' in url or '/FolderDetail/' in url or '/postings/' in url or url.endswith('/job') or '/direct-apply/' in url or '/opp/' in url or body.get('ddoKey') == 'jobDetail'
             or 'position_id' in params or 'ById;' in params.get('finder', '')
             or (url == 'https://www.amazon.jobs/en/search' and 'base_query' in params)
         )

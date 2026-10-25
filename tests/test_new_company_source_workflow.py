@@ -266,6 +266,9 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         from job_bot.company_sources.companies.morganstanley import MorganStanleySource
         # Real tracks remain undated. Only the old identity/date are synthetic.
         intern, grad, old = morganstanley_job(), morganstanley_job('20906'), morganstanley_clone(43)
+        # This publishing test controls dates; keep live fixture deadlines from expiring.
+        for row in (intern, grad, old):
+            row['applicationDate'] = 'Jan 01, 2099'
         original = MorganStanleySource.to_observation
         monkeypatch.setattr(MorganStanleySource, 'to_observation', lambda self, row, detail:
             replace(original(self, row, detail), posted_date=yesterday)

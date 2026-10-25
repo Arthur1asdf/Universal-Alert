@@ -63,7 +63,7 @@ class PublicJsonSource:
         before = {k: getattr(self.http_client, k, None) for k in ('request_attempts', 'retry_attempts')}
         self.evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
                             body_chars='unavailable', request_elapsed_seconds='unavailable',
-                            timeout_total_seconds=getattr(self.http_client, '_timeout_seconds', 'unavailable'),
+                            timeout_total_seconds=kwargs.get('timeout', getattr(self.http_client, '_timeout_seconds', 'unavailable')),
                             request_attempts='unavailable', retry_attempts='unavailable')
 
         def timing():
@@ -73,12 +73,13 @@ class PublicJsonSource:
                 self.evidence[k] = after-v if type(after) is int and type(v) is int else 'unavailable'
 
         try:
-            response = await self.http_client.request(method, url, headers={'Accept': 'application/json'},
+            headers = kwargs.pop('headers', {'Accept': 'application/json'})
+            response = await self.http_client.request(method, url, headers=headers,
                 expected_status=(200,), read_body=True, defer_rate_limits=True, **kwargs)
             async with response:
                 self.evidence['status'] = response.status
                 mime = response.headers.get('Content-Type', '').split(';', 1)[0].lower().strip()
-                self.evidence['content_type'] = mime if mime in {'application/json', 'text/html', 'text/plain'} else 'other/missing'
+                self.evidence['content_type'] = mime if mime in {'application/json', 'application/xml', 'text/xml', 'text/html', 'text/plain'} else 'other/missing'
                 body = await response.text()
                 self.evidence.update(body_chars=len(body), body_kind='empty' if not body.strip() else
                                      'HTML' if body.lstrip().startswith('<') else 'non-HTML')
