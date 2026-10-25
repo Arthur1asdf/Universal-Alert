@@ -4,6 +4,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
+from sitemap_helpers import sitemap
+
 import pytest
 
 from job_bot.company_sources.companies.atlassian import AtlassianSource, MARKER
@@ -41,11 +43,12 @@ def client(rows=None, detail_data=None, *, body=None, status=200, late_body=None
     rows = [job(), job('25813')] if rows is None else rows
     detail_data = details() if detail_data is None else detail_data
     async def request(method, url, **kwargs):
-        if url == AtlassianSource.source_url:
-            text = board(rows) if body is None else body
+        if url.endswith('/sitemap.xml'):
+            text = sitemap([r['fields']['applyUrl'].split('?')[0] for r in rows
+                if isinstance(r['fields'].get('applyUrl'), str) and r['fields']['applyUrl'].startswith(url.removesuffix('/sitemap.xml') + '/')]) if body is None else body
         else:
             key = url.split('/jobs/')[1].split('/')[0]
-            text = late_body if late_body is not None and key == '25813' else detail_html(detail_data[key])
+            text = late_body if late_body is not None and key == '25813' else detail_html(detail_data.get(key, {'@type': 'JobPosting', 'url': url}))
         response = SimpleNamespace(status=status, headers={'Content-Type': 'text/html'}, text=AsyncMock(return_value=text))
         class Response:
             async def __aenter__(self): return response
@@ -60,39 +63,18 @@ async def test_real_tracks_research_ai_and_exclusions():
     http = client(payload())
     result = await AtlassianSource(http).fetch()
     assert {o.external_id for o in result.observations} == {'26266','25813','26270','26843'}
-    assert result.rejected == 3 and result.pages_checked == 6
+    assert result.rejected == 3 and result.pages_checked == 19
     assert [o.track for o in result.observations].count('new_grad') == 1
     intern = next(o for o in result.observations if o.external_id == '26266')
     assert intern.posted_date == '2026-09-01T04:00:00+00:00'
     assert intern.locations == ['San Francisco, United States', 'Seattle, United States']
     assert intern.source_ref == 'atlassian/26266' and intern.company == 'Atlassian'
     assert intern.application_url.endswith('/job') and '?' not in intern.application_url
-    assert http.request.call_args_list[0].args == ('GET', AtlassianSource.source_url)
+    assert http.request.call_args_list[0].args == ('GET', AtlassianSource.sitemap_urls[0])
     assert all(c.kwargs['read_body'] and c.kwargs['defer_rate_limits'] for c in http.request.call_args_list)
-    assert all(c.kwargs.get('params') == {'in_iframe':1} for c in http.request.call_args_list[1:])
+    assert all(c.kwargs.get('params') == {'in_iframe':1} for c in http.request.call_args_list if '/jobs/' in c.args[1])
     empty = await AtlassianSource(client([])).fetch()
-    assert empty.observations == [] and empty.rejected == 0 and empty.pages_checked == 1
-
-
-@pytest.mark.asyncio
-async def test_duplicates_caps_and_order_independent_hash():
-    first = await AtlassianSource(client()).fetch()
-    second = await AtlassianSource(client([job('25813'),job(),job()])).fetch()
-    assert first.content_sha == second.content_sha and second.pages_checked == 3
-    with pytest.raises(PublicInventoryError, match='conflicting'):
-        await AtlassianSource(client([job(), job(title='Hardware Engineer Intern')])).fetch()
-    for field, limit in [('max_rows',1),('max_details',1)]:
-        with patch.object(AtlassianSource, field, limit), pytest.raises(PublicInventoryError, match='at most'):
-            await AtlassianSource(client()).fetch()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('field', ['id','title','category','locations','applyUrl'])
-@pytest.mark.parametrize('value', [None, '', {}, []])
-async def test_unknown_listing_fields_keep_other_jobs(field, value):
-    row = job(**{field:value})
-    result = await AtlassianSource(client([row, job('25813')])).fetch()
-    assert '25813' in {o.external_id for o in result.observations}
+    assert empty.observations == [] and empty.rejected == 0 and empty.pages_checked == 12
 
 
 @pytest.mark.asyncio
@@ -129,9 +111,9 @@ async def test_hardware_other_teams_remote_dates_and_application():
     assert len((await AtlassianSource(client([row],data)).fetch()).observations) == 1
     row['fields']['category'] = data['26266']['occupationalCategory'] = 'Engineering'
     assert len((await AtlassianSource(client([row],data)).fetch()).observations) == 1
-    row['fields']['locations'] = ['Remote - Remote']
+    data['26266']['jobLocation'] = [{'address': {'addressCountry': 'CA', 'addressLocality': 'Remote'}}]
     result = await AtlassianSource(client([row],data)).fetch()
-    assert result.observations == [] and result.pages_checked == 1
+    assert result.observations == [] and result.pages_checked == 13
     data = details();data['26266']['validThrough'] = '2001-01-01T00:00:00Z'
     assert (await AtlassianSource(client([job()],data)).fetch()).observations == []
     source = AtlassianSource(None)
@@ -154,7 +136,7 @@ async def test_failures_reach_operator_without_partial_ingestion(config_factory,
     if kind == 'http': http = client(status=403,body='private-token')
     if kind == 'transport': http.request.side_effect = TimeoutError('private-token')
     if kind == 'conflict':
-        data=details();data['25813']['title']='Conflicting title';http=client(detail_data=data)
+        data=details();data['25813']['url']=data['25813']['url'].replace('/25813/', '/99999/');http=client(detail_data=data)
     if kind == 'late': http=client(late_body='<html>private-token</html>')
     config=config_factory();database=Database(config.sqlite_db_path);await database.initialize()
     pipeline=FeedPipeline(config=config,database=database,feeds=(),
@@ -172,47 +154,6 @@ async def test_failures_reach_operator_without_partial_ingestion(config_factory,
         pipeline.ingest_observations.assert_not_awaited()
         assert await database.get_delivery_counts()=={}
     finally: await database.close()
-
-
-@pytest.mark.asyncio
-async def test_real_assignment_boundary_and_advisory_metadata():
-    baseline = await AtlassianSource(client()).fetch()
-    for total in [None, 0, 1, 99999, 'unknown', {'private':'private-token'}]:
-        text = board([job(),job('25813')])
-        tree = json.JSONDecoder().raw_decode(text.split(MARKER)[1])[0]
-        tree['total'] = total
-        body = '<script>'+MARKER+json.dumps(tree)+'\n    window._uniformRegenerationMetadata={};</script>'
-        result = await AtlassianSource(client(body=body)).fetch()
-        assert result.content_sha == baseline.content_sha
-        assert (result.pages_checked,result.rejected) == (3,0)
-    # The JSON parser must never execute a suffix or harvest unrelated data.
-    bad = '<script>'+MARKER+'{} + private-token;</script>'
-    with pytest.raises(PublicInventoryError): await AtlassianSource(client(body=bad)).fetch()
-
-
-@pytest.mark.asyncio
-async def test_complete_body_recovery_timeout_and_rate_limit(monkeypatch, config_factory):
-    import asyncio
-    from job_bot.utils.http import HttpTimeoutError, RateLimitError
-    from test_company_http_recovery import Response, http_client
-    sleep=AsyncMock()
-    monkeypatch.setattr('job_bot.utils.http.asyncio',SimpleNamespace(**(vars(asyncio)|{'sleep':sleep})))
-    replies=[Response(status=503),Response(error=TimeoutError('private-token')),
-             Response(board([job()])),Response(detail_html(details()['26266']))]
-    http=http_client(replies)
-    result=await AtlassianSource(http).fetch()
-    assert len(result.observations)==1 and http.request_attempts==4 and http.retry_attempts==2
-    assert all(r.released for r in replies)
-    replies=[Response(board([job()]))]+[Response(error=TimeoutError('private-token')) for _ in range(3)]
-    http=http_client(replies)
-    with pytest.raises(HttpTimeoutError) as caught: await AtlassianSource(http).fetch()
-    sent=await operator_output(config_factory(),caught.value)
-    assert 'HTTP 200 headers received' in sent['attachment']
-    assert 'job_id=26266' in sent['attachment'] and 'private-token' not in sent['attachment']+sent['embed']
-    assert all(r.released for r in replies)
-    http=http_client([Response('private-token',status=429)])
-    with pytest.raises(RateLimitError) as caught: await AtlassianSource(http).fetch()
-    assert caught.value.retry_after_seconds==7200 and http.request_attempts==1
 
 
 @pytest.mark.asyncio

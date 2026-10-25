@@ -1,4 +1,4 @@
-"""Shopify's public careers hydration; no scripts, credentials or form data retained."""
+"""Shopify's public React Router data API and job detail hydration; no scripts, credentials or form data retained."""
 from __future__ import annotations
 
 import hashlib
@@ -45,13 +45,17 @@ class ShopifyResponseError(ValueError):
 
 class _Hydration:
     """Decode only selected JSON references, never evaluate downloaded JavaScript."""
-    def __init__(self, body: str) -> None:
-        scripts = BeautifulSoup(body, 'html.parser').find_all('script')
-        prefix = 'window.__reactRouterContext.streamController.enqueue('
-        chunks = [s.string.strip() for s in scripts if s.string and s.string.strip().startswith(prefix)]
-        if len(chunks) != 1 or not chunks[0].endswith(');'):
-            raise ValueError('expected one completed hydration chunk')
-        self.table = json.loads(json.loads(chunks[0][len(prefix):-2]))
+    def __init__(self, body: str, *, data_api: bool = False) -> None:
+        self.data_api = data_api
+        if data_api:
+            self.table = json.loads(body)
+        else:
+            scripts = BeautifulSoup(body, 'html.parser').find_all('script')
+            prefix = 'window.__reactRouterContext.streamController.enqueue('
+            chunks = [s.string.strip() for s in scripts if s.string and s.string.strip().startswith(prefix)]
+            if len(chunks) != 1 or not chunks[0].endswith(');'):
+                raise ValueError('expected one completed hydration chunk')
+            self.table = json.loads(json.loads(chunks[0][len(prefix):-2]))
         if not isinstance(self.table, list) or not 1 <= len(self.table) <= 200000:
             raise ValueError('invalid reference table')
 
@@ -90,6 +94,8 @@ class _Hydration:
         return {key: self.decode(fields[key]) for key in names if key in fields}
 
     def route(self, name: str) -> dict:
+        if self.data_api:
+            return self.fields(self.fields(self.fields(0)[name])['data'])
         return self.fields(self.fields(self.fields(0)['loaderData'])[name])
 
 
@@ -119,12 +125,12 @@ class ShopifySource:
                 evidence[key] = current - initial if type(initial) is int and type(current) is int else 'unavailable'
 
         try:
-            response = await self.http_client.request('GET', url, headers={'Accept': 'text/html'},
+            response = await self.http_client.request('GET', url, headers={'Accept': 'text/x-script' if url.endswith('.data') else 'text/html'},
                 expected_status=(200,), read_body=True, defer_rate_limits=True)
             async with response:
                 evidence['status'] = response.status
                 mime = response.headers.get('Content-Type', '').split(';', 1)[0].lower()
-                evidence['content_type'] = mime if mime in {'text/html', 'application/json', 'text/plain'} else 'other/missing'
+                evidence['content_type'] = mime if mime in {'text/html', 'text/x-script', 'application/json', 'text/plain'} else 'other/missing'
                 body = await response.text()
                 evidence['body_chars'] = len(body)
                 evidence['body_kind'] = 'empty' if not body.strip() else 'HTML' if body.lstrip().startswith('<') else 'non-HTML'
@@ -140,21 +146,21 @@ class ShopifySource:
             raise
         except Exception as error:
             timing()
-            raise ShopifyResponseError('complete HTTP 200 HTML',
+            raise ShopifyResponseError('complete HTTP 200 public data/detail response',
                 f'{type(error).__name__}; phase/last-attempt duration unavailable', evidence, context) from None
         timing()
         if evidence['status'] != 200 or len(body) > 15_000_000:
-            raise ShopifyResponseError('HTTP 200 HTML at most 15000000 characters',
+            raise ShopifyResponseError('HTTP 200 public data/detail response at most 15000000 characters',
                                        f'status={evidence["status"]}; chars={len(body)}', evidence, context)
         try:
-            return _Hydration(body), evidence
+            return _Hydration(body, data_api=url.endswith('.data')), evidence
         except (ValueError, TypeError, KeyError, RecursionError):
             raise ShopifyResponseError('one valid JSON hydration reference table',
                                        'missing/malformed hydration', evidence, context) from None
 
     async def _inventory(self) -> tuple[list[dict], list[dict], dict]:
-        tree, evidence = await self._page(CAREERS, 'inventory page=1')
-        context = f'inventory validation GET {CAREERS} page=1'
+        tree, evidence = await self._page(CAREERS + '.data', 'inventory page=1')
+        context = f'inventory validation GET {CAREERS}.data page=1'
         try:
             route = tree.route(LIST_ROUTE)
             refs = tree.value(route['jobPostingsWithJobs'])

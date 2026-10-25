@@ -1,7 +1,7 @@
 # CS Job Poster
 
 A Discord bot for U.S. CS internships and new-grad jobs. It reads GitHub job lists,
-Jobright, Internship Engine, and [registered company careers APIs](docs/SOURCES.md#company-api-sources), including Akuna Capital, Atlassian, Cisco, DRW, F5, PlayStation, Reddit, Rivian, Salesforce, Shopify and Verizon,
+Jobright, Internship Engine, and [registered company careers APIs and sitemaps](docs/SOURCES.md#company-api-sources), including Akuna Capital, Atlassian, Cisco, DRW, F5, PlayStation, Reddit, Rivian, Salesforce, Shopify and Verizon,
 deduplicates using available company, title, location, and application-link evidence,
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.
@@ -41,8 +41,8 @@ Configuration now comes from `.env`.
 Disney’s registered source checks U.S. technical internships and graduate roles across its public careers inventory, including native and Workday applications; see [coverage and verification limits](docs/SOURCES.md#disney). Activation and live notification synchronization remain pending deployment.
 
 To add a company through Codex, use `$add-direct-scraper` with the company name.
-T-Mobile reads its complete public careers HTML inventory and validates technical early-career jobs locally; see [coverage and request limitations](docs/DIRECT_SCRAPER_CURLS.md#t-mobile). Its original dates, logo and notification choice use the shared pipeline; live activation awaits deployment.
-Cole Engineering Services uses its official iCIMS board with local technical/early-career checks and displayed posting dates; see [coverage and date limitations](docs/SOURCES.md#cole-engineering-services).
+T-Mobile discovers jobs through its official sitemap and validates technical early-career details locally, using matching public Workday records for original dates; see [coverage and request limitations](docs/DIRECT_SCRAPER_CURLS.md#t-mobile). Its original dates, logo and notification choice use the shared pipeline; live activation awaits deployment.
+Cole Engineering Services uses its official iCIMS sitemap with local technical/early-career checks. Trustworthy original dates are unavailable, so jobs use the existing **No time** policy; see [coverage and date limitations](docs/SOURCES.md#cole-engineering-services).
 Morgan Stanley's registered source covers student/graduate programs, including Parametric, with both tracks and validated campus applications. Its missing publication dates use the shared **No time** policy; see [coverage and limitations](docs/SOURCES.md#morgan-stanley).
 Publix's registered source covers the full public inventory with local technical internship/new-grad gates; see [scope and current availability](docs/SOURCES.md#publix).
 Optiver's registered source covers U.S. technical internships and graduates from its complete public Greenhouse board, preserving original dates and advertised locations; see [Optiver coverage](docs/SOURCES.md#optiver).
@@ -189,7 +189,7 @@ including poll intervals, proxies, and Jobright credentials, are shared. See
 Restart the bot after configuration changes.
 
 `REQUEST_TIMEOUT_SECONDS` defaults to 20 seconds per HTTP attempt. Anduril's large
-full-board inventory and T-Mobile's listing/detail requests use at least 60 seconds,
+full-board inventory and T-Mobile's sitemap/detail requests use at least 60 seconds,
 preserving higher configured values; the existing retry count still applies.
 See [Anduril transport behavior](docs/SOURCES.md#anduril-public-greenhouse-inventory)
 and [T-Mobile transport behavior](docs/SOURCES.md#t-mobile).
@@ -252,7 +252,7 @@ RTX is registered locally with paced, checkpointed Workday collection for U.S. t
 
 The eBay RippleMatch adapter bundles its missing issuer intermediate and uses certifi roots alongside system roots, retaining hostname and full-chain TLS verification. See [certificate maintenance](docs/SOURCES.md#ebay-public-phenom-and-ripplematch-inventories); activation requires updated dependencies and a bot restart.
 
-Boeing is registered locally through its official public search and job details, with U.S. technical internship/new-grad checks and normal historical suppression. Unavailable detail pages (HTTP 404/410) skip only the affected job and are rechecked next poll. [Coverage and verified requests](docs/DIRECT_SCRAPER_CURLS.md#boeing) include listed subsidiaries and incomplete-location limitations. Its logo and 🇮 notification choice are prepared; runtime activation and live channel synchronization remain pending deployment.
+Boeing is registered locally through its public TalentBrew API (HTML cards inside JSON) and candidate job details, with U.S. technical internship/new-grad checks and normal historical suppression. Unavailable detail pages (HTTP 404/410) skip only the affected job and are rechecked next poll. [Coverage and verified requests](docs/DIRECT_SCRAPER_CURLS.md#boeing) include listed subsidiaries and incomplete-location limitations. Its logo and 🇮 notification choice are prepared; runtime activation and live channel synchronization remain pending deployment.
 
 Booz Allen Hamilton is registered locally using its public Workday internship and graduate/qualification searches, with local U.S. and technical-role checks. [Verified scope and requests](docs/DIRECT_SCRAPER_CURLS.md#booz-allen-hamilton) include all 74 checked university requisitions; the broader experienced-hire board is outside the verified scope. Its logo and 🇰 notification choice are ready; activation and live panel verification remain pending deployment.
 
@@ -268,7 +268,7 @@ Spotify is registered locally using its complete public Lever board and local U.
 
 ZipRecruiter is registered locally using its complete public Greenhouse board with U.S. technical internship/new-grad checks. The live check found one role per track, both historical; [requests and corporate-widget coverage limits](docs/DIRECT_SCRAPER_CURLS.md#ziprecruiter). Runtime activation and the companies-4 🇱 notification choice await deployment and live synchronization.
 
-Whatnot is registered locally using its public Ashby HTML board and structured job details, with broad U.S. technical internship/new-grad checks. The live check found one role per track, both historical; [verified requests and API limitation](docs/DIRECT_SCRAPER_CURLS.md#whatnot). Runtime activation and the companies-4 🇳 notification choice await deployment and live synchronization.
+Whatnot is registered locally using its anonymous public Ashby GraphQL API and structured job details, with broad U.S. technical internship/new-grad checks. The live check found one role per track, both historical; [verified requests and API limitation](docs/DIRECT_SCRAPER_CURLS.md#whatnot). Runtime activation and the companies-4 🇳 notification choice await deployment and live synchronization.
 
 Rippling is registered locally using its public ATS search and job details. The live check found five eligible internships and no graduates; posting dates remain unknown, so existing roles may publish under **No time**. [Verified requests and coverage](docs/DIRECT_SCRAPER_CURLS.md#rippling). Runtime activation and the companies-4 🇴 notification choice await deployment and live synchronization.
 
@@ -281,3 +281,5 @@ Zipline is registered locally using its complete public Greenhouse board with U.
 LinkedIn is registered locally using its verified SmartRecruiters employer board, with U.S. technical internship/new-grad checks and original publication dates. The October 23 smoke found one historical internship and no graduates. [Tested requests and coverage limits](docs/DIRECT_SCRAPER_CURLS.md#linkedin). Activation and the companies-4 🇹 LinkedIn notification choice await deployment and live synchronization.
 
 Procter & Gamble (P&G) is registered locally through its public careers API, with U.S. technical internship/new-grad checks that preserve eligible technical Manager/Leader roles. [Verified requests and pagination limits](docs/DIRECT_SCRAPER_CURLS.md#procter--gamble-pg). Runtime activation and the companies-5 🇧 notification choice await deployment and live synchronization.
+
+Direct company discovery now requires a public API or official XML sitemap; individual HTML details remain supported. Migrated sitemap sources save durable detail batches in the existing checkpoint store. Cold scans fetch every new URL; warm polls skip unchanged details until a seven-day refresh. This reduces repeat requests but does not guarantee a faster first scan. See [current migration evidence and limitations](docs/DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).

@@ -1,4 +1,4 @@
-"""Whatnot's public Ashby HTML inventory and JobPosting details (no credentials)."""
+"""Whatnot's public Ashby GraphQL inventory and JobPosting details (no credentials)."""
 from __future__ import annotations
 
 import json
@@ -15,6 +15,12 @@ from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 from job_bot.utils.posting_dates import parse_posting_date
 
 BOARD_URL = 'https://jobs.ashbyhq.com/whatnot'
+API_URL = 'https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiJobBoardWithTeams'
+BOARD_QUERY = '''query ApiJobBoardWithTeams($organizationHostedJobsPageName: String!) {
+  jobBoard: jobBoardWithTeams(organizationHostedJobsPageName: $organizationHostedJobsPageName) {
+    jobPostings { id title locationName employmentType secondaryLocations { locationName } }
+  }
+}'''
 
 
 def valid_id(value):
@@ -46,7 +52,7 @@ class WhatnotSource(PublicJsonSource):
     source_id = 'company_api_whatnot'
     company_name = 'Whatnot'
     source_url = 'https://www.whatnot.com/careers/discover'
-    api_url = BOARD_URL
+    api_url = API_URL
     max_pages = 1
     max_rows = 5000
     max_details = 200
@@ -94,9 +100,12 @@ class WhatnotSource(PublicJsonSource):
 
     async def fetch(self):
         self.begin()
-        body = await self.request_text('GET', BOARD_URL, 'search page=1')
-        data, _ = self.hydration(body)
-        rows = self.array(data.get('jobBoard'), 'jobPostings')
+        envelope = await self.request_json('POST', API_URL, 'search full-board page=1', json={
+            'operationName': 'ApiJobBoardWithTeams',
+            'variables': {'organizationHostedJobsPageName': 'whatnot'}, 'query': BOARD_QUERY})
+        if not isinstance(envelope, dict) or envelope.get('errors') or not isinstance(envelope.get('data'), dict):
+            self.fail('successful GraphQL data envelope without errors', 'missing data or GraphQL errors')
+        rows = self.array(envelope['data'].get('jobBoard'), 'jobPostings')
         seen = {}
         rejected = self.add_page(rows, seen, self.public_record)
         observations, details = [], 0

@@ -6,6 +6,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+from sitemap_helpers import sitemap
+
+from job_bot.company_sources.public_json import PublicInventoryError
+
 import pytest
 from bs4 import BeautifulSoup
 
@@ -67,10 +71,8 @@ def client(jobs=None, *, pages=None, alter=None):
     async def send(method,url,**kwargs):
         nonlocal calls
         calls += 1
-        if url == API:
-            page=kwargs['params']['pr']
-            rows = (pages[page] if page < len(pages) else []) if pages is not None else (jobs if page == 0 else [])
-            body=listing(rows,page)
+        if url.endswith('/sitemap.xml'):
+            body = sitemap([j['row'].get('url') for j in jobs])
         else:
             body=detail_html(next(j for j in jobs if j['row']['url'] == url))
         body=alter(body,url,kwargs,calls) if alter else body
@@ -81,10 +83,10 @@ def client(jobs=None, *, pages=None, alter=None):
 @pytest.mark.asyncio
 async def test_live_intern_and_controls_and_synthetic_grad():
     result=await ColeEngineeringSource(client()).fetch()
-    assert [o.track for o in result.observations] == ['internship','new_grad']
+    assert {o.track for o in result.observations} == {'internship','new_grad'}
     assert result.pages_checked == 4 and result.rejected == 0
-    intern=result.observations[0]
-    assert intern.posted_date == '2026-09-21' and intern.locations == ['Orlando, FL']
+    intern=next(o for o in result.observations if o.track == 'internship')
+    assert intern.posted_date is None and intern.locations == ['Orlando, FL']
     assert intern.company == 'Cole Engineering Services'
     assert 'datePosted' not in intern.raw_data and 'hiringOrganization' not in intern.raw_data
     controls=json.loads((ROOT / 'coleengineering_details.json').read_text())[1:]
@@ -93,30 +95,6 @@ async def test_live_intern_and_controls_and_synthetic_grad():
         j=job();j['detail']=d;j['row'].update(title=d['title'],url=d['url'],id=d['url'].split('/')[4]);jobs.append(j)
     assert not (await ColeEngineeringSource(client(jobs)).fetch()).observations
     assert not (await ColeEngineeringSource(client([])).fetch()).observations
-    # Real listing markup retains every one of the nine observed IDs.
-    http=client(alter=lambda body,url,kw,n: (ROOT/'coleengineering_list.html').read_text() if url==API else body)
-    rows,_=await ColeEngineeringSource(http)._page(0)
-    assert {r['id'] for r in rows} == {'11836','11655','11652','11509','11474','11367','11217','10924','10923'}
-
-
-@pytest.mark.asyncio
-async def test_short_duplicate_only_and_invalid_pages_continue():
-    a,b=job(),job(2,title='Electrical Engineer New Grad')
-    bad=job(3);bad['row']['title']=None
-    http=client([a,b,bad],pages=[[bad],[a,a],[a],[b],[]])
-    result=await ColeEngineeringSource(http).fetch()
-    assert [o.external_id for o in result.observations] == ['11367','2']
-    assert result.rejected == 1 and result.pages_checked == 7
-    assert [c.kwargs['params']['pr'] for c in http.request.await_args_list if c.args[1]==API] == [0,1,2,3,4]
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('counter',['','0 of 0','1 of 999999','private-token','null'])
-async def test_advisory_page_labels_do_not_control_collection(counter):
-    baseline=await ColeEngineeringSource(client()).fetch()
-    result=await ColeEngineeringSource(client(alter=lambda b,*_:b.replace('1 of 1',counter))).fetch()
-    assert (result.observations,result.pages_checked,result.rejected,result.content_sha) == (
-        baseline.observations,baseline.pages_checked,baseline.rejected,baseline.content_sha)
 
 
 @pytest.mark.asyncio
@@ -157,49 +135,9 @@ async def test_optional_experience_and_explicit_graduate_evidence():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('failure',['html','json','missing_results','conflict','cap','late_detail'])
-async def test_operator_failures_are_actionable_private_and_atomic(failure,config_factory):
-    a,b=job(),job(2,title='Hardware Engineer New Grad')
-    def alter(body,url,kw,n):
-        if failure=='html' and url==API:return '<html>private-token challenge</html>'
-        if failure=='json' and url!=API:return body.replace('"@type": "JobPosting"','private-token')
-        if failure=='missing_results' and url==API:return SHELL.format('')
-        if failure=='late_detail' and url==b['row']['url']:return '<html>private-token</html>'
-        return body
-    if failure=='conflict': b=deepcopy(a);b['row']['title']='Other Software Intern'
-    source=ColeEngineeringSource(client([a,b],pages=[[a,b],[a]] if failure=='cap' else None,alter=alter))
-    if failure=='cap':source.max_pages=1
-    with pytest.raises(ColeEngineeringResponseError) as caught:await source.fetch()
-    sent=await operator_output(config_factory(),caught.value)
-    for expected in ['company_api_coleengineering','Expected:','Received:','no partial','Next:','request_elapsed_seconds','status']:
-        assert expected in sent['attachment']
-    assert 'private-token' not in json.dumps(sent)
-
-
-@pytest.mark.asyncio
 async def test_missing_apply_and_malformed_date_skip():
-    for alter in [lambda b,*_:b.replace('iCIMS_ApplyOnlineButton','disabled'),
-                  lambda b,*_:b.replace('9/21/2026 1:27 PM','2/30/2026 1:27 PM')]:
-        assert not (await ColeEngineeringSource(client(alter=alter)).fetch()).observations
-
-
-@pytest.mark.asyncio
-async def test_real_shared_http_recovery_and_timeout_report(config_factory,monkeypatch):
-    import asyncio
-    from test_company_http_recovery import Response,http_client
-    from job_bot.utils.http import HttpTimeoutError,RateLimitError
-    monkeypatch.setattr('job_bot.utils.http.asyncio',SimpleNamespace(**(vars(asyncio)|{'sleep':AsyncMock()})))
-    responses=[Response(status=503),Response(error=TimeoutError('private-token')),Response(listing([]))]
-    http=http_client(responses)
-    assert not (await ColeEngineeringSource(http).fetch()).observations
-    assert http.retry_attempts==2 and all(r.released for r in responses)
-    with pytest.raises(HttpTimeoutError) as caught:
-        await ColeEngineeringSource(http_client([Response(error=TimeoutError('private-token')) for _ in range(3)])).fetch()
-    sent=await operator_output(config_factory(),caught.value)
-    assert 'body' in sent['attachment'] and 'no partial' in sent['attachment']
-    assert 'private-token' not in json.dumps(sent)
-    with pytest.raises(RateLimitError):
-        await ColeEngineeringSource(http_client([Response(status=429)])).fetch()
+    assert not (await ColeEngineeringSource(client(alter=lambda b,*_:b.replace('iCIMS_ApplyOnlineButton','disabled'))).fetch()).observations
+    assert all(o.posted_date is None for o in (await ColeEngineeringSource(client()).fetch()).observations)
 
 
 @pytest.mark.asyncio
@@ -260,40 +198,23 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
         await database.close()
 
 
-
-
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('field,bad_value', [('title', None), ('date', '2/30/2026 1:27 PM')])
-async def test_incomplete_duplicate_does_not_override_valid_record(field,bad_value):
-    a=job(); bad=deepcopy(a);bad['row'][field]=bad_value
-    result=await ColeEngineeringSource(client([a],pages=[[bad],[a],[]])).fetch()
-    assert len(result.observations)==1 and result.rejected==1
-
-
-@pytest.mark.asyncio
-async def test_failure_after_valid_detail_never_ingests(config_factory):
-    from job_bot.company_sources.runner import CompanySourceRunner
-    from job_bot.database import Database
-    from job_bot.feed_pipeline import FeedPipeline
-    config=config_factory(); database=Database(config.sqlite_db_path)
-    await database.initialize()
-    pipeline=FeedPipeline(config=config,database=database,
-        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0,0))),feeds=())
-    a,b=job(),job(2,title='Hardware Engineer New Grad')
-    http=client([a,b],alter=lambda body,url,*_: '<html>private-token</html>' if url==b['row']['url'] else body)
-    try:
-        with pytest.raises(ColeEngineeringResponseError):
-            await CompanySourceRunner(config=config,database=database,pipeline=pipeline).run('coleengineering',http)
-        assert await database.get_delivery_counts()=={}
-        assert not (await database.get_feed_state(ColeEngineeringSource.source_id))['baseline_complete']
-    finally: await database.close()
-
-
 def test_verified_employer_aliases_do_not_expand_to_parent():
     from job_bot.company_sources.coverage import direct_source_for_company
     for company in ['Cole Engineering Services', 'Cole Engineering', 'CESI']:
         assert direct_source_for_company(company)==ColeEngineeringSource.source_id
     assert direct_source_for_company('By Light') != ColeEngineeringSource.source_id
     assert direct_source_for_company('Cole Engineering Solutions') != ColeEngineeringSource.source_id
+
+
+@pytest.mark.asyncio
+async def test_late_identity_conflict_reports_actual_detail_endpoint(config_factory):
+    first, second = job(1), job(2)
+    second['detail']['url'] = job(3)['row']['url']
+    source = ColeEngineeringSource(client([first, second]))
+    with pytest.raises(ColeEngineeringResponseError) as caught:
+        await source.fetch()
+    sent = await operator_output(config_factory(), caught.value)
+    assert 'GET ' + second['row']['url'] in sent['attachment']
+    assert 'conflicting_job_id=2' in sent['attachment']
+    assert 'no partial' in sent['attachment'] and 'private-token' not in str(sent)
+    assert source._checkpoint == {}

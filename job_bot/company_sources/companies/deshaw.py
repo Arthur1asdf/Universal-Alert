@@ -1,4 +1,4 @@
-"""D. E. Shaw & Co.'s complete public careers hydration and candidate details."""
+"""D. E. Shaw & Co.'s public Next.js careers data API and candidate details."""
 from __future__ import annotations
 
 import hashlib
@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from bs4 import BeautifulSoup
 
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.public_json import PublicJsonSource
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.company_sources.records import has_fields, skip_record
 from job_bot.github_feeds import JobObservation
@@ -43,7 +44,7 @@ class DEShawResponseError(ValueError):
                          + json.dumps(self.alert_metrics, sort_keys=True))
 
 
-class DEShawSource:
+class DEShawSource(PublicJsonSource):
     source_id = 'company_api_deshaw'
     company_name = 'D. E. Shaw & Co.'
     source_url = CAREERS_URL
@@ -56,7 +57,7 @@ class DEShawSource:
                'india': ('India', None), 'OFF': ('Off-site', None)}
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
-        self.http_client = http_client
+        super().__init__(http_client)
 
     async def _page(self, url: str, stage: str, context: str = 'page=1') -> tuple[Mapping, BeautifulSoup, dict]:
         started = time.monotonic()
@@ -128,9 +129,30 @@ class DEShawSource:
                                       url=url, stage=stage, context=context)
         return page, soup, evidence
 
+    async def _inventory_api(self):
+        # Read only the public deployment ID from the homepage, not careers
+        # listings. Next.js rotates this ID on deploy; never pin an old build.
+        body = await self.request_text('GET', 'https://www.deshaw.com/', 'public build bootstrap')
+        soup = BeautifulSoup(body, 'html.parser')
+        scripts = soup.select('script#__NEXT_DATA__[type="application/json"]')
+        try:
+            data = json.loads(scripts[0].string or '') if len(scripts) == 1 else None
+            build = data.get('buildId') if isinstance(data, dict) else None
+            if not isinstance(build, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,100}', build):
+                raise ValueError
+        except (ValueError, RecursionError):
+            self.fail('public Next.js build identifier', 'missing or malformed deployment metadata')
+        data = await self.request_json('GET', f'https://www.deshaw.com/_next/data/{build}/en/careers.json',
+                                       'search full-board page=1')
+        page = data.get('pageProps') if isinstance(data, dict) else None
+        if not isinstance(page, dict):
+            self.fail('Next.js pageProps object', 'missing public inventory envelope')
+        return page, dict(self.metrics(), max_jobs=self.max_jobs)
+
     async def fetch(self) -> CompanySourceResult:
+        self.begin()
         self._fetch_started = time.monotonic()
-        page, soup, evidence = await self._page(self.source_url, 'search')
+        page, evidence = await self._inventory_api()
         groups = ('regularJobs', 'internships')
         if page.get('jobsFetchingError') is not False or any(not isinstance(page.get(k), list) for k in groups):
             raise DEShawResponseError('jobsFetchingError=false and regularJobs/internships arrays',
@@ -156,28 +178,9 @@ class DEShawSource:
             if self.valid_id(nested_id) and nested_id != job_id:
                 raise DEShawResponseError('matching row.id and row.data.id',
                     f'row={index}; ID={job_id}; nested_ID={nested_id}', evidence)
-        # The server renders every card, including those hidden by Show More.
-        # Compare complete ID sets, not the first four visible cards or counts alone.
-        cards = soup.select('.job[data-job-id]')
-        rendered = [card.get('data-job-id') for card in cards
-                    if re.fullmatch(r'[1-9][0-9]{0,11}', card.get('data-job-id', ''))]
-        expected = {str(job_id) for job_id in seen}
-        missing, extra = expected - set(rendered), set(rendered) - expected
-        evidence.update(rendered_rows=len(rendered), invalid_ids=invalid, missing_cards=len(missing),
-                        extra_cards=len(extra), unique_ids=len(seen))
-        if len(set(rendered)) != len(rendered):
-            raise DEShawResponseError('complete matching hydration/card ID sets with unique cards',
-                f'rows={len(rows)}; cards={len(rendered)}; missing={len(missing)}; extra={len(extra)}; '
-                f'unique_cards={len(set(rendered))}', evidence)
-        if missing or extra:
-            logging.getLogger(__name__).info(
-                'deshaw_unmatched_jobs_skipped rows=%s cards=%s missing=%s extra=%s; '
-                'remaining matching jobs continue; recheck skipped jobs next poll',
-                len(rows), len(rendered), len(missing), len(extra))
-        observations, requests = [], 1
+        observations, requests = [], self.requests
         for group, row in rows:
-            if (not isinstance(row, Mapping) or not self.valid_id(row.get('id'))
-                    or str(row['id']) not in rendered):
+            if not isinstance(row, Mapping) or not self.valid_id(row.get('id')):
                 continue
             job = row.get('data')
             if not isinstance(job, Mapping) or job.get('id') != row['id']:
@@ -186,9 +189,9 @@ class DEShawSource:
             observation = self.to_observation(job, group)
             if observation is None:
                 continue
-            if requests > self.max_details:
+            if requests - self.requests >= self.max_details:
                 raise DEShawResponseError(f'at most {self.max_details} candidate details',
-                    f'details_checked={requests - 1}; next_job={row["id"]}', evidence)
+                    f'details_checked={requests - self.requests}; next_job={row["id"]}', evidence)
             url = observation.application_url
             context = f'page=1 job_id={row["id"]}'
             detail_page, detail_soup, proof = await self._page(url, 'detail', context)
@@ -214,7 +217,7 @@ class DEShawSource:
             observations.append(verified)
         content = sorted((o.raw_data for o in observations), key=lambda job: job['id'])
         return CompanySourceResult(source_id=self.source_id, observations=observations,
-            pages_checked=requests, rejected=len(rows) - len(observations) + max(0, len(extra) - invalid),
+            pages_checked=requests, rejected=len(rows) - len(observations),
             content_sha=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest())
 
     @staticmethod

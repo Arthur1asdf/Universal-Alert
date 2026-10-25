@@ -1,4 +1,4 @@
-"""T-Mobile's public Paradox HTML inventory and JobPosting details."""
+"""T-Mobile's public sitemap inventory and JobPosting details."""
 from __future__ import annotations
 
 import hashlib
@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
-from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.sitemap import SitemapSource, same_host_job
 from job_bot.company_sources.concurrency import detail_batches, request_counts
 from job_bot.company_sources.eligibility import EXCLUDED, GRAD, INTERN, career_track, incompatible_requirements, technical_title, words
 from job_bot.github_feeds import JobObservation
@@ -40,7 +40,7 @@ class TMobileResponseError(ValueError):
                          + '\nHTTP/body and inventory evidence: ' + json.dumps(self.alert_metrics, sort_keys=True))
 
 
-class TMobileSource:
+class TMobileSource(SitemapSource):
     source_id = 'company_api_tmobile'
     company_name = 'T-Mobile'
     source_url = SITE
@@ -52,85 +52,82 @@ class TMobileSource:
     request_timeout_seconds = 60
     defers_rate_limits = True
 
-    def __init__(self, http_client: AsyncHttpClient):
-        self.http_client = http_client
+    sitemap_urls = (SITE + 'sitemap.xml',)
 
-    async def request_html(self, method: str, url: str, context: str, started: float, **kwargs):
-        request_started = time.monotonic()
-        configured_timeout = getattr(self.http_client, '_timeout_seconds', None)
-        timeout = max(self.request_timeout_seconds,
-                      configured_timeout if type(configured_timeout) in (int, float) else 0)
-        response = None
-        counters = {k: getattr(self.http_client, k, None) for k in ('request_attempts', 'retry_attempts')}
-        evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
-                        body_chars='unavailable', max_pages=self.max_pages, max_details=self.max_details)
-        context = f'{context} {method} {url}'
+    def sitemap_child(self, url):
+        return bool(re.fullmatch(re.escape(SITE) + r'sitemap-[a-z0-9]+-en\.xml', url))
 
-        def timing():
-            evidence['source_elapsed_seconds'] = round(time.monotonic() - started, 3)
-            evidence['request_elapsed_seconds'] = round(time.monotonic() - request_started, 3)
-            evidence['timeout_total_seconds'] = timeout
-            evidence.update(request_counts(self.http_client, counters, response,
-                                           concurrent=context.startswith('detail ') and self.detail_concurrency > 1))
+    def job_identity(self, url):
+        return same_host_job(url, 'careers.t-mobile.com', r'/[a-z0-9-]+/job/([A-F0-9]{32})')
 
+    async def request_text(self, method, url, context, **kwargs):
+        configured = getattr(self.http_client, '_timeout_seconds', 0)
+        kwargs['timeout'] = max(self.request_timeout_seconds, configured if type(configured) in (int, float) else 0)
+        return await super().request_text(method, url, context, **kwargs)
+
+    async def read_job(self, url, job_id):
+        body = await self.request_text('GET', url, f'detail job_id={job_id}', allow_redirects=False)
+        soup = BeautifulSoup(body, 'html.parser')
+        posts = []
+        scripts = soup.select('script[type="application/ld+json"]')
+        for script in scripts:
+            try:
+                post = json.loads(script.get_text())
+            except (ValueError, RecursionError):
+                self.fail('valid JobPosting JSON-LD', 'malformed detail JSON')
+            if isinstance(post, dict) and post.get('@type') == 'JobPosting':
+                posts.append(post)
+        if len(scripts) == 1 and not posts:
+            return None
+        if len(posts) != 1:
+            self.fail('one JobPosting object', f'objects={len(posts)}')
+        d = posts[0]
+        if not isinstance(d.get('title'), str) or not isinstance(d.get('description'), str):
+            return None
+        if not self.candidate(d['title']) or not self.track(d['title'], self.description_text(d['description'])):
+            return None
+        if self.job_identity(d.get('url')) is None:
+            return None
+        if d['url'] != url:
+            self.fail('detail URL matching sitemap identity', f'conflicting job_id={job_id}')
+        identifier = d.get('identifier')
+        req = identifier.get('value') if isinstance(identifier, dict) else None
+        if not isinstance(req, str) or not re.fullmatch('REQ[0-9]+', req):
+            return None
+        apply = next((a['href'] for a in soup.select('a[href]') if self.application_url(a['href'], req)), None)
+        if apply is None:
+            return None
+        locations = []
+        if not isinstance(d.get('jobLocation'), list):
+            return None
+        for place in d['jobLocation']:
+            address = place.get('address') if isinstance(place, dict) else None
+            if isinstance(address, dict) and address.get('addressCountry') == 'US':
+                city, state = address.get('addressLocality'), address.get('addressRegion')
+                if not isinstance(city, str) or not isinstance(state, str):
+                    return None
+                locations.append(f'{city}, {state}')
+        if not locations:
+            return None
+        path = urlsplit(apply).path.removeprefix('/External').removesuffix('/apply')
+        data = await self.request_json('GET', 'https://tmobile.wd1.myworkdayjobs.com/wday/cxs/tmobile/External' + path,
+                                       f'original date job_id={job_id} requisition={req}', allow_redirects=False)
+        info = data.get('jobPostingInfo') if isinstance(data, dict) else None
+        if not isinstance(info, dict):
+            self.fail('Workday jobPostingInfo object', 'missing original-date envelope')
+        if not isinstance(info.get('jobReqId'), str) or not re.fullmatch('REQ[0-9]+', info['jobReqId']):
+            return None
+        if info['jobReqId'] != req:
+            self.fail('matching Workday requisition', f'conflicting job_id={job_id}')
+        original = info.get('startDate')
         try:
-            response = await self.http_client.request(method, url, headers={'Accept': 'text/html'},
-                                                      expected_status=(200, 302), allow_redirects=False, defer_rate_limits=True,
-                                                      read_body=True, timeout=timeout, **kwargs)
-            async with response:
-                evidence['status'] = response.status
-                mime = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
-                evidence['content_type'] = mime if mime in {'application/json', 'text/html', 'text/plain'} else 'other/missing'
-                body = await response.text()
-                evidence['body_chars'] = len(body)
-                evidence['body_kind'] = 'empty' if not body.strip() else 'HTML' if body.lstrip().startswith('<') else 'non-HTML'
-                if response.status == 429:
-                    raise RateLimitError(url, max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS,
-                                                  retry_after_seconds(response.headers.get('Retry-After'))))
-        except (HttpTimeoutError, HttpResponseError, RateLimitError) as error:
-            timing()
-            error.alert_metrics = {**evidence, **error.http_diagnostics}
-            next_step = ('The scheduler honors the cooldown and configured deferred retry limit.'
-                         if isinstance(error, RateLimitError) else 'The next scheduled source poll controls resumption.')
-            error.scrape_explanation = (f'TMobile {context}. ' + error.scrape_explanation
-                + ' Impact: no partial observations or deliveries emitted. No adapter retry. ' + next_step)
-            # Persisted cooldown recovery recognizes this safe HTTP status label.
-            status = f' returned {error.status}' if isinstance(error.status, int) else ''
-            error.args = (f'company_api_tmobile {context}{status}\n' + error.scrape_explanation
-                          + '\nTMobile evidence: ' + json.dumps(error.alert_metrics, sort_keys=True),)
-            raise
-        except Exception as error:
-            timing()
-            observed = ('client-side TimeoutError; attempt duration and phase unavailable'
-                        if isinstance(error, TimeoutError) else f'request/read failure ({type(error).__name__})')
-            raise TMobileResponseError('complete HTTP 200 HTML response or verified pagination redirect', observed, evidence, context) from None
-        timing()
-        if evidence['status'] == 302:
-            if context.startswith('search ') and response.headers.get('Location') == '/':
-                return None, evidence, context
-            raise TMobileResponseError('search redirect only to /', 'unexpected redirect', evidence, context)
-        if evidence['status'] != 200:
-            raise TMobileResponseError('HTTP 200', f'HTTP {evidence["status"]}', evidence, context)
-        return body, evidence, context
-
-    @staticmethod
-    def read_page(body, evidence, context):
-        marker = 'window.__PRELOAD_STATE__ = '
-        scripts = BeautifulSoup(body, 'html.parser').find_all('script')
-        payloads = [s.get_text().split(marker, 1)[1] for s in scripts if marker in s.get_text()]
-        if len(payloads) != 1:
-            raise TMobileResponseError('one public job hydration object', 'missing/ambiguous hydration', evidence, context)
-        try:
-            data, _ = json.JSONDecoder().raw_decode(payloads[0])
-        except (ValueError, RecursionError):
-            raise TMobileResponseError('valid hydration JSON', 'invalid JSON', evidence, context) from None
-        search = data.get('jobSearch') if isinstance(data, Mapping) else None
-        rows = search.get('jobs') if isinstance(search, Mapping) else None
-        if not isinstance(rows, list):
-            raise TMobileResponseError('jobSearch.jobs array', 'missing/invalid inventory envelope', evidence, context)
-        evidence['rows'] = len(rows)
-        # totalJob is intentionally never read: it is not a termination contract.
-        return rows
+            if not isinstance(original, str) or date.fromisoformat(original).isoformat() != original:
+                return None
+        except ValueError:
+            return None
+        row = dict(id=job_id, requisition=req, title=clean_feed_text(d['title']), path=url[len(SITE):],
+                   application_url=apply, locations=locations, posted_date=original)
+        return self.read_detail(body, row, self.metrics(), f'detail job_id={job_id} GET {url}')
 
     @staticmethod
     def application_url(value, requisition):
@@ -339,57 +336,3 @@ class TMobileSource:
             track=track, posted_date=row['posted_date'],
             raw_data={**row, 'description': text},
         )
-
-    async def fetch(self):
-        started = time.monotonic()
-        unique, invalid, requests = {}, 0, 0
-        evidence, context = {}, 'search'
-        for page in range(1, self.max_pages + 2):
-            body, evidence, context = await self.request_html('GET', SITE,
-                f'search page={page} page_size={self.page_size}', started, params={'page_number': page})
-            requests += 1
-            evidence.update(page=page, unique_jobs=len(unique), rejected_rows=invalid, requests=requests)
-            if body is None:
-                if page == 1:
-                    raise TMobileResponseError('first search page with hydration', 'unexpected first-page redirect', evidence, context)
-                # This site's explicit HTTP redirect is its end marker, not a repeated data page.
-                confirm, evidence, context = await self.request_html('GET', SITE,
-                    f'search boundary verification page={page}', started, params={'page_number': page})
-                requests += 1
-                if confirm is not None:
-                    raise TMobileResponseError('confirmed terminal redirect', 'boundary became a data page', evidence, context)
-                break
-            rows = self.read_page(body, evidence, context)
-            if len(rows) > self.page_size or (page > self.max_pages and rows):
-                raise TMobileResponseError(f'at most {self.max_pages} data pages of {self.page_size} rows',
-                                          f'page={page}; rows={len(rows)}', evidence, context)
-            if not rows:
-                break
-            for raw in rows:
-                row = self.record(raw)
-                if row is None:
-                    invalid += 1
-                    continue
-                previous = unique.get(row['id'])
-                if previous is not None and previous != row:
-                    raise TMobileResponseError('consistent records for a repeated public ID',
-                                              f'conflicting ID={row["id"]}', evidence, context)
-                unique[row['id']] = row
-        candidates = [row for row in unique.values() if self.candidate(row['title'])]
-        if len(candidates) > self.max_details:
-            evidence.update(candidates=len(candidates), unique_jobs=len(unique), requests=requests)
-            raise TMobileResponseError(f'at most {self.max_details} candidate details',
-                                      f'candidates={len(candidates)}', evidence, 'detail bound after ' + context)
-        async def fetch_detail(row):
-            body, evidence, context = await self.request_html('GET', SITE + row['path'],
-                f'detail job={row["requisition"]} inventory={len(unique)} candidates={len(candidates)}', started)
-            return self.read_detail(body, row, evidence, context)
-        observations = []
-        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency):
-            requests += len(batch)
-            observations.extend(observation for _, observation in batch if observation is not None)
-        content = {'search': sorted(unique.values(), key=lambda r: r['id']),
-                   'accepted': [o.raw_data for o in sorted(observations, key=lambda o: o.external_id)]}
-        return CompanySourceResult(source_id=self.source_id, observations=observations, pages_checked=requests,
-            rejected=invalid+len(unique)-len(observations),
-            content_sha=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest())

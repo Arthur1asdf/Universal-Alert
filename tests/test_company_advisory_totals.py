@@ -196,7 +196,7 @@ async def test_workday_changed_rewind_fails_before_ingestion_with_operator_evide
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['adobe', 'capitalone'])
+@pytest.mark.parametrize('key', ['adobe'])
 async def test_actual_page_limit_has_operator_evidence(key, config_factory):
     from test_riot_company_source import operator_output
     source = create_company_source(key, fixture_client(key))

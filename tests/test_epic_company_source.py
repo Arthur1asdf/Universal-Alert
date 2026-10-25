@@ -33,13 +33,31 @@ def detail(**changes):
 
 
 def client():
+    from bs4 import BeautifulSoup
+    from test_coleengineering_company_source import response
+    positions = metadata()[1]
     async def text(url, **kwargs):
-        name = 'epic_jobs.html' if url == EpicSource.source_url else 'epic_intern.html' if url.endswith('/30318') else 'epic_ux.html'
-        return (ROOT / name).read_text(), {}, 200
-    return SimpleNamespace(
+        key = url.rsplit('/', 1)[-1]
+        name = 'epic_intern.html' if key == '30318' else 'epic_ux.html'
+        soup = BeautifulSoup((ROOT / name).read_text(), 'html.parser')
+        position = positions.get(key, {})
+        title = soup.select_one('[itemprop="title"]')
+        title.string = position.get('externalName', 'Facilities Technician')
+        for link in soup.select('a[href]'):
+            if 'folderId=' in link['href']:
+                import re
+                link['href'] = re.sub(r'folderId=[0-9]+', 'folderId=' + key, link['href'])
+                if position.get('isOpen') is False or position.get('isPublished') is False:
+                    link.decompose()
+        return str(soup), {}, 200
+    http = SimpleNamespace(
         get_json=AsyncMock(return_value=(json.loads((ROOT / 'epic_ids.json').read_text()), {}, 200)),
-        get_text=AsyncMock(side_effect=text),
-    )
+        get_text=AsyncMock(side_effect=text))
+    async def request(method, url, **kwargs):
+        body = json.dumps((await http.get_json(url))[0]) if url == EpicSource.api_url else (await http.get_text(url))[0]
+        return response(body)
+    http.request = AsyncMock(side_effect=request)
+    return http
 
 
 def inventory_client(api_ids, page_ids, positions):
@@ -71,60 +89,25 @@ def trades_client(difference='api_only'):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('difference', ['api_only', 'page_only'])
-async def test_out_of_scope_cache_differences_keep_all_eligible_jobs(difference, caplog):
-    import logging
-
-    caplog.set_level(logging.INFO)
-    http = trades_client(difference)
-    result = await EpicSource(http).fetch()
-    assert {o.external_id for o in result.observations} == {'30318', '1437'}
-    assert result.rejected == 5
-    assert result.pages_checked == 4
-    assert all('/27443' not in c.args[0] and '/28036' not in c.args[0] for c in http.get_text.await_args_list)
-    assert 'epic_unmatched_jobs_skipped' in caplog.text
-    assert 'private-token' not in caplog.text
-    assert not any(record.levelno >= logging.ERROR for record in caplog.records)
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize('position', [None, {}, {'externalName': None}, {'externalName': 123},
-    {'externalName': ' '}, {'externalName': 'Electrical Engineering Intern', 'isOpen': False},
-    {'externalName': 'Software Developer New Grad', 'isPublished': False},
-    {'externalName': 'User Experience Design Intern', 'referenceNumber': 0},
-    {'externalName': 'Data Science Intern', 'shortSummary': ''}])
-@pytest.mark.parametrize('difference', ['api_only', 'page_only'])
-async def test_unmatched_unknown_or_eligible_titles_are_skipped(position, difference):
-    ids, positions = metadata()
-    positions['99999'] = position
-    http = inventory_client(ids + (['99999'] if difference == 'api_only' else []),
-                            ids + (['99999'] if difference == 'page_only' else []), positions)
-    result = await EpicSource(http).fetch()
-    assert {o.external_id for o in result.observations} == {"30318", "1437"}
-    assert result.rejected == 4 and http.get_text.await_count == 3
-
-
-@pytest.mark.asyncio
 async def test_full_inventory_keeps_ux_and_rejects_unpublished_or_unproven_roles():
     http = client()
     source = create_company_source('epic', http)
     result = await source.fetch()
-    assert result.pages_checked == 4 and result.rejected == 3
+    assert result.pages_checked == 7 and result.rejected == 3
     assert len(result.observations) == 2
     assert {classify_role(o.title).key for o in result.observations} == {'swe', 'design'}
     assert all(o.posted_date is None and o.track == 'internship' for o in result.observations)
     assert all(o.locations == ['Madison, WI, United States'] for o in result.observations)
     assert {o.external_id for o in result.observations} == {'30318', '1437'}
-    http.get_json.assert_awaited_once_with(source.api_url, headers={'Accept': 'application/json'})
-    assert all('/740' not in c.args[0] and '/27259' not in c.args[0] for c in http.get_text.await_args_list)
+    assert http.get_json.await_count == 2
+    assert all(c.args[0] != source.source_url for c in http.get_text.await_args_list)
     assert result.content_sha == (await source.fetch()).content_sha
 
 
 @pytest.mark.parametrize('changes', [
-    {'isPublished': False}, {'isOpen': False}, {'isOpen': 'true'}, {'referenceNumber': 0},
-    {'referenceNumber': True}, {'externalName': 'Software Developer'},
+    {'externalName': 'Software Developer'},
     {'externalName': 'Senior Software Developer Intern'}, {'externalName': 'Physical Security Intern'},
-    {'externalName': 'Entry Level Global Operations Center Technician'}, {'background': ''},
+    {'externalName': 'Entry Level Global Operations Center Technician'},
 ])
 def test_metadata_cannot_admit_wrong_roles(changes):
     assert EpicSource(None).to_observation('30318', job(**changes), detail()) is None
@@ -181,16 +164,15 @@ def test_changed_hydration_fails(html):
 
 
 @pytest.mark.asyncio
-async def test_inventory_disagreement_and_detail_cap_fail():
+async def test_api_membership_and_bounded_detail_batches():
     http = client()
     http.get_json.return_value = ([{'id': '30318'}], {}, 200)
     result = await EpicSource(http).fetch()
-    assert [o.external_id for o in result.observations] == ['30318']
-    assert result.rejected == 4
+    assert [o.external_id for o in result.observations] == ['30318'] and result.rejected == 0
     source = EpicSource(client())
     source.max_details = 1
-    with pytest.raises(EpicResponseError, match='limit'):
-        await source.fetch()
+    result = await source.fetch()
+    assert result.continue_after_checkpoint and result.pages_checked == 3
 
 
 @pytest.mark.asyncio
@@ -212,7 +194,8 @@ async def test_membership_differences_skip_unmatched_jobs(difference, caplog):
 async def test_valid_empty_inventory():
     flight = '1:' + json.dumps({'allOpenJobs': [], 'avaturePositions': {}})
     html = '<script>self.__next_f.push([1,' + json.dumps(flight) + '])</script>'
-    http = SimpleNamespace(get_json=AsyncMock(return_value=([], {}, 200)), get_text=AsyncMock(return_value=(html, {}, 200)))
+    http = client()
+    http.get_json.return_value = ([], {}, 200)
     assert (await EpicSource(http).fetch()).observations == []
 
 

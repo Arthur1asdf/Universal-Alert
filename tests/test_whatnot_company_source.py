@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from job_bot.company_sources.companies.whatnot import WhatnotSource, BOARD_URL
+from job_bot.company_sources.companies.whatnot import WhatnotSource, BOARD_URL, API_URL
 from job_bot.company_sources.public_json import PublicInventoryError
 from job_bot.utils.http import RateLimitError
 from test_stripe_company_source import operator_output
@@ -55,9 +55,9 @@ def client(data=None, *, inventory=None, body=None, status=200):
     inventory = board(*data) if inventory is None else inventory
     details = {d['posting']['id']:d for d in data}
     async def request(method, url, **kwargs):
-        page = inventory if url == BOARD_URL else details[url.rsplit('/',1)[-1]]
+        page = inventory if url == API_URL else details[url.rsplit('/',1)[-1]]
         response = SimpleNamespace(status=status, headers={'Content-Type':'text/html'},
-            text=AsyncMock(return_value=body if body is not None else html(page)))
+            text=AsyncMock(return_value=body if body is not None else json.dumps({'data': page}) if url == API_URL else html(page)))
         class Response:
             async def __aenter__(self): return response
             async def __aexit__(self,*args): pass
@@ -76,8 +76,8 @@ async def test_live_samples_both_tracks_and_original_dates():
     assert all(o.application_url == f'{BOARD_URL}/{o.external_id}' for o in result.observations)
     assert next(o for o in result.observations if o.track == 'internship').locations == ['San Francisco, CA','New York, NY']
     for call in http.request.await_args_list:
-        assert call.args[0] == 'GET'
-        assert call.kwargs == dict(headers={'Accept':'application/json'},expected_status=(200,),read_body=True,defer_rate_limits=True)
+        assert call.args[0] == ('POST' if call.args[1] == API_URL else 'GET')
+        assert call.kwargs['read_body'] and call.kwargs['defer_rate_limits']
 
 
 @pytest.mark.parametrize('field', ['id','title','locationName','employmentType'])
@@ -294,11 +294,11 @@ async def test_real_http_body_recovery_late_exhaustion_and_cooldown(monkeypatch,
     from test_company_http_recovery import Response,http_client
     monkeypatch.setattr('job_bot.utils.http.asyncio',SimpleNamespace(**(vars(asyncio)|{'sleep':AsyncMock()})))
     replies=[Response(status=503),Response(error=TimeoutError('private-token')),
-             Response(html(board(job()))),Response(html(job()))]
+             Response(json.dumps({'data': board(job())})),Response(html(job()))]
     http=http_client(replies)
     assert len((await WhatnotSource(http).fetch()).observations)==1
     assert http.request_attempts==4 and http.retry_attempts==2 and all(r.released for r in replies)
-    replies=[Response(html(board(job(),job(GRAD)))),Response(html(job())),
+    replies=[Response(json.dumps({'data': board(job(),job(GRAD))})),Response(html(job())),
              *[Response(error=TimeoutError('private-token')) for _ in range(3)]]
     http=http_client(replies)
     with pytest.raises(HttpTimeoutError) as caught: await WhatnotSource(http).fetch()

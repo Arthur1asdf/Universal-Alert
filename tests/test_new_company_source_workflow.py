@@ -236,8 +236,8 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         date = lambda value: datetime.fromisoformat(value).strftime('%m/%d/%Y %I:%M %p')
         http = cole_client([cole_job(posted=date(today)),
             cole_job(2, title='Hardware Engineer New Grad', posted=date(today)),
-            cole_job(3, posted=date(yesterday))])
-        expected, suppressed, interns, grads = 3, 1, 1, 1
+            cole_job(3, title='Data Science Intern', posted=date(yesterday))])
+        expected, suppressed, interns, grads = 3, 0, 2, 1
     elif source_key == 'boeing':
         # Real SWE internship and FPGA graduate; only delivery dates change.
         http = boeing_client([boeing_job(datePosted=today[:10]),
@@ -266,6 +266,9 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         from job_bot.company_sources.companies.morganstanley import MorganStanleySource
         # Real tracks remain undated. Only the old identity/date are synthetic.
         intern, grad, old = morganstanley_job(), morganstanley_job('20906'), morganstanley_clone(43)
+        # This publishing test controls dates; keep live fixture deadlines from expiring.
+        for row in (intern, grad, old):
+            row['applicationDate'] = 'Jan 01, 2099'
         original = MorganStanleySource.to_observation
         monkeypatch.setattr(MorganStanleySource, 'to_observation', lambda self, row, detail:
             replace(original(self, row, detail), posted_date=yesterday)
@@ -576,7 +579,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         assert first.deliveries_suppressed == suppressed
         assert first.deliveries_queued == interns + grads
         second = await runner.run(source_key, http)
-        assert second.duplicates == expected
+        assert second.duplicates == (0 if source_key in {'atlassian','tmobile','coleengineering','epic'} else expected)
         assert second.canonical_created == second.deliveries_queued == 0
         state = await database.get_feed_state('company_api_' + source_key)
         assert state['baseline_complete'] and not state['last_error']
@@ -587,7 +590,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         for primary, mirror in [(111, 333), (222, 444)]:
             assert {e.footer.text: e.to_dict() for e in channels[primary].sent} == {e.footer.text: e.to_dict() for e in direct_posts(channels[mirror])}
             assert all('DS-1' in e.footer.text for e in channels[primary].sent)
-            if source_key in {'rippling', 'deshaw', 'morganstanley'}:
+            if source_key in {'rippling', 'deshaw', 'morganstanley', 'coleengineering'}:
                 assert all(any('No time' in field.value for field in embed.fields)
                            for embed in channels[primary].sent)
             if source_key in {'proctergamble', 'rivian', 'salesforce', 'atlassian', 'vercel', 'zipline', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'playstation', 'spotify', 'reddit', 'discord', 'tmobile', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'}:

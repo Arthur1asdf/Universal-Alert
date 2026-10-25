@@ -18,7 +18,7 @@ def payload():
     return json.loads(Path('tests/fixtures/company_sources/shopify_jobs.json').read_text())
 
 
-def html(data, route=LIST_ROUTE):
+def html(data, route=LIST_ROUTE, *, data_api=False):
     # The real React Router wire format uses integer references and _<index> keys.
     table = []
     def encode(value):
@@ -33,7 +33,9 @@ def html(data, route=LIST_ROUTE):
         else:
             table[ref] = value
         return ref
-    encode({'loaderData': {route: data}})
+    encode({route: {'data': data}} if data_api else {'loaderData': {route: data}})
+    if data_api:
+        return json.dumps(table)
     chunk = json.dumps(json.dumps(table, separators=(',', ':')))
     return f'<html><script>window.__reactRouterContext.streamController.enqueue({chunk});</script></html>'
 
@@ -74,9 +76,9 @@ def client(rows=None, *, live=False, mutate_detail=None, final=None):
     calls = 0
     async def send(method, url, **kwargs):
         nonlocal calls
-        if url == CAREERS:
+        if url == CAREERS + '.data':
             calls += 1
-            return response(html(final if calls % 2 == 0 and final is not None else listing))
+            return response(html(final if calls % 2 == 0 and final is not None else listing, data_api=True))
         row = payload()['detail']['jobPosting'] if live else next(j for j in rows if url.endswith(j['id']))
         row = deepcopy(row)
         if mutate_detail:
@@ -107,7 +109,7 @@ async def test_synthetic_tracks_identity_dates_locations_and_requests():
         assert o.company == 'Shopify'
     for call in http.request.await_args_list:
         assert call.args[0] == 'GET'
-        assert call.kwargs == dict(headers={'Accept': 'text/html'}, expected_status=(200,),
+        assert call.kwargs == dict(headers={'Accept': 'text/x-script' if call.args[1].endswith('.data') else 'text/html'}, expected_status=(200,),
                                    read_body=True, defer_rate_limits=True)
     assert result.content_sha == (await ShopifySource(client()).fetch()).content_sha
 
@@ -213,7 +215,7 @@ async def test_bad_envelopes_reach_operator_with_safe_context(config_factory, bo
         await ShopifySource(http).fetch()
     sent = await operator_output(config_factory(), error.value)
     text = sent['attachment'] + sent['embed']
-    for token in ['Expected', 'Received', 'Impact', 'Next', 'GET', 'body_chars', 'request_elapsed', 'unavailable']:
+    for token in ['Expected', 'Received', 'Impact', 'Next', 'GET https://www.shopify.com/careers.data', 'body_chars', 'request_elapsed', 'unavailable']:
         assert token in text
     assert 'private-token' not in text
     assert sent['mention'] == '<@261567689770795009>'
@@ -242,7 +244,7 @@ async def test_real_http_body_retry_and_429_deferral(monkeypatch, config_factory
     from job_bot.utils.http import RateLimitError
     import asyncio
     monkeypatch.setattr('job_bot.utils.http.asyncio', SimpleNamespace(**(vars(asyncio) | {'sleep': AsyncMock()})))
-    body = html(inventory([]))
+    body = html(inventory([]), data_api=True)
     responses = [Response(status=503), Response(error=TimeoutError('private-token')), Response(body), Response(body)]
     http = http_client(responses)
     assert (await ShopifySource(http).fetch()).observations == []
@@ -311,7 +313,6 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
         assert await database.get_delivery_counts() == {}
     finally:
         await database.close()
-
 
 
 @pytest.mark.asyncio

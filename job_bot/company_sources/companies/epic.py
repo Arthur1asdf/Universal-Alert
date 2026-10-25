@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 from bs4 import BeautifulSoup
 
 from job_bot.company_sources.records import has_fields, read_record
-from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.sitemap import SitemapSource
 from job_bot.company_sources.eligibility import career_track, requires_experience, technical_title
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, sanitize_application_url
@@ -22,17 +22,14 @@ class EpicResponseError(ValueError):
     pass
 
 
-class EpicSource:
-    """Join public search IDs to published hydration metadata and Avature details."""
+class EpicSource(SitemapSource):
+    """Public API inventory joined directly to canonical Avature job details."""
     source_id = "company_api_epic"
     company_name = "Epic Systems"
     source_url = "https://careers.epic.com/jobs/"
     api_url = "https://careers.epic.com/cached-api/jobs/search/"
     max_positions = 300
     max_details = 50
-
-    def __init__(self, http_client: AsyncHttpClient) -> None:
-        self.http_client = http_client
 
     @staticmethod
     def valid_id(value: object) -> bool:
@@ -68,48 +65,29 @@ class EpicSource:
             raise EpicResponseError("Epic active IDs are missing position metadata")
         return ids, positions
 
-    async def fetch(self) -> CompanySourceResult:
-        data, _, _ = await self.http_client.get_json(self.api_url, headers={"Accept": "application/json"})
-        ids = self.read_ids(data)
-        html, _, _ = await self.http_client.get_text(self.source_url, headers={"Accept": "text/html"})
-        page_ids, positions = self.read_metadata(html)
-        api_known, page_known = set(ids) - {None}, set(page_ids) - {None}
-        api_only, page_only = api_known - page_known, page_known - api_known
-        if api_only or page_only:
-            logging.getLogger(__name__).info(
-                "epic_unmatched_jobs_skipped api_count=%s page_count=%s api_only=%s page_only=%s; "
-                "remaining matching jobs continue; recheck skipped jobs next poll",
-                len(ids), len(page_ids), len(api_only), len(page_only),
-            )
-        observations, rejected, details = [], max(0, len(page_only) - ids.count(None)), 0
-        evidence = [data, {i: positions.get(i) for i in ids if i is not None}]
-        for job_id in ids:
-            position = positions.get(job_id)
-            if job_id not in page_known or not has_fields(self.source_id, position, "externalName"):
-                rejected += 1
-                continue
-            if not self.candidate(position):
-                rejected += 1
-                continue
-            details += 1
-            if details > self.max_details:
-                raise EpicResponseError("Epic detail request limit exceeded")
-            url = self.detail_url(job_id, position["externalName"])
-            detail, _, _ = await self.http_client.get_text(url, headers={"Accept": "text/html"})
-            record = read_record(self.source_id, self.read_detail, detail, job_id, error=EpicResponseError)
-            if record is None:
-                rejected += 1
-                continue
-            evidence.append(record)
-            observation = self.to_observation(job_id, position, record)
-            if observation is None:
-                rejected += 1
-            else:
-                observations.append(observation)
-        return CompanySourceResult(
-            source_id=self.source_id, observations=observations, pages_checked=2 + details, rejected=rejected,
-            content_sha=hashlib.sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest(),
-        )
+    async def inventory(self):
+        data = await self.request_json('GET', self.api_url, 'search complete public IDs')
+        try:
+            ids = self.read_ids(data)
+        except EpicResponseError:
+            self.fail('bounded public job ID array without duplicates', 'invalid inventory envelope or identity conflict')
+        jobs = {i: f'https://epic.avature.net/Careers/FolderDetail/{i}' for i in ids if i is not None}
+        self.rows = len(ids)
+        self.unique_ids = len(jobs)
+        return jobs, ids.count(None)
+
+    async def read_job(self, url, job_id):
+        body = await self.request_text('GET', url, f'detail job_id={job_id}')
+        try:
+            detail = self.read_detail(body, job_id)
+        except EpicResponseError:
+            return None  # An unusable individual public posting; refresh later.
+        title = detail.get('title')
+        if not isinstance(title, str) or not career_track(title) or not technical_title(title):
+            return None
+        # Membership in the public search API and a matching active application
+        # establish publication; no HTML listing metadata is consulted.
+        return self.to_observation(job_id, {'externalName': title}, detail)
 
     @staticmethod
     def candidate(position: Mapping) -> bool:
@@ -155,7 +133,8 @@ class EpicSource:
                 "posted_date": (date.get("content") or date.get_text(" ", strip=True)) if date else None}
 
     def to_observation(self, job_id: str, position: Mapping, detail: Mapping) -> JobObservation | None:
-        if not self.valid_id(job_id) or not self.candidate(position):
+        if (not self.valid_id(job_id) or not isinstance(position.get('externalName'), str)
+                or not career_track(position['externalName']) or not technical_title(position['externalName'])):
             return None
         title = clean_feed_text(position["externalName"])
         if not has_fields(self.source_id, detail, "title", "description", "requirements"):
