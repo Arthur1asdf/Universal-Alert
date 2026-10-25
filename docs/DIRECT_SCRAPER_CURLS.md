@@ -671,6 +671,8 @@ technical/early-career checks and shared publication-date rules.
 
 ### Capital One investigation
 
+**Historical investigation:** the collection instructions and counts below predate the October 25 migration. Use [the current API/sitemap requests](#api-and-sitemap-migration-2026-10-25) for runtime discovery; old HTML listing requests are research evidence only.
+
 **Registered adapter:** [Capital One](../job_bot/company_sources/companies/capitalone.py). Live integration check on 2026-10-06: three eligible internships, zero technical graduate matches, one unrelated candidate rejected; five requests after removing the campus facet that was no longer echoed by the API. Graduate support requires explicit title evidence and has a synthetic workflow test.
 
 [Search](https://www.capitalonecareers.com/search-jobs) · [Students](https://www.capitalonecareers.com/students) · [Internships](https://www.capitalonecareers.com/internship-programs) · [Graduate programs](https://www.capitalonecareers.com/graduate-programs)
@@ -3884,3 +3886,10 @@ Direct company discovery requires a public job-data API or official XML sitemap.
 - Every new ID receives a detail check. Local gates require a supported technical early-career role, role-specific Madison relocation evidence and a matching active application ID. Generic Software Developer and physical-security operations roles remain excluded. Details supply title, qualifications and location; no synthetic listing state is inserted.
 - Missing publication dates remain unknown and use shared **No time** handling. Existing details and quiet rejections refresh weekly; the initial run drains checkpointed batches. See the shared discovery policy below.
 - October 25 bounded smoke: five details, seven requests, one accepted UX internship. This is a batch check, not a complete current eligible count.
+
+
+### Capital One (TalentBrew)
+
+- Registry key `capitalone`; discover all job URLs in the official `jobs_sitemap.xml`, including posting boards 31238 and 1732. The former TalentBrew endpoint is accessible (HTTP 200 on October 25) but returns HTML job cards inside JSON. This migration implements the no-HTML-inventory policy; it is not a response to API access denial. Retired searches and campus facets no longer control coverage.
+- Details require JobPosting JSON-LD, matching canonical URL, an `R...` requisition (scalar or PropertyValue), structured U.S. locations and a valid original `datePosted`. Normalize unpadded dates without inventing timezones. Internships require student evidence; applied research requires computing duties. Campus tags alone do not admit graduates.
+- All new URLs receive details in durable batches of at most 100; existing and rejected jobs refresh weekly. Sitemap dates never become posting dates. A live October 25 detail check accepted the current PhD applied-research internship with its original September 8 date. Full new-inventory eligible counts remain unverified.
