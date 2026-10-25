@@ -41,7 +41,7 @@ Configuration now comes from `.env`.
 Disney’s registered source checks U.S. technical internships and graduate roles across its public careers inventory, including native and Workday applications; see [coverage and verification limits](docs/SOURCES.md#disney). Activation and live notification synchronization remain pending deployment.
 
 To add a company through Codex, use `$add-direct-scraper` with the company name.
-T-Mobile reads its complete public careers HTML inventory and validates technical early-career jobs locally; see [coverage and request limitations](docs/DIRECT_SCRAPER_CURLS.md#t-mobile). Its original dates, logo and notification choice use the shared pipeline; live activation awaits deployment.
+T-Mobile discovers jobs through its official sitemap and validates technical early-career details locally, using matching public Workday records for original dates; see [coverage and request limitations](docs/DIRECT_SCRAPER_CURLS.md#t-mobile). Its original dates, logo and notification choice use the shared pipeline; live activation awaits deployment.
 Cole Engineering Services uses its official iCIMS sitemap with local technical/early-career checks. Trustworthy original dates are unavailable, so jobs use the existing **No time** policy; see [coverage and date limitations](docs/SOURCES.md#cole-engineering-services).
 Morgan Stanley's registered source covers student/graduate programs, including Parametric, with both tracks and validated campus applications. Its missing publication dates use the shared **No time** policy; see [coverage and limitations](docs/SOURCES.md#morgan-stanley).
 Publix's registered source covers the full public inventory with local technical internship/new-grad gates; see [scope and current availability](docs/SOURCES.md#publix).
@@ -189,7 +189,7 @@ including poll intervals, proxies, and Jobright credentials, are shared. See
 Restart the bot after configuration changes.
 
 `REQUEST_TIMEOUT_SECONDS` defaults to 20 seconds per HTTP attempt. Anduril's large
-full-board inventory and T-Mobile's listing/detail requests use at least 60 seconds,
+full-board inventory and T-Mobile's sitemap/detail requests use at least 60 seconds,
 preserving higher configured values; the existing retry count still applies.
 See [Anduril transport behavior](docs/SOURCES.md#anduril-public-greenhouse-inventory)
 and [T-Mobile transport behavior](docs/SOURCES.md#t-mobile).

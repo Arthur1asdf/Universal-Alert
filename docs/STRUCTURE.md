@@ -125,7 +125,7 @@ Core application code.
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
 - `companies/spotify.py` -- Spotify full Lever board, local technical early-career gates and safe public-JSON diagnostics
 - `companies/stripe.py` -- Stripe full Greenhouse board, local U.S. technical early-career gates and safe diagnostics
-- `companies/tmobile.py` -- T-Mobile public HTML inventory, source-local deadline, verified pagination and early-career details
+- `companies/tmobile.py` -- T-Mobile sitemap discovery, JobPosting eligibility and original Workday detail dates
 - `companies/twilio.py` -- Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection
 - `companies/uber.py` -- Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection
 - `companies/universalmusic.py` -- Universal Music U.S. Workday inventory and candidate-detail eligibility checks
@@ -447,7 +447,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_spotify_company_source.py` -- Spotify real exclusion controls, synthetic tracks, incomplete records, operator reports and cooldowns
 - `test_stress_micron_source.py` -- offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup
 - `test_stripe_company_source.py` -- Stripe live tracks, individual skips, duplicate records, original dates, HTTP recovery and cooldowns
-- `test_tmobile_company_source.py` -- T-Mobile eligibility, pagination, slow-response deadlines, bounded retries and operator recovery
+- `test_tmobile_company_source.py` -- T-Mobile eligibility, original dates, source deadlines, bounded retries and operator recovery
 - `test_track_classification.py`
 - `test_twilio_company_source.py` -- Twilio live exclusions, synthetic eligible tracks, strict pagination, operator output and cooldowns
 - `test_uber_company_source.py` -- Uber U.S.-only API requests, local title-only eligibility, real internship, pagination and safe failure regressions

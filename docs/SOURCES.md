@@ -76,7 +76,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
 | Akuna Capital | `company_api_akunacapital` | `boards-api.greenhouse.io/v1/boards/akunacapital/jobs?content=true` | Full board; local U.S., structured student career stage, technical duties and qualification gates | both |
 | BAE Systems | `company_api_baesystems` | Phenom search plus public HTML hydration/JobPosting details | U.S. Entry level/Internship facets; local technical and qualification checks | internship, new_grad |
-| T-Mobile | `company_api_tmobile` | Public Paradox careers HTML hydration and JobPosting details | Full inventory; local U.S., technical/student/graduate requirements and active Apply links | internship, new_grad |
+| T-Mobile | `company_api_tmobile` | Official Paradox XML sitemap, JobPosting details and Workday original dates | Full inventory; local U.S., technical/student/graduate requirements and active Apply links | internship, new_grad |
 | Verizon | `company_api_verizon` | Public Workday `verizon/verizon-careers` search and details | Complete global board; local U.S., technical/student/graduate requirements and active applications | internship, new_grad |
 | Snowflake | `company_api_snowflake` | Complete public Ashby board | Local U.S. technical internship/new-grad gates; publication timestamps | both |
 | DRW | `company_api_drw` | Complete public Greenhouse `drweng` board | Local U.S. offices, technical duties, explicit internship/graduate evidence and original dates | both |
@@ -762,11 +762,11 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### T-Mobile
 
-- `tmobile` scans the complete public careers HTML inventory, ten jobs per page, and checks up to 200 candidate JobPosting details at concurrency four. Empty arrays or a twice-observed HTTP 302 redirect to `/` terminate pagination; short/duplicate pages continue and 400 actual data pages bound collection. No server-side department or career filter narrows discovery.
-- Listing and detail requests allow `max(60, REQUEST_TIMEOUT_SECONDS)` seconds per attempt, including connection, headers and body. This source-local mitigation gives slow responses more time without changing other sources or the shared `REQUEST_RETRIES + 1` budget. Exhaustion still stops the complete snapshot and waits for the next scheduled poll; 429 defers immediately. Production latency and the cause of the reported page-3 stall remain unverified.
-- Stable Paradox posting IDs, structured U.S. locations, matching requisitions/titles/locations and public Workday Apply links establish identity. Unknown individual records skip quietly; HTTP, envelope, conflict and pagination failures return no partial snapshot. Shared buffered-body recovery and durable 429 cooldowns apply.
-- Local technical and student/graduate qualification checks retain supported families, including ambiguous engineer/analyst/technician titles with relevant duties. Original `cf_date_posted` values agree with verified Workday dates; later JSON-LD timestamps do not replace them. Both tracks are supported, but the checked live inventory yielded two internships and no graduates.
-- [Request evidence and limitations](DIRECT_SCRAPER_CURLS.md#t-mobile) distinguish the verified HTML path from the restricted Paradox API and unverified broad Workday coverage. Runtime and notification activation await deployment.
+- `tmobile` follows the official sitemap index to its allowlisted job sitemap. The restricted Paradox API is not retried through an HTML inventory fallback. Every new URL receives JobPosting details in durable batches of at most 100; no keyword, department or SWE-only discovery filter drops supported roles.
+- Sitemap/detail requests allow `max(60, REQUEST_TIMEOUT_SECONDS)` seconds per attempt. Shared retries and durable 429 cooldowns apply. Exhaustion discards the current batch; previously committed batches remain saved.
+- Stable Paradox IDs, structured U.S. locations and validated public Workday Apply links establish identity. For eligible technical early-career candidates, the anonymous Workday detail JSON must match the requisition and supply original `startDate`; later Paradox JSON-LD dates do not replace it. No broad Workday inventory is substituted for Paradox coverage.
+- Existing local technical and student/graduate qualification gates remain. Unknown details and 404/410 are quiet cached skips; existing details refresh weekly.
+- October 25 sitemap contained 2,429 job URLs. A targeted cloud-security internship check accepted Atlanta/Frisco with original October 20 date in two requests. Full new-inventory eligible counts and fresh complete HTML parity remain unverified; deployment and notification synchronization are pending. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
 
 ## Universal careers sources
 

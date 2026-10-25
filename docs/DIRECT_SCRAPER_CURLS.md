@@ -2813,6 +2813,8 @@ The logo smoke passed and both the official original and centered tile were visu
 
 ## T-Mobile
 
+**Historical investigation:** the collection instructions and counts below predate the October 25 migration. Use [the current API/sitemap requests](#api-and-sitemap-migration-2026-10-25) for runtime discovery; old HTML listing requests are research evidence only.
+
 Checked **2026-10-22 (America/New_York)**. Registered as `tmobile` / `company_api_tmobile`.
 Official [careers search](https://careers.t-mobile.com/) and [internship page](https://careers.t-mobile.com/internship?keyword=Internships&location_name=United+States&location_type=4).
 
@@ -3914,3 +3916,12 @@ Direct company discovery requires a public job-data API or official XML sitemap.
 - Local gates retain supported technical families, explicit U.S. locations and defensible internship/graduate evidence. Boilerplate, junior titles and a degree alone do not establish eligibility. Incorrect Metova organization metadata is not used for employer identity.
 - **Date limitation:** sitemap/detail responses provide no trustworthy original date. Request-dependent JSON-LD dates are excluded; observations now remain undated and use the existing **No time** policy, rather than historical suppression based on former HTML listing dates. This can make previously unseen older jobs publishable. Never infer dates from sitemap `lastmod`.
 - October 25 sitemap contained 11 job URLs; a bounded five-detail smoke accepted AI Intern with no date. Full fresh HTML/sitemap parity remains unverified. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
+
+
+### T-Mobile
+
+- `tmobile` follows the official sitemap index to its allowlisted job sitemap. The restricted Paradox API is not retried through an HTML inventory fallback. Every new URL receives JobPosting details in durable batches of at most 100; no keyword, department or SWE-only discovery filter drops supported roles.
+- Sitemap/detail requests allow `max(60, REQUEST_TIMEOUT_SECONDS)` seconds per attempt. Shared retries and durable 429 cooldowns apply. Exhaustion discards the current batch; previously committed batches remain saved.
+- Stable Paradox IDs, structured U.S. locations and validated public Workday Apply links establish identity. For eligible technical early-career candidates, the anonymous Workday detail JSON must match the requisition and supply original `startDate`; later Paradox JSON-LD dates do not replace it. No broad Workday inventory is substituted for Paradox coverage.
+- Existing local technical and student/graduate qualification gates remain. Unknown details and 404/410 are quiet cached skips; existing details refresh weekly.
+- October 25 sitemap contained 2,429 job URLs. A targeted cloud-security internship check accepted Atlanta/Frisco with original October 20 date in two requests. Full new-inventory eligible counts and fresh complete HTML parity remain unverified; deployment and notification synchronization are pending. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
