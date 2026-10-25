@@ -525,7 +525,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/apple_details.json": "allowlisted Apple internship and early-career qualifications, locations, and source dates",
     "job_bot/company_sources/companies/abbott.py": "Abbott Phenom U.S. pagination, public visibility validation and safe request/ID diagnostics",
     "job_bot/company_sources/companies/robinhood.py": "Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates",
-    "job_bot/company_sources/companies/epic.py": "Epic Systems matched public inventories, quiet unknown-job skips and U.S. Avature details",
+    'job_bot/company_sources/companies/epic.py': 'Epic public ID API, durable batches and canonical Avature details',
     "scripts/smoke_company_source.py": "read-only live verification for any registered company adapter without database or Discord",
     "tests/test_abbott_company_source.py": "Abbott pagination/transport operator evidence, public visibility, eligibility and no-partial-ingestion regressions",
     "tests/test_robinhood_company_source.py": "Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives",
