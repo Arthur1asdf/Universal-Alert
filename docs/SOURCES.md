@@ -85,7 +85,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Discord | `company_api_discord` | `api.greenhouse.io/v1/boards/{discord,discordinternational,internationaleor}/jobs?content=true` | Three complete boards; local U.S. offices, technical early-career titles, requirements and original dates | both |
 | Stripe | `company_api_stripe` | `boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true` | Full board; local U.S., technical intern/new-grad titles, requirements and original dates | both |
 | Booz Allen Hamilton | `company_api_boozallen` | Public Workday `bah/BAH_Jobs` search and details | Paid-intern facet plus seven graduate/qualification searches; local U.S., technical and explicit student/graduate requirements | internship, new_grad |
-| Cole Engineering Services | `company_api_coleengineering` | Public CESI iCIMS search HTML and JobPosting details | Complete board; local U.S., technical and explicit internship/graduate evidence | internship, new_grad |
+| Cole Engineering Services | `company_api_coleengineering` | Official CESI iCIMS sitemap and JobPosting details | Complete board; local U.S., technical and explicit internship/graduate evidence | internship, new_grad |
 | Boeing | `company_api_boeing` | `jobs.boeing.com/sitemap.xml` and public JobPosting details | Global sitemap; local U.S./technical/student/graduate/qualification gates | internship, new_grad |
 | Walmart | `company_api_walmart` | `walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs` and public details | U.S. Intern family plus graduate/entry-level keywords across all departments; local technical/qualification gates | internship, new_grad |
 | Optiver | `company_api_optiver` | `boards-api.greenhouse.io/v1/boards/optiverus/jobs?content=true` | Complete board; local structured Internship/Graduate, advertised U.S. locations, technical duties and qualifications | internship, new_grad |
@@ -695,10 +695,10 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 ### Cole Engineering Services
 
 - Verified employer aliases `Cole Engineering` and `CESI` share this source; By Light and Cole Engineering Solutions do not.
-- `coleengineering` scans the official CESI iCIMS board through its verified empty HTML boundary, then validates public JobPosting details and matching Apply links. Page labels are advisory; actual page/row caps and conflicting public identities fail without partial ingestion. Incomplete jobs are quiet rejections.
-- Local gates retain supported technical families and require explicit U.S. locations plus internship/graduate evidence. Employer boilerplate, junior titles and a degree alone do not establish eligibility. The tenant's incorrect Metova organization metadata is not used for employer identity.
-- Displayed listing dates feed historical suppression. Request-dependent JSON-LD dates are ignored; missing displayed dates are rejected. See [discovery, nine-job parity and tested curls](DIRECT_SCRAPER_CURLS.md#cole-engineering-services).
-
+- `coleengineering` discovers the official CESI iCIMS sitemap, then validates JobPosting details and matching Apply links. No HTML listing pagination remains. The shared durable collector checks every new URL and refreshes known/rejected details weekly.
+- Local gates retain supported technical families, explicit U.S. locations and defensible internship/graduate evidence. Boilerplate, junior titles and a degree alone do not establish eligibility. Incorrect Metova organization metadata is not used for employer identity.
+- **Date limitation:** sitemap/detail responses provide no trustworthy original date. Request-dependent JSON-LD dates are excluded; observations now remain undated and use the existing **No time** policy, rather than historical suppression based on former HTML listing dates. This can make previously unseen older jobs publishable. Never infer dates from sitemap `lastmod`.
+- October 25 sitemap contained 11 job URLs; a bounded five-detail smoke accepted AI Intern with no date. Full fresh HTML/sitemap parity remains unverified. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
 
 ### Booz Allen Hamilton
 

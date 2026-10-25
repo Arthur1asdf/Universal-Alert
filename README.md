@@ -42,7 +42,7 @@ Disney’s registered source checks U.S. technical internships and graduate role
 
 To add a company through Codex, use `$add-direct-scraper` with the company name.
 T-Mobile reads its complete public careers HTML inventory and validates technical early-career jobs locally; see [coverage and request limitations](docs/DIRECT_SCRAPER_CURLS.md#t-mobile). Its original dates, logo and notification choice use the shared pipeline; live activation awaits deployment.
-Cole Engineering Services uses its official iCIMS board with local technical/early-career checks and displayed posting dates; see [coverage and date limitations](docs/SOURCES.md#cole-engineering-services).
+Cole Engineering Services uses its official iCIMS sitemap with local technical/early-career checks. Trustworthy original dates are unavailable, so jobs use the existing **No time** policy; see [coverage and date limitations](docs/SOURCES.md#cole-engineering-services).
 Morgan Stanley's registered source covers student/graduate programs, including Parametric, with both tracks and validated campus applications. Its missing publication dates use the shared **No time** policy; see [coverage and limitations](docs/SOURCES.md#morgan-stanley).
 Publix's registered source covers the full public inventory with local technical internship/new-grad gates; see [scope and current availability](docs/SOURCES.md#publix).
 Optiver's registered source covers U.S. technical internships and graduates from its complete public Greenhouse board, preserving original dates and advertised locations; see [Optiver coverage](docs/SOURCES.md#optiver).

@@ -121,7 +121,7 @@ Shopify joins the company runner through its public React Router data API and in
 
 Company sources queue current-day, future, and undated observations before suppressing known historical listings. The publisher applies the shared date policy below.
 
-Cole Engineering Services (`coleengineering` / `company_api_coleengineering`) reads the public CESI iCIMS listing and details into the existing company runner. Date-only displayed posting dates retain historical suppression; request-dependent structured dates are excluded. Complete-body HTTP retries, persisted 429 cooldowns, safe operator reports, logo enrichment and primary/consolidated/direct/All Jobs routing use the shared runtime. No new settings or database tables are required. Its notification choice synchronizes after deployment through the existing panel sweep.
+Cole Engineering Services (`coleengineering` / `company_api_coleengineering`) uses iCIMS sitemap discovery and checkpointed individual details. Trustworthy original dates are unavailable without listing HTML, so observations now use No time; unseen older jobs may become publishable. Shared runtime/publishing and startup/60-second notification synchronization remain unchanged and pending deployment.
 
 ## Processing Pipeline
 

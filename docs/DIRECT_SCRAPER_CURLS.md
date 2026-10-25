@@ -2499,6 +2499,8 @@ curl -L -sS --max-time 40 \
 
 ## Cole Engineering Services
 
+**Historical investigation:** the collection instructions and counts below predate the October 25 migration. Use [the current API/sitemap requests](#api-and-sitemap-migration-2026-10-25) for runtime discovery; old HTML listing requests are research evidence only.
+
 Checked **2026-10-22 (America/New_York)**. Implemented and registered as `coleengineering` / `company_api_coleengineering`. The [official careers page](https://coleengineering.com/careers/) links to the CESI iCIMS tenant below. This is the Orlando software/simulation employer, not Cole Engineering Solutions. No separate student inventory was linked. The tenant uses shared By Light branding; detail JSON-LD incorrectly names Metova Federal, while the official link, CESI branding and role descriptions identify Cole. Collection uses the verified tenant, never that erroneous organization field.
 
 Exact anonymous list request (HTML, no request body or credentials):
@@ -3903,3 +3905,12 @@ Direct company discovery requires a public job-data API or official XML sitemap.
 - JobPosting JSON-LD supplies original dates, structured U.S. locations and qualifications; validated Apply Now links establish application availability. Existing broad technical and internship/entry-level gates remain. Uncertain location/qualification records skip quietly.
 - Detail HTTP 404/410 skips only that job and is cached until the weekly refresh. Other transport/envelope failures discard the current batch; already committed batches remain durable. New/removed sitemap IDs between reads are individual changes; conflicting URLs for one ID fail safely.
 - October 25 bounded smoke completed seven requests/five details. Full current search/sitemap parity and eligible counts remain unverified. Existing logo and companies-3 / 🇮 mapping are unchanged; deployment and live synchronization remain pending. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
+
+
+### Cole Engineering Services
+
+- Verified employer aliases `Cole Engineering` and `CESI` share this source; By Light and Cole Engineering Solutions do not.
+- `coleengineering` discovers the official CESI iCIMS sitemap, then validates JobPosting details and matching Apply links. No HTML listing pagination remains. The shared durable collector checks every new URL and refreshes known/rejected details weekly.
+- Local gates retain supported technical families, explicit U.S. locations and defensible internship/graduate evidence. Boilerplate, junior titles and a degree alone do not establish eligibility. Incorrect Metova organization metadata is not used for employer identity.
+- **Date limitation:** sitemap/detail responses provide no trustworthy original date. Request-dependent JSON-LD dates are excluded; observations now remain undated and use the existing **No time** policy, rather than historical suppression based on former HTML listing dates. This can make previously unseen older jobs publishable. Never infer dates from sitemap `lastmod`.
+- October 25 sitemap contained 11 job URLs; a bounded five-detail smoke accepted AI Intern with no date. Full fresh HTML/sitemap parity remains unverified. [October 25 API/sitemap migration evidence](#api-and-sitemap-migration-2026-10-25).
