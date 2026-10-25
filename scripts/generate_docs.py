@@ -80,7 +80,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'tests/fixtures/company_sources/rippling_details.json': 'Three public Rippling role excerpts with form metadata removed and unverified creation dates',
     'job_bot/company_sources/logo_assets/originals/rippling.png': 'Reviewed official Rippling corporate touch-icon raster',
     'job_bot/company_sources/logo_assets/rippling.png': 'Rippling mark centered on an opaque white 256px tile',
-    'job_bot/company_sources/companies/whatnot.py': 'Whatnot full Ashby HTML board and JobPosting details with local technical early-career gates',
+    'job_bot/company_sources/companies/whatnot.py': 'Whatnot anonymous Ashby GraphQL inventory and early-career JobPosting details',
     'tests/test_whatnot_company_source.py': 'Whatnot real tracks, malformed records, atomic operator errors and durable HTTP/cooldown checks',
     'tests/fixtures/company_sources/whatnot_board.json': 'Five sanitized Whatnot public board records with both tracks and exclusion controls',
     'tests/fixtures/company_sources/whatnot_details.json': 'Real Whatnot internship and graduate hydration/JSON-LD role excerpts and publication dates',
