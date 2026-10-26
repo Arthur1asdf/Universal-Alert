@@ -75,7 +75,7 @@ async def test_complete_official_inventory_both_tracks_and_published_parity():
     {'overview': 'Requires five years of professional experience.'},
     {'overview': 'This is not an internship.'}, {'overview': 'Not open for new graduates.'},
     {'overview': 'Not open to new graduates.'}, {'overview': 'Not intended for new grads.'},
-    {'overview': 'High school students only.'}, {'overview': 'Join our talent pool.'},
+    {'overview': 'High school students only.'},
     {'overview': 'Not currently accepting applications.'},
     {'overview': '<h3>Preferred Qualifications</h3><p>Not suitable for new graduates.</p>'},
 ])
@@ -460,3 +460,10 @@ def test_sampled_official_details_match_list_and_have_applications():
         normalize = lambda value: re.sub(r'\s+', ' ', value).strip()
         assert normalize(detail['description']) == normalize(plain)
         assert detail['application_path'] == f'/join-jane-street/apply/{row["id"]}/'
+
+
+@pytest.mark.parametrize('changes', [
+    {'overview': 'Join our talent pool.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert JaneStreetSource(None).to_observation(job(**changes)) is not None
