@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
-from job_bot.company_sources.records import has_fields, skip_record
+from job_bot.company_sources.records import has_fields, skip_record, greenhouse_ids_valid
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
@@ -154,10 +154,8 @@ class CoinbaseSource:
         if not has_fields(self.source_id, job, 'title', 'content', 'absolute_url',
                           'location.name', 'company_name', 'first_published'):
             return None
-        if job['company_name'] != self.company_name or any(
-            type(job.get(k)) is not int or job[k] <= 0 for k in ('id', 'internal_job_id')
-        ):
-            return None  # Null internal_job_id identifies a prospect post.
+        if job['company_name'] != self.company_name or not greenhouse_ids_valid(job):
+            return None
         title = clean_feed_text(job['title'])
         description = self.description(job['content'])
         if not description:
@@ -231,7 +229,7 @@ class CoinbaseSource:
 
     @staticmethod
     def incompatible(description: str) -> bool:
-        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school|talent (?:pool|community))\b', description, re.I):
+        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school)\b', description, re.I):
             return True
         if re.search(r'\bnot (?:(?:eligible|open|suitable) )?(?:for|to) (?:new[ -]grad(?:uate)?s?|interns?)\b', description, re.I):
             return True

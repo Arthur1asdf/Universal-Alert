@@ -276,13 +276,13 @@ async def test_complete_live_board_tracks_dates_and_detail_parity():
     {'location': {'name': 'San Francisco, CA, Canada'}},
     {'offices': [{'location': 'Toronto, Canada'}]}, {'offices': []}, {'offices': None},
     {'offices': [{'location': None}]}, {'location': None}, {'id': True},
-    {'internal_job_id': None}, {'first_published': None}, {'first_published': {}},
+    {'first_published': None}, {'first_published': {}},
     {'first_published': '2026-10-08'}, {'first_published': '2026-02-30T00:00:00Z'},
     {'content': ''}, {'content': '<p></p>'},
     {'content': 'This role is not open to new graduates.'},
     {'content': 'This role is not for new grads.'}, {'content': 'Requires 5 years of professional experience.'},
     {'content': 'This is not an internship.'}, {'content': 'This is not a new-grad role.'},
-    {'content': 'High school students.'}, {'content': 'Join our talent community.'},
+    {'content': 'High school students.'},
     {'content': '<h3>Preferred Qualifications</h3><p>This is not open for new graduates.</p>'},
     {'application_deadline': '2020-01-01T00:00:00Z'}, {'application_deadline': 'invalid'},
     {'application_deadline': {}},
@@ -308,12 +308,13 @@ def test_conflicting_or_empty_application_query_identity(query):
 @pytest.mark.parametrize('value', [None, '', {}, []])
 @pytest.mark.asyncio
 async def test_incomplete_record_between_valid_rows_is_rejected_once(field, value):
+    accepted = field == 'internal_job_id' and value is None
     bad = job(id=42, absolute_url='https://www.coinbase.com/careers/positions/42')
     bad[field] = value
     good = job(8175471)
     result = await CoinbaseSource(client(board(job(), bad, good))).fetch()
-    assert result.rejected == 1
-    assert {o.external_id for o in result.observations} == {'8168315', '8175471'}
+    assert result.rejected == (0 if accepted else 1)
+    assert {o.external_id for o in result.observations} == ({'8168315', '42', '8175471'} if accepted else {'8168315', '8175471'})
 
 
 @pytest.mark.parametrize('requirement,accepted', [
@@ -436,3 +437,11 @@ async def test_body_retry_exhaustion_preserves_actual_policy_in_operator_output(
     assert 'No body-read retry' not in sent['attachment']
     assert 'private-token' not in sent['attachment'] + sent['embed']
     assert http.request_attempts == 3 and all(r.released for r in replies)
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+    {'content': 'Join our talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert CoinbaseSource(None).to_observation(job(**changes)) is not None
