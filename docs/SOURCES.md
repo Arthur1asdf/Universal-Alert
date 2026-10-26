@@ -926,6 +926,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Local broad technical/U.S. filters select candidate details, which retain public hydration and JobPosting parsing. Require early-career evidence, listed/non-confidential state, application availability, original dates and list/detail agreement. FullTime alone does not establish career stage.
 - Bounds remain 5,000 rows and 200 details; no API pagination. Unknown individual jobs recheck next poll; transport/envelope/conflict/cap failures emit no partial observations. Shared retries, cooldowns, deduplication and publishing remain unchanged.
 - October 25 API/HTML inventories matched all 141 IDs; 34 adapter requests accepted one internship and one graduate. Original August 31 dates retain historical suppression. The companies-4 / 🇳 mapping is unchanged and live activation remains pending. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
+- `whatnot`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ## Rippling
 
