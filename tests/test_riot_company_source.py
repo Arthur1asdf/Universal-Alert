@@ -109,11 +109,11 @@ async def test_verified_nullable_office_locations_keep_explicit_country_names():
     {'location': {'name': 'Sydney, Australia'}}, {'location': {'name': 'New York, NY, Canada'}},
     {'offices': [{'name': 'Los Angeles, USA', 'location': 'Toronto, Canada'}]},
     {'offices': []}, {'offices': None}, {'location': None},
-    {'id': True}, {'internal_job_id': None}, {'first_published': None},
+    {'id': True},  {'first_published': None},
     {'first_published': '2026-10-08'}, {'first_published': '2026-02-30T00:00:00Z'},
     {'content': ''}, {'content': 'Requires 5 years of professional experience.'},
     {'content': 'This is not an internship.'}, {'content': 'This is not a new-grad role.'},
-    {'content': 'High school students.'}, {'content': 'Join our talent community.'},
+    {'content': 'High school students.'},
     {'content': '<h3>Desired Qualifications</h3><p>This is not open for new graduates.</p>'},
     {'application_deadline': '2020-01-01T00:00:00Z'}, {'application_deadline': 'invalid'},
     {'absolute_url': 'https://www.riotgames.com/en/work-with-us/job/42?gh_jid=8222014'},
@@ -342,3 +342,11 @@ async def test_runner_keeps_valid_jobs_and_completes_baseline_with_rejections(co
 
     finally:
         await database.close()
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+    {'content': 'Join our talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert RiotSource(None).to_observation(job(**changes)) is not None
