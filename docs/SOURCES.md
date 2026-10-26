@@ -377,6 +377,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Details require JobPosting JSON-LD, matching title/canonical URL (posting boards 31238 or 1732), an `R...` requisition (scalar or PropertyValue), structured U.S. locations and a valid original `datePosted`. Normalize unpadded dates without inventing timezones. Internships require student evidence; applied research requires computing duties. Campus tags alone do not admit graduates.
 - Recollect candidates every poll; prior sitemap checkpoints are unused. HTTP 404/410 skips only that detail and retries next poll. Transport, envelope, identity and actual-limit failures retain measured safe diagnostics and discard the entire snapshot before ingestion.
 - October 25: full API and sitemap matched all 1,864 IDs. The two filtered queries covered all three U.S. title-qualified candidates in the 1,810-job U.S. API inventory. Complete adapter check: seven requests, three internships, 1.28 seconds; original September 8 dates preserved. No new-grad positive was live; synthetic coverage remains. See the request reference for scope and timing limitations.
+- `capitalone`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### Adobe (Phenom university inventory)
 
