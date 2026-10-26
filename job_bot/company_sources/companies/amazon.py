@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.company_sources.records import has_fields, skip_record
@@ -185,8 +186,11 @@ class AmazonSource:
                 continue
             context = f'detail job_id={job_id} base_query={job_id} offset=0 result_limit=10'
             self._metrics['detail_requests'] += 1
-            data, evidence = await self._request('GET', DETAIL_URL, context,
-                params={'base_query': job_id, 'result_limit': 10, 'offset': 0})
+            with blocked_detail(self.source_id) as attempt:
+                data, evidence = await self._request('GET', DETAIL_URL, context,
+                    params={'base_query': job_id, 'result_limit': 10, 'offset': 0})
+            if attempt.blocked:
+                continue
             rows, hits = data.get('jobs'), data.get('hits')
             if data.get('error') not in (None, '') or not isinstance(rows, list) or len(rows) > 1:
                 raise self._error('GET', DETAIL_URL, context, 'error empty; zero or one matching job in jobs array',
