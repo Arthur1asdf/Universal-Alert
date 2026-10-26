@@ -91,7 +91,7 @@ class SpotifySource(PublicJsonSource):
         # Explicit exclusions apply even inside a preferred section.
         if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|'
                      r'not (?:(?:open|eligible|suitable) )?(?:to|for) (?:new[ -]grad(?:uate)?s?|interns?)|'
-                     r'new graduates? (?:are )?not (?:eligible|accepted)|high school|talent (?:pool|community))\b', full, re.I):
+                     r'new graduates? (?:are )?not (?:eligible|accepted)|high school)\b', full, re.I):
             return None
         title = row['text']
         commitment = row['categories']['commitment']
