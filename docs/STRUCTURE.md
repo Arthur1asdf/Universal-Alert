@@ -502,6 +502,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/capitalone_campus.json` -- minimal Capital One U.S. campus result HTML with overlapping candidates
 - `company_sources/capitalone_detail.html` -- Capital One internship JobPosting JSON-LD and original date
 - `company_sources/capitalone_intern.json` -- minimal Capital One U.S. internship result HTML and applied facets
+- `company_sources/cisco_2029701.json` -- sanitized Cisco embedded co-op with actual future-opportunity disclaimer and student qualifications
 - `company_sources/cisco_jobs.json` -- sanitized complete Cisco U.S. early-career search and minimal public candidate detail evidence
 - `company_sources/coinbase_detail.json` -- sanitized Coinbase SWE internship detail for original-date and list parity
 - `company_sources/coinbase_jobs.json` -- sanitized complete Coinbase board with verified website ID parity and real internship controls
