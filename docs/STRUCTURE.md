@@ -97,6 +97,7 @@ Core application code.
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/linkedin.py` -- LinkedIn country-scoped SmartRecruiters pagination, public details and local technical early-career gates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
+- `companies/mercury.py` -- Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence
 - `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
 - `companies/micron.py` -- Micron bounded inventory recovery with separate detail-envelope and individual-record validation
 - `companies/microsoft.py` -- Complete Microsoft U.S. inventory with local early-career eligibility
@@ -179,6 +180,7 @@ Core application code.
 - `logo_assets/leidos.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/linkedin.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/lockheed.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/mercury.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/meta.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/micron.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/microsoft.png` -- bundled 256px centered logo on opaque white
@@ -262,6 +264,7 @@ Core application code.
 - `logo_assets/originals/leidos.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/linkedin.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/lockheed.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/mercury.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/meta.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/micron.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/microsoft.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -409,6 +412,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_linkedin_company_source.py` -- LinkedIn real internship, synthetic graduate controls, atomic operator failures and durable cooldowns
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
 - `test_log_threads.py`
+- `test_mercury_company_source.py` -- Mercury real graduate sample, synthetic internships, safe errors, record skips and HTTP cooldowns
 - `test_meta_company_source.py` -- Meta timestamp-churn isolation, checkpoint migration, safe URL-boundary alerts and both-track publishing
 - `test_micron_company_source.py` -- Micron advisory totals, raw offsets, record recovery, concurrency and safe errors
 - `test_microsoft_company_source.py`

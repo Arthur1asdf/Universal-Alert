@@ -4029,3 +4029,47 @@ The registry has 82 adapters. Review of inventory entry points found structured/
 
 - Full suite after both restorations: **11,247 passed, 30 skipped** (97.52 s). This includes reaction-notification coverage; the focused Capital One/shared/notification run passed 842 with one skip, and Boeing/shared checks passed 775.
 - Compilation, skill validation, generated documentation, whitespace and 287 local link targets passed. Implementation commits remain focused and each has its separate documentation follow-up. Verification used local fixtures, isolated test databases and read-only public requests; deployment, runtime activation and live notification synchronization remain pending.
+
+## Mercury
+
+Checked **2026-10-26**. Official [careers page](https://mercury.com/jobs) links to the public Greenhouse `mercury` tenant. Registered as `mercury` / `company_api_mercury`.
+
+### Collection request
+
+```bash
+curl --request GET \
+  --url 'https://boards-api.greenhouse.io/v1/boards/mercury/jobs?content=true' \
+  --header 'Accept: application/json'
+```
+
+- Anonymous HTTP 200 JSON, `jobs[]` array; no cookies, credentials, locale, Origin or Referer headers. `content=true` includes descriptions, departments and offices. Full-board discovery has no country, career-stage or technical-family filter; all eligibility gates run locally across every department.
+- The [provider contract](https://docs.greenhouse.io/job-board.html#list-jobs) returns all published posts. Baseline without `content` and the diagnostic `content=true&page=2&per_page=1` both returned the same 76 IDs: page/size parameters do not paginate this endpoint. **Make one full-board request; do not loop page numbers.** Multiple-facet AND/OR semantics do not apply. `meta.total` is advisory and unused; actual arrays are capped at 2,000 rows.
+- Exact fresh-client content request: HTTP 200, 713,303 bytes, 0.217 seconds; an earlier complete request took 0.407 seconds. Runtime uses one request and zero details per poll, with no adapter cache. A full alternative list-plus-detail route was not benchmarked; no universal speed claim is made.
+
+### Detail request (discovery parity only)
+
+```bash
+curl --request GET \
+  --url 'https://boards-api.greenhouse.io/v1/boards/mercury/jobs/6233910004' \
+  --header 'Accept: application/json'
+```
+
+- HTTP 200, 8,603 bytes, 0.095 seconds. Top-level ID, title, employer, internal requisition ID, content, location, application URL and `first_published` exactly matched the content-enabled list record. Runtime needs no detail request.
+- [Frontend Engineer – Design Systems](https://job-boards.greenhouse.io/mercury/jobs/6233910004) displayed the same title, description, advertised locations and an open application form in the browser. Original publication is `2026-10-23T19:00:21-04:00`; `updated_at` and the page's “New” badge are not original-date substitutes.
+
+### Coverage and eligibility evidence
+
+| Check | Observed result |
+| --- | --- |
+| Full official HTML and rendered browser job links vs API | 76 unique IDs on each; no missing or extra IDs; duplicates in department presentation do not create extra posts |
+| Unfiltered, content-enabled and page-two diagnostic ID sets | Identical 76-ID inventories |
+| Internships | 0 eligible live records; positive fixture mutations are synthetic |
+| New grads | 1 eligible frontend role; explicitly open to early-career engineers and accepts coursework/open-source/personal-project experience |
+| Experienced/unrelated controls | Product SWE requires 1–4 years without graduate evidence; infrastructure requires 2+ years; Risk UX and Customer Support do not establish eligible technical early-career work |
+| Live adapter | 1 request, 1 accepted new grad, 75 rejected, 0 current-day deliveries under the preserved original date |
+| Notification choice | companies-5 / 🇨 / Mercury; mapping and logo coverage tested, live channel synchronization pending deployment |
+
+- The careers page exposes one department-grouped inventory without country, keyword, student/graduate controls or pagination. No separate student/university inventory was linked or found by the targeted official-site search. Browser network response capture was unavailable; verification used actual rendered links, public HTML, anonymous API requests and the provider's published contract. No HTML listing is collected at runtime. The curls were executed in fresh clients; a Postman GUI import was not performed.
+- All current office objects have null location values. The job location explicitly advertises San Francisco, New York, Portland and remote within Canada or the United States. Keep the U.S. cities and U.S. remote alternative only. Generic “Any office or remote” website shorthand and generic “Remote” never establish country. Other explicit U.S. semicolon/pipe alternatives use shared country validation; unrecognized/contradictory country labels skip.
+- For future scope changes, edit local role/qualification/location gates in `mercury.py`, not server-side SWE or department filters. The verified frontend exception requires both explicit role-level early-career eligibility and coursework/personal-project experience acceptance; broad labels alone are insufficient. Preserve mandatory experience and negative eligibility checks, original dates, safe tenant/ID URLs and deadline validation. Retest live examples before extending location wording.
+- Sanitized fixtures preserve five public records and the matching frontend detail; application-form, compliance and internal metadata are excluded. Synthetic internship/hardware/date/invalid-record variants cover both tracks without claiming live openings. Matching repeated IDs deduplicate; conflicting usable records, transport failures, malformed envelopes and actual row caps fail atomically through shared operator diagnostics. Individual incomplete records skip quietly and recheck next poll. Current parity is discovery evidence, never a runtime exact-membership requirement or guarantee against future upstream inventory changes.

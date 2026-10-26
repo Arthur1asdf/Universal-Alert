@@ -191,3 +191,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 
 - `company_api_proctergamble`: [official careers social-image PNG](https://assets.phenompeople.com/CareerConnectResources/prod/PGBPGNGLOBAL/images/ProcterGamble_logo_1024x512-1790168020536.png), linked by the [U.S. careers search](https://www.pgcareers.com/us/en/search-results); verified 2026-10-23.
 - The blue circular P&G mark and generated opaque white 256px tile were visually reviewed. Original: `logo_assets/originals/proctergamble.png`; tile: `logo_assets/proctergamble.png`. The generic source-logo smoke verifies anonymous access.
+
+### Mercury provenance
+
+- `company_api_mercury` uses the dark Mercury circular mark in its [official Greenhouse application header](https://job-boards.greenhouse.io/mercury/jobs/6233910004): [exact public PNG](https://s4-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/607/000/original/mercury-logo-icon-200px.png?1791236640). Checked October 26, 2026: HTTP 200, image/png, 186,373 bytes, 800 × 800 pixels. The transparent original and proportional 256px opaque white tile with 32px padding were visually verified; the read-only catalog smoke passed.
