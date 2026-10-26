@@ -858,7 +858,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 ## Akuna Capital
 
 - Collects the complete official Greenhouse board in one request, with no server-side role/country filters or pagination. Totals are advisory; matching IDs deduplicate and conflicting public records fail atomically, bounded by 2,000 actual rows.
-- Requires Intern/student internship or Junior/student full-time metadata, technical roles and U.S. job locations. Bare Chicago requires its structured U.S. office. Junior Trader additionally requires quantitative trading duties; experienced Junior Risk Analyst, events, talent pools, generic Remote and unrelated roles are excluded.
+- Requires Intern/student internship or Junior/student full-time metadata, technical roles and U.S. job locations. Bare Chicago requires its structured U.S. office. Junior Trader additionally requires quantitative trading duties; experienced Junior Risk Analyst, events, generic Remote and unrelated roles are excluded.
 - Retains original `first_published` offsets and validated employer `gh_jid` links; no update-date substitution or runtime detail fetches. Individual unusable records skip quietly and recheck next poll; public JSON/transport failures retain shared actionable diagnostics and cooldowns.
 - Verified 38 matching official/API IDs, six eligible internships and five graduates. All accepted dates were historical; hardware controls are synthetic. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#akuna-capital).
 
