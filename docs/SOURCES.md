@@ -315,6 +315,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - The 2026-10-16 investigation could not reproduce the reported pagination failure: normal and delayed scans each collected the same 1,241 unique IDs over 13 HTTP 200 pages, zero additions/removals or duplicates. The delayed scan paused 30 seconds before page five. The original alert combined four conditions and omitted page/HTTP evidence, so its exact cause remains unknown. See [request evidence](DIRECT_SCRAPER_CURLS.md#abbott).
 - Search/detail errors retain page/from/size or job ID, expected/actual counts, first/repeated ID locations, safe status/body shape/length, measured request duration, per-request attempts/retries and timeout limit. Shared timeout/HTTP exceptions keep their phase and retry ownership; no body previews or internal metadata reach alerts. Missing evidence is explicit.
 - After the optional visibility-field correction, the full live adapter completed 18 requests (13 searches + five details), returning five internships and rejecting 1,236 rows. The same live details were rejected by the previously committed parser. This fixes the demonstrated candidate loss; the earlier pagination failure remains unconfirmed. These validation runs made no database or Discord writes.
+- `abbott`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### Robinhood (Greenhouse inventory)
 
