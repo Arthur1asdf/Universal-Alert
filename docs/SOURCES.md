@@ -195,6 +195,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Use original `startDate`, opaque detail ID and official application URL. Validate each additional location independently. Strip rich-text attributes and retain only public role fields. Explicit invitation-only return offers, senior/unrelated roles and mandatory professional tenure are excluded; an experience ceiling is not a minimum.
 - Live verification: all 125 U.S. API IDs matched all 125 rendered website IDs. Shared smoke used 23 requests and accepted two software internships, zero public new grads, rejecting 123 listings. Both internships were posted 2026-10-06 and remain subject to normal historical suppression. Graduate/hardware examples in tests are synthetic; the selected fixture is not the complete inventory. [Exact requests and discovery evidence](DIRECT_SCRAPER_CURLS.md#f5).
 - Shared complete-body HTTP retries, durable 429 cooldowns, safe operator reports and normal publishing apply. The official logo is bundled. F5's notification choice is appended without changing established subscriptions; live channel synchronization remains pending deployment.
+- `f5`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### Axiom Space (public Workday inventory)
 
