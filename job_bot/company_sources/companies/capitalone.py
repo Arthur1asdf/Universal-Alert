@@ -8,6 +8,7 @@ from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.records import has_fields, skip_record
 from job_bot.company_sources.public_json import PublicJsonSource
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
@@ -124,8 +125,12 @@ class CapitalOneSource(PublicJsonSource):
         observations = []
         for row in candidates:
             try:
-                body = await self.request_text('GET', row['url'], f'detail job_id={row["id"]}',
-                                               headers={'Accept': 'text/html'})
+                with blocked_detail(self.source_id) as attempt:
+                    body = await self.request_text('GET', row['url'], f'detail job_id={row["id"]}',
+                                                   headers={'Accept': 'text/html'})
+                if attempt.blocked:
+                    rejected += 1
+                    continue
             except HttpResponseError as error:
                 if error.status not in (404, 410):
                     raise
