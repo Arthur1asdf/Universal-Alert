@@ -12,7 +12,7 @@ from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import HttpResponseError, RateLimitError
 from test_company_record_skips import fixture_client as existing_fixture_client
 
-DETAIL_SOURCES = ('abbott', 'adobe', 'amazon', 'apple', 'atlassian', 'att', 'axiomspace', 'baesystems', 'blueorigin', 'boeing', 'boozallen', 'capitalone', 'cisco', 'coleengineering', 'deshaw', 'disney', 'ebay', 'epic', 'f5', 'humana', 'leidos', 'linkedin', 'meta', 'micron', 'morganstanley', 'nbcuniversal', 'netflix', 'tmobile')
+DETAIL_SOURCES = ('abbott', 'adobe', 'amazon', 'apple', 'atlassian', 'att', 'axiomspace', 'baesystems', 'blueorigin', 'boeing', 'boozallen', 'capitalone', 'cisco', 'coleengineering', 'deshaw', 'disney', 'ebay', 'epic', 'f5', 'humana', 'leidos', 'linkedin', 'meta', 'micron', 'morganstanley', 'nbcuniversal', 'netflix', 'northropgrumman', 'tmobile')
 
 
 def fixture_client(key):
@@ -254,7 +254,7 @@ async def test_concurrent_refusal_does_not_cancel_siblings_or_hide_rate_limit():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['tmobile', 'meta'])
+@pytest.mark.parametrize('key', ['tmobile', 'meta', 'northropgrumman'])
 async def test_legacy_checkpoint_preserves_successful_progress(key, monkeypatch):
     monkeypatch.setattr('asyncio.sleep', AsyncMock())
     source = create_company_source(key, fixture_client(key))
