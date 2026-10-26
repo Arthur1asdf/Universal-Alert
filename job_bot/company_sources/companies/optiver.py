@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
-from job_bot.company_sources.records import has_fields, skip_record
+from job_bot.company_sources.records import has_fields, skip_record, greenhouse_ids_valid
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import EXCLUDED, INTERN, incompatible_requirements, technical_title, words
 from job_bot.github_feeds import JobObservation
@@ -160,8 +160,8 @@ class OptiverSource:
             return None
         if clean_feed_text(job['company_name']) != self.company_name:
             return None
-        if any(type(job.get(k)) is not int or not 0 < job[k] < 10**20 for k in ('id', 'internal_job_id')):
-            return None  # Greenhouse prospect/talent-pool posts have no real requisition.
+        if not greenhouse_ids_valid(job, limit=10**20):
+            return None
         title = clean_feed_text(job['title'])
         metadata = job.get('metadata')
         if not isinstance(metadata, list) or not all(isinstance(m, Mapping) for m in metadata):
@@ -170,7 +170,7 @@ class OptiverSource:
         track = 'internship' if levels == ['Internship'] else 'new_grad' if levels == ['Graduate'] else None
         text = words(title)
         if not track or EXCLUDED.search(text) or re.search(
-            r"\b(?:experienced|expressions? of interest|futurefocus|career kickstarter)\b", text,
+            r"\b(?:experienced|futurefocus|career kickstarter)\b", text,
         ):
             return None
         if re.search(r"\b(?:manager|management)\b", text) and not re.search(
@@ -212,7 +212,7 @@ class OptiverSource:
         ):
             return True
         # Restrictive wording anywhere wins, even below an optional-skills heading.
-        if re.search(r'\bnot (?:a |an )?(?:new[ -]grad|internship)|\btalent (?:pool|community)\b', description, re.I):
+        if re.search(r'\bnot (?:a |an )?(?:new[ -]grad|internship)', description, re.I):
             return True
         for word, number in [('two', '2'), ('three', '3'), ('four', '4'), ('five', '5')]:
             description = re.sub(rf'\b{word}(?=\s+years?\b)', number, description, flags=re.I)
