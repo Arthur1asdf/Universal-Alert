@@ -550,6 +550,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Phenom preserves offset-bearing publication timestamps; RippleMatch parses `overview.datePosted` as an original date-only value and honors availability flags/deadlines. Provider IDs remain scoped as `phenom/R…` and `ripplematch/<public_id>`; the shared deduplication policy owns cross-source matching.
 - Search/detail/schema failures stop both inventories before ingestion. Safe HTTP/body metrics, counts and page/job context reach operator reports; no response bodies, application questions, student profiles or recruiter metadata are persisted. Shared HTTP retries and durable 429 cooldowns apply.
 - Checked 2026-10-16: all 82 U.S. website IDs matched the Phenom API across nine visible pages; all four RippleMatch IDs matched its expanded company page. Eleven Phenom candidates were ineligible; two U.S. student details yielded one internship and one new-grad role. Their October 15/8 dates suppress both on October 16. Exact requests, evidence and scope limits are in [the curl reference](DIRECT_SCRAPER_CURLS.md#ebay-phenom-and-ripplematch).
+- `ebay`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### SpaceX (public Greenhouse board)
 
