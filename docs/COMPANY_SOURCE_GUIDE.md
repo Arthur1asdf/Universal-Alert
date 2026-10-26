@@ -1133,3 +1133,7 @@ The eleven-record public fixture retains the duties, career segmentation and qua
 Commit preparation verified all ten implementation snapshots independently, with a documentation commit immediately after each. The largest implementation changes 454 lines. Final notification checks passed 61 tests with one environment-dependent skip; compilation, skill validation, generated documentation and local-link checks passed. The subsequent route review restores the working Capital One and Boeing HTML-card APIs, with scope parity, complete-adapter timings and limitations in the curl reference. HTML response format alone no longer disqualifies a public API.
 
 The HTML-returning API review subsequently passed the full suite (11,247 tests, 30 skipped). Capital One and Boeing use paginated APIs again, with candidate details refreshed each poll; sitemap checkpoints remain only on the documented fallback sources. The request reference distinguishes complete API runs, bounded detail batches and coverage-only comparisons.
+
+### Mercury fixture provenance
+
+- The October 26 public Greenhouse sample contains five sanitized records: the early-career frontend opening and four experienced/business controls. The separate frontend detail has matching public fields and original publication date. Both JSON fixtures omit form/compliance/internal metadata; internship, hardware and test-date variants are synthetic.

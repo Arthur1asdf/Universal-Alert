@@ -541,6 +541,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/linkedin_jobs.json` -- Six sanitized LinkedIn public records covering an internship and experienced, business and foreign controls
 - `company_sources/lockheed_intern.json` -- sanitized Lockheed internship-only search page
 - `company_sources/lockheed_page_1.json` -- sanitized Lockheed college/intern filtered search page
+- `company_sources/mercury_detail.json` -- Mercury frontend detail for public identity, qualifications and original-date parity
+- `company_sources/mercury_jobs.json` -- Five sanitized Mercury public records: early-career frontend and experienced/business controls
 - `company_sources/meta_jobs.json` -- Restored sanitized public Meta JobPosting samples for both career tracks
 - `company_sources/micron_jobs.json` -- sanitized Micron public search/detail samples including graduates omitted by seniority filters
 - `company_sources/microsoft_empty.json`
