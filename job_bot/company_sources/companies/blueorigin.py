@@ -267,7 +267,7 @@ class BlueOriginSource:
             return detail, evidence, context
 
         observations, records, detail_ids = [], [], set()
-        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency):
+        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id, blocked_result=(None, {}, '')):
             requests += len(batch)
             for candidate, (detail, evidence, context) in batch:
                 requests += evidence.get('html_recovery_requests', 0)
