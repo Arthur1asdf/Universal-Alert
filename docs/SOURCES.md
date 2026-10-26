@@ -833,6 +833,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Structured offices match the website's location filters. Each office independently needs U.S. evidence; explicit `Remote (US)` with null office location is supported, while generic Remote and foreign offices are excluded. Optional/private metadata is not retained. Unusable individual records skip and recheck next poll without a ping.
 - October 23, 2026 verification: 46 main + 10 international + 3 EOR jobs, exactly matching all 59 rendered website IDs; **0 internships / 0 new grads**. The 11-ID Remote (US) filter also agrees with API offices. Tests label every positive track/hardware example synthetic. [Reproducible requests and limits](DIRECT_SCRAPER_CURLS.md#discord).
 - The verified employer alias `Discord - International` shares direct-source preference; generic `International EOR` is not used as an aggregator alias. Shared body retries, durable 429 cooldowns, logo enrichment, deduplication, historical suppression and both-track primary/category/direct/All Jobs publishing apply. The verified logo and companies-4 / 🇪 notification option are ready; runtime activation and channel verification remain pending deployment.
+- `discord`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ## Humana
 
