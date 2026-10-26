@@ -807,6 +807,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Checked 2026-10-22: 1,982 unique U.S. records, 39 candidate details, four internships and four new-grad listings; all eight dated 2026-09-21, so zero current-day deliveries. Complete browser/API comparison covered all 30 early-career IDs over three browser pages. Full 1,982-ID browser parity and separate Workday-board inventory parity remain unverified; no claim covers unlisted subsidiaries or generic remote jobs lacking U.S. evidence.
 - Shared-client smoke completed in 60 requests (21 search plus 39 details). AT&T's measured 10,637-byte CSP header needs a request-local 32 KiB field limit. Source/logo tests and sanitized fixtures retain actionable diagnostics without body/header dumps.
 - Notification choice: companies-3 / 🇶, label AT&T. Runtime activation and live verification in channel `1560513991669846156` remain pending deployment. [Requests and scope edits](DIRECT_SCRAPER_CURLS.md#att).
+- `att`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### Reddit
 
