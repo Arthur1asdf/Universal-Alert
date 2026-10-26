@@ -599,6 +599,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Require explicit internship/student or graduate evidence. A degree alone and the early-career board label are insufficient. Visa's explicit fresh-PhD alternative to bachelor/master work history is eligible; independent mandatory experience still rejects a role. Optional experience does not. The current skill's senior/staff-title exclusion also rejects the three PhD internships labelled Staff Research Scientist.
 - On 2026-10-16, complete website/API identity comparisons matched 273 U.S. general-board records and four U.S. early-career records, with no overlap. The adapter accepted seven graduates (two software, five product/program roles with a zero-experience PhD pathway), zero internships and rejected 270 records in 47 requests. One accepted posting was dated October 16; six were historical. These are inventory/date counts, not a guarantee of new deliveries after shared deduplication.
 - Workday `startDate` matches the sampled public JobPosting `datePosted`; no date is synthesized. Original pre-migration SmartRecruiters dates are unavailable. Reproducible requests, filter evidence and limitations: [Visa curl reference](DIRECT_SCRAPER_CURLS.md#visa).
+- `visa`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### D. E. Shaw & Co.
 
