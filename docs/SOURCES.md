@@ -493,7 +493,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Require public-search/apply flags and matching official iCIMS application IDs. Retain only structured U.S. primary/additional locations. Preserve original offset-bearing `posted_date`; public HTML JobPosting dates matched the search response. Search already supplies full role data, so no detail requests run during collection. Keep location-specific requisitions distinct and omit internal/provider metadata.
 - Verified 2026-10-08: 68 student plus 11 graduate candidates, nine requests, 60 internships and six new grads accepted; 13 rejected. One accepted internship had that day's Eastern date, while 65 observations were historical. The existing pipeline suppresses historical deliveries and repeated observations. Both positive fixture tracks are real public records.
 - Fail HTTP/decode/schema/actual-limit/identity errors with safe request, body-shape, impact and next-step diagnostics; never ingest partial snapshots. HTTP 429 uses the durable shared cooldown; other HTTP failures wait for the next poll. The bundled centered white AMD tile is ready at registration. [Verified requests and discovery limitations](DIRECT_SCRAPER_CURLS.md#amd).
-
+- `amd`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### 2026-10-09 production failure investigation
 
