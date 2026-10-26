@@ -124,7 +124,6 @@ async def test_synthetic_tracks_identity_dates_locations_and_requests():
     {'descriptionPlain': None}, {'descriptionPlain': 'This is not an internship.'},
     {'descriptionPlain': 'This is not a new-grad role.'},
     {'descriptionPlain': 'Requires 5 years of professional experience.'},
-    {'descriptionPlain': 'Join our talent community.'},
     {'descriptionPlain': 'High school students welcome.'},
     {'publishedDate': None}, {'publishedDate': '2026-02-30'}, {'publishedDate': 'today'},
     {'applicationDeadline': '2020-01-01'}, {'applicationDeadline': 'invalid'},
@@ -379,3 +378,10 @@ def test_location_country_and_unknown_metadata_do_not_leak():
 def test_role_requirements_after_optional_sections(description, accepted):
     result = ShopifySource.to_observation(job(descriptionPlain=description), inventory([])['atsLocations'])
     assert bool(result) is accepted
+
+
+@pytest.mark.parametrize('changes', [
+    {'descriptionPlain': 'Join our talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert ShopifySource.to_observation(job(**changes), inventory([])['atsLocations']) is not None

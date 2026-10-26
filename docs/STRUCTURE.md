@@ -50,13 +50,14 @@ Core application code.
 - `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
 - `concurrency.py` -- ordered detail batches, cancellation draining, longest observed cooldown and request-local counters
 - `coverage.py` -- Registry-derived company coverage and Jobright/GitHub exclusion policy
+- `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `public_json.py` -- Bounded public JSON/XML/HTML requests, safe diagnostics and early-career helpers
-- `records.py` -- quiet single-job validation guards and raw-row pagination bookkeeping
+- `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
 - `runner.py` -- bounded company collection, metrics, ingestion, durable source checkpoints, proxy routes and cooldowns
-- `sitemap.py` -- Allowlisted XML inventory and durable sequential detail batches with weekly refresh
+- `sitemap.py` -- Allowlisted XML inventory, durable detail batches, weekly refresh and blocked-job deferral
 - `certificates/sectigo_public_server_authentication_ca_dv_r36.pem` -- Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required
 - `companies/abbott.py` -- Abbott Phenom U.S. pagination, public visibility validation and safe request/ID diagnostics
 - `companies/adobe.py` -- Adobe Phenom university inventory with safe experience-level gates and bounded candidate details
@@ -73,7 +74,7 @@ Core application code.
 - `companies/boeing.py` -- Boeing HTML-card search API, concurrent JobPosting details and atomic failures
 - `companies/boozallen.py` -- Booz Allen Workday internship and graduate searches with local qualifications and confirmed pagination
 - `companies/capitalone.py` -- Capital One paginated HTML-card API and original-date JobPosting details
-- `companies/cisco.py` -- Cisco public Phenom early-career inventory with open-role, qualification and future-opportunity gates
+- `companies/cisco.py` -- Cisco public Phenom early-career inventory including eligible future-opportunity postings
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
 - `companies/coleengineering.py` -- Cole Engineering iCIMS sitemap and undated eligible JobPosting details
 - `companies/cursor.py` -- Cursor full Ashby inventory, structured U.S. locations, technical early-career gates and safe errors
@@ -115,7 +116,7 @@ Core application code.
 - `companies/reddit.py` -- Reddit full Greenhouse board with local U.S. technical early-career gates and shared safe diagnostics
 - `companies/riot.py` -- Riot Greenhouse board with bounded body-transfer recovery, local eligibility and safe diagnostics
 - `companies/rippling.py` -- Rippling country-scoped ATS pagination and public detail hydration with local early-career gates
-- `companies/rivian.py` -- Rivian bounded U.S. Jibe inventory with technical early-career gates and application-pool exclusions
+- `companies/rivian.py` -- Rivian bounded U.S. Jibe inventory with technical early-career gates including eligible application pools
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
 - `companies/rtx.py` -- RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics
 - `companies/salesforce.py` -- Salesforce full summary/description feeds with local U.S. technical early-career gates
@@ -351,12 +352,14 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_capitalone_api.py` -- Capital One HTML-card API pagination and safe operator failure regressions
 - `test_categories.py`
 - `test_category_mirror.py`
-- `test_cisco_company_source.py` -- Cisco real graduate/future-opportunity fixtures, synthetic internships, pagination and operator/HTTP/cooldown regressions
+- `test_cisco_company_source.py` -- Cisco real future-opportunity co-op/graduate fixtures, eligibility and transport regressions
 - `test_coinbase_company_source.py` -- Coinbase live internships, synthetic graduates, record skips, privacy, HTTP and cooldown regressions
 - `test_coleengineering_company_source.py` -- Cole real internship/controls, synthetic graduates, HTML pagination, errors and cooldowns
 - `test_company_advisory_totals.py` -- Advisory totals across adapters, Workday rewind verification and actual-row limit diagnostics
 - `test_company_batch_continuation.py` -- Shared batch commits, continuation ordering and preserved progress on failure
+- `test_company_blocked_details.py` -- all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions
 - `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
+- `test_company_future_opportunities.py` -- shared and company future-opportunity acceptance with Greenhouse identity guards
 - `test_company_http_recovery.py` -- Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns
 - `test_company_logo_tiles.py` -- logo tile contrast, centering, padding, upload and hidden-attachment regression tests
 - `test_company_logos.py` -- mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests
@@ -499,6 +502,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/capitalone_campus.json` -- minimal Capital One U.S. campus result HTML with overlapping candidates
 - `company_sources/capitalone_detail.html` -- Capital One internship JobPosting JSON-LD and original date
 - `company_sources/capitalone_intern.json` -- minimal Capital One U.S. internship result HTML and applied facets
+- `company_sources/cisco_2029701.json` -- sanitized Cisco embedded co-op with actual future-opportunity disclaimer and student qualifications
 - `company_sources/cisco_jobs.json` -- sanitized complete Cisco U.S. early-career search and minimal public candidate detail evidence
 - `company_sources/coinbase_detail.json` -- sanitized Coinbase SWE internship detail for original-date and list parity
 - `company_sources/coinbase_jobs.json` -- sanitized complete Coinbase board with verified website ID parity and real internship controls

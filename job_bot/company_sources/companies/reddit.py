@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import greenhouse_ids_valid
 from job_bot.company_sources.eligibility import career_track
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings
 from job_bot.github_feeds import JobObservation
@@ -46,10 +47,8 @@ class RedditSource(PublicJsonSource):
     def public_record(job):
         if not strings(job, 'title', 'content', 'absolute_url', 'company_name', 'first_published'):
             return None
-        if job['company_name'] != 'Reddit' or any(
-            type(job.get(key)) is not int or job[key] <= 0 for key in ('id', 'internal_job_id')
-        ):
-            return None  # Prospect forms are not listed job requisitions.
+        if job['company_name'] != 'Reddit' or not greenhouse_ids_valid(job):
+            return None
         if not strings(job.get('location'), 'name'):
             return None
         url = safe_url(job['absolute_url'], 'job-boards.greenhouse.io', rf'/reddit/jobs/{job["id"]}')
@@ -86,7 +85,7 @@ class RedditSource(PublicJsonSource):
                             description, maxsplit=1, flags=re.I)[0]
         # Preserve explicit negatives after the optional section without treating
         # its years of experience as mandatory.
-        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school|talent (?:pool|community))\b',
+        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school)\b',
                      description, re.I):
             return None
         track = eligible_track(row['title'], required)

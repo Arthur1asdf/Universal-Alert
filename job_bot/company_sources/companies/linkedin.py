@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.eligibility import EXCLUDED, words
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings, valid_date
 from job_bot.company_sources.records import skip_record
@@ -74,7 +75,7 @@ class LinkedInSource(PublicJsonSource):
         content = description + '\n' + qualifications
         if re.search(r'\b(?:not (?:open|suitable|eligible) (?:for|to) (?:new grad\w*|intern\w*)|'
                      r'new grad\w* (?:are )?not (?:eligible|accepted)|not (?:an? )?(?:internship|new.grad)|'
-                     r'high school|register your interest|talent (?:pool|community))\b', content, re.I):
+                     r'high school)\b', content, re.I):
             return None
         # Required sections after Preferred must remain required. Broad company
         # description/additional-information boilerplate never supplies eligibility.
@@ -155,7 +156,11 @@ class LinkedInSource(PublicJsonSource):
             self.fail(f'at most {self.max_details} candidate details', f'{len(candidates)} candidates')
         observations = []
         for row in candidates:
-            detail = await self.request_json('GET', self.api_url + '/' + row['id'], f'detail job_id={row["id"]}')
+            with blocked_detail(self.source_id) as attempt:
+                detail = await self.request_json('GET', self.api_url + '/' + row['id'], f'detail job_id={row["id"]}')
+            if attempt.blocked:
+                rejected += 1
+                continue
             if isinstance(detail, dict) and any(k in detail for k in ('error', 'errors', 'errorCode')):
                 self.fail('public posting detail without an API error', 'error envelope')
             observation = self.to_observation(row, detail)

@@ -95,7 +95,7 @@ def test_nested_metadata(field, value):
     {'text':'Software Engineer'}, {'text':'Software Engineer Intern / New Grad'},
     {'text':'International Payroll Analyst'}, {'descriptionPlain':'Not for new grads.'},
     {'descriptionPlain':'New graduates are not eligible.'}, {'descriptionPlain':'Not an internship.'},
-    {'descriptionPlain':'High school students.'}, {'descriptionPlain':'Talent community.'},
+    {'descriptionPlain':'High school students.'},
     {'descriptionPlain':'Requires three years of professional experience.'},
     {'descriptionPlain':'Requires 3 years of software development experience.'},
     {'hostedUrl':f'https://jobs.lever.co/other/{INTERN}'},
@@ -289,3 +289,10 @@ async def test_rate_limit_and_persisted_scheduler_cooldown(config_factory):
         assert await database.get_delivery_counts() == {}
     finally:
         await database.close()
+
+
+@pytest.mark.parametrize('changes', [
+    {'descriptionPlain':'Talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert SpotifySource(None).to_observation(job(**changes)) is not None

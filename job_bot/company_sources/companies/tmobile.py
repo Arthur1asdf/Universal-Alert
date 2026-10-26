@@ -228,7 +228,7 @@ class TMobileSource(SitemapSource):
             return None
         # Negative eligibility applies even inside a preferred section.
         if re.search(r'\b(?:not (?:open |suitable |eligible )?(?:to |for )?(?:new[ -]grad(?:uate)?s?|internships?)|'
-                     r'high school|invitation.only|returning interns? only|talent (?:pool|community))\b', text, re.I):
+                     r'high school|invitation.only|returning interns? only)\b', text, re.I):
             return None
         lines, optional = [], False
         for line in text.splitlines():

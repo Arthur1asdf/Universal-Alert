@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
@@ -13,7 +14,7 @@ from job_bot.company_sources.concurrency import detail_batches
 from job_bot.company_sources.eligibility import career_track, technical_title
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
-from job_bot.utils.http import AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, retry_after_seconds
+from job_bot.utils.http import HttpResponseError, AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, retry_after_seconds
 from job_bot.utils.posting_dates import parse_posting_date
 
 API_BASE = 'https://iaziqy.fa.ocs.oraclecloud.com/hcmRestApi/resources/latest/'
@@ -50,6 +51,7 @@ class UberSource:
         self.http_client = http_client
 
     async def _get(self, endpoint: str, params: dict, context: str) -> tuple[object, dict]:
+        started = time.monotonic()
         evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable', body_chars='unavailable')
         try:
             response = await self.http_client.request(
@@ -74,11 +76,16 @@ class UberSource:
                     error.args = (str(error) + '\n' + f'company_api_uber {context} GET {endpoint}\n{error.scrape_explanation}'
                                   + '\nHTTP/body evidence: ' + json.dumps(evidence),)
                     raise error
-        except RateLimitError:
+        except (RateLimitError, HttpResponseError):
             raise
         except Exception as exc:
             # Transport exception text may contain proxy credentials or body data.
             raise UberResponseError('HTTP 200 JSON', f'request/read failure ({type(exc).__name__})', evidence, context, endpoint) from None
+        if evidence['status'] == 403 and endpoint == DETAIL_URL:
+            raise HttpResponseError('GET', endpoint, phase='HTTP response', observed='HTTP 403',
+                elapsed=time.monotonic() - started, attempts=None,
+                timeout=getattr(self.http_client, '_timeout_seconds', None), status=403,
+                content_type=evidence['content_type'], body=body, next_step='next scheduled poll')
         if evidence['status'] != 200:
             raise UberResponseError('HTTP 200', f'HTTP {evidence["status"]}', evidence, context, endpoint)
         try:
@@ -177,7 +184,7 @@ class UberSource:
 
         candidates = [row for row in rows if technical_title(row['Title']) and self.track(row['Title']) and self.us_locations(row)]
         details = {}
-        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency):
+        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id):
             details.update((row['Id'], detail) for row, detail in batch)
         observations, records = [], []
         for row in rows:

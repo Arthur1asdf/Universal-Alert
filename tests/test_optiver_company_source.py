@@ -74,10 +74,9 @@ def test_advertised_location_wins_over_administrative_offices_and_keeps_distinct
     {'title': 'Senior Software Engineer Intern'}, {'title': 'Marketing Intern'},
     {'title': 'Software Engineering Manager Intern'}, {'title': 'Physical Security Intern'},
     {'title': 'Software Engineer Intern / Graduate'}, {'title': 'Experienced Software Engineer Intern'},
-    {'title': 'Expressions of Interest - Software Engineer Intern'},
     {'title': 'Career Kickstarter - Software Intern'}, {'company_name': 'Other'},
     {'location': {'name': 'Remote'}}, {'location': {'name': 'Sydney, Australia'}},
-    {'location': {'name': 'New York, NY, Canada'}}, {'id': True}, {'internal_job_id': None},
+    {'location': {'name': 'New York, NY, Canada'}}, {'id': True},
     {'metadata': []}, {'metadata': [{'name': 'Website Level Mapping', 'value': 'Experienced'}]},
     {'metadata': [{'name': 'Website Level Mapping', 'value': 'Graduate'}]},
     {'metadata': [{'name': 'Website Level Mapping', 'value': 'Internship'}] * 2},
@@ -85,7 +84,7 @@ def test_advertised_location_wins_over_administrative_offices_and_keeps_distinct
     {'content': 'Requires 5 years of professional experience.'},
     {'content': 'This is not an internship.'}, {'content': 'New graduates are not eligible.'},
     {'content': 'Preferred Qualifications\nThis is not open to new graduates.'},
-    {'content': 'Join our talent community.'}, {'content': 'High school students.'},
+    {'content': 'High school students.'},
     {'application_deadline': '2020-01-01T00:00:00Z'}, {'application_deadline': 'invalid'},
     {'absolute_url': 'https://www.optiver.com/join-us/jobs/42/?gh_jid=8401052002'},
     {'absolute_url': 'https://www.optiver.com/join-us/jobs/8401052002/?gh_jid=42'},
@@ -136,6 +135,7 @@ async def test_private_metadata_tracking_and_refresh_dates_are_not_retained():
     'absolute_url', 'location.name', 'metadata', 'first_published'])
 @pytest.mark.parametrize('mode', ['missing', 'null', 'blank', 'wrong_type'])
 async def test_incomplete_rows_keep_valid_jobs_and_recheck(field, mode, caplog):
+    accepted = field == 'internal_job_id' and mode == 'null'
     row = job()
     target = row
     parts = field.split('.')
@@ -146,8 +146,8 @@ async def test_incomplete_rows_keep_valid_jobs_and_recheck(field, mode, caplog):
     else:
         target[parts[-1]] = {'null': None, 'blank': '', 'wrong_type': {'secret': 'private-token'}}[mode]
     result = await OptiverSource(client(board(row, job(8402079002)))).fetch()
-    assert [o.external_id for o in result.observations] == ['8402079002']
-    assert result.rejected == 1
+    assert [o.external_id for o in result.observations] == (['8401052002', '8402079002'] if accepted else ['8402079002'])
+    assert result.rejected == (0 if accepted else 1)
     corrected = await OptiverSource(client(board(job(), job(8402079002)))).fetch()
     assert len(corrected.observations) == 2 and corrected.rejected == 0
     assert 'private-token' not in caplog.text and not any(r.levelno >= 40 for r in caplog.records)
@@ -294,3 +294,12 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
         assert await database.get_delivery_counts() == {}
     finally:
         await database.close()
+
+
+@pytest.mark.parametrize('changes', [
+    {'title': 'Expressions of Interest - Software Engineer Intern'},
+    {'internal_job_id': None},
+    {'content': 'Join our talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert OptiverSource(None).to_observation(job(**changes)) is not None

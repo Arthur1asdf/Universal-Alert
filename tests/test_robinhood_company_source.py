@@ -50,7 +50,7 @@ async def test_full_board_filters_and_shared_category_coverage():
     {'location': {'name': 'Toronto, Canada'}}, {'location': {'name': 'Remote'}},
     {'location': {'name': 'New York, NY, Canada'}},
     {'metadata': []}, {'metadata': [None]}, {'metadata': [{'name': 'Careers Page Bucket', 'value': 'SOFTWARE ENGINEERING'}]},
-    {'internal_job_id': None}, {'id': True}, {'first_published': None}, {'first_published': '2026-10-06'},
+    {'id': True}, {'first_published': None}, {'first_published': '2026-10-06'},
     {'content': 'Requires 5 years of professional experience.'}, {'content': ''},
     {'absolute_url': 'https://boards.greenhouse.io/other/jobs/8142961'},
     {'absolute_url': 'https://boards.greenhouse.io/robinhood/jobs/8142961?gh_jid=1'},
@@ -82,3 +82,10 @@ async def test_bad_or_incomplete_inventory_fails(data):
 @pytest.mark.asyncio
 async def test_valid_empty_inventory():
     assert (await RobinhoodSource(client({'jobs': [], 'meta': {'total': 0}})).fetch()).observations == []
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert RobinhoodSource(None).to_observation(job(**changes)) is not None

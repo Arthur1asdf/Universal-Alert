@@ -102,7 +102,7 @@ async def test_empty_inventory_is_valid():
     {'posted': False}, {'canApply': False}, {'country': {'id': 'foreign', 'descriptor': 'Canada'}},
     {'country': None}, {'jobRequisitionLocation': {'country': {'alpha2Code': 'CA'}}},
     {'location': 'Toronto, Canada'}, {'jobDescription': 'Requires 5 years of professional experience.'},
-    {'jobDescription': 'This is NOT a new grad role.'}, {'jobDescription': 'Join our talent community.'},
+    {'jobDescription': 'This is NOT a new grad role.'},
     {'jobDescription': 'An internship, with no student eligibility specified.'},
     {'jobDescription': 'Currently enrolled in high school.'},
 ])
@@ -393,3 +393,12 @@ async def test_matching_repeated_null_identity_is_rejected_once():
     result = await LeidosSource(http).fetch()
     assert len(result.observations) == 1 and result.rejected == 1
     assert http.get_text.await_count == 1
+
+
+@pytest.mark.parametrize('change', [
+    {'jobDescription': 'Join our talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(change):
+    row, detail = record()
+    detail['jobDescription'] += '\n' + change['jobDescription']
+    assert LeidosSource.to_observation(row, detail) is not None

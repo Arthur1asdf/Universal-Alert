@@ -6,6 +6,7 @@ import re
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.eligibility import career_track, technical_title
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings, text
 from job_bot.company_sources.records import skip_record
@@ -74,7 +75,11 @@ class RipplingSource(PublicJsonSource):
             details += 1
             if details > self.max_details:
                 self.fail(f'at most {self.max_details} candidate details', f'{details} candidates')
-            body = await self.request_text('GET', row['url'], f'detail job_id={row["id"]}')
+            with blocked_detail(self.source_id) as attempt:
+                body = await self.request_text('GET', row['url'], f'detail job_id={row["id"]}')
+            if attempt.blocked:
+                rejected += 1
+                continue
             data = self.detail_data(body)
             observation = self.to_observation(row, data.get('jobPost'))
             if observation is None:

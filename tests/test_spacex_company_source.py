@@ -97,7 +97,7 @@ def test_supported_duties_and_advertised_location_win_over_administrative_office
     {'title': 'International Software Engineer'}, {'title': 'Software Engineer'},
     {'title': 'Senior Software Engineer New Grad'}, {'title': 'High School Software Intern'},
     {'title': 'Business Operations Intern'}, {'title': 'Civil Engineering Intern'},
-    {'internal_job_id': None}, {'id': True}, {'company_name': 'xAI'},
+    {'id': True}, {'company_name': 'xAI'},
     {'location': {'name': 'Remote'}}, {'location': {'name': 'CA'}}, {'location': {'name': 'Americas'}},
     {'location': {'name': 'Toronto, Canada'}}, {'location': {'name': 'Paris, TX, France'}},
     {'location': {'name': 'Flexible - Any SpaceX Site'}, 'offices': []},
@@ -368,3 +368,10 @@ async def test_failed_snapshot_never_ingests_valid_prefix(config_factory):
             assert value in sent['attachment']
     finally:
         await database.close()
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert SpaceXSource(None).to_observation(job(**changes)) is not None

@@ -5,7 +5,7 @@ import json
 from collections.abc import Mapping
 from urllib.parse import urlsplit
 
-from job_bot.company_sources.records import job_rows
+from job_bot.company_sources.records import job_rows, greenhouse_ids_valid
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, requires_experience, technical_title
 from job_bot.github_feeds import JobObservation
@@ -62,8 +62,8 @@ class RobinhoodSource:
         buckets = [m.get("value") for m in metadata if m.get("name") == "Careers Page Bucket"]
         if buckets != ["EARLY TALENT AND INTERNSHIPS"]:
             return None
-        job_id, internal_id = job.get("id"), job.get("internal_job_id")
-        if any(type(i) is not int or i <= 0 for i in (job_id, internal_id)):
+        job_id = job.get("id")
+        if not greenhouse_ids_valid(job):
             return None
         raw_url = job.get("absolute_url")
         if greenhouse_posting_identity(raw_url) != ("greenhouse", "robinhood", str(job_id)):

@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings, valid_date
 from job_bot.company_sources.eligibility import technical_title
 from job_bot.github_feeds import JobObservation
@@ -72,7 +73,11 @@ class NBCUniversalSource(PublicJsonSource):
         if len(candidates)>self.max_details:self.fail('bounded candidate details',f'{len(candidates)} candidates')
         observations=[]
         for row in candidates:
-            d=await self.request_json('GET',self.detail_url+row['id'],f'detail job_id={row["id"]}')
+            with blocked_detail(self.source_id) as attempt:
+                d=await self.request_json('GET',self.detail_url+row['id'],f'detail job_id={row["id"]}')
+            if attempt.blocked:
+                rejected+=1
+                continue
             if not isinstance(d,dict) or 'error' in d:self.fail('public posting detail object with id field',f'type={type(d).__name__}; invalid envelope')
             observation=self.to_observation(row,d)
             if observation:observations.append(observation)

@@ -253,7 +253,7 @@ class LeidosSource:
                 {'detail_candidates': len(candidates), 'detail_limit': self.max_details,
                  'detail_requests': 0, 'search_requests': requests, 'inventory_rows': len(unique),
                  'HTTP/body': 'unavailable: no detail request sent'}, 'detail candidate bound')
-        async for batch in detail_batches(candidates, self.fetch_detail, limit=self.detail_concurrency):
+        async for batch in detail_batches(candidates, self.fetch_detail, limit=self.detail_concurrency, source_id=self.source_id):
             requests += len(batch)
             for row, detail in batch:
                 evidence.append(detail)

@@ -13,6 +13,7 @@ from xml.etree import ElementTree
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, refresh_interval
 from job_bot.company_sources.records import skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, technical_title
@@ -52,7 +53,7 @@ class NorthropGrummanSource:
     max_jobs = 6000
     max_details = 1500
     defers_rate_limits = True
-    checkpoint_version = 1
+    checkpoint_version = 2
     refresh_seconds = 7 * 24 * 60 * 60
     max_checkpoint_chars = 2_000_000
 
@@ -72,14 +73,14 @@ class NorthropGrummanSource:
             if not isinstance(saved, dict) or type(saved.get('version')) is not int:
                 raise ValueError
             # Old formats/policy versions require a fresh baseline, never guessed IDs.
-            if saved['version'] != self.checkpoint_version:
+            if saved['version'] not in (1, self.checkpoint_version):
                 return
             entries = saved.get('entries')
             if not isinstance(entries, dict) or len(entries) > self.max_jobs:
                 raise ValueError
             for identity, entry in entries.items():
                 if (not re.fullmatch(r'[1-9][0-9]{0,19}', identity)
-                        or not isinstance(entry, list) or len(entry) != 2
+                        or not valid_checkpoint_entry(entry)
                         or not isinstance(entry[0], str) or not re.fullmatch(r'[0-9a-f]{64}', entry[0])
                         or type(entry[1]) is not int or not 0 <= entry[1] <= 4102444800):
                     raise ValueError
@@ -238,7 +239,7 @@ class NorthropGrummanSource:
         for job_id, (slug, fingerprint) in inventory.items():
             identity = str(job_id)
             cached = self._checkpoint.get(identity)
-            if cached and cached[0] == fingerprint and 0 <= now - cached[1] < self.refresh_seconds:
+            if cached and cached[0] == fingerprint and 0 <= now - cached[1] < refresh_interval(cached, self.refresh_seconds):
                 proposed[identity] = cached
                 self._metrics['cached_jobs'] += 1
                 continue
@@ -259,8 +260,12 @@ class NorthropGrummanSource:
                 await asyncio.sleep(max(0, self.detail_interval_seconds - (time.monotonic() - previous_start)))
             previous_start = time.monotonic()
             self._metrics['detail_requests'] += 1
-            detail, evidence = await self._get(DETAIL_URL, {
-                'domain': 'ngc.com', 'position_id': str(job_id), 'hl': 'en'}, context)
+            with blocked_detail(self.source_id, checkpointed=True) as attempt:
+                detail, evidence = await self._get(DETAIL_URL, {
+                    'domain': 'ngc.com', 'position_id': str(job_id), 'hl': 'en'}, context)
+            if attempt.blocked:
+                proposed[identity] = [fingerprint, now, 'blocked']
+                continue
             if not valid_record(self.source_id, self._validate_row, detail, DETAIL_URL, context, evidence,
                                 error=NorthropGrummanResponseError):
                 continue
@@ -352,7 +357,7 @@ class NorthropGrummanSource:
     def incompatible(description: str) -> bool:
         if re.search(r'\bnot (?:a |an )?(?:new[ -]grad(?:uate)?|internship)\b|'
                      r'\bnot (?:open to|eligible for|suitable for) (?:new|recent) grad|'
-                     r'\btalent (?:pool|community)\b|\b(?:enrolled in|current) high school', description, re.I):
+                     r'\b(?:enrolled in|current) high school', description, re.I):
             return True
         required = NorthropGrummanSource.requirements(description)
         for line in required.splitlines():

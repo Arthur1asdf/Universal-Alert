@@ -16,6 +16,7 @@ from urllib.parse import urlsplit, urlunsplit
 import certifi
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.records import read_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, incompatible_requirements, technical_title, words
@@ -338,9 +339,12 @@ class EbaySource:
             raise EbayResponseError(context, f'at most {self.max_details} details', f'candidates={len(candidates)}', evidence)
         for row in candidates:
             requests += 1; details += 1
-            data, evidence, context = await self.request_json('POST', PHENOM, f'Phenom detail job_id={row["jobId"]}', started,
-                dict(requests=requests, detail_requests=details, inventory_total=total),
-                json=dict(lang='en_us', deviceType='desktop', country='us', pageName='job', ddoKey='jobDetail', jobId=row['jobId']))
+            with blocked_detail(self.source_id) as attempt:
+                data, evidence, context = await self.request_json('POST', PHENOM, f'Phenom detail job_id={row["jobId"]}', started,
+                    dict(requests=requests, detail_requests=details, inventory_total=total),
+                    json=dict(lang='en_us', deviceType='desktop', country='us', pageName='job', ddoKey='jobDetail', jobId=row['jobId']))
+            if attempt.blocked:
+                continue
             job = read_record(self.source_id, self.phenom_detail, self.result(data, 'jobDetail', evidence, context)['data'].get('job'), row, evidence, context, error=EbayResponseError)
             if job is None:
                 continue
@@ -368,9 +372,12 @@ class EbaySource:
             if details >= self.max_details:
                 raise EbayResponseError(context, f'at most {self.max_details} details', f'next candidate exceeds limit; completed={details}', evidence)
             requests += 1; details += 1
-            data, evidence, context = await self.request_json('GET', RIPPLE + '/direct-apply/' + row['public_id'],
-                f'RippleMatch public detail job_id={row["public_id"]}', started,
-                dict(requests=requests, detail_requests=details, phenom_total=total, student_total=len(student_rows)))
+            with blocked_detail(self.source_id) as attempt:
+                data, evidence, context = await self.request_json('GET', RIPPLE + '/direct-apply/' + row['public_id'],
+                    f'RippleMatch public detail job_id={row["public_id"]}', started,
+                    dict(requests=requests, detail_requests=details, phenom_total=total, student_total=len(student_rows)))
+            if attempt.blocked:
+                continue
             job = read_record(self.source_id, self.ripple_detail, data, row, evidence, context, error=EbayResponseError)
             if job is None:
                 continue

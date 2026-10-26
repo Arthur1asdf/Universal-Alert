@@ -225,7 +225,7 @@ class JaneStreetSource:
 
     @staticmethod
     def incompatible(description: str) -> bool:
-        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school|talent (?:pool|community)|'
+        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school|'
                      r'not (?:eligible|open|suitable|intended) (?:for|to) (?:new[ -]grad(?:uate)?s?|interns?)|'
                      r'not currently accepting applications)\b', description, re.I):
             return True

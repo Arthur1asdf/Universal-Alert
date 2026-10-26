@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
-from job_bot.company_sources.records import has_fields, skip_record
+from job_bot.company_sources.records import has_fields, skip_record, greenhouse_ids_valid
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
@@ -151,8 +151,8 @@ class DoorDashSource:
         track = career_track(title)
         if job.get('company_name') != 'DoorDash USA' or not track or not technical_title(title):
             return None
-        if any(type(job.get(key)) is not int or job[key] <= 0 for key in ('id', 'internal_job_id')):
-            return None  # Prospect/talent-pool posts have no internal requisition.
+        if not greenhouse_ids_valid(job):
+            return None
         content = job.get('content')
         if not isinstance(content, str) or not content.strip():
             return None
@@ -191,7 +191,7 @@ class DoorDashSource:
     @staticmethod
     def incompatible(description: str) -> bool:
         # Reject explicit negatives even below the optional qualifications heading.
-        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school|talent (?:pool|community))\b', description, re.I):
+        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school)\b', description, re.I):
             return True
         # Check explicit exclusions globally, including below optional headings.
         if re.search(r'\bnot (?:eligible|open|suitable) for (?:new[ -]grad(?:uate)?s?|interns?)\b', description, re.I):

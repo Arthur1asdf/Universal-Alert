@@ -73,7 +73,7 @@ async def test_both_tracks_original_date_and_minimal_request():
 async def test_individual_bad_record_is_quiet(field, value, caplog):
     result = await AkunaCapitalSource(client(board(job(10), job(11, **{field:value}), job(12)))).fetch()
     # Empty offices are harmless when the advertised location itself proves U.S.
-    accepted = field == 'offices' and value == []
+    accepted = (field == 'offices' and value == []) or (field == 'internal_job_id' and value is None)
     assert {o.external_id for o in result.observations} == ({'10','11','12'} if accepted else {'10','12'})
     assert result.rejected == (0 if accepted else 1)
     assert all(r.levelno < 40 for r in caplog.records)
@@ -81,7 +81,7 @@ async def test_individual_bad_record_is_quiet(field, value, caplog):
 
 @pytest.mark.parametrize('changes', [
     {'title':'Senior Software Engineer Intern'}, {'title':'Marketing Intern'},
-    {'title':'International Payroll Analyst'}, {'title':'Expression of Interest: Software Intern'},
+    {'title':'International Payroll Analyst'},
     {'location':{'name':'Remote'}}, {'location':{'name':'Toronto, Canada'}},
     {'location':{'name':'Chicago, Canada'}}, {'location':{'name':42}},
     {'company_name':'Other'}, {'internal_job_id':0}, {'first_published':'2026-10-23'},
@@ -280,3 +280,10 @@ async def test_rate_limit_and_persisted_scheduler_cooldown(config_factory):
         assert await database.get_delivery_counts() == {}
     finally:
         await database.close()
+
+
+@pytest.mark.parametrize('changes', [
+    {'title':'Expression of Interest: Software Intern'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert AkunaCapitalSource(None).to_observation(job(**changes)) is not None

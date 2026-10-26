@@ -203,7 +203,7 @@ class AbbottSource:
                     f"job_type={type(job).__name__}; received_id={observed_id if self.valid_id(observed_id) else 'invalid/missing'}", evidence, metrics)
             return job
 
-        async for batch in detail_batches(list(enumerate(candidates)), fetch_detail, limit=self.detail_concurrency):
+        async for batch in detail_batches(list(enumerate(candidates)), fetch_detail, limit=self.detail_concurrency, source_id=self.source_id):
             for _, job in batch:
                 if job is None:
                     rejected += 1

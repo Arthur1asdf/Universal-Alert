@@ -14,12 +14,14 @@ from datetime import UTC, datetime
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
+from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, refresh_interval
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.records import skip_record
 from job_bot.company_sources.eligibility import career_track, technical_title
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 from job_bot.utils.http import (
+    HttpResponseError,
     AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpTimeoutError,
     RateLimitError, retry_after_seconds,
 )
@@ -90,7 +92,7 @@ class MetaSource:
     max_jobs = 2000
     max_details = 100
     detail_interval_seconds = 2.0
-    checkpoint_version = 5
+    checkpoint_version = 6
     refresh_seconds = 7 * 24 * 60 * 60
     max_checkpoint_chars = 1_000_000
     max_response_chars = 2_000_000
@@ -116,7 +118,7 @@ class MetaSource:
             if not isinstance(saved, dict) or type(saved.get('version')) is not int:
                 raise ValueError
             # Old formats/policy versions require a fresh baseline, never guessed IDs.
-            if saved['version'] not in (3, 4, self.checkpoint_version):
+            if saved['version'] not in (3, 4, 5, self.checkpoint_version):
                 return
             initial_complete = saved.get('initial_complete', False)
             if type(initial_complete) is not bool or (saved['version'] >= 4 and 'initial_complete' not in saved):
@@ -126,7 +128,7 @@ class MetaSource:
                 raise ValueError
             for identity, entry in entries.items():
                 if (not re.fullmatch(r'[1-9][0-9]{5,24}', identity)
-                        or not isinstance(entry, list) or len(entry) != 2
+                        or not valid_checkpoint_entry(entry)
                         or not isinstance(entry[0], str) or not re.fullmatch(r'[0-9a-f]{64}', entry[0])
                         or type(entry[1]) is not int or not 0 <= entry[1] <= 4102444800):
                     raise ValueError
@@ -138,7 +140,7 @@ class MetaSource:
         # IDs still establish the same canonical URLs: preserve check times and
         # initial-scan progress without refetching the board during migration.
         self._checkpoint = ({jid: [self.url_fingerprint(jid), entry[1]] for jid, entry in entries.items()}
-                            if saved['version'] < self.checkpoint_version else entries)
+                            if saved['version'] < 5 else entries)
         self._initial_complete = initial_complete if saved['version'] >= 4 else False
 
     async def _read(self, endpoint: str, context: str, started: float) -> tuple[str, dict]:
@@ -171,6 +173,8 @@ class MetaSource:
                     raise RateLimitError(endpoint, max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS,
                                          retry_after_seconds(response.headers.get('Retry-After'))))
         except Exception as exc:
+            if isinstance(exc, HttpResponseError) and exc.status == 403:
+                raise
             timings()
             diagnostics = getattr(exc, 'http_diagnostics', {})
             if isinstance(diagnostics, Mapping):
@@ -332,7 +336,7 @@ class MetaSource:
         proposed = {jid: entry for jid, entry in self._checkpoint.items() if jid in inventory}
         pending = [jid for jid, fingerprint in inventory.items()
                    if jid not in proposed or proposed[jid][0] != fingerprint
-                   or not 0 <= now - proposed[jid][1] < self.refresh_seconds]
+                   or not 0 <= now - proposed[jid][1] < refresh_interval(proposed[jid], self.refresh_seconds)]
         # New IDs first, then stale fingerprints, then oldest periodic refreshes.
         pending.sort(key=lambda jid: (0 if jid not in proposed else
                      1 if proposed[jid][0] != inventory[jid] else 2,
@@ -348,7 +352,11 @@ class MetaSource:
             self._previous_detail_start = previous_start
             self.inventory_metrics['detail_requests'] += 1
             context = f'detail job_id={jid} batch_limit={self.max_details} pending={len(pending)}'
-            body, evidence = await self._read(DETAIL_ROOT + jid + '/', context, started)
+            with blocked_detail(self.source_id, checkpointed=True) as attempt:
+                body, evidence = await self._read(DETAIL_ROOT + jid + '/', context, started)
+            if attempt.blocked:
+                proposed[jid] = [inventory[jid], now, 'blocked']
+                continue
             record, reason = self.read_detail(body, jid, evidence)
             if record is not None:
                 records.append(record)
@@ -407,7 +415,7 @@ class MetaSource:
         full = title + '\n' + description + '\n' + required
         if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad(?:uate)?|internship)|'
                      r'not (?:eligible|suitable|intended) for (?:new |recent )?grad(?:uate)?s?|'
-                     r'high school|talent (?:pool|community))\b', full, re.I):
+                     r'high school)\b', full, re.I):
             return None
         if cls.requires_professional_experience(required, track):
             return None

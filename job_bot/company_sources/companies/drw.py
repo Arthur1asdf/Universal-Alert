@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import greenhouse_ids_valid
 from job_bot.company_sources.eligibility import career_track, technical_title
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings
 from job_bot.github_feeds import JobObservation
@@ -54,9 +55,7 @@ class DRWSource(PublicJsonSource):
     def public_record(job):
         if not strings(job, 'title', 'company_name', 'content', 'absolute_url', 'first_published'):
             return None
-        if clean_feed_text(job['company_name']) != 'DRW' or any(
-            type(job.get(k)) is not int or job[k] <= 0 for k in ('id', 'internal_job_id')
-        ) or not strings(job.get('location'), 'name'):
+        if clean_feed_text(job['company_name']) != 'DRW' or not greenhouse_ids_valid(job) or not strings(job.get('location'), 'name'):
             return None
         offices = job.get('offices')
         if not isinstance(offices, list) or not offices or not all(

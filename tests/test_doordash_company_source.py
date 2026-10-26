@@ -73,11 +73,11 @@ async def test_tracks_preserve_dates_ids_and_us_alternatives():
     {'title': 'Physical Security Intern'}, {'company_name': 'Other'},
     {'location': {'name': 'Remote'}}, {'location': {'name': 'Remote - Canada: Select locations'}},
     {'location': {'name': 'New York, NY, Canada'}}, {'location': None},
-    {'id': True}, {'internal_job_id': None}, {'first_published': None},
+    {'id': True},  {'first_published': None},
     {'first_published': '2026-10-08'}, {'first_published': '2026-02-30T00:00:00Z'},
     {'content': ''}, {'content': 'Requires 5 years of professional experience.'},
     {'content': 'This is not an internship.'}, {'content': 'This is not a new-grad role.'},
-    {'content': 'High school students.'}, {'content': 'Join our talent community.'},
+    {'content': 'High school students.'},
     {'content': '<h3>Preferred Qualifications</h3><p>This is not an internship.</p>'},
     {'application_deadline': '2020-01-01T00:00:00Z'}, {'application_deadline': 'invalid'},
     {'absolute_url': 'https://job-boards.greenhouse.io/doordashusa/jobs/42'},
@@ -340,3 +340,11 @@ def test_live_foreign_detail_is_rejected():
     foreign = json.loads(Path('tests/fixtures/company_sources/doordash_canada_detail.json').read_text())
     assert foreign['location']['name'] == 'Toronto, ON'
     assert DoorDashSource(None).to_observation(foreign) is None
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+    {'content': 'Join our talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert DoorDashSource(None).to_observation(job(**changes)) is not None

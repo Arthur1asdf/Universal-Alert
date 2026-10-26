@@ -180,7 +180,7 @@ def eligible_track(title, description, stage=None, *, technical_evidence=False):
     """Explicit early-career evidence, never degree-only or absence of seniority."""
     content = text(description)
     if re.search(r'\b(?:not (?:open|suitable|eligible) (?:for|to) (?:new graduates?|new grads?|interns?)|'
-                 r'new graduates? (?:are )?not (?:eligible|accepted)|high school|talent (?:pool|community))\b', content, re.I):
+                 r'new graduates? (?:are )?not (?:eligible|accepted)|high school)\b', content, re.I):
         return None
     required = re.sub(r'\b(two|three|four|five)(?= years?\b)',
                       lambda m: {'two':'2','three':'3','four':'4','five':'5'}[m[1].lower()],content,flags=re.I)

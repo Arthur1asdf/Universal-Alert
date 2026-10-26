@@ -77,7 +77,7 @@ async def test_synthetic_tracks_dates_privacy_and_duplicate_ids():
     {'title':'Software Engineer'}, {'title':'Senior Software Engineer Intern'},
     {'title':'Marketing Intern'}, {'title':'Physical Security Intern'},
     {'title':'Software Engineering Manager New Grad'}, {'title':'Software Engineer Intern / New Grad'},
-    {'company_name':'Other'}, {'internal_job_id':None}, {'id':True},
+    {'company_name':'Other'},  {'id':True},
     {'offices':None}, {'offices':[]}, {'offices':[{'name':'Remote','location':None}]},
     {'offices':[{'name':'San Francisco, CA','location':'Toronto, Canada'}]},
     {'offices':[{'name':'Toronto, Canada','location':None}]},
@@ -85,7 +85,7 @@ async def test_synthetic_tracks_dates_privacy_and_duplicate_ids():
     {'application_deadline':'2020-01-01T00:00:00Z'}, {'application_deadline':{}},
     {'content':'<p></p>'}, {'content':'This is not an internship.'},
     {'content':'Not open to new graduates.'}, {'content':'Requires 3 years of professional experience.'},
-    {'content':'High school students only.'}, {'content':'Join our talent community.'},
+    {'content':'High school students only.'},
     {'content':'Preferred Qualifications\nNot open for new graduates.'},
     {'absolute_url':'https://evil.example/private-token'},
     {'absolute_url':'https://job-boards.greenhouse.io/other/jobs/8642213002'},
@@ -364,3 +364,11 @@ def test_verified_discord_alias_has_direct_preference():
     assert direct_source_for_company('Discord') == DiscordSource.source_id
     assert direct_source_for_company('International EOR') is None
     assert direct_source_for_company('Discord Consulting') is None
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id':None},
+    {'content':'Join our talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert DiscordSource(None).to_observation(job(**changes)) is not None

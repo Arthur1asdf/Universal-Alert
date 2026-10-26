@@ -10,6 +10,7 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.records import skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
@@ -194,8 +195,11 @@ class TwilioSource:
                         'status', 'content_type', 'body_kind', 'body_chars', 'request_elapsed_seconds',
                         'request_network_attempts', 'request_transport_retries', 'timeout_total_seconds')})
             self._metrics['detail_requests'] += 1
-            detail, evidence = await self._get(DETAIL_URL, {
-                'domain': 'twilio.com', 'position_id': str(row['id']), 'hl': 'en'}, context)
+            with blocked_detail(self.source_id) as attempt:
+                detail, evidence = await self._get(DETAIL_URL, {
+                    'domain': 'twilio.com', 'position_id': str(row['id']), 'hl': 'en'}, context)
+            if attempt.blocked:
+                continue
             if not valid_record(self.source_id, self._validate_row, detail, DETAIL_URL, context, evidence, error=TwilioResponseError):
                 continue
             differing = [key for key in ('id', 'atsJobId', 'name', 'locations', 'standardizedLocations', 'positionUrl')
@@ -248,7 +252,7 @@ class TwilioSource:
 
     @staticmethod
     def incompatible(description: str) -> bool:
-        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school|talent (?:pool|community))\b|'
+        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school)\b|'
                      r'\bnot (?:open to|eligible for|suitable for) (?:new|recent) grad', description, re.I):
             return True
         required = re.split(r'\b(?:Desired|Preferred)(?: Qualifications)?\s*:', description, maxsplit=1, flags=re.I)[0]

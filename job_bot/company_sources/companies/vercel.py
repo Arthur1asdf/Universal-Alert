@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import greenhouse_ids_valid
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -42,10 +43,8 @@ class VercelSource(PublicJsonSource):
     def public_record(job):
         if not strings(job, 'title', 'content', 'absolute_url', 'company_name', 'first_published'):
             return None
-        if job['company_name'] != 'Vercel' or any(
-            type(job.get(key)) is not int or job[key] <= 0 for key in ('id', 'internal_job_id')
-        ):
-            return None  # Null internal_job_id is a prospect form, not a job.
+        if job['company_name'] != 'Vercel' or not greenhouse_ids_valid(job):
+            return None
         if not strings(job.get('location'), 'name'):
             return None
         offices = job.get('offices')
@@ -106,7 +105,7 @@ class VercelSource(PublicJsonSource):
         if re.search(r'\b(?:not (?:(?:eligible|open|suitable) )?(?:for|to) '
                      r'(?:new[ -]grad(?:uate)?s?|interns?)|'
                      r'new graduates? (?:are )?not (?:eligible|accepted)|'
-                     r'not (?:a |an )?(?:new[ -]grad|internship)|high school|talent (?:pool|community))\b',
+                     r'not (?:a |an )?(?:new[ -]grad|internship)|high school)\b',
                      description, re.I):
             return None
         required = re.split(r'\b(?:Preferred Qualifications|Desired Qualifications|Bonus if you|'

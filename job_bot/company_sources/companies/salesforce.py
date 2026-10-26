@@ -144,7 +144,7 @@ class SalesforceSource(PublicJsonSource):
         # Negative statements remain binding even inside preferred sections.
         if re.search(r'\b(?:not (?:for|open to|eligible for|suitable for) (?:new grads?|new graduates?|interns?)|'
                      r'new graduates? (?:are )?not (?:eligible|accepted)|not (?:a |an )?(?:new.grad|internship)|'
-                     r'high school|talent (?:pool|community))\b', description, re.I):
+                     r'high school)\b', description, re.I):
             return None
         # Preserve later mandatory sections instead of dropping everything after
         # a preferred heading. Salesforce's "Even Better If" is optional.

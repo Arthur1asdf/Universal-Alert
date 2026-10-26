@@ -90,9 +90,10 @@ async def test_both_tracks_full_boards_original_dates_and_requests():
 @pytest.mark.parametrize('value', [None, '', {}, [], True])
 @pytest.mark.asyncio
 async def test_individual_bad_record_is_quiet(field, value, caplog):
+    accepted = field == 'internal_job_id' and value is None
     result = await PlayStationSource(client(board(job(10), job(11, **{field:value}), job(12)))).fetch()
-    assert {o.external_id for o in result.observations} == {f'{INTERN_BOARD}/10', f'{INTERN_BOARD}/12'}
-    assert result.rejected == 1 and all(r.levelno < 40 for r in caplog.records)
+    assert {o.external_id for o in result.observations} == {f'{INTERN_BOARD}/{i}' for i in ([10, 11, 12] if accepted else [10, 12])}
+    assert result.rejected == (0 if accepted else 1) and all(r.levelno < 40 for r in caplog.records)
 
 
 @pytest.mark.parametrize('changes', [

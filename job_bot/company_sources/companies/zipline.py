@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import greenhouse_ids_valid
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -43,9 +44,8 @@ class ZiplineSource(PublicJsonSource):
     def public_record(job):
         if not strings(job, 'title', 'content', 'absolute_url', 'company_name', 'first_published'):
             return None
-        if clean_feed_text(job['company_name']) != 'Zipline' or any(
-            type(job.get(key)) is not int or job[key] <= 0 for key in ('id', 'internal_job_id')
-        ) or not strings(job.get('location'), 'name'):
+        if (clean_feed_text(job['company_name']) != 'Zipline' or not greenhouse_ids_valid(job)
+                or not strings(job.get('location'), 'name')):
             return None
         job_id = job['id']
         url = ZiplineSource.application_url(job['absolute_url'], job_id)
@@ -77,7 +77,7 @@ class ZiplineSource(PublicJsonSource):
         description = row['content']
         if re.search(r'\b(?:not (?:(?:open|suitable|eligible) )?(?:for|to) '
                      r'(?:new[ -]grad(?:uate)?s?|interns?)|not (?:a |an )?(?:new[ -]grad|internship)|'
-                     r'new graduates? (?:are )?not (?:eligible|accepted)|high school|talent (?:pool|community))\b',
+                     r'new graduates? (?:are )?not (?:eligible|accepted)|high school)\b',
                      description, re.I):
             return None
         required = re.sub(

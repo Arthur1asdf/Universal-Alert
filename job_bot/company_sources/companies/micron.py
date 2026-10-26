@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import time
 import logging
 import re
 from collections.abc import Coroutine, Mapping
@@ -12,12 +13,13 @@ from typing import Any, TypeVar
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.records import inventory_key, job_rows, skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title, words, EXCLUDED
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
-from job_bot.utils.http import AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, retry_after_seconds
+from job_bot.utils.http import HttpResponseError, AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, retry_after_seconds
 
 SEARCH_URL = 'https://careers.micron.com/api/pcsx/search'
 DETAIL_URL = 'https://careers.micron.com/api/pcsx/position_details'
@@ -73,6 +75,7 @@ class MicronSource:
         self._logged_date_skips: set[tuple[str, int]] = set()
 
     async def _get(self, endpoint: str, params: dict, context: str) -> tuple[object, dict]:
+        started = time.monotonic()
         evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable', body_chars='unavailable')
         try:
             response = await self.http_client.request(
@@ -97,11 +100,16 @@ class MicronSource:
                     error.args = (str(error) + '\n' + f'company_api_micron {context} GET {endpoint}\n{error.scrape_explanation}'
                                   + '\nHTTP/body evidence: ' + json.dumps(evidence),)
                     raise error
-        except RateLimitError:
+        except (RateLimitError, HttpResponseError):
             raise
         except Exception as exc:
             # Transport exception text may contain proxy credentials or body data.
             raise MicronResponseError('HTTP 200 JSON', f'request/read failure ({type(exc).__name__})', evidence, context, endpoint) from None
+        if evidence['status'] == 403 and endpoint == DETAIL_URL:
+            raise HttpResponseError('GET', endpoint, phase='HTTP response', observed='HTTP 403',
+                elapsed=time.monotonic() - started, attempts=None,
+                timeout=getattr(self.http_client, '_timeout_seconds', None), status=403,
+                content_type=evidence['content_type'], body=body, next_step='next scheduled poll')
         if evidence['status'] != 200:
             raise MicronResponseError('HTTP 200', f'HTTP {evidence["status"]}', evidence, context, endpoint)
         try:
@@ -370,7 +378,10 @@ class MicronSource:
     async def _fetch_detail(self, row: Mapping) -> Mapping | None:
         title_context = json.dumps(clean_feed_text(row['name'])[:120], ensure_ascii=True)
         context = f'detail/validation job_id={row["id"]} title={title_context} domain=micron.com'
-        data, evidence = await self._get(DETAIL_URL, {'domain': 'micron.com', 'position_id': str(row['id'])}, context)
+        with blocked_detail(self.source_id) as attempt:
+            data, evidence = await self._get(DETAIL_URL, {'domain': 'micron.com', 'position_id': str(row['id'])}, context)
+        if attempt.blocked:
+            return None
         detail = self._envelope(data, evidence, context, DETAIL_URL)
         if not valid_record(self.source_id, self._validate_row, detail, evidence, context, DETAIL_URL, error=MicronResponseError):
             return None
@@ -425,7 +436,7 @@ class MicronSource:
 
     @staticmethod
     def incompatible(description: str) -> bool:
-        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school|talent (?:pool|community))\b', description, re.I):
+        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school)\b', description, re.I):
             return True
         required = re.split(r'\bPreferred Qualifications\b', description, maxsplit=1, flags=re.I)[0]
         # Micron explicitly offers recent graduates with co-op/intern experience

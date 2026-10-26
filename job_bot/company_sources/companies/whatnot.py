@@ -8,6 +8,7 @@ from uuid import UUID
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.eligibility import technical_title
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, strings, valid_date
 from job_bot.github_feeds import JobObservation
@@ -118,8 +119,12 @@ class WhatnotSource(PublicJsonSource):
             if details >= self.max_details:
                 self.fail(f'at most {self.max_details} candidate details', f'details={details}; next candidate remains')
             details += 1
-            body = await self.request_text('GET', f'{BOARD_URL}/{row["id"]}',
-                                           f'detail page=1 job={row["id"]}')
+            with blocked_detail(self.source_id) as attempt:
+                body = await self.request_text('GET', f'{BOARD_URL}/{row["id"]}',
+                                               f'detail page=1 job={row["id"]}')
+            if attempt.blocked:
+                rejected += 1
+                continue
             data, soup = self.hydration(body)
             if 'posting' not in data:
                 self.fail('posting field in detail hydration', 'posting field absent')

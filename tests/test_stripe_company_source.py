@@ -275,13 +275,13 @@ async def test_live_sample_tracks_dates_and_detail_parity():
     {'location': {'name': 'San Francisco, CA, Canada'}},
     {'offices': [{'location': 'Toronto, Canada'}]}, {'offices': []}, {'offices': None},
     {'offices': [{'location': None}]}, {'location': None}, {'id': True},
-    {'internal_job_id': None}, {'first_published': None}, {'first_published': {}},
+    {'first_published': None}, {'first_published': {}},
     {'first_published': '2026-10-08'}, {'first_published': '2026-02-30T00:00:00Z'},
     {'content': ''}, {'content': '<p></p>'},
     {'content': 'This role is not open to new graduates.'},
     {'content': 'This role is not for new grads.'}, {'content': 'Requires 5 years of professional experience.'},
     {'content': 'This is not an internship.'}, {'content': 'This is not a new-grad role.'},
-    {'content': 'High school students.'}, {'content': 'Join our talent community.'},
+    {'content': 'High school students.'},
     {'content': '<h3>Preferred Qualifications</h3><p>This is not open for new graduates.</p>'},
     {'application_deadline': '2020-01-01T00:00:00Z'}, {'application_deadline': 'invalid'},
     {'application_deadline': {}},
@@ -307,12 +307,13 @@ def test_conflicting_or_empty_application_query_identity(query):
 @pytest.mark.parametrize('value', [None, '', {}, []])
 @pytest.mark.asyncio
 async def test_incomplete_record_between_valid_rows_is_rejected_once(field, value):
+    accepted = field == 'internal_job_id' and value is None
     bad = job(id=42, absolute_url='https://stripe.com/jobs/search?gh_jid=42')
     bad[field] = value
     good = job(8194291)
     result = await StripeSource(client(board(job(), bad, good))).fetch()
-    assert result.rejected == 1
-    assert {o.external_id for o in result.observations} == {'8128745', '8194291'}
+    assert result.rejected == (0 if accepted else 1)
+    assert {o.external_id for o in result.observations} == ({'8128745', '42', '8194291'} if accepted else {'8128745', '8194291'})
 
 
 @pytest.mark.parametrize('requirement,accepted', [
@@ -432,7 +433,7 @@ async def test_body_retry_exhaustion_preserves_actual_policy_in_operator_output(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('changes', [
-    {'internal_job_id': None}, {'first_published': 'bad-date'},
+    {'first_published': 'bad-date'},
     {'company_name': 'Unknown'}, {'offices': [{'name': 'US'}]},
     {'content': '<p></p>'}, {'application_deadline': {'private': 'private-token'}},
 ])
@@ -476,3 +477,11 @@ def test_malformed_or_unknown_office_never_borrows_us_scope(office):
                                     'Americas', 'Remote', 'unknown'])
 def test_unverified_display_locations_do_not_borrow_country(display):
     assert StripeSource(None).to_observation(job(location={'name': display})) is None
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+    {'content': 'Join our talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert StripeSource(None).to_observation(job(**changes)) is not None

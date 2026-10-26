@@ -293,11 +293,10 @@ class RivianSource:
     @classmethod
     def incompatible(cls, summary: str, responsibilities: str, qualifications: str) -> bool:
         role = summary + '\n' + responsibilities + '\n' + qualifications
-        if re.search(r'\bbucket application\b|\bnot an? (?:official |actual )?opening\b|'
-                     r'\bfor future consideration\b|\bnot (?:a |an )?(?:new[ -]grad(?:uate)?|internship)\b|'
+        if re.search(r'\bnot (?:a |an )?(?:new[ -]grad(?:uate)?|internship)\b|'
                      r'\bnot (?:open to|eligible for|suitable for) (?:new|recent) grad|'
                      r'\b(?:new|recent) grad(?:uate)?s? (?:are )?not (?:eligible|considered|accepted)\b|'
-                     r'\b(?:high school|talent pool|talent community)\b', role, re.I):
+                     r'\bhigh school\b', role, re.I):
             return True
         required = '\n'.join(cls.required_text(part) for part in (summary, responsibilities, qualifications))
         required = re.sub(r'\.(?:\s|$)|[•●]', '\n', required)

@@ -107,7 +107,7 @@ def test_verified_technical_programs_still_require_internship_and_relevant_categ
     {'metadata': metadata(teams=['Software Engineering:C++', 'People Operations'])},
     {'metadata': metadata(teams='Software Engineering:C++')},
     {'metadata': metadata() + [{'name': 'Job Type', 'value': ['Internship']}]},
-    {'id': True}, {'id': -1}, {'id': '8052083'}, {'internal_job_id': None},
+    {'id': True}, {'id': -1}, {'id': '8052083'},
     {'internal_job_id': True}, {'first_published': None}, {'first_published': '2026-02-30T12:00:00Z'},
     {'first_published': '2026-10-05'}, {'title': ''},
 ])
@@ -193,3 +193,17 @@ async def test_two_pass_sqlite_dates_tracks_source_state_and_url_dedupe(config_f
         publisher.publish_pending.assert_not_awaited()
     finally:
         await db.close()
+
+
+@pytest.mark.parametrize('title', [
+    'Software Engineer Intern - Talent Community',
+])
+def test_technical_talent_community_allows_future_opportunities(title):
+    assert adapt(title=title) is not None
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+])
+def test_incomplete_records_are_rejected_allows_future_opportunities(changes):
+    assert adapt(**changes) is not None

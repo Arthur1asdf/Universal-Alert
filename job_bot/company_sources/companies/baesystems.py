@@ -10,6 +10,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 import certifi
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.eligibility import EXCLUDED, INTERN, GRAD, technical_title, words
 from job_bot.company_sources.public_json import PublicJsonSource, strings, text, valid_date
 from job_bot.company_sources.records import skip_record
@@ -97,7 +98,7 @@ class BAESystemsSource(PublicJsonSource):
     def incompatible(cls, description, requirements):
         if re.search(r'\bnot (?:(?:a|an|for) |(?:open|suitable|eligible) (?:to|for) )?'
                      r'(?:(?:new|recent)[ -]grad(?:uate)?s?|interns?|internship)\b|'
-                     r'new graduates? (?:are )?not (?:eligible|accepted)|talent (?:pool|community)|'
+                     r'new graduates? (?:are )?not (?:eligible|accepted)|'
                      r'\bhigh school (?:students?|internship|program)', description, re.I):
             return True
         for line in requirements.splitlines():
@@ -235,8 +236,12 @@ class BAESystemsSource(PublicJsonSource):
         if len(candidates) > self.max_details:
             self.fail(f'at most {self.max_details} details', f'candidates={len(candidates)}')
         for row in candidates:
-            html = await self.request_text('GET', 'https://jobs.baesystems.com/global/en/job/' + row['id'],
-                                           f'detail job_id={row["id"]}')
+            with blocked_detail(self.source_id) as attempt:
+                html = await self.request_text('GET', 'https://jobs.baesystems.com/global/en/job/' + row['id'],
+                                               f'detail job_id={row["id"]}')
+            if attempt.blocked:
+                rejected += 1
+                continue
             observation = self.detail(html, row)
             if observation:
                 observations.append(observation)

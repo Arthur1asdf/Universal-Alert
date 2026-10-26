@@ -59,3 +59,20 @@ def inventory_key(value: object, *position: object) -> str | int | tuple:
 def job_rows(rows: list) -> list[Mapping]:
     """Preserve raw row positions/counts while making non-object jobs rejectable."""
     return [row if isinstance(row, Mapping) else {} for row in rows]
+
+
+def greenhouse_ids_valid(job: Mapping, *, limit: int | None = None) -> bool:
+    """Require a public posting ID; a null internal ID is a valid prospect post.
+
+    Keep missing or malformed fields invalid. Early-career, technical, location,
+    application URL and public availability checks belong to each adapter.
+    """
+    if 'internal_job_id' not in job:
+        return False
+    for key in ('id', 'internal_job_id'):
+        value = job.get(key)
+        if key == 'internal_job_id' and value is None:
+            continue
+        if type(value) is not int or value <= 0 or (limit is not None and value >= limit):
+            return False
+    return True

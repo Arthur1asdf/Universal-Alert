@@ -523,6 +523,11 @@ async def test_interrupted_initial_scan_keeps_prior_committed_batches(config_fac
                 await runner.run('meta', http)
             if failure != 'cancel':
                 assert 'Earlier 1 batch(es)' in caught.value.scrape_failure.describe()
+                if failure == 'timeout':
+                    from test_stripe_company_source import operator_output
+                    output = await operator_output(config, caught.value)
+                    assert 'Current batch stopped before ingestion; 1 earlier committed batch(es) remain saved.' in output['attachment']
+                    assert 'This source stopped before ingestion' not in output['attachment']
         state = json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))
         assert set(state['entries']) == {INTERN} and state['initial_complete'] is False
     async with meta_runner(config) as (database, pipeline, runner):
@@ -550,7 +555,7 @@ async def test_legacy_fingerprints_keep_progress_and_finish_initial_scan(config_
         assert (await runner.run('meta', http)).observations == 2
         assert DETAIL_ROOT + INTERN + '/' not in [c.args[1] for c in http.request.await_args_list]
         saved = json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))
-        assert saved['version'] == 5 and saved['initial_complete']
+        assert saved['version'] == MetaSource.checkpoint_version and saved['initial_complete']
         assert saved['entries'][INTERN][1] == legacy['entries'][INTERN][1]
 
 
@@ -570,7 +575,7 @@ async def test_v4_completed_checkpoint_preserves_times_and_later_poll_batch_cap(
         assert stats.observations == 1 and stats.pages_checked == 3
         assert [c.args[1] for c in http.request.await_args_list] == [SITEMAP, DETAIL_ROOT + '1234567/', SITEMAP]
         saved = json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))
-        assert saved['version'] == 5 and saved['initial_complete']
+        assert saved['version'] == MetaSource.checkpoint_version and saved['initial_complete']
         assert len(saved['entries']) == 3
         for jid in (INTERN, GRAD):
             assert saved['entries'][jid][1] == legacy['entries'][jid][1]

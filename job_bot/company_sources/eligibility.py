@@ -27,7 +27,7 @@ EXCLUDED = re.compile(
     r"\b(?:senior|sr|staff|principal|lead|director|head|vice president|vp|"
     r"recruit\w*|marketing|partnerships?|accounting|sales|human resources|"
     r"talent acquisition|customer success|business development|physical security|"
-    r"facilities|building maintenance|high school|talent community|talent pool)\b", re.I,
+    r"facilities|building maintenance|high school)\b", re.I,
 )
 INTERN = re.compile(r"\b(?:intern(?:ship)?s?|co ?op|coop)\b", re.I)
 GRAD = re.compile(r"\b(?:(?:new(?: college)?|recent|university|college) grad(?:uate)?s?|entry level|early career)\b", re.I)
@@ -73,7 +73,7 @@ def requires_experience(description: str) -> bool:
 def incompatible_requirements(description: str) -> bool:
     """Check explicit exclusions and required experience in new company adapters."""
     text = BeautifulSoup(description, "html.parser").get_text("\n")
-    if re.search(r"\bnot (?:a |an )?(?:new[ -]grad(?:uate)?|internship)\b|\btalent (?:pool|community)\b", text, re.I):
+    if re.search(r"\bnot (?:a |an )?(?:new[ -]grad(?:uate)?|internship)\b", text, re.I):
         return True
     # Requirements following a Preferred Qualifications heading are optional.
     required = re.split(r"preferred qualifications", text, flags=re.I)[0]
