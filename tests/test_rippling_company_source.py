@@ -114,7 +114,7 @@ async def test_whole_bad_records(value):
 
 @pytest.mark.parametrize('role', ['Not an internship.', 'Not open to new graduates.', 'Not for new grads.',
     'New graduates are not eligible.', 'Requires 3 years of professional experience.',
-    'Requires three years of software development experience.', 'High school students.', 'Talent pool.'])
+    'Requires three years of software development experience.', 'High school students.', ])
 def test_negative_qualifications(role):
     row=job(role=role)
     assert RipplingSource(None).to_observation(row['listing'],row['detail']['jobPost']) is None
@@ -268,3 +268,11 @@ def test_unknown_employment_metadata_is_not_stored():
     row=job();row['detail']['jobPost']['employmentType']['private']='private-token'
     observation=RipplingSource(None).to_observation(row['listing'],row['detail']['jobPost'])
     assert 'private-token' not in json.dumps(observation.raw_data)
+
+
+@pytest.mark.parametrize('role', [
+    'Talent pool.',
+])
+def test_future_opportunity_posts_remain_eligible(role):
+    row=job(role=role)
+    assert RipplingSource(None).to_observation(row['listing'],row['detail']['jobPost']) is not None
