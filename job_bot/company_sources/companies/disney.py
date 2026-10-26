@@ -14,6 +14,7 @@ from urllib.parse import urlsplit, urlunsplit
 import certifi
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import request_counts
 from job_bot.company_sources.eligibility import INTERN, GRAD, technical_title, words
@@ -223,7 +224,7 @@ class DisneySource:
     def incompatible(cls, description):
         if re.search(r'\bnot (?:(?:a|an|for) |(?:open|suitable|eligible) (?:to|for) )?'
                      r'(?:(?:new|recent)[ -]grad(?:uate)?s?|interns?|internship)\b|'
-                     r'talent (?:pool|community)|potential job opportunities|for high school students|currently enrolled in (?:a )?high school', description, re.I):
+                     r'for high school students|currently enrolled in (?:a )?high school', description, re.I):
             return True
         optional = False
         for line in description.splitlines():
@@ -356,9 +357,13 @@ class DisneySource:
             raise DisneyResponseError(f'at most {self.max_details} candidate details',
                                       f'candidates={len(candidates)}', evidence, context)
         for row in candidates:
-            data, evidence, context = await self.request_json('POST', self.api_url,
-                f'detail job_id={row["jobId"]}', started,
-                json={**self.context(), 'pageName': 'job', 'ddoKey': 'jobDetail', 'jobId': row['jobId']})
+            with blocked_detail(self.source_id) as attempt:
+                data, evidence, context = await self.request_json('POST', self.api_url,
+                    f'detail job_id={row["jobId"]}', started,
+                    json={**self.context(), 'pageName': 'job', 'ddoKey': 'jobDetail', 'jobId': row['jobId']})
+            if attempt.blocked:
+                requests += 1
+                continue
             requests += 1
             detail = self.envelope(data, 'jobDetail', evidence, context).get('job')
             if not self.valid_row(detail, detail=True):
