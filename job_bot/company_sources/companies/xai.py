@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
-from job_bot.company_sources.records import has_fields, skip_record
+from job_bot.company_sources.records import has_fields, skip_record, greenhouse_ids_valid
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
@@ -165,8 +165,8 @@ class XAISource:
         title = clean_feed_text(job.get('title'))
         if job.get('company_name') != self.company_name:
             return None
-        if any(type(job.get(k)) is not int or job[k] <= 0 for k in ('id', 'internal_job_id')):
-            return None  # Exclude prospect/talent-pool posts.
+        if not greenhouse_ids_valid(job):
+            return None
         content = job.get('content')
         if not isinstance(content, str) or not content.strip():
             return None
@@ -199,7 +199,7 @@ class XAISource:
 
     @staticmethod
     def incompatible(description: str) -> bool:
-        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school|talent (?:pool|community))\b', description, re.I):
+        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school)\b', description, re.I):
             return True
         if re.search(r'\bnot (?:eligible|open|suitable) (?:for|to) (?:new[ -]grad(?:uate)?s?|interns?)\b', description, re.I):
             return True

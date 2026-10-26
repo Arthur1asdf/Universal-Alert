@@ -107,7 +107,7 @@ def test_real_graduate_statements_and_negative_overrides():
     {'title': 'International Software Engineer'}, {'title': 'Software Engineer'},
     {'title': 'Senior Software Engineer New Grad'}, {'title': 'High School Software Intern'},
     {'title': 'Business Operations Intern'}, {'title': 'Civil Engineering Intern'},
-    {'internal_job_id': None}, {'id': True}, {'company_name': 'SpaceX'},
+    {'id': True}, {'company_name': 'SpaceX'},
     {'location': {'name': 'Remote'}}, {'location': {'name': 'CA'}}, {'location': {'name': 'Americas'}},
     {'location': {'name': 'Toronto, Canada'}}, {'location': {'name': 'Paris, TX, France'}},
     {'location': {'name': 'Remote International'}, 'offices': []},
@@ -441,3 +441,10 @@ async def test_cancellation_propagates_without_adapter_retry():
     with pytest.raises(asyncio.CancelledError):
         await XAISource(http).fetch()
     http.request.assert_awaited_once()
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert XAISource(None).to_observation(job(**changes)) is not None
