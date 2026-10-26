@@ -816,6 +816,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - The 2026-10-22 source smokes found **14 parks internships / 0 graduates**, **0 NBCUniversal eligible jobs**, and **0 UMG eligible jobs**. Parks' accepted postings were dated October 11, so none qualify as new same-day deliveries. UMG and NBCUniversal positive track tests are synthetic; zero is an eligibility result, not an empty upstream inventory.
 - NBCUniversal scope follows its own website, whose inventory differs from the broader SmartRecruiters company API. UMG's U.S. Workday board contains three records absent from its corporate site's cached 28-job U.S. listing. These differences and unverified inventory boundaries are recorded in [the request reference](DIRECT_SCRAPER_CURLS.md#universal-careers-family).
 - Notification page `companies-4` adds 🇦 Universal Destinations & Experiences, 🇧 NBCUniversal and 🇨 Universal Music Group. Deployment, runtime activation and live channel verification remain pending.
+- `nbcuniversal`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ## AT&T
 
