@@ -826,6 +826,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - NBCUniversal scope follows its own website, whose inventory differs from the broader SmartRecruiters company API. UMG's U.S. Workday board contains three records absent from its corporate site's cached 28-job U.S. listing. These differences and unverified inventory boundaries are recorded in [the request reference](DIRECT_SCRAPER_CURLS.md#universal-careers-family).
 - Notification page `companies-4` adds 🇦 Universal Destinations & Experiences, 🇧 NBCUniversal and 🇨 Universal Music Group. Deployment, runtime activation and live channel verification remain pending.
 - `nbcuniversal`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
+- `universalmusic`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ## AT&T
 
