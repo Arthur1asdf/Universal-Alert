@@ -925,7 +925,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - On 2026-10-23, all 378 unique global IDs matched the careers website and API; 464 U.S. location rows represented 208 postings. The live adapter made 18 requests and accepted five internships, zero graduates; 203 unique postings were rejected. There is no separately verified university inventory.
 - `createdOn` is not a verified original publication date and `jsonLd` was null in inspected details. Observations remain undated, so existing jobs may publish under **No time** on activation; neither season nor discovery time substitutes for publication time. Form/questionnaire metadata is excluded from stored records.
 - Logo and notification mapping are included (`companies-4`, 🇴). Runtime activation and label/reaction verification in channel `1560513991669846156` remain pending deployment. [Tested requests and scope-editing notes](DIRECT_SCRAPER_CURLS.md#rippling).
-
+- `rippling`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ## Vercel
 
