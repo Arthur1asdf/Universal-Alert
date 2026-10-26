@@ -396,7 +396,7 @@ class GoogleSource:
                     return None
             except ValueError:
                 return None
-        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad(?:uate)?s?|internship)|not (?:eligible|open|suitable) for (?:new[ -]grad(?:uate)?s?|interns?)|talent (?:pool|community)|high school)\b', description, re.I):
+        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad(?:uate)?s?|internship)|not (?:eligible|open|suitable) for (?:new[ -]grad(?:uate)?s?|interns?)|high school)\b', description, re.I):
             return None
         technical = technical_title(title) or bool(re.search(r'^(?:Student Researcher|Research Intern|Forward Deployed Engineering Intern)\b', title, re.I)
             and re.search(r'\b(?:computer science|software|programming|machine learning|electrical engineering)\b', required, re.I))

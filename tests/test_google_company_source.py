@@ -129,7 +129,7 @@ def test_academic_optional_and_zero_inclusive_experience(required):
 
 
 @pytest.mark.parametrize('text', ['This is not an internship.', 'This is not a new-grad role.',
-    'Not eligible for new graduates.', 'Join our talent community.', 'High school students only.'])
+    'Not eligible for new graduates.',  'High school students only.'])
 def test_explicit_negative_even_in_optional_section(text):
     row = job()
     row[4][1] += '<h3>Preferred qualifications</h3><p>' + text + '</p>'
@@ -653,3 +653,12 @@ async def test_pagination_failure_operator_attachment_and_no_partial_ingestion(f
         assert recovery_sleep.await_args_list == waits
     finally:
         await database.close()
+
+
+@pytest.mark.parametrize('text', [
+    'Join our talent community.',
+])
+def test_future_opportunity_posts_remain_eligible(text):
+    row = job()
+    row[4][1] += '<h3>Preferred qualifications</h3><p>' + text + '</p>'
+    assert GoogleSource.to_observation(row) is not None
