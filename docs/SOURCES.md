@@ -957,6 +957,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Non-default ads remain eligible because they appear on the verified hosted board; preserve distinct posting IDs. Local public visibility, active, country/location, technical-duty and explicit internship/graduate gates apply. Details must agree with listing metadata and supply safe employer URLs and original release dates. Associate/full-time/degree-only labels and company boilerplate do not establish graduate eligibility; preferred qualifications remain optional.
 - Structured U.S. country evidence permits a remote location; generic remote without country evidence skips. Unknown individual records skip quietly and recheck next poll; transport, decode/error envelopes, conflicting valid records and actual limits fail with safe shared diagnostics and no partial ingestion. Both tracks use shared publishing and historical suppression.
 - October 23 verification: 206 hosted-board IDs exactly matched the API; 111 U.S. records yielded one historical internship and no graduates. Corporate LinkedIn job-search parity remains unverified; coverage is the SmartRecruiters employer board. [Requests, pagination, evidence and limitations](DIRECT_SCRAPER_CURLS.md#linkedin).
+- `linkedin`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ## NASA — investigation only
 
