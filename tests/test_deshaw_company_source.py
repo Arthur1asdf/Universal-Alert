@@ -97,7 +97,7 @@ async def test_complete_live_inventory_both_tracks_and_details():
     ('validToDate', '2020-01-01T00:00:00Z'), ('validToDate', '2099-01-01'),
     ('jobUrl', 'https://evil.example/5894'), ('jobUrl', 'software-intern-42'),
     ('jobUrl', 'software-intern-5894?token=private-token'),
-    ('jobMetadata.isExploratory', True), ('jobMetadata.workStatus', 'FullTime'),
+    ('jobMetadata.workStatus', 'FullTime'),
     ('jobMetadata.jobSeekerCategories', ['Professional']),
     ('jobMetadata.jobLocations', [{'name': 'London', 'abbreviation': 'LON'}]),
     ('jobMetadata.jobLocations', [{'name': 'New York, Canada', 'abbreviation': 'NYC'}]),
@@ -346,3 +346,13 @@ async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(co
         assert await database.get_delivery_counts() == {}
     finally:
         await database.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('exploratory', [True, False, None])
+async def test_exploratory_label_does_not_exclude_eligible_public_roles(exploratory):
+    row = job()
+    row['jobMetadata']['isExploratory'] = exploratory
+    result = await DEShawSource(client([row])).fetch()
+    assert [o.external_id for o in result.observations] == [str(row['id'])]
+    assert result.rejected == 0

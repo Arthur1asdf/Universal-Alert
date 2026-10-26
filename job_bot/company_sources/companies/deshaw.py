@@ -236,8 +236,6 @@ class DEShawSource(PublicJsonSource):
         if job.get('activeOnJobsListing') is not True or job.get('shouldHideJobForAdditionalInfoRequests') is not False:
             return None
         metadata = job['jobMetadata']
-        if metadata.get('isExploratory') is not False:
-            return None
         audience = metadata.get('jobSeekerCategories')
         if not isinstance(audience, list) or 'Student' not in audience or not all(isinstance(v, str) for v in audience):
             return None
