@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.records import greenhouse_ids_valid
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -45,9 +46,8 @@ class AkunaCapitalSource(PublicJsonSource):
     def public_record(job):
         if not strings(job, 'title', 'content', 'absolute_url', 'company_name', 'first_published'):
             return None
-        if job['company_name'] != 'Akuna Capital' or any(
-            type(job.get(key)) is not int or job[key] <= 0 for key in ('id', 'internal_job_id')
-        ) or not strings(job.get('location'), 'name'):
+        if (job['company_name'] != 'Akuna Capital' or not greenhouse_ids_valid(job)
+                or not strings(job.get('location'), 'name')):
             return None
         job_id = job['id']
         url = safe_url(job['absolute_url'], 'www.akunacapital.com', rf'/careers/job/{job_id}/')
@@ -113,7 +113,7 @@ class AkunaCapitalSource(PublicJsonSource):
             stage, expected = 'Entry Level', 'new_grad'
         else:
             return None
-        if re.search(r'expression of interest|sneak peek|talent (?:community|pool)', title, re.I):
+        if re.search(r'sneak peek', title, re.I):
             return None
         if re.search(r'\b(?:not (?:(?:open|suitable|eligible) )?(?:for|to) (?:new[ -]grad(?:uate)?s?|interns?)|'
                      r'not (?:a |an )?(?:new[ -]grad|internship)|new graduates? (?:are )?not (?:eligible|accepted))\b',
