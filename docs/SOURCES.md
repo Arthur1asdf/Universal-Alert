@@ -838,7 +838,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Advertised semicolon/pipe-separated locations are validated independently. Optional office/recruitment metadata is not used as country or career evidence. Dates use offset-bearing `first_published`, never update/recruiting/target-hire dates; expired or unusable records skip quietly and recheck next poll.
 - Matching public IDs deduplicate; conflicting valid records, malformed envelopes, HTTP failures and more than 2,000 actual rows fail before ingestion. Advisory totals do not control completeness. Shared public JSON diagnostics, complete-body retries and durable cooldowns apply.
 - On 2026-10-23 the complete 160-ID API inventory matched the official careers HTML exactly; zero internships and zero new grads qualified. Website substring search for `intern` instead matched two International Payroll Analyst roles. Positive test variants are synthetic. See [requests and limitations](DIRECT_SCRAPER_CURLS.md#reddit).
-
+- `reddit`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ## Discord
 
