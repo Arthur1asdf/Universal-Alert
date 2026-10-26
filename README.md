@@ -95,7 +95,9 @@ The initial core-feed inventory is recorded silently. Known dates before today i
 `SCHEDULE_TIMEZONE` are suppressed; today, future, and undated jobs are eligible.
 Relative ages such as `3mo` are parsed as old dates. Truly missing/unreadable dates
 produce a **No time** label and an operational error after publication. All jobs must
-pass U.S. location checks.
+pass U.S. location checks. Otherwise eligible internships and new-grad postings may
+advertise future opportunities or talent pools; those descriptions alone do not
+exclude a role. Original-date suppression still applies.
 
 ## Database tables
 
@@ -283,3 +285,5 @@ LinkedIn is registered locally using its verified SmartRecruiters employer board
 Procter & Gamble (P&G) is registered locally through its public careers API, with U.S. technical internship/new-grad checks that preserve eligible technical Manager/Leader roles. [Verified requests and pagination limits](docs/DIRECT_SCRAPER_CURLS.md#procter--gamble-pg). Runtime activation and the companies-5 🇧 notification choice await deployment and live synchronization.
 
 Direct company discovery now requires a public API or official XML sitemap; individual HTML details remain supported. Migrated sitemap sources save durable detail batches in the existing checkpoint store. Cold scans fetch every new URL; warm polls skip unchanged details until a seven-day refresh. This reduces repeat requests but does not guarantee a faster first scan. See [current migration evidence and limitations](docs/DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
+
+A blocked individual company job detail (HTTP 403) now skips only that job while the rest continue. Full snapshots retry it next scheduled poll; checkpointed sources preserve a one-hour deferral across batches and restarts. Inventory failures and rate limits retain their existing handling. See [retry behavior and validation](docs/SOURCES.md#blocked-individual-job-details). This change awaits deployment.

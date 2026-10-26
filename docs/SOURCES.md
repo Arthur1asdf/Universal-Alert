@@ -2,13 +2,17 @@
 
 ## Blocked individual job details
 
-- The shared detail guard isolates HTTP 403 while inventory failures and rate limits retain their existing handling. Sitemap adapters save a one-hour blocked marker after ingestion; later batches and restarts honor it. Full-snapshot adapters opt into the concurrent guard with their source ID and skipped-result shape.
+- Every company adapter that fetches individual details treats an HTTP 403 at that boundary as a quiet, counted job rejection. Other jobs and later detail batches continue; a refused detail is never published from incomplete data. This is the exception to the source-level transport failure rules below. Inventory/search/token/verification HTTP failures still fail the fetch; 401, 429, exhausted 5xx, timeouts, malformed envelopes and conflicting valid identities retain existing handling.
+- Full-snapshot adapters retry the detail on their next scheduled collection if it remains a candidate. Checkpointed T-Mobile, Cole, Atlassian, Epic, Meta, RTX and Northrop save a `blocked` marker beside the fingerprint/check time and retry on the first scheduled poll after a one-hour deferral, subject to normal batch limits and source cooldowns. Successful retry removes the marker. Unchanged successful/ordinary rejected records retain seven-day refresh; changed fingerprints can trigger an earlier retry.
+- Deferred state commits only after valid remaining observations are ingested and success is recorded. Continuation batches and restarts honor it, including all-blocked batches. Removed jobs are pruned. Sitemap/RTX/Northrop checkpoint version 2 accepts version 1 without losing progress; Meta version 6 accepts version 5 and retains its existing version 3/4 migrations. No schema/configuration change is needed.
+- Quiet `company_detail_blocked` INFO events expose only source, measured numeric evidence (or unavailable), impact, unknown cause and next behavior. No operator ping, response body or credentials are emitted. Tests cover all 40 detail-fetching adapters, real HTTP cleanup, concurrent siblings, protected inventory failures, database restart/retry and quiet report output. Deployment remains pending.
 
 ## Future-opportunity eligibility
 
 - As of October 25, 2026, otherwise eligible public postings may advertise future opportunities, talent pools/communities, expressions of interest or bucket applications. These labels alone do not reject a job. U.S. location, supported technical family, internship/new-grad evidence, qualifications, public availability and application-link checks still apply.
 - Greenhouse public posting IDs remain the identity. An explicit null internal requisition ID is allowed; missing IDs, malformed non-null IDs and invalid public posting IDs still reject a record. Existing board scopes remain unchanged; generic signup forms without role and career-stage evidence do not qualify.
 - Original dates and shared historical suppression remain unchanged. Deploying this policy does not backfill earlier postings or reset deduplication. Dated discovery counts below describe their original verification and may predate this policy.
+
 
 Registered company scrapers exclusively supply their companies: Jobright and GitHub observations for those companies are discarded, including listings the direct scraper has not found. No verification queue or aggregator fallback is created during direct-source outages. Other companies retain normal feed ingestion. Coverage follows registry membership and normalized names/keys plus explicit aliases.
 
@@ -102,7 +106,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Publix | `company_api_publix` | Public WordPress `/jobs/wp-json/wp/v2/job_opening` | Full inventory; local U.S., technical internship/graduate evidence and required qualifications | internship, new_grad |
 | Amazon | `company_api_amazon` | Public `/api/jobs/search?is_als=true` and `/en/search` | U.S. university, Intern and campus-FTE inventories; local technical/career/qualification gates | internship, new_grad |
 | Morgan Stanley | `company_api_morganstanley` | Corporate `careerservice/resultset.json?opportunity=sg` and public `morganstanley.tal.net` details | Complete campus feed; local U.S., structured stage, technical duties and active application | internship, new_grad |
-| Cisco | `company_api_cisco` | `https://careers.cisco.com/widgets` (`refineSearch`, `jobDetail`) | U.S. plus explicit early-career facets; local technical, open-role, qualification and future-opportunity exclusions | internship, new_grad |
+| Cisco | `company_api_cisco` | `https://careers.cisco.com/widgets` (`refineSearch`, `jobDetail`) | U.S. plus explicit early-career facets; local technical, public/open status and qualification checks | internship, new_grad |
 | Visa | `company_api_visa` | `visa.wd5.myworkdayjobs.com/wday/cxs/visa/{Visa,Visa_Early_Careers}/jobs` and public details | Complete U.S. boards; local technical, explicit student/graduate and qualification gates | internship, new_grad |
 | Anduril Industries | `company_api_anduril` | `https://boards-api.greenhouse.io/v1/boards/andurilindustries/jobs?content=true` | Complete board; local U.S. office, technical intern/new-grad, qualification and original-date checks | internship, new_grad |
 | Coinbase | `company_api_coinbase` | `boards-api.greenhouse.io/v1/boards/coinbase/jobs?content=true` | Local explicit intern/new-grad title and role duties | both |
