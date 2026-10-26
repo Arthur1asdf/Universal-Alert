@@ -323,7 +323,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Robinhood (Greenhouse inventory)
 
-- Registry key `robinhood`; one complete `content=true` board request. Validate `jobs`, unique positive post IDs, and a positive internal job ID. The official site also lists Sherwood Media; that separate subsidiary board is outside this adapter's scope.
+- Registry key `robinhood`; one complete `content=true` board request. Validate `jobs`, unique positive post IDs, and a positive or explicitly null internal job ID. The official site also lists Sherwood Media; that separate subsidiary board is outside this adapter's scope.
 - Require exactly one `Careers Page Bucket=EARLY TALENT AND INTERNSHIPS` metadata field plus an explicit technical intern/new-grad title. Departments are not an allowlist: relevant analytics, security, and product roles occur outside Engineering. Nontechnical early-talent roles never fall through to OTHER.
 - Split explicit U.S. `location.name` alternatives, validate the Robinhood Greenhouse URL/post ID, and retain `first_published` with its offset. Never substitute `updated_at`. Content is required and checked for contradictory professional-experience requirements.
 - Incomplete response bodies retry the same board request within the shared `REQUEST_RETRIES + 1` budget and per-attempt timeout. Complete JSON/schema failures do not gain retries. Exhaustion stops before ingestion and retains HTTP status, body phase, timings and attempt counts in operator reports.
