@@ -12,7 +12,7 @@ from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import HttpResponseError, RateLimitError
 from test_company_record_skips import fixture_client as existing_fixture_client
 
-DETAIL_SOURCES = ('abbott', 'adobe', 'amazon', 'apple', 'atlassian', 'att', 'axiomspace', 'baesystems', 'blueorigin', 'boeing', 'boozallen', 'capitalone', 'cisco', 'coleengineering', 'deshaw', 'disney', 'ebay', 'epic', 'tmobile')
+DETAIL_SOURCES = ('abbott', 'adobe', 'amazon', 'apple', 'atlassian', 'att', 'axiomspace', 'baesystems', 'blueorigin', 'boeing', 'boozallen', 'capitalone', 'cisco', 'coleengineering', 'deshaw', 'disney', 'ebay', 'epic', 'f5', 'tmobile')
 
 
 def fixture_client(key):
@@ -133,7 +133,7 @@ async def test_blocked_detail_continues_and_next_poll_recovers(key, monkeypatch,
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['cisco', 'tmobile', 'adobe', 'apple'])
+@pytest.mark.parametrize('key', ['cisco', 'tmobile', 'adobe', 'f5', 'apple'])
 @pytest.mark.parametrize('status', [401, 429, 503])
 async def test_authentication_rate_limits_and_service_failures_still_stop(key, status, monkeypatch):
     monkeypatch.setattr('asyncio.sleep', AsyncMock())
