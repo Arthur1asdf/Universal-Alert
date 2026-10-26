@@ -413,6 +413,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Every query reads at most 20 rows per page, ignores totals, deduplicates matching paths and verifies first-page records. Empty pages or a confirmed first-page rewind terminate collection. Conflicting records, oversized pages, exhausted no-progress budgets or more than 160 candidate details fail before ingestion; incomplete records, missing details and unsafe job URLs are rejected individually; shared timeout/retry diagnostics survive, and 429 uses durable cooldowns.
 - Detail opaque IDs remain stable identities; publication `startDate` matches sampled public JobPosting `datePosted` and feeds shared historical suppression. A separate immutable first-ever date was not exposed. No relative-age conversion or original-date ordering assumption is used.
 - Live check on 2026-10-16: 169 unique candidates, 63 details, 81 requests, 16 internships and 14 new grads; all accepted source dates were historical. Complete rendered Workday ID sets matched all four queries. Marketing-facade/global inventory parity and unlabelled roles outside those queries remain unverified. Exact requests, counts and evidence are in [the Blue Origin reference](DIRECT_SCRAPER_CURLS.md#blue-origin).
+- `blueorigin`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### RTX
 
