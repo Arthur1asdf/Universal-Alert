@@ -71,11 +71,11 @@ def test_live_graduate_qualifications(record_id):
     {'location': {'name': 'Sydney, Australia'}}, {'location': {'name': 'New York, NY, Canada'}},
     {'offices': [{'name': 'Costa Mesa, California, United States', 'location': 'Toronto, Canada'}]},
     {'offices': []}, {'offices': None}, {'location': None},
-    {'id': True}, {'internal_job_id': None}, {'first_published': None},
+    {'id': True},  {'first_published': None},
     {'first_published': '2026-10-08'}, {'first_published': '2026-02-30T00:00:00Z'},
     {'content': ''}, {'content': 'Requires 5 years of professional experience.'},
     {'content': 'This is not an internship.'}, {'content': 'This is not a new-grad role.'},
-    {'content': 'High school students.'}, {'content': 'Join our talent community.'},
+    {'content': 'High school students.'},
     {'content': '<h3>Desired Qualifications</h3><p>This is not open for new graduates.</p>'},
     {'content': '<h3>Preferred Qualifications</h3><p>This is not open to new graduates.</p>'},
     {'content': 'New graduates are not eligible.'},
@@ -336,6 +336,7 @@ async def test_runner_keeps_valid_jobs_and_completes_baseline_with_rejections(co
     'absolute_url', 'location.name', 'offices', 'first_published'])
 @pytest.mark.parametrize('mode', ['missing', 'null', 'blank', 'wrong_type'])
 async def test_incomplete_records_keep_other_jobs_and_recheck_next_poll(field, mode, caplog):
+    accepted = field == 'internal_job_id' and mode == 'null'
     row = job()
     target = row
     parts = field.split('.')
@@ -346,8 +347,8 @@ async def test_incomplete_records_keep_other_jobs_and_recheck_next_poll(field, m
     else:
         target[parts[-1]] = {'null': None, 'blank': '', 'wrong_type': {'secret': 'private-token'}}[mode]
     result = await AndurilSource(client(board(row, job(5162263007)))).fetch()
-    assert [o.external_id for o in result.observations] == ['5162263007']
-    assert result.rejected == 1
+    assert [o.external_id for o in result.observations] == (['5148079007', '5162263007'] if accepted else ['5162263007'])
+    assert result.rejected == (0 if accepted else 1)
     corrected = await AndurilSource(client(board(job(), job(5162263007)))).fetch()
     assert len(corrected.observations) == 2 and corrected.rejected == 0
     assert 'private-token' not in caplog.text
@@ -513,3 +514,11 @@ async def test_slow_complete_body_outlives_shared_deadline_without_retry(caplog)
             assert http.retry_attempts == 0
             assert http.session.timeout.total == .05
     assert not any(record.levelno >= 40 for record in caplog.records)
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+    {'content': 'Join our talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert AndurilSource(None).to_observation(job(**changes)) is not None
