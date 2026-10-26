@@ -248,7 +248,7 @@ async def test_live_sample_and_detail_parity():
     {'title': 'Marketing Intern'}, {'title': 'Senior Software Engineer Intern'},
     {'title': 'Software Engineering Manager'}, {'title': 'International Sales'},
     {'title': 'Software Engineer Intern / New Grad'}, {'title': 'Physical Security Intern'},
-    {'internal_job_id': None}, {'id': True}, {'company_name': 'Other employer'},
+    {'id': True}, {'company_name': 'Other employer'},
     {'location': {'name': 'Remote'}}, {'location': {'name': 'Toronto, Canada'}},
     {'location': {'name': 'Boston, Canada, USA'}}, {'location': None},
     {'first_published': None}, {'first_published': '2026-02-30T00:00:00Z'},
@@ -275,10 +275,11 @@ def test_exclusions(changes):
 @pytest.mark.parametrize('value', [None, '', {}, []])
 @pytest.mark.asyncio
 async def test_incomplete_job_keeps_other_jobs(field, value):
+    accepted = field == 'internal_job_id' and value is None
     row = job(); row[field] = value
     result = await DatadogSource(client(board(row, job(8108241)))).fetch()
-    assert [o.external_id for o in result.observations] == ['8108241']
-    assert result.rejected == 1
+    assert [o.external_id for o in result.observations] == (['8052118', '8108241'] if accepted else ['8108241'])
+    assert result.rejected == (0 if accepted else 1)
 
 
 @pytest.mark.parametrize('value', [None, 'bad', {}, [], True, 0, 1, 999999])
@@ -371,3 +372,10 @@ async def test_actual_row_cap_reaches_operator(config_factory):
     sent = await operator_output(config_factory(), caught.value)
     for value in ('at most 1', 'rows=2', 'max_jobs', 'no partial', 'next scheduled poll'):
         assert value in sent['attachment']
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert DatadogSource(None).to_observation(job(**changes)) is not None
