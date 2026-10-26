@@ -38,7 +38,7 @@ def test_company_requirement_checks_allow_future_opportunities(company, notice):
     assert source.incompatible('This is not an internship.\n' + notice, *extra)
 
 
-@pytest.mark.parametrize('company', ['linkedin', 'humana'])
+@pytest.mark.parametrize('company', ['linkedin', 'humana', 'proctergamble'])
 @pytest.mark.parametrize('notice', NOTICES)
 def test_track_checks_allow_future_opportunities(company, notice):
     source = create_company_source(company, None)

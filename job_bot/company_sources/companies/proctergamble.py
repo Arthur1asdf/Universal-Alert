@@ -5,6 +5,7 @@ import re
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.eligibility import INTERN, TECHNICAL, words
 from job_bot.company_sources.public_json import PublicJsonSource, safe_url, strings, valid_date
 from job_bot.github_feeds import JobObservation
@@ -103,7 +104,7 @@ class ProcterGambleSource(PublicJsonSource):
         if stage not in STAGES or SENIOR.search(words(title)):
             return None
         if re.search(r'\b(?:not (?:(?:a|an|for) |(?:open|eligible|suitable) (?:to|for) )?(?:new[ -]grad(?:uate)?s?|interns?|internships?)|'
-                r'new graduates? (?:are )?not (?:eligible|accepted)|high school|talent (?:pool|community)|'
+                r'new graduates? (?:are )?not (?:eligible|accepted)|high school|'
                 r'returning interns? only|invitation.only|SkillBridge)\b', content, re.I) or cls.required_experience(content):
             return None
         if stage == 'Entry Level' and INTERN.search(words(title)):
@@ -173,8 +174,12 @@ class ProcterGambleSource(PublicJsonSource):
             self.fail(f'at most {self.max_details} candidate details', f'{len(candidates)} candidates')
         observations = []
         for row in candidates:
-            payload = await self.request_json('POST', self.api_url, f'detail job_id={row["id"]}',
-                json=dict(self.context_body('jobDetail'), jobId=row['id']))
+            with blocked_detail(self.source_id) as attempt:
+                payload = await self.request_json('POST', self.api_url, f'detail job_id={row["id"]}',
+                    json=dict(self.context_body('jobDetail'), jobId=row['id']))
+            if attempt.blocked:
+                rejected += 1
+                continue
             data = self.envelope(payload, 'jobDetail')
             if 'job' not in data:
                 self.fail('jobDetail.data.job field', 'missing detail envelope')
