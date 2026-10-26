@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_mercury": CompanyLogo("Mercury",
+        "https://s4-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/607/000/original/mercury-logo-icon-200px.png?1791236640",
+        "https://job-boards.greenhouse.io/mercury/jobs/6233910004", "2026-10-26"),
     "company_api_proctergamble": CompanyLogo("Procter & Gamble",
         "https://assets.phenompeople.com/CareerConnectResources/prod/PGBPGNGLOBAL/images/ProcterGamble_logo_1024x512-1790168020536.png",
         "https://www.pgcareers.com/us/en/search-results", "2026-10-23"),

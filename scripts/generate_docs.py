@@ -40,8 +40,13 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    'job_bot/company_sources/companies/mercury.py': 'Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence',
+    'tests/test_mercury_company_source.py': 'Mercury real graduate sample, synthetic internships, safe errors, record skips and HTTP cooldowns',
     'tests/fixtures/company_sources/mercury_jobs.json': 'Five sanitized Mercury public records: early-career frontend and experienced/business controls',
     'tests/fixtures/company_sources/mercury_detail.json': 'Mercury frontend detail for public identity, qualifications and original-date parity',
+    'job_bot/company_sources/logo_assets/originals/mercury.png': 'Reviewed official Mercury mark from its Greenhouse application header',
+    'job_bot/company_sources/logo_assets/mercury.png': 'Mercury mark centered on an opaque white 256px tile',
+
     'job_bot/company_sources/companies/rivian.py': 'Rivian bounded U.S. Jibe inventory with technical early-career gates including eligible application pools',
     'tests/test_rivian_company_source.py': 'Rivian real both-track fixtures, advisory totals, quiet skips, atomic failures and HTTP cooldowns',
     'tests/fixtures/company_sources/rivian_jobs.json': 'Sixteen sanitized Rivian public software/electrical/graduate and excluded-control records',

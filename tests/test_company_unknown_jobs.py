@@ -207,6 +207,8 @@ REGRESSIONS = [
     ('playstation', ('first_published',)),
     *[('akunacapital', field) for field in [('location','name'), ('metadata',0,'value'),
         ('metadata',1,'value'), ('offices',0,'location'), ('first_published',), ('application_deadline',)]],
+    ('mercury', ('location', 'name')), ('mercury', ('application_deadline',)),
+    ('mercury', ('first_published',)), ('mercury', ('offices',)),
     ('vercel', ('location', 'name')), ('vercel', ('offices',)),
     ('vercel', ('offices', 0, 'location')), ('vercel', ('application_deadline',)),
     ('reddit', ('location', 'name')), ('reddit', ('application_deadline',)),

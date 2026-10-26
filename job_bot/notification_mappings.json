@@ -144,7 +144,8 @@
       "key": "companies-5",
       "options": [
         {"emoji": "🇦", "section": "company", "key": "rivian", "label": "Rivian"},
-        {"emoji": "🇧", "section": "company", "key": "proctergamble", "label": "Procter & Gamble (P&G)"}
+        {"emoji": "🇧", "section": "company", "key": "proctergamble", "label": "Procter & Gamble (P&G)"},
+        {"emoji": "🇨", "section": "company", "key": "mercury", "label": "Mercury"}
       ]
     }
   ]
