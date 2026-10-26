@@ -1,0 +1,50 @@
+"""Future-opportunity language must not override otherwise valid role evidence."""
+from importlib import import_module
+
+import pytest
+
+from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
+from job_bot.company_sources.records import greenhouse_ids_valid
+from job_bot.company_sources.registry import create_company_source
+
+
+NOTICES = [
+    'Please note this posting is to advertise potential job opportunities.',
+    'This exact role may not be open today but could open in the near future.',
+    'Join our talent community.',
+    'Join our talent pool.',
+    'Expression of interest for future consideration.',
+    'This bucket application is not an official opening.',
+]
+
+
+@pytest.mark.parametrize('notice', NOTICES)
+def test_shared_role_policy_retains_future_opportunities(notice):
+    assert not incompatible_requirements(notice)
+    assert incompatible_requirements(notice + '\nRequired: 5 years of professional experience.')
+    for title, track in [('Software Engineer Intern', 'internship'), ('Hardware Engineer New Grad', 'new_grad')]:
+        assert career_track(title + ' - Talent Pool') == track
+        assert technical_title(title + ' - Talent Community')
+    assert career_track('Senior Software Engineer Intern - Talent Pool') is None
+    assert not technical_title('Marketing Intern - Talent Community')
+
+
+
+
+
+
+
+
+@pytest.mark.parametrize('internal', [None, 2])
+def test_greenhouse_public_identity_accepts_null_internal_id(internal):
+    assert greenhouse_ids_valid({'id': 1, 'internal_job_id': internal})
+
+
+@pytest.mark.parametrize('record', [
+    {}, {'id': 1}, {'id': None, 'internal_job_id': None},
+    {'id': True, 'internal_job_id': None}, {'id': 0, 'internal_job_id': None},
+    {'id': 1, 'internal_job_id': True}, {'id': 1, 'internal_job_id': 0},
+    {'id': 1, 'internal_job_id': '2'}, {'id': 1, 'internal_job_id': {}},
+])
+def test_greenhouse_public_identity_still_rejects_malformed_records(record):
+    assert not greenhouse_ids_valid(record)
