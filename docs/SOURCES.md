@@ -616,7 +616,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Advertised semicolon-separated locations are checked independently for explicit U.S. evidence. Offices cannot promote Remote International, foreign locations or bare CA into U.S. eligibility. Require a real internal requisition, exact tenant/application ID, original timezone-bearing `first_published` and a nonexpired deadline when supplied. Raw observations retain an allowlist of public mapping fields, excluding optional metadata/form/compliance fields and update timestamps.
 - Malformed envelopes, exceeded actual row bounds and duplicate IDs fail before any ingestion with safe request/body/count/timing evidence. Incomplete individual records remain quiet rejections. Shared HTTP body retries, cancellation, operator reporting and persistent 429 cooldowns retain existing behavior.
 - Verified 2026-10-16: all 305 IDs match both x.ai's rendered careers inventory and the xAI subset of SpaceX's public careers data. Local eligibility yields **2 internships and 2 new grads**, all Palo Alto and historical; first collection does not backfill them. See [requests and discovery limits](DIRECT_SCRAPER_CURLS.md#xai--spacexsi).
-
+- `xai`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### Shopify (public careers data API)
 
