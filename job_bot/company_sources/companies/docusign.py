@@ -272,7 +272,7 @@ class DocusignSource:
         if re.search(r'\bnot (?:a |an )?(?:new[ -]grad(?:uate)?|internship)\b|'
                      r'\bnot (?:open to|eligible for|suitable for) (?:new|recent) grad|'
                      r'\b(?:new|recent) grad(?:uate)?s? (?:are )?not (?:eligible|considered|accepted)\b|'
-                     r'\b(?:high school|talent pool|talent community)\b', role, re.I):
+                     r'\b(?:high school)\b', role, re.I):
             return True
         required = cls.required_text(responsibilities) + '\n' + cls.required_text(qualifications)
         # A preferred sentence must not hide a separate mandatory requirement.
