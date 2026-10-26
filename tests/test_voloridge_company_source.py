@@ -274,13 +274,13 @@ async def test_complete_live_board_tracks_dates_and_detail_parity():
     {'location': {'name': 'Jupiter, FL, Canada'}},
     {'offices': [{'location': 'Toronto, Canada'}]}, {'offices': []}, {'offices': None},
     {'offices': [{'location': None}]}, {'location': None}, {'id': True},
-    {'internal_job_id': None}, {'first_published': None}, {'first_published': {}},
+    {'first_published': None}, {'first_published': {}},
     {'first_published': '2026-10-08'}, {'first_published': '2026-02-30T00:00:00Z'},
     {'content': ''}, {'content': '<p></p>'},
     {'content': 'This role is not open to new graduates.'},
     {'content': 'This role is not for new grads.'}, {'content': 'Requires 5 years of professional experience.'},
     {'content': 'This is not an internship.'}, {'content': 'This is not a new-grad role.'},
-    {'content': 'High school students.'}, {'content': 'Join our talent community.'},
+    {'content': 'High school students.'},
     {'content': '<h3>Preferred Skills and Previous Experience</h3><p>This is not open for new graduates.</p>'},
     {'application_deadline': '2020-01-01T00:00:00Z'}, {'application_deadline': 'invalid'},
     {'application_deadline': {}},
@@ -405,3 +405,11 @@ async def test_body_retry_exhaustion_preserves_actual_policy_in_operator_output(
     assert 'No body-read retry' not in sent['attachment']
     assert 'private-token' not in sent['attachment'] + sent['embed']
     assert http.request_attempts == 3 and all(r.released for r in replies)
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+    {'content': 'Join our talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert VoloridgeSource(None).to_observation(job(**changes)) is not None
