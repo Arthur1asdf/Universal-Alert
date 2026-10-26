@@ -544,6 +544,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Ignores reported totals and validates actual row limits, IDs, paired country/location fields, list/detail identity and application availability before returning a snapshot. Limits are 2,000 records and 200 details; failures emit no partial observations. Shared HTTP retries and durable 429 cooldowns apply without adapter restarts.
 - Detail `efcustomTextPostDate[0]` is the displayed Date posted; zero search `postedTs` and creation-based card ages are not used. Missing/unreadable dates remain unknown. Initial publication before employer refreshes is unverified.
 - On 2026-10-16, all 57 U.S. API IDs matched all six rendered website pages. Seven technical details yielded zero eligible internships and zero new grads. Both positive tracks are synthetic in tests. Full requests, filter comparisons and limitations are in [the Twilio reference](DIRECT_SCRAPER_CURLS.md#twilio).
+- `twilio`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### eBay public Phenom and RippleMatch inventories
 
