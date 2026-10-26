@@ -631,6 +631,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Candidate IDs are looked up sequentially in the public legacy search. Matching ID/title, active application identity and valid `posted_date` are required. That date is preserved as a calendar date; newer-search `createdDate` and `updatedDate` differ and are not publication dates. Both verified `account.amazon.jobs` and `account.amazon.com` application hosts are accepted; observations use the public job-page URL.
 - Search/detail failures retain safe request, count, timing and pre-decode HTTP/body evidence through the existing operator report. Shared complete-body retries and durable 429 cooldowns apply. Bad individual fields or withdrawn details are quiet rejections, rechecked next poll; a failed source emits no partial observations.
 - [Discovery evidence and tested cURLs](DIRECT_SCRAPER_CURLS.md#amazon) distinguish complete university website parity from the broader API inventories and their coverage limits. No claim covers all untagged early-career jobs or every Amazon subsidiary.
+- `amazon`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ## Northrop Grumman
 
