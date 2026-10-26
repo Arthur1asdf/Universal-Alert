@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import replace
 from urllib.parse import urlsplit
 
+from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, refresh_interval
 from job_bot.company_sources.public_json import PublicJsonSource
 from job_bot.utils.http import HttpResponseError
 
@@ -27,7 +28,7 @@ class SitemapSource(PublicJsonSource):
     max_xml_chars = 10_000_000
     batch_size = 100
     refresh_seconds = 7 * 86400
-    checkpoint_version = 1
+    checkpoint_version = 2
 
     def __init__(self, http_client):
         super().__init__(http_client)
@@ -44,14 +45,14 @@ class SitemapSource(PublicJsonSource):
             data = json.loads(value)
             if not isinstance(data, dict):
                 raise ValueError
-            if data.get('version') != self.checkpoint_version:
+            if data.get('version') not in (1, self.checkpoint_version):
                 return
             entries = data['entries']
             if not isinstance(entries, dict) or len(entries) > self.max_rows:
                 raise ValueError
             for key, entry in entries.items():
                 if (not isinstance(key, str) or not re.fullmatch('[a-f0-9]{64}', key)
-                        or not isinstance(entry, list) or len(entry) != 2
+                        or not valid_checkpoint_entry(entry)
                         or not isinstance(entry[0], str) or not re.fullmatch('[a-f0-9]{64}', entry[0])
                         or type(entry[1]) not in (int, float) or not 0 <= entry[1] <= time.time() + 300):
                     raise ValueError
@@ -137,7 +138,7 @@ class SitemapSource(PublicJsonSource):
             previous = proposed.get(key)
             # Sitemap lastmod can be a generation timestamp; never use it as a
             # date or sole refresh trigger. Periodic rereads detect silent edits.
-            if previous is None or previous[0] != fingerprint or now - previous[1] >= self.refresh_seconds:
+            if previous is None or previous[0] != fingerprint or now - previous[1] >= refresh_interval(previous, self.refresh_seconds):
                 pending.append((jid, url, key, fingerprint))
         pending.sort(key=lambda entry: (proposed.get(entry[2], ['', 0])[1], entry[0]))
         observed, rejected = [], invalid
@@ -147,7 +148,12 @@ class SitemapSource(PublicJsonSource):
         for jid, url, key, fingerprint in pending[:batch_limit]:
             self.context = f'detail job_id={jid} GET {url}'
             try:
-                observation = await self.read_job(url, jid)
+                with blocked_detail(self.source_id, checkpointed=True) as attempt:
+                    observation = await self.read_job(url, jid)
+                if attempt.blocked:
+                    proposed[key] = [fingerprint, now, 'blocked']
+                    rejected += 1
+                    continue
             except HttpResponseError as error:
                 if error.status not in (404, 410):
                     raise

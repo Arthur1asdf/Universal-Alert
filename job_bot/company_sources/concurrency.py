@@ -6,20 +6,23 @@ from collections.abc import AsyncIterator, Callable, Coroutine, Sequence
 from typing import Any, TypeVar
 
 from job_bot.utils.http import RateLimitError
+from job_bot.company_sources.detail_policy import read_detail
 
 Item = TypeVar("Item")
 Result = TypeVar("Result")
 
 
 async def detail_batches(
-    items: Sequence[Item], fetch: Callable[[Item], Coroutine[Any, Any, Result]], *, limit: int,
+    items: Sequence[Item], fetch: Callable[[Item], Coroutine[Any, Any, Result]], *, limit: int, source_id: str | None = None, blocked_result=None,
 ) -> AsyncIterator[list[tuple[Item, Result]]]:
     """Finish and validate one batch before scheduling the next; retain input order."""
     if limit < 1:
         raise ValueError("detail concurrency must be positive")
     for offset in range(0, len(items), limit):
         batch = items[offset:offset + limit]
-        tasks = [asyncio.create_task(fetch(item)) for item in batch]
+        tasks = [asyncio.create_task(
+            read_detail(source_id, fetch, item, blocked_result=blocked_result)
+            if source_id is not None else fetch(item)) for item in batch]
         try:
             results = await asyncio.gather(*tasks)
         except BaseException as error:
