@@ -594,6 +594,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Matching office codes/names establish U.S. locations. Student audience plus Intern/Regular Full-Time distinguishes tracks; explicit seniority, negative eligibility and incompatible requirements override metadata. Technical, quantitative and reviewed investment-analysis families remain supported; broad rotational and proprietary-trading roles remain excluded.
 - Candidate details validate identity, role fields, active/nonexploratory state and Apply availability. Unknown individual records skip; transport, envelope or conflicting identity failures stop ingestion. Shared retries and durable cooldowns apply.
 - Request-dependent detail dates are not publication evidence: observations remain undated and use **No time**. October 25 API and HTML inventories matched all 93 regular + 12 internship IDs; the read-only API adapter accepted nine jobs in 11 requests. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
+- `deshaw`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### xAI / SpaceXSI (public Greenhouse board)
 
