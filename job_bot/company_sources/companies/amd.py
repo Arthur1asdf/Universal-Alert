@@ -193,7 +193,7 @@ class AMDSource:
     @staticmethod
     def incompatible(description: str) -> bool:
         text = BeautifulSoup(description, 'html.parser').get_text('\n', strip=True)
-        if re.search(r'\bnot (?:a |an )?(?:new[ -]grad(?:uate)?|internship)\b|\bhigh school\b|\btalent (?:pool|community)\b', text, re.I):
+        if re.search(r'\bnot (?:a |an )?(?:new[ -]grad(?:uate)?|internship)\b|\bhigh school\b', text, re.I):
             return True
         # AMD separates optional experience from academic requirements. Explicit
         # must/required/minimum requirements remain binding even in that section.

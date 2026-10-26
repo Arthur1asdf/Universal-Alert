@@ -81,7 +81,7 @@ async def test_valid_empty_inventory_and_complete_pagination():
     {'country':'Canada','country_code':'CA'}, {'country':'Canada','country_code':'US'},
     {'internal':True}, {'searchable':False}, {'applyable':False}, {'client_code':'other'},
     {'description':'This is not an internship.'}, {'description':'This is not a new-grad role.'},
-    {'description':'High school internship.'}, {'description':'Join our talent community.'},
+    {'description':'High school internship.'},
     {'description':'Requires 5 years of professional experience.'},
     {'description':'<p>PREFERRED EXPERIENCE:</p><p>Must have 5 years of industry experience.</p>'},
     {'description':'<p>PREFERRED EXPERIENCE:</p><p>This is not an internship.</p>'},
@@ -311,3 +311,10 @@ async def test_later_query_failure_does_not_ingest_and_reaches_operator(config_f
         assert 'private-token' not in failure.describe()+state['last_error']+str(embed.to_dict())
     finally:
         await database.close()
+
+
+@pytest.mark.parametrize('changes', [
+    {'description':'Join our talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert AMDSource(None).to_observation(job(**changes)) is not None
