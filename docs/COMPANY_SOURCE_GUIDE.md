@@ -1133,3 +1133,13 @@ The eleven-record public fixture retains the duties, career segmentation and qua
 Commit preparation verified all ten implementation snapshots independently, with a documentation commit immediately after each. The largest implementation changes 454 lines. Final notification checks passed 61 tests with one environment-dependent skip; compilation, skill validation, generated documentation and local-link checks passed. The subsequent route review restores the working Capital One and Boeing HTML-card APIs, with scope parity, complete-adapter timings and limitations in the curl reference. HTML response format alone no longer disqualifies a public API.
 
 The HTML-returning API review subsequently passed the full suite (11,247 tests, 30 skipped). Capital One and Boeing use paginated APIs again, with candidate details refreshed each poll; sitemap checkpoints remain only on the documented fallback sources. The request reference distinguishes complete API runs, bounded detail batches and coverage-only comparisons.
+
+### Mercury fixture provenance
+
+- The October 26 public Greenhouse sample contains five sanitized records: the early-career frontend opening and four experienced/business controls. The separate frontend detail has matching public fields and original publication date. Both JSON fixtures omit form/compliance/internal metadata; internship, hardware and test-date variants are synthetic.
+
+### Mercury verification
+
+- Use the generic source/logo smoke scripts with `mercury`. Five sanitized public records cover the actual early-career frontend role and experienced/business controls; the separate detail fixture verifies list identity and original-date agreement. Internship/hardware and delivery-date cases are explicitly synthetic.
+- Run `tests/test_mercury_company_source.py`, shared record/unknown-job/advisory-total suites, notification/logo checks and the two-pass SQLite/fake-Discord workflow. Cover Mercury's nullable administrative offices, Canada/U.S. location alternatives, coursework-based early-career evidence, mandatory versus optional requirements, incomplete records, conflicts/caps, actual operator output and durable cooldown recovery. [Discovery reference](DIRECT_SCRAPER_CURLS.md#mercury).
+- October 26 validation: 146 Mercury-focused adapter/shared cases passed; notification/logo/runner/public-JSON checks passed (452 passed, 1 skipped). The full suite recorded 11,624 passed and 30 skipped, with 11 localhost-socket checks blocked by sandbox permissions; all 11 passed when rerun with socket access, for 11,635 passing cases across the runs. Source/logo live smoke, generated docs, local links and whitespace checks passed. Deployment and channel verification remain pending.
