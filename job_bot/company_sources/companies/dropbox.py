@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
-from job_bot.company_sources.records import has_fields, skip_record
+from job_bot.company_sources.records import has_fields, skip_record, greenhouse_ids_valid
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
@@ -134,8 +134,8 @@ class DropboxSource:
         track = career_track(title)
         if job.get('company_name') != self.company_name or not track or not technical_title(title):
             return None
-        if any(type(job.get(key)) is not int or job[key] <= 0 for key in ('id', 'internal_job_id')):
-            return None  # Prospect/talent-pool posts have no internal requisition.
+        if not greenhouse_ids_valid(job):
+            return None
         content = job.get('content')
         if not isinstance(content, str) or not content.strip():
             return None
@@ -167,7 +167,7 @@ class DropboxSource:
     @staticmethod
     def incompatible(description: str) -> bool:
         # Reject explicit negatives even below the optional qualifications heading.
-        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school|talent (?:pool|community))\b', description, re.I):
+        if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|high school)\b', description, re.I):
             return True
         required = re.split(r'\bPreferred Qualifications\b', description, maxsplit=1, flags=re.I)[0]
         required = re.sub(r'\byears?[’\']', 'years', required)

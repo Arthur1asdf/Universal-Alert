@@ -71,11 +71,11 @@ async def test_both_synthetic_tracks_preserve_dates_ids_and_us_alternatives():
     {'title': 'Physical Security Intern'}, {'company_name': 'Other'},
     {'location': {'name': 'Remote'}}, {'location': {'name': 'Remote - Canada: Select locations'}},
     {'location': {'name': 'New York, NY, Canada'}}, {'location': None},
-    {'id': True}, {'internal_job_id': None}, {'first_published': None},
+    {'id': True},  {'first_published': None},
     {'first_published': '2026-10-08'}, {'first_published': '2026-02-30T00:00:00Z'},
     {'content': ''}, {'content': 'Requires 5 years of professional experience.'},
     {'content': 'This is not an internship.'}, {'content': 'This is not a new-grad role.'},
-    {'content': 'High school students.'}, {'content': 'Join our talent community.'},
+    {'content': 'High school students.'},
     {'content': '<h3>Preferred Qualifications</h3><p>This is not an internship.</p>'},
     {'application_deadline': '2020-01-01T00:00:00Z'}, {'application_deadline': 'invalid'},
     {'absolute_url': 'https://jobs.dropbox.com/listing/42?gh_jid=8261911'},
@@ -279,3 +279,11 @@ async def test_runner_keeps_valid_jobs_and_completes_baseline_with_rejections(co
 
     finally:
         await database.close()
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+    {'content': 'Join our talent community.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert DropboxSource(None).to_observation(job(**changes)) is not None
