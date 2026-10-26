@@ -846,6 +846,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Local gates require explicit U.S. location evidence, active externally visible jobs, matching list/detail identity, a safe Humana/CenterWell Workday application path, original `postedDate`, technical duties and defensible internship/new-grad evidence. Degree-only roles, experienced MBA internships, senior/unrelated roles, SkillBridge/high-school programs and unusable records are excluded. Valid U.S. alternatives are retained; unknown individual records recheck next poll without an operator ping.
 - October 23, 2026: 2,091 unique API records, 22 candidate details, **2 internships / 0 new grads**, both historical. All 10 website internship IDs matched. The broad HTML traversal repeated records and yielded 2,057 unique IDs, all present in the API; fresh comparisons confirmed unstable public ordering. Stable full-set parity remains unverified, and collection cannot recover unseen IDs omitted by provider reordering. See [requests and detailed evidence](DIRECT_SCRAPER_CURLS.md#humana).
 - Shared HTTP recovery, durable cooldowns, logo enrichment, deduplication, date suppression and both-track publishing apply. The bundled logo and companies-4 / 🇫 notification choice are ready; deployment and live synchronization are pending.
+- `humana`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### BAE Systems
 
