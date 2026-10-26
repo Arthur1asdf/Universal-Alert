@@ -958,6 +958,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - **Identity/date:** requisition IDs, matching public summary/detail fields and verified Salesforce Workday URLs. Preserve `External_Job_Posting_Start_Date`; browser date formatting can display the preceding day in U.S. timezones. Do not substitute feed refresh timestamps. A missing/unusable/unmatched job is skipped and reconsidered next poll; malformed envelopes, HTTP errors, conflicting valid records and actual row bounds fail before ingestion.
 - **Checked 2026-10-23:** both feeds contained the same 1,584 IDs and shared fields; live adapter returned 6 internships and 3 graduates, with 1,575 rejected unique jobs. All nine accepted dates were historical, so zero current-day deliveries. The website's 13 U.S. Intern/New Grads IDs and both global graduate pages (36 IDs) matched; all 1,584 rendered UI results were not independently enumerated. Subsidiary inventories beyond the jobs represented in these feeds are unverified.
 - **Integration:** bundled official newsroom logo; `companies-4` / 🇶 Salesforce choice for notification channel `1560513991669846156`. Tests and read-only smoke pass; runtime activation and live panel synchronization remain pending deployment.
+- `salesforce`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ## LinkedIn
 
