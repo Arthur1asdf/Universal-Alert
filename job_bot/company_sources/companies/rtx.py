@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, refresh_interval
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import request_counts
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, technical_title
@@ -53,7 +54,7 @@ class RTXSource:
     detail_interval_seconds = 2.0
     search_interval_seconds = 0.5
     refresh_seconds = 7 * 24 * 60 * 60
-    checkpoint_version = 1
+    checkpoint_version = 2
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient):
@@ -75,7 +76,7 @@ class RTXSource:
             saved = json.loads(value)
             if not isinstance(saved, dict) or type(saved.get('version')) is not int:
                 raise ValueError
-            if saved['version'] != self.checkpoint_version:
+            if saved['version'] not in (1, self.checkpoint_version):
                 self._inventory = None
                 return
             entries = saved.get('entries')
@@ -83,7 +84,7 @@ class RTXSource:
                     or type(saved.get('initial_complete')) is not bool):
                 raise ValueError
             for key, entry in entries.items():
-                if (not re.fullmatch(r'[0-9a-f]{64}', key) or not isinstance(entry, list) or len(entry) != 2
+                if (not re.fullmatch(r'[0-9a-f]{64}', key) or not valid_checkpoint_entry(entry)
                         or not isinstance(entry[0], str) or not re.fullmatch(r'[0-9a-f]{64}', entry[0])
                         or type(entry[1]) is not int or not 0 <= entry[1] <= 4102444800):
                     raise ValueError
@@ -226,7 +227,7 @@ class RTXSource:
         pending = [row for path, row in inventory.items() if self.candidate(row['title'])
                    and (self.digest(path) not in proposed
                         or proposed[self.digest(path)][0] != fingerprints[self.digest(path)]
-                        or not 0 <= now - proposed[self.digest(path)][1] < self.refresh_seconds)]
+                        or not 0 <= now - proposed[self.digest(path)][1] < refresh_interval(proposed[self.digest(path)], self.refresh_seconds))]
         # Preserve website order among new/changed candidates; refresh old checks last.
         pending.sort(key=lambda row: (self.digest(row['externalPath']) in proposed
                                      and proposed[self.digest(row['externalPath'])][0] == self.digest(row),
@@ -235,8 +236,13 @@ class RTXSource:
         observations, records, ids = [], [], set()
         for row in selected:
             path = row['externalPath']
-            data, evidence, context = await self.paced_request('GET', API + path,
-                f'detail requisition={row["bulletFields"][0]} selected={len(selected)} pending={len(pending)} inventory={len(inventory)}', started)
+            with blocked_detail(self.source_id, checkpointed=True) as attempt:
+                data, evidence, context = await self.paced_request('GET', API + path,
+                    f'detail requisition={row["bulletFields"][0]} selected={len(selected)} pending={len(pending)} inventory={len(inventory)}', started)
+            if attempt.blocked:
+                requests += 1
+                proposed[self.digest(path)] = [fingerprints[self.digest(path)], now, 'blocked']
+                continue
             requests += 1
             d = self.read_detail(data, row, evidence, context)
             if d is not None:
