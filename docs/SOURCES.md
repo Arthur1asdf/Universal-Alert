@@ -771,6 +771,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Local gates require structured U.S. country plus explicit advertised U.S. locations, internship/new-grad titles and compatible requirements. Full-time metadata can accompany an explicit internship; unknown commitments are skipped. Role-specific duties admit technical deployment strategists, infrastructure and privacy engineers alongside the shared broad technical families.
 - Original `createdAt` maps to the UTC date-only value verified in Lever JobPosting `datePosted`; updates never refresh it. Missing/unusable records are quiet rejections, matching public duplicates deduplicate, and conflicting records/envelopes or more than 5,000 actual rows fail the complete snapshot. Public-only hashes ignore unknown metadata.
 - The live check accepted 35 internships and 28 graduates; most are historical. Palantir Technologies is an explicit employer alias. Registry/logo and companies-3 / 🇱 notification coverage are included; activation and live panel verification remain pending deployment.
+- `palantir`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### Cursor
 
