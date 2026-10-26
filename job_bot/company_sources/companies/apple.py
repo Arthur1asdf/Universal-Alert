@@ -8,6 +8,7 @@ import re
 from collections.abc import Mapping
 from urllib.parse import quote
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.records import has_fields, inventory_key, job_rows, skip_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, technical_title, words
@@ -298,8 +299,13 @@ class AppleSource:
             details += 1
             if details > self.max_details:
                 raise AppleResponseError("Apple detail request limit exceeded")
-            data, _, _ = await self.http_client.get_json(
-                self.detail_url + job_id, headers=self.headers, params={"locale": "en-us"})
+            with blocked_detail(self.source_id) as attempt:
+                data, _, _ = await self.http_client.get_json(
+                    self.detail_url + job_id, headers=self.headers, params={"locale": "en-us"})
+            if attempt.blocked:
+                requests += 1
+                rejected += 1
+                continue
             requests += 1
             if not isinstance(data, Mapping) or not isinstance(data.get("res"), Mapping):
                 rejected += 1
@@ -384,7 +390,7 @@ class AppleSource:
         if re.search(r"\b(?:[2-9]|[1-9][0-9]+)\s*(?:plus\s*)?years?\s+(?:of\s+)?(?:\w+\s+){0,4}experience\b", text):
             return None
         combined = words(" ".join(str(detail.get(k) or "") for k in ("jobSummary", "description", "minimumQualifications")))
-        if re.search(r"\b(?:not (?:a |an )?(?:new grad|current vacancy|open position)|talent (?:pool|community))\b", combined):
+        if re.search(r"\bnot (?:a |an )?new grad\b", combined):
             return None
         if track == "internship" and not re.search(r"\b(?:pursuing|enrolled|working toward)\b", text):
             return None

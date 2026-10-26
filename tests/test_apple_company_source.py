@@ -121,7 +121,7 @@ def test_rejects_foreign_unpublished_or_wrong_track(change):
     {'postDateInGMT': None}, {'postDateInGMT': '2026-10-06'}, {'postDateInGMT': 'broken'},
     {'minimumQualifications': ''}, {'minimumQualifications': 'Bachelor degree already completed.'},
     {'minimumQualifications': 'Pursuing a BS. Requires 3+ years of relevant industry experience.'},
-    {'description': 'Join our talent pool.'}, {'locations': []},
+    {'locations': []},
 ])
 def test_detail_evidence_is_required(change):
     assert AppleSource.to_observation(jobs()[0], details()['200664785'] | change, 'internship') is None
@@ -507,3 +507,10 @@ async def test_html_positive_cannot_be_erased_by_later_matching_zeros():
     with pytest.raises(AppleAPIError, match='earlier_positive=True'):
         await source.fetch_inventory(None)
     assert http.post_json.await_count == 4
+
+
+@pytest.mark.parametrize('change', [
+    {'description': 'Join our talent pool.'},
+])
+def test_future_opportunity_posts_remain_eligible(change):
+    assert AppleSource.to_observation(jobs()[0], details()['200664785'] | change, 'internship') is not None
