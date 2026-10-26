@@ -29,6 +29,13 @@ def test_shared_role_policy_retains_future_opportunities(notice):
     assert not technical_title('Marketing Intern - Talent Community')
 
 
+@pytest.mark.parametrize('company', ['baesystems'])
+@pytest.mark.parametrize('notice', NOTICES)
+def test_company_requirement_checks_allow_future_opportunities(company, notice):
+    source = create_company_source(company, None)
+    extra = {'baesystems': ('',), 'docusign': ('',), 'rivian': ('', '')}.get(company, ())
+    assert not source.incompatible(notice, *extra)
+    assert source.incompatible('This is not an internship.\n' + notice, *extra)
 
 
 
