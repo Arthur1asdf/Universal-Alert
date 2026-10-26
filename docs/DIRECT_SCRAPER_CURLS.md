@@ -1966,6 +1966,12 @@ Checked **2026-10-16 (America/New_York)**. Implemented and registered as `visa` 
 - Live adapter smoke: **47 requests, seven new grads, zero internships, 270 rejected** across 277 unique U.S. postings. Two accepted software roles explicitly welcome graduates/early-career applicants; five product/program roles allow zero work experience with a PhD. A degree requirement by itself does not qualify a job. All four early-board U.S. records carry Staff titles, including three otherwise student PhD internships; the configured seniority exclusion rejects them. Positive non-senior internship and hardware test cases are synthetic.
 - One accepted job has October 16 publication; the other six are historical and subject to shared delivery suppression. Existing deduplication still determines actual new deliveries. The sampled `REF089580W` public JobPosting JSON-LD agrees with detail `startDate=2026-10-16`, title, requisition and Denver location (`validThrough=2026-10-23`). Original dates before migration from SmartRecruiters are unavailable; no date is invented.
 
+### October 26 pagination verification
+
+- Read-only public requests reproduced the Workday rewind: the main U.S. board returned 14 full pages plus six jobs, then 20 first-page jobs at offset 286. Offset 986 also returned page one. Both comparisons matched during this check; the failed production poll's original first-page content is unavailable, so its precise record/order drift cannot be established.
+- The corrected adapter completed both boards in 52 requests: eight new grads, zero internships and 282 rejected jobs. This fetch performed no ingestion or Discord publishing. Deployment remains pending.
+- Regression cases cover reordered/current-head rewinds, changed first-page membership, nonterminal duplicate-only pages, multiplicity differences, conflicting boundary rereads and actual page-cap exhaustion. Counters remain advisory; no page limit was increased.
+
 ### Tested search requests
 
 General board, U.S., all role families and career stages:

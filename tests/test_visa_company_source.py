@@ -475,3 +475,98 @@ def test_plain_negative_overrides_graduate_title():
     assert VisaSource.to_observation(job(title='Software Engineer New Grad', jobDescription='This role is not for new graduates.')) is None
     # A graduate-student internship remains the internship track.
     assert VisaSource.to_observation(job(title='Graduate Software Intern', jobDescription='Currently pursuing a degree.')).track == 'internship'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('head_change', ['order', 'known_membership', 'new_member'])
+async def test_rewind_uses_current_unordered_head_and_preserves_other_jobs(head_change):
+    records = [clone(i) for i in range(1, 22)]
+    boundary_reads = 0
+    terminal = False
+    head = [row(d) for d in records[:20]]
+    if head_change == 'known_membership':
+        head = [row(d) for d in records[1:]]
+    elif head_change == 'new_member':
+        head = [row(d) for d in records[1:20]] + [row(clone(22))]
+
+    def mutate(method, url, kwargs, data):
+        nonlocal boundary_reads, terminal
+        if method != 'POST' or '/Visa_Early_Careers/' in url:
+            return data
+        offset = kwargs['json']['offset']
+        # Counters deliberately disagree with actual content throughout.
+        data['total'] = 287
+        if offset >= 21:
+            terminal = True
+            boundary_reads += 1
+            data['jobPostings'] = deepcopy(head[boundary_reads:] + head[:boundary_reads])
+            data['facets'] = [] if head_change == 'order' else [{'facetParameter': 'locationCountry'}]
+        elif offset == 0 and terminal:
+            data['jobPostings'] = deepcopy(list(reversed(head)))
+        return data
+
+    http = client(records, mutate=mutate)
+    result = await VisaSource(http).fetch()
+    expected = set(range(1 if head_change == 'order' else 2, 22))
+    assert {o.external_id for o in result.observations} == {f'{n:032x}' for n in expected}
+    assert result.rejected == {'order': 0, 'known_membership': 1, 'new_member': 2}[head_change]
+    assert boundary_reads == 2
+    assert [c.kwargs['json']['offset'] for c in http.request.await_args_list
+            if c.args[0] == 'POST' and '/Visa/jobs' in c.args[1]] == [0, 20, 21, 0, 21, 0]
+
+
+@pytest.mark.asyncio
+async def test_nonterminal_duplicate_only_page_continues_to_later_unique_jobs():
+    records = [clone(i) for i in range(1, 31)]
+    def mutate(method, url, kwargs, data):
+        if method == 'POST' and '/Visa/jobs' in url:
+            offset = kwargs['json']['offset']
+            if offset == 20:
+                data['jobPostings'] = [row(d) for d in records[10:20]]
+            elif offset == 30:
+                data['jobPostings'] = [row(d) for d in records[20:]]
+        return data
+    http = client(records, mutate=mutate)
+    result = await VisaSource(http).fetch()
+    assert len(result.observations) == 30 and result.rejected == 0
+    assert [c.kwargs['json']['offset'] for c in http.request.await_args_list
+            if c.args[0] == 'POST' and '/Visa/jobs' in c.args[1]] == [0, 20, 0, 30, 40, 0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['changed_boundary', 'multiplicity', 'cap'])
+async def test_rewind_failures_retain_operator_evidence_and_never_ingest(failure, config_factory, monkeypatch):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    records = [clone(i) for i in range(1, 42)]
+    boundary_reads = 0
+    monkeypatch.setattr(VisaSource, 'max_pages', 2)
+    def mutate(method, url, kwargs, data):
+        nonlocal boundary_reads
+        if method == 'POST' and kwargs['json']['offset'] == 40:
+            boundary_reads += 1
+            if failure != 'cap':
+                data['jobPostings'] = [row(d) for d in records[:20]]
+                if boundary_reads == 2:
+                    if failure == 'changed_boundary':
+                        data['jobPostings'][0]['title'] = 'private-token'
+                    else:
+                        data['jobPostings'].append(deepcopy(data['jobPostings'][0]))
+                        data['jobPostings'].pop(1)
+            data['private'] = 'private-token'
+        return data
+    http = client(records, mutate=mutate)
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    try:
+        with pytest.raises(VisaResponseError) as caught:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('visa', http)
+        pipeline.ingest_observations.assert_not_awaited()
+        assert await database.get_delivery_counts() == {}
+        assert all(c.args[0] == 'POST' for c in http.request.await_args_list)
+        await assert_operator(config, caught.value, 'boundary', 'board=Visa', 'offset=40',
+                              'raw_rows', 'unique_ids', 'rewind_checks', 'No adapter retry')
+    finally:
+        await database.close()

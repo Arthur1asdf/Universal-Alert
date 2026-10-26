@@ -168,6 +168,42 @@ class VisaSource:
             return False
         return cls.technical(title) or career_track(title) is not None or text == 'analyst'
 
+    @classmethod
+    def page_records(cls, rows):
+        # Ignore ordering, but retain multiplicity and every compared field.
+        return sorted(json.dumps(cls.search_record(row), sort_keys=True) for row in rows)
+
+    def reconcile_first_page(self, board, first, rows, seen, unique, evidence, context):
+        """Reconcile membership drift without accepting conflicting public records."""
+        current, rejected = {}, set()
+        unidentified = 0
+        for row in rows:
+            if not valid_record(self.source_id, self.validate_search_row, row, evidence, context, error=VisaResponseError):
+                path = row.get('externalPath') if isinstance(row, Mapping) else None
+                if isinstance(path, str) and PATH.fullmatch(path):
+                    rejected.add(path)
+                else:
+                    unidentified += 1
+                continue
+            path, record = row['externalPath'], self.search_record(row)
+            previous = current.get(path, seen.get((board, path), (None, record))[1])
+            if previous != record:
+                raise VisaResponseError('matching public records on first-page verification',
+                    f'first-page records changed; ID={PATH.fullmatch(path)[1]}', evidence, context)
+            current[path] = record
+            if (board, path) not in seen:
+                rejected.add(path)
+        original_paths = {r['externalPath'] for r in first
+                          if isinstance(r.get('externalPath'), str) and PATH.fullmatch(r['externalPath'])}
+        rejected.update(original_paths - current.keys())
+        # Unknown/new or disappeared first-page jobs are reconsidered next poll.
+        newly_rejected = {path for path in rejected if path in unique or (board, path) not in seen}
+        for path in rejected:
+            unique.pop(path, None)
+        original_unidentified = sum(not isinstance(r.get('externalPath'), str)
+                                    or not PATH.fullmatch(r['externalPath']) for r in first)
+        return newly_rejected, max(0, unidentified - original_unidentified)
+
     async def fetch(self) -> CompanySourceResult:
         started = time.monotonic()
         unique, seen = {}, {}
@@ -176,25 +212,44 @@ class VisaSource:
             total, first = None, None
             offset = 0
             wrapped = False
+            rejected_checks, unidentified_checks = set(), 0
+            rewind_checks = 0
             for page in range(self.max_pages + 1):
                 context = f'search board={board} country=US query=empty page={page+1} offset={offset} limit={self.page_size}'
                 data, evidence, context = await self.request_json('POST', API + '/' + board + '/jobs',
                     context, started, json=self.body(offset))
                 requests += 1
                 rows, total = self.read_page(data, total, offset, evidence, context)
+                evidence.update(raw_rows=offset, unique_ids=len(seen), rewind_checks=rewind_checks)
                 if not rows:
                     break
-                # Workday rewinds out-of-range offsets to the first page.
-                if first is not None and [self.search_record(r) for r in rows] == first:
-                    data, evidence, context = await self.request_json('POST', API + '/' + board + '/jobs',
-                        f'verification of wrapped boundary offset={offset} limit={self.page_size}', started, json=self.body(offset))
+                # Facets and repeated IDs suggest a rewind, but do not prove it.
+                # Compare with the current head: the original page can move.
+                repeated = any(isinstance(r, Mapping) and isinstance(r.get('externalPath'), str)
+                               and (board, r['externalPath']) in seen for r in rows)
+                if first is not None and (data['facets'] or repeated):
+                    rewind_checks += 1
+                    evidence['rewind_checks'] = rewind_checks
+                    head_data, head_evidence, head_context = await self.request_json('POST', API + '/' + board + '/jobs',
+                        f'rewind probe board={board} country=US query=empty candidate_offset={offset} offset=0 limit={self.page_size}',
+                        started, json=self.body(0))
                     requests += 1
-                    boundary, _ = self.read_page(data, total, offset, evidence, context)
-                    if [self.search_record(r) for r in boundary] != first:
-                        raise VisaResponseError('stable first-page rewind at terminal offset',
-                            f'wrapped boundary changed; offset={offset}', evidence, context)
-                    wrapped = True
-                    break
+                    head, _ = self.read_page(head_data, total, 0, head_evidence, head_context)
+                    head_evidence.update(raw_rows=offset, unique_ids=len(seen), rewind_checks=rewind_checks)
+                    if self.page_records(rows) == self.page_records(head):
+                        data, evidence, context = await self.request_json('POST', API + '/' + board + '/jobs',
+                            f'verification of wrapped boundary board={board} country=US query=empty offset={offset} limit={self.page_size}',
+                            started, json=self.body(offset))
+                        requests += 1
+                        boundary, _ = self.read_page(data, total, offset, evidence, context)
+                        evidence.update(raw_rows=offset, unique_ids=len(seen), rewind_checks=rewind_checks)
+                        if self.page_records(boundary) != self.page_records(head):
+                            raise VisaResponseError('stable first-page rewind at terminal offset',
+                                f'wrapped boundary changed; offset={offset}', evidence, context)
+                        rejected_checks, unidentified_checks = self.reconcile_first_page(
+                            board, first, head, seen, unique, head_evidence, head_context)
+                        wrapped = True
+                        break
                 if page == self.max_pages:
                     raise VisaResponseError(f'empty page or confirmed first-page rewind within {self.max_pages} data pages; actual rows <= {self.page_size*self.max_pages}',
                         f'nonempty boundary; rows={len(rows)}; offset={offset}', evidence, context)
@@ -232,8 +287,11 @@ class VisaSource:
                     started, json=self.body(0))
                 requests += 1
                 rows, _ = self.read_page(data, total, 0, evidence, context)
-                if [self.search_record(r) for r in rows] != first:
-                    raise VisaResponseError('unchanged first page after pagination', 'first-page records changed', evidence, context)
+                evidence.update(raw_rows=offset, unique_ids=len(seen), rewind_checks=rewind_checks)
+                rejected, unidentified = self.reconcile_first_page(board, first, rows, seen, unique, evidence, context)
+                rejected_checks.update(rejected)
+                unidentified_checks = max(unidentified_checks, unidentified)
+            skipped += len(rejected_checks) + unidentified_checks
         candidates = [(board, row) for board, row in unique.values() if self.candidate(row['title'])]
         if len(candidates) > self.max_details:
             raise VisaResponseError(f'at most {self.max_details} candidate details',
