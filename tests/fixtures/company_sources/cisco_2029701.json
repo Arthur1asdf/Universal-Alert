@@ -1,0 +1,35 @@
+{
+  "jobId": "2029701",
+  "reqId": "2029701",
+  "title": "Software Engineer Embedded Systems I (Co-op) - United States",
+  "country": "United States of America",
+  "location": "San Jose, California, United States of America",
+  "applyUrl": "https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/San-Jose-California-US/Software-Engineer-Embedded-Systems-I--Co-op----United-States_2029701",
+  "postedDate": "2026-10-23T00:00:00.000+0000",
+  "siteType": "external",
+  "visibilityType": "External",
+  "jobVisibility": [
+    "external",
+    "internal"
+  ],
+  "raasJobRequisitionType": "Co-Op",
+  "displayCareerSite": true,
+  "confidentialJobReq": "0",
+  "skipJob": false,
+  "postingStatus": "OPEN",
+  "description": "Please note this posting is to advertise potential job opportunities. This exact role may not be open today but could open in the near future. When you apply, a Cisco representative may contact you directly if a relevant position opens.\nApplications are accepted until further notice.\nMeet the Team\nJoin a vibrant community of passionate professionals from around the world, working together in Engineering, IT, Supply Chain, Customer Experience, Security & Trust, and more. We are united by a shared mission to make technology accessible and impactful for everyone. In our collaborative environment, you will work with passionate peers on cutting-edge projects where your unique voice and professional growth are top priorities. Join us to learn, innovate, and help shape the future of connection\u2014one idea at a time.\nYour Impact\nYou are a passionate engineer skilled in low-level programming, networking protocols, and hardware-software integration, with strong communication and collaboration abilities. You thrive in solving complex challenges through innovation and precision, while being highly organized and process-driven. Your work develops and maintains critical software and tools that ensure hardware compatibility, network performance, and security for Cisco\u2019s core products like operating systems, firmware, and networking stacks. By effectively managing your time and streamlining processes, you deliver high-quality solutions that embed resilience and efficiency into global communications infrastructure, directly contributing to Cisco\u2019s leadership in trusted, scalable networking technologies\nMinimum Qualifications\nCurrently enrolled in an undergraduate degree program (Associate's or Bachelor's) in Computer Science, Computer Engineering, Electrical Engineering, Software Engineering, or a related field, with the expectation to continue enrollment following completion of the co-op work term.\nProficiency in C programming and experience working in embedded Linux environments, including a solid understanding of operating system fundamentals.\nWorking knowledge of core networking principles, routing protocols, and general network architecture concepts.\nHands-on experience developing automation scripts (e.g., Python or Bash), utilizing CI/CD pipelines (e.g., Jenkins, GitHub Actions), and applying DevSecOps practices within software workflows.\nPreferred Qualifications\nConceptual understanding or hands-on experience with AI/ML.\nUnderstanding of cybersecurity principles and security protocols.\nExperience with FPGA development.\nKnowledge of signal and power integrity, and PCB design.",
+  "multi_location": [
+    {
+      "country": "United States of America",
+      "location": "San Jose, California, United States of America"
+    },
+    {
+      "country": "United States of America",
+      "location": "Milpitas, California, United States of America"
+    },
+    {
+      "country": "United States of America",
+      "location": "Research Triangle Park, North Carolina, United States of America"
+    }
+  ]
+}

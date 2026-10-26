@@ -11,6 +11,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import request_counts
 from job_bot.company_sources.eligibility import EXCLUDED, INTERN, GRAD, technical_title, incompatible_requirements, words
@@ -232,9 +233,13 @@ class CiscoSource:
                                      dict(evidence, requests=requests, unique_ids=len(seen)), 'detail bound after search')
         for row in candidates:
             identifier = row['jobId']
-            data, evidence, context = await self.request_json('POST', self.api_url,
-                f'detail job={identifier}', started,
-                json={**self.context(), 'pageName': 'job', 'ddoKey': 'jobDetail', 'jobId': identifier})
+            with blocked_detail(self.source_id) as attempt:
+                data, evidence, context = await self.request_json('POST', self.api_url,
+                    f'detail job={identifier}', started,
+                    json={**self.context(), 'pageName': 'job', 'ddoKey': 'jobDetail', 'jobId': identifier})
+            if attempt.blocked:
+                requests += 1
+                continue
             requests += 1
             envelope = data.get('jobDetail') if isinstance(data, Mapping) else None
             if (not isinstance(envelope, Mapping) or envelope.get('status') != 200
@@ -292,8 +297,7 @@ class CiscoSource:
 
     @classmethod
     def incompatible(cls, description):
-        if re.search(r'potential job opportunities|may not be open|talent (?:pool|community)|'
-                     r'\bcurrently enrolled in (?:a )?high school\b|\bfor high school students?\b|'
+        if re.search(r'\bcurrently enrolled in (?:a )?high school\b|\bfor high school students?\b|'
                      r'\bnot (?:(?:a|an|for) |(?:open|suitable|eligible) (?:to|for) )?(?:(?:new|recent)[ -]grad(?:uate)?s?|interns?|internship)\b', description, re.I):
             return True
         parts = re.split(r'((?:Preferred|Desired|Minimum|Required|Basic) (?:Qualifications|Requirements)\s*:?)', description, flags=re.I)

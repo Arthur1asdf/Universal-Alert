@@ -1,4 +1,4 @@
-"""Real Cisco future-opportunity/graduate controls; positive internships are synthetic."""
+"""Real Cisco future-opportunity and graduate records with synthetic edge cases."""
 import json
 from copy import deepcopy
 from pathlib import Path
@@ -30,8 +30,7 @@ def clone(identifier='9000042', **changes):
 
 
 def intern(**changes):
-    # Synthetic current internship; real Cisco listings explicitly advertise
-    # future opportunities and must remain rejected in the unmodified fixture.
+    # Synthetic internship for eligibility and transport edge cases.
     return clone(title='Software Engineer II Intern', raasJobRequisitionType='Intern',
                  description='Minimum Qualifications: Currently enrolled in a computer science degree. Build software APIs.', **changes)
 
@@ -65,9 +64,12 @@ def client(records=None, *, mutate=None, failure=None):
 @pytest.mark.asyncio
 async def test_live_inventory_future_pools_and_real_graduate():
     http=client();result=await create_company_source('cisco',http).fetch()
-    assert [(o.external_id,o.track) for o in result.observations]==[('2018947','new_grad')]
-    assert result.rejected==64 and result.pages_checked==49
-    o=result.observations[0]
+    assert {o.external_id for o in result.observations} == {
+        '2025872', '2027793', '2028790', '2028788', '2026779', '2026694',
+        '2024754', '2018947', '2024671', '2025887', '2024553', '2024667'}
+    assert {o.track for o in result.observations} == {'new_grad'}
+    assert result.rejected==53 and result.pages_checked==49
+    o=next(o for o in result.observations if o.external_id == '2018947')
     assert o.posted_date=='2026-10-05T00:00:00.000+0000' and o.company=='Cisco'
     assert o.application_url.startswith('https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/')
     assert not o.application_url.endswith('/apply')
@@ -79,7 +81,8 @@ async def test_live_inventory_future_pools_and_real_graduate():
         assert call.kwargs['read_body'] and call.kwargs['defer_rate_limits']
         assert call.kwargs['headers']=={'Accept':'application/json'}
     assert result.content_sha==(await CiscoSource(client()).fetch()).content_sha
-    for identifier in ['2025924','2024757','2024667']:
+    # Old pool fixtures retain only their disclaimer, without student evidence.
+    for identifier in ['2025924','2024757']:
         assert CiscoSource.to_observation(job(identifier)) is None
     # Independent requirements override an otherwise eligible zero-year degree path.
     assert CiscoSource.to_observation(job('2020283')) is None
@@ -106,8 +109,6 @@ async def test_empty_and_complete_pagination(monkeypatch):
     {'raasJobRequisitionType':'Professional'},{'raasJobRequisitionType':'Apprentice'},
     {'description':'This is not for new graduates.'},{'description':'Not open to new graduates.'},
     {'description':'Not suitable for recent graduates.'},
-    {'description':'This exact role may not be open today but could open in the near future.'},
-    {'description':'Please note this posting is to advertise potential job opportunities.'},
     {'description':'Minimum Qualifications: 5 years of professional experience.'},
     {'description':'Preferred Qualifications: None. Required Qualifications: 3 years of professional experience.'},
     {'applyUrl':'https://evil.example/private-token'}, {'title':None},{'postedDate':'bad-date'},
@@ -410,3 +411,27 @@ async def test_invalid_first_page_keeps_raw_offsets(monkeypatch):
     result = await CiscoSource(client([clone(str(9000000+i)) for i in range(3)], mutate=mutate)).fetch()
     assert len(result.observations) == 1 and result.rejected == 2
     assert result.observations[0].external_id == '9000002'
+
+
+@pytest.mark.parametrize('changes', [
+    {'description':'This exact role may not be open today but could open in the near future.'},
+    {'description':'Please note this posting is to advertise potential job opportunities.'},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    record = job()
+    record['description'] += '\n' + changes['description']
+    assert CiscoSource.to_observation(record) is not None
+
+
+@pytest.mark.asyncio
+async def test_real_embedded_coop_future_opportunity_is_discovered():
+    record = json.loads(Path('tests/fixtures/company_sources/cisco_2029701.json').read_text())
+    result = await CiscoSource(client([record])).fetch()
+    assert result.rejected == 0
+    assert len(result.observations) == 1
+    observation = result.observations[0]
+    assert observation.external_id == '2029701'
+    assert observation.track == 'internship'
+    assert observation.posted_date == '2026-10-23T00:00:00.000+0000'
+    assert 'potential job opportunities' in observation.raw_data['description']
+    assert observation.application_url.endswith('_2029701')
