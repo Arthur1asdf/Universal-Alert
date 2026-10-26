@@ -40,7 +40,7 @@ def test_company_requirement_checks_allow_future_opportunities(company, notice):
 
 
 
-@pytest.mark.parametrize('company', ['att'])
+@pytest.mark.parametrize('company', ['att', 'boeing'])
 @pytest.mark.parametrize('notice', NOTICES)
 def test_other_company_observations_preserve_future_opportunities(company, notice):
     fixtures = import_module(f'test_{company}_company_source')

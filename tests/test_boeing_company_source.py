@@ -256,7 +256,7 @@ async def test_missing_detail_skips_job_and_rechecks_next_poll(status, config_fa
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(('stage', 'status'), [('search', 404), ('search', 410), ('detail', 403), ('detail', 503)])
+@pytest.mark.parametrize(('stage', 'status'), [('search', 404), ('search', 410), ('detail', 401), ('detail', 503)])
 async def test_other_http_failures_still_reach_operator(stage, status, config_factory):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
