@@ -50,6 +50,7 @@ Core application code.
 - `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
 - `concurrency.py` -- ordered detail batches, cancellation draining, longest observed cooldown and request-local counters
 - `coverage.py` -- Registry-derived company coverage and Jobright/GitHub exclusion policy
+- `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `public_json.py` -- Bounded public JSON/XML/HTML requests, safe diagnostics and early-career helpers
@@ -356,6 +357,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_coleengineering_company_source.py` -- Cole real internship/controls, synthetic graduates, HTML pagination, errors and cooldowns
 - `test_company_advisory_totals.py` -- Advisory totals across adapters, Workday rewind verification and actual-row limit diagnostics
 - `test_company_batch_continuation.py` -- Shared batch commits, continuation ordering and preserved progress on failure
+- `test_company_blocked_details.py` -- all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions
 - `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
 - `test_company_future_opportunities.py` -- shared and company future-opportunity acceptance with Greenhouse identity guards
 - `test_company_http_recovery.py` -- Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns

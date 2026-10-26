@@ -1,5 +1,9 @@
 # Feed Sources
 
+## Blocked individual job details
+
+- The shared detail guard isolates HTTP 403 while inventory failures and rate limits retain their existing handling. Sitemap adapters save a one-hour blocked marker after ingestion; later batches and restarts honor it. Full-snapshot adapters opt into the concurrent guard with their source ID and skipped-result shape.
+
 ## Future-opportunity eligibility
 
 - As of October 25, 2026, otherwise eligible public postings may advertise future opportunities, talent pools/communities, expressions of interest or bucket applications. These labels alone do not reject a job. U.S. location, supported technical family, internship/new-grad evidence, qualifications, public availability and application-link checks still apply.
@@ -955,6 +959,6 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - Direct company inventory must come from a verified public API, or an official XML sitemap when no usable API exists. Verified public search APIs returning HTML cards directly or inside JSON qualify; validate pagination and response shape. Full HTML listing-page/hydration crawls remain excluded. HTML remains allowed for individual details and minimal public API bootstrap. Apple uses HTML to initialize anonymous tokens/corroborate an empty API response; it does not collect job inventory from HTML. Jobright is a separate aggregator and is outside this direct-company migration.
 - `SitemapSource` serves T-Mobile, Cole and Atlassian; Epic reuses its checkpoint/batch path with an API inventory. Allowlisted HTTPS URLs, namespace/root validation, 20-document and 10 MB XML bounds, per-source row caps and conflicting identity checks protect discovery. No title guessing from URL slugs.
-- Version-1 checkpoints hash job identities and URLs plus last-check times in existing `app_state`. Every unseen/changed URL gets details; unchanged accepted/rejected/404/410 entries refresh after seven days. Ignore `lastmod` entirely. Bump the checkpoint version when eligibility changes require immediate reevaluation.
+- Version-2 checkpoints hash job identities and URLs plus last-check times in existing `app_state`. Every unseen/changed URL gets details; unchanged accepted/rejected/404/410 entries refresh after seven days. Ignore `lastmod` entirely. Bump the checkpoint version when eligibility changes require immediate reevaluation.
 - The runner continues pending batches, saving each only after successful ingestion/status recording. Failures/cancellation retain prior committed batches and leave the failed batch retryable. Final inventory reads prune removed jobs; new final-pass IDs remain pending; conflicting URLs for an existing ID fail. No whole-inventory atomicity is claimed across committed batches.
 - A cold run may be slower than title-bearing APIs because all URLs require details. Warm polls read inventory without unchanged detail requests. Timings below are bounded read-only samples, not a full performance benchmark; detail-only corrections can take seven days to appear.
