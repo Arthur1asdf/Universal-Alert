@@ -1,5 +1,11 @@
 # Feed Sources
 
+## Future-opportunity eligibility
+
+- As of October 25, 2026, otherwise eligible public postings may advertise future opportunities, talent pools/communities, expressions of interest or bucket applications. These labels alone do not reject a job. U.S. location, supported technical family, internship/new-grad evidence, qualifications, public availability and application-link checks still apply.
+- Greenhouse public posting IDs remain the identity. An explicit null internal requisition ID is allowed; missing IDs, malformed non-null IDs and invalid public posting IDs still reject a record. Existing board scopes remain unchanged; generic signup forms without role and career-stage evidence do not qualify.
+- Original dates and shared historical suppression remain unchanged. Deploying this policy does not backfill earlier postings or reset deduplication. Dated discovery counts below describe their original verification and may predate this policy.
+
 Registered company scrapers exclusively supply their companies: Jobright and GitHub observations for those companies are discarded, including listings the direct scraper has not found. No verification queue or aggregator fallback is created during direct-source outages. Other companies retain normal feed ingestion. Coverage follows registry membership and normalized names/keys plus explicit aliases.
 
 ## GitHub Repository Feeds
