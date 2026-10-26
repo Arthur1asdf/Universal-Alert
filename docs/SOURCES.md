@@ -808,6 +808,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Stable Paradox IDs, structured U.S. locations and validated public Workday Apply links establish identity. For eligible technical early-career candidates, the anonymous Workday detail JSON must match the requisition and supply original `startDate`; later Paradox JSON-LD dates do not replace it. No broad Workday inventory is substituted for Paradox coverage.
 - Existing local technical and student/graduate qualification gates remain. Unknown details and 404/410 are quiet cached skips; existing details refresh weekly.
 - October 25 sitemap contained 2,429 job URLs. A targeted cloud-security internship check accepted Atlanta/Frisco with original October 20 date in two requests. The completed same-day website research traversal matched all 2,429 sitemap IDs after rechecking a transient empty page; full eligible counts remain unverified; deployment and notification synchronization are pending. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
+- `tmobile`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ## Universal careers sources
 
