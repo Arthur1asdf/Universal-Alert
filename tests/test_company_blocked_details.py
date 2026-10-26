@@ -12,7 +12,7 @@ from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import HttpResponseError, RateLimitError
 from test_company_record_skips import fixture_client as existing_fixture_client
 
-DETAIL_SOURCES = ('abbott', 'adobe', 'amazon', 'apple', 'atlassian', 'att', 'axiomspace', 'baesystems', 'blueorigin', 'boeing', 'boozallen', 'capitalone', 'cisco', 'coleengineering', 'deshaw', 'disney', 'ebay', 'epic', 'f5', 'humana', 'leidos', 'linkedin', 'meta', 'tmobile')
+DETAIL_SOURCES = ('abbott', 'adobe', 'amazon', 'apple', 'atlassian', 'att', 'axiomspace', 'baesystems', 'blueorigin', 'boeing', 'boozallen', 'capitalone', 'cisco', 'coleengineering', 'deshaw', 'disney', 'ebay', 'epic', 'f5', 'humana', 'leidos', 'linkedin', 'meta', 'micron', 'tmobile')
 
 
 def fixture_client(key):
@@ -133,7 +133,7 @@ async def test_blocked_detail_continues_and_next_poll_recovers(key, monkeypatch,
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['cisco', 'tmobile', 'meta', 'adobe', 'f5', 'apple'])
+@pytest.mark.parametrize('key', ['cisco', 'tmobile', 'meta', 'adobe', 'micron', 'f5', 'apple'])
 @pytest.mark.parametrize('status', [401, 429, 503])
 async def test_authentication_rate_limits_and_service_failures_still_stop(key, status, monkeypatch):
     monkeypatch.setattr('asyncio.sleep', AsyncMock())
@@ -288,3 +288,41 @@ async def test_adobe_raw_403_response_closes_and_keeps_other_details(caplog):
     result = await create_company_source('adobe', http).fetch()
     assert refused.closed and len(result.observations) == 1 and result.rejected == 1
     assert 'company_detail_blocked' in caplog.text and 'private-token' not in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('key', ['micron'])
+@pytest.mark.parametrize('stage', ['detail', 'inventory'])
+async def test_raw_status_adapters_preserve_403_boundary(key, stage, monkeypatch, caplog):
+    from importlib import import_module
+    from test_company_http_recovery import Response
+    fixtures = import_module(f'test_{key}_company_source')
+    monkeypatch.setattr('asyncio.sleep', AsyncMock())
+    baseline = await create_company_source(key, fixtures.client()).fetch()
+    http = fixtures.client()
+    original = http.request.side_effect
+    refused = Response('private-token', status=403)
+    blocked = False
+
+    async def request(method, url, **kwargs):
+        nonlocal blocked
+        expected = fixtures.DETAIL_URL if stage == 'detail' else fixtures.SEARCH_URL
+        if url == expected and not blocked:
+            blocked = True
+            return refused
+        return await original(method, url, **kwargs)
+
+    http.request.side_effect = request
+    caplog.set_level(logging.INFO)
+    source = create_company_source(key, http)
+    if stage == 'inventory':
+        error_type = getattr(fixtures, 'MicronResponseError' if key == 'micron' else 'UberResponseError')
+        with pytest.raises(error_type):
+            await source.fetch()
+        assert 'company_detail_blocked' not in caplog.text
+    else:
+        result = await source.fetch()
+        assert len(result.observations) == len(baseline.observations) - 1
+        assert result.rejected == baseline.rejected + 1
+        assert 'company_detail_blocked' in caplog.text
+    assert refused.released and 'private-token' not in caplog.text

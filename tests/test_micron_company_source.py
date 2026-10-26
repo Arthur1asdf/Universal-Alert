@@ -191,6 +191,10 @@ async def test_http_failures_reach_operator_without_secrets(config_factory, stag
     replies = [failure_response] if stage == 'search' else [
         response(page([job()])), response(page([], total=1)), response(page([job()])), response(page([], total=1)), failure_response]
     http = SimpleNamespace(request=AsyncMock(side_effect=replies))
+    if stage == 'detail' and status == 403:
+        result = await MicronSource(http).fetch()
+        assert not result.observations and result.rejected == 1
+        return
     with pytest.raises(MicronResponseError) as error:
         await MicronSource(http).fetch()
     failure = ScrapeFailure.from_exception(error.value, source='company_api_micron', stage='fetch company source')
