@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.github_feeds import JobObservation
@@ -117,9 +118,14 @@ class NetflixSource:
                     if not self._eligible(position):
                         rejected += 1
                         continue
-                    detail, _, _ = await self.http_client.get_json(
-                        f"{self.api_url}/{job_id}", params={"domain": "netflix.com"}, headers=self.headers,
-                    )
+                    with blocked_detail(self.source_id) as attempt:
+                        detail, _, _ = await self.http_client.get_json(
+                            f"{self.api_url}/{job_id}", params={"domain": "netflix.com"}, headers=self.headers,
+                        )
+                    if attempt.blocked:
+                        rejected += 1
+                        responses.append({"skipped": "blocked_detail"})
+                        continue
                     if not isinstance(detail, Mapping) or not self._valid_id(detail.get("id")):
                         rejected += 1
                         continue
