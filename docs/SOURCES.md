@@ -883,7 +883,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Explicit advertised U.S. alternatives, safe board/job application URLs, positive requisition IDs, original offset-bearing `first_published` dates are required; deadlines must be usable and unexpired when supplied. Local early-career/qualification gates reject senior, unrelated, high-school and contradictory roles. Original `updated_at` refreshes are ignored. Programming, accessibility/user research and technical art titles need role-specific engine, usability or shader evidence; studio art/production internships are not accepted merely because they are at a games company.
 - Checked 2026-10-23: 368 API jobs; 27 eligible internships, zero new grads, 341 rejected. The complete 198-ID U.S. website and API sets matched exactly, including all 27 eligible IDs. Their October 19–20 publication dates are historical, so none would backfill on October 23. The full site exposed 367 unique Greenhouse application IDs; the sole API extra was an ineligible Canadian senior role. This is verified eligible-scope coverage, not a claim that unfiltered inventories are identical. Counts can change between reads. Graduate/hardware positive tests are synthetic.
 - Catalog logo, shared retries/cooldowns, primary/direct/category/All Jobs copies and historical suppression apply. Notification `companies-4` / 🇮 is prepared; runtime activation and live channel verification remain pending deployment. [Exact requests and comparison limits](DIRECT_SCRAPER_CURLS.md#playstation).
-
+- `playstation`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ## Akuna Capital
 
