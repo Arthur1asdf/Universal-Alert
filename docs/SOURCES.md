@@ -718,7 +718,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Checked 2026-10-17: **1,152** unique postings across the two queries, **32** detail lookups, **5 internships + 1 graduate** eligible. Their September dates produce **zero current-day deliveries**, using normal historical suppression. Hardware coverage is tested synthetically; no eligible live hardware role was found.
 - Equivalent Workday browser/API ID sets match across all 58 technical pages and both Intern/Business Analysis pages. All 17 U.S. Workday Intern IDs also match the newer site's Students inventory. Full parity with the newer site's broader search is unverified because that API repeats IDs between pages. Workday's SWE detail advertises Bentonville while the newer site lists additional locations; this adapter preserves the verified Workday locations.
 - Registration, bundled logo and `companies-3` / 🇪 Walmart mapping are deployed. The first production poll returned six eligible historical jobs, all suppressed from delivery, and the live label/reaction were verified on 2026-10-17.
-
+- `walmart`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ## Direct-channel data isolation
 
