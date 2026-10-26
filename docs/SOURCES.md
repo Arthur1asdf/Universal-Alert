@@ -949,7 +949,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 ## Zipline
 
 - Registered `zipline` / `company_api_zipline` collects one full Greenhouse `flyzipline` array, independently of optional totals. Local U.S., early-career, technical and qualification checks retain broad software/hardware/data coverage; six verified robotics internship title families additionally require role-specific computing evidence.
-- Positive posting/requisition IDs, employer identity, safe corporate application URLs and timezone-aware original `first_published` dates are required. Generic employer introduction/form conclusion is removed; prospect forms, foreign/ambiguous locations, senior/business-only roles and expired deadlines skip quietly. Unknown jobs recheck next poll; envelope/transport/conflict/actual row-cap failures return no partial snapshot with shared safe diagnostics and durable cooldowns.
+- Positive public posting IDs, nullable internal requisition IDs, employer identity, safe corporate application URLs and timezone-aware original `first_published` dates are required. Generic employer introduction/form conclusion is removed; foreign/ambiguous locations, senior/business-only roles and expired deadlines skip quietly. Unknown jobs recheck next poll; envelope/transport/conflict/actual row-cap failures return no partial snapshot with shared safe diagnostics and durable cooldowns.
 - Verified 349/349 website/API IDs and 33/33 combined U.S./software-filter IDs. Live smoke found 31 internships, no new grads and 318 rejections; every accepted date is historical. Graduate test cases are synthetic. [Exact requests, fields and limitations](DIRECT_SCRAPER_CURLS.md#zipline).
 
 ### Atlassian
