@@ -620,6 +620,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Retain supported technical families, published/listed state and active application forms, explicit U.S. metadata and defensible internship/graduate evidence. Generic Americas/Global/Remote labels alone do not establish U.S. eligibility. Closed program pages and notification forms remain excluded.
 - Preserve `ashby_jid` identity and original date-only `publishedDate`; private hiring/form metadata is not persisted. HTTP body recovery and durable cooldowns remain shared.
 - October 25 HTML/API parity: 122 IDs, no differences; 19 adapter requests, zero eligible jobs. Positive-track tests remain synthetic. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
+- `shopify`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### Morgan Stanley
 
