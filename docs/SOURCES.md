@@ -522,6 +522,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Fetch details only for title-qualified candidates. Preserve identity agreement, explicit U.S. locations, valid original timezone-bearing `ExternalPostedStartDate`, and any valid unexpired end date. Missing descriptions are allowed. An unusable individual detail is skipped; safe source errors and shared deferred HTTP 429 handling remain unchanged.
 - Live verification on 2026-10-20 returned the same three eligible IDs as the prior full-inventory scan: internship `303922` plus graduates `301355` and `300813`. The country-only adapter scanned 355 U.S. listings in six requests (three search pages including the empty boundary, three details), accepted three observations and rejected 352. Generic titles without early-career wording remain excluded. No production ingestion or Discord delivery ran.
 - The real internship fixture and synthetic controls cover title-only decisions, ignored description/type fields, country-only API scope, duplicate elimination, pagination, dates and safe errors. [Uber request evidence](DIRECT_SCRAPER_CURLS.md#uber) records the earlier Hiring-only bug and current filters.
+- `uber`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### Micron (public Eightfold PCS inventory)
 
