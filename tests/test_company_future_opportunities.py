@@ -52,7 +52,7 @@ def test_track_checks_allow_future_opportunities(company, notice):
     assert source.track(*args) == 'internship'
 
 
-@pytest.mark.parametrize('company', ['att', 'boeing', 'meta', 'palantir'])
+@pytest.mark.parametrize('company', ['att', 'boeing', 'meta', 'palantir', 'salesforce'])
 @pytest.mark.parametrize('notice', NOTICES)
 def test_other_company_observations_preserve_future_opportunities(company, notice):
     fixtures = import_module(f'test_{company}_company_source')
