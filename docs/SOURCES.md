@@ -569,6 +569,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - On 2026-10-16, all **138 U.S. IDs** matched official browser listings across pages of **100 + 38** and the U.S. subset of **258 global IDs**. The internship filter had **17** jobs; local acceptance was **12 internships, zero new grads**. All accepted dates were October 2–9, so none were date-eligible that day. The official student-page `University & New Grad` category returned zero, while the current `University` category contained internships; neither restricts collection.
 - On 2026-10-17, two read-only runs of empty-page pagination each collected **137 unique IDs** across **100 + 37 + 0** rows, passed first/end verification and produced identical hashes: **12 internships, zero new grads, 125 rejected**, five requests per run. Regression coverage reproduces the reported **136 → 137** total drift with overlapping IDs; neither condition alone fails collection.
 - The adapter uses shared durable 429 cooldowns, deduplication and publishing. Discovery evidence, precise curls, eligibility controls and future scope notes are in [the request reference](DIRECT_SCRAPER_CURLS.md#docusign).
+- `docusign`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### Coinbase public Greenhouse inventory
 
