@@ -202,7 +202,7 @@ class PalantirSource:
         full = '\n'.join([description, *(text for _, text in sections)])
         if re.search(r'\b(?:not (?:a |an )?(?:new[ -]grad|internship)|'
                      r'not (?:open|eligible|suitable) (?:to|for) (?:new[ -]grad(?:uate)?s?|interns?)|'
-                     r'new graduates? (?:are )?not (?:eligible|accepted)|high school|talent (?:pool|community))\b', full, re.I):
+                     r'new graduates? (?:are )?not (?:eligible|accepted)|high school)\b', full, re.I):
             return None
         # Evaluate sections separately so a preferred section cannot hide later requirements.
         required = [description, *(text for heading, text in sections
