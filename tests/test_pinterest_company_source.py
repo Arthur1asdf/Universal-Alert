@@ -119,7 +119,7 @@ def test_technical_category_families(title, team):
     {"metadata": metadata(teams="University")}, {"metadata": metadata(employment="Contract")},
     {"metadata": metadata() + [{"name": "Employment Type", "value": "Regular"}]},
     {"id": True}, {"id": -1}, {"id": "7838577"}, {"id": None},
-    {"internal_job_id": None}, {"internal_job_id": True},
+    {"internal_job_id": True},
     {"first_published": None}, {"first_published": "2026-02-30T12:00:00Z"},
     {"first_published": "2026-10-05"}, {"title": ""},
 ])
@@ -298,3 +298,10 @@ async def test_two_pass_sqlite_dates_tracks_source_state_and_url_dedupe(config_f
         publisher.publish_pending.assert_not_awaited()
     finally:
         await db.close()
+
+
+@pytest.mark.parametrize('changes', [
+    {"internal_job_id": None},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert adapt(**changes) is not None

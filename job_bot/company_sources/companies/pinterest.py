@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from typing import Any, ClassVar
 from urllib.parse import parse_qs, urlsplit
 
-from job_bot.company_sources.records import job_rows
+from job_bot.company_sources.records import job_rows, greenhouse_ids_valid
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
@@ -121,9 +121,7 @@ class PinterestSource:
         job_id = job.get("id")
         if not isinstance(job_id, int) or isinstance(job_id, bool) or job_id <= 0:
             return None
-        # Greenhouse prospect/talent-pool posts are not open requisitions.
-        internal_id = job.get("internal_job_id")
-        if not isinstance(internal_id, int) or isinstance(internal_id, bool) or internal_id <= 0:
+        if not greenhouse_ids_valid(job):
             return None
         url = self._application_url(job.get("absolute_url"), job_id)
         locations = self._us_locations(job.get("location"))
