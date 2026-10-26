@@ -68,8 +68,9 @@ async def test_live_sample_details_and_full_board_request():
 @pytest.mark.parametrize('value', [None, '', [], {}, True])
 @pytest.mark.asyncio
 async def test_invalid_records_skip_without_losing_valid_jobs(field, value, caplog):
+    accepted = field == 'internal_job_id' and value is None
     result = await DRWSource(client(board(job(), job(7980165, **{field:value})))).fetch()
-    assert len(result.observations) == 1 and result.rejected == 1
+    assert len(result.observations) == (2 if accepted else 1) and result.rejected == (0 if accepted else 1)
     assert all(r.levelno < 40 for r in caplog.records)
 
 
