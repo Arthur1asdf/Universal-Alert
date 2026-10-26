@@ -68,7 +68,7 @@ async def test_complete_board_filters_real_records_and_preserves_identity():
                   {'name': 'Job Group', 'value': 'Software Engineering'}]},
     {'metadata': [{'name': 'Job Level', 'value': ['Intern', '4']},
                   {'name': 'Job Group', 'value': 'Software Engineering'}]},
-    {'internal_job_id': None}, {'id': True}, {'first_published': None},
+    {'id': True}, {'first_published': None},
     {'first_published': '2026-10-08'}, {'first_published': 'not a date'},
     {'content': 'Requires 5 years of professional experience.'},
     {'content': 'This is not an internship.'}, {'content': ''},
@@ -167,3 +167,10 @@ async def test_inventory_over_bound_fails_instead_of_truncating():
 async def test_valid_empty_inventory():
     result = await WaymoSource(client({'jobs': [], 'meta': {'total': 0}})).fetch()
     assert result.observations == [] and result.rejected == 0 and result.pages_checked == 1
+
+
+@pytest.mark.parametrize('changes', [
+    {'internal_job_id': None},
+])
+def test_future_opportunity_posts_remain_eligible(changes):
+    assert WaymoSource(None).to_observation(job(**changes)) is not None

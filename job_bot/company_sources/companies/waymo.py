@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
-from job_bot.company_sources.records import has_fields, skip_record
+from job_bot.company_sources.records import has_fields, skip_record, greenhouse_ids_valid
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import (
     TECHNICAL, career_track, incompatible_requirements, technical_title, words,
@@ -132,9 +132,9 @@ class WaymoSource:
         ) or (bool(re.search(r"\bproduct owner\b", title, re.I)) and "Salesforce" in role)
         if not technical or self._incompatible(description):
             return None
-        job_id, internal_id = job.get("id"), job.get("internal_job_id")
-        if any(type(value) is not int or value <= 0 for value in (job_id, internal_id)):
-            return None  # Greenhouse prospect posts have no internal job ID.
+        job_id = job.get("id")
+        if not greenhouse_ids_valid(job):
+            return None
         url = self._application_url(job.get("absolute_url"), job_id)
         location = job.get("location")
         if not isinstance(location, Mapping) or not isinstance(location.get("name"), str):
