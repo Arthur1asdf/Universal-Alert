@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import EXCLUDED, incompatible_requirements, technical_title, words
 from job_bot.company_sources.records import has_fields, skip_record
@@ -151,7 +152,11 @@ class MorganStanleySource:
             ident, url = row['jobNumber'], row['url']
             self._metrics['detail_requests'] += 1
             detail_context = f'detail/validation job_id={ident}'
-            html, detail_evidence = await self._get(url, {}, detail_context)
+            with blocked_detail(self.source_id) as attempt:
+                html, detail_evidence = await self._get(url, {}, detail_context)
+            if attempt.blocked:
+                rejected += 1
+                continue
             detail = self._detail(html, ident, url, detail_context, detail_evidence)
             observation = self.to_observation(row, detail)
             if observation is None:
