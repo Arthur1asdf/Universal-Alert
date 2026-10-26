@@ -12,7 +12,7 @@ from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import HttpResponseError, RateLimitError
 from test_company_record_skips import fixture_client as existing_fixture_client
 
-DETAIL_SOURCES = ('abbott', 'adobe', 'amazon', 'apple', 'atlassian', 'att', 'axiomspace', 'baesystems', 'blueorigin', 'boeing', 'boozallen', 'capitalone', 'cisco', 'coleengineering', 'deshaw', 'disney', 'ebay', 'epic', 'f5', 'humana', 'leidos', 'linkedin', 'meta', 'micron', 'morganstanley', 'nbcuniversal', 'netflix', 'northropgrumman', 'proctergamble', 'rippling', 'rtx', 'shopify', 'tmobile', 'twilio')
+DETAIL_SOURCES = ('abbott', 'adobe', 'amazon', 'apple', 'atlassian', 'att', 'axiomspace', 'baesystems', 'blueorigin', 'boeing', 'boozallen', 'capitalone', 'cisco', 'coleengineering', 'deshaw', 'disney', 'ebay', 'epic', 'f5', 'humana', 'leidos', 'linkedin', 'meta', 'micron', 'morganstanley', 'nbcuniversal', 'netflix', 'northropgrumman', 'proctergamble', 'rippling', 'rtx', 'shopify', 'tmobile', 'twilio', 'uber')
 
 
 def fixture_client(key):
@@ -291,7 +291,7 @@ async def test_adobe_raw_403_response_closes_and_keeps_other_details(caplog):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['micron'])
+@pytest.mark.parametrize('key', ['micron', 'uber'])
 @pytest.mark.parametrize('stage', ['detail', 'inventory'])
 async def test_raw_status_adapters_preserve_403_boundary(key, stage, monkeypatch, caplog):
     from importlib import import_module

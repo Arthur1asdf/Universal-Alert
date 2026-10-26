@@ -197,6 +197,10 @@ async def test_http_failures_reach_operator_without_secrets(config_factory, stag
     failure_response = response(body=body, status=status, headers={'Content-Type': mime, 'Set-Cookie': 'private-token'})
     replies = [failure_response] if stage == 'search' else [response(page([job()])), response(page([], offset=1)), failure_response]
     http = SimpleNamespace(request=AsyncMock(side_effect=replies))
+    if stage == 'detail' and status == 403:
+        result = await UberSource(http).fetch()
+        assert not result.observations and result.rejected == 1
+        return
     with pytest.raises(UberResponseError) as error:
         await UberSource(http).fetch()
     failure = ScrapeFailure.from_exception(error.value, source='company_api_uber', stage='fetch company source')
