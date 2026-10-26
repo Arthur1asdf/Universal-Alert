@@ -384,6 +384,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Candidate details run in batches of at most three, retaining search order and deterministic hashes. Validate the candidate cap before requesting details; a request/envelope failure or cancellation cancels and drains the current batch and prevents subsequent batches; incomplete jobs are rejected while the batch continues. No partial snapshot reaches ingestion. Search pagination remains sequential; configured proxy routing can further serialize requests.
 - Detail HTTP/JSON/schema failures capture safe status, content type, body shape/size and requisition context without response previews. Detail HTTP 429 enters the durable source cooldown/retry budget; other detail HTTP failures wait for the next poll. Shared transport retries still apply; search HTTP behavior is unchanged. Apple token/search sequencing and other adapters are unaffected.
 - When multiple details fail together, the longest observed rate-limit cooldown takes precedence over other failures so the next poll cannot ignore a sibling request's HTTP 429.
+- `adobe`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### Notion (Ashby board)
 
