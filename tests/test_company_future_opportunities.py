@@ -38,6 +38,18 @@ def test_company_requirement_checks_allow_future_opportunities(company, notice):
     assert source.incompatible('This is not an internship.\n' + notice, *extra)
 
 
+@pytest.mark.parametrize('company', ['humana'])
+@pytest.mark.parametrize('notice', NOTICES)
+def test_track_checks_allow_future_opportunities(company, notice):
+    source = create_company_source(company, None)
+    title = 'Software Engineer Intern'
+    content = 'Build software. Currently enrolled in a computer science degree.\n' + notice
+    args = (title, content)
+    if company == 'linkedin':
+        args += ('Currently enrolled in college.', 'Internship')
+    elif company == 'proctergamble':
+        args += ('Internships',)
+    assert source.track(*args) == 'internship'
 
 
 @pytest.mark.parametrize('company', ['att', 'boeing'])
