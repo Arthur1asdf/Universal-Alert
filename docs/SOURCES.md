@@ -793,6 +793,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - All departments and countries are collected. Local structured country/location checks retain U.S. alternatives, followed by technical duties/titles, explicit college internship or graduate evidence and required-qualification checks. Foreign graduate roles, sales, experienced jobs and recruiting-event-only postings are excluded. Optional unknown location alternatives cannot establish U.S. eligibility. Both tracks are supported; the verified inventory had three internships and no eligible U.S. graduates.
 - Details must match public search identity, title, location and safe application path, have `posted`/`canApply` true and a valid original `startDate`; supplied closing dates must be valid and not elapsed. Provider posting UUIDs remain distinct. Unknown individual records skip quietly and recheck next poll; HTTP/envelope/conflict/cap failures emit no partial snapshot. Four concurrent details use shared body retries and durable 429 cooldowns.
 - [Discovery and requests](DIRECT_SCRAPER_CURLS.md#verizon) distinguish the successful Workday path from the challenged marketing search, candidate counts from eligible counts, and website comparison limits. The bundled logo and companies-3 / 🇸 subscription mapping are ready locally; deployment and verification in channel `1560513991669846156` remain pending.
+- `verizon`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### Disney
 
