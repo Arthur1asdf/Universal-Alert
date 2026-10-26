@@ -941,7 +941,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Advertised location alternatives use the verified San Francisco/New York City/Austin/United States labels, corroborated by structured U.S. or AMER offices. Offices are sometimes administrative and do not enumerate every advertised city. Foreign alternatives are removed; generic Remote/AMER, unknown or contradictory labels and foreign-only office metadata skip. Reverify the display vocabulary before adding cities/countries.
 - Unknown individual jobs are quiet counted rejections and recheck next poll. Envelope/JSON/HTTP failures, conflicting valid IDs and actual row caps retain shared actionable diagnostics with no partial observations. Complete-body transport retries and durable 429 cooldowns use existing infrastructure.
 - Checked 2026-10-23: all 95 API IDs matched official careers HTML; browser U.S. and U.S.+Engineering views matched 76 and 18 scoped IDs. Two eligible U.S. internships, zero confirmed graduates; both internships were first published September 8 and produce no current-day deliveries. Graduate/hardware tests are synthetic. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#vercel).
-
+- `vercel`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ## Zipline
 
