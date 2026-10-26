@@ -346,12 +346,16 @@ class CompanySourceRunner:
                 timing = (f"Source ran {stats.elapsed_seconds:.2f}s before failure "
                           f"(fetch {stats.fetch_seconds:.2f}s, ingestion {stats.ingest_seconds:.2f}s; "
                           f"queue wait {queue_wait_seconds:.2f}s excluded).")
+                fetch_impact = (
+                    f"Current batch stopped before ingestion; {committed_batches} earlier committed batch(es) remain saved."
+                    if committed_batches else "This source stopped before ingestion; no partial observations or deliveries."
+                )
                 explanation = failure.explanation
                 if committed_batches:
                     explanation += (f" Earlier {committed_batches} batch(es) were already ingested and checkpointed; "
                                     "that progress remains saved. The next run resumes from the last committed checkpoint.")
                 if context.stage == "fetch company source" and getattr(exc, "http_diagnostics", None):
-                    explanation += (" Impact: This source stopped before ingestion; no partial observations or deliveries. "
+                    explanation += (f" Impact: {fetch_impact} "
                                     "The scheduler will try this source again when it is next due.")
                 exc.scrape_failure = replace(
                     failure, timing=timing, explanation=explanation,
@@ -359,7 +363,7 @@ class CompanySourceRunner:
                              "requests": stats.request_count, "network_attempts": stats.request_attempts,
                              "transport_retries": stats.retry_attempts, "observations": stats.observations,
                              "queued_deliveries": stats.deliveries_queued},
-                    impact=("This source stopped before ingestion; no partial observations or deliveries."
+                    impact=(fetch_impact
                             if context.stage == "fetch company source" else failure.impact),
                     next_step=("The source scheduler retries when next due, respecting any recorded cooldown; "
                                "inspect the request and response evidence." if context.stage == "fetch company source" else failure.next_step),

@@ -523,6 +523,11 @@ async def test_interrupted_initial_scan_keeps_prior_committed_batches(config_fac
                 await runner.run('meta', http)
             if failure != 'cancel':
                 assert 'Earlier 1 batch(es)' in caught.value.scrape_failure.describe()
+                if failure == 'timeout':
+                    from test_stripe_company_source import operator_output
+                    output = await operator_output(config, caught.value)
+                    assert 'Current batch stopped before ingestion; 1 earlier committed batch(es) remain saved.' in output['attachment']
+                    assert 'This source stopped before ingestion' not in output['attachment']
         state = json.loads(await database.get_company_source_checkpoint(MetaSource.source_id))
         assert set(state['entries']) == {INTERN} and state['initial_complete'] is False
     async with meta_runner(config) as (database, pipeline, runner):
