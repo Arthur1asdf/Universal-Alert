@@ -843,6 +843,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - The official early-career board returned 280 candidates: 56 Internship and 224 Entry level, with disjoint stage sets whose union matched the combined API. Exact requests, live accepted counts and website-pagination limits are recorded in [BAE request evidence](DIRECT_SCRAPER_CURLS.md#bae-systems). The UK/global recruitment board is outside this U.S. source.
 
 - Public inventory helpers support buffered HTML and JSON through the same request budget. JSON decoding remains outside transport retries; incomplete transfers retain safe response/timing evidence and fail before source ingestion.
+- `baesystems`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### Spotify
 
