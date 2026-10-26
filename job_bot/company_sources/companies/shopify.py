@@ -12,6 +12,7 @@ from uuid import UUID
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import INTERN, GRAD, career_track, incompatible_requirements, technical_title, words
 from job_bot.company_sources.records import skip_record
@@ -203,7 +204,11 @@ class ShopifySource:
                 f'candidates={len(candidates)}', evidence, f'inventory GET {CAREERS} page=1')
         for post in candidates:
             url = self.detail_url(post)
-            tree, detail_evidence = await self._page(url, f'detail job_id={post["id"]}')
+            with blocked_detail(self.source_id) as attempt:
+                tree, detail_evidence = await self._page(url, f'detail job_id={post["id"]}')
+            if attempt.blocked:
+                requests += 1
+                continue
             requests += 1
             try:
                 route = tree.route(DETAIL_ROUTE)
@@ -298,7 +303,7 @@ class ShopifySource:
             track = 'new_grad'
         if track is None or post.get('employmentType') not in ('Intern', 'FullTime'):
             return None
-        if re.search(r'\b(?:not (?:an? )?(?:new[ -]grad|internship)|high school|talent (?:pool|community))\b'
+        if re.search(r'\b(?:not (?:an? )?(?:new[ -]grad|internship)|high school)\b'
                      r'|\bnot (?:open to|accepting) (?:new|recent) grad(?:uate)?s?\b'
                      r'|\b(?:new|recent) grad(?:uate)?s? (?:are )?not (?:eligible|considered)\b', description, re.I):
             return None
