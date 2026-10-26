@@ -906,6 +906,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - `ziprecruiter` / `company_api_ziprecruiter` collects the complete public Greenhouse `ziprecruiter` board with `content=true`. Local explicit U.S., technical-family, internship/graduate, qualification and deadline checks retain original `first_published` timestamps and stable posting IDs. Broad collection includes all departments; generic Remote is not U.S. evidence.
 - One full-array request, capped at 5,000 actual rows, ignores advisory totals and unsupported pagination/filter parameters. Matching records deduplicate; incomplete individual jobs skip and recheck next poll; HTTP/envelope/conflict/cap failures emit no partial observations. Shared complete-body recovery and durable 429 cooldowns apply.
 - Verified 2026-10-23: all 44 API IDs equal the hosted board's 44 posting IDs; one live internship and one live new grad, both historical, with 42 exclusions. The corporate university page links equivalent roles, but its blocked careers widget prevents complete cross-inventory parity. See [requests and limitations](DIRECT_SCRAPER_CURLS.md#ziprecruiter).
+- `ziprecruiter`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### Snowflake
 
