@@ -978,6 +978,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Structured segmentation supports technical Manager/Leader titles. Local duties, required experience, external/open state, safe Workday identity and country-bearing location alternatives gate both tracks; generic business/warehouse/physical-product roles remain excluded. Preserve provider posting dates and Workday numbered posting suffixes; unknown individual jobs skip and recheck next poll.
 - Matching IDs deduplicate; conflicting public records, malformed envelopes, transport failures and actual caps return no partial snapshot. Shared HTTP body recovery and durable 429 cooldowns apply. Totals do not control pagination or hashes.
 - October 23: 221 search records, 18 eligible internships and 22 graduates. Two broad request ID sets matched; smaller API and website pages overlapped and omitted IDs. [Exact requests, date comparison and coverage limitations](DIRECT_SCRAPER_CURLS.md#procter--gamble-pg). Counts are inventory, not queued deliveries; runtime and notification activation remain pending.
+- `proctergamble`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ## Rivian
 
