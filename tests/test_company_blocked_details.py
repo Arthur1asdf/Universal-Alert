@@ -12,7 +12,7 @@ from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import HttpResponseError, RateLimitError
 from test_company_record_skips import fixture_client as existing_fixture_client
 
-DETAIL_SOURCES = ('abbott', 'adobe', 'amazon', 'apple', 'atlassian', 'att', 'axiomspace', 'baesystems', 'blueorigin', 'boeing', 'boozallen', 'capitalone', 'cisco', 'coleengineering', 'deshaw', 'disney', 'ebay', 'epic', 'f5', 'humana', 'leidos', 'linkedin', 'meta', 'micron', 'morganstanley', 'nbcuniversal', 'netflix', 'northropgrumman', 'proctergamble', 'rippling', 'rtx', 'shopify', 'tmobile', 'twilio', 'uber')
+DETAIL_SOURCES = ('abbott', 'adobe', 'amazon', 'apple', 'atlassian', 'att', 'axiomspace', 'baesystems', 'blueorigin', 'boeing', 'boozallen', 'capitalone', 'cisco', 'coleengineering', 'deshaw', 'disney', 'ebay', 'epic', 'f5', 'humana', 'leidos', 'linkedin', 'meta', 'micron', 'morganstanley', 'nbcuniversal', 'netflix', 'northropgrumman', 'proctergamble', 'rippling', 'rtx', 'shopify', 'tmobile', 'twilio', 'uber', 'universalmusic')
 
 
 def fixture_client(key):
