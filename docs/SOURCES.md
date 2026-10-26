@@ -707,8 +707,9 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - Discover the complete U.S. inventory through TalentBrew GET `/search-jobs/results`; JSON contains HTML job cards. Read 100 rows/page through the empty boundary, ignoring advisory totals and preserving short/duplicate-only pages. No department or early-career facet narrows discovery; local candidate gates retain ambiguous technical titles and listed subsidiaries.
 - Fetch candidate JobPosting details with concurrency four; require matching identity, U.S. locations, active supported application links, technical duties, defensible student/graduate evidence and original dates. Limits remain 50 data pages and 250 candidate details. Existing eligibility and date suppression are unchanged.
-- HTTP 404/410 skips only the unavailable detail and rechecks it next poll. Other transport/envelope/identity/limit failures discard the whole snapshot, retaining safe request/timing/operator evidence. Prior sitemap checkpoints are unused.
+- HTTP 403/404/410 skips only the unavailable detail and rechecks it next poll. Other transport/envelope/identity/limit failures discard the whole snapshot, retaining safe request/timing/operator evidence. Prior sitemap checkpoints are unused.
 - October 25: global API 1,036 IDs versus sitemap 1,040; all four sitemap-only details identify Australia, outside delivery scope. U.S. API returned 858 IDs in ten requests; the full adapter used 91 requests / 8.56 s and accepted one internship plus six graduates. Existing logo/notification mapping is unchanged; deployment and live synchronization remain pending. [Route comparison](DIRECT_SCRAPER_CURLS.md#api-route-review-2026-10-25).
+- `boeing`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### Cole Engineering Services
 
