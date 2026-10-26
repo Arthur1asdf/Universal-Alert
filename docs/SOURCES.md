@@ -784,6 +784,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Public details validate structured U.S. alternatives, external visibility, application availability and source `postedDate`. Workday URLs must match Disney’s tenant and requisition; native applications use the verified Disney job URL with matching `jobSeqNo` and OPEN status. Only allowlisted public metadata and cleaned description text are retained.
 - Checked 2026-10-22: 437 distinct U.S. IDs, four eligible internships and one graduate role. The 26-ID student landing inventory matches the equivalent API facet exactly. Full general-website parity remains unverified because its ten-row pagination repeated and omitted IDs; repeated 500-row U.S. API snapshots were identical. Publication timestamps describe the current site posting, not a proven first-ever opening. See [requests and evidence](DIRECT_SCRAPER_CURLS.md#disney) for precise limits.
 - Registration includes the Disney Careers logo and companies-3 / 🇵 notification choice. Deployment and verification in channel `1560513991669846156` remain pending.
+- `disney`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### T-Mobile
 
