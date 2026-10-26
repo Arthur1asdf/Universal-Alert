@@ -204,6 +204,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Apply shared technical/early-career gates, compatible qualifications and student evidence for internships. Unlabelled technical graduate roles require explicit graduate/zero-experience evidence in required qualifications. Generic mechanical/aerospace roles, unsupported mission/business internships, experienced jobs and assembly/integration/test (`AI&T`) misread as AI are excluded. Live accepted titles are Software Engineering Intern and Systems Engineering Intern; graduate/hardware positive tests are synthetic.
 - October 22 revalidation matched all 121 posting IDs across the seven website pages and API inventory. The unchanged adapter accepted two internships and no new grads; both original dates were October 15, so neither qualifies for current-day delivery. Existing notification mapping is `companies-1` / 🇫; live synchronization remains pending deployment.
 - Persist visible description text and allowlisted public fields only; remove rich-text attributes and email tracking links. Preserve safe request/timing/count diagnostics through operator reports; shared HTTP retries and durable 429 cooldowns apply. [Requests, complete ID comparisons and measured counts](DIRECT_SCRAPER_CURLS.md#axiom-space) document discovery limits.
+- `axiomspace`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### Voloridge (public Greenhouse inventory)
 
