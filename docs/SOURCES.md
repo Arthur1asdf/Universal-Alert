@@ -343,6 +343,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - The feed and sampled detail pages expose no publication date. Keep `posted_date=None`, with shared No time handling; neither HTTP modification times nor inferred season years are source posting dates. Original age therefore remains unknown and initial activation may deliver previously unseen undated roles.
 - All HTTP requests preserve the shared bounded complete-body retry budget; 429 defers through durable company cooldowns. Safe operator reports retain stage, endpoint, timing/attempt limits, HTTP/body metadata and expected/actual inventory counts without response bodies. Verification counts, website parity and cURLs are in [the Jane Street request reference](DIRECT_SCRAPER_CURLS.md#jane-street).
 - Rechecked 2026-10-18: 222 feed records versus 221 published IDs; the only feed-only ID, `8884625002`, is MacOS Engineer, `Full-Time: Experienced`, HKG. Reconciliation returns 14 internships and seven graduates in two requests, rejecting 201 records. This establishes an out-of-scope difference, not its upstream cause. Unmatched jobs are skipped regardless of whether their scope can be established.
+- `janestreet`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ## Anduril public Greenhouse inventory
 
