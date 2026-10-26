@@ -29,7 +29,9 @@ def test_shared_role_policy_retains_future_opportunities(notice):
     assert not technical_title('Marketing Intern - Talent Community')
 
 
-@pytest.mark.parametrize('company', ['cisco', 'disney', 'micron', 'northropgrumman', 'twilio', 'baesystems', 'docusign', 'rivian'])
+@pytest.mark.parametrize('company', [
+    'cisco', 'disney', 'micron', 'northropgrumman', 'twilio', 'baesystems', 'docusign', 'rivian',
+])
 @pytest.mark.parametrize('notice', NOTICES)
 def test_company_requirement_checks_allow_future_opportunities(company, notice):
     source = create_company_source(company, None)
