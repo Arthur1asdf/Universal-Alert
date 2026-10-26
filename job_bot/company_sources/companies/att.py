@@ -246,7 +246,7 @@ class ATTSource:
             return None
         text = BeautifulSoup(description, 'html.parser').get_text('\n', strip=True)
         if re.search(r'\b(?:not (?:(?:open|eligible|intended|suitable|available) )?(?:to |for )?(?:a |an )?(?:(?:new|recent)[ -]grad(?:uate)?s?|internship)|'
-                     r'not intended for (?:new|recent) grad|high school|talent (?:pool|community))\b', text, re.I):
+                     r'not intended for (?:new|recent) grad|high school)\b', text, re.I):
             return None
         # Only role duties before qualifications/benefits can establish a technical family.
         role = re.split(r'(?:basic|minimum|required|preferred|desired|job related information)[^\n]{0,70}qualifications|'
@@ -325,7 +325,7 @@ class ATTSource:
             return observation
 
         observations = []
-        async for batch in detail_batches(candidates, one, limit=self.detail_concurrency):
+        async for batch in detail_batches(candidates, one, limit=self.detail_concurrency, source_id=self.source_id):
             observations.extend(o for _, o in batch if o is not None)
         requests += len(candidates)
         content = [(o.external_id, o.title, o.locations, o.application_url, o.track, o.posted_date, o.raw_data)

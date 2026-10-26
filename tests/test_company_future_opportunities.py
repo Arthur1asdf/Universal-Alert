@@ -33,6 +33,20 @@ def test_shared_role_policy_retains_future_opportunities(notice):
 
 
 
+@pytest.mark.parametrize('company', ['att'])
+@pytest.mark.parametrize('notice', NOTICES)
+def test_other_company_observations_preserve_future_opportunities(company, notice):
+    fixtures = import_module(f'test_{company}_company_source')
+    source = create_company_source(company, None)
+    record = fixtures.job()
+    if company in ('att', 'boeing'):
+        record['post']['description'] += '\n' + notice
+        observation = source.to_observation(record['row'], record['post'], record['apply'])
+    else:
+        key = {'palantir': 'descriptionPlain', 'salesforce': 'Job_Description'}.get(company, 'description')
+        record[key] += '\n' + notice
+        observation = fixtures.observation(record) if company in ('meta', 'salesforce') else source.to_observation(record)
+    assert observation is not None
 
 
 @pytest.mark.parametrize('internal', [None, 2])
