@@ -877,7 +877,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - `spotify` / `company_api_spotify` reads the complete public Lever array with no server-side scope filters. Local gates require explicit U.S. locations, technical role evidence, internship/graduate evidence and compatible qualifications. Empty introductions may use structured duties/requirements; generic Permanent/Short Term commitments and student marketing do not establish eligibility.
 - Original `createdAt` UTC dates match hosted JobPosting dates; missing/unusable dates reject only the individual job. Valid matching IDs deduplicate, malformed jobs are quiet rejections, and conflicting public records/envelopes or more than 5,000 actual rows fail before ingestion. The shared public-JSON transport supplies complete-body retries, safe operator diagnostics and durable 429 cooldowns.
 - Verified 90 API/hosted-board IDs, covering all 80 main-site IDs. The ten additional API jobs are outside eligible scope; the main-site omission mechanism is unverified. Live count: zero internships and zero new grads. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#spotify) distinguish full-board coverage, filter probes and synthetic test positives. Companies-4 🇭 and the bundled logo await deployment/live synchronization.
-
+- `spotify`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ## PlayStation
 
