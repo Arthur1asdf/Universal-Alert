@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.public_json import PublicJsonSource
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
@@ -194,7 +195,11 @@ class DEShawSource(PublicJsonSource):
                     f'details_checked={requests - self.requests}; next_job={row["id"]}', evidence)
             url = observation.application_url
             context = f'page=1 job_id={row["id"]}'
-            detail_page, detail_soup, proof = await self._page(url, 'detail', context)
+            with blocked_detail(self.source_id) as attempt:
+                detail_page, detail_soup, proof = await self._page(url, 'detail', context)
+            if attempt.blocked:
+                requests += 1
+                continue
             requests += 1
             proof.update(candidate_id=row['id'], details_checked=requests - 1, inventory_rows=len(rows))
             detail = detail_page.get('jobData')
