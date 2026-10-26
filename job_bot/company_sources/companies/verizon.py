@@ -206,7 +206,7 @@ class VerizonSource:
             return detail
 
         observations, records, ids = [], [], set()
-        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency):
+        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id):
             requests += len(batch)
             for row, detail in batch:
                 if detail is None:
