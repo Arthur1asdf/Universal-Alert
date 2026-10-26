@@ -61,9 +61,9 @@ def client(rows=None, *, pages=None):
 async def test_complete_live_inventory_and_empty():
     http = client()
     result = await create_company_source('rivian', http).fetch()
-    assert len(result.observations) == 9 and result.rejected == 7 and result.pages_checked == 4
+    assert len(result.observations) == 10 and result.rejected == 6 and result.pages_checked == 4
     assert {o.external_id for o in result.observations} == {
-        '33748', '34040', '31207', '30776', '30306', '34080', '33746', '33725', '33798'}
+        '33748', '34040', '31207', '30776', '30306', '34080', '33746', '33725', '33798', '34303'}
     assert {o.track for o in result.observations} == {'internship', 'new_grad'}
     assert [c.kwargs['params']['page'] for c in http.request.call_args_list] == [1, 2, 1, 2]
     assert result.content_sha == (await RivianSource(client()).fetch()).content_sha
@@ -400,7 +400,9 @@ def test_real_student_full_time_metadata_and_bucket_pools():
     assert RivianSource(None).to_observation(job()).track == 'internship'
     for job_id in ('34303', '34297'):
         assert 'bucket application' in job(job_id)['description']
-        assert RivianSource(None).to_observation(job(job_id)) is None
+    assert RivianSource(None).to_observation(job('34303')).track == 'internship'
+    # The mechanical pool still fails the technical-family check.
+    assert RivianSource(None).to_observation(job('34297')) is None
     for job_id in ('31207', '30776', '30306', '34080'):
         assert RivianSource(None).to_observation(job(job_id)).track == 'new_grad'
     for job_id in ('33399', '32131', '31067', '28409', '33808'):
