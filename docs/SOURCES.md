@@ -627,6 +627,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - The experienced-professional Eightfold board is separate and not scheduled here. Its first U.S. page and internship/graduate keyword controls were checked; fuzzy results include experienced jobs, and full eligible coverage there is unverified. Multi-country/ambiguous location formats require new verified mapping before acceptance. See [exact requests and scope notes](DIRECT_SCRAPER_CURLS.md#morgan-stanley).
 - Verification: live source/logo smokes passed; 100 focused adapter/workflow/record-skip checks passed, notification tests passed (40; one optional integration skipped), and the full-suite run passed (5,304; 28 skipped). Generated docs, local links and whitespace checks passed.
 - Notification choice: `companies-3` / 🇦 / Morgan Stanley, for channel `1560513991669846156`. Live panel synchronization and runtime activation remain pending deployment; no Discord messages were sent during verification.
+- `morganstanley`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### Cisco (public Phenom early-career inventory)
 
