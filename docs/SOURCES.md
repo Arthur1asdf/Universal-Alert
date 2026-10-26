@@ -349,6 +349,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Keep only advertised U.S. alternatives that match structured office locations. Validate HTTPS Greenhouse tenant/posting identity, discard tracking queries, require offset-bearing `first_published`, and reject expired/invalid supplied deadlines. `updated_at` never becomes the publication date. Allowlisted raw evidence excludes provider form/compliance metadata.
 - Single incomplete jobs are quiet rejections and are rechecked next poll. Invalid envelopes, conflicting duplicate IDs and the inventory cap fail before ingestion. Safe HTTP/body counts, timings and expected/observed evidence survive through the operator attachment; shared body-transfer retries and durable 429 cooldowns apply.
 - Verified 2026-10-16: 2,538 unique API and official website IDs matched, with matching titles/locations; 16 internships/co-ops and 11 new grads passed local gates. None had a current-day publication date. Reproducible requests, website search limits and scope-editing notes are in [the Anduril request reference](DIRECT_SCRAPER_CURLS.md#anduril-industries).
+- `anduril`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### Company API transport
 
