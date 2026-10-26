@@ -12,7 +12,7 @@ from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import HttpResponseError, RateLimitError
 from test_company_record_skips import fixture_client as existing_fixture_client
 
-DETAIL_SOURCES = ('abbott', 'atlassian', 'coleengineering', 'epic', 'tmobile')
+DETAIL_SOURCES = ('abbott', 'adobe', 'atlassian', 'coleengineering', 'epic', 'tmobile')
 
 
 def fixture_client(key):
@@ -133,7 +133,7 @@ async def test_blocked_detail_continues_and_next_poll_recovers(key, monkeypatch,
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['tmobile'])
+@pytest.mark.parametrize('key', ['tmobile', 'adobe'])
 @pytest.mark.parametrize('status', [401, 429, 503])
 async def test_authentication_rate_limits_and_service_failures_still_stop(key, status, monkeypatch):
     monkeypatch.setattr('asyncio.sleep', AsyncMock())
@@ -266,3 +266,25 @@ async def test_legacy_checkpoint_preserves_successful_progress(key, monkeypatch)
     fault = BlockOneDetail(fresh)
     result = await fresh.fetch()
     assert fault.calls == 0 and not result.observations
+
+
+@pytest.mark.asyncio
+async def test_adobe_raw_403_response_closes_and_keeps_other_details(caplog):
+    from test_added_company_sources import adobe_client, AdobeResponse
+    http = adobe_client()
+    original = http.request.side_effect
+    refused = AdobeResponse(status=403, body='private-token')
+    blocked = False
+
+    async def request(*args, **kwargs):
+        nonlocal blocked
+        if kwargs.get('json', {}).get('ddoKey') == 'jobDetail' and not blocked:
+            blocked = True
+            return refused
+        return await original(*args, **kwargs)
+
+    http.request.side_effect = request
+    caplog.set_level(logging.INFO)
+    result = await create_company_source('adobe', http).fetch()
+    assert refused.closed and len(result.observations) == 1 and result.rejected == 1
+    assert 'company_detail_blocked' in caplog.text and 'private-token' not in caplog.text

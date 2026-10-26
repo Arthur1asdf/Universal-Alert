@@ -8,6 +8,8 @@ import time
 from collections.abc import Mapping
 from urllib.parse import urlsplit, urlunsplit
 
+from job_bot.company_sources.detail_policy import log_blocked_detail
+from job_bot.utils.http import HttpResponseError
 from job_bot.company_sources.records import has_fields, job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title, words, EXCLUDED
@@ -196,9 +198,17 @@ class AdobeSource:
             error.args = (f"Request to {self.api_url} returned 429; retry after {error.retry_after_seconds:g} seconds\n"
                           f"POST {self.api_url} {context}\n{error.scrape_explanation}\nHTTP/body evidence: {json.dumps(evidence)}",)
             raise error from None
+        except HttpResponseError as error:
+            if error.status != 403:
+                raise
+            log_blocked_detail(self.source_id, error.http_diagnostics)
+            return None
         except Exception as error:
             raise self._detail_error(context, "HTTP 200 jobDetail JSON",
                                      f"request/read failure ({type(error).__name__})", evidence) from None
+        if evidence["status"] == 403:
+            log_blocked_detail(self.source_id, evidence)
+            return None
         if evidence["status"] != 200:
             raise self._detail_error(context, "HTTP 200", f"HTTP {evidence['status']}", evidence)
         try:
