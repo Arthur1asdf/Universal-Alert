@@ -566,6 +566,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Advertised explicit U.S. city/state alternatives determine location; several verified postings have administrative offices in another U.S. city. `Flexible - Any SpaceX Site` expands only to explicit U.S. office locations. Generic Remote/Americas/CA, foreign alternatives and ITAR citizenship boilerplate cannot supply U.S. job-location evidence.
 - Require SpaceX identity, a real internal requisition, the same positive posting ID in the exact SpaceX Greenhouse application path, original offset-bearing `first_published` and a nonexpired deadline when present. Preserve individual location-specific post IDs. Retain only public mapping fields; omit form/compliance/private metadata and update dates.
 - On 2026-10-16 the 2,772-post API yielded **4 internships and 22 new grads**, all historical. The website's 2,773 SpaceX IDs differed only by out-of-scope security post `8717341002`, whose API detail returned 404; all 12 internship and 37 new-graduate title candidates matched. The website also includes 32 foreign `spacexglobal` and 305 `xai` posts; those separate tenants are outside this adapter; xAI now has its own verified source below. Details and reproducible requests are in [the curl reference](DIRECT_SCRAPER_CURLS.md#spacex).
+- `spacex`: Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### Docusign public Jibe/iCIMS inventory
 
