@@ -624,7 +624,7 @@ Utility and smoke-test scripts.
 - `build_company_logo_tiles.py` -- offline generation of centered opaque white logo tiles from reviewed originals
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging
 - `import_sqlite_to_postgres.py`
-- `repair_direct_logos.py` -- explicit audited Discord thumbnail repair for existing direct-source cards; dry-run by default
+- `repair_direct_logos.py` -- audited Discord thumbnail repair across configured channels and primary All Jobs threads; dry-run by default
 - `smoke_company_logos.py` -- read-only bounded HTTP and image-signature checks for the company logo catalog
 - `smoke_company_source.py` -- read-only live verification for any registered company adapter without database or Discord
 - `smoke_dev_delivery.py` -- live dev-channel delivery, category mirrors, URL dedupe, and crash recovery verification

@@ -1,7 +1,7 @@
 # Contributing
 
-This project publishes curated U.S. internships and new-grad roles to two primary
-Discord channels, with optional category-thread mirrors. Read [the README](../README.md) before
+This project publishes curated U.S. internships and new-grad roles to two All Jobs
+threads in consolidated channels, with optional category-thread mirrors. Read [the README](../README.md) before
 changing runtime behavior.
 
 ## Setup
@@ -38,6 +38,7 @@ virtualenv launcher paths after a checkout moves.
 - Treat malformed or suspiciously empty feeds as unavailable, not as evidence that
   jobs disappeared.
 - Keep Discord sending behind the transactional outbox and marker reconciliation.
+- Primary delivery may target the consolidated channel’s All Jobs thread. Cover thread-specific permissions, both tracks and safe unsent rerouting without replaying sent or uncertain receipts when changing routing. Keep parent IDs in consolidated settings and thread IDs in primary settings; preserve `_DEV` isolation.
 - Keep optional category mirrors downstream of successful primary delivery. Preserve
   Daily Brief role pings and disable inherited mentions in copied cards. Only successful
   consolidated copies may trigger separate opt-in notifications for matching subscribers.

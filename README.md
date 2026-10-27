@@ -151,8 +151,8 @@ The personal Workday destination below is an explicit shared exception.
 | `DATABASE_URL` | `DATABASE_URL_DEV` | PostgreSQL connection. |
 | `JOBRIGHT_EMAIL` / `JOBRIGHT_PASSWORD` | `JOBRIGHT_EMAIL_DEV` / `JOBRIGHT_PASSWORD_DEV` | Separate Jobright accounts; password login obtains and renews sessions automatically. |
 | `JOBRIGHT_SESSION_ID` | `JOBRIGHT_SESSION_ID_DEV` | Optional starting cookie; leave blank with password login. Never falls back to the other account’s cookie. |
-| `DISCORD_INTERNSHIP_CHANNEL_ID` | `DISCORD_INTERNSHIP_CHANNEL_ID_DEV` | Internship posts. |
-| `DISCORD_NEW_GRAD_CHANNEL_ID` | `DISCORD_NEW_GRAD_CHANNEL_ID_DEV` | New-grad posts; must differ from internships. |
+| `DISCORD_INTERNSHIP_CHANNEL_ID` | `DISCORD_INTERNSHIP_CHANNEL_ID_DEV` | Internship All Jobs thread ID inside the consolidated parent. |
+| `DISCORD_NEW_GRAD_CHANNEL_ID` | `DISCORD_NEW_GRAD_CHANNEL_ID_DEV` | New-grad All Jobs thread ID; must differ from internships. |
 | `DISCORD_LOG_CHANNEL_ID` | `DISCORD_LOG_CHANNEL_ID_DEV` | Core feeds, Direct scrapers, and errors log threads. |
 | `CONSOLIDATED_INTERNSHIP_CHANNEL_ID` | `CONSOLIDATED_INTERNSHIP_CHANNEL_ID_DEV` | Optional internship category threads. |
 | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID` | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID_DEV` | Optional new-grad category threads. |
@@ -161,6 +161,8 @@ The personal Workday destination below is an explicit shared exception.
 | `DISCORD_NEW_GRAD_ALERT_ROLE_ID` | `DISCORD_NEW_GRAD_ALERT_ROLE_ID_DEV` | Optional new-grad digest role. |
 | `direct_scraper_intern_channel` | `direct_scraper_intern_channel_DEV` | Optional direct-observation-only cards in permanent role-category threads and All Jobs. Blank disables this track. |
 | `direct_scraper_new_grad_channel` | `direct_scraper_new_grad_channel_DEV` | Optional new-grad copies in category threads and All Jobs. Blank disables this track. Use underscores for systemd compatibility. |
+
+Consolidated channels contain an **All Jobs** thread receiving every eligible listing for that track, plus the existing role-category threads. Put the All Jobs **thread ID** in the `DISCORD_*_CHANNEL_ID` delivery settings above and the parent channel ID in `CONSOLIDATED_*_CHANNEL_ID`. Production and development each use their own pair. Changing the destination and restarting moves safe unsent deliveries; sent and uncertain receipts stay in their original channels, so historical jobs are not replayed. Daily digests follow the All Jobs destination.
 
 Direct-scraper destinations also need **Create Public Threads** and **Send Messages in Threads**. The bot creates/reuses the same nine category cards and threads as consolidated. The legacy `old jobs` thread is reused as **All Jobs**, combining copies from every category in publication order. Existing category cards are backfilled; future jobs appear in both places. There is no 24-hour job archival or age-based deletion. Restart the bot to activate these changes.
 
