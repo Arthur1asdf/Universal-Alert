@@ -324,7 +324,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "scripts/build_company_logo_tiles.py": "offline generation of centered opaque white logo tiles from reviewed originals",
     "tests/test_company_logo_tiles.py": "logo tile contrast, centering, padding, upload and hidden-attachment regression tests",
     "job_bot/company_sources/logos.py": "verified direct-source company logos and provenance-aware employer matching",
-    "scripts/repair_direct_logos.py": "explicit audited Discord thumbnail repair for existing direct-source cards; dry-run by default",
+    "scripts/repair_direct_logos.py": "audited Discord thumbnail repair across configured channels and primary All Jobs threads; dry-run by default",
     "tests/test_repair_direct_logos.py": "historical logo repair scope, preservation, idempotence and verification tests",
     "scripts/smoke_company_logos.py": "read-only bounded HTTP and image-signature checks for the company logo catalog",
     "tests/test_company_logos.py": "mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests",

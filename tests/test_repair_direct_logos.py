@@ -1,13 +1,33 @@
 """Historical logo repair preserves messages and excludes unrelated cards."""
 from collections import Counter
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import discord
 import pytest
 
 from job_bot.company_logo_cards import company_logo_tile
-from scripts.repair_direct_logos import replacements, repair_channel
+from scripts.repair_direct_logos import replacements, repair_channel, discover_channels
+
+
+@pytest.mark.asyncio
+async def test_discovery_accepts_all_jobs_primary_threads_and_deduplicates_parent_scan(config_factory):
+    config = config_factory()
+    config.discord_channel_id = 444
+    config.discord_new_grad_channel_id = None
+    config.consolidated_internship_channel_id = 333
+    primary = MagicMock(spec=discord.Thread)
+    primary.id, primary.parent_id = 444, 333
+    sibling = SimpleNamespace(id=555, parent_id=333)
+    async def archived(**kwargs):
+        yield sibling
+    parent = SimpleNamespace(id=333, archived_threads=archived,
+        guild=SimpleNamespace(id=123, active_threads=AsyncMock(return_value=[primary])))
+    client = SimpleNamespace(fetch_channel=AsyncMock(side_effect=lambda cid: {333: parent, 444: primary}[cid]))
+    channels = await discover_channels(client, config)
+    assert set(channels) == {333, 444, 555}
+    assert channels[444] == (primary, False)
+    parent.guild.active_threads.assert_awaited_once()
 
 
 def message(*, author=1, footer='Job Bot • jobbot:0123456789abcdef0123 • DS-1', company='Dropbox'):

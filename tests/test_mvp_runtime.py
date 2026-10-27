@@ -15,6 +15,37 @@ from job_bot.scrape_diagnostics import scrape_context
 
 
 @pytest.mark.asyncio
+async def test_all_jobs_routing_moves_only_safe_unsent_rows(config_factory):
+    from job_bot.database import Database
+    from job_bot.mvp_runtime import align_delivery_channels
+    from test_feed_publisher_mvp import _create_pending_delivery
+
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    try:
+        for state in ('pending', 'suppressed', 'sent', 'sending', 'uncertain'):
+            await _create_pending_delivery(database, external_id=state, company=state)
+            database._connection.execute(
+                'UPDATE canonical_jobs SET state=? WHERE company=?', (state, state),
+            )
+        database._connection.commit()
+        original = {row['state']: dict(row) for row in database._connection.execute(
+            'SELECT state, channel_id, marker FROM canonical_jobs',
+        ).fetchall()}
+        config.discord_channel_id = 3333  # All Jobs thread inside the consolidated parent.
+        await align_delivery_channels(config, database)
+        for row in database._connection.execute('SELECT state, channel_id, marker FROM canonical_jobs').fetchall():
+            if row['state'] in {'pending', 'suppressed'}:
+                assert str(row['channel_id']) == '3333'
+                assert row['marker'] != original[row['state']]['marker']
+            else:
+                assert dict(row) == original[row['state']]
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
 async def test_startup_and_reconnect_leave_shared_application_commands_untouched(config_factory):
     client = FeedDiscordClient(
         config=config_factory(),
