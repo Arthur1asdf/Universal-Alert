@@ -479,10 +479,11 @@ async def test_direct_snapshot_replaces_aggregator_data_everywhere(config_factor
 
 
 @pytest.mark.asyncio
-async def test_legacy_migration_does_not_copy_aggregator_cards(setup_categories):
+@pytest.mark.parametrize('codes', ['DS-1, GH-1', 'DS-1, JB-13', 'DS-1, DS-2', 'DS-1, DSJ-17', 'DS-11'])
+async def test_legacy_migration_does_not_copy_aggregator_cards(setup_categories, codes):
     build, intern, _, db = setup_categories
     bad = job_embed(1)
-    bad.set_footer(text=f"Job Bot • jobbot:{1:020x} • DS-1, GH-1")
+    bad.set_footer(text=f"Job Bot • jobbot:{1:020x} • {codes}")
     intern.add(bad)
     mirror = build()
     await mirror.organize_existing()

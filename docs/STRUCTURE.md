@@ -20,7 +20,7 @@ Core application code.
 
 - `alert_details.py` -- bounded operator evidence, secret redaction, measured operations and reviewed runtime recovery policies
 - `branding.py` -- automatic ATS logo discovery and website-icon fallback; no database
-- `company_logo_cards.py` -- bundled white logo attachments, content-versioned filenames and Discord thumbnail verification
+- `company_logo_cards.py` -- DS-1 logo attachments, content-versioned filenames and Discord thumbnail verification
 - `config.py` -- loads AppConfig with explicit, isolated direct-notification channel settings
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
 - `database.py` -- four-table persistence, serialized worker ingestion/matching, unchanged batches, delivery receipts and notification preferences
@@ -41,7 +41,7 @@ Core application code.
 - `reaction_notifications.py` -- letter-only company mappings, explicit retired-reaction cleanup, preference reconciliation and subscriber pings
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
 - `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
-- `source_codes.py`
+- `source_codes.py` -- stable DS-1 direct, DS-2+ GitHub and DSJ-17 Jobright footer attribution
 - `track_classification.py` -- internship/new-grad classification from title and employment type
 - `workday_link_mirror.py` -- personal Workday URL copies from one selected consolidated track/thread with safe failure reporting
 

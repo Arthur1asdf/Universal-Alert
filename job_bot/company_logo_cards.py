@@ -16,7 +16,7 @@ from job_bot.company_sources.logos import COMPANY_LOGOS, company_logo_for_source
 
 ASSET_ROOT = Path(__file__).parent / 'company_sources/logo_assets'
 JOB_MARKER = re.compile(r'(?:^| • )jobbot:[a-f0-9]{20}(?: • |$)')
-DIRECT_CODE = re.compile(r'(?:^|[ ,•])DS-\d+(?:$|[ ,•])')
+DIRECT_CODE = re.compile(r'(?:^|[ ,•])DS-1(?:$|[ ,•])')
 
 
 @dataclass(frozen=True)

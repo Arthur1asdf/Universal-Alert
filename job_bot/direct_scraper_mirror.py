@@ -143,7 +143,7 @@ class DirectScraperMirror(ConsolidatedMirror):
         if not message.embeds:
             return False
         for embed in message.embeds:
-            codes = re.findall(r"\b(?:DS|GH|JB)-\d+\b", embed.footer.text or "")
+            codes = re.findall(r"\b(?:DS|DSJ|GH|JB)-\d+\b", embed.footer.text or "")
             if set(codes) != {"DS-1"} or "jobright" in str(embed.to_dict()).casefold():
                 return False
         return True

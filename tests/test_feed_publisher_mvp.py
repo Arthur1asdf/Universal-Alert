@@ -208,7 +208,7 @@ async def _create_pending_delivery(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("source_suffix", ["", " • GH-1, JB-13"])
+@pytest.mark.parametrize("source_suffix", ["", " • GH-1, JB-13", " • DS-2, DSJ-17"])
 @pytest.mark.parametrize("posted_date", ["today", "2000-01-01", None])
 async def test_crash_window_reconciles_marker_without_second_send(
     config_factory, source_suffix, posted_date
@@ -387,8 +387,8 @@ async def test_consolidated_channels_copy_both_tracks_without_mentions(
         assert new_grad_thread.sent[0].to_dict() == (
             new_grad_channel.sent[0].to_dict()
         )
-        assert internship_thread.sent[0].footer.text.endswith(" • GH-1")
-        assert new_grad_thread.sent[0].footer.text.endswith(" • JB-13")
+        assert internship_thread.sent[0].footer.text.endswith(" • DS-2")
+        assert new_grad_thread.sent[0].footer.text.endswith(" • DSJ-17")
         copied_mentions = internship_thread.allowed_mentions[0]
         assert copied_mentions.everyone is False
         assert copied_mentions.users is False
@@ -663,7 +663,7 @@ async def test_embed_omits_feed_credit_and_contains_safe_apply_link(config_facto
         }
         assert all(field.name != "Source(s)" for field in embed.fields)
         assert "github.com/owner/source" not in str(embed.to_dict())
-        assert embed.footer.text == f"Job Bot • {delivery['marker']} • GH-1"
+        assert embed.footer.text == f"Job Bot • {delivery['marker']} • DS-2"
     finally:
         await database.close()
 
@@ -684,7 +684,7 @@ async def test_embed_omits_feed_credit_and_contains_safe_apply_link(config_facto
                 "company_api_ibm",
                 "unmapped_source",
             ],
-            " • DS-1, GH-2, GH-10, JB-13",
+            " • DS-1, DS-3, DS-11, DSJ-17",
         ),
         (["unmapped_source"], ""),
     ],
@@ -788,7 +788,7 @@ async def test_embed_shows_verified_direct_link_with_jobright_fallback(config_fa
             "[Apply directly](https://jobs.example.com/job-1)\n"
             "[Jobright fallback](https://jobright.ai/jobs/info/startup-role)"
         )
-        assert embed.footer.text == f"Job Bot • {delivery['marker']} • JB-13"
+        assert embed.footer.text == f"Job Bot • {delivery['marker']} • DSJ-17"
     finally:
         await database.close()
 

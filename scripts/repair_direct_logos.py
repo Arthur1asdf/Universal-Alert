@@ -15,7 +15,7 @@ from job_bot.company_logo_cards import company_logo_tile, thumbnail_matches
 from job_bot.config import load_config
 
 MARKER = re.compile(r'(?:^| • )jobbot:[a-f0-9]{20}(?: • |$)')
-DIRECT_CODE = re.compile(r'(?:^|[ ,•])DS-\d+(?:$|[ ,•])')
+DIRECT_CODE = re.compile(r'(?:^|[ ,•])DS-1(?:$|[ ,•])')
 
 
 def replacements(message, bot_id: int, *, direct_destination: bool):

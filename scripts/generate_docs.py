@@ -319,7 +319,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
 
     "scripts/benchmark_feed_ingestion.py": "isolated SQLite ingestion benchmark comparing identical normal and batched workloads",
     "tests/test_feed_ingest_fastpath.py": "unchanged-batch identity, delivery, restart, rollback, ordering and database-call regressions",
-    "job_bot/company_logo_cards.py": "bundled white logo attachments, content-versioned filenames and Discord thumbnail verification",
+    "job_bot/company_logo_cards.py": "DS-1 logo attachments, content-versioned filenames and Discord thumbnail verification",
+    "job_bot/source_codes.py": "stable DS-1 direct, DS-2+ GitHub and DSJ-17 Jobright footer attribution",
     "scripts/build_company_logo_tiles.py": "offline generation of centered opaque white logo tiles from reviewed originals",
     "tests/test_company_logo_tiles.py": "logo tile contrast, centering, padding, upload and hidden-attachment regression tests",
     "job_bot/company_sources/logos.py": "verified direct-source company logos and provenance-aware employer matching",
