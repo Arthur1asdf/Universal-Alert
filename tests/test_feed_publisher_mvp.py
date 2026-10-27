@@ -335,8 +335,9 @@ async def test_disabled_new_grad_routing_does_not_send_queued_jobs(config_factor
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('primary_threads', [False, True])
 async def test_consolidated_channels_copy_both_tracks_without_mentions(
-    config_factory,
+    config_factory, primary_threads,
 ) -> None:
     config = config_factory()
     config.consolidated_internship_channel_id = 333
@@ -358,6 +359,13 @@ async def test_consolidated_channels_copy_both_tracks_without_mentions(
         new_grad_channel = FakeChannel([], channel_id=222)
         consolidated_internship_channel = FakeChannel([], channel_id=333)
         consolidated_new_grad_channel = FakeChannel([], channel_id=444)
+        if primary_threads:
+            for primary, parent in [(internship_channel, 333), (new_grad_channel, 444)]:
+                primary.type = discord.ChannelType.public_thread
+                primary.parent_id = parent
+                primary.name = 'All Jobs'
+                # Thread delivery uses Send Messages in Threads, not parent Send Messages.
+                primary.permissions.send_messages = False
         publisher = TrackChannelPublisher(config, database)
         publisher.bind_client(  # type: ignore[arg-type]
             FakeClient(

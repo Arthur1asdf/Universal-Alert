@@ -55,6 +55,10 @@ async def discover_channels(client, config):
     for channel_id in sorted(parents - {None, 0}):
         channel = await client.fetch_channel(channel_id)
         channels[channel.id] = (channel, channel.id in direct)
+        # Primary delivery destinations may be All Jobs threads. Their selected
+        # consolidated parent is traversed separately; threads have no children.
+        if isinstance(channel, discord.Thread):
+            continue
         if channel.guild.id not in active:
             active[channel.guild.id] = await channel.guild.active_threads()
         for thread in active[channel.guild.id]:
