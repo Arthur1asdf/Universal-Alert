@@ -242,7 +242,7 @@ has started. See the [deployment guide](deploy/single-vps.md) before enabling th
 - [Company adapter guide](docs/COMPANY_SOURCE_GUIDE.md): adding a first-party source, including mandatory company-logo coverage.
 - [Company logos](docs/COMPANY_LOGOS.md): verified direct-scraper image URLs, provenance and read-only checks.
 - [Direct scraper curl reference](docs/DIRECT_SCRAPER_CURLS.md): Postman-ready requests and filters to change for future career levels.
-- [Source codes](docs/SOURCE_CODES.md): Discord footer attribution.
+- [Source codes](docs/SOURCE_CODES.md): Discord footer attribution — `DS-1` for direct scrapers, `DS-2` and above for GitHub, and `DSJ-17` for Jobright.
 
 Northrop Grumman now uses official sitemap discovery and paced details; see [coverage and deployment status](docs/SOURCES.md#northrop-grumman).
 
