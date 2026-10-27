@@ -50,6 +50,16 @@ def test_uploads_are_fresh_for_each_copy_and_unknown_employers_are_untouched():
         assert kwargs == {}
 
 
+@pytest.mark.parametrize('code', ['DS-2', 'DS-11', 'DSJ-17', 'GH-1', 'JB-13'])
+def test_aggregator_codes_do_not_receive_direct_logo_uploads(code):
+    embed = discord.Embed(title='Engineer')
+    embed.add_field(name='Company', value='IBM')
+    embed.set_footer(text=f'Job Bot • jobbot:0123456789abcdef0123 • {code}')
+    with logo_attachments([embed]) as kwargs:
+        assert kwargs == {}
+        assert embed.thumbnail.url is None
+
+
 def test_idempotence_requires_matching_message_attachment_not_just_filename():
     tile = company_logo_tile('IBM')
     embed = discord.Embed()

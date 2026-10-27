@@ -99,3 +99,15 @@ async def test_conflicting_metadata_warning_links_to_local_post_after_restart():
     assert 'Same application link; titles differ.' in localized.fields[-1].value
     assert f'/123/333/{previous.id}' in localized.fields[-1].value
     assert '/111/' not in localized.fields[-1].value
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('codes', ['DS-1, GH-1', 'DS-1, JB-13', 'DS-1, DS-2', 'DS-1, DSJ-17', 'DS-11'])
+async def test_generated_direct_warning_excludes_aggregator_history(codes):
+    destination = FakeChannel([], channel_id=333)
+    aggregator = job_embed(1)
+    aggregator.set_footer(text=f'Job Bot • jobbot:{1:020x} • {codes}')
+    await destination.send(embed=aggregator)
+    direct = await destination.send(embed=job_embed(2))
+    localized = await LocalPostingWarnings().localize(job_embed(3), destination, 42, generate=True)
+    assert f'/123/333/{direct.id}' in localized.fields[-1].value

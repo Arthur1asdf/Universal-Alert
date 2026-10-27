@@ -77,7 +77,7 @@ class LocalPostingWarnings:
                 async for message in channel.history(limit=None, oldest_first=True):
                     if message.author.id == bot_id:
                         for previous in message.embeds:
-                            if generate and set(re.findall(r"\b(?:DS|GH|JB)-\d+\b", previous.footer.text or "")) != {"DS-1"}:
+                            if generate and set(re.findall(r"\b(?:DS|DSJ|GH|JB)-\d+\b", previous.footer.text or "")) != {"DS-1"}:
                                 continue
                             self.remember(channel.id, int(message.id), previous)
                 self._loaded.add(channel.id)

@@ -37,6 +37,9 @@ def test_changes_only_thumbnail_and_never_mutates_original():
     ({'author': 2}, True), ({'footer': 'Category menu'}, True),
     ({'footer': 'Job Bot • jobbot:digest:0123456789abcdef0123 • DS-1'}, True),
     ({'footer': 'Job Bot • jobbot:0123456789abcdef0123 • JB-13'}, False),
+    ({'footer': 'Job Bot • jobbot:0123456789abcdef0123 • DSJ-17'}, False),
+    ({'footer': 'Job Bot • jobbot:0123456789abcdef0123 • DS-2'}, False),
+    ({'footer': 'Job Bot • jobbot:0123456789abcdef0123 • DS-11'}, False),
 ])
 def test_excludes_other_authors_menus_digests_and_aggregator_cards(kwargs, direct):
     assert replacements(message(**kwargs), 1, direct_destination=direct)[1] == []

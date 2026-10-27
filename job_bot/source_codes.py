@@ -6,18 +6,18 @@ from collections.abc import Iterable
 # Assign codes explicitly so reordering feeds or rolling over repositories to a
 # new recruiting year cannot change the meaning of an existing Discord footer.
 SOURCE_CODES = {
-    "simplify_internships": "GH-1",
-    "simplify_new_grad": "GH-2",
-    "simplify_offseason_internships": "GH-3",
-    "speedy_internships": "GH-4",
-    "speedy_new_grad": "GH-5",
-    "sndsh_internships": "GH-6",
-    "intern_engine": "GH-7",
-    "intern_engine_readme": "GH-8",
-    "applyguy_internships": "GH-9",
-    "applyguy_new_grad": "GH-10",
-    "jobright_internships": "JB-13",
-    "jobright_new_grad": "JB-13",
+    "simplify_internships": "DS-2",
+    "simplify_new_grad": "DS-3",
+    "simplify_offseason_internships": "DS-4",
+    "speedy_internships": "DS-5",
+    "speedy_new_grad": "DS-6",
+    "sndsh_internships": "DS-7",
+    "intern_engine": "DS-8",
+    "intern_engine_readme": "DS-9",
+    "applyguy_internships": "DS-10",
+    "applyguy_new_grad": "DS-11",
+    "jobright_internships": "DSJ-17",
+    "jobright_new_grad": "DSJ-17",
 }
 
 
