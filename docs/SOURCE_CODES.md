@@ -104,3 +104,5 @@ Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code.
 - `fidelity` / `company_api_fidelity` uses `DS-1` for both hiring tracks.
 
 - `vanguard` / `company_api_vanguard` uses `DS-1` for both hiring tracks.
+
+- `wellsfargo` / `company_api_wellsfargo` uses `DS-1` for both hiring tracks.

@@ -4247,3 +4247,8 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=
 - GET `https://vanguard.wd5.myworkdayjobs.com/wday/cxs/vanguard/vanguard_external/job/Malvern-PA/College-to-Corporate-IT-Internship-Investment-Systems--PA-_182782`; title/location and original2026-10-02 startDate agree with official page.13internships/14graduates. Initial82-detail probe33.88seconds, then missing program candidates fetched separately; runtime uses complete local candidate gate. Full corporate ID parity not captured; no universal speed claim.
 
 Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as R-292582-1 are accepted without changing Phenom requisition identity. Fresh complete inventory290 rows,44requests,one internship/zero graduates; counts moved since the earlier288-row snapshot.
+
+### Wells Fargo — checked 2026-10-27
+
+- Official https://www.wellsfargojobs.com/en/jobs/r-583066/2027-technology-summer-internship-early-careers-data-engineering/ Apply links Workday wf/WellsFargoJobs. POST `https://wd1.myworkdaysite.com/wday/cxs/wf/WellsFargoJobs/jobs`, Content-Type application/json, body `{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}`.1,607unique jobs; offset1600→7,1607→first20 with boundary/first rereads verified.
+- GET `https://wd1.myworkdaysite.com/wday/cxs/wf/WellsFargoJobs/job/CHARLOTTE-NC/XMLNAME-2027-Technology-Summer-Internship---Early-Careers--Data-Engineering-_R-583066`; title/date2026-10-26/locations agree with corporate page.17details, two U.S. interns/zero graduates, research88.86seconds. Corporate anonymous curl is challenged; linked Workday is public. Full corporate ID parity not captured. Keep all departments and local technical/track/country checks.

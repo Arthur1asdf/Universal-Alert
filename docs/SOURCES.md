@@ -105,6 +105,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Dell | `company_api_dell` | Oracle CX_1001 U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Fidelity Investments | `company_api_fidelity` | Workday `fmr/FidelityCareers` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Vanguard | `company_api_vanguard` | Workday `vanguard/vanguard_external` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Wells Fargo | `company_api_wellsfargo` | Workday `wf/WellsFargoJobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1137,3 +1138,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Official corporate Apply links establish vanguard/vanguard_external Workday board.367unique jobs;13 U.S. technical internships and14 Technology Leadership graduates. Program titles require explicit graduating-student evidence; leadership in this program name is not experienced management. Student and graduate tracks share unfiltered inventory.
 
 Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as R-292582-1 are accepted without changing Phenom requisition identity. Fresh complete inventory290 rows,44requests,one internship/zero graduates; counts moved since the earlier288-row snapshot.
+
+### Wells Fargo — verified 2026-10-27
+
+- Official data-engineering internship Apply link establishes wf/WellsFargoJobs Workday board.1,607unique global jobs,17candidate details; two U.S. technical internships/zero graduates. No department restriction: relevant internships belong to Administrative & Corporate Services. Foreign technology internship and finance programs excluded locally.

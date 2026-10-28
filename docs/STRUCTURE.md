@@ -162,6 +162,7 @@ Core application code.
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
 - `companies/walmart.py` -- Walmart U.S. career-stage queries across departments, retained-record rewinds, candidate-page reread validation and early-career gates
 - `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
+- `companies/wellsfargo.py` -- Wells Fargo verified public careers inventory
 - `companies/whatnot.py` -- Whatnot anonymous Ashby GraphQL inventory and early-career JobPosting details
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
 - `companies/zipline.py` -- Zipline full Greenhouse inventory, U.S. technical early-career and robotics-duty gates
@@ -265,6 +266,7 @@ Core application code.
 - `logo_assets/voloridge.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/walmart.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/waymo.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/wellsfargo.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/whatnot.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/xai.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/zipline.png` -- bundled 256px centered logo on opaque white
@@ -369,6 +371,7 @@ Core application code.
 - `logo_assets/originals/voloridge.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/walmart.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/waymo.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/wellsfargo.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/whatnot.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/xai.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/zipline.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -701,6 +704,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/voloridge_jobs.json` -- sanitized complete Voloridge board with real internships, graduates and rejected controls
 - `company_sources/walmart_jobs.json` -- Selected Walmart live internships, graduate and rejected controls with sanitized qualification excerpts
 - `company_sources/waymo_jobs.json` -- sanitized Waymo public Greenhouse jobs and eligibility metadata
+- `company_sources/wellsfargo_jobs.json` -- Sanitized Wells Fargo public qualification and exclusion records
 - `company_sources/whatnot_board.json` -- Five sanitized Whatnot public board records with both tracks and exclusion controls
 - `company_sources/whatnot_details.json` -- Real Whatnot internship and graduate hydration/JSON-LD role excerpts and publication dates
 - `company_sources/xai_details.json` -- sanitized xAI internship and two graduate details for original-date and identity parity

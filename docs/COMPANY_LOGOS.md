@@ -265,3 +265,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Vanguard
 
 - Official careers wordmark PNG (Logo-Vanguard.png), red lettering334×84, visually reviewed; original and white tile saved. Workday logo was rejected because its MIME was PNG while its signature was JPEG.
+
+### Wells Fargo
+
+- Official Workday careers asset: reviewed white Wells Fargo wordmark on red,1875×980 PNG. Original and white tile retained.
