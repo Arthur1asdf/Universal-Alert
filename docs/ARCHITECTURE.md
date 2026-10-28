@@ -221,6 +221,10 @@ Both loops feed into shared processing:
 - `LogNotifier` routes queued alerts and summary-send failures to the originating thread, retaining that destination across message splitting and 60-second retries. Thread and webhook continuations preserve full safe evidence and disable mentions after the first part. Alert-send failures reach the application log without recursive alerts or fallback to another thread or the parent channel.
 - Discord outages, missing permissions, startup failures before Discord login, and a stopped process cannot deliver immediate Discord pings. The memory queue does not survive a restart.
 
+## Personal networking bulletins
+
+The local X curation heartbeat reviews the signed-in Google Chrome session through `cua_repl` and supplies reviewed cards to `scripts/post_x_digest.py`, a REST-only utility using the existing bot identity. Each bulletin is a bare X URL for Discord previews followed immediately by a one-sentence reason card, both without reply references. Complete channel-history reconciliation recognizes URLs with their next matching bot card and earlier marker/reference formats, with missing-card recovery for interrupted pairs; a local execution lock and fetched receipts prevent ordinary replay duplicates. Incomplete reconciliation stops sending. This personal channel does not enter the job pipeline or add database tables. Scheduling, input contracts, isolation and recovery are documented in [X_CURATION.md](X_CURATION.md).
+
 ## Commands
 
 The scraper defines no slash or prefix commands and never registers, syncs, or clears
