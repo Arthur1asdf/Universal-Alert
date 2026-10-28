@@ -10,7 +10,7 @@ from job_bot.company_sources.public_json import PublicInventoryError
 from test_mercury_company_source import client as static_client
 from test_stripe_company_source import operator_output
 
-SOURCES=['intel', 'chewy', 'fidelity', 'vanguard', 'wellsfargo']
+SOURCES=['intel', 'chewy', 'fidelity', 'vanguard', 'wellsfargo', 'redhat']
 
 
 REAL_TRACKS={'intel':{'internship','new_grad'},'chewy':set()}
