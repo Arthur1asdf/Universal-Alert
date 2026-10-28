@@ -225,3 +225,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Citi
 
 - Official careers-linked Workday logo https://citi.wd5.myworkdayjobs.com/2/assets/logo; reviewed blue citi wordmark with red arc, 194×78. Replaces the undersized 16px favicon. Original retained and centered on a white tile.
+
+### Intel
+
+- Official Workday asset https://intel.wd1.myworkdayjobs.com/External/assets/logo; reviewed white Intel wordmark on blue,1200×630 source. Original retained and centered white tile generated.

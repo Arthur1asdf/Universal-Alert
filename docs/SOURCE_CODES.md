@@ -84,3 +84,5 @@ Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code.
 - `jpmorgan` / `company_api_jpmorgan` uses `DS-1` for both hiring tracks.
 
 - `citi` / `company_api_citi` uses `DS-1` for both hiring tracks.
+
+- `intel` / `company_api_intel` uses `DS-1` for both hiring tracks.

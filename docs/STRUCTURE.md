@@ -104,6 +104,7 @@ Core application code.
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/humana.py` -- Humana public Phenom pagination, local technical early-career gates and safe diagnostics
 - `companies/ibm.py` -- IBM U.S. early-career API discovery with local technical-title eligibility
+- `companies/intel.py` -- Intel verified public careers inventory
 - `companies/janestreet.py` -- Jane Street complete JSON feeds, quiet unmatched-job rejection, local eligibility and safe diagnostics
 - `companies/jpmorgan.py` -- JPMorganChase verified public careers inventory
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
@@ -197,6 +198,7 @@ Core application code.
 - `logo_assets/hrt.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/humana.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/ibm.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/intel.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/janestreet.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/jpmorgan.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/leidos.png` -- bundled 256px centered logo on opaque white
@@ -291,6 +293,7 @@ Core application code.
 - `logo_assets/originals/humana.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ibm.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ibm.svg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/intel.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/janestreet.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/jpmorgan.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/leidos.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -374,6 +377,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_added_greenhouse_sources.py` -- New Greenhouse registrations: real controls, synthetic tracks and operator evidence
 - `test_added_source_detail_policy.py` -- New detail sources: isolated 403 skips and atomic 401/429/503 failures
 - `test_added_talentbrew_sources.py` -- Verified TalentBrew employer collection and operator regressions
+- `test_added_workday_sources.py` -- Added Workday employer and boundary/operator regression coverage
 - `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
 - `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
@@ -587,6 +591,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/ibm_malformed.json`
 - `company_sources/ibm_page_1.json`
 - `company_sources/ibm_page_2.json`
+- `company_sources/intel_jobs.json` -- Sanitized Intel public qualification and exclusion records
 - `company_sources/janestreet_details.json` -- visible SWE internship, graduate and FPGA graduate details for list and application parity
 - `company_sources/janestreet_directories.json` -- complete Jane Street published position IDs for feed and website parity
 - `company_sources/janestreet_jobs.json` -- sanitized complete Jane Street job feed with live internships, graduates and exclusion controls
