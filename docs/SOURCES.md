@@ -96,6 +96,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | JPMorganChase | `company_api_jpmorgan` | Oracle CX_1001 U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Citi | `company_api_citi` | TalentBrew results API / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Intel | `company_api_intel` | Workday `intel/External` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Qualcomm | `company_api_qualcomm` | Eightfold PCS U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1086,3 +1087,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - `company_api_intel`: official jobs.intel.com redirects to Workday intel/External. Full global CXS board,20-row offsets,794 unique postings;328 technical/early-career candidate details,33 U.S. internships and10 graduates. No engineering-only or internship-only facet filter; semiconductor/process integration and hardware remain supported.
 - Structured primary country and explicit U.S. secondary locations; application availability, exact list/detail title/ID, employer identity and original `startDate` required. Graduate in an intern title is degree level. Posting suffixes remain distinct. Full rendered-site inventory parity remains unverified; the official site is the same Workday tenant.
+
+### Qualcomm — verified 2026-10-27
+
+- `company_api_qualcomm`: public Eightfold PCS-X search and position_details APIs linked by Qualcomm’s official careers site. Location=United States yields789 unique IDs, exactly equal to locally U.S.-validated IDs from the global2029-row/2027-unique scan. No family or stage server filters. Ten-row offsets through empty page;244 U.S. candidate details yield nine internships/five graduates.
+- Standardized US codes and explicit U.S. labels must agree. Detail identity/date/title/location must match listing; public anonymous applyAction=log_in confirms the available application flow. Use postedTs, which matches public JobPosting datePosted; creationTs is not substituted for publication. No browser/full rendered-site ID comparison claimed.

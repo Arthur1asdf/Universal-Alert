@@ -229,3 +229,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Intel
 
 - Official Workday asset https://intel.wd1.myworkdayjobs.com/External/assets/logo; reviewed white Intel wordmark on blue,1200×630 source. Original retained and centered white tile generated.
+
+### Qualcomm
+
+- Official careers PNG https://static.vscdn.net/images/careers/demo/qualcomm/1686215981::Qualcomm-Favicon.png; reviewed blue Q mark on transparency,1040×1132. Original retained and centered on white.

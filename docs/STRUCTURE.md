@@ -128,6 +128,7 @@ Core application code.
 - `companies/playstation.py` -- PlayStation twelve-board Greenhouse inventory with local U.S. technical early-career gates
 - `companies/proctergamble.py` -- P&G public Phenom pagination and local technical early-career qualification checks
 - `companies/publix.py` -- Publix full WordPress inventory, header identity validation, local eligibility and safe diagnostics
+- `companies/qualcomm.py` -- Qualcomm verified public careers inventory
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
 - `companies/reddit.py` -- Reddit full Greenhouse board with local U.S. technical early-career gates and shared safe diagnostics
 - `companies/riot.py` -- Riot Greenhouse board with bounded body-transfer recovery, local eligibility and safe diagnostics
@@ -222,6 +223,7 @@ Core application code.
 - `logo_assets/playstation.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/proctergamble.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/publix.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/qualcomm.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/ramp.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/reddit.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/riot.png` -- bundled 256px centered logo on opaque white
@@ -317,6 +319,7 @@ Core application code.
 - `logo_assets/originals/playstation.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/proctergamble.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/publix.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/qualcomm.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ramp.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/reddit.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/riot.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -480,6 +483,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
 - `test_public_json_source.py` -- Shared public JSON/HTML recovery, operator diagnostics, body privacy and collection bounds
 - `test_publix_company_source.py` -- Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns
+- `test_qualcomm_company_source.py` -- Qualcomm collection, eligibility and failure regression coverage
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
 - `test_reaction_notifications.py` -- selection intersection, company letter validation, reaction replacement/recovery and safe operator errors
 - `test_reddit_company_source.py` -- Reddit real rejection controls, synthetic tracks, record skips, totals, operator errors and HTTP recovery
@@ -630,6 +634,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/playstation_jobs.json` -- Twenty sanitized PlayStation/studio jobs across twelve boards with real internship and exclusion evidence
 - `company_sources/proctergamble_jobs.json` -- Eleven sanitized P&G internship/graduate and excluded-control records
 - `company_sources/publix_jobs.json` -- Sanitized Publix job headers and qualification excerpts; real rejected controls
+- `company_sources/qualcomm_jobs.json` -- Sanitized Qualcomm public qualification and exclusion records
 - `company_sources/ramp_jobs.json` -- sanitized Ramp public internship inventory
 - `company_sources/reddit_detail.json` -- Sanitized Reddit Analytics Engineer detail for list identity and original-date parity
 - `company_sources/reddit_jobs.json` -- Five sanitized Reddit experienced, foreign and unrelated records; no live eligible roles
