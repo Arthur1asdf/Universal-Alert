@@ -18,3 +18,7 @@ playwright-report/
 jobright-soak.log
 bot.pid
 jobright-monitor-state.json
+
+# Local X curation receipts and pending reviewed batches
+x_digest.lock
+x-curation/

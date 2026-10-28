@@ -176,6 +176,56 @@ async def test_jobright_health_alert_keeps_request_timings_and_fallback_action()
     assert 'private-secret' not in message
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("body", "reason"), [
+    ("<html><title>Security check | Jobright</title>private-secret</html>", "blocked"),
+    ('<html><script src="/_jr/security/challenge"></script>private-secret</html>', "blocked"),
+    ("<html>private-secret invalid listing</html>", "malformed"),
+])
+async def test_jobright_400_and_failed_fallback_keep_operator_evidence(monkeypatch, body, reason):
+    from job_bot.github_feeds import GitHubFeedFetcher
+    from job_bot.utils.http import ProxyEndpoint
+    from test_github_feeds_mvp import _jobright_definition, _UnusedHttpClient
+
+    monkeypatch.setenv('DISCORD_ALERT_USER_ID', '261567689770795009')
+    primary = FakeCurlResponse(400, '{"result":"private-secret"}')
+    fallback = FakeCurlResponse(200, body)
+    fallback.headers = {'content-type': 'text/html; charset=utf-8'}
+    client = ImpersonatingHttpClient(timeout_seconds=20, retries=2)
+    client._session = session = FakeCurlSession([primary, fallback])
+    notifier = RecordingNotifier()
+    fetcher = GitHubFeedFetcher(
+        jobright_http_client=client, jobright_notifier=notifier,
+        jobright_proxies=(ProxyEndpoint('http://isp-a.example.com:8080'),
+                         ProxyEndpoint('http://isp-b.example.com:8080')),
+        jobright_link_resolver=SimpleNamespace(enabled=False),
+    )
+    with pytest.raises(HttpResponseError) as caught:
+        await fetcher.fetch(_jobright_definition(), _UnusedHttpClient())
+    assert caught.value.failure_reason == reason
+    assert [(call['method']) for call in session.calls] == ['POST', 'GET']
+    assert fetcher._jobright_proxy_index == 0
+    assert fetcher._jobright_window_cards is None
+    assert 3590 < fetcher.jobright_seconds_until_retry() <= 3600
+    assert len(notifier.messages) == 2
+    primary_message, fallback_message = notifier.messages
+    assert 'http_error (HTTP 400)' in primary_message
+    assert 'primary feed' in primary_message and 'Try the public listing fallback now' in primary_message
+    assert 'attempts=1' in primary_message
+    assert f'{reason} (HTTP 200)' in fallback_message
+    assert 'fallback listing' in fallback_message and 'content_type=text/html' in fallback_message
+    assert 'body_kind=HTML' in fallback_message and f'body_chars={len(body)}' in fallback_message
+    assert 'no snapshot is ingested' in fallback_message
+    for message in notifier.messages:
+        assert all(section in message for section in SECTIONS)
+        assert 'timeout=20s' in message and 'cooldown_seconds=3600' in message
+        assert 'request=' in message and '<@261567689770795009>' in message
+        assert 'private-secret' not in message and 'timeout (HTTP' not in message
+    skipped = await fetcher.fetch(_jobright_definition('new_grad'), _UnusedHttpClient())
+    assert skipped.skipped and skipped.observations == []
+    assert len(session.calls) == 2 and len(notifier.messages) == 2
+
+
 def test_multiple_long_failures_keep_timing_status_and_recovery(config_factory):
     failures = [ScrapeFailure(source=f'company_{i}', stage='fetch company source', error_type='HttpTimeoutError',
         message='x' * 10000, metrics={'source_elapsed_seconds': 23, 'request_elapsed_seconds': 20,

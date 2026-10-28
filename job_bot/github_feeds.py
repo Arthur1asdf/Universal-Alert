@@ -102,9 +102,10 @@ Parser = Callable[[str, "FeedDefinition"], tuple[list[JobObservation], int]]
 # previous listing fetch plus two derived windows.
 #
 # The window is deliberately small. ``sortCondition=1`` orders by Jobright's index
-# time -- literally "what was just added". Each one-minute poll reads the latest thirty
-# cards, keeping the number of observations from a single window bounded.
-JOBRIGHT_PUBLIC_WINDOW_SIZE = 30
+# time -- literally "what was just added". Each one-minute poll reads the latest twenty
+# cards. The public endpoint rejects count > 20 with HTTP 400 / errorCode 20000
+# (verified with otherwise identical anonymous count=20 and count=21 requests).
+JOBRIGHT_PUBLIC_WINDOW_SIZE = 20
 JOBRIGHT_PUBLIC_SORT_CONDITIONS = (1,)
 
 # Seniority 1 covers Jobright's combined intern/new-grad band. Both tracks share it
@@ -722,7 +723,7 @@ def parse_jobright_public_cards(
 
     Both tracks read one shared window and split it on each card's own seniority and
     title, so a window can legitimately hold nothing for the track being parsed --
-    Jobright indexes in batches, and thirty consecutive internships is an ordinary
+    Jobright indexes in batches, and twenty consecutive internships is an ordinary
     morning. That is an empty result, not a broken source. An empty *window* still
     is a broken source, and still raises.
     """
@@ -1386,7 +1387,9 @@ class GitHubFeedFetcher:
                     observed=("Security-check page received instead of job data" if challenge else type(parse_error).__name__ + ": missing or invalid job-list payload"),
                     elapsed=time.monotonic() - fallback_started, attempts=None,
                     timeout=getattr(self._jobright_http, "_timeout_seconds", None), status=status,
-                    content_type=response_headers.get("Content-Type", ""), body=text, failure_reason="malformed",
+                    content_type=next((value for key, value in response_headers.items()
+                                       if key.lower() == "content-type"), ""),
+                    body=text, failure_reason="blocked" if challenge else "malformed",
                     next_step="No parser retry or partial snapshot; inspect the listing page. The next source attempt follows the shared cooldown.",
                 ) from None
         except Exception as fallback_error:

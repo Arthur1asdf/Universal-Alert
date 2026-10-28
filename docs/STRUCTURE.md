@@ -38,7 +38,7 @@ Core application code.
 - `mvp_runtime.py` -- Discord client, poll loops, startup; leaves application commands untouched
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
-- `reaction_notifications.py` -- letter-only company mappings, explicit retired-reaction cleanup, preference reconciliation and subscriber pings
+- `reaction_notifications.py` -- letter-only company mappings, conditional reaction-seeding permissions, preference reconciliation and subscriber pings
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
 - `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
 - `source_codes.py` -- stable DS-1 direct, DS-2+ GitHub and DSJ-17 Jobright footer attribution
@@ -122,7 +122,7 @@ Core application code.
 - `companies/mercury.py` -- Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence
 - `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
 - `companies/micron.py` -- Micron paced inventory/details, senior exclusions, bounded recovery and safe HTTP diagnostics
-- `companies/microsoft.py` -- Complete Microsoft U.S. inventory with local early-career eligibility
+- `companies/microsoft.py` -- Microsoft sitemap discovery, paced checkpointed PCS details and local U.S. early-career eligibility
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
 - `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
@@ -501,7 +501,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_meta_company_source.py` -- Meta timestamp-churn isolation, checkpoint migration, safe URL-boundary alerts and both-track publishing
 - `test_micron_company_source.py` -- Micron advisory totals, senior exclusions, record recovery, concurrency and safe errors
 - `test_micron_http_recovery.py` -- Micron real-client pacing, cooldown cancellation, retry metrics and operator-output regressions
-- `test_microsoft_company_source.py`
+- `test_microsoft_company_source.py` -- Microsoft sitemap safety, both tracks, pacing, identity preservation and atomic operator failures
 - `test_morganstanley_company_source.py` -- real campus tracks, location corrections, quiet skips, safe errors and HTTP cooldown regressions
 - `test_mvp_runtime.py`
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
@@ -514,6 +514,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_pinterest_company_source.py` -- Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion
 - `test_plaid_company_source.py` -- Plaid synthetic early-career coverage, real controls and operator-safe failures
 - `test_playstation_company_source.py` -- PlayStation real internships, synthetic graduate/hardware, atomic failures and safe HTTP/cooldown checks
+- `test_post_x_digest.py` -- X compact cards, paired-link recovery, legacy edits, safe failures and isolation
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
 - `test_posting_identity.py` -- posting-ID parsing, company acronyms, missing/conflicting states, and warning evidence
@@ -527,6 +528,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_reaction_notifications.py` -- selection intersection, company letter validation, reaction replacement/recovery and safe operator errors
 - `test_reddit_company_source.py` -- Reddit real rejection controls, synthetic tracks, record skips, totals, operator errors and HTTP recovery
 - `test_repair_direct_logos.py` -- historical logo repair scope, preservation, idempotence and verification tests
+- `test_repair_source_footers.py` -- footer-only migration, ownership, idempotence, archive restoration and edit verification
 - `test_riot_company_source.py` -- Riot live internship and synthetic graduate eligibility, full inventories, operator errors and cooldowns
 - `test_rippling_company_source.py` -- Rippling location-row merging, real internships, synthetic graduates, safe failures and HTTP cooldowns
 - `test_rivian_company_source.py` -- Rivian real both-track fixtures, advisory totals, quiet skips, atomic failures and HTTP cooldowns
@@ -657,6 +659,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/mercury_jobs.json` -- Five sanitized Mercury public records: early-career frontend and experienced/business controls
 - `company_sources/meta_jobs.json` -- Restored sanitized public Meta JobPosting samples for both career tracks
 - `company_sources/micron_jobs.json` -- sanitized Micron public search/detail samples including graduates omitted by seniority filters
+- `company_sources/microsoft_detail.json` -- Sanitized real Tulsa PCS detail preserving requisition identity, original date and public application state
 - `company_sources/microsoft_empty.json`
 - `company_sources/microsoft_malformed.json`
 - `company_sources/microsoft_page_1.json`
@@ -738,7 +741,9 @@ Utility and smoke-test scripts.
 - `build_company_logo_tiles.py` -- offline generation of centered opaque white logo tiles from reviewed originals
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging
 - `import_sqlite_to_postgres.py`
+- `post_x_digest.py` -- X preview links followed by one-sentence bulletins with resumable REST delivery
 - `repair_direct_logos.py` -- audited Discord thumbnail repair across configured channels and primary All Jobs threads; dry-run by default
+- `repair_source_footers.py` -- audited historical job footer migration with ownership, cutoff and edit verification
 - `smoke_company_logos.py` -- read-only bounded HTTP and image-signature checks for the company logo catalog
 - `smoke_company_source.py` -- read-only live verification for any registered company adapter without database or Discord
 - `smoke_dev_delivery.py` -- live dev-channel delivery, category mirrors, URL dedupe, and crash recovery verification
@@ -823,6 +828,7 @@ Maintained project guides; only STRUCTURE.md is generated.
 - `SOURCE_CODES.md` -- Discord footer codes mapped to feeds
 - `SOURCES.md` -- active feed inventory, parsing rules, and provider behavior
 - `STRUCTURE.md` -- generated file map; descriptions come from this script
+- `X_CURATION.md` -- Personal X feed review, follow criteria, schedule and Discord delivery workflow
 
 ## .github/
 

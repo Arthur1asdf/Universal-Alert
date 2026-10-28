@@ -24,7 +24,7 @@ from job_bot.github_feeds import (
     parse_markdown_table,
     parse_simplify_json,
 )
-from job_bot.utils.http import ProxyEndpoint, RateLimitError
+from job_bot.utils.http import HttpResponseError, HttpTimeoutError, ProxyEndpoint, RateLimitError
 
 
 FIXTURES = Path("tests/fixtures")
@@ -531,6 +531,49 @@ async def test_jobright_fetcher_shares_one_window_across_both_tracks() -> None:
 
 
 @pytest.mark.asyncio
+async def test_jobright_public_page_limit_serves_both_tracks_without_fallback():
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from urllib.parse import parse_qs, urlsplit
+    from job_bot.utils.http import ImpersonatingHttpClient
+    from test_feed_health import RecordingNotifier
+    from test_http import FakeCurlResponse
+
+    cards = [_jobright_card(f"intern-{i}") for i in range(10)] + [
+        _jobright_card(f"grad-{i}", title="Software Engineer I - Platform",
+                      seniority="Entry Level", employment_type="Full-time")
+        for i in range(10)
+    ]
+
+    async def public_endpoint(method, url, **kwargs):
+        # Independent provider contract: the observed limit is 20, not whatever
+        # the client happens to configure. The old count=30 triggers fallback.
+        if method != "POST" or int(parse_qs(urlsplit(url).query)["count"][0]) > 20:
+            return FakeCurlResponse(400, payload={"success": False, "errorCode": 20000})
+        return FakeCurlResponse(200, payload={"success": True, "result": {"jobList": cards}})
+
+    client = ImpersonatingHttpClient(timeout_seconds=20, retries=0)
+    request = AsyncMock(side_effect=public_endpoint)
+    client._session = SimpleNamespace(request=request)
+    notifier = RecordingNotifier()
+    fetcher = GitHubFeedFetcher(
+        jobright_http_client=client, jobright_notifier=notifier, jobright_proxies=(),
+        jobright_link_resolver=SimpleNamespace(enabled=False, resolve=AsyncMock(side_effect=lambda http, jobs: jobs)),
+    )
+    results = await asyncio.gather(*(
+        fetcher.fetch(_jobright_definition(track), _UnusedHttpClient())
+        for track in ("internship", "new_grad")
+    ))
+    assert [len(result.observations) for result in results] == [10, 10]
+    assert all(result.degraded_reason is None for result in results)
+    request.assert_awaited_once()
+    assert parse_qs(urlsplit(request.call_args.args[1]).query)["count"] == ["20"]
+    assert request.call_args.kwargs["json"] == build_jobright_public_query()
+    assert fetcher.jobright_seconds_until_retry() == 0
+    assert not any("degraded" in message for message in notifier.messages)
+
+
+@pytest.mark.asyncio
 async def test_jobright_fetcher_marks_the_listing_fallback_as_degraded() -> None:
     definition = _jobright_definition()
 
@@ -1029,6 +1072,35 @@ def test_classify_jobright_failure_names_the_cause(error: BaseException, expecte
     assert classify_jobright_failure(error) == expected
 
 
+@pytest.mark.parametrize(("status", "expected"), [
+    (400, "http_error"), (401, "http_error"), (403, "blocked"),
+    (407, "proxy_error"), (429, "throttled"), (504, "upstream_error"),
+    (200, "unavailable"), (None, "unavailable"),
+])
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_jobright_status_is_not_a_timeout_setting(status, expected, wrapped):
+    error = HttpResponseError(
+        "POST", "https://jobright.ai/jobs", phase="HTTP response",
+        observed="request failed", elapsed=0.21, attempts=1, timeout=20,
+        status=status, next_step="Try fallback.",
+    )
+    if wrapped:
+        wrapper = RuntimeError("visitor request failed")
+        wrapper.__cause__ = error
+        error = wrapper
+    assert classify_jobright_failure(error) == expected
+
+
+@pytest.mark.parametrize("status", [None, 200, 503])
+def test_jobright_actual_body_timeout_takes_priority_over_received_status(status):
+    error = HttpTimeoutError(
+        "POST", "https://jobright.ai/jobs", phase="reading response body",
+        elapsed=20, attempt_elapsed=20, timeout=aiohttp.ClientTimeout(total=20),
+        attempts=1, status=status,
+    )
+    assert classify_jobright_failure(error) == "timeout"
+
+
 def test_jobright_backoff_keeps_hourly_cooldown_with_one_minute_polling() -> None:
     steps = [jobright_backoff_seconds(n) for n in range(1, len(JOBRIGHT_BLOCK_BACKOFF_STEPS) + 2)]
 
@@ -1136,7 +1208,7 @@ def test_jobright_query_never_sends_an_empty_taxonomy_title() -> None:
 def test_jobright_window_with_no_matching_track_is_healthy_not_failed() -> None:
     """One shared window splits into two tracks, so either side can come up empty.
 
-    Jobright indexes in batches, so a window of thirty consecutive internships is an
+    Jobright indexes in batches, so a window of twenty consecutive internships is an
     ordinary morning. Raising there would mark the feed failed and block the run's
     baseline over a perfectly good fetch.
     """

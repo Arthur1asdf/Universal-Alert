@@ -16,6 +16,10 @@
 
 Registered company scrapers exclusively supply their companies: Jobright and GitHub observations for those companies are discarded, including listings the direct scraper has not found. No verification queue or aggregator fallback is created during direct-source outages. Other companies retain normal feed ingestion. Coverage follows registry membership and normalized names/keys plus explicit aliases.
 
+## Personal X leads
+
+Browser-reviewed X posts are optional networking leads delivered to a separate personal channel, not a registered scraping source or canonical job inventory. Follow reports describe individuals rather than openings; hiring reports distinguish observed evidence from unknown eligibility. See [X_CURATION.md](X_CURATION.md).
+
 ## GitHub Repository Feeds
 
 Parsed from markdown tables or JSON files in public GitHub repos. Polled every 5 minutes via conditional requests (ETag/Last-Modified). Each feed has a stable source code (e.g. `DS-2` through `DS-11`) shown in Discord footers — see `SOURCE_CODES.md` for the full mapping.
@@ -39,7 +43,7 @@ Parsed from markdown tables or JSON files in public GitHub repos. Polled every 5
 
 ## Jobright
 
-Live job aggregator API. Polled every 60 seconds (one minute). Both tracks share one visitor taxonomy window for computer-science intern/new-grad roles (30 cards). Listing fallback is available after API failures other than rate limits.
+Live job aggregator API. Polled every 60 seconds (one minute). Both tracks share one visitor taxonomy window for computer-science intern/new-grad roles (up to 20 cards). Listing fallback is available after API failures other than rate limits.
 
 | Source ID | Track | Taxonomy |
 |-----------|-------|----------|
@@ -48,11 +52,13 @@ Live job aggregator API. Polled every 60 seconds (one minute). Both tracks share
 
 Features: ISP proxies and employer link resolution (replaces Jobright wrapper URLs with direct employer links when a session cookie or account credentials are configured).
 
+- The visitor endpoint accepts `count=20`; otherwise identical anonymous requests for 21 or 30 return HTTP 400 with provider code `20000` (verified 2026-10-28). The window remains one most-recent request at position zero, shared across both tracks; it is a bounded sample, not the full inventory. No login, cookie, taxonomy reduction or sort change is needed for this correction.
 - Both the visitor API and listing fallback map the calendar date from `jobResult.publishTime` into `posted_date`, retaining the full value in `raw_data.jobright_publish_time`. Missing or unparseable values remain undated; delivery eligibility is described in `ARCHITECTURE.md`.
 - Failures start a one-hour cooldown; `429` honors a longer `Retry-After` expressed as seconds or an HTTP date. Missing/invalid headers use one hour.
 - The Jobright failure boundary includes JSON decoding, public-card parsing, unexpected resolution errors, and fallback parsing. Each failed attempt is announced with its exception type and stage; recovery is announced only after parsing succeeds. Task cancellation is propagated without an error alert.
 - Rate limits stop retries, fallback requests, and proxy rotation immediately. The HTTP client shares the cooldown across both tracks, listing pages, and employer-link requests; already-running requests may finish. Cooldowns are held in memory until process exit.
-- `403`, timeout, and proxy failures can try the next configured proxy within the bounded attempt limit. Server/transport retries retain their existing short delays.
+- `403`, actual client timeouts, and proxy failures can try the next configured proxy within the bounded attempt limit. Other HTTP 4xx responses (including 400) are `http_error` and go directly to the listing fallback without proxy rotation; a configured timeout printed in diagnostics is not a timeout failure. Server/transport retries retain their existing short delays.
+- Recognized security-check HTML in the listing fallback is `blocked`, retaining HTTP 200 and the response content type regardless of header capitalization. Other invalid listing payloads remain `malformed`. Neither failure produces a snapshot or an immediate fallback retry; the shared cooldown still applies.
 
 - Original links come from `GET https://swan-api.jobright.ai/swan/share/job/{id}`: `result.jobDetail.jobResult.originalUrl`, then `applyLink`. The old Next.js data route sometimes reports signed-out pages for valid sessions and is no longer used for link resolution.
 - Google Forms and other public form/file/shortener links are eligible original links under the shared URL validation policy and receive the publisher's inline link caution. Jobright-hosted URLs are still excluded as employer destinations; accepted links are cached without a missing-link alert.
@@ -164,7 +170,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Jane Street | `company_api_janestreet` | `https://www.janestreet.com/jobs/main.json` plus published position directory | Local structured Internship / Co-Op / Full-Time: New Grad and U.S. technical gates | internship, new_grad |
 | Lockheed Martin | `company_api_lockheed` | `https://lockheedmartin.eightfold.ai/api/pcsx/search` | Co-op/Summer Intern and 4 yr and up College; local early-career/technical validation | internship, new_grad |
 | Micron | `company_api_micron` | `https://careers.micron.com/api/pcsx/search` and `/api/pcsx/position_details` | Complete U.S. inventory; local technical duties, explicit early-career evidence and requirements | internship, new_grad |
-| Microsoft | `company_api_microsoft` | `https://apply.careers.microsoft.com/api/pcsx/search` | Unfiltered U.S. inventory; local technical/early-career title checks | internship, new_grad |
+| Microsoft | `company_api_microsoft` | `https://apply.careers.microsoft.com/careers/sitemap.xml` | Global XML inventory; paced PCS details and local U.S./technical/early-career checks | internship, new_grad |
 | Netflix | `company_api_netflix` | `https://explore.jobs.netflix.net/api/apply/v2/jobs` | Two keyword searches; locally require explicit intern/new-grad and technical titles | internship, new_grad |
 | NVIDIA | `company_api_nvidia` | `https://jobs.nvidia.com/api/pcsx/search` | Intern (Fixed Term), New College Graduate; local technical-title checks across all categories | internship, new_grad |
 | Ramp | `company_api_ramp` | `https://api.ashbyhq.com/posting-api/job-board/ramp` | Local filtering: Intern or explicit new/recent/university/college grad title | internship, new_grad |
@@ -179,8 +185,10 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 IBM uses a POST JSON search API with U.S. country and Internship/Entry Level terms only. Local technical titles determine role relevance, regardless of career-area metadata. The country/stage-only request was verified on 2026-10-20: 338 reported matches; its existing newest-60 window accepted 32 and rejected 28 in one request. IBM treats Elasticsearch totals as optional diagnostics, continues its existing bounded polling window from actual hits, and hashes returned records without total metadata.
 
-Microsoft scans the U.S. GET inventory with an empty query and no seniority/profession filter. Pagination advances by actual row length (currently ten), continues through short and matching duplicate pages, and ends on an empty array. Reported totals are diagnostic only; exceeding 5,000 rows or 501 requests fails the snapshot rather than returning a partial inventory.
+Microsoft discovers every job ID from the official global XML sitemap, without search pagination, seniority facets, country slugs or title-slug exclusions. Canonical numeric job URLs feed public PCS `position_details` requests, spaced at least one second apart, in durable batches of 100. The shared collector bounds inventory at 10,000 jobs and 10 MB of XML, rejects unsafe URLs/DTD/entities, and verifies sitemap membership before committing each batch. Warm polls read the sitemap twice; new IDs receive details and existing IDs refresh weekly. Sitemap `lastmod` is ignored, never a posting date. The first scan reads all details and can be substantially slower than warm polls.
 
+- Global detail locations require explicit U.S. country evidence; bare `IL`, `IN` and `CA` country codes cannot be treated as U.S. states.
+- Detail IDs and canonical URLs must match the sitemap, and applications must be allowed or require login. Original `postedTs`, `displayJobId` requisition identities, source code and notification mapping stay unchanged. Individual 403s defer one hour; 404/410s skip until weekly refresh; fatal detail/XML failures discard only the uncommitted batch and 429 honors the shared cooldown.
 - Local title checks require technical work and explicit internship/co-op or new/recent-graduate, entry-level or early-career evidence. Supported hardware/electrical/silicon, data/AI, security, product, design and other technical families remain eligible; Microsoft research, applied science and datacenter technician titles receive explicit coverage. Senior/management/nontechnical roles, Engineer II+ titles and ambiguous intern/new-grad titles are excluded. Generic titles without early-career evidence are not assumed to be new-grad.
 - Explicit U.S. location evidence is required even for remote listings. Original `postedTs` dates and shared historical-date suppression remain unchanged.
 - October 24 investigation: Tulsa Software Engineering Intern (`200063146`, public ID `1970393557044771`, posted October 23) appears without `filter_seniority=Intern` but is omitted with it. Regression coverage preserves this public row and verifies discovery beyond 200 experienced jobs. No backfill or deployment is implied by this fix. The updated read-only live fetch scanned 1,340 rows in 135 requests (40.19 seconds, zero retries), accepted 35 internships including Tulsa, and found no titles with explicit new-grad evidence.

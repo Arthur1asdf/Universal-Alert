@@ -34,7 +34,7 @@ SOURCES = (
     'boozallen',
     'abbott', 'adobe', 'amd', 'amazon', 'anduril', 'apple', 'axiomspace', 'blueorigin',
     'capitalone', 'cisco', 'coinbase', 'docusign', 'doordash', 'dropbox', 'ebay',
-    'f5', 'google', 'hrt', 'ibm', 'leidos', 'lockheed', 'micron', 'microsoft', 'morganstanley',
+    'f5', 'google', 'hrt', 'ibm', 'leidos', 'lockheed', 'micron', 'morganstanley',
     'netflix', 'nvidia', 'optiver', 'pinterest', 'publix', 'riot', 'robinhood',
     'spacex', 'twilio', 'uber', 'visa', 'voloridge', 'walmart', 'waymo', 'xai',
 )

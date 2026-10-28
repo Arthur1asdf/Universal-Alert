@@ -13,6 +13,7 @@ from job_bot.utils.http import HttpResponseError, RateLimitError
 from test_company_record_skips import fixture_client as existing_fixture_client
 
 DETAIL_SOURCES = (
+    'microsoft',
     'abbott', 'adobe', 'amazon', 'apple', 'atlassian', 'att', 'axiomspace',
     'baesystems', 'blueorigin', 'boeing', 'boozallen', 'capitalone', 'cisco',
     'coleengineering', 'deshaw', 'disney', 'ebay', 'epic', 'f5', 'humana',

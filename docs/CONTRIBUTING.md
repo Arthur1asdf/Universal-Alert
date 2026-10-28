@@ -83,6 +83,8 @@ virtualenv launcher paths after a checkout moves.
 - Before pushing, inspect the actual outgoing commit range with `git log --oneline` and `git log --stat`; keep the focused history instead of squashing a batch into a large implementation commit. Do not rewrite pushed commits without explicit user scope. After every non-main push, create a PR if one does not exist, following `AGENTS.md`.
 - These rules apply to every commit/push workflow, including publishing skills; invoking a skill does not replace the repository's required commit decomposition or per-commit documentation workflow.
 
+Personal X curation changes follow [X_CURATION.md](X_CURATION.md). Exercise `tests/test_post_x_digest.py`, including separate-link recovery and legacy-card reformatting, and preserve explicit production/development credential and channel isolation; never use live likes, follows or Discord sends as unit-test fixtures.
+
 ## Verification
 
 - Reaction-notification changes must cover the three-way selection intersection, no-selection silence, stable company emoji slots, normal/super reaction removal, clear/delete events, restart/offline reconciliation, environment isolation, bounded explicit mentions and primary-delivery preservation. Use `tests/test_reaction_notifications.py` and the runtime/publisher/operator-contract suites; never start another production bot for validation.

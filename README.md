@@ -18,6 +18,8 @@ GitHub parsing and database matching run in bounded worker threads so long CPU o
 database operations can yield to downloads and Discord heartbeats. Duplicate checks
 reject unrelated posting identities before normalizing candidate metadata.
 
+Personal X feed curation uses the signed-in Google Chrome session through a local Codex heartbeat and posts X links followed by one-sentence hiring/follow reasons through the existing bot to a dedicated channel. See [X curation](docs/X_CURATION.md) for setup, quality criteria and delivery recovery.
+
 ## Which folders matter?
 
 | Folder | Status | Purpose |
@@ -68,12 +70,12 @@ See [the generated file map](docs/STRUCTURE.md) for individual modules.
 
 The shared company HTTP client retries HTTP 520 within its configured retry budget, allowing RTX to resume the failing page. AT&T retries a search page returning HTML once after one second; persistent failures stop ingestion and report safe response evidence. Micron spaces request starts by one second, limits detail concurrency to two, excludes senior staff titles before fetching details, and defers rate limits through the existing scheduler.
 
-Company scrapers treat API totals as optional diagnostics. Pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Blue Origin continues beyond 20 pages while new valid job IDs arrive and stops unverified loops after three consecutive pages without progress. Existing bounded polling windows retain their documented scope. Microsoft scans its complete U.S. inventory and applies technical and early-career title checks locally because its upstream seniority filter omits valid internships.
+Company scrapers treat API totals as optional diagnostics. Pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Blue Origin continues beyond 20 pages while new valid job IDs arrive and stops unverified loops after three consecutive pages without progress. Existing bounded polling windows retain their documented scope. Microsoft uses its official sitemap instead of rate-limited search pagination, with paced detail requests, durable 100-job batches and weekly refreshes. U.S., technical and early-career checks remain local.
 
 Every company scraper skips unknown or malformed individual jobs while continuing valid jobs. Unmatched IDs between otherwise valid inventories are skipped too; broken HTTP responses, envelopes and pagination still fail the source. Walmart scans its role groups separately, verifies rewinds against a fresh first page, skips unmatched jobs during those checks, and retries conflicting valid records or false-empty verification once before fetching details. See the [source contracts](docs/SOURCES.md#company-api-sources).
 
 1. Core feeds poll on their own schedules: Jobright every minute and GitHub lists every
-   five minutes. Company APIs run independently, hourly by default.
+   five minutes. Jobright shares one anonymous window of up to 20 recent jobs across both tracks, matching the public API page-size limit. Company APIs run independently, hourly by default.
    Amazon combines U.S. university, internship and campus inventories with original posting dates; [scope and request evidence](docs/DIRECT_SCRAPER_CURLS.md#amazon) describe its coverage.
    Direct API discovery uses country and career-stage/employment filters rather than technical department/team/category restrictions.
    Uber fetches the complete U.S. API inventory, then applies title-only role eligibility; it does not gate on descriptions or requisition types.
@@ -186,7 +188,7 @@ is sent once per card, with mentions disabled. Other threads, digests and human
 messages are excluded. There is no history backfill or automatic replay after a
 copy failure; original job receipts stay valid. Restart the bot to activate changes.
 
-The notification channel needs **View Channel**, **Send Messages**, **Embed Links**, **Read Message History**, and **Add Reactions**. On startup the bot creates/reuses three sections: Intern/New Grad, job-family threads (including All threads), and paginated directly scraped companies. Users receive a job ping only when all three match. Removing reactions opts out; selecting nothing is silent. Mapping configuration lives in [`job_bot/notification_mappings.json`](job_bot/notification_mappings.json); only user selections are stored in the database. Apply migrations and restart the existing bot to activate the feature. See [reaction subscriptions](docs/ARCHITECTURE.md#reaction-subscriptions) for persistence and recovery.
+The notification channel needs **View Channel**, **Send Messages**, **Embed Links**, and **Read Message History**. Grant **Add Reactions** so the bot can create panels and seed new choices; existing fully seeded panels can synchronize without it. On startup the bot creates/reuses three sections: Intern/New Grad, job-family threads (including All threads), and paginated directly scraped companies. Users receive a job ping only when all three match. Removing reactions opts out; selecting nothing is silent. Mapping configuration lives in [`job_bot/notification_mappings.json`](job_bot/notification_mappings.json); only user selections are stored in the database. Apply migrations and restart the existing bot to activate the feature. See [reaction subscriptions](docs/ARCHITECTURE.md#reaction-subscriptions) for persistence and recovery.
 
 Company choices use alphabet letter emojis and display in letter order, preserving existing company assignments and any gaps. Existing reaction rows retain their order to preserve user selections. Explicit replacements update the existing card and remove the old reaction before adding the new letter; users of the removed emoji must select the new letter again. Clearing old user reactions additionally requires **Manage Messages**.
 
