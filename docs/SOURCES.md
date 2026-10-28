@@ -97,6 +97,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Citi | `company_api_citi` | TalentBrew results API / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Intel | `company_api_intel` | Workday `intel/External` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Qualcomm | `company_api_qualcomm` | Eightfold PCS U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Arm | `company_api_arm` | TalentBrew results API / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1092,3 +1093,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - `company_api_qualcomm`: public Eightfold PCS-X search and position_details APIs linked by Qualcomm’s official careers site. Location=United States yields789 unique IDs, exactly equal to locally U.S.-validated IDs from the global2029-row/2027-unique scan. No family or stage server filters. Ten-row offsets through empty page;244 U.S. candidate details yield nine internships/five graduates.
 - Standardized US codes and explicit U.S. labels must agree. Detail identity/date/title/location must match listing; public anonymous applyAction=log_in confirms the available application flow. Use postedTs, which matches public JobPosting datePosted; creationTs is not substituted for publication. No browser/full rendered-site ID comparison claimed.
+
+### Arm — verified 2026-10-27
+
+- `company_api_arm`: public TalentBrew API, U.S. facet6252001;100/9/0 jobs across three pages,109 unique rows,seven candidate details,zero eligible tracks. Official internship/graduate pages link the same search and earlycareers/experienced Arm iCIMS. Graduate titles supplement explicit stage evidence; all technical families retained locally.
+- Editorial cards carrying `data-page-id` are excluded from job counts and pagination. Arm’s public CSP exceeds8KiB; requests use a bounded32KiB header-field allowance only for this employer. Full rendered-site ID parity remains unverified.

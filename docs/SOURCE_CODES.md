@@ -88,3 +88,5 @@ Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code.
 - `intel` / `company_api_intel` uses `DS-1` for both hiring tracks.
 
 - `qualcomm` / `company_api_qualcomm` uses `DS-1` for both hiring tracks.
+
+- `arm` / `company_api_arm` uses `DS-1` for both hiring tracks.

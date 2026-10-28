@@ -233,3 +233,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Qualcomm
 
 - Official careers PNG https://static.vscdn.net/images/careers/demo/qualcomm/1686215981::Qualcomm-Favicon.png; reviewed blue Q mark on transparency,1040×1132. Original retained and centered on white.
+
+### Arm
+
+- Verified official Arm Software organization avatar `https://avatars.githubusercontent.com/u/5690313?v=4`; the organization links arm.com. Reviewed turquoise wordmark on white, 200×200; original and centered tile retained. The corporate PNG failed Python TLS validation and is not used; TLS verification remains enabled.
