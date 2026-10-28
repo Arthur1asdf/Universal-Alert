@@ -9,7 +9,7 @@ from job_bot.company_sources.public_json import PublicInventoryError
 from test_mercury_company_source import client
 from test_stripe_company_source import operator_output
 
-SOURCES = ['brex', 'block', 'adyen', 'chime', 'affirm', 'epicgames']
+SOURCES = ['brex', 'block', 'adyen', 'chime', 'affirm', 'epicgames', 'airbnb']
 
 
 def payload(key):
@@ -152,3 +152,9 @@ async def test_affirm_real_fixture():
 async def test_epicgames_real_fixture():
     result=await COMPANY_SOURCE_REGISTRY['epicgames'](client(payload('epicgames'))).fetch()
     assert {o.external_id for o in result.observations}=={'6202659004', '6147154004', '6202675004'}
+
+
+@pytest.mark.asyncio
+async def test_airbnb_real_fixture():
+    result=await COMPANY_SOURCE_REGISTRY['airbnb'](client(payload('airbnb'))).fetch()
+    assert {o.external_id for o in result.observations}==set()
