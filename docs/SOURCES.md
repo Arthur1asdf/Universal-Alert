@@ -94,6 +94,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Affirm | `company_api_affirm` | Greenhouse `affirm` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Mastercard | `company_api_mastercard` | Phenom widgets search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | JPMorganChase | `company_api_jpmorgan` | Oracle CX_1001 U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Citi | `company_api_citi` | TalentBrew results API / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1074,3 +1075,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - `company_api_jpmorgan`: officially linked Oracle CX_1001 public API. Discovered U.S. facet 300000000289738; 100-row offsets through empty page, 5,367 unique records and 253 candidate details. Twelve internships and four graduates. Campus plus summer analyst/associate or full-time graduation requirements supplements explicit role evidence; Asset Management is a department, not a manager exclusion. Risk modeling remains a supported technical family.
 - Public detail identity/location/date must match the list. Use `ExternalPostedStartDate`; secondary U.S. locations retained. No internal Oracle metadata or contacts are persisted. Live full rendered-site ID parity was unavailable; current public scripts establish the identical API request path.
+
+### Citi — verified 2026-10-27
+
+- `company_api_citi`: public TalentBrew GET results API, country facet6252001, 100-row pages through empty page13. All1,166 U.S. jobs,47 technical/early-career candidate details, seven internships/seven graduates. Summer analyst and full-time analyst qualification evidence supplements explicit track titles; Technology programs include production support/application development/cybersecurity.
+- JSON-LD details validate original date, U.S. structured addresses, employer CITI, matching public listing and an actual Citi Workday application link. Full rendered-site pagination parity remains unverified; official page configuration identifies the exact search API.

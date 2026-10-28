@@ -82,3 +82,5 @@ Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code.
 - `mastercard` / `company_api_mastercard` uses `DS-1` for both hiring tracks.
 
 - `jpmorgan` / `company_api_jpmorgan` uses `DS-1` for both hiring tracks.
+
+- `citi` / `company_api_citi` uses `DS-1` for both hiring tracks.

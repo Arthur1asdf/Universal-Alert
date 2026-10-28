@@ -221,3 +221,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### JPMorganChase
 
 - Official apple-touch icon https://www.jpmorganchase.com/etc.clientlibs/cws/clientlibs/clientlib-base/resources/jpmc/images/jpmc-favicon-152.png: reviewed white JPMC letters on brown, 152×152. Original retained and white centered tile generated.
+
+### Citi
+
+- Official careers-linked Workday logo https://citi.wd5.myworkdayjobs.com/2/assets/logo; reviewed blue citi wordmark with red arc, 194×78. Replaces the undersized 16px favicon. Original retained and centered on a white tile.

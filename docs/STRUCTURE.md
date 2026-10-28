@@ -85,6 +85,7 @@ Core application code.
 - `companies/capitalone.py` -- Capital One paginated HTML-card API and original-date JobPosting details
 - `companies/chime.py` -- Chime verified public Greenhouse board
 - `companies/cisco.py` -- Cisco public Phenom early-career inventory including eligible future-opportunity postings
+- `companies/citi.py` -- Citi verified public careers inventory
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
 - `companies/coleengineering.py` -- Cole Engineering iCIMS sitemap and undated eligible JobPosting details
 - `companies/cursor.py` -- Cursor full Ashby inventory, structured U.S. locations, technical early-career gates and safe errors
@@ -177,6 +178,7 @@ Core application code.
 - `logo_assets/capitalone.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/chime.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/cisco.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/citi.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/coinbase.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/coleengineering.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/cursor.png` -- bundled 256px centered logo on opaque white
@@ -269,6 +271,7 @@ Core application code.
 - `logo_assets/originals/capitalone.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/chime.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/cisco.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/citi.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/coinbase.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/coleengineering.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/cursor.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -370,6 +373,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_added_company_sources.py` -- Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions
 - `test_added_greenhouse_sources.py` -- New Greenhouse registrations: real controls, synthetic tracks and operator evidence
 - `test_added_source_detail_policy.py` -- New detail sources: isolated 403 skips and atomic 401/429/503 failures
+- `test_added_talentbrew_sources.py` -- Verified TalentBrew employer collection and operator regressions
 - `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
 - `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
@@ -552,6 +556,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/chime_jobs.json` -- Sanitized Chime public qualification and exclusion records
 - `company_sources/cisco_2029701.json` -- sanitized Cisco embedded co-op with actual future-opportunity disclaimer and student qualifications
 - `company_sources/cisco_jobs.json` -- sanitized complete Cisco U.S. early-career search and minimal public candidate detail evidence
+- `company_sources/citi_jobs.json` -- Sanitized Citi public qualification and exclusion records
 - `company_sources/coinbase_detail.json` -- sanitized Coinbase SWE internship detail for original-date and list parity
 - `company_sources/coinbase_jobs.json` -- sanitized complete Coinbase board with verified website ID parity and real internship controls
 - `company_sources/coleengineering_details.json` -- Sanitized Cole AI internship and two graduate-ineligible JobPosting controls
