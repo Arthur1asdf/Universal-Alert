@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_plaid": CompanyLogo("Plaid",
+        "https://plaid.com/assets/img/favicons/apple-touch-icon.png",
+        "https://plaid.com/careers/", "2026-10-27"),
     "company_api_astrolab": CompanyLogo("Astrolab",
         "https://www.astrolab.space/wp-content/uploads/fbrfg/apple-touch-icon.png",
         "https://www.astrolab.space/", "2026-10-27"),
