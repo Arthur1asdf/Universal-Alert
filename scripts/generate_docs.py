@@ -264,7 +264,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/originals/reddit.png": "Reviewed official Reddit job-board raster logo",
     "job_bot/company_sources/logo_assets/reddit.png": "Centered Reddit orange logo on an opaque white 256px tile",
     "job_bot/company_sources/companies/att.py": "AT&T complete U.S. TalentBrew inventory, local technical early-career gates and safe diagnostics",
-    "tests/test_att_company_source.py": "AT&T real tracks, location IDs, advisory totals, record skips, HTTP headers and operator regressions",
+    "tests/test_att_company_source.py": "AT&T tracks, location IDs, pagination, bounded search HTML recovery, HTTP headers and operator regressions",
     "tests/fixtures/company_sources/att_jobs.json": "Eleven selected AT&T public records with role/qualification excerpts; not the full inventory",
     "job_bot/company_sources/logo_assets/originals/att.jpg": "Reviewed official AT&T blue globe and black wordmark JPEG",
     "job_bot/company_sources/logo_assets/att.png": "Centered AT&T globe and wordmark on an opaque white tile",
