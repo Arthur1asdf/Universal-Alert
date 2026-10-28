@@ -9,7 +9,7 @@ from job_bot.company_sources.public_json import PublicInventoryError
 from test_mercury_company_source import client
 from test_stripe_company_source import operator_output
 
-SOURCES = ['brex', 'block', 'adyen', 'chime', 'affirm', 'epicgames', 'airbnb']
+SOURCES = ['brex', 'block', 'adyen', 'chime', 'affirm', 'epicgames', 'airbnb', 'cloudflare']
 
 
 def payload(key):
@@ -158,3 +158,18 @@ async def test_epicgames_real_fixture():
 async def test_airbnb_real_fixture():
     result=await COMPANY_SOURCE_REGISTRY['airbnb'](client(payload('airbnb'))).fetch()
     assert {o.external_id for o in result.observations}==set()
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_real_fixture():
+    result=await COMPANY_SOURCE_REGISTRY['cloudflare'](client(payload('cloudflare'))).fetch()
+    assert {o.external_id for o in result.observations}=={'8199958'}
+
+
+@pytest.mark.parametrize('metadata',[None,{},[],[{'name':'Job Posting Location','value_type':'multi_select','value':['Remote']}],[{'name':'Job Posting Location','value_type':'multi_select','value':[None]}]])
+@pytest.mark.asyncio
+async def test_cloudflare_unknown_geography_skips_individual(metadata):
+    row=job('cloudflare',2,location={'name':'In-Office'},metadata=metadata)
+    result=await COMPANY_SOURCE_REGISTRY['cloudflare'](client(board(job('cloudflare'),row))).fetch()
+    assert len(result.observations)==1
+    assert result.rejected==1

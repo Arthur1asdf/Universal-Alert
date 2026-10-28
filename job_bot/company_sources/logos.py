@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_cloudflare": CompanyLogo('Cloudflare',
+        'https://avatars.githubusercontent.com/u/314135?v=4',
+        'https://github.com/cloudflare', "2026-10-27"),
     "company_api_airbnb": CompanyLogo('Airbnb',
         'https://careers.airbnb.com/wp-content/uploads/sites/7/2019/01/airbnb_vertical_lockup_web-high-res.png?fit=451%2C493',
         'https://careers.airbnb.com/positions/', "2026-10-27"),

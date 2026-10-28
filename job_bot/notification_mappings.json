@@ -161,7 +161,8 @@
         {"emoji": "🇵", "section": "company", "key": "arm", "label": "Arm"},
         {"emoji": "🇶", "section": "company", "key": "chewy", "label": "Chewy"},
         {"emoji": "🇷", "section": "company", "key": "epicgames", "label": "Epic Games"},
-        {"emoji": "🇸", "section": "company", "key": "airbnb", "label": "Airbnb"}
+        {"emoji": "🇸", "section": "company", "key": "airbnb", "label": "Airbnb"},
+        {"emoji": "🇹", "section": "company", "key": "cloudflare", "label": "Cloudflare"}
       ]
     }
   ]
