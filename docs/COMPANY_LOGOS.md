@@ -205,3 +205,5 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 - Plaid (`company_api_plaid`): [official touch icon](https://plaid.com/assets/img/favicons/apple-touch-icon.png), linked by [careers](https://plaid.com/careers/). PNG, 180 × 180; interwoven multicolor mark reviewed October 27 and bundled on a centered white tile.
 
 - Brex (`company_api_brex`): [official raster logo](https://brand.brex.com/transform/785ec060-0fdc-4bd2-b4ee-492f2ab70f20/BB-rebrand-image-2) from the [brand announcement](https://www.brex.com/journal/rebranding-brex). PNG, 1400 × 370; dark flag/wordmark reviewed October 27 and bundled centered on white.
+
+- Block (`company_api_block`): [official raster icon](https://block.xyz/brand_reskin/favicon/reskin-064p.png) from [careers](https://block.xyz/careers/jobs). PNG, 64 × 64; black nine-square mark reviewed on white October 27. The bundled 256px tile retains the small original's resolution.

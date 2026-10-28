@@ -4116,3 +4116,15 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/brex/jobs?content=tr
 - Exact anonymous GET: HTTP 200, `jobs[]`, 261 jobs. All 261 corporate page job IDs match the API, with no missing/extra IDs. Corporate detail 8502529002 uses the matching public application embed. HTML and scripts were read as research only; no browser network capture was performed. No separate student board was linked.
 - `&page=2&per_page=1` returned identical records; one full-board request, no pagination loop, no metadata-total dependency. No server filters; local U.S./technical/early-career gates apply to every returned row. Eligible counts: zero internships, zero graduates. Current positives are synthetic tests, not live hiring claims.
 - `first_published` supplies original offset-bearing dates, `application_deadline` controls expiry, and corporate `/careers/<id>` URLs retain posting identity without tracking query parameters. Semicolon-separated explicit U.S. locations are retained; unscoped Remote is unknown and skips. Descriptions already arrive in the list, so no runtime detail request is used. No alternate complete-route benchmark was performed.
+
+## Block
+
+Checked **2026-10-27**. Registered, pending deployment. [Official careers](https://block.xyz/careers/jobs) explicitly sets `PUBLIC_GREENHOUSE_BOARD=block`; its facets include all business units and Intern/Regular stages.
+
+```bash
+curl --location 'https://boards-api.greenhouse.io/v1/boards/block/jobs?content=true'
+```
+
+- Exact anonymous GET returns HTTP 200 and `jobs[]` with 202 records. `&page=2&per_page=1` returns identical content: full-array termination, no totals or pagination loop. No server department/stage filters; local gates retain all supported families. Current eligible counts: zero internships and zero graduates; positive fixtures are synthetic.
+- All 50 initial corporate website IDs appear in the API. Research request `https://block.xyz/careers/jobs?page=2` repeats first-page hydration despite setting page 2; browser-request capture and complete website ID parity remain unverified. Do not infer full front-end parity from matching totals. HTML is research only, never runtime inventory.
+- The API uses `http://block.xyz/careers/jobs/<id>?gh_jid=<id>`; the corresponding HTTPS detail 5108007008 returned HTTP 200. The adapter validates corporate host/path/ID, upgrades only this known HTTP prefix, and drops tracking parameters. Original `first_published`, location alternatives and deadlines remain authoritative. One complete inventory request supplies all qualification text; runtime uses no details. No alternate route benchmark was performed.
