@@ -48,7 +48,7 @@ def client(records=None, *, pages=None, details=None):
     rows = data['rows'] if records is None else records
     details = details if details is not None else data['details'] if records is None else {str(j['id']): j for j in rows}
     async def request(method, endpoint, **kwargs):
-        assert method == 'GET' and kwargs['expected_status'] == tuple(range(100, 600))
+        assert method == 'GET' and kwargs['expected_status'] == (200,)
         params = kwargs['params']
         if endpoint == SEARCH_URL:
             start = int(params['start'])
@@ -317,7 +317,7 @@ async def test_runner_failure_does_not_ingest_or_complete_baseline(config_factor
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('concurrency', [4, 8, 10])
+@pytest.mark.parametrize('concurrency', [2, 4, 8, 10])
 async def test_details_overlap_preserve_order_hash_and_request_counts(concurrency):
     import asyncio
 
@@ -382,7 +382,7 @@ async def test_details_overlap_preserve_order_hash_and_request_counts(concurrenc
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure', ['http', 'json', 'schema', 'identity', 'transport', 'rate_limit', 'cancel'])
-@pytest.mark.parametrize('concurrency', [4, 8, 10])
+@pytest.mark.parametrize('concurrency', [2, 4, 8, 10])
 async def test_detail_batch_failure_drains_bodies_and_reaches_operator_without_ingestion(failure, concurrency, config_factory, monkeypatch):
     import asyncio
     from job_bot.company_sources.runner import CompanySourceRunner
@@ -509,7 +509,8 @@ async def test_detail_batch_failure_drains_bodies_and_reaches_operator_without_i
 
 
 @pytest.mark.asyncio
-async def test_detail_batch_preserves_longest_observed_sibling_cooldown():
+async def test_detail_batch_preserves_longest_observed_sibling_cooldown(monkeypatch):
+    monkeypatch.setattr(MicronSource, 'detail_concurrency', 3)
     concurrency = MicronSource.detail_concurrency
     records = [job(id=20000+i) for i in range(concurrency+1)]
     http = client(records)
@@ -788,3 +789,21 @@ async def test_actual_page_limit_stops_duplicate_loop_without_partial_ingestion(
     assert http.request.await_count == 3
     attachment = await operator_output(config_factory(), caught.value)
     assert '2 data pages and 20 raw rows' in attachment and 'no partial' in attachment
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('title', ['SMTS/DMTS in Process Equipment Engineering', 'SMTS, Circuit Design',
+    'DMTS - DRAM Design', 'Distinguished Engineer', 'Senior Member of Technical Staff',
+    'Principal Electrical Engineer', 'Staff Software Engineer'])
+async def test_senior_titles_never_fetch_details(title):
+    senior = job(id=90001, name=title)
+    http = client([senior, job(), job('44449242')])
+    result = await MicronSource(http).fetch()
+    assert len(result.observations) == 2 and result.rejected == 1
+    assert not any(c.kwargs['params'].get('position_id') == '90001' for c in http.request.await_args_list)
+
+
+@pytest.mark.parametrize('title', ['MTS Circuit Design', 'New College Grad - Circuit Design',
+                                  'Firmware Intern', 'Electrical Engineer', 'Data Science Intern'])
+def test_senior_filter_keeps_ambiguous_and_supported_candidates(title):
+    assert MicronSource.candidate(title)

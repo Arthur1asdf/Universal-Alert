@@ -1,6 +1,7 @@
 """AT&T public TalentBrew search and JobPosting details; eligibility stays local."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
@@ -66,6 +67,30 @@ class ATTSource:
                 'FacetFilters[0].ID': '6252001', 'FacetFilters[0].FacetType': 2,
                 'FacetFilters[0].IsApplied': 'true'}
 
+    async def search_page(self, page, started):
+        stage = f'search country=US page={page} limit={self.page_size}'
+        body, evidence, context = await self.request(API, stage, started, params=self.params(page))
+        if evidence['body_kind'] != 'HTML':
+            return self.read_page(body, page, evidence, context), evidence
+        recovery = {f'initial_html_{key}': value for key, value in evidence.items()}
+        recovery.update(html_recovery_requests=1, max_html_recovery_requests=1,
+                        html_recovery_backoff_seconds=1)
+        # Retry only the same public search, never treat HTML as inventory.
+        await asyncio.sleep(1)
+        try:
+            body, evidence, context = await self.request(API, stage, started, params=self.params(page))
+            rows = self.read_page(body, page, evidence, context)
+        except (ATTResponseError, HttpTimeoutError, HttpResponseError, RateLimitError) as error:
+            error.alert_metrics.update(recovery)
+            explanation = (' One search recovery request followed HTTP 200 HTML after 1s; recovery failed. '
+                           'No further HTML recovery; initial_html_* and final-request evidence are separate.')
+            error.scrape_explanation = error.scrape_explanation.replace('No adapter retry', 'No further adapter retry') + explanation
+            error.args = (str(error).replace('No adapter retry', 'No further adapter retry') + explanation
+                          + '\nHTML recovery evidence: ' + json.dumps(recovery, sort_keys=True),)
+            raise
+        evidence.update(recovery)
+        return rows, evidence
+
     async def request(self, url, stage, started, **kwargs):
         response = None
         request_started = time.monotonic()
@@ -128,7 +153,8 @@ class ATTSource:
         try:
             data = json.loads(body)
         except (ValueError, RecursionError):
-            raise ATTResponseError('JSON object containing results HTML', 'malformed JSON', evidence, context) from None
+            observed = 'HTML document instead of JSON' if evidence.get('body_kind') == 'HTML' else 'malformed JSON'
+            raise ATTResponseError('JSON object containing results HTML', observed, evidence, context) from None
         if not isinstance(data, Mapping) or not isinstance(data.get('results'), str):
             raise ATTResponseError('results HTML string', 'missing/invalid results envelope', evidence, context)
         soup = BeautifulSoup(data['results'], 'html.parser')
@@ -287,10 +313,9 @@ class ATTSource:
         started = time.monotonic()
         unique, invalid, requests = {}, 0, 0
         for page in range(1, self.max_pages + 2):
-            body, evidence, context = await self.request(API, f'search country=US page={page} limit={self.page_size}',
-                                                         started, params=self.params(page))
-            requests += 1
-            rows = self.read_page(body, page, evidence, context)
+            rows, evidence = await self.search_page(page, started)
+            context = f'search country=US page={page} limit={self.page_size} GET {API}'
+            requests += 1 + evidence.get('html_recovery_requests', 0)
             evidence.update(unique_ids=len(unique), rejected_rows=invalid, pages_checked=requests)
             if not rows:
                 break

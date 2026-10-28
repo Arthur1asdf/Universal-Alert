@@ -121,7 +121,7 @@ Core application code.
 - `companies/mastercard.py` -- Mastercard verified public careers inventory
 - `companies/mercury.py` -- Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence
 - `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
-- `companies/micron.py` -- Micron bounded inventory recovery with separate detail-envelope and individual-record validation
+- `companies/micron.py` -- Micron paced inventory/details, senior exclusions, bounded recovery and safe HTTP diagnostics
 - `companies/microsoft.py` -- Complete Microsoft U.S. inventory with local early-career eligibility
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
 - `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
@@ -391,7 +391,7 @@ Core application code.
 - `async_work.py` -- context-preserving synchronous workers drained before cancellation releases caller locks
 - `feed_normalization.py` -- application URL validation without rewriting, advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
-- `http.py` -- HTTP clients with opt-in complete-body retries, safe timeout evidence, counters, proxies and cooldowns
+- `http.py` -- HTTP clients with per-attempt pacing hooks, complete-body retries, safe diagnostics and cooldowns
 - `normalization.py` -- preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
@@ -425,7 +425,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_apple_company_source.py` -- Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation
 - `test_astrolab_company_source.py` -- Astrolab records, eligibility, detail conflicts and safe operator failures
 - `test_atlassian_company_source.py` -- Atlassian sitemap/detail eligibility, malformed records, atomic batch errors and HTTP cooldowns
-- `test_att_company_source.py` -- AT&T real tracks, location IDs, advisory totals, record skips, HTTP headers and operator regressions
+- `test_att_company_source.py` -- AT&T tracks, location IDs, pagination, bounded search HTML recovery, HTTP headers and operator regressions
 - `test_axiomspace_company_source.py` -- Axiom Space live internships, synthetic graduate/hardware cases, pagination, operator failures and cooldowns
 - `test_baesystems_company_source.py` -- BAE live tracks, malformed records, pagination, safe operator errors and HTTP/cooldown tests
 - `test_baesystems_workflow.py` -- BAE two-pass SQLite and fake-Discord publishing, historical suppression and both tracks
@@ -444,7 +444,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_blocked_details.py` -- all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions
 - `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
 - `test_company_future_opportunities.py` -- shared and company future-opportunity acceptance with Greenhouse identity guards
-- `test_company_http_recovery.py` -- Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns
+- `test_company_http_recovery.py` -- Real-client retry budgets including HTTP 520, stalled bodies, operator reports, cleanup and cooldowns
 - `test_company_logo_tiles.py` -- logo tile contrast, centering, padding, upload and hidden-attachment regression tests
 - `test_company_logos.py` -- mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests
 - `test_company_record_skips.py` -- all-company missing-field and detail rejection, pagination, next-poll correction and quiet runner/reporting regressions
@@ -499,7 +499,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_mastercard_company_source.py` -- Mastercard collection, eligibility and failure regression coverage
 - `test_mercury_company_source.py` -- Mercury real graduate sample, synthetic internships, safe errors, record skips and HTTP cooldowns
 - `test_meta_company_source.py` -- Meta timestamp-churn isolation, checkpoint migration, safe URL-boundary alerts and both-track publishing
-- `test_micron_company_source.py` -- Micron advisory totals, raw offsets, record recovery, concurrency and safe errors
+- `test_micron_company_source.py` -- Micron advisory totals, senior exclusions, record recovery, concurrency and safe errors
+- `test_micron_http_recovery.py` -- Micron real-client pacing, cooldown cancellation, retry metrics and operator-output regressions
 - `test_microsoft_company_source.py`
 - `test_morganstanley_company_source.py` -- real campus tracks, location corrections, quiet skips, safe errors and HTTP cooldown regressions
 - `test_mvp_runtime.py`
@@ -530,7 +531,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_rippling_company_source.py` -- Rippling location-row merging, real internships, synthetic graduates, safe failures and HTTP cooldowns
 - `test_rivian_company_source.py` -- Rivian real both-track fixtures, advisory totals, quiet skips, atomic failures and HTTP cooldowns
 - `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
-- `test_rtx_company_source.py` -- RTX real tracks, pagination, checkpoint/cooldown recovery, operator reports and isolated publishing
+- `test_rtx_company_source.py` -- RTX tracks, pagination, checkpoint/cooldown and HTTP 520 recovery, operator reports and publishing
 - `test_salesforce_company_source.py` -- Salesforce real tracks, feed reconciliation, malformed records, safe failures and HTTP cooldowns
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`

@@ -16,6 +16,68 @@ from test_riot_company_source import operator_output
 from test_company_http_recovery import Response, backoff, http_client
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('recovery', ['success', 'html', 'json', '429', 'timeout'])
+async def test_search_html_recovery_is_bounded_and_private(recovery, config_factory, monkeypatch, backoff):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.utils.http import HttpTimeoutError
+    monkeypatch.setattr('job_bot.company_sources.companies.att.asyncio', SimpleNamespace(sleep=AsyncMock()))
+    normal = client([job()], pages=[[job()['row']], []]).request.side_effect
+    replies, pages = [], []
+    html_body = '<html><title>Service unavailable</title>private-token</html>'
+
+    async def send(method, url, **kwargs):
+        if url == API:
+            pages.append(kwargs['params']['CurrentPage'])
+        if url == API and pages[-1] == 2 and pages.count(2) == 1:
+            reply = Response(html_body)
+            reply.headers['Content-Type'] = 'text/html'
+        elif url == API and pages[-1] == 2 and recovery != 'success':
+            reply = Response(html_body if recovery == 'html' else '{private-token',
+                             status=429 if recovery == '429' else 200,
+                             error=TimeoutError('private-token') if recovery == 'timeout' else None)
+            if recovery == 'html': reply.headers['Content-Type'] = 'text/html'
+        else:
+            reply = Response(await (await normal(method, url, **kwargs)).text())
+        replies.append(reply)
+        return reply
+
+    http = http_client(send, retries=0)
+    config = config_factory()
+    config.request_retries = 1
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    try:
+        if recovery == 'success':
+            result = await ATTSource(http).fetch()
+            assert len(result.observations) == 1 and result.pages_checked == 4
+        else:
+            runner = CompanySourceRunner(config=config, database=db, pipeline=pipeline)
+            if recovery == '429':
+                result = await runner.run('att', http)
+                assert result.retry_pending
+                # Deferred rate limits remain quiet; inspect saved evidence.
+                saved = await db.get_latest_source_run(ATTSource.source_id)
+                assert 'HTML recovery' in saved['error'] and 'private-token' not in saved['error']
+            else:
+                with pytest.raises(HttpTimeoutError if recovery == 'timeout' else ATTResponseError) as caught:
+                    await runner.run('att', http)
+                sent = await operator_output(config, caught.value)
+                output = sent['attachment'] + sent['embed']
+                for fragment in ('initial_html_body_chars', 'html_recovery_requests', 'max_html_recovery_requests',
+                                 'request_elapsed_seconds', 'No further', 'Expected:', 'Impact:', 'Next:'):
+                    assert fragment in output
+                assert 'private-token' not in output
+                if recovery == 'html': assert 'HTML document instead of JSON' in output
+            pipeline.ingest_observations.assert_not_awaited()
+        assert pages == [1, 2, 2]
+        assert all(reply.released for reply in replies)
+    finally:
+        await db.close()
+
+
 def payload():
     return json.loads(Path('tests/fixtures/company_sources/att_jobs.json').read_text())
 

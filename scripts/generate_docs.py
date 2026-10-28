@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "tests/test_micron_http_recovery.py": "Micron real-client pacing, cooldown cancellation, retry metrics and operator-output regressions",
     'job_bot/company_sources/companies/ea.py': 'EA sitemap and Avature details with explicitly authorized unknown publication dates',
     'tests/test_ea_company_source.py': 'EA undated roles, field validation, checkpoint errors and synthetic graduate/date coverage',
     'tests/fixtures/company_sources/ea_details.json': 'Six sanitized EA undated U.S. technical, foreign and business detail records',
@@ -264,7 +265,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/originals/reddit.png": "Reviewed official Reddit job-board raster logo",
     "job_bot/company_sources/logo_assets/reddit.png": "Centered Reddit orange logo on an opaque white 256px tile",
     "job_bot/company_sources/companies/att.py": "AT&T complete U.S. TalentBrew inventory, local technical early-career gates and safe diagnostics",
-    "tests/test_att_company_source.py": "AT&T real tracks, location IDs, advisory totals, record skips, HTTP headers and operator regressions",
+    "tests/test_att_company_source.py": "AT&T tracks, location IDs, pagination, bounded search HTML recovery, HTTP headers and operator regressions",
     "tests/fixtures/company_sources/att_jobs.json": "Eleven selected AT&T public records with role/qualification excerpts; not the full inventory",
     "job_bot/company_sources/logo_assets/originals/att.jpg": "Reviewed official AT&T blue globe and black wordmark JPEG",
     "job_bot/company_sources/logo_assets/att.png": "Centered AT&T globe and wordmark on an opaque white tile",
@@ -341,7 +342,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/coleengineering.png": "Centered official CESI triangle mark on a white 256px tile",
     "job_bot/company_sources/logo_assets/originals/coleengineering.png": "Reviewed official Cole Engineering careers logo raster",
     "job_bot/company_sources/companies/rtx.py": "RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics",
-    "tests/test_rtx_company_source.py": "RTX real tracks, pagination, checkpoint/cooldown recovery, operator reports and isolated publishing",
+    "tests/test_rtx_company_source.py": "RTX tracks, pagination, checkpoint/cooldown and HTTP 520 recovery, operator reports and publishing",
     "tests/fixtures/company_sources/rtx_jobs.json": "Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory",
     "job_bot/company_sources/logo_assets/originals/rtx.png": "Reviewed official RTX Workday black wordmark raster",
     "job_bot/company_sources/logo_assets/rtx.png": "Centered RTX black wordmark on an opaque white 256px tile",
@@ -442,8 +443,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "scripts/smoke_company_logos.py": "read-only bounded HTTP and image-signature checks for the company logo catalog",
     "tests/test_company_logos.py": "mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests",
     "docs/COMPANY_LOGOS.md": "verified company-logo URLs, provenance, maintenance and onboarding contract",
-    "job_bot/company_sources/companies/micron.py": "Micron bounded inventory recovery with separate detail-envelope and individual-record validation",
-    "tests/test_micron_company_source.py": "Micron advisory totals, raw offsets, record recovery, concurrency and safe errors",
+    "job_bot/company_sources/companies/micron.py": "Micron paced inventory/details, senior exclusions, bounded recovery and safe HTTP diagnostics",
+    "tests/test_micron_company_source.py": "Micron advisory totals, senior exclusions, record recovery, concurrency and safe errors",
     "scripts/stress_micron_source.py": "paced Micron Company priority/Distance ID comparisons, bounded verification concurrency and request budgets",
     "tests/test_stress_micron_source.py": "offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup",
     "tests/fixtures/company_sources/micron_jobs.json": "sanitized Micron public search/detail samples including graduates omitted by seniority filters",
@@ -666,7 +667,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/epic_ux.html": "sanitized Epic UX internship requirements and application link",
     # utils
     "job_bot/utils/feed_normalization.py": "application URL validation without rewriting, advisory host matching, location validation, text cleaning",
-    "job_bot/utils/http.py": "HTTP clients with opt-in complete-body retries, safe timeout evidence, counters, proxies and cooldowns",
+    "job_bot/utils/http.py": "HTTP clients with per-attempt pacing hooks, complete-body retries, safe diagnostics and cooldowns",
     "job_bot/utils/proxy_routing.py": "independent company proxy selection, bounded failover, and rate-limit cooldowns",
     "job_bot/utils/html.py": "HTML tag stripping",
     "job_bot/utils/normalization.py": "preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection",
@@ -687,7 +688,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/conftest.py": "shared fixtures; isolates Jobright credentials/webhooks and company proxy settings from the local environment",
     "tests/test_proxy_routing.py": "source routing isolation, sticky failover, rate limits, and multi-source poll coverage",
     "tests/test_greenhouse_body_recovery.py": "DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup",
-    "tests/test_company_http_recovery.py": "Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns",
+    "tests/test_company_http_recovery.py": "Real-client retry budgets including HTTP 520, stalled bodies, operator reports, cleanup and cooldowns",
     "tests/test_company_source_retries.py": "deferred retry alerts, cooldown restoration across restarts, and recovery budgets",
 }
 

@@ -68,6 +68,34 @@ def backoff(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('failure', [TimeoutError('private-token'), aiohttp.ClientPayloadError('private-token'),
+                                   UnicodeDecodeError('utf8', b'\xff', 0, 1, 'private-token')])
+async def test_520_unreadable_body_preserves_status_and_bounded_retries(failure, backoff, config_factory):
+    replies = [Response(status=520, error=failure) for _ in range(2)]
+    http = http_client(replies, retries=1)
+    with pytest.raises(HttpResponseError) as caught:
+        await http.request('POST', 'https://example.com/jobs', read_body=True, json={'offset': 2680})
+    assert caught.value.http_diagnostics['status'] == 520
+    assert caught.value.http_diagnostics['body_kind'] == 'incomplete'
+    assert caught.value.http_diagnostics['attempts'] == 2
+    assert all(reply.released for reply in replies)
+    backoff.assert_awaited_once_with(1)
+    sent = await operator_output(config_factory(), caught.value)
+    assert '520' in sent['attachment'] and 'HTTP retries exhausted' in sent['attachment']
+    assert 'private-token' not in sent['attachment'] + sent['embed']
+
+
+@pytest.mark.asyncio
+async def test_520_body_cancellation_releases_without_retry(backoff):
+    reply = Response(status=520, error=asyncio.CancelledError())
+    http = http_client([reply])
+    with pytest.raises(asyncio.CancelledError):
+        await http.request('GET', 'https://example.com/jobs')
+    assert reply.released and http.request_attempts == 1
+    backoff.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('source', ['riot', 'waymo'])
 @pytest.mark.parametrize('failure', [TimeoutError, aiohttp.ClientPayloadError])
 async def test_riot_body_and_http_failures_share_one_budget(source, failure, backoff, caplog):
@@ -89,7 +117,7 @@ async def test_riot_body_and_http_failures_share_one_budget(source, failure, bac
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('status', [500, 502, 503, 504])
+@pytest.mark.parametrize('status', [500, 502, 503, 504, 520])
 async def test_google_retries_same_page_without_restarting_prior_queries(status, backoff):
     normal = google_client().request.side_effect
     failures = []

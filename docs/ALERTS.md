@@ -28,6 +28,14 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- Micron regressions exercise the real shared HTTP client through the runner and rendered operator attachments for search/detail 429, 5xx, body timeout and malformed JSON. Reports preserve source/page/job, request/source/pacing durations, request-local attempts/retries, timeout and concurrency limits, body shape/size when read, impact and next behavior. Deferred 429 bodies are deliberately unread and labelled unavailable. Queued attempts stop on cooldown, cancelled pacing waits do not send, and earlier successful detail work cannot partially ingest.
+
+- Shared before-attempt callback tests verify retry pacing, deferred waiters and preserved attempt counts. HTTP 429 header diagnostics include MIME type, cooldown, attempts, request time and timeout; body evidence is explicitly unavailable because deferral releases it immediately.
+
+- AT&T search HTML recovery is tested through rendered operator attachments and the runner with no partial ingestion. Reports separate initial/final response evidence and the one-request recovery limit; persistent HTML and malformed recovery JSON stop collection. Bodies/cookies remain excluded and recovery 429 retains quiet scheduler deferral.
+
+- RTX HTTP 520 exhaustion is tested through rendered operator attachments and the runner with no failed-batch ingestion. Reports retain the failing offset, exhausted shared retry budget and safe response evidence. Unreadable error bodies and cancellation retain response cleanup without exposing private contents.
+
 - Individual company detail HTTP 403 emits a quiet `company_detail_blocked` INFO event with source, safe measured numeric request evidence (missing values explicitly unavailable), impact, unknown cause and actual next behavior. No operator mention or body/URL contents are logged. Other jobs continue; full snapshots retry next scheduled poll and checkpointed sources defer that job for one hour. Inventory refusals, 401, 429 and other fatal failures keep their existing alert/cooldown paths.
 - Blocked-detail regressions cover all 40 detail-fetching adapters and real HTTP response release; SQLite runner/report tests verify later batches commit, all-blocked batches terminate, restart preserves defer/retry, and successful reports contain no ping/error attachment. A later fatal batch's rendered operator attachment must distinguish saved earlier batches from the failed uncommitted batch.
 

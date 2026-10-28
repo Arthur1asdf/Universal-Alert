@@ -66,6 +66,8 @@ See [the generated file map](docs/STRUCTURE.md) for individual modules.
 
 ## How it works
 
+The shared company HTTP client retries HTTP 520 within its configured retry budget, allowing RTX to resume the failing page. AT&T retries a search page returning HTML once after one second; persistent failures stop ingestion and report safe response evidence. Micron spaces request starts by one second, limits detail concurrency to two, excludes senior staff titles before fetching details, and defers rate limits through the existing scheduler.
+
 Company scrapers treat API totals as optional diagnostics. Pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Blue Origin continues beyond 20 pages while new valid job IDs arrive and stops unverified loops after three consecutive pages without progress. Existing bounded polling windows retain their documented scope. Microsoft scans its complete U.S. inventory and applies technical and early-career title checks locally because its upstream seniority filter omits valid internships.
 
 Every company scraper skips unknown or malformed individual jobs while continuing valid jobs. Unmatched IDs between otherwise valid inventories are skipped too; broken HTTP responses, envelopes and pagination still fail the source. Walmart scans its role groups separately, verifies rewinds against a fresh first page, skips unmatched jobs during those checks, and retries conflicting valid records or false-empty verification once before fetching details. See the [source contracts](docs/SOURCES.md#company-api-sources).

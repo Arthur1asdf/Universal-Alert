@@ -14,12 +14,13 @@ from typing import Any, TypeVar
 from bs4 import BeautifulSoup
 
 from job_bot.company_sources.detail_policy import blocked_detail
+from job_bot.company_sources.concurrency import request_counts
 from job_bot.company_sources.records import inventory_key, job_rows, skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title, words, EXCLUDED
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
-from job_bot.utils.http import HttpResponseError, AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, retry_after_seconds
+from job_bot.utils.http import HttpResponseError, HttpTimeoutError, AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, retry_after_seconds
 
 SEARCH_URL = 'https://careers.micron.com/api/pcsx/search'
 DETAIL_URL = 'https://careers.micron.com/api/pcsx/position_details'
@@ -29,6 +30,7 @@ _Result = TypeVar('_Result')
 _CHIP_TITLE = re.compile(r'\b(?:dram|hbm|nand|ssd|memory|circuit|physical design|digital (?:ip )?design|signal integrity|design for test|dft|device engineer|product test)\b', re.I)
 _GENERAL_TECH = re.compile(r'\b(?:engineer\w*|architect\w*|design\w*|research\w*|scientist\w*)\b', re.I)
 _NONTECH = re.compile(r'\b(?:technician|industrial|facilities|procurement|supply chain|supplier|government|communications|ventures|environmental|manufacturing engineer)\b', re.I)
+_SENIOR_TITLE = re.compile(r'\b(?:smts|dmts|distinguished)\b', re.I)
 _CHIP_DUTIES = re.compile(r'\b(?:semiconductor|dram|hbm|nand|ssd|memory|circuit|silicon|chip|firmware|electronic|rtl|asic|fpga)\b', re.I)
 _GRAD_QUALIFIES = re.compile(r'\b(?:recent|new(?: college)?) graduates?\s+(?:with\b.{0,150}?)?(?:are (?:welcome|eligible|encouraged)|may (?:also )?(?:apply|qualify))\b|\b(?:open to|seeking) (?:recent|new(?: college)?) graduates?\b', re.I)
 
@@ -42,11 +44,12 @@ class MicronResponseError(ValueError):
         self.scrape_explanation = (
             f'Expected: {expected}. Received: {observed}. '
             'Impact: Micron stopped before ingestion; no partial observations or deliveries emitted. '
-            'Cause: Unknown unless established by the HTTP status. '
+            'Cause: Unknown beyond the recorded evidence. '
             'Next: ' + (next_step or
             'Check this public GET request and response schema; the next scheduled poll will try again. '
             'No adapter retry is performed; configured shared transport retries still apply.')
         )
+        self.alert_metrics = dict(evidence)
         super().__init__(f'company_api_micron {context} GET {endpoint}\n{self.scrape_explanation}'
                          + '\nHTTP/body evidence: ' + json.dumps(dict(evidence), sort_keys=True))
 
@@ -60,8 +63,9 @@ class MicronSource:
     company_name = 'Micron'
     source_url = 'https://careers.micron.com/careers'
     page_size = 10
-    search_concurrency = 10
-    detail_concurrency = 10
+    search_concurrency = 2
+    detail_concurrency = 2
+    request_interval_seconds = 1.0
     # Latest's first page can disagree persistently with later offsets. The
     # verified Company priority inventory retains the same broad country scope;
     # collected records are still ordered locally by postedTs before details.
@@ -73,14 +77,55 @@ class MicronSource:
     def __init__(self, http_client: AsyncHttpClient) -> None:
         self.http_client = http_client
         self._logged_date_skips: set[tuple[str, int]] = set()
+        self._pace_lock = asyncio.Lock()
+        self._next_request_at = 0.0
+        self._cooldown_until = 0.0
+        self._source_started = time.monotonic()
+
+    async def _pace_request(self, endpoint: str) -> None:
+        async with self._pace_lock:
+            delay = max(0, self._next_request_at - time.monotonic())
+            if delay:
+                await asyncio.sleep(delay)
+            now = time.monotonic()
+            if self._cooldown_until > now:
+                raise RateLimitError(endpoint, self._cooldown_until - now, method='GET',
+                                     elapsed=0, attempts=0,
+                                     timeout=getattr(self.http_client, '_timeout_seconds', None),
+                                     cooldown_active=True)
+            self._next_request_at = now + self.request_interval_seconds
 
     async def _get(self, endpoint: str, params: dict, context: str) -> tuple[object, dict]:
         started = time.monotonic()
-        evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable', body_chars='unavailable')
+        response = None
+        pacing_seconds = 0.0
+        counters = {key: getattr(self.http_client, key, None) for key in ('request_attempts', 'retry_attempts')}
+        evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
+                        body_chars='unavailable', request_interval_seconds=self.request_interval_seconds,
+                        detail_concurrency=self.detail_concurrency, search_concurrency=self.search_concurrency,
+                        configured_http_retries=getattr(self.http_client, '_retries', 'unavailable'),
+                        page_size=self.page_size, max_jobs=self.max_jobs, inventory_attempts=self.inventory_attempts)
+
+        async def before_attempt():
+            nonlocal pacing_seconds
+            waiting = time.monotonic()
+            try:
+                await self._pace_request(endpoint)
+            finally:
+                pacing_seconds += time.monotonic() - waiting
+
+        def timing():
+            evidence.update(source_elapsed_seconds=round(time.monotonic() - self._source_started, 3),
+                            request_elapsed_seconds=round(time.monotonic() - started, 3),
+                            pacing_wait_seconds=round(pacing_seconds, 3),
+                            timeout_total_seconds=getattr(self.http_client, '_timeout_seconds', 'unavailable'))
+            evidence.update(request_counts(self.http_client, counters, response, concurrent=True))
+
         try:
             response = await self.http_client.request(
                 'GET', endpoint, params=params, headers={'Accept': 'application/json'},
-                expected_status=tuple(range(100, 600)),
+                expected_status=(200,), defer_rate_limits=True, read_body=True,
+                before_attempt=before_attempt,
             )
             async with response:
                 evidence['status'] = response.status
@@ -89,23 +134,44 @@ class MicronSource:
                 body = await response.text()
                 evidence['body_chars'] = len(body)
                 evidence['body_kind'] = 'empty' if not body.strip() else 'HTML' if body.lstrip().startswith('<') else 'non-HTML'
+                timing()
                 if response.status == 429:
+                    # Defensive handling for injected clients returning an unaccepted status.
                     delay = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, retry_after_seconds(response.headers.get('Retry-After')))
-                    error = RateLimitError(endpoint, delay)
-                    error.scrape_summary = 'Micron returned HTTP 429 (rate limited).'
-                    error.scrape_explanation = (
-                        f'Expected: HTTP 200 JSON. Received: HTTP 429; cooldown={delay:g}s. '
-                        'Impact: No observations emitted. Next: The shared scheduler honors the cooldown '
-                        'and configured deferred retry limit; no immediate adapter retry.')
-                    error.args = (str(error) + '\n' + f'company_api_micron {context} GET {endpoint}\n{error.scrape_explanation}'
-                                  + '\nHTTP/body evidence: ' + json.dumps(evidence),)
+                    attempts = evidence['request_attempts']
+                    error = RateLimitError(endpoint, delay, method='GET',
+                                           elapsed=time.monotonic() - started,
+                                           attempts=attempts if type(attempts) is int else None,
+                                           timeout=getattr(self.http_client, '_timeout_seconds', None))
+                    error.http_diagnostics.update(evidence)
                     raise error
-        except (RateLimitError, HttpResponseError):
+        except (RateLimitError, HttpResponseError, HttpTimeoutError) as error:
+            timing()
+            if isinstance(error, RateLimitError):
+                self._cooldown_until = max(self._cooldown_until, time.monotonic() + error.retry_after_seconds)
+            evidence.update(error.http_diagnostics)
+            attempts = evidence.get('attempts')
+            if type(attempts) is int:
+                evidence.update(request_attempts=attempts, retry_attempts=max(0, attempts - 1))
+            error.alert_metrics = evidence
+            next_step = ('The shared scheduler honors the cooldown and configured deferred retry limit; '
+                         'queued requests stop, with no immediate adapter retry.' if isinstance(error, RateLimitError) else
+                         'The next scheduled poll tries again; no immediate adapter retry.')
+            error.scrape_explanation = (f'Micron {context} GET {endpoint}. Expected: HTTP 200 JSON. '
+                f'Received: {error.scrape_summary}. ' + error.scrape_explanation
+                + ' Impact: No observations emitted; no partial ingestion or deliveries. '
+                + 'Cause: Unknown beyond the recorded evidence. Next: ' + next_step)
+            # Keep the 429 label used by persisted scheduler cooldown recovery.
+            prefix = f'Request to {endpoint} returned 429; ' if isinstance(error, RateLimitError) else ''
+            error.args = (prefix + f'company_api_micron {context} GET {endpoint}\n'
+                          + error.scrape_explanation + '\nHTTP/body evidence: ' + json.dumps(evidence, sort_keys=True),)
             raise
         except Exception as exc:
-            # Transport exception text may contain proxy credentials or body data.
-            raise MicronResponseError('HTTP 200 JSON', f'request/read failure ({type(exc).__name__})', evidence, context, endpoint) from None
+            timing()
+            raise MicronResponseError('HTTP 200 JSON', f'request/read failure ({type(exc).__name__}); '
+                                     'phase and last-attempt duration unavailable', evidence, context, endpoint) from None
         if evidence['status'] == 403 and endpoint == DETAIL_URL:
+            # Defensive validation for injected clients that return unaccepted statuses.
             raise HttpResponseError('GET', endpoint, phase='HTTP response', observed='HTTP 403',
                 elapsed=time.monotonic() - started, attempts=None,
                 timeout=getattr(self.http_client, '_timeout_seconds', None), status=403,
@@ -194,6 +260,7 @@ class MicronSource:
 
     async def fetch_inventory(self) -> tuple[list[Mapping], int]:
         """Collect through an empty page; retry only observed record/boundary conflicts."""
+        self._source_started = time.monotonic()
         self._search_requests = 0
         self._saw_positive = False
         self.inventory_metrics = {}
@@ -404,7 +471,7 @@ class MicronSource:
     @staticmethod
     def candidate(title: str) -> bool:
         title = words(title)
-        if EXCLUDED.search(title) or _NONTECH.search(title):
+        if EXCLUDED.search(title) or _SENIOR_TITLE.search(title) or _NONTECH.search(title):
             return False
         if re.search(r'\b(?:manager|management)\b', title) and not re.search(r'\b(?:product|technical (?:program|project)) (?:manager|management)\b', title):
             return False

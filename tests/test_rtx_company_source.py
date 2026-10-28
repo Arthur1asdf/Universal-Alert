@@ -10,8 +10,58 @@ import pytest
 
 from job_bot.company_sources.companies.rtx import API, BOARD, RTXSource, RTXResponseError
 from job_bot.utils.http import RateLimitError
+from test_company_http_recovery import Response, backoff, http_client
+from test_riot_company_source import operator_output
 
 CANARY = 'private-cookie-token-value'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('recover', [True, False])
+async def test_late_520_retries_same_page_and_preserves_operator_evidence(recover, backoff, config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.utils.http import HttpResponseError
+    normal = client().request.side_effect
+    offsets, failures = [], []
+
+    async def send(method, url, **kwargs):
+        if method == 'POST':
+            offsets.append(kwargs['json']['offset'])
+            if offsets[-1] == 2 and (not recover or not failures):
+                reply = Response('<html>' + CANARY + '</html>', status=520)
+                reply.headers['Content-Type'] = 'text/html'
+                failures.append(reply)
+                return reply
+        return Response(await (await normal(method, url, **kwargs)).text())
+
+    http = http_client(send, retries=2)
+    if recover:
+        result = await RTXSource(http).fetch()
+        assert len(result.observations) == 2
+        assert offsets == [0, 2, 2] and http.retry_attempts == 1
+        backoff.assert_awaited_once_with(1)
+    else:
+        config = config_factory()
+        db = Database(config.sqlite_db_path)
+        await db.initialize()
+        pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+        try:
+            runner = CompanySourceRunner(config=config, database=db, pipeline=pipeline)
+            with pytest.raises(HttpResponseError) as caught:
+                await runner.run('rtx', http)
+            pipeline.ingest_observations.assert_not_awaited()
+            sent = await operator_output(config, caught.value)
+            output = sent['attachment'] + sent['embed']
+            for fragment in ('520', 'offset=2', 'attempts=3', 'HTTP retries exhausted',
+                             'body_chars', 'HTML', 'request_elapsed_seconds', 'Expected:', 'Impact:', 'Next:'):
+                assert fragment in output
+            assert CANARY not in output
+            assert offsets == [0, 2, 2, 2] and http.retry_attempts == 2
+            assert [c.args[0] for c in backoff.await_args_list] == [1, 2]
+        finally:
+            await db.close()
+    assert all(reply.released for reply in failures)
 
 
 def samples():
