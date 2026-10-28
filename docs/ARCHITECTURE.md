@@ -313,6 +313,8 @@ Environment settings are loaded at startup. Pending and suppressed deliveries fo
 
 ### Poll timing diagnostics
 
+- The shared aiohttp client accepts an optional source-local before-attempt callback, consumed before every network attempt and retry. Cancelled/deferred waiters do not count as network attempts; a cooldown during a retry retains prior attempt counts. Deferred 429 responses retain MIME type, measured attempts, elapsed time and timeout; bodies are released unread and explicitly labelled unavailable.
+
 - AT&T permits one extra search request per HTML page after a one-second delay. Both requests count toward collection metrics; final-request timings stay distinct from initial_html_* evidence. Recovery 429 uses the existing durable cooldown, and cancellation stops further requests. No new configuration or persistence is introduced.
 
 - The shared aiohttp client includes HTTP 520 in its existing configured retry budget, alongside 429/500/502/503/504; opted-in 429 deferral still takes precedence. Backoff is 1, 2, 4, then at most 8 seconds. A 520 body is read inside the attempt deadline for safe shape/size evidence, released before retry, and marked incomplete when unreadable. It does not trigger proxy rotation or change the separate impersonating client. RTX resumes the identical offset within the active request instead of discarding earlier fetched pages on the first 520.

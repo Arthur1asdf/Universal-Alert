@@ -28,6 +28,8 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- Shared before-attempt callback tests verify retry pacing, deferred waiters and preserved attempt counts. HTTP 429 header diagnostics include MIME type, cooldown, attempts, request time and timeout; body evidence is explicitly unavailable because deferral releases it immediately.
+
 - AT&T search HTML recovery is tested through rendered operator attachments and the runner with no partial ingestion. Reports separate initial/final response evidence and the one-request recovery limit; persistent HTML and malformed recovery JSON stop collection. Bodies/cookies remain excluded and recovery 429 retains quiet scheduler deferral.
 
 - RTX HTTP 520 exhaustion is tested through rendered operator attachments and the runner with no failed-batch ingestion. Reports retain the failing offset, exhausted shared retry budget and safe response evidence. Unreadable error bodies and cancellation retain response cleanup without exposing private contents.
