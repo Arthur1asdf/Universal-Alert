@@ -249,3 +249,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Airbnb
 
 - Official careers page publishes the reviewed451×493 coral Airbnb mark/wordmark PNG. Original and white tile retained; the obsolete apple-touch-icon path returns HTML and is not used.
+
+### Cloudflare
+
+- Official GitHub organization links cloudflare.com. Its reviewed orange cloud logo avatar is saved as original and centered tile; public JPEG URL is recorded in the catalog.

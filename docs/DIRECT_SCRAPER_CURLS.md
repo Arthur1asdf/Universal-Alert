@@ -4225,3 +4225,8 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=
 
 - Official https://careers.airbnb.com/positions/7789554/ embeds `https://boards.greenhouse.io/embed/job_board/js?for=airbnb`. GET `https://boards-api.greenhouse.io/v1/boards/airbnb/jobs?content=true`; response jobs194, one complete board. `page=2&per_page=1` returns the same194 IDs. All20 current website pages exactly match194 API IDs; research-only comparison took4.64seconds. No browser network capture.
 - No server filters; local U.S./technical/track checks yield zero internships/graduates. Foreign early-career SWE8154749 and finance internship8285171 excluded. Keep first_published and canonical position ID; changing future scope requires local gates, not department-only discovery.
+
+### Cloudflare — checked 2026-10-27
+
+- Official https://www.cloudflare.com/careers/jobs/ component `/_astro/index.CggotlYc.js` declares GET `https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs`. Content request: GET `https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=true`; summary/content/page2-per_page1 all have461 identical IDs. Full API board in one call; no server family or stage filters. No rendered browser network capture.
+- Public Job Posting Location multi-select metadata provides geography because location.name is a work mode. One U.S. internship8199958 (Austin), London/Lisbon excluded; zero graduates. Dates use first_published; unknown metadata skips individual jobs.

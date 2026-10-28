@@ -96,3 +96,5 @@ Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code.
 - `epicgames` / `company_api_epicgames` uses `DS-1` for both hiring tracks.
 
 - `airbnb` / `company_api_airbnb` uses `DS-1` for both hiring tracks.
+
+- `cloudflare` / `company_api_cloudflare` uses `DS-1` for both hiring tracks.

@@ -101,6 +101,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Chewy | `company_api_chewy` | Workday `chewy/External` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Epic Games | `company_api_epicgames` | Greenhouse `epicgames` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Airbnb | `company_api_airbnb` | Greenhouse `airbnb` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Cloudflare | `company_api_cloudflare` | Greenhouse `cloudflare` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1115,3 +1116,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 ### Airbnb — verified 2026-10-27
 
 - Official job detail embeds Greenhouse board `airbnb`. Full API194 IDs exactly match all20 public website pages (research only); repeated page/limit parameters return the identical board. Zero eligible U.S. technical internships/graduates; foreign early-career SWE and strategic-finance internship excluded. Local broad family/track/location checks preserve future technical coverage.
+
+### Cloudflare — verified 2026-10-27
+
+- Official careers jobs component calls the public cloudflare Greenhouse board. Summary and content APIs have identical461 IDs; page/limit changes return the same full board. One U.S. SWE internship, zero graduates. Work-mode labels are replaced with the public Job Posting Location metadata; unknown locations skip.
