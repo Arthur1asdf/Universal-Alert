@@ -28,6 +28,8 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- Micron regressions exercise the real shared HTTP client through the runner and rendered operator attachments for search/detail 429, 5xx, body timeout and malformed JSON. Reports preserve source/page/job, request/source/pacing durations, request-local attempts/retries, timeout and concurrency limits, body shape/size when read, impact and next behavior. Deferred 429 bodies are deliberately unread and labelled unavailable. Queued attempts stop on cooldown, cancelled pacing waits do not send, and earlier successful detail work cannot partially ingest.
+
 - Shared before-attempt callback tests verify retry pacing, deferred waiters and preserved attempt counts. HTTP 429 header diagnostics include MIME type, cooldown, attempts, request time and timeout; body evidence is explicitly unavailable because deferral releases it immediately.
 
 - AT&T search HTML recovery is tested through rendered operator attachments and the runner with no partial ingestion. Reports separate initial/final response evidence and the one-request recovery limit; persistent HTML and malformed recovery JSON stop collection. Bodies/cookies remain excluded and recovery 429 retains quiet scheduler deferral.

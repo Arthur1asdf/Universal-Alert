@@ -121,7 +121,7 @@ Core application code.
 - `companies/mastercard.py` -- Mastercard verified public careers inventory
 - `companies/mercury.py` -- Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence
 - `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
-- `companies/micron.py` -- Micron bounded inventory recovery with separate detail-envelope and individual-record validation
+- `companies/micron.py` -- Micron paced inventory/details, senior exclusions, bounded recovery and safe HTTP diagnostics
 - `companies/microsoft.py` -- Complete Microsoft U.S. inventory with local early-career eligibility
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
 - `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
@@ -499,7 +499,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_mastercard_company_source.py` -- Mastercard collection, eligibility and failure regression coverage
 - `test_mercury_company_source.py` -- Mercury real graduate sample, synthetic internships, safe errors, record skips and HTTP cooldowns
 - `test_meta_company_source.py` -- Meta timestamp-churn isolation, checkpoint migration, safe URL-boundary alerts and both-track publishing
-- `test_micron_company_source.py` -- Micron advisory totals, raw offsets, record recovery, concurrency and safe errors
+- `test_micron_company_source.py` -- Micron advisory totals, senior exclusions, record recovery, concurrency and safe errors
+- `test_micron_http_recovery.py` -- Micron real-client pacing, cooldown cancellation, retry metrics and operator-output regressions
 - `test_microsoft_company_source.py`
 - `test_morganstanley_company_source.py` -- real campus tracks, location corrections, quiet skips, safe errors and HTTP cooldown regressions
 - `test_mvp_runtime.py`
