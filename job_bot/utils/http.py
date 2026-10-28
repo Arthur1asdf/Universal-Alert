@@ -526,12 +526,22 @@ class AsyncHttpClient:
                     response.release()
                     raise RateLimitError(url, delay, method=method, elapsed=time.monotonic() - started,
                                          attempts=attempt + 1, timeout=self._timeout_settings(kwargs).total)
-                if response.status in {429, 500, 502, 503, 504}:
-                    response.release()
+                if response.status in {429, 500, 502, 503, 504, 520}:
+                    body, body_incomplete = None, False
+                    # Preserve 520 evidence without leaking the upstream HTML.
+                    # An unreadable error body must not bypass the retry budget.
+                    try:
+                        if response.status == 520:
+                            body = await response.text()
+                    except (aiohttp.ClientError, asyncio.TimeoutError, UnicodeError):
+                        body_incomplete = True
+                    finally:
+                        response.release()
                     last_error = HttpResponseError(
                         method, url, phase="HTTP response", observed=f"HTTP {response.status}",
                         elapsed=time.monotonic() - started, attempts=attempt + 1, timeout=self._timeout_settings(kwargs).total,
                         status=response.status, content_type=getattr(response, "headers", {}).get("Content-Type", ""),
+                        body=body, body_incomplete=body_incomplete,
                         next_step=("Configured HTTP retries exhausted; the caller controls the next scheduled attempt."
                                    if attempt >= self._retries else f"The shared client retries after {min(2 ** attempt, 8)}s."),
                     )

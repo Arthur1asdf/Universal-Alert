@@ -341,7 +341,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/coleengineering.png": "Centered official CESI triangle mark on a white 256px tile",
     "job_bot/company_sources/logo_assets/originals/coleengineering.png": "Reviewed official Cole Engineering careers logo raster",
     "job_bot/company_sources/companies/rtx.py": "RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics",
-    "tests/test_rtx_company_source.py": "RTX real tracks, pagination, checkpoint/cooldown recovery, operator reports and isolated publishing",
+    "tests/test_rtx_company_source.py": "RTX tracks, pagination, checkpoint/cooldown and HTTP 520 recovery, operator reports and publishing",
     "tests/fixtures/company_sources/rtx_jobs.json": "Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory",
     "job_bot/company_sources/logo_assets/originals/rtx.png": "Reviewed official RTX Workday black wordmark raster",
     "job_bot/company_sources/logo_assets/rtx.png": "Centered RTX black wordmark on an opaque white 256px tile",
@@ -687,7 +687,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/conftest.py": "shared fixtures; isolates Jobright credentials/webhooks and company proxy settings from the local environment",
     "tests/test_proxy_routing.py": "source routing isolation, sticky failover, rate limits, and multi-source poll coverage",
     "tests/test_greenhouse_body_recovery.py": "DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup",
-    "tests/test_company_http_recovery.py": "Riot/Google real-client retry budgets, stalled localhost body, operator reports, cleanup and cooldowns",
+    "tests/test_company_http_recovery.py": "Real-client retry budgets including HTTP 520, stalled bodies, operator reports, cleanup and cooldowns",
     "tests/test_company_source_retries.py": "deferred retry alerts, cooldown restoration across restarts, and recovery budgets",
 }
 
