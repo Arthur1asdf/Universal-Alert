@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.citi import CitiSource
+
 from job_bot.company_sources.companies.jpmorgan import JPMorganSource
 
 from job_bot.company_sources.companies.mastercard import MastercardSource
@@ -120,6 +122,7 @@ from job_bot.utils.http import AsyncHttpClient
 
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "citi": CitiSource,
     "jpmorgan": JPMorganSource,
     "mastercard": MastercardSource,
     "affirm": AffirmSource,

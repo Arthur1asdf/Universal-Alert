@@ -20,6 +20,7 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_citi": CompanyLogo('Citi', 'https://citi.wd5.myworkdayjobs.com/2/assets/logo', 'https://jobs.citi.com', "2026-10-27"),
     "company_api_jpmorgan": CompanyLogo('JPMorganChase', 'https://www.jpmorganchase.com/etc.clientlibs/cws/clientlibs/clientlib-base/resources/jpmc/images/jpmc-favicon-152.png', 'https://www.jpmorganchase.com/careers/explore-opportunities', "2026-10-27"),
     "company_api_mastercard": CompanyLogo('Mastercard', 'https://cdn.phenompeople.com/CareerConnectResources/MASRUS/en_us/desktop/assets/images/h/apple-touch-icon.png?v=1664289649272', 'https://careers.mastercard.com/us/en/search-results', "2026-10-27"),
     "company_api_affirm": CompanyLogo('Affirm',
