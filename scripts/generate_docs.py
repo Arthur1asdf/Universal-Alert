@@ -387,7 +387,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/meta_jobs.json": "Restored sanitized public Meta JobPosting samples for both career tracks",
     "job_bot/company_sources/logo_assets/meta.png": "Restored blue Meta infinity mark on a white 256px tile",
     "job_bot/company_sources/logo_assets/originals/meta.png": "Reviewed official Meta logo raster retained from the earlier adapter",
-    "job_bot/reaction_notifications.py": "letter-only company mappings, explicit retired-reaction cleanup, preference reconciliation and subscriber pings",
+    "job_bot/reaction_notifications.py": "letter-only company mappings, conditional reaction-seeding permissions, preference reconciliation and subscriber pings",
     "job_bot/notification_mappings.json": "stable track/category slots, company letter assignments and explicitly removed company emojis",
     "tests/test_reaction_notifications.py": "selection intersection, company letter validation, reaction replacement/recovery and safe operator errors",
     "alembic/versions/20261016_0015_reaction_notifications.py": "add the user notification preference table; mappings remain in packaged JSON",

@@ -353,6 +353,78 @@ async def subscribe(manager, user_id=100, *, track="internship", category="swe",
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("bot_seed_missing", [False, True])
+async def test_seeded_panels_sync_without_add_reactions_permission(notifications, bot_seed_missing, caplog):
+    manager, database, channel = notifications
+    await subscribe(manager)
+    await subscribe(manager, user_id=101)
+    message_id, option = find_option(manager, "company", "ibm")
+    message = next(m for m in channel.messages if m.id == message_id)
+    reaction = next(r for r in message.reactions if r.emoji == option["emoji"])
+    reaction.members[0].remove(101)  # Offline removal must supersede saved preferences.
+    reaction.me = not bot_seed_missing
+    channel.permissions.add_reactions = False
+    original_ids = [m.id for m in channel.messages]
+    for panel in channel.messages:
+        panel.add_reaction = AsyncMock(wraps=panel.add_reaction)
+    restarted = ReactionNotifications(manager.config, database)
+    restarted.client = manager.client
+    with caplog.at_level("ERROR", logger="ReactionNotifications"):
+        await restarted.synchronize()
+    assert not caplog.records and restarted._ready
+    assert await restarted._recipients(job(), "swe", 123) == {100}
+    assert [m.id for m in channel.messages] == original_ids
+    if bot_seed_missing:
+        message.add_reaction.assert_awaited_once_with(option["emoji"])
+    else:
+        message.add_reaction.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("permission", ["view_channel", "send_messages", "embed_links", "read_message_history"])
+async def test_seeded_panels_still_require_base_permissions(notifications, permission, caplog):
+    manager, database, channel = notifications
+    await subscribe(manager)
+    setattr(channel.permissions, permission, False)
+    await manager.synchronize()
+    assert not manager._ready
+    assert permission in caplog.text and "phase=check permissions" in caplog.text
+    assert await manager._recipients(job(), "swe", 123) == set()
+    assert await database.notification_recipients(555, "internship", "swe", ["ibm"]) == {100}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("missing", ["emoji", "panel", "all_panels"])
+async def test_missing_seeds_fail_before_panel_writes_and_recover(notifications, missing, caplog):
+    manager, database, channel = notifications
+    await subscribe(manager)
+    if missing == "emoji":
+        channel.messages[-1].reactions.pop()
+    elif missing == "panel":
+        channel.messages.pop()
+    else:
+        channel.messages.clear()
+    channel.permissions.add_reactions = False
+    channel.send = AsyncMock(wraps=channel.send)
+    for panel in channel.messages:
+        panel.edit = AsyncMock(wraps=panel.edit)
+        panel.add_reaction = AsyncMock(wraps=panel.add_reaction)
+    with caplog.at_level("ERROR", logger="ReactionNotifications"):
+        await manager.synchronize()
+    assert len(caplog.records) == 1 and not manager._ready
+    assert await manager._recipients(job(), "swe", 123) == set()
+    assert await database.notification_recipients(555, "internship", "swe", ["ibm"]) == {100}
+    channel.send.assert_not_awaited()
+    for panel in channel.messages:
+        panel.edit.assert_not_awaited()
+        panel.add_reaction.assert_not_awaited()
+    channel.permissions.add_reactions = True
+    await manager.synchronize()
+    assert manager._ready
+    assert await manager._recipients(job(), "swe", 123) == (set() if missing == "all_panels" else {100})
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("mask", range(8))
 async def test_all_three_sections_are_required(notifications, mask):
     manager, _, _ = notifications
@@ -608,7 +680,7 @@ async def test_only_consolidated_matching_thread_gets_pings_after_real_publish(n
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("route", ["mapping", "sync", "event", "send", "cleanup_permission", "cleanup_http"])
+@pytest.mark.parametrize("route", ["mapping", "sync", "event", "send", "cleanup_permission", "cleanup_http", "seed_permission"])
 async def test_real_failure_routes_render_safe_actionable_operator_reports(notifications, config_factory, route, monkeypatch, tmp_path):
     manager, database, channel = notifications
     await subscribe(manager)
@@ -623,6 +695,10 @@ async def test_real_failure_routes_render_safe_actionable_operator_reports(notif
             await manager.synchronize()
         elif route == "sync":
             channel.messages[-1].reactions[-1].error = RuntimeError("private-user-data token=private-secret")
+            await manager.synchronize()
+        elif route == "seed_permission":
+            channel.messages[-1].reactions.pop()
+            channel.permissions.add_reactions = False
             await manager.synchronize()
         elif route.startswith("cleanup"):
             message = old_shopify_panel(manager, channel, users={999})
@@ -660,6 +736,11 @@ async def test_real_failure_routes_render_safe_actionable_operator_reports(notif
         assert not manager._ready and "60 seconds" in attachment
     if route == "mapping":
         assert "notification_mappings.json" in attachment and "validate JSON mappings" in attachment
+        assert await database.notification_recipients(555, "internship", "swe", ["ibm"]) == {100}
+    if route == "seed_permission":
+        for value in ("check reaction seeding permissions", "missing_reaction_seeds=1",
+                      "add_reactions", "Grant Add Reactions", "No panel edits", "panels=companies-"):
+            assert value in attachment
         assert await database.notification_recipients(555, "internship", "swe", ["ibm"]) == {100}
     if route.startswith("cleanup"):
         assert "remove retired company reaction on companies-2" in attachment

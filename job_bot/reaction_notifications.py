@@ -177,6 +177,7 @@ class ReactionNotifications:
             generation = self._generation
             phase, completed, users_read = "validate JSON mappings", 0, 0
             removed_groups, removed_reactions = 0, 0
+            missing_seeds = "unavailable"
             try:
                 panels = load_notification_panels()
                 phase = "resolve channel"
@@ -186,7 +187,7 @@ class ReactionNotifications:
                     raise NotificationSetupError("notification destination is not a guild text channel")
                 phase = "check permissions"
                 permissions = channel.permissions_for(channel.guild.me)
-                required = ("view_channel", "send_messages", "embed_links", "read_message_history", "add_reactions")
+                required = ("view_channel", "send_messages", "embed_links", "read_message_history")
                 missing = [name for name in required if not getattr(permissions, name, False)]
                 if missing:
                     raise NotificationSetupError("missing panel permissions: " + ", ".join(missing))
@@ -201,6 +202,26 @@ class ReactionNotifications:
                                 existing.setdefault(marker[len(prefix):], message)
                 if existing.keys() - {panel["key"] for panel in panels}:
                     raise NotificationSetupError("existing bot panel is missing from JSON; restore its mapping before syncing")
+                # Discord requires Add Reactions only for an emoji absent from
+                # the message. Preflight all panels before editing any of them.
+                if not getattr(permissions, "add_reactions", False):
+                    phase = "check reaction seeding permissions"
+                    missing_panels = []
+                    missing_seeds = 0
+                    for panel in panels:
+                        message = existing.get(panel["key"])
+                        present = {str(reaction.emoji) for reaction in message.reactions} if message else set()
+                        count = sum(option["emoji"] not in present for option in panel["options"])
+                        if count:
+                            missing_panels.append(panel["key"])
+                            missing_seeds += count
+                    if missing_seeds:
+                        raise NotificationSetupError(
+                            f"missing panel permission: add_reactions; {missing_seeds} absent emoji seeds "
+                            f"across panels={','.join(missing_panels)}. Grant Add Reactions to the bot "
+                            "in the panel channel; the next 60-second sweep retries. "
+                            "No panel edits or preference snapshot committed in this attempt"
+                        )
                 selections, message_options = set(), {}
                 for panel in panels:
                     phase = f"prepare {panel['key']}"
@@ -264,7 +285,8 @@ class ReactionNotifications:
                     extra={"alert_metrics": {**_failure_metrics(error), "panels_completed": completed,
                                              "reaction_users_read": users_read, "retry_delay_seconds": SYNC_INTERVAL,
                                              "removed_reaction_groups": removed_groups,
-                                             "removed_reactions_observed": removed_reactions}},
+                                             "removed_reactions_observed": removed_reactions,
+                                             "missing_reaction_seeds": missing_seeds}},
                 )
 
     @monitor_operation("notifications.reaction_event")
