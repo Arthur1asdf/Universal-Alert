@@ -237,3 +237,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Arm
 
 - Verified official Arm Software organization avatar `https://avatars.githubusercontent.com/u/5690313?v=4`; the organization links arm.com. Reviewed turquoise wordmark on white, 200×200; original and centered tile retained. The corporate PNG failed Python TLS validation and is not used; TLS verification remains enabled.
+
+### Chewy
+
+- Official application-board JPEG https://wd5.myworkdaysite.com/recruiting/chewy/External/assets/logo; reviewed blue Chewy wordmark. Original retained and white centered tile generated.

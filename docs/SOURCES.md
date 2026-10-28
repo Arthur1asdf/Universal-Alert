@@ -98,6 +98,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Intel | `company_api_intel` | Workday `intel/External` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Qualcomm | `company_api_qualcomm` | Eightfold PCS U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Arm | `company_api_arm` | TalentBrew results API / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Chewy | `company_api_chewy` | Workday `chewy/External` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1098,3 +1099,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - `company_api_arm`: public TalentBrew API, U.S. facet6252001;100/9/0 jobs across three pages,109 unique rows,seven candidate details,zero eligible tracks. Official internship/graduate pages link the same search and earlycareers/experienced Arm iCIMS. Graduate titles supplement explicit stage evidence; all technical families retained locally.
 - Editorial cards carrying `data-page-id` are excluded from job counts and pagination. Arm’s public CSP exceeds8KiB; requests use a bounded32KiB header-field allowance only for this employer. Full rendered-site ID parity remains unverified.
+
+### Chewy — verified 2026-10-27
+
+- `company_api_chewy`: official Phenom careers listings link Workday tenantchewy/External on wd5.myworkdaysite.com. Full CXS board232 unique postings;14 candidate details;zero eligible tracks. Twenty-row offsets and verified terminal first-page rewind; local U.S./technical/track gates. Distinct posting suffixes retained.
+- Phenom’s three result pages contained232rows but225unique posting IDs, all included in Workday. Seven Workday postings were absent from those list pages; one sampled missing ID,R31082, remains accessible through Phenom jobDetail. Cause of duplicate list rows is unconfirmed. Use the complete direct application board; no exact rendered-site parity claim.
