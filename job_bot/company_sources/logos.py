@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_adyen": CompanyLogo("Adyen",
+        "https://media.ffycdn.net/eu/adyen/etXSmwzbMgCn9pF1reLE.png",
+        "https://www.adyen.com/", "2026-10-27"),
     "company_api_block": CompanyLogo("Block",
         "https://block.xyz/brand_reskin/favicon/reskin-064p.png",
         "https://block.xyz/careers/jobs", "2026-10-27"),
