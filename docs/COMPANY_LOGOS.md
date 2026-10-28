@@ -245,3 +245,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Epic Games
 
 - Official GitHub organization https://github.com/EpicGames links epicgames.com. Verified raster avatar https://avatars.githubusercontent.com/u/6615685?v=4; reviewed white EPIC GAMES shield on dark gray,460×460. Original and white tile retained. Corporate pages challenged anonymous HTTP; no challenge bypass used.
+
+### Airbnb
+
+- Official careers page publishes the reviewed451×493 coral Airbnb mark/wordmark PNG. Original and white tile retained; the obsolete apple-touch-icon path returns HTML and is not used.
