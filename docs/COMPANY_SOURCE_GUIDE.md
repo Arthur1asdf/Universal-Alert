@@ -188,7 +188,7 @@ An adapter must:
 - construct the correct endpoint, method, headers, body, filters, sort, and pagination;
 - prioritize SWE across every employer while requesting all supported technical role families and early-career tracks, including hardware/chip/electrical roles; never lose these through SWE-only API filters;
 - defensively re-check important categories in the returned records;
-- when a provider seniority filter excludes a known eligible posting, compare the same public request with that filter removed, classify locally, and revise pagination so experienced rows cannot crowd out eligible jobs; Microsoft tests cover the exact missed posting and discovery beyond its former 200-row window;
+- when a provider seniority filter excludes a known eligible posting, compare the same public request with that filter removed, classify locally, and revise pagination so experienced rows cannot crowd out eligible jobs; Microsoft retains the previously missed Tulsa posting through unrestricted sitemap discovery and local detail classification;
 - generate a stable external ID from a requisition ID or equivalent;
 - produce direct, sanitized company application URLs;
 - include only U.S. locations, using the existing location helpers;
@@ -1162,3 +1162,5 @@ The HTML-returning API review subsequently passed the full suite (11,247 tests, 
 - EA tests cover real undated U.S./foreign/business records, synthetic graduate and known-date cases, every role-description field, primary/secondary locations, identity/application mismatches, malformed records, safe operator errors, sitemap caps/conflicts, checkpoint continuation/refresh and blocked details. Empty-200 mirror fallback is bounded and tested separately from malformed XML and HTTP refusals, which must not switch mirrors. Shared two-pass SQLite/fake-Discord coverage verifies the warning, historical suppression and no repeated delivery on checkpoint reuse.
 
 - Final isolated-branch validation after the EA empty-response fallback: 13,662 passed / 30 skipped / 44 warnings in 106.82 seconds with PostgreSQL integration disabled. This checkout excludes unrelated local changes. Per-company adapter, notification, logo and two-pass publishing checks also passed; generated docs, all 300 local Markdown file links and diff whitespace checks passed. GitHub CI must validate the PostgreSQL cases before merge. Live notification-panel synchronization remains pending deployment.
+
+Microsoft sitemap migration regressions retain the real Tulsa requisition and original date, with synthetic graduate/hardware cases and country-code ambiguity controls. Run its adapter tests with shared sitemap, record-skip, blocked-detail, two-pass publishing and notification suites. The generic `microsoft` smoke checks one 100-detail batch, not the full initial inventory; preserve all slugs and keep search-pagination requests out of runtime collection. See [Microsoft request evidence](DIRECT_SCRAPER_CURLS.md#microsoft).

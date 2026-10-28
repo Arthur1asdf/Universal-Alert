@@ -391,21 +391,29 @@ curl --get 'https://lockheedmartin.eightfold.ai/api/pcsx/search' \
 
 [Careers](https://careers.microsoft.com) · [Adapter](../job_bot/company_sources/companies/microsoft.py)
 
-Complete U.S. inventory; classify internships and new grads locally:
+Verified October 28, 2026: official XML inventory replaces rate-limited search pagination. No credentials or cookies required.
 
 ```bash
-curl --get 'https://apply.careers.microsoft.com/api/pcsx/search' \
-  --header 'Accept: application/json' \
-  --data-urlencode 'domain=microsoft.com' \
-  --data-urlencode 'query=' \
-  --data-urlencode 'location=United States' \
-  --data-urlencode 'start=0' \
-  --data-urlencode 'sort_by=timestamp'
+curl --fail --silent --show-error --max-time 40 \
+  'https://apply.careers.microsoft.com/careers/sitemap.xml'
 ```
 
-- Checked October 24, 2026: this public query reports 1,340 U.S. results and returns ten rows on page one. Increment `start` by actual returned length until an empty page; counts are advisory. The adapter fails closed above 5,000 actual rows or 501 requests.
-- Do not restore `filter_seniority`: an otherwise identical `query=intern` comparison omitted Tulsa requisition `200063146` with `Intern` selected and returned it without that filter. The advertised seniority options also lack the old `Recent Graduate` value.
-- Eligibility belongs in the adapter's local title and U.S. checks. No SWE-only discovery filter is used; the explicit technical families and Microsoft-specific research titles are documented in [SOURCES.md](SOURCES.md). Do not label every unfiltered result an internship or graduate role.
+```bash
+curl --fail --silent --show-error --get --max-time 40 \
+  'https://apply.careers.microsoft.com/api/pcsx/position_details' \
+  --data-urlencode 'domain=microsoft.com' \
+  --data-urlencode 'position_id=1970393557044771' \
+  --data-urlencode 'hl=en'
+```
+
+- The namespaced `urlset` contained 2,449 distinct job URLs plus one careers-page URL. There are no child indexes or offsets in the verified inventory. Follow every safe numeric job ID, including ambiguous/foreign/experienced slugs; classify using detail fields, never the slug. The public careers bundle confirms the detail method and parameters.
+- Detail `data` contains the numeric sitemap ID, `displayJobId`, title, locations, `postedTs`, canonical URLs and application availability. Tulsa ID `1970393557044771` retains requisition `200063146`, Software Engineering Intern, Tulsa OK US, and October 23 publication. Its public HTML JobPosting independently agrees on title, country, canonical URL and date. JSON-LD lacks the requisition ID, so runtime uses public detail JSON to preserve existing identities.
+- Runtime reads at most 100 details per durable batch, with one-second request-start spacing. The existing runner commits progress after ingestion and continues; warm polls read the sitemap twice and unchanged jobs refresh weekly. `lastmod` is ignored. Initial inventory/details require more requests than a warm poll; no universal speedup is claimed.
+- Live detail `1970393556768751` is Security Research Intern in Israel with standardized country `IL`. The old search-scoped helper confused that code with Illinois; global discovery now requires explicit U.S. country evidence, with regression controls for Israel, India, Canada and remote-only locations.
+- Full search-API/site ID parity and complete eligible totals were not rechecked during this rate-limit migration. The complete XML inventory and representative detail/HTML agreement were verified; the old search endpoint is no longer a runtime fallback. Do not restore `filter_seniority`: earlier comparisons omitted the Tulsa internship with that facet.
+- Final live smoke: 102 successful requests (two sitemap reads and 100 paced details), zero eligible U.S. internships/new grads in that first batch, and no observed 429. This is not the full eligible inventory; the separately verified Tulsa internship remains eligible.
+- Validation: full suite 13,782 passed / 30 skipped; the final explicit-country refinement passed all 77 focused Microsoft/shared tests. Notification coverage, generated docs, local guide links and whitespace checks pass.
+- Existing source key/code and Microsoft notification assignment remain unchanged. Deployment and live channel synchronization are pending; these checks do not write a database or send Discord messages.
 
 ## NVIDIA
 
