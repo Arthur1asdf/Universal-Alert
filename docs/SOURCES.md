@@ -87,6 +87,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 |---------|-----------|-------------|-------------------|--------|
 | Astrolab | `company_api_astrolab` | Pinpoint postings JSON / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Plaid | `company_api_plaid` | Ashby full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Brex | `company_api_brex` | Greenhouse `brex` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1032,3 +1033,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - `plaid` / `company_api_plaid` reads the complete public Ashby board with local country, technical-family and career-stage gates. Structured country plus matching advertised office/locality establish U.S. locations, including secondary offices. Listed status, safe tenant/job/apply URLs and offset-bearing publication timestamps are required. Unknown records skip; envelope/conflict/cap failures return no partial snapshot.
 - October 27 check: 129 public jobs, zero eligible internships/graduates. The corporate page's complete 129 stable IDs matched the API exactly; a representative corporate Apply link identified the same Ashby job. `publishedAt` is Ashby's last-publication timestamp, not a separately verified original creation date. [Exact requests](DIRECT_SCRAPER_CURLS.md#plaid).
+
+## Brex
+
+- `brex` / `company_api_brex` uses the complete Greenhouse board identified by the official application embed. The shared `greenhouse_board.py` collector validates public identities, employer names, safe corporate URLs, original publication dates and deadlines; all U.S., career-stage and technical-family gates remain local. It excludes generic Remote without U.S. evidence.
+- October 27: 261 API IDs match all corporate careers IDs; zero eligible internships/graduates. No department filter excludes Emerging Talent or other technical teams. [Requests](DIRECT_SCRAPER_CURLS.md#brex). Existing adapters are unchanged by the new provider helper.

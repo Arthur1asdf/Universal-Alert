@@ -78,6 +78,7 @@ Core application code.
 - `companies/blueorigin.py` -- Blue Origin progress-guarded Workday pagination, one-shot HTML detail recovery, local eligibility and safe operator evidence
 - `companies/boeing.py` -- Boeing HTML-card search API, concurrent JobPosting details and atomic failures
 - `companies/boozallen.py` -- Booz Allen Workday internship and graduate searches with local qualifications and confirmed pagination
+- `companies/brex.py` -- Brex verified Greenhouse tenant and corporate job URL contract
 - `companies/capitalone.py` -- Capital One paginated HTML-card API and original-date JobPosting details
 - `companies/cisco.py` -- Cisco public Phenom early-career inventory including eligible future-opportunity postings
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
@@ -163,6 +164,7 @@ Core application code.
 - `logo_assets/blueorigin.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/boeing.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/boozallen.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/brex.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/capitalone.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/cisco.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/coinbase.png` -- bundled 256px centered logo on opaque white
@@ -248,6 +250,7 @@ Core application code.
 - `logo_assets/originals/blueorigin.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/boeing.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/boozallen.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/brex.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/capitalone.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/cisco.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/coinbase.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -347,6 +350,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `sitemap_helpers.py` -- Minimal namespaced sitemap fixture encoding
 - `test_abbott_company_source.py` -- Abbott pagination/transport operator evidence, public visibility, eligibility and no-partial-ingestion regressions
 - `test_added_company_sources.py` -- Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions
+- `test_added_greenhouse_sources.py` -- New Greenhouse registrations: real controls, synthetic tracks and operator evidence
 - `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
 - `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
@@ -517,6 +521,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/blueorigin_jobs.json` -- sanitized Blue Origin query inventories and public details for both tracks and rejection controls
 - `company_sources/boeing_jobs.json` -- Twelve selected Boeing public identities and qualification excerpts; not a complete inventory
 - `company_sources/boozallen_jobs.json` -- selected sanitized Booz Allen internships, graduates and junior control; not the complete inventory
+- `company_sources/brex_jobs.json` -- Three sanitized Brex experienced, foreign and business records
 - `company_sources/capitalone_campus.json` -- minimal Capital One U.S. campus result HTML with overlapping candidates
 - `company_sources/capitalone_detail.html` -- Capital One internship JobPosting JSON-LD and original date
 - `company_sources/capitalone_intern.json` -- minimal Capital One U.S. internship result HTML and applied facets

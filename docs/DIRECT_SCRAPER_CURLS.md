@@ -4104,3 +4104,15 @@ curl --location 'https://api.ashbyhq.com/posting-api/job-board/plaid'
 - Exact anonymous request: HTTP 200, `apiVersion=1`, `jobs[]`, 129 rows. Complete corporate page research extracted 129 stable IDs, identical to the API (zero missing/extra). A representative title/location/application link matched. This comparison used public HTML research, not captured browser networking; runtime inventory uses only the API. No distinct student board was linked.
 - `?limit=1&offset=1` returns the identical full 129-row array. No pagination or server filters; API totals never control collection. Country, technical families, qualification evidence and listed status are local gates. Current eligible counts: zero internships, zero new grads; synthetic tests cover future eligible roles.
 - `publishedAt` is the provider's last-publication timestamp, not independently established original creation history. No synthetic dates. Advertised office names must match the structured locality/country; secondary U.S. offices remain eligible. Search already carries descriptions, addresses and apply URLs, so runtime needs one request and no details. No universal fastest-route claim or alternate benchmark.
+
+## Brex
+
+Checked **2026-10-27**. Registered, pending deployment. [Official careers](https://www.brex.com/careers) includes Emerging Talent alongside all other departments. Its individual job-page script loads the public Greenhouse embed with `for=brex`, establishing tenant identity.
+
+```bash
+curl --location 'https://boards-api.greenhouse.io/v1/boards/brex/jobs?content=true'
+```
+
+- Exact anonymous GET: HTTP 200, `jobs[]`, 261 jobs. All 261 corporate page job IDs match the API, with no missing/extra IDs. Corporate detail 8502529002 uses the matching public application embed. HTML and scripts were read as research only; no browser network capture was performed. No separate student board was linked.
+- `&page=2&per_page=1` returned identical records; one full-board request, no pagination loop, no metadata-total dependency. No server filters; local U.S./technical/early-career gates apply to every returned row. Eligible counts: zero internships, zero graduates. Current positives are synthetic tests, not live hiring claims.
+- `first_published` supplies original offset-bearing dates, `application_deadline` controls expiry, and corporate `/careers/<id>` URLs retain posting identity without tracking query parameters. Semicolon-separated explicit U.S. locations are retained; unscoped Remote is unknown and skips. Descriptions already arrive in the list, so no runtime detail request is used. No alternate complete-route benchmark was performed.

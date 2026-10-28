@@ -68,3 +68,5 @@ Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code.
 - `astrolab` / `company_api_astrolab` uses `DS-1` for both hiring tracks.
 
 - `plaid` / `company_api_plaid` uses `DS-1` for both hiring tracks.
+
+- `brex` / `company_api_brex` uses `DS-1` for both hiring tracks.
