@@ -195,3 +195,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Mercury provenance
 
 - `company_api_mercury` uses the dark Mercury circular mark in its [official Greenhouse application header](https://job-boards.greenhouse.io/mercury/jobs/6233910004): [exact public PNG](https://s4-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/607/000/original/mercury-logo-icon-200px.png?1791236640). Checked October 26, 2026: HTTP 200, image/png, 186,373 bytes, 800 × 800 pixels. The transparent original and proportional 256px opaque white tile with 32px padding were visually verified; the read-only catalog smoke passed.
+
+### Visible-art centering
+
+- Tile generation trims exterior pixels with luminance difference above 20 from white, matching visual-geometry validation. It centers the visible bounds again after resampling, retaining the anti-aliased exterior. This handles faint shading and thin tips, including Fidelity’s medallion; originals remain unchanged.
