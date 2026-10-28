@@ -241,3 +241,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Chewy
 
 - Official application-board JPEG https://wd5.myworkdaysite.com/recruiting/chewy/External/assets/logo; reviewed blue Chewy wordmark. Original retained and white centered tile generated.
+
+### Epic Games
+
+- Official GitHub organization https://github.com/EpicGames links epicgames.com. Verified raster avatar https://avatars.githubusercontent.com/u/6615685?v=4; reviewed white EPIC GAMES shield on dark gray,460×460. Original and white tile retained. Corporate pages challenged anonymous HTTP; no challenge bypass used.

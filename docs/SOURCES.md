@@ -99,6 +99,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Qualcomm | `company_api_qualcomm` | Eightfold PCS U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Arm | `company_api_arm` | TalentBrew results API / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Chewy | `company_api_chewy` | Workday `chewy/External` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Epic Games | `company_api_epicgames` | Greenhouse `epicgames` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1104,3 +1105,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - `company_api_chewy`: official Phenom careers listings link Workday tenantchewy/External on wd5.myworkdaysite.com. Full CXS board232 unique postings;14 candidate details;zero eligible tracks. Twenty-row offsets and verified terminal first-page rewind; local U.S./technical/track gates. Distinct posting suffixes retained.
 - Phenom’s three result pages contained232rows but225unique posting IDs, all included in Workday. Seven Workday postings were absent from those list pages; one sampled missing ID,R31082, remains accessible through Phenom jobDetail. Cause of duplicate list rows is unconfirmed. Use the complete direct application board; no exact rendered-site parity claim.
+
+### Epic Games — verified 2026-10-27
+
+- `company_api_epicgames` is distinct from Epic Systems (`epic`). Full public Greenhouse epicgames board144 jobs;12 eligible U.S. internships/zero graduates. Corporate canonical job6202659004 matches API title/location/ID; repeated page/limit parameters return the full identical board.
+- Keep technical art internships when role duties explicitly build scripts/tools, in addition to software/data/product/IT/hardware families. Generic artistic/design roles and ambiguous Multiple Locations skip. Original first_published dates retained. Corporate HTTP pages challenge anonymous curl; indexed page reported166 versus144 API jobs, so full website parity is unverified and no claim of complete corporate inventory is made.

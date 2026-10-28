@@ -92,3 +92,5 @@ Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code.
 - `arm` / `company_api_arm` uses `DS-1` for both hiring tracks.
 
 - `chewy` / `company_api_chewy` uses `DS-1` for both hiring tracks.
+
+- `epicgames` / `company_api_epicgames` uses `DS-1` for both hiring tracks.
