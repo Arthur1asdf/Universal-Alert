@@ -40,6 +40,11 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    'job_bot/company_sources/companies/ea.py': 'EA sitemap and Avature details with explicitly authorized unknown publication dates',
+    'tests/test_ea_company_source.py': 'EA undated roles, field validation, checkpoint errors and synthetic graduate/date coverage',
+    'tests/fixtures/company_sources/ea_details.json': 'Six sanitized EA undated U.S. technical, foreign and business detail records',
+    'job_bot/company_sources/logo_assets/originals/ea.png': 'Reviewed official EA organization raster badge',
+    'job_bot/company_sources/logo_assets/ea.png': 'EA badge centered on an opaque white tile',
     'job_bot/company_sources/companies/chime.py': 'Chime verified public Greenhouse board',
     'tests/fixtures/company_sources/chime_jobs.json': 'Sanitized Chime public qualification and exclusion records',
     'job_bot/company_sources/logo_assets/originals/chime.png': 'Reviewed official Chime raster mark',

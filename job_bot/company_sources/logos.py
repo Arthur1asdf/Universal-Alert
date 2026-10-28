@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_ea": CompanyLogo("Electronic Arts",
+        "https://avatars.githubusercontent.com/u/1637638?s=200&v=4",
+        "https://github.com/electronicarts", "2026-10-28"),
     "company_api_redhat": CompanyLogo('Red Hat', 'https://redhat.wd5.myworkdayjobs.com/Jobs/assets/logo', 'https://www.redhat.com/en/jobs', "2026-10-27"),
     "company_api_zoox": CompanyLogo('Zoox', 'https://zoox.com/common/favicons/apple-touch-icon.png', 'https://zoox.com/careers', "2026-10-27"),
     "company_api_wellsfargo": CompanyLogo('Wells Fargo', 'https://wd1.myworkdaysite.com/recruiting/wf/WellsFargoJobs/assets/logo', 'https://www.wellsfargojobs.com/', "2026-10-27"),

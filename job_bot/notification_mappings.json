@@ -173,7 +173,8 @@
         {"emoji": "🇨", "section": "company", "key": "vanguard", "label": "Vanguard"},
         {"emoji": "🇩", "section": "company", "key": "wellsfargo", "label": "Wells Fargo"},
         {"emoji": "🇪", "section": "company", "key": "zoox", "label": "Zoox"},
-        {"emoji": "🇫", "section": "company", "key": "redhat", "label": "Red Hat"}
+        {"emoji": "🇫", "section": "company", "key": "redhat", "label": "Red Hat"},
+        {"emoji": "🇬", "section": "company", "key": "ea", "label": "Electronic Arts (EA)"}
       ]
     }
   ]

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.ea import EASource
+
 from job_bot.company_sources.companies.redhat import RedHatSource
 
 from job_bot.company_sources.companies.zoox import ZooxSource
@@ -148,6 +150,7 @@ from job_bot.utils.http import AsyncHttpClient
 
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "ea": EASource,
     "redhat": RedHatSource,
     "zoox": ZooxSource,
     "wellsfargo": WellsFargoSource,
