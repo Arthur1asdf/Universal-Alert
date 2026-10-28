@@ -164,6 +164,12 @@
         {"emoji": "🇸", "section": "company", "key": "airbnb", "label": "Airbnb"},
         {"emoji": "🇹", "section": "company", "key": "cloudflare", "label": "Cloudflare"}
       ]
+    },
+    {
+      "key": "companies-6",
+      "options": [
+        {"emoji": "🇦", "section": "company", "key": "dell", "label": "Dell"}
+      ]
     }
   ]
 }

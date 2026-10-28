@@ -20,6 +20,7 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_dell": CompanyLogo('Dell', 'https://enterpriseplatform.dell.com/hcmRestApi/CandidateExperience/siteFavicon/favicon-152x152.png?siteNumber=CX_1001&size=152x152', 'https://jobs.dell.com/', "2026-10-27"),
     "company_api_cloudflare": CompanyLogo('Cloudflare',
         'https://avatars.githubusercontent.com/u/314135?v=4',
         'https://github.com/cloudflare', "2026-10-27"),

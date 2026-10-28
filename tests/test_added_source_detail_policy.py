@@ -6,7 +6,7 @@ from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import RateLimitError
 from test_company_blocked_details import BlockOneDetail, refusal
 
-SOURCES=['intel', 'chewy', 'citi', 'arm', 'jpmorgan', 'mastercard', 'qualcomm']
+SOURCES=['intel', 'chewy', 'citi', 'arm', 'dell', 'jpmorgan', 'mastercard', 'qualcomm']
 
 def fixture_client(key):
     if key in {'intel','chewy','fidelity','vanguard','wellsfargo','redhat'}:
