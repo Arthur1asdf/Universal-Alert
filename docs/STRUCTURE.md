@@ -104,6 +104,7 @@ Core application code.
 - `companies/humana.py` -- Humana public Phenom pagination, local technical early-career gates and safe diagnostics
 - `companies/ibm.py` -- IBM U.S. early-career API discovery with local technical-title eligibility
 - `companies/janestreet.py` -- Jane Street complete JSON feeds, quiet unmatched-job rejection, local eligibility and safe diagnostics
+- `companies/jpmorgan.py` -- JPMorganChase verified public careers inventory
 - `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
 - `companies/linkedin.py` -- LinkedIn country-scoped SmartRecruiters pagination, public details and local technical early-career gates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
@@ -195,6 +196,7 @@ Core application code.
 - `logo_assets/humana.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/ibm.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/janestreet.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/jpmorgan.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/leidos.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/linkedin.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/lockheed.png` -- bundled 256px centered logo on opaque white
@@ -287,6 +289,7 @@ Core application code.
 - `logo_assets/originals/ibm.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ibm.svg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/janestreet.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/jpmorgan.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/leidos.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/linkedin.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/lockheed.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -439,6 +442,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_ibm_company_source.py`
 - `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions
 - `test_jobright_links.py`
+- `test_jpmorgan_company_source.py` -- JPMorganChase collection, eligibility and failure regression coverage
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_linkedin_company_source.py` -- LinkedIn real internship, synthetic graduate controls, atomic operator failures and durable cooldowns
 - `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
@@ -581,6 +585,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/janestreet_details.json` -- visible SWE internship, graduate and FPGA graduate details for list and application parity
 - `company_sources/janestreet_directories.json` -- complete Jane Street published position IDs for feed and website parity
 - `company_sources/janestreet_jobs.json` -- sanitized complete Jane Street job feed with live internships, graduates and exclusion controls
+- `company_sources/jpmorgan_jobs.json` -- Sanitized JPMorganChase public qualification and exclusion records
 - `company_sources/leidos_jobs.json` -- sanitized Leidos public Workday search rows and candidate details
 - `company_sources/linkedin_jobs.json` -- Six sanitized LinkedIn public records covering an internship and experienced, business and foreign controls
 - `company_sources/lockheed_intern.json` -- sanitized Lockheed internship-only search page

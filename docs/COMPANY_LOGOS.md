@@ -217,3 +217,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Mastercard
 
 - Official careers apple-touch icon: https://cdn.phenompeople.com/CareerConnectResources/MASRUS/en_us/desktop/assets/images/h/apple-touch-icon.png?v=1664289649272. Reviewed red/orange overlapping circles on white, 180×180; original retained and centered tile generated.
+
+### JPMorganChase
+
+- Official apple-touch icon https://www.jpmorganchase.com/etc.clientlibs/cws/clientlibs/clientlib-base/resources/jpmc/images/jpmc-favicon-152.png: reviewed white JPMC letters on brown, 152×152. Original retained and white centered tile generated.
