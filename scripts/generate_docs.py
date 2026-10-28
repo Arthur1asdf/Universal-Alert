@@ -666,7 +666,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/epic_ux.html": "sanitized Epic UX internship requirements and application link",
     # utils
     "job_bot/utils/feed_normalization.py": "application URL validation without rewriting, advisory host matching, location validation, text cleaning",
-    "job_bot/utils/http.py": "HTTP clients with opt-in complete-body retries, safe timeout evidence, counters, proxies and cooldowns",
+    "job_bot/utils/http.py": "HTTP clients with per-attempt pacing hooks, complete-body retries, safe diagnostics and cooldowns",
     "job_bot/utils/proxy_routing.py": "independent company proxy selection, bounded failover, and rate-limit cooldowns",
     "job_bot/utils/html.py": "HTML tag stripping",
     "job_bot/utils/normalization.py": "preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection",

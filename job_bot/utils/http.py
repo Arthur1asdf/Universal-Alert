@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, Mapping, Optional, Sequence
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Dict, Mapping, Optional, Sequence
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 import aiohttp
@@ -490,6 +490,7 @@ class AsyncHttpClient:
         defer_rate_limits: bool = False,
         read_body: bool = False,
         _timing: _RequestTiming | None = None,
+        before_attempt: Callable[[], Awaitable[None]] | None = None,
         **kwargs: Any,
     ) -> aiohttp.ClientResponse:
         attempt = 0
@@ -497,6 +498,15 @@ class AsyncHttpClient:
         started = time.monotonic()
         timing = _timing if _timing is not None else _RequestTiming()
         while attempt <= self._retries:
+            # Source-local pacing applies to retries as well as first attempts.
+            # A cancelled/deferred waiter has made no network attempt.
+            if before_attempt is not None:
+                try:
+                    await before_attempt()
+                except RateLimitError as error:
+                    error.http_diagnostics.update(attempts=timing.attempts,
+                                                  request_elapsed_seconds=round(time.monotonic() - started, 3))
+                    raise
             attempt_started = time.monotonic()
             timing.attempt_started = attempt_started
             timing.attempts += 1
@@ -524,8 +534,15 @@ class AsyncHttpClient:
                     value = response.headers.get("Retry-After")
                     delay = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, retry_after_seconds(value))
                     response.release()
-                    raise RateLimitError(url, delay, method=method, elapsed=time.monotonic() - started,
-                                         attempts=attempt + 1, timeout=self._timeout_settings(kwargs).total)
+                    error = RateLimitError(url, delay, method=method, elapsed=time.monotonic() - started,
+                                           attempts=timing.attempts, timeout=self._timeout_settings(kwargs).total)
+                    mime = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+                    error.http_diagnostics.update(
+                        content_type=mime if mime in {"application/json", "text/html", "text/plain"} else "other/missing",
+                        body_kind="unavailable", body_chars="unavailable",
+                        body_read="skipped: defer immediately on HTTP 429", phase="HTTP response",
+                    )
+                    raise error
                 if response.status in {429, 500, 502, 503, 504, 520}:
                     body, body_incomplete = None, False
                     # Preserve 520 evidence without leaking the upstream HTML.

@@ -535,3 +535,46 @@ async def test_http_attempt_counters_include_failed_requests_and_reset_per_clien
     assert client.retry_attempts == 2
     fresh = AsyncHttpClient(timeout_seconds=5, retries=1, user_agent='test')
     assert (fresh.request_count, fresh.request_attempts) == (0, 0)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('outcome', ['success', 'cooldown', 'cancel'])
+async def test_before_attempt_gates_each_retry_without_leaking_transport_kwargs(outcome, monkeypatch):
+    import asyncio
+    from test_company_http_recovery import Response, http_client
+    replies = [Response(status=503), Response('{}')]
+    client = http_client(replies, retries=1)
+    gate = AsyncMock(side_effect=[None, None if outcome == 'success' else
+        RateLimitError('https://example.com/jobs', 3600, attempts=0, cooldown_active=True)
+        if outcome == 'cooldown' else asyncio.CancelledError()])
+    monkeypatch.setattr('job_bot.utils.http.asyncio', SimpleNamespace(**(vars(asyncio) | {'sleep': AsyncMock()})))
+    if outcome == 'success':
+        response = await client.request('GET', 'https://example.com/jobs', before_attempt=gate)
+        response.release()
+        assert client.request_attempts == 2
+    else:
+        with pytest.raises(RateLimitError if outcome == 'cooldown' else asyncio.CancelledError) as caught:
+            await client.request('GET', 'https://example.com/jobs', before_attempt=gate)
+        assert client.request_attempts == 1
+        if outcome == 'cooldown':
+            assert caught.value.http_diagnostics['attempts'] == 1
+    assert gate.await_count == 2
+    assert all('before_attempt' not in call.kwargs for call in client._session.request.await_args_list)
+    assert replies[0].released
+
+
+@pytest.mark.asyncio
+async def test_deferred_429_retains_headers_without_reading_sensitive_body():
+    from test_company_http_recovery import Response, http_client
+    response = Response('private-token', status=429)
+    response.headers['Content-Type'] = 'text/html'
+    client = http_client([response], retries=2)
+    with pytest.raises(RateLimitError) as caught:
+        await client.request('GET', 'https://example.com/jobs', defer_rate_limits=True, read_body=True)
+    evidence = caught.value.http_diagnostics
+    assert evidence['attempts'] == 1 and evidence['timeout_total_seconds'] == 20
+    assert evidence['content_type'] == 'text/html' and evidence['body_chars'] == 'unavailable'
+    assert evidence['body_read'] == 'skipped: defer immediately on HTTP 429'
+    assert response.released and client.request_attempts == 1
+    response.read.assert_not_awaited()
+    assert 'private-token' not in str(caught.value)
