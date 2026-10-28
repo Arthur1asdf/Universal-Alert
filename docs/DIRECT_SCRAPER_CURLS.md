@@ -4177,6 +4177,7 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=
 - Response `refineSearch.data.jobs`: offsets 0/100/200/288 returned 100/100/88/0 (300 also empty); advance by raw row count, ignore totals. Local gates retain all supported technical families and both tracks. Detail POST same endpoint, body `{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"job","ddoKey":"jobDetail","jobId":"R-284880"}`; response `jobDetail.data.job`.
 - 288 unique U.S. records; 38 candidate details; one internship, zero graduates. Earliest posting history October 16 despite current October 27 refresh. Public HTML identifies widget URL and Workday Campus/CorporateCareers links; browser network and all-page rendered parity not captured. Probe of four search requests plus 38 details took 3.43 seconds with four detail workers; production details are sequential and not claimed equally fast. No universal fastest-route claim.
 
+
 ### JPMorganChase — checked 2026-10-27
 
 - Official https://www.jpmorganchase.com/careers/explore-opportunities links Oracle CX_1001. Public Oracle script `main-minimal.js` identifies GET search/details, finder serialization and latest REST base.
@@ -4184,17 +4185,20 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=
 - Detail GET `https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails`, `onlyData=true`, `expand=all`, `finder=ById;Id="210774102",siteNumber=CX_1001`. Response `items[0]`; original external publication, public qualifications, country and secondary locations. Detail URL/apply routing is in the official Oracle script; no login or saved cookies used.
 - Research: 55 search requests plus253 candidate details with four workers took77.06seconds; 12 internships/four graduates. Production sequential requests are not claimed equally fast. Full browser ID comparison remains unverified. `/robots.txt` returns a WAF block, while the documented public API is accessible; do not use robots as inventory. Retain public allowlisted fields only.
 
+
 ### Citi — checked 2026-10-27
 
 - Official https://jobs.citi.com/search-jobs config declares GET `/search-jobs/results`, Search Results/Search Filters modules, SearchType5 and sort5:1. Request `CurrentPage=1&RecordsPerPage=100&SearchResultsModuleName=Search%20Results&SearchFiltersModuleName=Search%20Filters&SearchType=5&SortCriteria=5&SortDirection=1&FacetFilters[0].ID=6252001&FacetFilters[0].FacetType=2&FacetFilters[0].IsApplied=true`. Use curl `--get --data-urlencode` for brackets/spaces. Response `results` contains a structured search-results section and job list. Pages1–11 returned100, page12 returned66, page13 returned0. Ignore totals; stop on the empty validated page.
 - Detail GET `https://jobs.citi.com/job/new-york/technology-production-support-full-time-analyst-new-york-usa-2027/287/102340905520`; one JobPosting JSON-LD plus Citi Workday Apply link. Public numeric TalentBrew ID and ATS requisition ID remain distinct. 1,166 unique U.S. rows,47 candidate details, seven internships/seven graduates. Broad local technical gates; no department-only discovery.
 - Research collection took11.82seconds with four detail workers; runtime details are sequential. No browser network capture or full rendered-site ID parity claimed. Sitemap inspected but API is usable. `robots.txt` disallows search-job crawling; runtime uses the public search API.
 
+
 ### Intel — checked 2026-10-27
 
 - Official https://jobs.intel.com/ redirects to `https://intel.wd1.myworkdayjobs.com/External`; HTML exposes tenant intel/siteId External. POST `https://intel.wd1.myworkdayjobs.com/wday/cxs/intel/External/jobs`, `Content-Type: application/json`, body `{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}`. Response `jobPostings`; full global inventory, all U.S./track/family checks local. Limit100 rejected;20 verified. Last offset780 returned14; offset794 rewound to the first20. Fresh offset794 and0 records matched before accepting completion. Totals ignored.
 - GET `https://intel.wd1.myworkdayjobs.com/wday/cxs/intel/External/job/US-Arizona-Phoenix/Hardware-Platform-Applications-Engineer---Military---Aerospace_JR0284700`; detail `jobPostingInfo` and `hiringOrganization`. Preserve `startDate` and distinct suffixes; do not use relative `postedOn`.
 -794 unique records;328 candidate details;33 eligible internships/10graduates. Research43 search requests plus328details with4workers took78.5seconds; runtime details sequential. No browser network/all-page rendered comparison or universal speed claim. Student/new-grad opportunities share the same official board; no category restriction is applied.
+
 
 ### Qualcomm — checked 2026-10-27
 
@@ -4203,11 +4207,13 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=
 - Detail GET `https://careers.qualcomm.com/api/pcsx/position_details?position_id=446720737089&domain=qualcomm.com&hl=en`. Response `data`; allowlisted public role fields only. Anonymous applyAction log_in is supported without logging in. postedTs aligns with JobPosting datePosted; creationTs not used as publication.
 - Initial unpaced global/detail probe encountered HTTP429; stopped and honored cooldown. A later single request returned200. Scoped sequential probe with650ms pacing completed80search requests+244details in319.37seconds; nine internships/fivegraduates. No full browser ID parity or universal speed claim; production respects shared HTTP rate-limit cooldowns.
 
+
 ### Arm — checked 2026-10-27
 
 - Official https://careers.arm.com/search-jobs declares GET `/search-jobs/results`; request parameters match Citi except `SortCriteria=0`. Country facet6252001,CurrentPage1,RecordsPerPage100,SearchResultsModuleName=Search Results,SearchFiltersModuleName=Search Filters,SearchType5,SortDirection1,FacetFilters[0].FacetType2,IsApplied=true. Pages1/2/3 contain100/9/0 jobs plus editorial story cards; exclude only identified `data-page-id` stories. Ignore totals.
 - Detail GET `https://careers.arm.com/job/seattle/director-technical-program-management/33099/102211767264`; JSON-LD plus explicit iCIMS Apply link.109 U.S. unique rows,seven candidates,zero eligible internships/graduates. Official internships/graduates link the same search inventory; graduate filter is custom_fields.ExperienceLevel=Graduate, but production uses no stage restriction.
 - Probe1.46seconds for three search requests plusseven details withfour workers. Runtime sequential. Original dates from JobPosting, not sitemap. No browser/all-page rendered parity claimed. aiohttp’s8KiB default header field rejects the public CSP;32KiB source-specific bound verified. Public logo uses the verified official Arm Software GitHub raster avatar; the corporate PNG failed Python TLS validation.
+
 
 ### Chewy — checked 2026-10-27
 
@@ -4215,11 +4221,17 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=
 - Detail GET `https://wd5.myworkdaysite.com/wday/cxs/chewy/External/job/Herriman-UT/Associate-Veterinarian_R28371-2`; jobPostingInfo availability/country/startDate and matching public URL required.232unique jobs,14candidate details,zero eligible tracks. Research15search requests+14details withfour workers took11.52seconds; runtime sequential.
 - Compared Phenom widgets refineSearch offsets0/100/200:232raw rows but225unique posting IDs, all contained in Workday. Seven Workday IDs missing from those list pages; sampled R31082 exists in Phenom jobDetail. Duplication cause unconfirmed, no full rendered-site parity claim. Both university and general opportunity discovery use the unfiltered direct application board; synthetic both-track tests cover currently absent roles.
 
+
 ### Epic Games — checked 2026-10-27
 
 - Official https://www.epicgames.com/site/careers/jobs has canonical job6202659004 (Engine Programmer Intern,Cary), matching the public epicgames Greenhouse board. GET `https://boards-api.greenhouse.io/v1/boards/epicgames/jobs?content=true`; jobs array144, no department/country/track filter. `page=2&per_page=1` returns the same144-ID set, confirming full-board semantics. Hosted embed https://boards.greenhouse.io/embed/job_board?for=epicgames confirms company board identity; no runtime HTML inventory crawling.
 - Twelve eligible U.S. internships/zero graduates, including technical art that explicitly builds pipeline tools/scripts. Original first_published, safe corporate URLs and local locations/qualifications. Multiple Locations is not U.S. evidence.
 - Corporate curl requests hit a challenge. The web reader reported166 corporate positions versus144 API records; canonical representative ID verified, but full parity and the discrepancy remain unresolved. Do not claim complete corporate-site coverage. Official organization avatar supplies the verified logo; no access restriction bypass.
+
+
+### Valve — unregistered, checked 2026-10-27
+
+- Official jobs.js calls GET `https://www.valvesoftware.com/en/jobs/job-search?search=`. Response is25 keyed evergreen descriptions, with only reqid/name/description/extra_question; no original publication date or location fields. Official job_id27 guidance excludes junior professionals/internships. `/sitemap.xml` returns HTML, not a usable XML inventory. No adapter or notification choice added because required job evidence is unavailable; no date synthesized.
 
 ### Airbnb — checked 2026-10-27
 
@@ -4235,6 +4247,12 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=
 
 - Official https://jobs.dell.com/ redirects to enterpriseplatform.dell.com Oracle CX_1001. GET `https://enterpriseplatform.dell.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` with onlyData=true,expand=requisitionList.secondaryLocations,finder=`findReqs;siteNumber=CX_1001,facetsList=NONE,limit=100,offset=0,selectedLocationsFacet=300000000471434`. Global first response513 advisory total; country facet verified United States. U.S. pages100/100/30/0; advance raw rows, no total stopping.
 - Detail GET `https://enterpriseplatform.dell.com/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails` with onlyData=true,expand=all,finder=`ById;Id="301413",siteNumber=CX_1001`. Four eligible internships/zero graduates;38 candidate details. Complete U.S. research pass24.01seconds. Full browser ID parity was not captured; old TalentBrew indexed pages are historical and not the current source. Dates ExternalPostedStartDate, secondary U.S. locations retained, no family/stage discovery restriction.
+
+### Electronic Arts (EA) — initial investigation, superseded by authorized undated integration
+
+- Official ea.com/careers links jobs.ea.com Avature. Published RSS GET `https://jobs.ea.com/en_US/careers/Home/feed/?jobRecordsPerPage=100` returns only20 items; adding jobOffset=20 returns identical IDs. No complete feed pagination verified. Full HTML listing crawling is excluded by policy.
+- GET `https://jobs.ea.com/careers/sitemap_index.xml` advertises11 locale children. English, Spanish, Chinese, Swedish and Finnish returned HTTP200/zero bytes; Italian, Polish, French Canadian, Malay, Korean and Romanian returned XML. Working Italian child has348 job URLs plus38 non-job routes; original publication dates are absent (lastmod is not publication).
+- Individual internship215940 (India) and216192 (UK) expose role/location/application availability but no datePosted, publication field or JobPosting JSON-LD. The limited RSS contains dates for20 older positions, not a verified dated inventory of current internships/graduates. Required original dates remain unavailable for the discovered candidates, so no falsely successful scheduled source or notification option was registered. Revisit if EA exposes a complete dated public feed.
 
 ### Fidelity Investments — checked 2026-10-27
 
@@ -4263,11 +4281,53 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 - Official https://www.redhat.com/en/jobs links https://redhat.wd5.myworkdayjobs.com/jobs/. Canonical API POST `https://redhat.wd5.myworkdayjobs.com/wday/cxs/redhat/Jobs/jobs`, Content-Type application/json, body `{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}`. Lowercase and canonical first-page IDs agree; detail jobPostingSiteId/externalUrl use Jobs.151unique records, offset140→11,151→first20 with boundary/first rereads verified.
 - GET `https://redhat.wd5.myworkdayjobs.com/wday/cxs/redhat/Jobs/job/Raleigh/Software-Engineer-Intern_R-059038`; original2026-09-08 startDate, posted/canApply true, explicit U.S. country and description campuses.32details, initial research14.01seconds. Five eligible internships/co-ops/zero graduates after verified normalization; no full rendered-site ID parity or browser capture. All departments discovered; individual unknown data skips.
 
-### Electronic Arts (EA) — initial investigation, superseded by authorized undated integration
+## October 27 batch — exact requests
 
-- Official ea.com/careers links jobs.ea.com Avature. Published RSS GET `https://jobs.ea.com/en_US/careers/Home/feed/?jobRecordsPerPage=100` returns only20 items; adding jobOffset=20 returns identical IDs. No complete feed pagination verified. Full HTML listing crawling is excluded by policy.
-- GET `https://jobs.ea.com/careers/sitemap_index.xml` advertises11 locale children. English, Spanish, Chinese, Swedish and Finnish returned HTTP200/zero bytes; Italian, Polish, French Canadian, Malay, Korean and Romanian returned XML. Working Italian child has348 job URLs plus38 non-job routes; original publication dates are absent (lastmod is not publication).
-- Individual internship215940 (India) and216192 (UK) expose role/location/application availability but no datePosted, publication field or JobPosting JSON-LD. The limited RSS contains dates for20 older positions, not a verified dated inventory of current internships/graduates. Required original dates remain unavailable for the discovered candidates, so no falsely successful scheduled source or notification option was registered. Revisit if EA exposes a complete dated public feed.
+Each command is independently importable into Postman and uses only public context. List and representative detail requests are separate; some detail examples are experienced controls. Per-company sections above record response paths, measured pagination, eligibility, official-site comparisons and limitations. None of these examples submit an application.
+
+| Registry key | Operation | Tested command |
+|---|---|---|
+| `astrolab` | list | `curl --fail --silent --show-error --location --max-time 60 https://astrolab.pinpointhq.com/postings.json` |
+| `astrolab` | detail | `curl --fail --silent --show-error --location --max-time 60 https://astrolab.pinpointhq.com/en/postings/a32e9426-2a4e-434e-b7fd-a3fd63b1e005` |
+| `plaid` | list | `curl --fail --silent --show-error --location --max-time 60 https://api.ashbyhq.com/posting-api/job-board/plaid` |
+| `brex` | list | `curl --fail --silent --show-error --location --max-time 60 'https://boards-api.greenhouse.io/v1/boards/brex/jobs?content=true'` |
+| `block` | list | `curl --fail --silent --show-error --location --max-time 60 'https://boards-api.greenhouse.io/v1/boards/block/jobs?content=true'` |
+| `adyen` | list | `curl --fail --silent --show-error --location --max-time 60 'https://boards-api.greenhouse.io/v1/boards/adyen/jobs?content=true'` |
+| `chime` | list | `curl --fail --silent --show-error --location --max-time 60 'https://boards-api.greenhouse.io/v1/boards/chime/jobs?content=true'` |
+| `affirm` | list | `curl --fail --silent --show-error --location --max-time 60 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=true'` |
+| `epicgames` | list | `curl --fail --silent --show-error --location --max-time 60 'https://boards-api.greenhouse.io/v1/boards/epicgames/jobs?content=true'` |
+| `airbnb` | list | `curl --fail --silent --show-error --location --max-time 60 'https://boards-api.greenhouse.io/v1/boards/airbnb/jobs?content=true'` |
+| `cloudflare` | list | `curl --fail --silent --show-error --location --max-time 60 'https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=true'` |
+| `mastercard` | list | `curl --fail --silent --show-error --location --max-time 60 --header 'Content-Type: application/json' --data '{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":100,"jobs":true,"counts":true,"selected_fields":{"country":["United States of America"]}}' https://careers.mastercard.com/widgets` |
+| `mastercard` | detail | `curl --fail --silent --show-error --location --max-time 60 --header 'Content-Type: application/json' --data '{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"job","ddoKey":"jobDetail","jobId":"R-284880"}' https://careers.mastercard.com/widgets` |
+| `jpmorgan` | list | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode onlyData=true --data-urlencode expand=requisitionList.secondaryLocations --data-urlencode 'finder=findReqs;siteNumber=CX_1001,facetsList=NONE,limit=100,offset=0,selectedLocationsFacet=300000000289738' https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` |
+| `jpmorgan` | detail | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode onlyData=true --data-urlencode expand=all --data-urlencode 'finder=ById;Id="210774102",siteNumber=CX_1001' https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails` |
+| `dell` | list | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode onlyData=true --data-urlencode expand=requisitionList.secondaryLocations --data-urlencode 'finder=findReqs;siteNumber=CX_1001,facetsList=NONE,limit=100,offset=0,selectedLocationsFacet=300000000471434' https://enterpriseplatform.dell.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` |
+| `dell` | detail | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode onlyData=true --data-urlencode expand=all --data-urlencode 'finder=ById;Id="301413",siteNumber=CX_1001' https://enterpriseplatform.dell.com/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails` |
+| `citi` | list | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode CurrentPage=1 --data-urlencode RecordsPerPage=100 --data-urlencode 'SearchResultsModuleName=Search Results' --data-urlencode 'SearchFiltersModuleName=Search Filters' --data-urlencode SearchType=5 --data-urlencode SortCriteria=5 --data-urlencode SortDirection=1 --data-urlencode 'FacetFilters[0].ID=6252001' --data-urlencode 'FacetFilters[0].FacetType=2' --data-urlencode 'FacetFilters[0].IsApplied=true' https://jobs.citi.com/search-jobs/results` |
+| `citi` | detail | `curl --fail --silent --show-error --location --max-time 60 https://jobs.citi.com/job/new-york/technology-production-support-full-time-analyst-new-york-usa-2027/287/102340905520` |
+| `arm` | list | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode CurrentPage=1 --data-urlencode RecordsPerPage=100 --data-urlencode 'SearchResultsModuleName=Search Results' --data-urlencode 'SearchFiltersModuleName=Search Filters' --data-urlencode SearchType=5 --data-urlencode SortCriteria=0 --data-urlencode SortDirection=1 --data-urlencode 'FacetFilters[0].ID=6252001' --data-urlencode 'FacetFilters[0].FacetType=2' --data-urlencode 'FacetFilters[0].IsApplied=true' https://careers.arm.com/search-jobs/results` |
+| `arm` | detail | `curl --fail --silent --show-error --location --max-time 60 https://careers.arm.com/job/seattle/director-technical-program-management/33099/102211767264` |
+| `intel` | list | `curl --fail --silent --show-error --location --max-time 60 --header 'Content-Type: application/json' --data '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}' https://intel.wd1.myworkdayjobs.com/wday/cxs/intel/External/jobs` |
+| `intel` | detail | `curl --fail --silent --show-error --location --max-time 60 https://intel.wd1.myworkdayjobs.com/wday/cxs/intel/External/job/US-Arizona-Phoenix/Hardware-Platform-Applications-Engineer---Military---Aerospace_JR0284700` |
+| `chewy` | list | `curl --fail --silent --show-error --location --max-time 60 --header 'Content-Type: application/json' --data '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}' https://wd5.myworkdaysite.com/wday/cxs/chewy/External/jobs` |
+| `chewy` | detail | `curl --fail --silent --show-error --location --max-time 60 https://wd5.myworkdaysite.com/wday/cxs/chewy/External/job/Herriman-UT/Associate-Veterinarian_R28371-2` |
+| `fidelity` | list | `curl --fail --silent --show-error --location --max-time 60 --header 'Content-Type: application/json' --data '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}' https://wd1.myworkdaysite.com/wday/cxs/fmr/FidelityCareers/jobs` |
+| `fidelity` | detail | `curl --fail --silent --show-error --location --max-time 60 https://wd1.myworkdaysite.com/wday/cxs/fmr/FidelityCareers/job/Westlake-TX/January-2027---Leap-Software-Engineer_2133859-1` |
+| `vanguard` | list | `curl --fail --silent --show-error --location --max-time 60 --header 'Content-Type: application/json' --data '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}' https://vanguard.wd5.myworkdayjobs.com/wday/cxs/vanguard/vanguard_external/jobs` |
+| `vanguard` | detail | `curl --fail --silent --show-error --location --max-time 60 https://vanguard.wd5.myworkdayjobs.com/wday/cxs/vanguard/vanguard_external/job/Malvern-PA/College-to-Corporate-IT-Internship-Investment-Systems--PA-_182782` |
+| `wellsfargo` | list | `curl --fail --silent --show-error --location --max-time 60 --header 'Content-Type: application/json' --data '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}' https://wd1.myworkdaysite.com/wday/cxs/wf/WellsFargoJobs/jobs` |
+| `wellsfargo` | detail | `curl --fail --silent --show-error --location --max-time 60 https://wd1.myworkdaysite.com/wday/cxs/wf/WellsFargoJobs/job/CHARLOTTE-NC/XMLNAME-2027-Technology-Summer-Internship---Early-Careers--Data-Engineering-_R-583066` |
+| `redhat` | list | `curl --fail --silent --show-error --location --max-time 60 --header 'Content-Type: application/json' --data '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}' https://redhat.wd5.myworkdayjobs.com/wday/cxs/redhat/Jobs/jobs` |
+| `redhat` | detail | `curl --fail --silent --show-error --location --max-time 60 https://redhat.wd5.myworkdayjobs.com/wday/cxs/redhat/Jobs/job/Raleigh/Software-Engineer-Intern_R-059038` |
+| `qualcomm` | list — final recheck HTTP 429 | `curl --fail --silent --show-error --location --max-time 60 'https://careers.qualcomm.com/api/pcsx/search?domain=qualcomm.com&query=&location=United%20States&start=0&sort_by=timestamp'` |
+| `qualcomm` | detail | `curl --fail --silent --show-error --location --max-time 60 'https://careers.qualcomm.com/api/pcsx/position_details?position_id=446720737089&domain=qualcomm.com&hl=en'` |
+| `zoox` | list | `curl --fail --silent --show-error --location --max-time 60 'https://api.lever.co/v0/postings/zoox?limit=100&skip=0'` |
+
+- Greenhouse, Ashby and Pinpoint return full arrays in one call. Workday uses 20-row offsets with the verified boundary/first-page rewind check; Oracle and Mastercard use 100-row offsets; Qualcomm advances start by actual rows (10 per full page); Zoox advances skip by actual rows (100 per full page). Continue through short pages to empty. TalentBrew increments CurrentPage with 100 rows until empty. Totals never terminate collection; caps/conflicts abort without partial delivery.
+- Server scope is U.S. country only for Oracle, Mastercard, Qualcomm and TalentBrew; other boards are globally unfiltered. All sources enforce U.S., supported technical family, explicit internship/graduate evidence, qualifications, dates and applications locally. Broaden eligibility through verified local rules, not narrower department discovery filters.
+
+- Final fresh-client curl verification: 35 of 36 examples returned HTTP 200. Qualcomm search returned HTTP 429; its detail example returned 200. The earlier complete paced collection and runtime smoke succeeded (9 internships, 5 graduates), but the final search is currently rate-limited. Honor cooldown; do not interpret a refusal as an empty board or claim a confirmed upstream cause.
 
 ## EA — authorized undated jobs
 

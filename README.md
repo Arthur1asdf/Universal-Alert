@@ -8,6 +8,8 @@ warning linking to an earlier post in the same track channel.
 
 Universal parks/Creative, NBCUniversal and Universal Music Group have separate registered direct sources and notification choices; see [coverage, current eligibility and deployment status](docs/SOURCES.md#universal-careers-sources).
 
+The latest direct-source expansion adds 24 verified boards, including Astrolab, Plaid, JPMorganChase, Intel, Qualcomm, Epic Games, Dell and Red Hat. Both hiring tracks retain local U.S. and technical-role checks. EA accepts otherwise eligible undated jobs with the existing visible date warning; Valve remains unregistered because it explicitly excludes junior hiring and internships; see [source details](docs/SOURCES.md#astrolab). Notification choices are configured and await deployment and live panel verification.
+
 One Python process runs the collectors and publisher with `asyncio`. PostgreSQL stores
 jobs and progress. There is no Celery, Redis, separate worker, or employer-board matching
 service.

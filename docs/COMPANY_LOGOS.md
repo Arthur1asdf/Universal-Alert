@@ -196,10 +196,6 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 
 - `company_api_mercury` uses the dark Mercury circular mark in its [official Greenhouse application header](https://job-boards.greenhouse.io/mercury/jobs/6233910004): [exact public PNG](https://s4-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/607/000/original/mercury-logo-icon-200px.png?1791236640). Checked October 26, 2026: HTTP 200, image/png, 186,373 bytes, 800 × 800 pixels. The transparent original and proportional 256px opaque white tile with 32px padding were visually verified; the read-only catalog smoke passed.
 
-### Visible-art centering
-
-- Tile generation trims exterior pixels with luminance difference above 20 from white, matching visual-geometry validation. It centers the visible bounds again after resampling, retaining the anti-aliased exterior. This handles faint shading and thin tips, including Fidelity’s medallion; originals remain unchanged.
-
 - Astrolab (`company_api_astrolab`): [official touch icon](https://www.astrolab.space/wp-content/uploads/fbrfg/apple-touch-icon.png), linked by the [employer homepage](https://www.astrolab.space/). PNG, 180 × 180; orange mark visually reviewed October 27 and bundled on a centered 256px white tile.
 
 - Plaid (`company_api_plaid`): [official touch icon](https://plaid.com/assets/img/favicons/apple-touch-icon.png), linked by [careers](https://plaid.com/careers/). PNG, 180 × 180; interwoven multicolor mark reviewed October 27 and bundled on a centered white tile.
@@ -242,6 +238,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 
 - Official application-board JPEG https://wd5.myworkdaysite.com/recruiting/chewy/External/assets/logo; reviewed blue Chewy wordmark. Original retained and white centered tile generated.
 
+
 ### Epic Games
 
 - Official GitHub organization https://github.com/EpicGames links epicgames.com. Verified raster avatar https://avatars.githubusercontent.com/u/6615685?v=4; reviewed white EPIC GAMES shield on dark gray,460×460. Original and white tile retained. Corporate pages challenged anonymous HTTP; no challenge bypass used.
@@ -277,6 +274,10 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Red Hat
 
 - Official Workday raster logo: red hat and white wordmark on opaque black,1626×655 PNG. Original and centered white tile retained after visual review.
+
+### Visible-art centering
+
+- Tile generation trims exterior pixels with luminance difference above 20 from white, matching visual-geometry validation. It centers the visible bounds again after resampling, retaining the anti-aliased exterior. This handles faint shading and thin tips, including Fidelity’s medallion; originals remain unchanged.
 
 ### Electronic Arts (EA)
 
