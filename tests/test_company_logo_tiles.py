@@ -36,6 +36,17 @@ def test_renderer_rejects_invisible_art_and_preserves_proportions(tmp_path):
     assert ImageChops.difference(tile, Image.new('RGB', tile.size, 'white')).getbbox() == (32, 104, 224, 152)
 
 
+def test_renderer_centers_visible_art_despite_faint_exterior(tmp_path):
+    path = tmp_path / 'faint.png'
+    original = Image.new('RGB', (100, 130), 'white')
+    original.paste('black', (0, 0, 100, 100))
+    original.paste((240, 240, 240), (0, 100, 100, 130))
+    original.save(path)
+    tile = build_tile(path)
+    diff = ImageChops.difference(tile, Image.new('RGB', tile.size, 'white'))
+    assert diff.convert('L').point(lambda x: 255 if x > 20 else 0).getbbox() == (32, 32, 224, 224)
+
+
 def test_uploads_are_fresh_for_each_copy_and_unknown_employers_are_untouched():
     embed = discord.Embed(title='Engineer')
     embed.add_field(name='Company', value='IBM')

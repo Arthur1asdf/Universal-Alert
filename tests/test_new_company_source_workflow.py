@@ -76,12 +76,70 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['mercury', 'rivian', 'proctergamble', 'linkedin', 'salesforce', 'atlassian', 'zipline', 'vercel', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'spotify', 'playstation', 'humana', 'discord', 'reddit', 'att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['ea', 'redhat', 'zoox', 'wellsfargo', 'vanguard', 'fidelity', 'dell', 'cloudflare', 'airbnb', 'epicgames', 'chewy', 'arm', 'qualcomm', 'intel', 'citi', 'jpmorgan', 'mastercard', 'affirm', 'chime', 'adyen', 'block', 'brex', 'plaid', 'astrolab', 'mercury', 'rivian', 'proctergamble', 'linkedin', 'salesforce', 'atlassian', 'zipline', 'vercel', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'spotify', 'playstation', 'humana', 'discord', 'reddit', 'att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'mercury':
+    if source_key == 'ea':
+        from test_ea_company_source import client, job
+        # Real-format missing dates publish; a known historical date still suppresses.
+        http = client([job(), job(2, title='Hardware Engineer New Grad',
+            description='New graduates welcome.', worker='Regular Employee'), job(3, posted=yesterday)])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'zoox':
+        from test_zoox_company_source import client, job, GRAD, OLD
+        http = client([job(createdAt=int(datetime.fromisoformat(today).timestamp()*1000)), job(GRAD,text='Hardware Engineer New Grad',createdAt=int(datetime.fromisoformat(today).timestamp()*1000)), job(OLD,createdAt=int(datetime.fromisoformat(yesterday).timestamp()*1000))])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'qualcomm':
+        from test_qualcomm_company_source import client, job
+        http = client([job(postedTs=int(datetime.fromisoformat(today).timestamp())), job(2,name='Hardware Engineer New Grad',
+            jobDescription='New graduates welcome.',postedTs=int(datetime.fromisoformat(today).timestamp())),
+            job(3,postedTs=int(datetime.fromisoformat(yesterday).timestamp()))])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key in {'intel','chewy','fidelity','vanguard','wellsfargo','redhat'}:
+        from test_added_workday_sources import client, job
+        http = client(source_key,[job(source_key,startDate=today[:10]), job(source_key,2,title='Hardware Engineer New Grad',
+            jobDescription='New graduates welcome.',startDate=today[:10]), job(source_key,3,startDate=yesterday[:10])])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key in {'citi','arm'}:
+        from test_added_talentbrew_sources import client, job
+        http = client(source_key,[job(source_key,datePosted=today), job(source_key,2,title='Hardware Engineer New Grad',
+            description='New graduates welcome.',datePosted=today), job(source_key,3,datePosted=yesterday)])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key in {'jpmorgan','dell'}:
+        if source_key == 'dell':
+            from test_dell_company_source import client, job
+        else:
+            from test_jpmorgan_company_source import client, job
+        http = client([job(date=today), job(2, title='Hardware Engineer New Grad',
+            description='New graduates welcome.', date=today), job(3,date=yesterday)])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'mastercard':
+        from test_mastercard_company_source import client, job
+        http = client([job(postedDateTrack=[today]), job(2, title='Hardware Engineer New Grad',
+            description='New graduates welcome.', postedDateTrack=[today]), job(3, postedDateTrack=[yesterday])])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key in {'brex', 'block', 'adyen', 'chime', 'affirm', 'epicgames', 'airbnb', 'cloudflare'}:
+        from test_added_greenhouse_sources import client, job, board
+        http = client(board(job(source_key,first_published=today),
+            job(source_key,2,title='Hardware Engineer New Grad',content='New graduates welcome.',first_published=today),
+            job(source_key,3,first_published=yesterday)))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'plaid':
+        from test_plaid_company_source import client, job, board
+        http = client(board(job(publishedAt=today), job(2, title='Hardware Engineer New Grad',
+            employmentType='FullTime', descriptionPlain='New graduates welcome.', publishedAt=today),
+            job(3, publishedAt=yesterday)))
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'astrolab':
+        from test_astrolab_company_source import client, job, detail
+        rows = [job(), job('42', title='Hardware Engineer New Grad', employment_type='full_time',
+                description='New graduates welcome.', skills_knowledge_expertise='No professional experience required.'),
+                job('43')]
+        http = client(rows, {r['id']:detail(r, yesterday if r['id']=='43' else today) for r in rows})
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'mercury':
         from test_mercury_company_source import client, job, board
         http = client(board(job(first_published=today),
             job(42, title='Hardware Engineer New Grad', first_published=today),
@@ -585,7 +643,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         assert first.deliveries_suppressed == suppressed
         assert first.deliveries_queued == interns + grads
         second = await runner.run(source_key, http)
-        assert second.duplicates == (0 if source_key in {'atlassian','tmobile','coleengineering','epic'} else expected)
+        assert second.duplicates == (0 if source_key in {'ea','atlassian','tmobile','coleengineering','epic'} else expected)
         assert second.canonical_created == second.deliveries_queued == 0
         state = await database.get_feed_state('company_api_' + source_key)
         assert state['baseline_complete'] and not state['last_error']
@@ -596,10 +654,10 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         for primary, mirror in [(111, 333), (222, 444)]:
             assert {e.footer.text: e.to_dict() for e in channels[primary].sent} == {e.footer.text: e.to_dict() for e in direct_posts(channels[mirror])}
             assert all('DS-1' in e.footer.text for e in channels[primary].sent)
-            if source_key in {'rippling', 'deshaw', 'morganstanley', 'coleengineering'}:
+            if source_key in {'ea', 'rippling', 'deshaw', 'morganstanley', 'coleengineering'}:
                 assert all(any('No time' in field.value for field in embed.fields)
                            for embed in channels[primary].sent)
-            if source_key in {'mercury', 'proctergamble', 'rivian', 'salesforce', 'atlassian', 'vercel', 'zipline', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'playstation', 'spotify', 'reddit', 'discord', 'tmobile', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'}:
+            if source_key in {'ea', 'redhat', 'zoox', 'wellsfargo', 'vanguard', 'fidelity', 'dell', 'cloudflare', 'airbnb', 'epicgames', 'chewy', 'arm', 'qualcomm', 'intel', 'citi', 'jpmorgan', 'mastercard', 'affirm', 'chime', 'adyen', 'block', 'brex', 'plaid', 'astrolab', 'mercury', 'proctergamble', 'rivian', 'salesforce', 'atlassian', 'vercel', 'zipline', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'playstation', 'spotify', 'reddit', 'discord', 'tmobile', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'janestreet', 'anduril', 'waymo', 'doordash', 'riot', 'xai', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'}:
                 all_jobs = [embed for thread in channels[mirror].extra_threads for embed in thread.sent]
                 assert {e.footer.text: e.to_dict() for e in all_jobs} == {
                     e.footer.text: e.to_dict() for e in channels[primary].sent}

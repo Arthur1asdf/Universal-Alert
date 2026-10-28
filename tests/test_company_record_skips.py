@@ -12,6 +12,10 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
+    "ea",
+    'astrolab', 'plaid', 'brex', 'block', 'adyen', 'chime', 'affirm', 'mastercard',
+    'jpmorgan', 'citi', 'intel', 'qualcomm', 'arm', 'chewy', 'epicgames', 'airbnb',
+    'cloudflare', 'dell', 'fidelity', 'vanguard', 'wellsfargo', 'zoox', 'redhat',
     'mercury',
     'rivian',
     'proctergamble',
@@ -64,6 +68,23 @@ SOURCES = (
 
 
 def fixture_client(key):
+    if key in {'brex', 'block', 'adyen', 'chime', 'affirm', 'epicgames', 'airbnb', 'cloudflare'}:
+        module = importlib.import_module('test_added_greenhouse_sources')
+        return module.client(module.board(module.job(key), module.job(
+            key, 2, title='Hardware Engineer New Grad', content='New graduates welcome.')))
+    if key in {'intel', 'chewy', 'fidelity', 'vanguard', 'wellsfargo', 'redhat'}:
+        module = importlib.import_module('test_added_workday_sources')
+        return module.client(key, [module.job(key), module.job(
+            key, 2, title='Hardware Engineer New Grad', jobDescription='New graduates welcome.')])
+    if key in {'citi', 'arm'}:
+        module = importlib.import_module('test_added_talentbrew_sources')
+        return module.client(key, [module.job(key), module.job(
+            key, 2, title='Hardware Engineer New Grad', description='New graduates welcome.')])
+    if key == 'plaid':
+        module = importlib.import_module('test_plaid_company_source')
+        return module.client(module.board(module.job(), module.job(
+            2, title='Hardware Engineer New Grad', employmentType='FullTime',
+            descriptionPlain='New graduates welcome.')))
     if key == 'linkedin':
         module = importlib.import_module('test_linkedin_company_source')
         return module.client([module.job(), module.job(42, title='Hardware Engineer New Grad')])

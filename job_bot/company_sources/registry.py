@@ -1,5 +1,53 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.ea import EASource
+
+from job_bot.company_sources.companies.redhat import RedHatSource
+
+from job_bot.company_sources.companies.zoox import ZooxSource
+
+from job_bot.company_sources.companies.wellsfargo import WellsFargoSource
+
+from job_bot.company_sources.companies.vanguard import VanguardSource
+
+from job_bot.company_sources.companies.fidelity import FidelitySource
+
+from job_bot.company_sources.companies.dell import DellSource
+
+from job_bot.company_sources.companies.cloudflare import CloudflareSource
+
+from job_bot.company_sources.companies.airbnb import AirbnbSource
+
+from job_bot.company_sources.companies.epicgames import EpicGamesSource
+
+from job_bot.company_sources.companies.chewy import ChewySource
+
+from job_bot.company_sources.companies.arm import ArmSource
+
+from job_bot.company_sources.companies.qualcomm import QualcommSource
+
+from job_bot.company_sources.companies.intel import IntelSource
+
+from job_bot.company_sources.companies.citi import CitiSource
+
+from job_bot.company_sources.companies.jpmorgan import JPMorganSource
+
+from job_bot.company_sources.companies.mastercard import MastercardSource
+
+from job_bot.company_sources.companies.affirm import AffirmSource
+
+from job_bot.company_sources.companies.chime import ChimeSource
+
+from job_bot.company_sources.companies.adyen import AdyenSource
+
+from job_bot.company_sources.companies.block import BlockSource
+
+from job_bot.company_sources.companies.brex import BrexSource
+
+from job_bot.company_sources.companies.plaid import PlaidSource
+
+from job_bot.company_sources.companies.astrolab import AstrolabSource
+
 from job_bot.company_sources.companies.mercury import MercurySource
 
 from job_bot.company_sources.companies.proctergamble import ProcterGambleSource
@@ -102,6 +150,30 @@ from job_bot.utils.http import AsyncHttpClient
 
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "ea": EASource,
+    "redhat": RedHatSource,
+    "zoox": ZooxSource,
+    "wellsfargo": WellsFargoSource,
+    "vanguard": VanguardSource,
+    "fidelity": FidelitySource,
+    "dell": DellSource,
+    "cloudflare": CloudflareSource,
+    "airbnb": AirbnbSource,
+    "epicgames": EpicGamesSource,
+    "chewy": ChewySource,
+    "arm": ArmSource,
+    "qualcomm": QualcommSource,
+    "intel": IntelSource,
+    "citi": CitiSource,
+    "jpmorgan": JPMorganSource,
+    "mastercard": MastercardSource,
+    "affirm": AffirmSource,
+    "chime": ChimeSource,
+    "adyen": AdyenSource,
+    "block": BlockSource,
+    "brex": BrexSource,
+    "plaid": PlaidSource,
+    "astrolab": AstrolabSource,
     "mercury": MercurySource,
     "proctergamble": ProcterGambleSource,
     "rivian": RivianSource,

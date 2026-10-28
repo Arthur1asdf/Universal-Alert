@@ -29,12 +29,12 @@ feed and stay the same when its repository moves to a new recruiting year.
 | `DS-10` | `applyguy_internships` | ApplyGuy internships | `ApplyGuy/2027-Internships` · `main/data/internships.json` |
 | `DS-11` | `applyguy_new_grad` | ApplyGuy new grad | `ApplyGuy/2027-New-Grad-Jobs` · `main/data/new-grad-jobs.json` |
 | `DSJ-17` | `jobright_internships`, `jobright_new_grad` | Jobright, both tracks | Anonymous visitor API, including the SSR listing fallback |
-| `DS-1` | `direct_*`, `company_api_*` | Direct employer scrapers, both tracks | Registered Abbott, Adobe, Akuna Capital, AMD, Amazon, Anduril Industries, Apple, AT&T, Atlassian, Axiom Space, BAE Systems, Blue Origin, Boeing, Booz Allen Hamilton, Capital One, Cisco, Coinbase, Cole Engineering Services, Cursor, D. E. Shaw & Co., Datadog, Discord, Disney, Docusign, DoorDash, Dropbox, DRW, eBay, Epic Systems, F5, Google, HRT, Humana, IBM, Jane Street, Leidos, LinkedIn, Lockheed Martin, Mercury, Meta, Micron, Microsoft, Morgan Stanley, NBCUniversal, Netflix, Northrop Grumman, Notion, NVIDIA, Optiver, Palantir, Pinterest, PlayStation, Procter & Gamble, Publix, Ramp, Reddit, Rippling, Riot Games, Rivian, Robinhood, RTX, Salesforce, Shopify, Skydio, Snowflake, SpaceX, Spotify, Stripe, T-Mobile, xAI / SpaceXSI, Twilio, Uber, Universal Destinations & Experiences, Universal Music Group, Vercel, Verizon, Visa, Voloridge, Walmart, Waymo, Whatnot, Zipline, and ZipRecruiter company APIs; historical direct ATS observations |
+| `DS-1` | `direct_*`, `company_api_*` | Direct employer scrapers, both tracks | All [registered company sources](SOURCES.md#company-api-sources) and historical direct ATS observations |
 
 `DS-1` groups all direct scrapers. Historical ATS source IDs use
 `direct_<provider>_<board hash>` for Greenhouse, Lever, Ashby, SmartRecruiters,
 Workday, Oracle, Optiver, ByteDance, Rippling, and Amazon. First-party company
-adapters use `company_api_<company>`; Abbott, Adobe, Akuna Capital, AMD, Amazon, Anduril Industries, Apple, AT&T, Atlassian, Axiom Space, BAE Systems, Blue Origin, Boeing, Booz Allen Hamilton, Capital One, Cisco, Coinbase, Cole Engineering Services, Cursor, D. E. Shaw & Co., Datadog, Discord, Disney, Docusign, DoorDash, Dropbox, DRW, eBay, Epic Systems, F5, Google, HRT, Humana, IBM, Jane Street, Leidos, LinkedIn, Lockheed Martin, Mercury, Meta, Micron, Microsoft, Morgan Stanley, NBCUniversal, Netflix, Northrop Grumman, Notion, NVIDIA, Optiver, Palantir, Pinterest, PlayStation, Procter & Gamble, Publix, Ramp, Reddit, Rippling, Riot Games, Rivian, Robinhood, RTX, Salesforce, Shopify, Skydio, Snowflake, SpaceX, Spotify, Stripe, T-Mobile, xAI / SpaceXSI, Twilio, Uber, Universal Destinations & Experiences, Universal Music Group, Vercel, Verizon, Visa, Voloridge, Walmart, Waymo, Whatnot, Zipline, and ZipRecruiter are registered.
+adapters use `company_api_<company>`; the registry and source inventory define current coverage.
 
 ## Posting behavior
 
@@ -64,3 +64,7 @@ Add an explicit mapping and document it here for any new source family.
 Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code. Its six-portal iCIMS sitemap collection does not introduce a new footer-code family.
 
 - **Procter & Gamble (P&G)**: registry key `proctergamble`, source ID `company_api_proctergamble`, label `P&G Careers`; references `proctergamble/<Workday requisition ID>`. Both tracks use the shared company-source pipeline and existing `DS-1` footer code. [Scope](SOURCES.md#procter--gamble-pg).
+
+The October 27 additions (`astrolab`, `plaid`, `brex`, `block`, `adyen`, `chime`, `affirm`, `mastercard`, `jpmorgan`, `citi`, `intel`, `qualcomm`, `arm`, `chewy`, `epicgames`, `airbnb`, `cloudflare`, `dell`, `fidelity`, `vanguard`, `wellsfargo`, `zoox`, `redhat`) all use `company_api_<key>` and the existing `DS-1` code; no footer code is added or renumbered.
+
+EA (`ea` / `company_api_ea`) uses the existing `DS-1` direct-source code, including undated observations; no new footer code is assigned.

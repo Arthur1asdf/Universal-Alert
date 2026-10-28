@@ -1,0 +1,112 @@
+"""Verified public Workday CXS boards with total-independent boundary checks."""
+from __future__ import annotations
+
+import re
+from urllib.parse import urlsplit
+
+from job_bot.company_sources.eligibility import career_track, technical_title
+from job_bot.company_sources.detail_policy import blocked_detail
+from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings, valid_date
+from job_bot.github_feeds import JobObservation
+from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
+
+
+class WorkdayBoardSource(PublicJsonSource):
+    page_size=20
+    max_pages=500
+    max_details=2000
+    facets={}
+
+    @property
+    def api_url(self):
+        return f'https://{self.host}/wday/cxs/{self.tenant}/{self.board}'
+
+    def body(self,offset):
+        return dict(appliedFacets=self.facets,limit=self.page_size,offset=offset,searchText='')
+
+    def record(self,row):
+        if not strings(row,'title','externalPath','locationsText'):return None
+        bullets=row.get('bulletFields')
+        if not isinstance(bullets,list):return None
+        reqs=[v for v in bullets if isinstance(v,str) and re.fullmatch(self.req_pattern,v)]
+        if len(reqs)!=1:return None
+        req=reqs[0]
+        path=row['externalPath']
+        if not re.fullmatch(r'/job/[^/?#]+/[^/?#]+_'+re.escape(req)+r'(?:-\d+)?',path):return None
+        return dict(id=path.rsplit('_',1)[1],req=req,path=path,title=clean_feed_text(row['title']),location=row['locationsText'])
+
+    async def search(self,offset,phase='search'):
+        payload=await self.request_json('POST',self.api_url+'/jobs',f'{phase} offset={offset} limit={self.page_size}',json=self.body(offset))
+        rows=self.array(payload,'jobPostings')
+        if len(rows)>self.page_size:self.fail('bounded page size',f'rows={len(rows)}')
+        return rows
+
+    def public_page(self,rows):
+        # Preserve malformed public records in boundary comparisons without
+        # depending on relative postedOn, optional totals or private metadata.
+        return [{k:r.get(k) for k in ('title','externalPath','locationsText','bulletFields')} if isinstance(r,dict) else r for r in rows]
+
+    @staticmethod
+    def candidate(title):
+        return bool(technical_title(title) or career_track(title))
+
+    async def fetch(self):
+        self.begin();seen={};offset=0;rejected=0;observations=[];first=None
+        for page in range(self.max_pages+1):
+            rows=await self.search(offset)
+            if not rows:break
+            public=self.public_page(rows)
+            if first is not None and public==first:
+                boundary=await self.search(offset,'verify boundary rewind')
+                current_first=await self.search(0,'verify first page')
+                if self.public_page(boundary)!=first or self.public_page(current_first)!=first:
+                    self.fail('stable boundary and first-page rewind','public records changed during boundary verification')
+                break
+            if page==self.max_pages:self.fail('empty or confirmed rewind within page cap',f'page={page+1} offset={offset}')
+            if first is None:first=public
+            rejected+=self.add_page(rows,seen,self.record);offset+=len(rows)
+        candidates=[r for r in seen.values() if self.candidate(r['title'])]
+        rejected+=len(seen)-len(candidates)
+        if len(candidates)>self.max_details:self.fail('bounded detail candidates',f'candidates={len(candidates)}')
+        for row in candidates:
+            with blocked_detail(self.source_id) as attempt:
+                data=await self.request_json('GET',self.api_url+row['path'],f'detail job_id={row["id"]}')
+            if attempt.blocked:
+                rejected += 1
+                continue
+            if not isinstance(data,dict) or not isinstance(data.get('jobPostingInfo'),dict):
+                self.fail('jobPostingInfo object','missing/invalid detail envelope')
+            o=self.adapt(row,data['jobPostingInfo'],data.get('hiringOrganization'))
+            if o:observations.append(o)
+            else:rejected+=1
+        return self.result(observations,rejected)
+
+    def locations(self,detail):
+        country=detail.get('country')
+        if not isinstance(country,dict):return []
+        locations=[]
+        if country.get('descriptor') in ('United States','United States of America') and isinstance(detail.get('location'),str):
+            label=detail['location']
+            if is_us_location(label,trusted_us=True):locations.append(label)
+        additional=detail.get('additionalLocations',[])
+        if not isinstance(additional,list):return []
+        locations += [v for v in additional if isinstance(v,str) and is_us_location(v,trusted_us=False)]
+        return list(dict.fromkeys(locations))
+
+    def track(self,title,description):
+        return eligible_track(title,description)
+
+    def adapt(self,row,detail,org):
+        if not strings(detail,'title','jobDescription','startDate','jobReqId','jobPostingId','externalUrl','location'):return None
+        if detail.get('canApply') is not True or detail.get('posted') is not True or detail.get('jobPostingSiteId')!=self.board:return None
+        if not isinstance(org,dict) or not isinstance(org.get('name'),str) or not re.fullmatch(self.organization_pattern,org['name']):return None
+        if clean_feed_text(detail['title'])!=row['title'] or detail['jobReqId']!=row['req'] or detail['jobPostingId']!=row['path'].rsplit('/',1)[1]:return None
+        if not re.fullmatch(r'\d+ Locations?',row['location']) and clean_feed_text(detail['location'])!=clean_feed_text(row['location']):return None
+        url=safe_url(detail['externalUrl'],self.host,r'/(?:en-US/)?'+re.escape(getattr(self,'public_prefix','/'+self.board).lstrip('/')+row['path']))
+        if not url or not valid_date(detail['startDate']):return None
+        locations=self.locations(detail);track=self.track(row['title'],detail['jobDescription'])
+        if not locations or not track:return None
+        public=dict(row,description=detail['jobDescription'],posted_date=detail['startDate'],locations=locations,url=url)
+        return JobObservation(source_id=self.source_id,source_label=f'{self.company_name} Careers',source_url=self.source_url,
+            source_ref=f'{self.source_id.removeprefix("company_api_")}/{row["id"]}',external_id=row['id'],company=self.company_name,
+            title=row['title'],locations=locations,application_url=url,track=track,posted_date=detail['startDate'],cycle=None,raw_data=public)

@@ -195,3 +195,90 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Mercury provenance
 
 - `company_api_mercury` uses the dark Mercury circular mark in its [official Greenhouse application header](https://job-boards.greenhouse.io/mercury/jobs/6233910004): [exact public PNG](https://s4-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/607/000/original/mercury-logo-icon-200px.png?1791236640). Checked October 26, 2026: HTTP 200, image/png, 186,373 bytes, 800 × 800 pixels. The transparent original and proportional 256px opaque white tile with 32px padding were visually verified; the read-only catalog smoke passed.
+
+- Astrolab (`company_api_astrolab`): [official touch icon](https://www.astrolab.space/wp-content/uploads/fbrfg/apple-touch-icon.png), linked by the [employer homepage](https://www.astrolab.space/). PNG, 180 × 180; orange mark visually reviewed October 27 and bundled on a centered 256px white tile.
+
+- Plaid (`company_api_plaid`): [official touch icon](https://plaid.com/assets/img/favicons/apple-touch-icon.png), linked by [careers](https://plaid.com/careers/). PNG, 180 × 180; interwoven multicolor mark reviewed October 27 and bundled on a centered white tile.
+
+- Brex (`company_api_brex`): [official raster logo](https://brand.brex.com/transform/785ec060-0fdc-4bd2-b4ee-492f2ab70f20/BB-rebrand-image-2) from the [brand announcement](https://www.brex.com/journal/rebranding-brex). PNG, 1400 × 370; dark flag/wordmark reviewed October 27 and bundled centered on white.
+
+- Block (`company_api_block`): [official raster icon](https://block.xyz/brand_reskin/favicon/reskin-064p.png) from [careers](https://block.xyz/careers/jobs). PNG, 64 × 64; black nine-square mark reviewed on white October 27. The bundled 256px tile retains the small original's resolution.
+
+- Adyen (`company_api_adyen`): [official homepage social image](https://media.ffycdn.net/eu/adyen/etXSmwzbMgCn9pF1reLE.png), linked by the [homepage](https://www.adyen.com/). Response is JPEG despite its PNG URL suffix, 1200 × 628; white Adyen wordmark on green, reviewed October 27 and preserved inside a white tile. A mislabeled Orb image was rejected during review and is not bundled.
+
+- Chime (`company_api_chime`): [official Greenhouse wordmark](https://s2-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/491/500/original/Chime-Wordmark-Chime-Green-RGB.png?1741118555), linked by [application header](https://job-boards.greenhouse.io/chime/jobs/8569366002). PNG, 2596 × 747; green wordmark reviewed October 27 and bundled centered on white.
+
+- Affirm (`company_api_affirm`): [official Greenhouse icon](https://s3-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/119/500/original/Instagram_Profile.jpg?1621444255), from the [application header](https://job-boards.greenhouse.io/affirm/jobs/8011590003). JPEG, 2000 × 2000; black letter and purple arch reviewed October 27 and bundled centered on white.
+
+### Mastercard
+
+- Official careers apple-touch icon: https://cdn.phenompeople.com/CareerConnectResources/MASRUS/en_us/desktop/assets/images/h/apple-touch-icon.png?v=1664289649272. Reviewed red/orange overlapping circles on white, 180×180; original retained and centered tile generated.
+
+### JPMorganChase
+
+- Official apple-touch icon https://www.jpmorganchase.com/etc.clientlibs/cws/clientlibs/clientlib-base/resources/jpmc/images/jpmc-favicon-152.png: reviewed white JPMC letters on brown, 152×152. Original retained and white centered tile generated.
+
+### Citi
+
+- Official careers-linked Workday logo https://citi.wd5.myworkdayjobs.com/2/assets/logo; reviewed blue citi wordmark with red arc, 194×78. Replaces the undersized 16px favicon. Original retained and centered on a white tile.
+
+### Intel
+
+- Official Workday asset https://intel.wd1.myworkdayjobs.com/External/assets/logo; reviewed white Intel wordmark on blue,1200×630 source. Original retained and centered white tile generated.
+
+### Qualcomm
+
+- Official careers PNG https://static.vscdn.net/images/careers/demo/qualcomm/1686215981::Qualcomm-Favicon.png; reviewed blue Q mark on transparency,1040×1132. Original retained and centered on white.
+
+### Arm
+
+- Verified official Arm Software organization avatar `https://avatars.githubusercontent.com/u/5690313?v=4`; the organization links arm.com. Reviewed turquoise wordmark on white, 200×200; original and centered tile retained. The corporate PNG failed Python TLS validation and is not used; TLS verification remains enabled.
+
+### Chewy
+
+- Official application-board JPEG https://wd5.myworkdaysite.com/recruiting/chewy/External/assets/logo; reviewed blue Chewy wordmark. Original retained and white centered tile generated.
+
+
+### Epic Games
+
+- Official GitHub organization https://github.com/EpicGames links epicgames.com. Verified raster avatar https://avatars.githubusercontent.com/u/6615685?v=4; reviewed white EPIC GAMES shield on dark gray,460×460. Original and white tile retained. Corporate pages challenged anonymous HTTP; no challenge bypass used.
+
+### Airbnb
+
+- Official careers page publishes the reviewed451×493 coral Airbnb mark/wordmark PNG. Original and white tile retained; the obsolete apple-touch-icon path returns HTML and is not used.
+
+### Cloudflare
+
+- Official GitHub organization links cloudflare.com. Its reviewed orange cloud logo avatar is saved as original and centered tile; public JPEG URL is recorded in the catalog.
+
+### Dell
+
+- Reviewed152px white Dell wordmark on blue from the official Oracle careers favicon endpoint. Original PNG and white tile retained.
+
+### Fidelity Investments
+
+- Official GitHub fidelity organization links fidelity.com. Reviewed green medallion raster avatar, original and white tile saved. Workday asset is white-on-transparent and is not used on white tiles.
+
+### Vanguard
+
+- Official careers wordmark PNG (Logo-Vanguard.png), red lettering334×84, visually reviewed; original and white tile saved. Workday logo was rejected because its MIME was PNG while its signature was JPEG.
+
+### Wells Fargo
+
+- Official Workday careers asset: reviewed white Wells Fargo wordmark on red,1875×980 PNG. Original and white tile retained.
+
+### Zoox
+
+- Official careers apple-touch-icon PNG,180px black ZOOX letters on pale green rounded square, visually reviewed; original and white tile retained.
+
+### Red Hat
+
+- Official Workday raster logo: red hat and white wordmark on opaque black,1626×655 PNG. Original and centered white tile retained after visual review.
+
+### Visible-art centering
+
+- Tile generation trims exterior pixels with luminance difference above 20 from white, matching visual-geometry validation. It centers the visible bounds again after resampling, retaining the anti-aliased exterior. This handles faint shading and thin tips, including Fidelity’s medallion; originals remain unchanged.
+
+### Electronic Arts (EA)
+
+- Official electronicarts GitHub organization is verified for ea.com. Reviewed its 188×188 PNG avatar: white EA mark on a dark circular badge. The exact raster original and centered white 256px tile are stored; public URL https://avatars.githubusercontent.com/u/1637638?s=200&v=4. The corporate 60px PNG was inspected but replaced with this sharper official asset.

@@ -126,6 +126,13 @@ class ChangeJobField(OmitTitle):
                 changed = True
         if changed:
             return str(soup)
+        if self.key == 'ea' and self.field is None:
+            title = soup.select_one('.banner__text__title')
+            main = soup.select_one('main')
+            if title is not None and main is not None and title.get_text(' ', strip=True) == self.title:
+                self.changed += 1
+                main.decompose()
+                return str(soup)
         # Epic's public microdata detail has no JSON record to mutate.
         if self.key == 'epic' and self.field is None:
             posting = soup.select_one('.jobDetail[itemtype="http://schema.org/JobPosting"]')

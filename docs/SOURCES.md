@@ -85,6 +85,30 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
+| Electronic Arts (EA) | `company_api_ea` | Official Avature XML sitemap and public job details | Local U.S., technical, internship/graduate, qualifications and active application; absent dates allowed by user instruction | both |
+| Astrolab | `company_api_astrolab` | Pinpoint postings JSON / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Plaid | `company_api_plaid` | Ashby full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Brex | `company_api_brex` | Greenhouse `brex` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Block | `company_api_block` | Greenhouse `block` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Adyen | `company_api_adyen` | Greenhouse `adyen` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Chime | `company_api_chime` | Greenhouse `chime` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Affirm | `company_api_affirm` | Greenhouse `affirm` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Mastercard | `company_api_mastercard` | Phenom widgets search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| JPMorganChase | `company_api_jpmorgan` | Oracle CX_1001 U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Citi | `company_api_citi` | TalentBrew results API / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Intel | `company_api_intel` | Workday `intel/External` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Qualcomm | `company_api_qualcomm` | Eightfold PCS U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Arm | `company_api_arm` | TalentBrew results API / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Chewy | `company_api_chewy` | Workday `chewy/External` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Epic Games | `company_api_epicgames` | Greenhouse `epicgames` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Airbnb | `company_api_airbnb` | Greenhouse `airbnb` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Cloudflare | `company_api_cloudflare` | Greenhouse `cloudflare` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Dell | `company_api_dell` | Oracle CX_1001 U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Fidelity Investments | `company_api_fidelity` | Workday `fmr/FidelityCareers` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Vanguard | `company_api_vanguard` | Workday `vanguard/vanguard_external` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Wells Fargo | `company_api_wellsfargo` | Workday `wf/WellsFargoJobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Zoox | `company_api_zoox` | Lever offset API | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Red Hat | `company_api_redhat` | Workday `redhat/Jobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1020,3 +1044,124 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Local gates retain supported technical families and internship/new-grad evidence. The live frontend role qualifies because its role-specific description explicitly welcomes early-career engineers and accepts coursework/personal projects as experience. A broad early-career mention, degree alone, or ordinary software title does not establish eligibility. Explicit exclusions, required experience and expired deadlines still reject jobs; optional qualifications stay optional.
 - Greenhouse offices are administrative with null locations. Parse advertised job locations, preserving San Francisco, New York, Portland and explicit U.S. remote scope while removing the Canadian alternative. Generic remote/office labels and contradictory country evidence do not establish U.S. eligibility. Unusable individual records skip quietly and recheck next poll.
 - October 26, 2026: all 76 public API IDs matched the official HTML and rendered browser link sets. Live adapter result: **0 internships, 1 new grad, 75 rejected** in one request. Frontend job `6233910004` was first published October 23, so it creates no current-day delivery/backfill. Internships and hardware examples in tests are synthetic. [Requests, evidence and limitations](DIRECT_SCRAPER_CURLS.md#mercury).
+
+## Astrolab
+
+- `astrolab` / `company_api_astrolab` reads the official Pinpoint `postings.json` full array. No server department, country or career filters narrow discovery; technical/student/graduate qualifications are checked locally. Candidate JobPosting details establish explicit U.S. country, matching identity/title/location, original publication date and an available application route. Unknown records skip; envelope/conflict/cap failures return no partial snapshot. Individual detail 403s skip through the shared policy.
+- October 27 verification: 44 public records, one eligible software internship, zero verified graduates; two requests in the complete smoke. The website declares the same unpaginated API; page-two parameters return the identical full array. Full rendered browser ID parity remains unverified. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#astrolab).
+
+## Plaid
+
+- `plaid` / `company_api_plaid` reads the complete public Ashby board with local country, technical-family and career-stage gates. Structured country plus matching advertised office/locality establish U.S. locations, including secondary offices. Listed status, safe tenant/job/apply URLs and offset-bearing publication timestamps are required. Unknown records skip; envelope/conflict/cap failures return no partial snapshot.
+- October 27 check: 129 public jobs, zero eligible internships/graduates. The corporate page's complete 129 stable IDs matched the API exactly; a representative corporate Apply link identified the same Ashby job. `publishedAt` is Ashby's last-publication timestamp, not a separately verified original creation date. [Exact requests](DIRECT_SCRAPER_CURLS.md#plaid).
+
+## Brex
+
+- `brex` / `company_api_brex` uses the complete Greenhouse board identified by the official application embed. The shared `greenhouse_board.py` collector validates public identities, employer names, safe corporate URLs, original publication dates and deadlines; all U.S., career-stage and technical-family gates remain local. It excludes generic Remote without U.S. evidence.
+- October 27: 261 API IDs match all corporate careers IDs; zero eligible internships/graduates. No department filter excludes Emerging Talent or other technical teams. [Requests](DIRECT_SCRAPER_CURLS.md#brex). Existing adapters are unchanged by the new provider helper.
+
+## Block
+
+- `block` / `company_api_block` reads the complete Greenhouse `block` board explicitly configured by the official careers site. Local technical-family, early-career, U.S. location, original-date and deadline checks use the shared full-board collector. Its HTTP-labelled corporate paths are validated and upgraded to verified HTTPS links.
+- October 27: 202 records, zero eligible internships/graduates. All 50 initial website IDs occur in the API; a `page=2` server-rendered request repeats initial IDs while changing the page setting, so full browser inventory parity remains unverified. [Evidence](DIRECT_SCRAPER_CURLS.md#block).
+
+## Adyen
+
+- `adyen` / `company_api_adyen` uses the same complete `content=true` Greenhouse request exposed by the official vacancies frontend. Local gates cover both early-career tracks and all technical families, preserve original dates and deadlines, and normalize the verified bare Chicago/New York/San Francisco office labels to U.S. locations. Other unverified labels skip.
+- October 27: 245 records, zero eligible internships/graduates. The request builder and first 50 hosted-board IDs were checked; full rendered inventory parity remains unverified. [Requests](DIRECT_SCRAPER_CURLS.md#adyen).
+
+## Chime
+
+- `chime` / `company_api_chime` reads the officially linked complete Greenhouse board, using local U.S./technical/early-career gates, original publication dates and deadlines. Public employer label `Chime Financial, Inc` is validated; the display name remains Chime.
+- October 27: 72 API records, zero eligible internships/graduates. Corporate careers/robots requests returned HTTP 403; the search-rendered official Apply link independently identifies the accessible `chime` tenant. No challenge bypass is used. Full website parity remains unverified. [Evidence](DIRECT_SCRAPER_CURLS.md#chime).
+
+## Affirm
+
+- `affirm` / `company_api_affirm` reads the officially configured complete Greenhouse board. Local gates cover U.S. locations, technical families and explicit early-career qualifications; original dates and deadlines are preserved.
+- October 27: 242 records; three U.S. internships and three graduates, including software, ML, IT and full-stack analytics. London's early-career role is excluded. Website summary and content-rich API IDs match exactly; no department filter is used. [Evidence](DIRECT_SCRAPER_CURLS.md#affirm).
+
+### Mastercard — verified 2026-10-27
+
+- `company_api_mastercard`: public Phenom widgets, U.S. country filter; 100-row offsets through empty page. Observed 288 unique jobs and 38 technical/early-career candidate details, including Campus and CorporateCareers. One internship; zero graduates. All technical families remain eligible locally.
+- Earliest valid `postedDateTrack` entry preserves original publication across refreshes; missing histories skip individual jobs. Details must agree with listing identity/title/location/application and external visibility. Full rendered-site ID parity remains unverified; initial embedded results use the same widget service.
+
+### JPMorganChase — verified 2026-10-27
+
+- `company_api_jpmorgan`: officially linked Oracle CX_1001 public API. Discovered U.S. facet 300000000289738; 100-row offsets through empty page, 5,367 unique records and 253 candidate details. Twelve internships and four graduates. Campus plus summer analyst/associate or full-time graduation requirements supplements explicit role evidence; Asset Management is a department, not a manager exclusion. Risk modeling remains a supported technical family.
+- Public detail identity/location/date must match the list. Use `ExternalPostedStartDate`; secondary U.S. locations retained. No internal Oracle metadata or contacts are persisted. Live full rendered-site ID parity was unavailable; current public scripts establish the identical API request path.
+
+### Citi — verified 2026-10-27
+
+- `company_api_citi`: public TalentBrew GET results API, country facet6252001, 100-row pages through empty page13. All1,166 U.S. jobs,47 technical/early-career candidate details, seven internships/seven graduates. Summer analyst and full-time analyst qualification evidence supplements explicit track titles; Technology programs include production support/application development/cybersecurity.
+- JSON-LD details validate original date, U.S. structured addresses, employer CITI, matching public listing and an actual Citi Workday application link. Full rendered-site pagination parity remains unverified; official page configuration identifies the exact search API.
+
+### Intel — verified 2026-10-27
+
+- `company_api_intel`: official jobs.intel.com redirects to Workday intel/External. Full global CXS board,20-row offsets,794 unique postings;328 technical/early-career candidate details,33 U.S. internships and10 graduates. No engineering-only or internship-only facet filter; semiconductor/process integration and hardware remain supported.
+- Structured primary country and explicit U.S. secondary locations; application availability, exact list/detail title/ID, employer identity and original `startDate` required. Graduate in an intern title is degree level. Posting suffixes remain distinct. Full rendered-site inventory parity remains unverified; the official site is the same Workday tenant.
+
+### Qualcomm — verified 2026-10-27
+
+- `company_api_qualcomm`: public Eightfold PCS-X search and position_details APIs linked by Qualcomm’s official careers site. Location=United States yields789 unique IDs, exactly equal to locally U.S.-validated IDs from the global2029-row/2027-unique scan. No family or stage server filters. Ten-row offsets through empty page;244 U.S. candidate details yield nine internships/five graduates.
+- Standardized US codes and explicit U.S. labels must agree. Detail identity/date/title/location must match listing; public anonymous applyAction=log_in confirms the available application flow. Use postedTs, which matches public JobPosting datePosted; creationTs is not substituted for publication. No browser/full rendered-site ID comparison claimed.
+
+### Arm — verified 2026-10-27
+
+- `company_api_arm`: public TalentBrew API, U.S. facet6252001;100/9/0 jobs across three pages,109 unique rows,seven candidate details,zero eligible tracks. Official internship/graduate pages link the same search and earlycareers/experienced Arm iCIMS. Graduate titles supplement explicit stage evidence; all technical families retained locally.
+- Editorial cards carrying `data-page-id` are excluded from job counts and pagination. Arm’s public CSP exceeds8KiB; requests use a bounded32KiB header-field allowance only for this employer. Full rendered-site ID parity remains unverified.
+
+### Chewy — verified 2026-10-27
+
+- `company_api_chewy`: official Phenom careers listings link Workday tenantchewy/External on wd5.myworkdaysite.com. Full CXS board232 unique postings;14 candidate details;zero eligible tracks. Twenty-row offsets and verified terminal first-page rewind; local U.S./technical/track gates. Distinct posting suffixes retained.
+- Phenom’s three result pages contained232rows but225unique posting IDs, all included in Workday. Seven Workday postings were absent from those list pages; one sampled missing ID,R31082, remains accessible through Phenom jobDetail. Cause of duplicate list rows is unconfirmed. Use the complete direct application board; no exact rendered-site parity claim.
+
+### Epic Games — verified 2026-10-27
+
+- `company_api_epicgames` is distinct from Epic Systems (`epic`). Full public Greenhouse epicgames board144 jobs;12 eligible U.S. internships/zero graduates. Corporate canonical job6202659004 matches API title/location/ID; repeated page/limit parameters return the full identical board.
+- Keep technical art internships when role duties explicitly build scripts/tools, in addition to software/data/product/IT/hardware families. Generic artistic/design roles and ambiguous Multiple Locations skip. Original first_published dates retained. Corporate HTTP pages challenge anonymous curl; indexed page reported166 versus144 API jobs, so full website parity is unverified and no claim of complete corporate inventory is made.
+
+### Valve — unregistered
+
+- The official homepage https://www.valvesoftware.com/en/ is also the careers inventory; `/en/jobs` redirects there. Its anonymous job-search API returns 25 evergreen descriptions. Job details provide Bellevue, Washington location evidence, correcting the earlier inventory-only location limitation.
+- The official https://www.valvesoftware.com/en/jobs?job_id=27 explicitly says Valve does not hire junior-level professionals or offer internships. Current roles therefore fall outside this bot's internship/new-grad scope; no adapter or notification choice is registered. This is an eligibility exclusion, not a failure to locate Valve's careers site.
+
+### Airbnb — verified 2026-10-27
+
+- Official job detail embeds Greenhouse board `airbnb`. Full API194 IDs exactly match all20 public website pages (research only); repeated page/limit parameters return the identical board. Zero eligible U.S. technical internships/graduates; foreign early-career SWE and strategic-finance internship excluded. Local broad family/track/location checks preserve future technical coverage.
+
+### Cloudflare — verified 2026-10-27
+
+- Official careers jobs component calls the public cloudflare Greenhouse board. Summary and content APIs have identical461 IDs; page/limit changes return the same full board. One U.S. SWE internship, zero graduates. Work-mode labels are replaced with the public Job Posting Location metadata; unknown locations skip.
+
+### Dell — verified 2026-10-27
+
+- jobs.dell.com now redirects to Oracle Candidate Experience on enterpriseplatform.dell.com (CX_1001). Verified U.S. country facet300000000471434;230 rows over100/100/30/empty,38 candidate details. Four technical internships, zero graduates. Preserve numeric and R-prefixed requisitions. Graduate Intern means student degree level; engineering roles require technical discipline evidence.
+
+### Electronic Arts (EA)
+
+- Registered `ea` / `company_api_ea` after the user explicitly authorized missing publication dates. The official careers site links jobs.ea.com; its working Italian sitemap advertises the same jobs with English alternate URLs. Full English-search comparison returned 349 IDs, all within 350 sitemap IDs. Extra 214738 resolves to the general roles page without an Apply link and is skipped. Four working locale sitemaps had identical ID sets; other locale children intermittently returned empty HTTP 200 bodies. [Exact requests and evidence](DIRECT_SCRAPER_CURLS.md#ea--authorized-undated-jobs).
+- Discovery uses the complete XML inventory, never HTML listing pagination at runtime. Shared durable checkpoints read at most 100 details per batch, continue until complete, then periodically refresh every seven days. An exact empty HTTP 200 body tries the next of four verified equivalent locale mirrors; exhaustion, nonempty malformed XML or HTTP errors fail visibly rather than declaring an empty board; detail 403/404/410 follows existing individual-job recovery rules.
+- English details establish employer, role ID, primary/secondary U.S. locations, worker type, actual role requirements and the matching Apply link. Seven verified U.S. technical internships include SWE, data/AI and technical product; zero current graduate roles. Missing dates remain None and use the existing No time card warning. Sitemap lastmod and discovery time never become publication dates; a valid explicit date retains normal historical suppression. Other adapters' date requirements are unchanged.
+- Notification choice companies-6 / 🇬 is Electronic Arts (EA); live label/reaction verification remains pending deployment. Real fixtures preserve undated role data, while graduate/date variants are synthetic.
+
+### Fidelity Investments — verified 2026-10-27
+
+- Official jobs.fidelity.com links Workday fmr/FidelityCareers. Complete791-record board,25 candidate details; zero U.S. internships/two Leap graduates (SWE and Systems Analyst). Leap requires explicit college-to-full-time transition evidence; systems analysis technical duties are supported. Current U.S. internship closure agrees with the official program notice.
+
+### Vanguard — verified 2026-10-27
+
+- Official corporate Apply links establish vanguard/vanguard_external Workday board.367unique jobs;13 U.S. technical internships and14 Technology Leadership graduates. Program titles require explicit graduating-student evidence; leadership in this program name is not experienced management. Student and graduate tracks share unfiltered inventory.
+
+Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as R-292582-1 are accepted without changing Phenom requisition identity. Fresh complete inventory290 rows,44requests,one internship/zero graduates; counts moved since the earlier288-row snapshot.
+
+### Wells Fargo — verified 2026-10-27
+
+- Official data-engineering internship Apply link establishes wf/WellsFargoJobs Workday board.1,607unique global jobs,17candidate details; two U.S. technical internships/zero graduates. No department restriction: relevant internships belong to Administrative & Corporate Services. Foreign technology internship and finance programs excluded locally.
+
+### Zoox — verified 2026-10-27
+
+- Official careers JavaScript calls Lever zoox API.229unique postings exactly match the paginated100/100/29/empty scan; no eligible U.S. internships/graduates. All functions discovered; locally validate country, location, commitment, qualifications and safe application URLs. Missing commitment skips individual rows.
+
+### Red Hat — verified 2026-10-27
+
+- Official redhat.com jobs page links Workday redhat/Jobs (case-sensitive canonical board).151unique records,32candidate details; five U.S. technical internships/co-ops and zero graduates. Retain software, product, technical demo/lab and software-community analysis roles; exclude finance reporting, partner GTM and unrelated business roles. Associate alone does not prove new-grad eligibility.
