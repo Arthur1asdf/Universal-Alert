@@ -9,7 +9,7 @@ from job_bot.company_sources.public_json import PublicInventoryError
 from test_mercury_company_source import client
 from test_stripe_company_source import operator_output
 
-SOURCES = ['brex', 'block', 'adyen']
+SOURCES = ['brex', 'block', 'adyen', 'chime']
 
 
 def payload(key):
@@ -129,3 +129,14 @@ async def test_adyen_real_controls_and_verified_offices():
     row=job('adyen',location={'name':'Amsterdam; Chicago; New York; San Francisco'})
     result=(await source(client(board(row))).fetch()).observations[0]
     assert result.locations==['Chicago, IL','New York, NY','San Francisco, CA']
+
+
+@pytest.mark.asyncio
+async def test_chime_real_fixture():
+    result=await COMPANY_SOURCE_REGISTRY['chime'](client(payload('chime'))).fetch()
+    assert {o.external_id for o in result.observations}==set()
+
+
+def test_chime_verified_alias_coverage():
+    from job_bot.company_sources.coverage import direct_source_for_company
+    assert direct_source_for_company('Chime Financial, Inc')=='company_api_chime'

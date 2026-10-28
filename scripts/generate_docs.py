@@ -40,6 +40,10 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    'job_bot/company_sources/companies/chime.py': 'Chime verified public Greenhouse board',
+    'tests/fixtures/company_sources/chime_jobs.json': 'Sanitized Chime public qualification and exclusion records',
+    'job_bot/company_sources/logo_assets/originals/chime.png': 'Reviewed official Chime raster mark',
+    'job_bot/company_sources/logo_assets/chime.png': 'Chime mark centered on a white tile',
     'job_bot/company_sources/oracle_board.py': 'Verified Oracle public search, details, pagination and identity contracts',
     'job_bot/company_sources/companies/adyen.py': 'Adyen Greenhouse board with verified U.S. office aliases',
     'tests/fixtures/company_sources/adyen_jobs.json': 'Three sanitized Adyen experienced, foreign and business controls',

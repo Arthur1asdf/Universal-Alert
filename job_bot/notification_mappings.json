@@ -150,7 +150,8 @@
         {"emoji": "🇪", "section": "company", "key": "plaid", "label": "Plaid"},
         {"emoji": "🇫", "section": "company", "key": "brex", "label": "Brex"},
         {"emoji": "🇬", "section": "company", "key": "block", "label": "Block"},
-        {"emoji": "🇭", "section": "company", "key": "adyen", "label": "Adyen"}
+        {"emoji": "🇭", "section": "company", "key": "adyen", "label": "Adyen"},
+        {"emoji": "🇮", "section": "company", "key": "chime", "label": "Chime"}
       ]
     }
   ]

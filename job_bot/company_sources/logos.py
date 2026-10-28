@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_chime": CompanyLogo('Chime',
+        'https://s2-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/491/500/original/Chime-Wordmark-Chime-Green-RGB.png?1741118555',
+        'https://job-boards.greenhouse.io/chime/jobs/8569366002', "2026-10-27"),
     "company_api_adyen": CompanyLogo("Adyen",
         "https://media.ffycdn.net/eu/adyen/etXSmwzbMgCn9pF1reLE.png",
         "https://www.adyen.com/", "2026-10-27"),
