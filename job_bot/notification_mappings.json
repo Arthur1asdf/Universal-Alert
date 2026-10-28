@@ -169,7 +169,8 @@
       "key": "companies-6",
       "options": [
         {"emoji": "🇦", "section": "company", "key": "dell", "label": "Dell"},
-        {"emoji": "🇧", "section": "company", "key": "fidelity", "label": "Fidelity Investments"}
+        {"emoji": "🇧", "section": "company", "key": "fidelity", "label": "Fidelity Investments"},
+        {"emoji": "🇨", "section": "company", "key": "vanguard", "label": "Vanguard"}
       ]
     }
   ]

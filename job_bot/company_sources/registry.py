@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.vanguard import VanguardSource
+
 from job_bot.company_sources.companies.fidelity import FidelitySource
 
 from job_bot.company_sources.companies.dell import DellSource
@@ -140,6 +142,7 @@ from job_bot.utils.http import AsyncHttpClient
 
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "vanguard": VanguardSource,
     "fidelity": FidelitySource,
     "dell": DellSource,
     "cloudflare": CloudflareSource,

@@ -10,7 +10,7 @@ from job_bot.company_sources.public_json import PublicInventoryError
 from test_mercury_company_source import client as static_client
 from test_stripe_company_source import operator_output
 
-SOURCES=['intel', 'chewy', 'fidelity']
+SOURCES=['intel', 'chewy', 'fidelity', 'vanguard']
 
 
 REAL_TRACKS={'intel':{'internship','new_grad'},'chewy':set()}
@@ -113,3 +113,11 @@ async def test_failures_reach_operator(key,case,config_factory):
     output=json.dumps(await operator_output(config_factory(),caught.value))
     for word in [source.company_name,'Expected','Impact','Next','logical_requests','request_elapsed_seconds']:assert word in output
     assert 'secret' not in output
+
+
+def test_named_graduate_programs_require_role_evidence():
+    from job_bot.company_sources.companies.fidelity import FidelitySource
+    from job_bot.company_sources.companies.vanguard import VanguardSource
+    assert FidelitySource(None).track('Leap Systems Analyst','Requires 5 years of professional experience.') is None
+    assert VanguardSource(None).track('Technology Leadership Program - Data Analyst','Requires 5 years of professional experience.') is None
+    assert VanguardSource(None).track('Technology Leadership Program - Data Analyst','For graduating students. Not open to new graduates.') is None
