@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_brex": CompanyLogo("Brex",
+        "https://brand.brex.com/transform/785ec060-0fdc-4bd2-b4ee-492f2ab70f20/BB-rebrand-image-2",
+        "https://www.brex.com/journal/rebranding-brex", "2026-10-27"),
     "company_api_plaid": CompanyLogo("Plaid",
         "https://plaid.com/assets/img/favicons/apple-touch-icon.png",
         "https://plaid.com/careers/", "2026-10-27"),

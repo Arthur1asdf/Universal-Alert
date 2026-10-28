@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.brex import BrexSource
+
 from job_bot.company_sources.companies.plaid import PlaidSource
 
 from job_bot.company_sources.companies.astrolab import AstrolabSource
@@ -106,6 +108,7 @@ from job_bot.utils.http import AsyncHttpClient
 
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "brex": BrexSource,
     "plaid": PlaidSource,
     "astrolab": AstrolabSource,
     "mercury": MercurySource,
