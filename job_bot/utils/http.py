@@ -360,6 +360,25 @@ def classify_jobright_failure(error: BaseException) -> str:
     for item in chain:
         if getattr(item, "failure_reason", ""):
             return item.failure_reason
+    # A received status and an actual client deadline are evidence; a timeout
+    # setting printed in HttpResponseError is not. Body timeouts may carry HTTP
+    # headers, so classify the deadline before inspecting those statuses.
+    if any(isinstance(item, (HttpTimeoutError, TimeoutError)) for item in chain):
+        return "timeout"
+    for item in chain:
+        status = extract_http_status(item)
+        if status == 403:
+            return "blocked"
+        if status == 407:
+            return "proxy_error"
+        if status == 429:
+            return "throttled"
+        if status is not None and 500 <= status < 600:
+            return "upstream_error"
+        if status is not None and 400 <= status < 500:
+            return "http_error"
+    if any(isinstance(item, HttpResponseError) for item in chain):
+        return "unavailable"
     text = " ".join(str(item) for item in chain).lower()
     if any(
         isinstance(item, (aiohttp.ClientProxyConnectionError, aiohttp.ClientHttpProxyError))
