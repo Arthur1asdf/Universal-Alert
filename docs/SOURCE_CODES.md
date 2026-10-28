@@ -54,6 +54,12 @@ adapters use `company_api_<company>`; the registry and source inventory define c
 - Normal publishing applies the mapping to newly sent individual job posts;
   daily digest footers retain their existing format.
 
+## Historical card migration
+
+- `scripts/repair_source_footers.py` is an explicit Discord REST utility, separate from the bot runtime. It scans only the selected environment's configured primary, consolidated and direct job channels, including active and archived threads; no database or gateway session is opened.
+- Dry-run is the default. Select `--environment`, provide a new `--audit` path, then reuse the reported `--before` cutoff with `--apply`. Private JSONL audits retain original embeds and per-message verification receipts. Only authenticated-bot job cards with recognized delivery markers are editable; other authors are counted separately. Unknown legacy codes stop the scan rather than guessing.
+- Each edit rereads the current message, changes only recognized legacy source tokens in embed footers, disables mentions and preserves message content, attachments and delivery IDs. Verification compares all authored embed fields, including image URLs, and content/attachment IDs; Discord-regenerated media dimensions and preview metadata are excluded. A mismatch triggers a fresh read before stopping, with private diagnostic evidence. A final dry run checks for remaining legacy labels. Six channel workers share the SDK's rate-limit handling. Temporarily reopened archived threads are restored, including on failure; earlier edits and audit evidence survive a stopped run. Reruns skip already-updated cards.
+
 ## Adding a feed
 
 Assign each new GitHub list the next unused `DS-<number>` greater than 1 in `SOURCE_CODES` and add

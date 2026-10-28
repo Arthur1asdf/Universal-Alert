@@ -528,6 +528,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_reddit_company_source.py` -- Reddit real rejection controls, synthetic tracks, record skips, totals, operator errors and HTTP recovery
 - `test_repair_direct_logos.py` -- historical logo repair scope, preservation, idempotence and verification tests
 - `test_riot_company_source.py` -- Riot live internship and synthetic graduate eligibility, full inventories, operator errors and cooldowns
+- `test_repair_source_footers.py` -- footer-only migration, ownership, idempotence, archive restoration and edit verification
 - `test_rippling_company_source.py` -- Rippling location-row merging, real internships, synthetic graduates, safe failures and HTTP cooldowns
 - `test_rivian_company_source.py` -- Rivian real both-track fixtures, advisory totals, quiet skips, atomic failures and HTTP cooldowns
 - `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
@@ -742,6 +743,7 @@ Utility and smoke-test scripts.
 - `repair_direct_logos.py` -- audited Discord thumbnail repair across configured channels and primary All Jobs threads; dry-run by default
 - `smoke_company_logos.py` -- read-only bounded HTTP and image-signature checks for the company logo catalog
 - `smoke_company_source.py` -- read-only live verification for any registered company adapter without database or Discord
+- `repair_source_footers.py` -- audited historical job footer migration with ownership, cutoff and edit verification
 - `smoke_dev_delivery.py` -- live dev-channel delivery, category mirrors, URL dedupe, and crash recovery verification
 - `smoke_hrt_source.py` -- live HRT adapter verification without credentials, database writes, or Discord
 - `smoke_ibm_source.py`
