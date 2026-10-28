@@ -110,3 +110,5 @@ Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code.
 - `zoox` / `company_api_zoox` uses `DS-1` for both hiring tracks.
 
 - `redhat` / `company_api_redhat` uses `DS-1` for both hiring tracks.
+
+- `ea` / `company_api_ea` uses `DS-1` for both hiring tracks.

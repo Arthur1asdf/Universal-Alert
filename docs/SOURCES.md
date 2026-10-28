@@ -108,6 +108,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Wells Fargo | `company_api_wellsfargo` | Workday `wf/WellsFargoJobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Zoox | `company_api_zoox` | Lever offset API | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Red Hat | `company_api_redhat` | Workday `redhat/Jobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Electronic Arts (EA) | `company_api_ea` | Official Avature XML sitemap and public job details | Local U.S., technical, internship/graduate, qualifications and active application; absent dates allowed by user instruction | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1152,3 +1153,10 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 ### Red Hat — verified 2026-10-27
 
 - Official redhat.com jobs page links Workday redhat/Jobs (case-sensitive canonical board).151unique records,32candidate details; five U.S. technical internships/co-ops and zero graduates. Retain software, product, technical demo/lab and software-community analysis roles; exclude finance reporting, partner GTM and unrelated business roles. Associate alone does not prove new-grad eligibility.
+
+### Electronic Arts (EA)
+
+- Registered `ea` / `company_api_ea` after the user explicitly authorized missing publication dates. The official careers site links jobs.ea.com; its working Italian sitemap advertises the same jobs with English alternate URLs. Full English-search comparison returned 349 IDs, all within 350 sitemap IDs. Extra 214738 resolves to the general roles page without an Apply link and is skipped. Four working locale sitemaps had identical ID sets; other locale children intermittently returned empty HTTP 200 bodies. [Exact requests and evidence](DIRECT_SCRAPER_CURLS.md#ea--authorized-undated-jobs).
+- Discovery uses the complete XML inventory, never HTML listing pagination at runtime. Shared durable checkpoints read at most 100 details per batch, continue until complete, then periodically refresh every seven days. An exact empty HTTP 200 body tries the next of four verified equivalent locale mirrors; exhaustion, nonempty malformed XML or HTTP errors fail visibly rather than declaring an empty board; detail 403/404/410 follows existing individual-job recovery rules.
+- English details establish employer, role ID, primary/secondary U.S. locations, worker type, actual role requirements and the matching Apply link. Seven verified U.S. technical internships include SWE, data/AI and technical product; zero current graduate roles. Missing dates remain None and use the existing No time card warning. Sitemap lastmod and discovery time never become publication dates; a valid explicit date retains normal historical suppression. Other adapters' date requirements are unchanged.
+- Notification choice companies-6 / 🇬 is Electronic Arts (EA); live label/reaction verification remains pending deployment. Real fixtures preserve undated role data, while graduate/date variants are synthetic.

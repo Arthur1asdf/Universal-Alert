@@ -102,6 +102,7 @@ Core application code.
 - `companies/doordash.py` -- DoorDash USA Greenhouse inventory with safe metadata names, local eligibility and diagnostics
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
 - `companies/drw.py` -- DRW complete Greenhouse board with local office, technical-duty and explicit early-career gates
+- `companies/ea.py` -- EA sitemap and Avature details with explicitly authorized unknown publication dates
 - `companies/ebay.py` -- eBay Phenom/RippleMatch inventories with scoped verified TLS chain support and local eligibility
 - `companies/epic.py` -- Epic public ID API, durable batches and canonical Avature details
 - `companies/epicgames.py` -- Epic Games verified public Greenhouse board
@@ -208,6 +209,7 @@ Core application code.
 - `logo_assets/doordash.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/dropbox.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/drw.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/ea.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/ebay.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/epic.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/epicgames.png` -- bundled 256px centered logo on opaque white
@@ -314,6 +316,7 @@ Core application code.
 - `logo_assets/originals/doordash.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/dropbox.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/drw.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/ea.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ebay.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/epic.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/epicgames.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -465,6 +468,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_doordash_company_source.py` -- DoorDash live early-career fixtures, scope, complete snapshots, operator diagnostics and cooldowns
 - `test_dropbox_company_source.py` -- Dropbox real-format rejected inventory, synthetic eligible tracks, and operator error coverage
 - `test_drw_company_source.py` -- DRW real tracks, synthetic hardware, malformed records, atomic operator errors and HTTP/cooldown checks
+- `test_ea_company_source.py` -- EA undated roles, field validation, checkpoint errors and synthetic graduate/date coverage
 - `test_ebay_company_source.py` -- eBay live tracks, synthetic hardware, schema/pagination failures, privacy and cooldown regressions
 - `test_employer_metadata.py` -- structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries
 - `test_environment.py`
@@ -622,6 +626,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/dropbox_jobs.json` -- sanitized Dropbox public board sample; all live sample roles are ineligible
 - `company_sources/drw_detail.json` -- Sanitized DRW software internship detail for list identity and original-date parity
 - `company_sources/drw_jobs.json` -- Eleven sanitized DRW public records covering real tracks, overseas and experienced controls
+- `company_sources/ea_details.json` -- Six sanitized EA undated U.S. technical, foreign and business detail records
 - `company_sources/ebay_jobs.json` -- sanitized eBay U.S. Phenom board and distinct RippleMatch student jobs with real both-track details
 - `company_sources/epic_ids.json` -- sanitized Epic active search IDs
 - `company_sources/epic_intern.html` -- sanitized Epic software internship requirements and application link

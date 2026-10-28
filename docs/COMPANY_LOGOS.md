@@ -277,3 +277,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Red Hat
 
 - Official Workday raster logo: red hat and white wordmark on opaque black,1626×655 PNG. Original and centered white tile retained after visual review.
+
+### Electronic Arts (EA)
+
+- Official electronicarts GitHub organization is verified for ea.com. Reviewed its 188×188 PNG avatar: white EA mark on a dark circular badge. The exact raster original and centered white 256px tile are stored; public URL https://avatars.githubusercontent.com/u/1637638?s=200&v=4. The corporate 60px PNG was inspected but replaced with this sharper official asset.
