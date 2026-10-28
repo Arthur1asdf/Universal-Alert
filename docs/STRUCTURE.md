@@ -106,6 +106,7 @@ Core application code.
 - `companies/epic.py` -- Epic public ID API, durable batches and canonical Avature details
 - `companies/epicgames.py` -- Epic Games verified public Greenhouse board
 - `companies/f5.py` -- F5 Workday inventory with safe posting IDs, normalized U.S. locations and early-career details
+- `companies/fidelity.py` -- Fidelity Investments verified public careers inventory
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/humana.py` -- Humana public Phenom pagination, local technical early-career gates and safe diagnostics
@@ -207,6 +208,7 @@ Core application code.
 - `logo_assets/epic.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/epicgames.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/f5.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/fidelity.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/google.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/hrt.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/humana.png` -- bundled 256px centered logo on opaque white
@@ -308,6 +310,7 @@ Core application code.
 - `logo_assets/originals/epic.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/epicgames.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/f5.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/fidelity.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/google.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/hrt.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/humana.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -613,6 +616,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/epic_ux.html` -- sanitized Epic UX internship requirements and application link
 - `company_sources/epicgames_jobs.json` -- Sanitized Epic Games public qualification and exclusion records
 - `company_sources/f5_jobs.json` -- selected sanitized F5 live internships and rejected controls; not the complete inventory
+- `company_sources/fidelity_jobs.json` -- Sanitized Fidelity Investments public qualification and exclusion records
 - `company_sources/google_jobs.json` -- sanitized Google RPC rows with software, silicon, research, entry-level and rejection controls
 - `company_sources/hrt_jobs.json` -- sanitized HRT early-career jobs and experienced rejection examples
 - `company_sources/humana_jobs.json` -- Five sanitized real Humana records: two internships and three rejected controls

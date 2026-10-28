@@ -257,3 +257,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Dell
 
 - Reviewed152px white Dell wordmark on blue from the official Oracle careers favicon endpoint. Original PNG and white tile retained.
+
+### Fidelity Investments
+
+- Official GitHub fidelity organization links fidelity.com. Reviewed green medallion raster avatar, original and white tile saved. Workday asset is white-on-transparent and is not used on white tiles.

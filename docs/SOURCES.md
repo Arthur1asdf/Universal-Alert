@@ -103,6 +103,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Airbnb | `company_api_airbnb` | Greenhouse `airbnb` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Cloudflare | `company_api_cloudflare` | Greenhouse `cloudflare` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Dell | `company_api_dell` | Oracle CX_1001 U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Fidelity Investments | `company_api_fidelity` | Workday `fmr/FidelityCareers` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1125,3 +1126,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 ### Dell — verified 2026-10-27
 
 - jobs.dell.com now redirects to Oracle Candidate Experience on enterpriseplatform.dell.com (CX_1001). Verified U.S. country facet300000000471434;230 rows over100/100/30/empty,38 candidate details. Four technical internships, zero graduates. Preserve numeric and R-prefixed requisitions. Graduate Intern means student degree level; engineering roles require technical discipline evidence.
+
+### Fidelity Investments — verified 2026-10-27
+
+- Official jobs.fidelity.com links Workday fmr/FidelityCareers. Complete791-record board,25 candidate details; zero U.S. internships/two Leap graduates (SWE and Systems Analyst). Leap requires explicit college-to-full-time transition evidence; systems analysis technical duties are supported. Current U.S. internship closure agrees with the official program notice.
