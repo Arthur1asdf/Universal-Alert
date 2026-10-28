@@ -261,3 +261,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Fidelity Investments
 
 - Official GitHub fidelity organization links fidelity.com. Reviewed green medallion raster avatar, original and white tile saved. Workday asset is white-on-transparent and is not used on white tiles.
+
+### Vanguard
+
+- Official careers wordmark PNG (Logo-Vanguard.png), red lettering334×84, visually reviewed; original and white tile saved. Workday logo was rejected because its MIME was PNG while its signature was JPEG.

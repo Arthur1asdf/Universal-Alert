@@ -155,6 +155,7 @@ Core application code.
 - `companies/uber.py` -- Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection
 - `companies/universalmusic.py` -- Universal Music U.S. Workday inventory and candidate-detail eligibility checks
 - `companies/universalparks.py` -- Universal parks and Creative public JSON inventory with local technical early-career gates
+- `companies/vanguard.py` -- Vanguard verified public careers inventory
 - `companies/vercel.py` -- Vercel full Greenhouse board with advertised U.S. locations and local technical early-career gates
 - `companies/verizon.py` -- Verizon full Workday inventory, local U.S. technical early-career gates and safe errors
 - `companies/visa.py` -- Visa dual Workday boards with current-first-page rewind verification and local eligibility
@@ -257,6 +258,7 @@ Core application code.
 - `logo_assets/uber.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/universalmusic.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/universalparks.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/vanguard.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/vercel.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/verizon.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/visa.png` -- bundled 256px centered logo on opaque white
@@ -360,6 +362,7 @@ Core application code.
 - `logo_assets/originals/uber.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/universalmusic.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/universalparks.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/vanguard.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/vercel.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/verizon.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/visa.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -689,6 +692,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/uber_jobs.json` -- sanitized Uber graduate, experienced, foreign and unrelated sample records
 - `company_sources/universalmusic_jobs.json` -- Selected sanitized Universal Music public job records; synthetic positives are created in tests
 - `company_sources/universalparks_jobs.json` -- Selected sanitized Universal parks public job records; synthetic positives are created in tests
+- `company_sources/vanguard_jobs.json` -- Sanitized Vanguard public qualification and exclusion records
 - `company_sources/vercel_detail.json` -- Vercel summer internship public detail for identity and original publication-date parity
 - `company_sources/vercel_jobs.json` -- Five sanitized Vercel records covering two real internships and experienced/foreign/business controls
 - `company_sources/verizon_jobs.json` -- eight selected sanitized Verizon role and qualification excerpts; not a complete inventory
