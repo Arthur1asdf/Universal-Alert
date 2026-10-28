@@ -171,7 +171,8 @@
         {"emoji": "🇦", "section": "company", "key": "dell", "label": "Dell"},
         {"emoji": "🇧", "section": "company", "key": "fidelity", "label": "Fidelity Investments"},
         {"emoji": "🇨", "section": "company", "key": "vanguard", "label": "Vanguard"},
-        {"emoji": "🇩", "section": "company", "key": "wellsfargo", "label": "Wells Fargo"}
+        {"emoji": "🇩", "section": "company", "key": "wellsfargo", "label": "Wells Fargo"},
+        {"emoji": "🇪", "section": "company", "key": "zoox", "label": "Zoox"}
       ]
     }
   ]
