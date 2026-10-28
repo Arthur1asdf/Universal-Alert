@@ -9,7 +9,7 @@ from job_bot.company_sources.public_json import PublicInventoryError
 from test_mercury_company_source import client
 from test_stripe_company_source import operator_output
 
-SOURCES = ['brex']
+SOURCES = ['brex', 'block']
 
 
 def payload(key):
@@ -111,3 +111,12 @@ async def test_sanitized_metadata_and_optional_experience(key):
 @pytest.mark.asyncio
 async def test_brex_real_controls():
     assert not (await COMPANY_SOURCE_REGISTRY['brex'](client(payload('brex'))).fetch()).observations
+
+
+@pytest.mark.asyncio
+async def test_block_real_controls_and_http_upgrade():
+    source=COMPANY_SOURCE_REGISTRY['block']
+    assert not (await source(client(payload('block'))).fetch()).observations
+    row=job('block');row['absolute_url']=row['absolute_url'].replace('https:','http:')
+    result=(await source(client(board(row))).fetch()).observations[0]
+    assert result.application_url.startswith('https://block.xyz/')

@@ -41,6 +41,10 @@ ROOT_FILES = [
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
     'job_bot/company_sources/oracle_board.py': 'Verified Oracle public search, details, pagination and identity contracts',
+    'job_bot/company_sources/companies/block.py': 'Block verified Greenhouse board and canonical HTTPS job URLs',
+    'tests/fixtures/company_sources/block_jobs.json': 'Three sanitized Block experienced, foreign and business records',
+    'job_bot/company_sources/logo_assets/originals/block.png': 'Reviewed official Block raster mark',
+    'job_bot/company_sources/logo_assets/block.png': 'Block mark centered on a white 256px tile',
     'job_bot/company_sources/workday_board.py': 'Verified public Workday CXS pagination and job detail collection',
     'job_bot/company_sources/talentbrew_board.py': 'Bounded TalentBrew API discovery and public JobPosting validation',
     'job_bot/company_sources/greenhouse_board.py': 'Verified full-board Greenhouse collector with local eligibility and safe diagnostics',
