@@ -863,6 +863,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ## AT&T
 
+- Search HTTP 200 HTML is retried once at the same page after one second; valid JSON still passes the original envelope/page checks. Persistent HTML, malformed recovery JSON or transport failure stops the snapshot; recovery 429 retains the scheduler cooldown. Initial and final HTTP evidence remain separate and bodies stay private. On 2026-10-27, fresh curl and shared-client pages 1/2 returned valid JSON; a complete 63-request smoke accepted 4 internships and 8 new grads. The original 30,439-character HTML was not retained, so its content/cause remains unknown.
+
 - Registered as `att` / `company_api_att`; [official search](https://www.att.jobs/search-jobs), [early careers](https://www.att.jobs/early-careers), and [technology programs](https://www.att.jobs/technology-programs-and-internships).
 - Public TalentBrew GET search supplies HTML inside JSON. Only the verified U.S. country facet runs server-side; departments, keywords and career stage remain unrestricted. Collect 100 raw rows per numbered page until empty, including short/duplicate-only pages; totals never control termination. Limits: 50 data pages, 250 candidate details, four concurrent details.
 - Locally validate technical duties, explicit internship/graduate evidence, mandatory versus preferred/academic experience, structured U.S. locations, AT&T hiring organization, safe Workday application links, publication dates and supplied closing dates. Technology Development Program titles require student/recent-graduate evidence. Generic degree requirements alone do not establish new-grad status. Unknown jobs skip; invalid envelopes, conflicting valid identities and bounds fail before ingestion.

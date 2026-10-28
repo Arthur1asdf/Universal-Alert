@@ -2994,6 +2994,8 @@ curl --max-time 30 --fail-with-body -sS 'https://umusic.wd5.myworkdayjobs.com/wd
 
 ## AT&T
 
+Rechecked **2026-10-27 (America/New_York)** for an HTTP 200 HTML alert. The unchanged curl below and shared aiohttp client returned valid JSON on pages 1 and 2. A full read-only source smoke completed 63 requests, accepting 4 internships and 8 new grads; these are eligible inventory counts, not delivery counts. The original HTML body was not saved, so its content and root cause could not be determined. Runtime now retries a search HTML response once after one second without changing headers, cookies or filters.
+
 Checked **2026-10-22 (America/New_York)**. Registered locally as `att` / `company_api_att`; deployment and the AT&T / 🇶 company reaction remain pending.
 
 ### Official inventory and reproducible requests

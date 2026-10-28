@@ -28,6 +28,8 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- AT&T search HTML recovery is tested through rendered operator attachments and the runner with no partial ingestion. Reports separate initial/final response evidence and the one-request recovery limit; persistent HTML and malformed recovery JSON stop collection. Bodies/cookies remain excluded and recovery 429 retains quiet scheduler deferral.
+
 - RTX HTTP 520 exhaustion is tested through rendered operator attachments and the runner with no failed-batch ingestion. Reports retain the failing offset, exhausted shared retry budget and safe response evidence. Unreadable error bodies and cancellation retain response cleanup without exposing private contents.
 
 - Individual company detail HTTP 403 emits a quiet `company_detail_blocked` INFO event with source, safe measured numeric request evidence (missing values explicitly unavailable), impact, unknown cause and actual next behavior. No operator mention or body/URL contents are logged. Other jobs continue; full snapshots retry next scheduled poll and checkpointed sources defer that job for one hour. Inventory refusals, 401, 429 and other fatal failures keep their existing alert/cooldown paths.
