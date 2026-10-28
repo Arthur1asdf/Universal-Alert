@@ -11,59 +11,27 @@ from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY, create_com
 from job_bot.utils.feed_normalization import clean_feed_text
 
 
-SOURCES = (
-    'mercury',
-    'rivian',
-    'proctergamble',
-    'linkedin',
-    'atlassian',
-    'salesforce',
-    'zipline',
-    'vercel',
-    'rippling',
-    'whatnot',
-    'drw',
-    'snowflake',
-    'akunacapital',
-    'spotify',
-    'ziprecruiter',
-    'playstation',
-    'baesystems',
-    'humana',
-    'discord',
-    'reddit',
-    'att',
-    'universalparks', 'nbcuniversal', 'universalmusic',
-    'disney',
-    'tmobile',
-    'verizon',
-    'cursor',
-    'palantir',
-    'stripe',
-    'skydio',
-    'datadog',
-    'boozallen',
-    'coleengineering',
-    'boeing',
-    'rtx',
-    'meta',
-    'northropgrumman',
-    'walmart',
-    'optiver',
-    'publix',
-    'amazon',
-    'morganstanley',
-    'shopify',
-    'deshaw', 'cisco',
-    'visa', 'anduril',
-    'abbott', 'adobe', 'amd', 'apple', 'f5', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase',
-    'docusign', 'doordash', 'dropbox', 'ebay', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos',
-    'lockheed', 'micron', 'microsoft', 'netflix', 'notion', 'nvidia', 'pinterest',
-    'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'twilio', 'uber', 'voloridge', 'waymo',
-)
+SOURCES = ('astrolab', 'mercury', 'rivian', 'proctergamble', 'linkedin', 'atlassian', 'salesforce', 'zipline', 'vercel', 'rippling', 'whatnot', 'drw', 'snowflake', 'akunacapital', 'spotify', 'ziprecruiter', 'playstation', 'baesystems', 'humana', 'discord', 'reddit', 'att', 'universalparks', 'nbcuniversal', 'universalmusic', 'disney', 'tmobile', 'verizon', 'cursor', 'palantir', 'stripe', 'skydio', 'datadog', 'boozallen', 'coleengineering', 'boeing', 'rtx', 'meta', 'northropgrumman', 'walmart', 'optiver', 'publix', 'amazon', 'morganstanley', 'shopify', 'deshaw', 'cisco', 'visa', 'anduril', 'abbott', 'adobe', 'amd', 'apple', 'f5', 'axiomspace', 'blueorigin', 'capitalone', 'coinbase', 'docusign', 'doordash', 'dropbox', 'ebay', 'epic', 'google', 'hrt', 'ibm', 'janestreet', 'leidos', 'lockheed', 'micron', 'microsoft', 'netflix', 'notion', 'nvidia', 'pinterest', 'ramp', 'riot', 'robinhood', 'spacex', 'xai', 'twilio', 'uber', 'voloridge', 'waymo')
 
 
 def fixture_client(key):
+    if key in {'brex', 'block', 'adyen', 'chime', 'affirm', 'epicgames', 'airbnb', 'cloudflare'}:
+        module = importlib.import_module('test_added_greenhouse_sources')
+        return module.client(module.board(module.job(key), module.job(
+            key, 2, title='Hardware Engineer New Grad', content='New graduates welcome.')))
+    if key in {'intel', 'chewy', 'fidelity', 'vanguard', 'wellsfargo', 'redhat'}:
+        module = importlib.import_module('test_added_workday_sources')
+        return module.client(key, [module.job(key), module.job(
+            key, 2, title='Hardware Engineer New Grad', jobDescription='New graduates welcome.')])
+    if key in {'citi', 'arm'}:
+        module = importlib.import_module('test_added_talentbrew_sources')
+        return module.client(key, [module.job(key), module.job(
+            key, 2, title='Hardware Engineer New Grad', description='New graduates welcome.')])
+    if key == 'plaid':
+        module = importlib.import_module('test_plaid_company_source')
+        return module.client(module.board(module.job(), module.job(
+            2, title='Hardware Engineer New Grad', employmentType='FullTime',
+            descriptionPlain='New graduates welcome.')))
     if key == 'linkedin':
         module = importlib.import_module('test_linkedin_company_source')
         return module.client([module.job(), module.job(42, title='Hardware Engineer New Grad')])

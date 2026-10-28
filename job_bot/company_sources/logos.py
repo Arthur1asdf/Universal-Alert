@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_astrolab": CompanyLogo("Astrolab",
+        "https://www.astrolab.space/wp-content/uploads/fbrfg/apple-touch-icon.png",
+        "https://www.astrolab.space/", "2026-10-27"),
     "company_api_mercury": CompanyLogo("Mercury",
         "https://s4-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/607/000/original/mercury-logo-icon-200px.png?1791236640",
         "https://job-boards.greenhouse.io/mercury/jobs/6233910004", "2026-10-26"),

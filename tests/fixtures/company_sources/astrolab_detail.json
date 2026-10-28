@@ -1,0 +1,24 @@
+{
+  "@type": "JobPosting",
+  "title": "Software Engineering Intern",
+  "description": "<h1>Software Engineering Intern</h1><p><strong>Department: </strong>Software Engineering</p><p><strong>Employment Type: </strong>Internship</p><p><strong>Location: </strong>Hawthorne, California</p><p><strong>Reporting To: </strong>Denise Brown</p><p><strong>Compensation: </strong>$30.00 / hour</p><br></br><h3>Description</h3><div>Venturi Astrolab, Inc. (Astrolab) is pioneering new ways to explore and operate on distant planetary bodies. We are singularly focused on designing, building, and operating a fleet of multi-purpose commercial planetary rovers to extend and enhance humanity\u2019s presence in the solar system. We are seeking motivated, creative, and exceptional people to join our world-class team.\u00a0 \u00a0<br><br>As a Software Engineering<strong> i</strong>ntern at Astrolab, you will have the unique opportunity to work on cutting-edge software solutions for our rovers, contributing to our ambitious mission to the Moon. This role suits students or recent graduates passionate about space technology, software development, robotics, and vehicles eager to gain hands-on experience in a pioneering space exploration company.\u00a0</div><br></br><h3>What you&#39;ll do:</h3><ul>\n<li>Assist in designing, developing, and maintaining vehicle, ground, and test software in support of development and operation of Astrolab\u2019s FLEX rover\u00a0</li>\n<li>Collaborate with cross-functional teams, including Software engineers, Mechanical engineers, and Avionics engineers, to ensure seamless integration of software solutions\u00a0</li>\n<li>Participate in software testing and debugging to ensure reliability and performance in extreme environments \u00a0</li>\n<li>Contribute to developing tools and scripts for data analysis and mission simulation\u00a0</li>\n<li>Engage in code reviews and contribute to software documentation\u00a0</li>\n<li>Stay updated with the latest robotics, software engineering, and space exploration advancements\u00a0</li>\n</ul><br></br><h3>What you&#39;ll bring:</h3><div><strong>Basic Qualifications</strong></div><ul>\n<li>Currently pursuing or recently completed a bachelor\u2019s degree in Mechanical Engineering, Electrical Engineering, Computer Engineering, Aerospace Engineering, Manufacturing Engineering, or a closely related STEM field\u00a0</li>\n<li>3+ months of engineering experience outside of the classroom, including research, project teams, personal projects, internships, or prior work experience\u00a0</li>\n<li>\u00a0Experience with a general-purpose programming language such as C++, Python, or similar\u00a0</li>\n<li>\u00a0Experience developing or testing software for engineering applications, such as robotics, rockets, electric vehicles, UAVs, or similar systems\u00a0</li>\n</ul><div><strong>Preferred Qualifications</strong></div><ul>\n<li>\u00a0Experience applying software development to robotics, aerospace, vehicles, or other complex engineering systems\u00a0</li>\n<li>\u00a0Experience with software testing, debugging, or integration in an engineering environment\u00a0</li>\n<li>\u00a0Experience collaborating on multidisciplinary engineering projects\u00a0</li>\n<li>\u00a0Experience with additional programming languages, development tools, or engineering software</li>\n</ul><br></br><h3>Benefits and Perks</h3><ul>\n<li>Join a team of best-in-class engineers building the foundation of planetary surface exploration</li>\n<li>Weekly lunch stipend, plus complimentary on-site snacks and beverages</li>\n<li>Monthly on-site social hour with food and drinks</li>\n<li>Relocation support and housing stipend for interns who relocate within 10 miles of the office</li>\n</ul>",
+  "datePosted": "2026-05-04T19:18:28+01:00",
+  "employmentType": "INTERN",
+  "hiringOrganization": {
+    "name": "Astrolab"
+  },
+  "identifier": {
+    "@type": "PropertyValue",
+    "name": "Pinpoint Job Posting ID",
+    "value": "a32e9426-2a4e-434e-b7fd-a3fd63b1e005"
+  },
+  "jobLocation": {
+    "@type": "Place",
+    "name": "Hawthorne, California",
+    "address": {
+      "addressCountry": "US",
+      "addressLocality": "Hawthorne",
+      "addressRegion": "CA"
+    }
+  }
+}
