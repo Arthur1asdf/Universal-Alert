@@ -213,3 +213,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 - Chime (`company_api_chime`): [official Greenhouse wordmark](https://s2-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/491/500/original/Chime-Wordmark-Chime-Green-RGB.png?1741118555), linked by [application header](https://job-boards.greenhouse.io/chime/jobs/8569366002). PNG, 2596 × 747; green wordmark reviewed October 27 and bundled centered on white.
 
 - Affirm (`company_api_affirm`): [official Greenhouse icon](https://s3-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/119/500/original/Instagram_Profile.jpg?1621444255), from the [application header](https://job-boards.greenhouse.io/affirm/jobs/8011590003). JPEG, 2000 × 2000; black letter and purple arch reviewed October 27 and bundled centered on white.
+
+### Mastercard
+
+- Official careers apple-touch icon: https://cdn.phenompeople.com/CareerConnectResources/MASRUS/en_us/desktop/assets/images/h/apple-touch-icon.png?v=1664289649272. Reviewed red/orange overlapping circles on white, 180×180; original retained and centered tile generated.

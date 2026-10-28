@@ -92,6 +92,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Adyen | `company_api_adyen` | Greenhouse `adyen` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Chime | `company_api_chime` | Greenhouse `chime` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Affirm | `company_api_affirm` | Greenhouse `affirm` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Mastercard | `company_api_mastercard` | Phenom widgets search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1062,3 +1063,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - `affirm` / `company_api_affirm` reads the officially configured complete Greenhouse board. Local gates cover U.S. locations, technical families and explicit early-career qualifications; original dates and deadlines are preserved.
 - October 27: 242 records; three U.S. internships and three graduates, including software, ML, IT and full-stack analytics. London's early-career role is excluded. Website summary and content-rich API IDs match exactly; no department filter is used. [Evidence](DIRECT_SCRAPER_CURLS.md#affirm).
+
+### Mastercard — verified 2026-10-27
+
+- `company_api_mastercard`: public Phenom widgets, U.S. country filter; 100-row offsets through empty page. Observed 288 unique jobs and 38 technical/early-career candidate details, including Campus and CorporateCareers. One internship; zero graduates. All technical families remain eligible locally.
+- Earliest valid `postedDateTrack` entry preserves original publication across refreshes; missing histories skip individual jobs. Details must agree with listing identity/title/location/application and external visibility. Full rendered-site ID parity remains unverified; initial embedded results use the same widget service.
