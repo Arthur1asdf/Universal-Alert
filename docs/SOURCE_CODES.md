@@ -76,3 +76,5 @@ Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code.
 - `adyen` / `company_api_adyen` uses `DS-1` for both hiring tracks.
 
 - `chime` / `company_api_chime` uses `DS-1` for both hiring tracks.
+
+- `affirm` / `company_api_affirm` uses `DS-1` for both hiring tracks.

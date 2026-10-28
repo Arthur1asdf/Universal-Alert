@@ -4158,3 +4158,15 @@ Failing diagnostic request (not used by the scraper):
 ```bash
 curl --location 'https://careers.chime.com/jobs/'
 ```
+
+## Affirm
+
+Checked **2026-10-27**. Registered, pending deployment. The [official careers](https://www.affirm.com/careers) public Jobs module explicitly sets boardToken `affirm` and GET `/v1/boards/affirm/jobs/`. Its [university page](https://www.affirm.com/university) describes both programs; no separate inventory was linked.
+
+```bash
+curl --location 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=true'
+```
+
+- Exact anonymous request: HTTP 200, `jobs[]`, 242 records. Website's exact summary request `https://boards-api.greenhouse.io/v1/boards/affirm/jobs/` returns the identical complete 242-ID set. `&page=2&per_page=1` returns identical full records: no page loop or total dependency. Public scripts were inspected without executing them; browser network capture/full rendered UI parity remain unverified.
+- No server filters: all departments/families and both tracks are locally evaluated. Eligible: internships 8011375003 (IT), 8011590003 (SWE), 8008645003 (ML); graduates 8039471003 (analytics), 8008649003 (NYC SWE), 8010617003 (SF SWE). London 8011718003 is excluded. U.S. locations are explicit in API records. The SWE internship's public detail matches its title and location.
+- `first_published` is preserved; these existing October dates remain subject to historical suppression. Descriptions are already in the list, so collection requires one request with no runtime details. No alternate complete-route benchmark was performed. Seven sanitized fixture records include live positives and controls; hardware/date mutations are synthetic.
