@@ -107,6 +107,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Vanguard | `company_api_vanguard` | Workday `vanguard/vanguard_external` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Wells Fargo | `company_api_wellsfargo` | Workday `wf/WellsFargoJobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Zoox | `company_api_zoox` | Lever offset API | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Red Hat | `company_api_redhat` | Workday `redhat/Jobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1147,3 +1148,7 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 ### Zoox — verified 2026-10-27
 
 - Official careers JavaScript calls Lever zoox API.229unique postings exactly match the paginated100/100/29/empty scan; no eligible U.S. internships/graduates. All functions discovered; locally validate country, location, commitment, qualifications and safe application URLs. Missing commitment skips individual rows.
+
+### Red Hat — verified 2026-10-27
+
+- Official redhat.com jobs page links Workday redhat/Jobs (case-sensitive canonical board).151unique records,32candidate details; five U.S. technical internships/co-ops and zero graduates. Retain software, product, technical demo/lab and software-community analysis roles; exclude finance reporting, partner GTM and unrelated business roles. Associate alone does not prove new-grad eligibility.

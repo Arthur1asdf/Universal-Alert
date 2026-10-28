@@ -4257,3 +4257,8 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 
 - Official https://zoox.com/careers client `/_next/static/chunks/pages/careers-f5d415fc3e2c5db9.js` calls GET `https://api.lever.co/v0/postings/zoox?limit=999`.229IDs exactly equal GET `https://api.lever.co/v0/postings/zoox?limit=100&skip=0` plus offsets100/200/229 (100/100/29/0 rows). Production uses100 and advances raw lengths to empty; no server role/country filters.
 - Representative hosted job e8a190f0-7a89-4c11-a6a0-452ff6234749 JSON-LD datePosted2026-10-06 matches createdAt UTC. Zero current early-career titles or eligible roles; three missing-commitment rows skip. Original timestamps and public applyURL/hostedURL retained. No runtime detail requests; no separate browser network capture.
+
+### Red Hat — checked 2026-10-27
+
+- Official https://www.redhat.com/en/jobs links https://redhat.wd5.myworkdayjobs.com/jobs/. Canonical API POST `https://redhat.wd5.myworkdayjobs.com/wday/cxs/redhat/Jobs/jobs`, Content-Type application/json, body `{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}`. Lowercase and canonical first-page IDs agree; detail jobPostingSiteId/externalUrl use Jobs.151unique records, offset140→11,151→first20 with boundary/first rereads verified.
+- GET `https://redhat.wd5.myworkdayjobs.com/wday/cxs/redhat/Jobs/job/Raleigh/Software-Engineer-Intern_R-059038`; original2026-09-08 startDate, posted/canApply true, explicit U.S. country and description campuses.32details, initial research14.01seconds. Five eligible internships/co-ops/zero graduates after verified normalization; no full rendered-site ID parity or browser capture. All departments discovered; individual unknown data skips.

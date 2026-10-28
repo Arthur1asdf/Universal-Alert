@@ -273,3 +273,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Zoox
 
 - Official careers apple-touch-icon PNG,180px black ZOOX letters on pale green rounded square, visually reviewed; original and white tile retained.
+
+### Red Hat
+
+- Official Workday raster logo: red hat and white wordmark on opaque black,1626×655 PNG. Original and centered white tile retained after visual review.

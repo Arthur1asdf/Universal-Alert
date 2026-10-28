@@ -138,6 +138,7 @@ Core application code.
 - `companies/qualcomm.py` -- Qualcomm verified public careers inventory
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
 - `companies/reddit.py` -- Reddit full Greenhouse board with local U.S. technical early-career gates and shared safe diagnostics
+- `companies/redhat.py` -- Red Hat verified public careers inventory
 - `companies/riot.py` -- Riot Greenhouse board with bounded body-transfer recovery, local eligibility and safe diagnostics
 - `companies/rippling.py` -- Rippling country-scoped ATS pagination and public detail hydration with local early-career gates
 - `companies/rivian.py` -- Rivian bounded U.S. Jibe inventory with technical early-career gates including eligible application pools
@@ -243,6 +244,7 @@ Core application code.
 - `logo_assets/qualcomm.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/ramp.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/reddit.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/redhat.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/riot.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/rippling.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/rivian.png` -- bundled 256px centered logo on opaque white
@@ -349,6 +351,7 @@ Core application code.
 - `logo_assets/originals/qualcomm.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ramp.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/reddit.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/redhat.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/riot.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/rippling.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/rivian.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -677,6 +680,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/ramp_jobs.json` -- sanitized Ramp public internship inventory
 - `company_sources/reddit_detail.json` -- Sanitized Reddit Analytics Engineer detail for list identity and original-date parity
 - `company_sources/reddit_jobs.json` -- Five sanitized Reddit experienced, foreign and unrelated records; no live eligible roles
+- `company_sources/redhat_jobs.json` -- Sanitized Red Hat public qualification and exclusion records
 - `company_sources/riot_detail.json` -- sanitized Riot internship detail for list/detail parity and original date verification
 - `company_sources/riot_jobs.json` -- sanitized Riot live internship, experienced, foreign and unrelated control posts
 - `company_sources/rippling_details.json` -- Three public Rippling role excerpts with form metadata removed and unverified creation dates
