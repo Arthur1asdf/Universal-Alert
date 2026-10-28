@@ -13,7 +13,7 @@ Two independent poll loops run on separate timers:
 Checks for due feeds every `poll_interval_seconds` (default 60s). Repository feeds poll every 300s; Jobright polls every 60s, with failure cooldowns described in `SOURCES.md`. Collects from:
 
 - **GitHub markdown feeds** -- parses README tables from repos like SimplifyJobs, SpeedyApply, sndsh404, ApplyGuy
-- **Jobright** -- queries the visitor API taxonomy window for intern/new-grad CS roles, with a listing fallback for failures other than rate limits.
+- **Jobright** -- queries one 20-card visitor API taxonomy window shared by intern/new-grad CS roles, with a listing fallback for failures other than rate limits. Failure routing uses explicit reasons, actual deadline exceptions and HTTP statuses before legacy error text: HTTP 400 reaches fallback without proxy rotation, and a recognized fallback security-check page stops the snapshot as blocked. Both stages retain the shared failure cooldown.
 - **Jobright application links** -- the existing Jobright detail resolver supplies employer URLs before ingestion. For companies without direct coverage, a missing employer link keeps the Jobright URL eligible for normal ingestion and publishing without an operator alert; no employer-board or role-metadata guesses are made.
 - **Internship Engine** -- JSON feed + README fallback
 

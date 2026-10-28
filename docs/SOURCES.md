@@ -39,7 +39,7 @@ Parsed from markdown tables or JSON files in public GitHub repos. Polled every 5
 
 ## Jobright
 
-Live job aggregator API. Polled every 60 seconds (one minute). Both tracks share one visitor taxonomy window for computer-science intern/new-grad roles (30 cards). Listing fallback is available after API failures other than rate limits.
+Live job aggregator API. Polled every 60 seconds (one minute). Both tracks share one visitor taxonomy window for computer-science intern/new-grad roles (up to 20 cards). Listing fallback is available after API failures other than rate limits.
 
 | Source ID | Track | Taxonomy |
 |-----------|-------|----------|
@@ -52,7 +52,9 @@ Features: ISP proxies and employer link resolution (replaces Jobright wrapper UR
 - Failures start a one-hour cooldown; `429` honors a longer `Retry-After` expressed as seconds or an HTTP date. Missing/invalid headers use one hour.
 - The Jobright failure boundary includes JSON decoding, public-card parsing, unexpected resolution errors, and fallback parsing. Each failed attempt is announced with its exception type and stage; recovery is announced only after parsing succeeds. Task cancellation is propagated without an error alert.
 - Rate limits stop retries, fallback requests, and proxy rotation immediately. The HTTP client shares the cooldown across both tracks, listing pages, and employer-link requests; already-running requests may finish. Cooldowns are held in memory until process exit.
-- `403`, timeout, and proxy failures can try the next configured proxy within the bounded attempt limit. Server/transport retries retain their existing short delays.
+- The visitor endpoint accepts `count=20`; otherwise identical anonymous requests for 21 or 30 return HTTP 400 with provider code `20000` (verified 2026-10-28). The window remains one most-recent request at position zero, shared across both tracks; it is a bounded sample, not the full inventory. No login, cookie, taxonomy reduction or sort change is needed for this correction.
+- `403`, actual client timeouts, and proxy failures can try the next configured proxy within the bounded attempt limit. Other HTTP 4xx responses (including 400) are `http_error` and go directly to the listing fallback without proxy rotation; a configured timeout printed in diagnostics is not a timeout failure. Server/transport retries retain their existing short delays.
+- Recognized security-check HTML in the listing fallback is `blocked`, retaining HTTP 200 and the response content type regardless of header capitalization. Other invalid listing payloads remain `malformed`. Neither failure produces a snapshot or an immediate fallback retry; the shared cooldown still applies.
 
 - Original links come from `GET https://swan-api.jobright.ai/swan/share/job/{id}`: `result.jobDetail.jobResult.originalUrl`, then `applyLink`. The old Next.js data route sometimes reports signed-out pages for valid sessions and is no longer used for link resolution.
 - Google Forms and other public form/file/shortener links are eligible original links under the shared URL validation policy and receive the publisher's inline link caution. Jobright-hosted URLs are still excluded as employer destinations; accepted links are cached without a missing-link alert.

@@ -73,7 +73,7 @@ Company scrapers treat API totals as optional diagnostics. Pagination follows ac
 Every company scraper skips unknown or malformed individual jobs while continuing valid jobs. Unmatched IDs between otherwise valid inventories are skipped too; broken HTTP responses, envelopes and pagination still fail the source. Walmart scans its role groups separately, verifies rewinds against a fresh first page, skips unmatched jobs during those checks, and retries conflicting valid records or false-empty verification once before fetching details. See the [source contracts](docs/SOURCES.md#company-api-sources).
 
 1. Core feeds poll on their own schedules: Jobright every minute and GitHub lists every
-   five minutes. Company APIs run independently, hourly by default.
+   five minutes. Jobright shares one anonymous window of up to 20 recent jobs across both tracks, matching the public API page-size limit. Company APIs run independently, hourly by default.
    Amazon combines U.S. university, internship and campus inventories with original posting dates; [scope and request evidence](docs/DIRECT_SCRAPER_CURLS.md#amazon) describe its coverage.
    Direct API discovery uses country and career-stage/employment filters rather than technical department/team/category restrictions.
    Uber fetches the complete U.S. API inventory, then applies title-only role eligibility; it does not gate on descriptions or requisition types.
