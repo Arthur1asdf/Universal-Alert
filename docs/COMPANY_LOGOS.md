@@ -269,3 +269,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Wells Fargo
 
 - Official Workday careers asset: reviewed white Wells Fargo wordmark on red,1875×980 PNG. Original and white tile retained.
+
+### Zoox
+
+- Official careers apple-touch-icon PNG,180px black ZOOX letters on pale green rounded square, visually reviewed; original and white tile retained.

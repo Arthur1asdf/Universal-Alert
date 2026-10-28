@@ -167,6 +167,7 @@ Core application code.
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
 - `companies/zipline.py` -- Zipline full Greenhouse inventory, U.S. technical early-career and robotics-duty gates
 - `companies/ziprecruiter.py` -- ZipRecruiter full Greenhouse board with local U.S. technical early-career eligibility
+- `companies/zoox.py` -- Zoox verified public careers inventory
 - `logo_assets/abbott.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/adobe.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/adyen.png` -- bundled 256px centered logo on opaque white
@@ -271,6 +272,7 @@ Core application code.
 - `logo_assets/xai.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/zipline.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/ziprecruiter.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/zoox.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/originals/abbott.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/adobe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/adyen.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -376,6 +378,7 @@ Core application code.
 - `logo_assets/originals/xai.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/zipline.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/ziprecruiter.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/zoox.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 
 ### job_bot/utils/
 
@@ -548,6 +551,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns
 - `test_zipline_company_source.py` -- Zipline eligibility, malformed-record isolation, operator errors, HTTP recovery and cooldowns
 - `test_ziprecruiter_company_source.py` -- ZipRecruiter real tracks, local eligibility, atomic operator failures and HTTP/cooldown checks
+- `test_zoox_company_source.py` -- Zoox collection, eligibility and failure regression coverage
 
 ### tests/fixtures/
 
@@ -713,6 +717,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/zipline_jobs.json` -- eleven sanitized real Zipline software, hardware, robotics and excluded control records
 - `company_sources/ziprecruiter_detail.json` -- Sanitized ZipRecruiter graduate detail for original-date and listing parity
 - `company_sources/ziprecruiter_jobs.json` -- Seven sanitized real ZipRecruiter jobs with both tracks and exclusion controls
+- `company_sources/zoox_jobs.json` -- Sanitized Zoox public qualification and exclusion records
 
 ## scripts/
 

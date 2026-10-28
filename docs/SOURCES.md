@@ -106,6 +106,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Fidelity Investments | `company_api_fidelity` | Workday `fmr/FidelityCareers` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Vanguard | `company_api_vanguard` | Workday `vanguard/vanguard_external` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Wells Fargo | `company_api_wellsfargo` | Workday `wf/WellsFargoJobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Zoox | `company_api_zoox` | Lever offset API | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1142,3 +1143,7 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 ### Wells Fargo — verified 2026-10-27
 
 - Official data-engineering internship Apply link establishes wf/WellsFargoJobs Workday board.1,607unique global jobs,17candidate details; two U.S. technical internships/zero graduates. No department restriction: relevant internships belong to Administrative & Corporate Services. Foreign technology internship and finance programs excluded locally.
+
+### Zoox — verified 2026-10-27
+
+- Official careers JavaScript calls Lever zoox API.229unique postings exactly match the paginated100/100/29/empty scan; no eligible U.S. internships/graduates. All functions discovered; locally validate country, location, commitment, qualifications and safe application URLs. Missing commitment skips individual rows.

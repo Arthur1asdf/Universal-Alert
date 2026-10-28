@@ -4252,3 +4252,8 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 
 - Official https://www.wellsfargojobs.com/en/jobs/r-583066/2027-technology-summer-internship-early-careers-data-engineering/ Apply links Workday wf/WellsFargoJobs. POST `https://wd1.myworkdaysite.com/wday/cxs/wf/WellsFargoJobs/jobs`, Content-Type application/json, body `{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}`.1,607unique jobs; offset1600→7,1607→first20 with boundary/first rereads verified.
 - GET `https://wd1.myworkdaysite.com/wday/cxs/wf/WellsFargoJobs/job/CHARLOTTE-NC/XMLNAME-2027-Technology-Summer-Internship---Early-Careers--Data-Engineering-_R-583066`; title/date2026-10-26/locations agree with corporate page.17details, two U.S. interns/zero graduates, research88.86seconds. Corporate anonymous curl is challenged; linked Workday is public. Full corporate ID parity not captured. Keep all departments and local technical/track/country checks.
+
+### Zoox — checked 2026-10-27
+
+- Official https://zoox.com/careers client `/_next/static/chunks/pages/careers-f5d415fc3e2c5db9.js` calls GET `https://api.lever.co/v0/postings/zoox?limit=999`.229IDs exactly equal GET `https://api.lever.co/v0/postings/zoox?limit=100&skip=0` plus offsets100/200/229 (100/100/29/0 rows). Production uses100 and advances raw lengths to empty; no server role/country filters.
+- Representative hosted job e8a190f0-7a89-4c11-a6a0-452ff6234749 JSON-LD datePosted2026-10-06 matches createdAt UTC. Zero current early-career titles or eligible roles; three missing-commitment rows skip. Original timestamps and public applyURL/hostedURL retained. No runtime detail requests; no separate browser network capture.
