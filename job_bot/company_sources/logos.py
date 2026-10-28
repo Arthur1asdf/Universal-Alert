@@ -20,6 +20,7 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_arm": CompanyLogo('Arm', 'https://avatars.githubusercontent.com/u/5690313?v=4', 'https://github.com/ARM-software', "2026-10-27"),
     "company_api_qualcomm": CompanyLogo('Qualcomm', 'https://static.vscdn.net/images/careers/demo/qualcomm/1686215981::Qualcomm-Favicon.png', 'https://careers.qualcomm.com/careers', "2026-10-27"),
     "company_api_intel": CompanyLogo('Intel', 'https://intel.wd1.myworkdayjobs.com/External/assets/logo', 'https://jobs.intel.com/', "2026-10-27"),
     "company_api_citi": CompanyLogo('Citi', 'https://citi.wd5.myworkdayjobs.com/2/assets/logo', 'https://jobs.citi.com', "2026-10-27"),

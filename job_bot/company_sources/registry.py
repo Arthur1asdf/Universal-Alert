@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.arm import ArmSource
+
 from job_bot.company_sources.companies.qualcomm import QualcommSource
 
 from job_bot.company_sources.companies.intel import IntelSource
@@ -126,6 +128,7 @@ from job_bot.utils.http import AsyncHttpClient
 
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "arm": ArmSource,
     "qualcomm": QualcommSource,
     "intel": IntelSource,
     "citi": CitiSource,

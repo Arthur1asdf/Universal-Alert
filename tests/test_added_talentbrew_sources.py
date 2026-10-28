@@ -10,7 +10,7 @@ from job_bot.company_sources.public_json import PublicInventoryError
 from test_mercury_company_source import client as static_client
 from test_stripe_company_source import operator_output
 
-SOURCES=['citi']
+SOURCES=['citi','arm']
 
 
 def fixture(key):
@@ -99,3 +99,15 @@ async def test_failures_reach_operator(key,case,config_factory):
     output=json.dumps(await operator_output(config_factory(),caught.value))
     for word in [source.company_name,'Expected','Impact','Next','logical_requests','request_elapsed_seconds']:assert word in output
     assert 'secret' not in output
+
+
+@pytest.mark.asyncio
+async def test_arm_content_cards_and_header_limit():
+    from job_bot.company_sources.companies.arm import ArmSource
+    source=ArmSource(None)
+    data=board('arm',[],1)
+    data['results']=data['results'].replace('<ul>','<ul><li><a data-page-id="123" href="/story">Graduate story</a></li>')
+    assert source.page_rows(data,1)==[]
+    http=client('arm',[])
+    await ArmSource(http).fetch()
+    assert http.request.call_args.kwargs['max_field_size']==32768
