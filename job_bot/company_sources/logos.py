@@ -20,6 +20,7 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_mastercard": CompanyLogo('Mastercard', 'https://cdn.phenompeople.com/CareerConnectResources/MASRUS/en_us/desktop/assets/images/h/apple-touch-icon.png?v=1664289649272', 'https://careers.mastercard.com/us/en/search-results', "2026-10-27"),
     "company_api_affirm": CompanyLogo('Affirm',
         'https://s3-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/119/500/original/Instagram_Profile.jpg?1621444255',
         'https://job-boards.greenhouse.io/affirm/jobs/8011590003', "2026-10-27"),
