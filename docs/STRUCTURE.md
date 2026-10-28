@@ -38,7 +38,7 @@ Core application code.
 - `mvp_runtime.py` -- Discord client, poll loops, startup; leaves application commands untouched
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
-- `reaction_notifications.py` -- letter-only company mappings, explicit retired-reaction cleanup, preference reconciliation and subscriber pings
+- `reaction_notifications.py` -- letter-only company mappings, conditional reaction-seeding permissions, preference reconciliation and subscriber pings
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
 - `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
 - `source_codes.py` -- stable DS-1 direct, DS-2+ GitHub and DSJ-17 Jobright footer attribution
