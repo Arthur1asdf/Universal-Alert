@@ -4128,3 +4128,16 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/block/jobs?content=t
 - Exact anonymous GET returns HTTP 200 and `jobs[]` with 202 records. `&page=2&per_page=1` returns identical content: full-array termination, no totals or pagination loop. No server department/stage filters; local gates retain all supported families. Current eligible counts: zero internships and zero graduates; positive fixtures are synthetic.
 - All 50 initial corporate website IDs appear in the API. Research request `https://block.xyz/careers/jobs?page=2` repeats first-page hydration despite setting page 2; browser-request capture and complete website ID parity remain unverified. Do not infer full front-end parity from matching totals. HTML is research only, never runtime inventory.
 - The API uses `http://block.xyz/careers/jobs/<id>?gh_jid=<id>`; the corresponding HTTPS detail 5108007008 returned HTTP 200. The adapter validates corporate host/path/ID, upgrades only this known HTTP prefix, and drops tracking parameters. Original `first_published`, location alternatives and deadlines remain authoritative. One complete inventory request supplies all qualification text; runtime uses no details. No alternate route benchmark was performed.
+
+## Adyen
+
+Checked **2026-10-27**. Registered, pending deployment. [Official vacancies](https://careers.adyen.com/vacancies) imports a public module whose Greenhouse base is `https://boards-api.greenhouse.io/v1/boards/adyen` and whose list request includes `content=true`.
+
+```bash
+curl --location 'https://boards-api.greenhouse.io/v1/boards/adyen/jobs?content=true'
+```
+
+- Exact anonymous GET: HTTP 200, `jobs[]`, 245 rows. `&page=2&per_page=1` returns identical data, confirming full-array collection. No server filters or metadata-total dependency. Zero eligible internships/graduates today; future positives use explicit synthetic fixtures.
+- Public frontend request builder and first 50 hosted-board IDs were checked. Full browser network capture and all-page rendered inventory parity remain unverified; corporate office widgets showing zero are not successful empty API evidence. The adapter collects only API inventory, never website hydration.
+- [Chicago](https://careers.adyen.com/locations/chicago), [New York](https://careers.adyen.com/locations/new-york) and [San Francisco](https://careers.adyen.com/locations/san-francisco) explicitly identify United States office locations. Bare matching city labels are mapped locally; semicolon alternatives preserve only verified U.S. locations. No department filters discard technical roles elsewhere.
+- Original `first_published`, safe tenant/job URLs and optional deadlines follow the shared Greenhouse contract. One list request supplies descriptions/qualifications; no runtime detail request or alternative-route speed claim.

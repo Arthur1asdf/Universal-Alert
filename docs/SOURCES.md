@@ -89,6 +89,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Plaid | `company_api_plaid` | Ashby full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Brex | `company_api_brex` | Greenhouse `brex` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Block | `company_api_block` | Greenhouse `block` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Adyen | `company_api_adyen` | Greenhouse `adyen` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1044,3 +1045,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - `block` / `company_api_block` reads the complete Greenhouse `block` board explicitly configured by the official careers site. Local technical-family, early-career, U.S. location, original-date and deadline checks use the shared full-board collector. Its HTTP-labelled corporate paths are validated and upgraded to verified HTTPS links.
 - October 27: 202 records, zero eligible internships/graduates. All 50 initial website IDs occur in the API; a `page=2` server-rendered request repeats initial IDs while changing the page setting, so full browser inventory parity remains unverified. [Evidence](DIRECT_SCRAPER_CURLS.md#block).
+
+## Adyen
+
+- `adyen` / `company_api_adyen` uses the same complete `content=true` Greenhouse request exposed by the official vacancies frontend. Local gates cover both early-career tracks and all technical families, preserve original dates and deadlines, and normalize the verified bare Chicago/New York/San Francisco office labels to U.S. locations. Other unverified labels skip.
+- October 27: 245 records, zero eligible internships/graduates. The request builder and first 50 hosted-board IDs were checked; full rendered inventory parity remains unverified. [Requests](DIRECT_SCRAPER_CURLS.md#adyen).

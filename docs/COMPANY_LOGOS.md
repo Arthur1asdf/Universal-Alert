@@ -207,3 +207,5 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 - Brex (`company_api_brex`): [official raster logo](https://brand.brex.com/transform/785ec060-0fdc-4bd2-b4ee-492f2ab70f20/BB-rebrand-image-2) from the [brand announcement](https://www.brex.com/journal/rebranding-brex). PNG, 1400 × 370; dark flag/wordmark reviewed October 27 and bundled centered on white.
 
 - Block (`company_api_block`): [official raster icon](https://block.xyz/brand_reskin/favicon/reskin-064p.png) from [careers](https://block.xyz/careers/jobs). PNG, 64 × 64; black nine-square mark reviewed on white October 27. The bundled 256px tile retains the small original's resolution.
+
+- Adyen (`company_api_adyen`): [official homepage social image](https://media.ffycdn.net/eu/adyen/etXSmwzbMgCn9pF1reLE.png), linked by the [homepage](https://www.adyen.com/). Response is JPEG despite its PNG URL suffix, 1200 × 628; white Adyen wordmark on green, reviewed October 27 and preserved inside a white tile. A mislabeled Orb image was rejected during review and is not bundled.
