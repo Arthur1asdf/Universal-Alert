@@ -156,7 +156,8 @@
         {"emoji": "🇰", "section": "company", "key": "mastercard", "label": "Mastercard"},
         {"emoji": "🇱", "section": "company", "key": "jpmorgan", "label": "JPMorganChase"},
         {"emoji": "🇲", "section": "company", "key": "citi", "label": "Citi"},
-        {"emoji": "🇳", "section": "company", "key": "intel", "label": "Intel"}
+        {"emoji": "🇳", "section": "company", "key": "intel", "label": "Intel"},
+        {"emoji": "🇴", "section": "company", "key": "qualcomm", "label": "Qualcomm"}
       ]
     }
   ]
