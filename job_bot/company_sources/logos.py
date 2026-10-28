@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_affirm": CompanyLogo('Affirm',
+        'https://s3-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/119/500/original/Instagram_Profile.jpg?1621444255',
+        'https://job-boards.greenhouse.io/affirm/jobs/8011590003', "2026-10-27"),
     "company_api_chime": CompanyLogo('Chime',
         'https://s2-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/491/500/original/Chime-Wordmark-Chime-Green-RGB.png?1741118555',
         'https://job-boards.greenhouse.io/chime/jobs/8569366002', "2026-10-27"),

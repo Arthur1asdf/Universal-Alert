@@ -9,7 +9,7 @@ from job_bot.company_sources.public_json import PublicInventoryError
 from test_mercury_company_source import client
 from test_stripe_company_source import operator_output
 
-SOURCES = ['brex', 'block', 'adyen', 'chime']
+SOURCES = ['brex', 'block', 'adyen', 'chime', 'affirm']
 
 
 def payload(key):
@@ -140,3 +140,9 @@ async def test_chime_real_fixture():
 def test_chime_verified_alias_coverage():
     from job_bot.company_sources.coverage import direct_source_for_company
     assert direct_source_for_company('Chime Financial, Inc')=='company_api_chime'
+
+
+@pytest.mark.asyncio
+async def test_affirm_real_fixture():
+    result=await COMPANY_SOURCE_REGISTRY['affirm'](client(payload('affirm'))).fetch()
+    assert {o.external_id for o in result.observations}=={'8039471003', '8011590003', '8011375003', '8010617003'}
