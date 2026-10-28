@@ -209,3 +209,5 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 - Block (`company_api_block`): [official raster icon](https://block.xyz/brand_reskin/favicon/reskin-064p.png) from [careers](https://block.xyz/careers/jobs). PNG, 64 × 64; black nine-square mark reviewed on white October 27. The bundled 256px tile retains the small original's resolution.
 
 - Adyen (`company_api_adyen`): [official homepage social image](https://media.ffycdn.net/eu/adyen/etXSmwzbMgCn9pF1reLE.png), linked by the [homepage](https://www.adyen.com/). Response is JPEG despite its PNG URL suffix, 1200 × 628; white Adyen wordmark on green, reviewed October 27 and preserved inside a white tile. A mislabeled Orb image was rejected during review and is not bundled.
+
+- Chime (`company_api_chime`): [official Greenhouse wordmark](https://s2-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/491/500/original/Chime-Wordmark-Chime-Green-RGB.png?1741118555), linked by [application header](https://job-boards.greenhouse.io/chime/jobs/8569366002). PNG, 2596 × 747; green wordmark reviewed October 27 and bundled centered on white.

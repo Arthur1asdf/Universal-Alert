@@ -4141,3 +4141,20 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/adyen/jobs?content=t
 - Public frontend request builder and first 50 hosted-board IDs were checked. Full browser network capture and all-page rendered inventory parity remain unverified; corporate office widgets showing zero are not successful empty API evidence. The adapter collects only API inventory, never website hydration.
 - [Chicago](https://careers.adyen.com/locations/chicago), [New York](https://careers.adyen.com/locations/new-york) and [San Francisco](https://careers.adyen.com/locations/san-francisco) explicitly identify United States office locations. Bare matching city labels are mapped locally; semicolon alternatives preserve only verified U.S. locations. No department filters discard technical roles elsewhere.
 - Original `first_published`, safe tenant/job URLs and optional deadlines follow the shared Greenhouse contract. One list request supplies descriptions/qualifications; no runtime detail request or alternative-route speed claim.
+
+## Chime
+
+Checked **2026-10-27**. Registered, pending deployment. [Official careers](https://careers.chime.com/jobs/) and its [AI/ML detail](https://careers.chime.com/jobs/8569366002/aiml-engineer/) expose an Apply Now link to Greenhouse `chime`, job 8569366002. These links were read through search-service rendering because standalone corporate careers/robots/home requests returned HTTP 403. The blocking rule/provider is not established.
+
+```bash
+curl --location 'https://boards-api.greenhouse.io/v1/boards/chime/jobs?content=true'
+```
+
+- Exact anonymous request: HTTP 200, `jobs[]`, 72 records; the matching public Greenhouse detail is accessible. `&page=2&per_page=1` returns identical data, so collection is one full array without total-dependent pagination. No server filters; local gates cover all supported families and both tracks. Current eligible counts are zero internships/zero graduates.
+- The representative AI/ML title, locations and Apply ID match the corporate page. All-page corporate/API ID parity and browser networking remain unverified. Search-rendered totals alone are not completeness proof. Runtime uses only the API, without cookies or challenge bypass.
+- Preserve `first_published`, optional deadlines and tenant-scoped public URLs. Semicolon-separated U.S. locations and explicit Remote, USA qualify; generic Remote skips. Full descriptions avoid runtime detail calls. No alternate complete-route benchmark was performed.
+
+Failing diagnostic request (not used by the scraper):
+```bash
+curl --location 'https://careers.chime.com/jobs/'
+```

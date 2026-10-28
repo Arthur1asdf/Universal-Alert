@@ -90,6 +90,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Brex | `company_api_brex` | Greenhouse `brex` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Block | `company_api_block` | Greenhouse `block` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Adyen | `company_api_adyen` | Greenhouse `adyen` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Chime | `company_api_chime` | Greenhouse `chime` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1050,3 +1051,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - `adyen` / `company_api_adyen` uses the same complete `content=true` Greenhouse request exposed by the official vacancies frontend. Local gates cover both early-career tracks and all technical families, preserve original dates and deadlines, and normalize the verified bare Chicago/New York/San Francisco office labels to U.S. locations. Other unverified labels skip.
 - October 27: 245 records, zero eligible internships/graduates. The request builder and first 50 hosted-board IDs were checked; full rendered inventory parity remains unverified. [Requests](DIRECT_SCRAPER_CURLS.md#adyen).
+
+## Chime
+
+- `chime` / `company_api_chime` reads the officially linked complete Greenhouse board, using local U.S./technical/early-career gates, original publication dates and deadlines. Public employer label `Chime Financial, Inc` is validated; the display name remains Chime.
+- October 27: 72 API records, zero eligible internships/graduates. Corporate careers/robots requests returned HTTP 403; the search-rendered official Apply link independently identifies the accessible `chime` tenant. No challenge bypass is used. Full website parity remains unverified. [Evidence](DIRECT_SCRAPER_CURLS.md#chime).

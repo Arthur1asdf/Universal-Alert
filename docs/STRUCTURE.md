@@ -82,6 +82,7 @@ Core application code.
 - `companies/boozallen.py` -- Booz Allen Workday internship and graduate searches with local qualifications and confirmed pagination
 - `companies/brex.py` -- Brex verified Greenhouse tenant and corporate job URL contract
 - `companies/capitalone.py` -- Capital One paginated HTML-card API and original-date JobPosting details
+- `companies/chime.py` -- Chime verified public Greenhouse board
 - `companies/cisco.py` -- Cisco public Phenom early-career inventory including eligible future-opportunity postings
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
 - `companies/coleengineering.py` -- Cole Engineering iCIMS sitemap and undated eligible JobPosting details
@@ -170,6 +171,7 @@ Core application code.
 - `logo_assets/boozallen.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/brex.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/capitalone.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/chime.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/cisco.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/coinbase.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/coleengineering.png` -- bundled 256px centered logo on opaque white
@@ -258,6 +260,7 @@ Core application code.
 - `logo_assets/originals/boozallen.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/brex.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/capitalone.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/chime.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/cisco.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/coinbase.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/coleengineering.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -533,6 +536,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/capitalone_campus.json` -- minimal Capital One U.S. campus result HTML with overlapping candidates
 - `company_sources/capitalone_detail.html` -- Capital One internship JobPosting JSON-LD and original date
 - `company_sources/capitalone_intern.json` -- minimal Capital One U.S. internship result HTML and applied facets
+- `company_sources/chime_jobs.json` -- Sanitized Chime public qualification and exclusion records
 - `company_sources/cisco_2029701.json` -- sanitized Cisco embedded co-op with actual future-opportunity disclaimer and student qualifications
 - `company_sources/cisco_jobs.json` -- sanitized complete Cisco U.S. early-career search and minimal public candidate detail evidence
 - `company_sources/coinbase_detail.json` -- sanitized Coinbase SWE internship detail for original-date and list parity
