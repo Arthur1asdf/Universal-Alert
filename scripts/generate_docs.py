@@ -40,6 +40,10 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    'job_bot/company_sources/oracle_board.py': 'Verified Oracle public search, details, pagination and identity contracts',
+    'job_bot/company_sources/workday_board.py': 'Verified public Workday CXS pagination and job detail collection',
+    'job_bot/company_sources/talentbrew_board.py': 'Bounded TalentBrew API discovery and public JobPosting validation',
+    'job_bot/company_sources/greenhouse_board.py': 'Verified full-board Greenhouse collector with local eligibility and safe diagnostics',
     'job_bot/company_sources/companies/mercury.py': 'Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence',
     'tests/test_mercury_company_source.py': 'Mercury real graduate sample, synthetic internships, safe errors, record skips and HTTP cooldowns',
     'tests/fixtures/company_sources/mercury_jobs.json': 'Five sanitized Mercury public records: early-career frontend and experienced/business controls',
