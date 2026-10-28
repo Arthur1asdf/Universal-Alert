@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from job_bot.company_sources.companies.chewy import ChewySource
+
 from job_bot.company_sources.companies.arm import ArmSource
 
 from job_bot.company_sources.companies.qualcomm import QualcommSource
@@ -128,6 +130,7 @@ from job_bot.utils.http import AsyncHttpClient
 
 
 COMPANY_SOURCE_REGISTRY: dict[str, type[CompanySource]] = {
+    "chewy": ChewySource,
     "arm": ArmSource,
     "qualcomm": QualcommSource,
     "intel": IntelSource,
