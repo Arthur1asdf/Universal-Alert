@@ -443,6 +443,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "scripts/smoke_company_logos.py": "read-only bounded HTTP and image-signature checks for the company logo catalog",
     "tests/test_company_logos.py": "mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests",
     "docs/COMPANY_LOGOS.md": "verified company-logo URLs, provenance, maintenance and onboarding contract",
+    "scripts/repair_source_footers.py": "audited historical job footer migration with ownership, cutoff and edit verification",
+    "tests/test_repair_source_footers.py": "footer-only migration, ownership, idempotence, archive restoration and edit verification",
     "job_bot/company_sources/companies/micron.py": "Micron paced inventory/details, senior exclusions, bounded recovery and safe HTTP diagnostics",
     "tests/test_micron_company_source.py": "Micron advisory totals, senior exclusions, record recovery, concurrency and safe errors",
     "scripts/stress_micron_source.py": "paced Micron Company priority/Distance ID comparisons, bounded verification concurrency and request budgets",
