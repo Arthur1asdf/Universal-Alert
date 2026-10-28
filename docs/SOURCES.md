@@ -450,6 +450,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### RTX
 
+- HTTP 520 now retries the identical request through the shared aiohttp retry budget, with exponential backoff capped at eight seconds. Exhaustion preserves status, body shape/size, attempts and timing; no failed-batch observations are ingested. On 2026-10-27 the reported failing offset 2680 returned HTTP 200 with 20 rows; this probe does not establish full inventory coverage or the original 520 cause.
+
 - Locally registered as `rtx` / `company_api_rtx` on 2026-10-19. The earlier October 18 discovery stopped at HTTP 429 and never registered a scraper; that explains its absence from scheduled collection.
 - The official `globalhr` / `REC_RTX_Ext_Gateway` Workday board covers RTX, Collins Aerospace, Pratt & Whitney and Raytheon. Read the unfiltered listing in 20-row offset pages through an empty page, bounded at 400 data pages. Totals are advisory, short/duplicate-only pages continue, and conflicting public records fail the batch. Local gates retain supported technical families, structured U.S. locations, student/zero-inclusive graduate qualifications and active applications. The description's original `Date Posted` controls historical suppression.
 - Details run sequentially at two-second intervals, at most 40 per batch. Accepted and rejected details receive durable fingerprints after ingestion; new/changed jobs precede seven-day refreshes. The initial scan continues across committed batches. Later polls process one batch. During initial continuation only, an in-memory complete listing may be reused for up to 15 minutes; restart or completion requires a fresh listing. Listing request starts are paced at least half a second apart.
