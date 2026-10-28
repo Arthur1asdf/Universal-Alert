@@ -107,7 +107,7 @@ def fixture_client(key):
     if key == 'ibm':
         return module.FakeHttpClient([module._fixture('ibm_page_1.json')])
     if key == 'microsoft':
-        return module.FakeHttpClient([module._fixture('microsoft_page_1.json'), module._fixture('microsoft_empty.json')])
+        return module.client()
     if key == 'nvidia':
         rows = module._fixture()['data']['positions']
         return module.FakeHttpClient([module._page(rows)])

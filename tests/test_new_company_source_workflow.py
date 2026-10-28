@@ -76,12 +76,17 @@ from test_feed_publisher_mvp import FakeChannel, FakeClient, direct_posts
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['ea', 'redhat', 'zoox', 'wellsfargo', 'vanguard', 'fidelity', 'dell', 'cloudflare', 'airbnb', 'epicgames', 'chewy', 'arm', 'qualcomm', 'intel', 'citi', 'jpmorgan', 'mastercard', 'affirm', 'chime', 'adyen', 'block', 'brex', 'plaid', 'astrolab', 'mercury', 'rivian', 'proctergamble', 'linkedin', 'salesforce', 'atlassian', 'zipline', 'vercel', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'spotify', 'playstation', 'humana', 'discord', 'reddit', 'att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
+@pytest.mark.parametrize('source_key', ['microsoft', 'ea', 'redhat', 'zoox', 'wellsfargo', 'vanguard', 'fidelity', 'dell', 'cloudflare', 'airbnb', 'epicgames', 'chewy', 'arm', 'qualcomm', 'intel', 'citi', 'jpmorgan', 'mastercard', 'affirm', 'chime', 'adyen', 'block', 'brex', 'plaid', 'astrolab', 'mercury', 'rivian', 'proctergamble', 'linkedin', 'salesforce', 'atlassian', 'zipline', 'vercel', 'ziprecruiter', 'snowflake', 'rippling', 'whatnot', 'drw', 'akunacapital', 'spotify', 'playstation', 'humana', 'discord', 'reddit', 'att', 'tmobile', 'verizon', 'cursor', 'skydio', 'palantir', 'datadog', 'coleengineering', 'boeing', 'walmart', 'optiver', 'publix', 'amazon', 'cisco', 'morganstanley', 'shopify', 'deshaw', 'visa', 'anduril', 'janestreet', 'abbott', 'robinhood', 'epic', 'epic_trades', 'apple', 'adobe', 'capitalone', 'notion', 'leidos', 'waymo', 'doordash', 'riot', 'spacex', 'xai', 'google', 'dropbox', 'amd', 'uber', 'micron', 'twilio', 'docusign', 'blueorigin', 'boozallen', 'f5', 'axiomspace', 'ebay', 'coinbase', 'stripe', 'voloridge'])
 async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, source_key, monkeypatch):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444)
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
-    if source_key == 'ea':
+    if source_key == 'microsoft':
+        from test_microsoft_company_source import client, job
+        http = client([job(postedTs=today), job(42, name='Hardware Engineer New Grad', postedTs=today),
+                       job(43, postedTs=yesterday)])
+        expected, suppressed, interns, grads = 3, 1, 1, 1
+    elif source_key == 'ea':
         from test_ea_company_source import client, job
         # Real-format missing dates publish; a known historical date still suppresses.
         http = client([job(), job(2, title='Hardware Engineer New Grad',
@@ -643,7 +648,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         assert first.deliveries_suppressed == suppressed
         assert first.deliveries_queued == interns + grads
         second = await runner.run(source_key, http)
-        assert second.duplicates == (0 if source_key in {'ea','atlassian','tmobile','coleengineering','epic'} else expected)
+        assert second.duplicates == (0 if source_key in {'microsoft','ea','atlassian','tmobile','coleengineering','epic'} else expected)
         assert second.canonical_created == second.deliveries_queued == 0
         state = await database.get_feed_state('company_api_' + source_key)
         assert state['baseline_complete'] and not state['last_error']
