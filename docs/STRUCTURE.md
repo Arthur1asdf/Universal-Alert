@@ -94,6 +94,7 @@ Core application code.
 - `companies/coleengineering.py` -- Cole Engineering iCIMS sitemap and undated eligible JobPosting details
 - `companies/cursor.py` -- Cursor full Ashby inventory, structured U.S. locations, technical early-career gates and safe errors
 - `companies/datadog.py` -- Datadog full Greenhouse board with local technical career gates, original dates and safe failures
+- `companies/dell.py` -- Dell verified public careers inventory
 - `companies/deshaw.py` -- D. E. Shaw public Next.js careers data API and validated candidate details
 - `companies/discord.py` -- Discord three-board Greenhouse inventory, U.S. early-career gates and safe failures
 - `companies/disney.py` -- Disney U.S. Phenom inventory, native/Workday applications, local career gates and safe errors
@@ -194,6 +195,7 @@ Core application code.
 - `logo_assets/coleengineering.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/cursor.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/datadog.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/dell.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/deshaw.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/discord.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/disney.png` -- bundled 256px centered logo on opaque white
@@ -294,6 +296,7 @@ Core application code.
 - `logo_assets/originals/coleengineering.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/cursor.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/datadog.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/dell.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/deshaw.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/discord.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/disney.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -434,6 +437,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_core_tables.py` -- core-schema conversion, delivery recovery, URL history, and checkpoint preservation
 - `test_cursor_company_source.py` -- Cursor graduate controls, synthetic interns/hardware, record skips, operator reports and HTTP recovery
 - `test_datadog_company_source.py` -- Datadog real internship controls, synthetic graduates/hardware, identity, privacy and HTTP regressions
+- `test_dell_company_source.py` -- Dell collection, eligibility and failure regression coverage
 - `test_deploy.py` -- deployment order, failure handling, readiness, and unit rendering
 - `test_deshaw_company_source.py` -- D. E. Shaw live tracks, record rejection, safe failures, HTTP recovery and cooldown regressions
 - `test_dev_smoke.py`
@@ -591,6 +595,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/cursor_jobs.json` -- Four selected Cursor public graduate, foreign and non-early-career controls
 - `company_sources/datadog_detail.json` -- sanitized Datadog SWE internship detail for publication date and list parity
 - `company_sources/datadog_jobs.json` -- nine sanitized Datadog real-format jobs; selected inventory sample
+- `company_sources/dell_jobs.json` -- Sanitized Dell public qualification and exclusion records
 - `company_sources/deshaw_details.json` -- nine live D. E. Shaw candidate details including untrusted generation timestamps
 - `company_sources/deshaw_jobs.json` -- sanitized complete D. E. Shaw public regular/internship hydration and rendered IDs
 - `company_sources/discord_jobs.json` -- Six sanitized live Discord records across three boards; all are ineligible controls

@@ -253,3 +253,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Cloudflare
 
 - Official GitHub organization links cloudflare.com. Its reviewed orange cloud logo avatar is saved as original and centered tile; public JPEG URL is recorded in the catalog.
+
+### Dell
+
+- Reviewed152px white Dell wordmark on blue from the official Oracle careers favicon endpoint. Original PNG and white tile retained.
