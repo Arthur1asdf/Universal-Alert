@@ -86,6 +86,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
 | Astrolab | `company_api_astrolab` | Pinpoint postings JSON / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Plaid | `company_api_plaid` | Ashby full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1026,3 +1027,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - `astrolab` / `company_api_astrolab` reads the official Pinpoint `postings.json` full array. No server department, country or career filters narrow discovery; technical/student/graduate qualifications are checked locally. Candidate JobPosting details establish explicit U.S. country, matching identity/title/location, original publication date and an available application route. Unknown records skip; envelope/conflict/cap failures return no partial snapshot. Individual detail 403s skip through the shared policy.
 - October 27 verification: 44 public records, one eligible software internship, zero verified graduates; two requests in the complete smoke. The website declares the same unpaginated API; page-two parameters return the identical full array. Full rendered browser ID parity remains unverified. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#astrolab).
+
+## Plaid
+
+- `plaid` / `company_api_plaid` reads the complete public Ashby board with local country, technical-family and career-stage gates. Structured country plus matching advertised office/locality establish U.S. locations, including secondary offices. Listed status, safe tenant/job/apply URLs and offset-bearing publication timestamps are required. Unknown records skip; envelope/conflict/cap failures return no partial snapshot.
+- October 27 check: 129 public jobs, zero eligible internships/graduates. The corporate page's complete 129 stable IDs matched the API exactly; a representative corporate Apply link identified the same Ashby job. `publishedAt` is Ashby's last-publication timestamp, not a separately verified original creation date. [Exact requests](DIRECT_SCRAPER_CURLS.md#plaid).

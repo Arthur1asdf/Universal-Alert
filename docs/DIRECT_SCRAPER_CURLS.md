@@ -4092,3 +4092,15 @@ curl --location 'https://astrolab.pinpointhq.com/en/postings/a32e9426-2a4e-434e-
 - Both exact requests returned HTTP 200 without cookies, credentials or special headers. Search returns `data[]`, 44 complete descriptions/qualification records; numeric posting IDs and UUID detail URLs identify listings. `?page=2&per_page=1` returned the identical 44-record array: full-array termination, no pagination loop or total dependency. No server filters are used; all supported technical families and both tracks are evaluated locally.
 - Candidate detail uses one JobPosting JSON-LD object, explicit `jobLocation.address.addressCountry=US`, original `datePosted`, matching title/UUID/location and its Apply Now route. The software internship (posting 501849) dates to 2026-05-04T19:18:28+01:00. This historical opening does not backfill Discord. One eligible internship, zero verified graduates; graduate/hardware/foreign fixture mutations are synthetic.
 - Complete collection requires one inventory request plus one per locally plausible candidate (two requests in this check). There was no verified faster alternative benchmark. Missing dates and unknown records skip, application/deadline checks remain local, and missing JobPosting envelopes fail atomically. Page parameter experiments are reproducibility evidence, not filters to retain in the adapter.
+
+## Plaid
+
+Checked **2026-10-27**. Registered, pending deployment. [Official careers](https://plaid.com/careers/) lists all departments and advertises its internship program. Its [backend job](https://plaid.com/careers/openings/engineering/san-francisco-hq/software-engineer-backend/) links Ashby tenant `plaid`, job `5c5d4414-347c-4caa-be88-384dec2d074b`.
+
+```bash
+curl --location 'https://api.ashbyhq.com/posting-api/job-board/plaid'
+```
+
+- Exact anonymous request: HTTP 200, `apiVersion=1`, `jobs[]`, 129 rows. Complete corporate page research extracted 129 stable IDs, identical to the API (zero missing/extra). A representative title/location/application link matched. This comparison used public HTML research, not captured browser networking; runtime inventory uses only the API. No distinct student board was linked.
+- `?limit=1&offset=1` returns the identical full 129-row array. No pagination or server filters; API totals never control collection. Country, technical families, qualification evidence and listed status are local gates. Current eligible counts: zero internships, zero new grads; synthetic tests cover future eligible roles.
+- `publishedAt` is the provider's last-publication timestamp, not independently established original creation history. No synthetic dates. Advertised office names must match the structured locality/country; secondary U.S. offices remain eligible. Search already carries descriptions, addresses and apply URLs, so runtime needs one request and no details. No universal fastest-route claim or alternate benchmark.

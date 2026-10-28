@@ -115,6 +115,7 @@ Core application code.
 - `companies/optiver.py` -- Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors
 - `companies/palantir.py` -- Palantir complete Lever board, U.S. technical early-career gates and safe diagnostics
 - `companies/pinterest.py` -- Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates
+- `companies/plaid.py` -- Plaid full Ashby feed with structured office and early-career validation
 - `companies/playstation.py` -- PlayStation twelve-board Greenhouse inventory with local U.S. technical early-career gates
 - `companies/proctergamble.py` -- P&G public Phenom pagination and local technical early-career qualification checks
 - `companies/publix.py` -- Publix full WordPress inventory, header identity validation, local eligibility and safe diagnostics
@@ -199,6 +200,7 @@ Core application code.
 - `logo_assets/optiver.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/palantir.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/pinterest.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/plaid.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/playstation.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/proctergamble.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/publix.png` -- bundled 256px centered logo on opaque white
@@ -284,6 +286,7 @@ Core application code.
 - `logo_assets/originals/optiver.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/palantir.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/pinterest.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/plaid.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/playstation.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/proctergamble.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/publix.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -434,6 +437,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_optiver_company_source.py` -- Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns
 - `test_palantir_company_source.py` -- Palantir live tracks, broad duties, record skips, duplicate conflicts, HTTP recovery and cooldowns
 - `test_pinterest_company_source.py` -- Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion
+- `test_plaid_company_source.py` -- Plaid synthetic early-career coverage, real controls and operator-safe failures
 - `test_playstation_company_source.py` -- PlayStation real internships, synthetic graduate/hardware, atomic failures and safe HTTP/cooldown checks
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
@@ -579,6 +583,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/optiver_jobs.json` -- Sanitized Optiver 14 live U.S. early-career jobs and five rejection controls; sample envelope
 - `company_sources/palantir_jobs.json` -- Nine sanitized Palantir public posts with role and qualification excerpts
 - `company_sources/pinterest_jobs.json` -- sanitized Pinterest university jobs including U.S. and foreign alternatives
+- `company_sources/plaid_jobs.json` -- Three sanitized Plaid experienced, foreign and business records
 - `company_sources/playstation_detail.json` -- Sanitized PlayStation backend internship detail with original date and list identity parity
 - `company_sources/playstation_jobs.json` -- Twenty sanitized PlayStation/studio jobs across twelve boards with real internship and exclusion evidence
 - `company_sources/proctergamble_jobs.json` -- Eleven sanitized P&G internship/graduate and excluded-control records

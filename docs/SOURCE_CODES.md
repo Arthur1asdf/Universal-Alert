@@ -66,3 +66,5 @@ Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code.
 - **Procter & Gamble (P&G)**: registry key `proctergamble`, source ID `company_api_proctergamble`, label `P&G Careers`; references `proctergamble/<Workday requisition ID>`. Both tracks use the shared company-source pipeline and existing `DS-1` footer code. [Scope](SOURCES.md#procter--gamble-pg).
 
 - `astrolab` / `company_api_astrolab` uses `DS-1` for both hiring tracks.
+
+- `plaid` / `company_api_plaid` uses `DS-1` for both hiring tracks.
