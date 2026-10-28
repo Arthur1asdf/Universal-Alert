@@ -17,15 +17,22 @@ def build_tile(source: Path) -> Image.Image:
     image = white.convert('RGB')
     # Trim only empty/near-white exterior space; preserve artwork and proportions.
     difference = ImageChops.difference(image, Image.new('RGB', image.size, 'white'))
-    mask = difference.convert('L').point(lambda value: 255 if value > 12 else 0)
+    mask = difference.convert('L').point(lambda value: 255 if value > 20 else 0)
     bounds = mask.getbbox()
     if bounds is None:
         raise ValueError(f'{source.name}: no visible mark on white; choose a dark official variant')
     image = image.crop(bounds)
     scale = min((SIZE - 2 * PADDING) / image.width, (SIZE - 2 * PADDING) / image.height)
     image = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))), Image.Resampling.LANCZOS)
+    # Resampling can make thin tips nearly white. Center the visible rendered mark,
+    # while retaining the full resized image and its anti-aliased exterior pixels.
+    difference = ImageChops.difference(image, Image.new('RGB', image.size, 'white'))
+    visible = difference.convert('L').point(lambda value: 255 if value > 20 else 0).getbbox()
+    if visible is None:
+        raise ValueError(f'{source.name}: no visible mark after resizing')
+    left, top, right, bottom = visible
     tile = Image.new('RGB', (SIZE, SIZE), 'white')
-    tile.paste(image, ((SIZE - image.width) // 2, (SIZE - image.height) // 2))
+    tile.paste(image, ((SIZE - left - right) // 2, (SIZE - top - bottom) // 2))
     return tile
 
 
