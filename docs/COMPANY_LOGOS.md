@@ -199,3 +199,5 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Visible-art centering
 
 - Tile generation trims exterior pixels with luminance difference above 20 from white, matching visual-geometry validation. It centers the visible bounds again after resampling, retaining the anti-aliased exterior. This handles faint shading and thin tips, including Fidelity’s medallion; originals remain unchanged.
+
+- Astrolab (`company_api_astrolab`): [official touch icon](https://www.astrolab.space/wp-content/uploads/fbrfg/apple-touch-icon.png), linked by the [employer homepage](https://www.astrolab.space/). PNG, 180 × 180; orange mark visually reviewed October 27 and bundled on a centered 256px white tile.

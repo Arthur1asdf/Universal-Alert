@@ -85,6 +85,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
+| Astrolab | `company_api_astrolab` | Pinpoint postings JSON / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
@@ -1020,3 +1021,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Local gates retain supported technical families and internship/new-grad evidence. The live frontend role qualifies because its role-specific description explicitly welcomes early-career engineers and accepts coursework/personal projects as experience. A broad early-career mention, degree alone, or ordinary software title does not establish eligibility. Explicit exclusions, required experience and expired deadlines still reject jobs; optional qualifications stay optional.
 - Greenhouse offices are administrative with null locations. Parse advertised job locations, preserving San Francisco, New York, Portland and explicit U.S. remote scope while removing the Canadian alternative. Generic remote/office labels and contradictory country evidence do not establish U.S. eligibility. Unusable individual records skip quietly and recheck next poll.
 - October 26, 2026: all 76 public API IDs matched the official HTML and rendered browser link sets. Live adapter result: **0 internships, 1 new grad, 75 rejected** in one request. Frontend job `6233910004` was first published October 23, so it creates no current-day delivery/backfill. Internships and hardware examples in tests are synthetic. [Requests, evidence and limitations](DIRECT_SCRAPER_CURLS.md#mercury).
+
+## Astrolab
+
+- `astrolab` / `company_api_astrolab` reads the official Pinpoint `postings.json` full array. No server department, country or career filters narrow discovery; technical/student/graduate qualifications are checked locally. Candidate JobPosting details establish explicit U.S. country, matching identity/title/location, original publication date and an available application route. Unknown records skip; envelope/conflict/cap failures return no partial snapshot. Individual detail 403s skip through the shared policy.
+- October 27 verification: 44 public records, one eligible software internship, zero verified graduates; two requests in the complete smoke. The website declares the same unpaginated API; page-two parameters return the identical full array. Full rendered browser ID parity remains unverified. [Requests and limitations](DIRECT_SCRAPER_CURLS.md#astrolab).

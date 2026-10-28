@@ -70,6 +70,7 @@ Core application code.
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
 - `companies/apple.py` -- Apple token-initialized searches, inventory recovery and safely joined detail location IDs
+- `companies/astrolab.py` -- Astrolab Pinpoint full feed and candidate JobPosting date/country validation
 - `companies/atlassian.py` -- Atlassian six-portal iCIMS sitemaps and validated early-career JobPosting details
 - `companies/att.py` -- AT&T complete U.S. TalentBrew inventory, local technical early-career gates and safe diagnostics
 - `companies/axiomspace.py` -- Axiom Space complete Workday inventory, technical early-career details and safe diagnostics
@@ -153,6 +154,7 @@ Core application code.
 - `logo_assets/amd.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/anduril.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/apple.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/astrolab.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/atlassian.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/att.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/axiomspace.png` -- bundled 256px centered logo on opaque white
@@ -236,6 +238,7 @@ Core application code.
 - `logo_assets/originals/amd.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/anduril.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/apple.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/astrolab.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/atlassian.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/att.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/axiomspace.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -347,6 +350,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
 - `test_anduril_company_source.py` -- Anduril eligibility, record skips, slow-body deadlines, bounded HTTP recovery and operator reports
 - `test_apple_company_source.py` -- Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation
+- `test_astrolab_company_source.py` -- Astrolab records, eligibility, detail conflicts and safe operator failures
 - `test_atlassian_company_source.py` -- Atlassian sitemap/detail eligibility, malformed records, atomic batch errors and HTTP cooldowns
 - `test_att_company_source.py` -- AT&T real tracks, location IDs, advisory totals, record skips, HTTP headers and operator regressions
 - `test_axiomspace_company_source.py` -- Axiom Space live internships, synthetic graduate/hardware cases, pagination, operator failures and cooldowns
@@ -499,6 +503,8 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/anduril_jobs.json` -- sanitized Anduril live software, electrical, design, research and analytics postings plus exclusion controls
 - `company_sources/apple_details.json` -- allowlisted Apple internship and early-career qualifications, locations, and source dates
 - `company_sources/apple_jobs.json` -- sanitized Apple technical early-career search rows and rejection examples
+- `company_sources/astrolab_detail.json` -- Astrolab internship JobPosting date, identity and country evidence
+- `company_sources/astrolab_jobs.json` -- Three sanitized public Astrolab internship and exclusion records
 - `company_sources/atlassian_details.json` -- Five public Atlassian JobPosting role excerpts with original dates and no application metadata
 - `company_sources/atlassian_jobs.json` -- Seven sanitized Atlassian gallery records covering both tracks and foreign, senior and marketing controls
 - `company_sources/att_jobs.json` -- Eleven selected AT&T public records with role/qualification excerpts; not the full inventory
