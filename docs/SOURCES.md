@@ -104,7 +104,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Citi | `company_api_citi` | TalentBrew results API / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Intel | `company_api_intel` | Workday `intel/External` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Qualcomm | `company_api_qualcomm` | Eightfold PCS U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
-| Arm | `company_api_arm` | TalentBrew results API / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Arm | `company_api_arm` | TalentBrew results API / JobPosting details; newest-first | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Chewy | `company_api_chewy` | Workday `chewy/External` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Epic Games | `company_api_epicgames` | Greenhouse `epicgames` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Airbnb | `company_api_airbnb` | Greenhouse `airbnb` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
