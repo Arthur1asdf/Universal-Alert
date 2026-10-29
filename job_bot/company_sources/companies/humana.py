@@ -34,6 +34,7 @@ class HumanaSource(PublicJsonSource):
         return dict(cls.context_body('refineSearch'), **{
             'from': offset, 'size': cls.page_size, 'jobs': True, 'counts': True,
             'selected_fields': {},
+            'sort': {'field': 'postedDate', 'order': 'desc'},
         })
 
     def envelope(self, payload, key):
