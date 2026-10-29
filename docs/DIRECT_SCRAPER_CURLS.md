@@ -3178,7 +3178,7 @@ Checked **2026-10-23**; locally implemented and registered as `humana` / `compan
 ```bash
 curl -sS --max-time 40 'https://careers.humana.com/widgets' \
   -H 'Content-Type: application/json' \
-  --data '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":500,"jobs":true,"counts":true,"selected_fields":{}}'
+  --data '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","sort":{"field":"postedDate","order":"desc"},"from":0,"size":500,"jobs":true,"counts":true,"selected_fields":{}}'
 ```
 
 - Require `refineSearch.status=200` and `refineSearch.data.jobs` array. Returned page lengths were **500, 500, 500, 500, 91, 0**, at offsets **0, 500, 1000, 1500, 2000, 2091**. Size 100 also returned 100 actual rows; size 500 is the verified operational size, not a claimed provider maximum. Advance `from` by raw returned rows, including invalid/duplicate rows; stop only at an empty array. Continue short and duplicate-only pages. Bound actual collection at 20 requests/10,000 rows; totals/hits never control termination, validity or hashes.

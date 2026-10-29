@@ -908,6 +908,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ## Humana
 
+- Phenom search requests newest-first posted dates across the complete inventory.
+
 - `humana` / `company_api_humana` reads the complete public Phenom inventory from Humana's careers site, including its listed related brands, in verified 500-row offset pages through an empty array. No department, career-stage or brand discovery filters discard technical families. Totals are advisory; actual page/row/detail caps and conflicting public records fail before ingestion.
 - Local gates require explicit U.S. location evidence, active externally visible jobs, matching list/detail identity, a safe Humana/CenterWell Workday application path, original `postedDate`, technical duties and defensible internship/new-grad evidence. Degree-only roles, experienced MBA internships, senior/unrelated roles, SkillBridge/high-school programs and unusable records are excluded. Valid U.S. alternatives are retained; unknown individual records recheck next poll without an operator ping.
 - October 23, 2026: 2,091 unique API records, 22 candidate details, **2 internships / 0 new grads**, both historical. All 10 website internship IDs matched. The broad HTML traversal repeated records and yielded 2,057 unique IDs, all present in the API; fresh comparisons confirmed unstable public ordering. Stable full-set parity remains unverified, and collection cannot recover unseen IDs omitted by provider reordering. See [requests and detailed evidence](DIRECT_SCRAPER_CURLS.md#humana).
