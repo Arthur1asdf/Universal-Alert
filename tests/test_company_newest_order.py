@@ -8,7 +8,7 @@ from test_company_advisory_totals import AdvisoryTotals
 from test_company_record_skips import fixture_client
 
 
-SOURCES = ('micron', 'apple', 'amd')
+SOURCES = ('micron', 'apple', 'amd', 'docusign')
 
 
 class RecordRequests(AdvisoryTotals):
