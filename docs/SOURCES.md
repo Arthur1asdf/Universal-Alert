@@ -1036,6 +1036,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Procter & Gamble (P&G)
 
+- Phenom search requests newest-first posted dates across the complete inventory.
+
 - `proctergamble` / `company_api_proctergamble` reads P&G's anonymous Phenom U.S. search in 500-row requests through an empty page, then checks every U.S. Internship/Entry Level candidate detail. No department or technical-family filter narrows discovery.
 - Structured segmentation supports technical Manager/Leader titles. Local duties, required experience, external/open state, safe Workday identity and country-bearing location alternatives gate both tracks; generic business/warehouse/physical-product roles remain excluded. Preserve provider posting dates and Workday numbered posting suffixes; unknown individual jobs skip and recheck next poll.
 - Matching IDs deduplicate; conflicting public records, malformed envelopes, transport failures and actual caps return no partial snapshot. Shared HTTP body recovery and durable 429 cooldowns apply. Totals do not control pagination or hashes.

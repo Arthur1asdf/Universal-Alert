@@ -3832,7 +3832,7 @@ The separately linked plant-technician site is outside this technical college sc
 ```bash
 curl 'https://www.pgcareers.com/widgets' \
   -H 'Content-Type: application/json' \
-  --data-raw '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":500,"jobs":true,"counts":true,"selected_fields":{}}'
+  --data-raw '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","sort":{"field":"postedDate","order":"desc"},"from":0,"size":500,"jobs":true,"counts":true,"selected_fields":{}}'
 ```
 
 - HTTP 200; rows are `refineSearch.data.jobs[]`, with `status=200`. `hits` and `totalHits` are advisory. No cookies, tokens, Origin or Referer are required by the tested curl.
