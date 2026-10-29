@@ -23,7 +23,7 @@ Core application code.
 - `company_logo_cards.py` -- DS-1 logo attachments, content-versioned filenames and Discord thumbnail verification
 - `config.py` -- loads AppConfig with explicit, isolated direct-notification channel settings
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
-- `database.py` -- four-table persistence, serialized worker ingestion/matching, unchanged batches, delivery receipts and notification preferences
+- `database.py` -- four-table persistence, worker ingestion/matching, delivery receipts, notification preferences and durable ping checkpoints
 - `direct_scraper_mirror.py` -- direct-observation-only category and All Jobs cards, durable recovery and legacy source cleanup
 - `employer_metadata.py` -- conflict-only job-page employer verification with bounded public fetches and persistent cache
 - `environment.py` -- selects production/development destinations and prevents database fallback
@@ -508,6 +508,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
 - `test_new_company_source_workflow.py` -- fixture-backed company adapters through two-pass persistence, date suppression, both tracks and direct copies
 - `test_northropgrumman_company_source.py` -- Northrop sitemap checkpoints, restart/failure recovery, paced details and both-track publishing tests
+- `test_notification_queue.py` -- SQLite/Postgres subscriber intent persistence, batch claims, restart recovery and literal scope isolation
 - `test_nvidia_company_source.py` -- NVIDIA eligibility, pagination, ordering alerts, date boundaries, and SQLite workflow
 - `test_operator_alert_contract.py` -- audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence
 - `test_optiver_company_source.py` -- Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns

@@ -115,7 +115,7 @@ The current schema has four application tables:
 | --- | --- |
 | `canonical_jobs` | Job details, application URLs, compact source metadata and direct-observation display snapshots, delivery status, and Discord receipts. |
 | `feed_state` | Each source's polling checkpoints, baseline, and latest retry/error state. |
-| `app_state` | Bot-wide baseline/digest checkpoints and direct-copy queue/receipts. |
+| `app_state` | Bot-wide checkpoints, direct-copy receipts, and pending subscriber notifications with batch receipts. |
 | `notification_preferences` | User track/category/company reaction selections, scoped to the preference channel and reaction type. |
 
 PostgreSQL also has Alembic's `alembic_version` bookkeeping table, for five tables total.
