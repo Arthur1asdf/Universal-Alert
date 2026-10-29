@@ -77,7 +77,7 @@ class EbaySource:
     def search_body(cls, offset: int) -> dict:
         return dict(lang='en_us', deviceType='desktop', country='us', pageName='search-results',
                     ddoKey='refineSearch', **{'from': offset}, size=cls.page_size, jobs=True, counts=True,
-                    selected_fields={'country': [US]})
+                    selected_fields={'country': [US]}, sort={'field': 'postedDate', 'order': 'desc'})
 
     async def request_json(self, method, url, stage, started, metrics, **kwargs):
         context = f'{stage} {method} {url}'
