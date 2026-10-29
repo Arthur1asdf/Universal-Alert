@@ -3050,8 +3050,8 @@ curl --get 'https://www.att.jobs/search-jobs/results' \
   --data-urlencode 'SearchResultsModuleName=Search Results' \
   --data-urlencode 'SearchFiltersModuleName=Search Filters' \
   --data-urlencode 'SearchType=5' \
-  --data-urlencode 'SortCriteria=0' \
-  --data-urlencode 'SortDirection=0' \
+  --data-urlencode 'SortCriteria=1' \
+  --data-urlencode 'SortDirection=1' \
   --data-urlencode 'FacetFilters[0].ID=6252001' \
   --data-urlencode 'FacetFilters[0].FacetType=2' \
   --data-urlencode 'FacetFilters[0].IsApplied=true'

@@ -876,6 +876,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ## AT&T
 
+- TalentBrew search requests Date Posted descending on every page; job totals remain advisory.
+
 - Search HTTP 200 HTML is retried once at the same page after one second; valid JSON still passes the original envelope/page checks. Persistent HTML, malformed recovery JSON or transport failure stops the snapshot; recovery 429 retains the scheduler cooldown. Initial and final HTTP evidence remain separate and bodies stay private. On 2026-10-27, fresh curl and shared-client pages 1/2 returned valid JSON; a complete 63-request smoke accepted 4 internships and 8 new grads. The original 30,439-character HTML was not retained, so its content/cause remains unknown.
 
 - Registered as `att` / `company_api_att`; [official search](https://www.att.jobs/search-jobs), [early careers](https://www.att.jobs/early-careers), and [technology programs](https://www.att.jobs/technology-programs-and-internships).
