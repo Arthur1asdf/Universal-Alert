@@ -29,7 +29,8 @@ class MastercardSource(PublicJsonSource):
     def search_body(cls, offset):
         return dict(cls.context_body(), pageName='search-results', ddoKey='refineSearch',
                     **{'from': offset}, size=cls.page_size, jobs=True, counts=True,
-                    selected_fields={'country': ['United States of America']})
+                    selected_fields={'country': ['United States of America']},
+                    sort={'field': 'postedDate', 'order': 'desc'})
 
     async def call(self, body, context):
         payload = await self.request_json('POST', self.api_url, context, json=body)
