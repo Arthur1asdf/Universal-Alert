@@ -66,10 +66,9 @@ class MicronSource:
     search_concurrency = 2
     detail_concurrency = 2
     request_interval_seconds = 1.0
-    # Latest's first page can disagree persistently with later offsets. The
-    # verified Company priority inventory retains the same broad country scope;
-    # collected records are still ordered locally by postedTs before details.
-    search_sort = 'hot'
+    # Latest orders by publication time. Advertised totals can drift between
+    # pages; only returned content and verified boundaries control collection.
+    search_sort = 'timestamp'
     max_jobs = 2000
     inventory_attempts = 4
     defers_rate_limits = True

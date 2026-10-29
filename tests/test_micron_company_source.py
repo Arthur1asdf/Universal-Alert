@@ -29,7 +29,7 @@ def envelope(data):
 
 def page(rows, total=None):
     return envelope({'count': len(rows) if total is None else total, 'positions': rows,
-        'sortBy': 'hot', 'appliedFilters': {'includeRemote': ['1'], 'includeRelocation': ['0']},
+        'sortBy': 'timestamp', 'appliedFilters': {'includeRemote': ['1'], 'includeRelocation': ['0']},
         'resultsMetaData': {'usedFuzzSearch': False}})
 
 
@@ -70,7 +70,7 @@ async def test_real_samples_both_tracks_and_missing_seniority_graduates():
     assert result.pages_checked == 11 and result.rejected == 4
     params = http.request.call_args_list[0].kwargs['params']
     assert params == {'domain': 'micron.com', 'query': '', 'location': 'United States', 'start': '0',
-        'sort_by': 'hot', 'filter_include_remote': '1', 'filter_include_relocation': '0'}
+        'sort_by': 'timestamp', 'filter_include_remote': '1', 'filter_include_relocation': '0'}
     obs = next(o for o in result.observations if o.external_id == '44138859')
     assert obs.posted_date == '2026-10-15'  # Displayed postedTs, not earlier creationTs.
     assert obs.application_url == 'https://careers.micron.com/careers/job/44138859'
@@ -706,7 +706,7 @@ async def test_mixed_good_and_bad_dates_for_repeated_id_skip_once_without_restar
 @pytest.mark.asyncio
 async def test_short_duplicate_only_pages_continue_to_empty_without_total_recovery(monkeypatch):
     records = [job(id=20000+i) for i in range(3)]
-    pages = {0: page([records[0]], 818), 1: page([records[0]], 817),
+    pages = {0: page([records[0]], 800), 1: page([records[0]], 799),
              2: page(records[1:], 0), 4: page([], 999999)}
     http = client(records, pages=pages)
     source = MicronSource(http)
@@ -717,6 +717,8 @@ async def test_short_duplicate_only_pages_continue_to_empty_without_total_recove
     assert source.inventory_metrics['rows_received'] == 4
     assert source.inventory_metrics['unique_ids'] == 3 and source.inventory_metrics['duplicate_rows'] == 1
     assert [int(c.kwargs['params']['start']) for c in http.request.call_args_list if c.args[1] == SEARCH_URL] == [0, 1, 2, 4, 0, 4]
+    assert all(c.kwargs['params']['sort_by'] == 'timestamp'
+               for c in http.request.call_args_list if c.args[1] == SEARCH_URL)
     sleep.assert_not_awaited()
 
 
