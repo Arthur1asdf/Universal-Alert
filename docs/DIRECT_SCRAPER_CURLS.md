@@ -745,13 +745,13 @@ curl --location 'https://www.capitalonecareers.com/job/new-york/current-phd-appl
 
 **Registered adapter:** [AppleSource](../job_bot/company_sources/companies/apple.py).
 
-[U.S. internships](https://jobs.apple.com/en-us/search?sort=relevance&location=united-states-USA&team=internships-STDNT-INTRN) · [Official student programs](https://www.apple.com/careers/us/work-at-apple/students.html)
+[U.S. internships](https://jobs.apple.com/en-us/search?sort=newest&location=united-states-USA&team=internships-STDNT-INTRN) · [Official student programs](https://www.apple.com/careers/us/work-at-apple/students.html)
 
 Historical HTML discovery reference (**HTML containing JSON**; runtime now uses the filtered JSON request below):
 
 ```bash
 curl --get 'https://jobs.apple.com/en-us/search' \
-  --data-urlencode 'sort=relevance' \
+  --data-urlencode 'sort=newest' \
   --data-urlencode 'location=united-states-USA' \
   --data-urlencode 'team=internships-STDNT-INTRN' \
   --data-urlencode 'page=1'
@@ -783,7 +783,7 @@ Graduate-candidate JSON payload (global candidates; the adapter applies U.S. and
 curl 'https://jobs.apple.com/api/v1/search' \
   --header 'Content-Type: application/json' \
   --header 'locale: en-us' \
-  --data-raw '{"query":"\"early career\"","filters":{},"page":1,"locale":"en-us","sort":"relevance","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
+  --data-raw '{"query":"\"early career\"","filters":{},"page":1,"locale":"en-us","sort":"newest","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
 ```
 
 - Increment `page` by one; 20 rows per page. Use `res.searchResults` and `res.totalRecords`. The adapter also searches quoted `new grad`, `new graduate`, `new college graduate`, `recent graduate`, `university graduate`, and `entry level`, then unions candidate IDs before detail requests. The adapter currently applies country checks locally; filtered JSON now has a verified request below. Do not treat all API matches as new grads.
@@ -802,7 +802,7 @@ curl --request POST 'https://jobs.apple.com/api/v1/search' \
   --header 'Origin: https://jobs.apple.com' \
   --header 'Referer: https://jobs.apple.com/en-us/search?location=united-states-USA&team=internships-STDNT-INTRN' \
   --header 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36' \
-  --data-raw '{"query":"","filters":{"locations":["postLocation-USA"],"teams":[{"team":"teamsAndSubTeams-STDNT","subTeam":"subTeam-INTRN"}]},"page":1,"locale":"en-us","sort":"","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
+  --data-raw '{"query":"","filters":{"locations":["postLocation-USA"],"teams":[{"team":"teamsAndSubTeams-STDNT","subTeam":"subTeam-INTRN"}]},"page":1,"locale":"en-us","sort":"newest","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
 ```
 
 - Verified with fresh standalone curl requests, without cookies or CSRF tokens: page one returned 20 rows, page two five, both reporting `totalRecords: 25`. The two pages contained 25 distinct location-specific IDs and U.S. country metadata. Set `page` to `2` for the second page; unrelated internship categories still need local technical-role checks.
