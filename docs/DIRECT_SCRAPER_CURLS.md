@@ -2379,7 +2379,7 @@ Use the numeric `icimsJobId[0]` from search as `base_query`; expect exactly that
 Tested public list (complete descriptions included; no credentials/cookies required):
 
 ```bash
-curl -fsSL --max-time 50 'https://wpvip.publix.com/jobs/wp-json/wp/v2/job_opening?per_page=100&page=1&_fields=id,job_id,title,content,status,type,link,apply_url,date_gmt'
+curl -fsSL --max-time 50 'https://wpvip.publix.com/jobs/wp-json/wp/v2/job_opening?per_page=100&page=1&orderby=date&order=desc&_fields=id,job_id,title,content,status,type,link,apply_url,date_gmt'
 ```
 
 Separate tested detail (diagnostic parity check; runtime already receives the details in list rows):
