@@ -27,7 +27,7 @@ class OracleBoardSource(PublicJsonSource):
     @classmethod
     def params(cls, offset):
         return {'onlyData': 'true', 'expand': 'requisitionList.secondaryLocations',
-                'finder': f'findReqs;siteNumber={cls.site},facetsList=NONE,limit={cls.page_size},offset={offset},selectedLocationsFacet={cls.country_facet}'}
+                'finder': f'findReqs;siteNumber={cls.site},facetsList=NONE,limit={cls.page_size},offset={offset},sortBy=POSTING_DATES_DESC,selectedLocationsFacet={cls.country_facet}'}
 
     @classmethod
     def record(cls, row):
