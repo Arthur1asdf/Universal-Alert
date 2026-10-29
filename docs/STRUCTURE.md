@@ -121,7 +121,7 @@ Core application code.
 - `companies/mastercard.py` -- Mastercard verified public careers inventory
 - `companies/mercury.py` -- Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence
 - `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
-- `companies/micron.py` -- Micron paced inventory/details, senior exclusions, bounded recovery and safe HTTP diagnostics
+- `companies/micron.py` -- Micron newest-first paced inventory/details, senior exclusions, bounded recovery and safe HTTP diagnostics
 - `companies/microsoft.py` -- Microsoft sitemap discovery, paced checkpointed PCS details and local U.S. early-career eligibility
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
 - `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
@@ -447,6 +447,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_http_recovery.py` -- Real-client retry budgets including HTTP 520, stalled bodies, operator reports, cleanup and cooldowns
 - `test_company_logo_tiles.py` -- logo tile contrast, centering, padding, upload and hidden-attachment regression tests
 - `test_company_logos.py` -- mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests
+- `test_company_newest_order.py` -- cross-provider newest-first pagination and unchanged job-content coverage under 800-to-799 total drift
 - `test_company_record_skips.py` -- all-company missing-field and detail rejection, pagination, next-poll correction and quiet runner/reporting regressions
 - `test_company_source_retries.py` -- deferred retry alerts, cooldown restoration across restarts, and recovery budgets
 - `test_company_source_runner.py`
@@ -755,7 +756,7 @@ Utility and smoke-test scripts.
 - `smoke_nvidia_source.py` -- live NVIDIA adapter verification without database writes or Discord
 - `smoke_pinterest_source.py` -- live Pinterest adapter verification without credentials, database writes, or Discord
 - `smoke_ramp_source.py` -- live Ramp adapter verification without credentials, database writes, or Discord
-- `stress_micron_source.py` -- paced Micron Company priority/Distance ID comparisons, bounded verification concurrency and request budgets
+- `stress_micron_source.py` -- paced Micron Latest/Distance ID comparisons, bounded verification concurrency and request budgets
 - `test_ibm_database_workflow.py`
 - `test_microsoft_api.py`
 - `wait_for_postgres.py`

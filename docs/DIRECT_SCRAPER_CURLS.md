@@ -1252,7 +1252,7 @@ curl --get 'https://iaziqy.fa.ocs.oraclecloud.com/hcmRestApi/resources/latest/re
 
 ## Micron
 
-Public request last rechecked **2026-10-16**; earlier discovery history is dated below. Registered as `micron` / `company_api_micron`. On **2026-10-27**, rate-limit recovery changed locally: one second between every network attempt, at most two concurrent details, pre-detail SMTS/DMTS exclusions and complete shared HTTP diagnostics. Existing 429 cooldowns remain in force. The endpoint and country scope are unchanged; this change was verified offline, without replaying the rate-limited production scrape.
+Public request last rechecked **2026-10-29**; earlier discovery history is dated below. Registered as `micron` / `company_api_micron`. On **2026-10-27**, rate-limit recovery changed locally: one second between every network attempt, at most two concurrent details, pre-detail SMTS/DMTS exclusions and complete shared HTTP diagnostics. Existing 429 cooldowns remain in force. The endpoint and country scope are unchanged; this change was verified offline, without replaying the rate-limited production scrape.
 
 - Official [careers search](https://careers.micron.com/careers) and [university page](https://www.micron.com/about/careers/university-recruiting). Both lead to Eightfold; university links use `Intern` and `Graduate` keywords. The adapter intentionally collects the broader [U.S. search](https://careers.micron.com/careers?location=United%20States) because keyword/seniority searches miss eligible jobs.
 - Public `pcsxPwa` JavaScript established GET `/api/pcsx/search` and `/api/pcsx/position_details`, `domain=micron.com`, query/location/start/sort parameters, repeated facet keys and detail `position_id`. Full browser network Response capture and interactive Postman import were unavailable; DOM, public scripts, cookie-free curl and the injected bot client were checked.
@@ -1265,13 +1265,13 @@ curl --get 'https://careers.micron.com/api/pcsx/search' \
   --data-urlencode 'domain=micron.com' \
   --data-urlencode 'query=' \
   --data-urlencode 'location=United States' \
-  --data-urlencode 'sort_by=hot' \
+  --data-urlencode 'sort_by=timestamp' \
   --data-urlencode 'filter_include_remote=1' \
   --data-urlencode 'filter_include_relocation=0' \
   --data-urlencode 'start=0'
 ```
 
-- Rows: `data.positions`; total: `data.count`. Read `start=0`, `10`, `20`, etc. through the advertised total, advancing by raw offsets. If overlaps leave missing IDs, complete shifted offsets `1`, `11`, `21`, etc.; require the same total and identical public fields for repeated IDs. Finally recheck `start=0` and require an empty `start=count` response. Never declare completeness from silently dropping duplicates. The effective size is **10**: fresh `num=200` and `num=1000` probes both returned the same ten IDs with total 818. The public website's search request builder does not forward its store's `num` value or expose another page-size/all-results option; no bulk request is verified. The earlier 811-row inventory used 82 pages (81 × 10 + 1). Do not confuse a page with the whole inventory or assume a larger requested limit works.
+- Rows: `data.positions`; `data.count` is advisory only. Request Latest (`sort_by=timestamp`) on every page, advancing `start` by the raw returned row count until an empty result, including short and duplicate-only pages. Matching IDs deduplicate; conflicting public content and changed bookends retain bounded recovery. Verify page zero and the observed empty offset without comparing totals. No count-based restart, shifted-offset repair, or priority-sort fallback is used. The effective page size is ten; larger requested limits have not increased it. Earlier investigation history below describes superseded count-based validation.
 - The baseline global search returned 3,041 jobs; initial U.S. inventory returned 810. U.S. `filter_seniority=0` returned 97 and `filter_seniority=1` returned 194; repeated keys returned their 291-row union (OR). The adapter omits those facets: `40981489` (Circuit Design), `44064555` (HBM DFT), and `41751375` (Process Integration) are explicitly new-grad yet absent from that union. No SWE-only department restriction is used.
 - Complete browser/API ID-set comparisons passed for U.S. `query=Intern`: **100 unique IDs across ten pages**, and `query=Graduate`: **39 unique IDs across four pages**. Both comparisons had zero missing or extra IDs, independent of ordering. Keyword results include unrelated/experienced jobs and do not equal locally eligible counts.
 - Full U.S. website equality remains **unverified**: browser pagination changed from 810 to 811 and back during inspection. Standalone runs also encountered moving totals and a repeated ID (`44480048`, start 40). The scraper failed with context and emitted no partial result. A fresh complete API run using the exact request form above returned 811 unique records: compared with the initial 810, IDs `44996163` and `44988472` appeared and `44443864` disappeared. Parameter order/locale variants produced inconsistent snapshots; their underlying cause is unknown. Preserve exact reproducible requests and strict validation; do not infer an access block or silently deduplicate an incomplete snapshot.
@@ -1280,6 +1280,33 @@ curl --get 'https://careers.micron.com/api/pcsx/search' \
 - At 19:36:42–19:38:07 UTC, two cookie-free API inventories returned **818 unique rows each**, with identical public fields and ordering across all 82 pages (164 HTTP 200 requests, one in flight, at most two requests/second). Compared with the earlier complete 811, seven IDs appeared and none disappeared: `41806536`, `44956708`, `44956730`, `44997609`, `44997624`, `44997667`, `44997778`. Existing job `44601743` changed `postedTs` from September 25 to October 15; the site-supplied posting date can change and is not evidence of immutable first publication.
 - Timestamp ties also reorder independently of membership in a date group: the earlier 810- and 811-row inventories contain the same 34 October 14 IDs with unchanged timestamps, but `44480048` moved from overall position 11 to 37. All posting timestamps in those inventories and the new 818-row inventory fall at midnight UTC. Offset pages can therefore overlap or omit jobs when additions, removals, changed dates, or tied-date ordering move page boundaries. The public request builder sends `start` and `sort_by`; it exposes no snapshot/cursor or explicit unique-ID secondary sort. Responses include `solrScore`; [Solr's documented tie-breaking behavior](https://solr.apache.org/guide/solr/latest/query-guide/common-query-parameters.html#sort-parameter) and [index-update pagination effects](https://solr.apache.org/guide/solr/latest/query-guide/pagination-of-results.html#how-basic-pagination-is-affected-by-index-updates) are consistent with these observations, but do not establish Eightfold's internal configuration. Application caching, replica lag, and the exact refresh responsible for the 814/813 split remain unverified; stable follow-up passes do not make the endpoint snapshot-consistent.
 - Four-page adapter batches subsequently passed two complete inventories of **819 unique IDs**, with zero ID additions/removals between rounds, in **20.670s / 20.107s**. The read-only stress command used `--concurrency 4 --interval 1 --rounds 2 --budget 220 --detail-samples 5`: 164 search requests plus five identity-matching detail samples, all HTTP 200, peak four in flight, 42.721s overall. Median/p95/max request latency was 0.335s/0.532s/0.847s. Burst pacing limits this measurement; concurrency shortens the collection window but does not make offset pages atomic or justify ignoring count/duplicate checks.
+
+### Micron sitemap comparison (2026-10-29)
+
+- **Investigated only; runtime remains the existing API adapter.** Official careers `robots.txt` advertises the index below. Its two children contain the job URL set and 128 category/navigation URLs; the latter is not another job inventory. Anonymous curl requests succeeded without credentials or browser cookies.
+
+```bash
+curl --silent --show-error --max-time 30 \
+  'https://careers.micron.com/careers/sitemap_index.xml?domain=micron.com'
+curl --silent --show-error --max-time 30 --max-filesize 4000000 \
+  'https://careers.micron.com/careers/sitemap.xml?domain=micron.com'
+curl --silent --show-error --max-time 30 --max-filesize 4000000 \
+  'https://careers.micron.com/careers/sitemap_cat.xml?domain=micron.com'
+```
+
+- The job XML has 2,980 URL entries: the careers homepage and 2,979 distinct global job IDs. It supplies URL slugs, priority and `lastmod`, without structured countries or qualifications. A fresh reread took 0.624 seconds. The current unmodified, paced API discovery returned 848 unique U.S. IDs in 88 requests / 87.334 seconds, including first/empty-boundary verification, with no duplicate rows, retries or recovery attempts. This comparison covers complete API/sitemap ID sets for the current U.S. scope, not a fresh all-page browser traversal.
+- IDs `45200064` (Corporate Finance Manager) and `45200116` (FP&A Manager) were absent from both sitemap reads. Both details matched the API and were ineligible under existing rules. All 297 current U.S. technical candidates were present in the sitemap, but this does not establish future freshness or completeness; the reason for the two omissions is unknown.
+- Slugs are not current titles: `42223048` is Product Development Engineer but its slug begins `sr-product-development-engineer`; `41497371` is DRAM Systems Architecture but its slug begins `mts-customer-tech-strategy`. Existing title filtering applied to these slugs would exclude candidates. Both checked details were ultimately ineligible. ID `21938787` has Taiwan and U.S. API locations but a Taiwan-only slug; it is currently senior/ineligible, yet demonstrates that country-slug exclusion can lose U.S. alternatives. Do not generalize today's eligible-set inclusion into a safe title/country-slug filter.
+
+Exact tested detail request for the stale-title control:
+
+```bash
+curl --silent --show-error --max-time 30 \
+  'https://careers.micron.com/api/pcsx/position_details?domain=micron.com&position_id=42223048'
+```
+
+- Sitemap discovery alone saves listing calls, not detail validation. With no trusted slug exclusions or existing metadata, checking every global ID would require 2,979 detail calls: roughly a 50-minute minimum cold scan at the existing one-second request-start interval, before extra latency/retries. This is a request-count estimate, not a completed cold benchmark. A narrower 1,015-title-slug candidate set is not coverage-safe given the controls above. No initial/full-detail or warm-checkpoint sitemap benchmark was performed.
+- A future sitemap accelerator must keep API reconciliation for sitemap omissions, validate structured countries/qualifications/dates in details, and explicitly define refresh of existing jobs. Weekly cached checks would change the present every-poll refresh behavior; unchanged IDs, slugs or `lastmod` are not proven evidence of unchanged requirements. Full API reconciliation every poll preserves the current discovery cadence but retains its listing cost. Sitemap `lastmod` must never become the posting date. No adapter, checkpoint, notification mapping, database, Discord, deployment or production configuration changes were made by this investigation.
 
 ### Micron Company priority validation
 
