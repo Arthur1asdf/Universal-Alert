@@ -11,7 +11,7 @@ class ArmSource(TalentBrewBoardSource):
     source_url='https://careers.arm.com'
     company_ids='33099'
     public_names=('ARM',)
-    sort_criteria=0
+    sort_criteria=1
 
     @staticmethod
     def candidate(title):

@@ -39,7 +39,8 @@ class ProcterGambleSource(PublicJsonSource):
     @classmethod
     def search_body(cls, offset):
         return dict(cls.context_body('refineSearch'), **{
-            'from': offset, 'size': cls.page_size, 'jobs': True, 'counts': True, 'selected_fields': {}})
+            'from': offset, 'size': cls.page_size, 'jobs': True, 'counts': True, 'selected_fields': {},
+            'sort': {'field': 'postedDate', 'order': 'desc'}})
 
     def envelope(self, payload, key):
         result = payload.get(key) if isinstance(payload, dict) else None

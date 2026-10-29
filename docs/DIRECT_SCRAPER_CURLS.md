@@ -745,13 +745,13 @@ curl --location 'https://www.capitalonecareers.com/job/new-york/current-phd-appl
 
 **Registered adapter:** [AppleSource](../job_bot/company_sources/companies/apple.py).
 
-[U.S. internships](https://jobs.apple.com/en-us/search?sort=relevance&location=united-states-USA&team=internships-STDNT-INTRN) · [Official student programs](https://www.apple.com/careers/us/work-at-apple/students.html)
+[U.S. internships](https://jobs.apple.com/en-us/search?sort=newest&location=united-states-USA&team=internships-STDNT-INTRN) · [Official student programs](https://www.apple.com/careers/us/work-at-apple/students.html)
 
 Historical HTML discovery reference (**HTML containing JSON**; runtime now uses the filtered JSON request below):
 
 ```bash
 curl --get 'https://jobs.apple.com/en-us/search' \
-  --data-urlencode 'sort=relevance' \
+  --data-urlencode 'sort=newest' \
   --data-urlencode 'location=united-states-USA' \
   --data-urlencode 'team=internships-STDNT-INTRN' \
   --data-urlencode 'page=1'
@@ -783,7 +783,7 @@ Graduate-candidate JSON payload (global candidates; the adapter applies U.S. and
 curl 'https://jobs.apple.com/api/v1/search' \
   --header 'Content-Type: application/json' \
   --header 'locale: en-us' \
-  --data-raw '{"query":"\"early career\"","filters":{},"page":1,"locale":"en-us","sort":"relevance","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
+  --data-raw '{"query":"\"early career\"","filters":{},"page":1,"locale":"en-us","sort":"newest","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
 ```
 
 - Increment `page` by one; 20 rows per page. Use `res.searchResults` and `res.totalRecords`. The adapter also searches quoted `new grad`, `new graduate`, `new college graduate`, `recent graduate`, `university graduate`, and `entry level`, then unions candidate IDs before detail requests. The adapter currently applies country checks locally; filtered JSON now has a verified request below. Do not treat all API matches as new grads.
@@ -802,7 +802,7 @@ curl --request POST 'https://jobs.apple.com/api/v1/search' \
   --header 'Origin: https://jobs.apple.com' \
   --header 'Referer: https://jobs.apple.com/en-us/search?location=united-states-USA&team=internships-STDNT-INTRN' \
   --header 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36' \
-  --data-raw '{"query":"","filters":{"locations":["postLocation-USA"],"teams":[{"team":"teamsAndSubTeams-STDNT","subTeam":"subTeam-INTRN"}]},"page":1,"locale":"en-us","sort":"","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
+  --data-raw '{"query":"","filters":{"locations":["postLocation-USA"],"teams":[{"team":"teamsAndSubTeams-STDNT","subTeam":"subTeam-INTRN"}]},"page":1,"locale":"en-us","sort":"newest","format":{"longDate":"MMMM D, YYYY","mediumDate":"MMM D, YYYY"}}'
 ```
 
 - Verified with fresh standalone curl requests, without cookies or CSRF tokens: page one returned 20 rows, page two five, both reporting `totalRecords: 25`. The two pages contained 25 distinct location-specific IDs and U.S. country metadata. Set `page` to `2` for the second page; unrelated internship categories still need local technical-role checks.
@@ -1163,6 +1163,8 @@ curl --get 'https://careers.amd.com/api/jobs' \
   --data-urlencode 'page=1' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'internal=false' \
+  --data-urlencode 'sortBy=posted_date' \
+  --data-urlencode 'descending=true' \
   --data-urlencode 'country=United States' \
   --data-urlencode 'categories=Student / Intern / Temp' \
   --header 'Accept: application/json'
@@ -1175,6 +1177,8 @@ curl --get 'https://careers.amd.com/api/jobs' \
   --data-urlencode 'page=1' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'internal=false' \
+  --data-urlencode 'sortBy=posted_date' \
+  --data-urlencode 'descending=true' \
   --data-urlencode 'country=United States' \
   --data-urlencode 'tags1=Yes' \
   --header 'Accept: application/json'
@@ -1252,7 +1256,7 @@ curl --get 'https://iaziqy.fa.ocs.oraclecloud.com/hcmRestApi/resources/latest/re
 
 ## Micron
 
-Public request last rechecked **2026-10-16**; earlier discovery history is dated below. Registered as `micron` / `company_api_micron`. On **2026-10-27**, rate-limit recovery changed locally: one second between every network attempt, at most two concurrent details, pre-detail SMTS/DMTS exclusions and complete shared HTTP diagnostics. Existing 429 cooldowns remain in force. The endpoint and country scope are unchanged; this change was verified offline, without replaying the rate-limited production scrape.
+Public request last rechecked **2026-10-29**; earlier discovery history is dated below. Registered as `micron` / `company_api_micron`. On **2026-10-27**, rate-limit recovery changed locally: one second between every network attempt, at most two concurrent details, pre-detail SMTS/DMTS exclusions and complete shared HTTP diagnostics. Existing 429 cooldowns remain in force. The endpoint and country scope are unchanged; this change was verified offline, without replaying the rate-limited production scrape.
 
 - Official [careers search](https://careers.micron.com/careers) and [university page](https://www.micron.com/about/careers/university-recruiting). Both lead to Eightfold; university links use `Intern` and `Graduate` keywords. The adapter intentionally collects the broader [U.S. search](https://careers.micron.com/careers?location=United%20States) because keyword/seniority searches miss eligible jobs.
 - Public `pcsxPwa` JavaScript established GET `/api/pcsx/search` and `/api/pcsx/position_details`, `domain=micron.com`, query/location/start/sort parameters, repeated facet keys and detail `position_id`. Full browser network Response capture and interactive Postman import were unavailable; DOM, public scripts, cookie-free curl and the injected bot client were checked.
@@ -1265,13 +1269,13 @@ curl --get 'https://careers.micron.com/api/pcsx/search' \
   --data-urlencode 'domain=micron.com' \
   --data-urlencode 'query=' \
   --data-urlencode 'location=United States' \
-  --data-urlencode 'sort_by=hot' \
+  --data-urlencode 'sort_by=timestamp' \
   --data-urlencode 'filter_include_remote=1' \
   --data-urlencode 'filter_include_relocation=0' \
   --data-urlencode 'start=0'
 ```
 
-- Rows: `data.positions`; total: `data.count`. Read `start=0`, `10`, `20`, etc. through the advertised total, advancing by raw offsets. If overlaps leave missing IDs, complete shifted offsets `1`, `11`, `21`, etc.; require the same total and identical public fields for repeated IDs. Finally recheck `start=0` and require an empty `start=count` response. Never declare completeness from silently dropping duplicates. The effective size is **10**: fresh `num=200` and `num=1000` probes both returned the same ten IDs with total 818. The public website's search request builder does not forward its store's `num` value or expose another page-size/all-results option; no bulk request is verified. The earlier 811-row inventory used 82 pages (81 × 10 + 1). Do not confuse a page with the whole inventory or assume a larger requested limit works.
+- Rows: `data.positions`; `data.count` is advisory only. Request Latest (`sort_by=timestamp`) on every page, advancing `start` by the raw returned row count until an empty result, including short and duplicate-only pages. Matching IDs deduplicate; conflicting public content and changed bookends retain bounded recovery. Verify page zero and the observed empty offset without comparing totals. No count-based restart, shifted-offset repair, or priority-sort fallback is used. The effective page size is ten; larger requested limits have not increased it. Earlier investigation history below describes superseded count-based validation.
 - The baseline global search returned 3,041 jobs; initial U.S. inventory returned 810. U.S. `filter_seniority=0` returned 97 and `filter_seniority=1` returned 194; repeated keys returned their 291-row union (OR). The adapter omits those facets: `40981489` (Circuit Design), `44064555` (HBM DFT), and `41751375` (Process Integration) are explicitly new-grad yet absent from that union. No SWE-only department restriction is used.
 - Complete browser/API ID-set comparisons passed for U.S. `query=Intern`: **100 unique IDs across ten pages**, and `query=Graduate`: **39 unique IDs across four pages**. Both comparisons had zero missing or extra IDs, independent of ordering. Keyword results include unrelated/experienced jobs and do not equal locally eligible counts.
 - Full U.S. website equality remains **unverified**: browser pagination changed from 810 to 811 and back during inspection. Standalone runs also encountered moving totals and a repeated ID (`44480048`, start 40). The scraper failed with context and emitted no partial result. A fresh complete API run using the exact request form above returned 811 unique records: compared with the initial 810, IDs `44996163` and `44988472` appeared and `44443864` disappeared. Parameter order/locale variants produced inconsistent snapshots; their underlying cause is unknown. Preserve exact reproducible requests and strict validation; do not infer an access block or silently deduplicate an incomplete snapshot.
@@ -1280,6 +1284,33 @@ curl --get 'https://careers.micron.com/api/pcsx/search' \
 - At 19:36:42–19:38:07 UTC, two cookie-free API inventories returned **818 unique rows each**, with identical public fields and ordering across all 82 pages (164 HTTP 200 requests, one in flight, at most two requests/second). Compared with the earlier complete 811, seven IDs appeared and none disappeared: `41806536`, `44956708`, `44956730`, `44997609`, `44997624`, `44997667`, `44997778`. Existing job `44601743` changed `postedTs` from September 25 to October 15; the site-supplied posting date can change and is not evidence of immutable first publication.
 - Timestamp ties also reorder independently of membership in a date group: the earlier 810- and 811-row inventories contain the same 34 October 14 IDs with unchanged timestamps, but `44480048` moved from overall position 11 to 37. All posting timestamps in those inventories and the new 818-row inventory fall at midnight UTC. Offset pages can therefore overlap or omit jobs when additions, removals, changed dates, or tied-date ordering move page boundaries. The public request builder sends `start` and `sort_by`; it exposes no snapshot/cursor or explicit unique-ID secondary sort. Responses include `solrScore`; [Solr's documented tie-breaking behavior](https://solr.apache.org/guide/solr/latest/query-guide/common-query-parameters.html#sort-parameter) and [index-update pagination effects](https://solr.apache.org/guide/solr/latest/query-guide/pagination-of-results.html#how-basic-pagination-is-affected-by-index-updates) are consistent with these observations, but do not establish Eightfold's internal configuration. Application caching, replica lag, and the exact refresh responsible for the 814/813 split remain unverified; stable follow-up passes do not make the endpoint snapshot-consistent.
 - Four-page adapter batches subsequently passed two complete inventories of **819 unique IDs**, with zero ID additions/removals between rounds, in **20.670s / 20.107s**. The read-only stress command used `--concurrency 4 --interval 1 --rounds 2 --budget 220 --detail-samples 5`: 164 search requests plus five identity-matching detail samples, all HTTP 200, peak four in flight, 42.721s overall. Median/p95/max request latency was 0.335s/0.532s/0.847s. Burst pacing limits this measurement; concurrency shortens the collection window but does not make offset pages atomic or justify ignoring count/duplicate checks.
+
+### Micron sitemap comparison (2026-10-29)
+
+- **Investigated only; runtime remains the existing API adapter.** Official careers `robots.txt` advertises the index below. Its two children contain the job URL set and 128 category/navigation URLs; the latter is not another job inventory. Anonymous curl requests succeeded without credentials or browser cookies.
+
+```bash
+curl --silent --show-error --max-time 30 \
+  'https://careers.micron.com/careers/sitemap_index.xml?domain=micron.com'
+curl --silent --show-error --max-time 30 --max-filesize 4000000 \
+  'https://careers.micron.com/careers/sitemap.xml?domain=micron.com'
+curl --silent --show-error --max-time 30 --max-filesize 4000000 \
+  'https://careers.micron.com/careers/sitemap_cat.xml?domain=micron.com'
+```
+
+- The job XML has 2,980 URL entries: the careers homepage and 2,979 distinct global job IDs. It supplies URL slugs, priority and `lastmod`, without structured countries or qualifications. A fresh reread took 0.624 seconds. The current unmodified, paced API discovery returned 848 unique U.S. IDs in 88 requests / 87.334 seconds, including first/empty-boundary verification, with no duplicate rows, retries or recovery attempts. This comparison covers complete API/sitemap ID sets for the current U.S. scope, not a fresh all-page browser traversal.
+- IDs `45200064` (Corporate Finance Manager) and `45200116` (FP&A Manager) were absent from both sitemap reads. Both details matched the API and were ineligible under existing rules. All 297 current U.S. technical candidates were present in the sitemap, but this does not establish future freshness or completeness; the reason for the two omissions is unknown.
+- Slugs are not current titles: `42223048` is Product Development Engineer but its slug begins `sr-product-development-engineer`; `41497371` is DRAM Systems Architecture but its slug begins `mts-customer-tech-strategy`. Existing title filtering applied to these slugs would exclude candidates. Both checked details were ultimately ineligible. ID `21938787` has Taiwan and U.S. API locations but a Taiwan-only slug; it is currently senior/ineligible, yet demonstrates that country-slug exclusion can lose U.S. alternatives. Do not generalize today's eligible-set inclusion into a safe title/country-slug filter.
+
+Exact tested detail request for the stale-title control:
+
+```bash
+curl --silent --show-error --max-time 30 \
+  'https://careers.micron.com/api/pcsx/position_details?domain=micron.com&position_id=42223048'
+```
+
+- Sitemap discovery alone saves listing calls, not detail validation. With no trusted slug exclusions or existing metadata, checking every global ID would require 2,979 detail calls: roughly a 50-minute minimum cold scan at the existing one-second request-start interval, before extra latency/retries. This is a request-count estimate, not a completed cold benchmark. A narrower 1,015-title-slug candidate set is not coverage-safe given the controls above. No initial/full-detail or warm-checkpoint sitemap benchmark was performed.
+- A future sitemap accelerator must keep API reconciliation for sitemap omissions, validate structured countries/qualifications/dates in details, and explicitly define refresh of existing jobs. Weekly cached checks would change the present every-poll refresh behavior; unchanged IDs, slugs or `lastmod` are not proven evidence of unchanged requirements. Full API reconciliation every poll preserves the current discovery cadence but retains its listing cost. Sitemap `lastmod` must never become the posting date. No adapter, checkpoint, notification mapping, database, Discord, deployment or production configuration changes were made by this investigation.
 
 ### Micron Company priority validation
 
@@ -1414,7 +1445,7 @@ Each block is a separately importable Postman request. These POSTs require form 
 ```bash
 curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute?rpcids=r06xKb' \
   -H 'Content-Type: application/x-www-form-urlencoded' \
-  --data-raw 'f.req=[[["r06xKb","[[null,null,null,null,\"en\",null,[[\"United States\"]],1,null,null,null,null,null,null,null,null,[1,5]]]",null,"3"]]]'
+  --data-raw 'f.req=[[["r06xKb","[[null,null,null,null,\"en\",null,[[\"United States\"]],1,null,null,1,null,null,null,null,null,[1,5]]]",null,"3"]]]'
 ```
 
 **Supplemental graduate searches, without experience restrictions:**
@@ -1422,19 +1453,19 @@ curl --fail --silent --show-error 'https://www.google.com/about/careers/applicat
 ```bash
 curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute?rpcids=r06xKb' \
   -H 'Content-Type: application/x-www-form-urlencoded' \
-  --data-raw 'f.req=[[["r06xKb","[[\"\\\"early career\\\"\",null,null,null,\"en\",null,[[\"United States\"]],1]]",null,"3"]]]'
+  --data-raw 'f.req=[[["r06xKb","[[\"\\\"early career\\\"\",null,null,null,\"en\",null,[[\"United States\"]],1,null,null,1]]",null,"3"]]]'
 ```
 
 ```bash
 curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute?rpcids=r06xKb' \
   -H 'Content-Type: application/x-www-form-urlencoded' \
-  --data-raw 'f.req=[[["r06xKb","[[\"graduate\",null,null,null,\"en\",null,[[\"United States\"]],1]]",null,"3"]]]'
+  --data-raw 'f.req=[[["r06xKb","[[\"graduate\",null,null,null,\"en\",null,[[\"United States\"]],1,null,null,1]]",null,"3"]]]'
 ```
 
 ```bash
 curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute?rpcids=r06xKb' \
   -H 'Content-Type: application/x-www-form-urlencoded' \
-  --data-raw 'f.req=[[["r06xKb","[[\"\\\"entry level\\\"\",null,null,null,\"en\",null,[[\"United States\"]],1]]",null,"3"]]]'
+  --data-raw 'f.req=[[["r06xKb","[[\"\\\"entry level\\\"\",null,null,null,\"en\",null,[[\"United States\"]],1,null,null,1]]",null,"3"]]]'
 ```
 
 - The nested request is an array containing one search record. Field `[0]` is the keyword, `[4]` is language `en`, `[6]` is `[["United States"]]`, `[7]` is the **one-based page**, and optional `[16]` is experience levels `[1,5]` (Early OR Intern & Apprentice). The keyword searches omit the level field. Change only the page integer after the country array to request page two; preserve the nested JSON escaping. All scope strings come from the observed public search UI/request.
@@ -1475,7 +1506,7 @@ curl --fail --silent --show-error 'https://www.google.com/about/careers/applicat
 **Repeated count mismatch investigation (2026-10-17):**
 
 - The reported fourth attempt changed 135 → 133 on page five after 80 rows, with HTTP 200. Two anonymous eight-request scans reproduced changing counts: the first returned totals 135/133, 135 raw rows, one repeated ID and only 134 unique IDs; the second returned 133 unique IDs. Their ID sets differed, while shared public records agreed. This demonstrates page movement; deduplication cannot recover IDs never returned. Neither the reported total nor an empty boundary independently establishes complete board coverage. The internal upstream cause remains unknown.
-- The website's Date sort maps to search field `[10]=1`, verified from its public page request metadata. Two Date scans returned identical 135-ID/public-record sets, but the second still alternated totals 135/134. Date sorting is not a reliable count fix and was not adopted; the existing relevance order and all scope filters remain unchanged.
+- Historical 2026-10-15 Date scans returned identical 135-ID/public-record sets while totals alternated 135/134. On 2026-10-29 the adapter adopted Date (`[10]=1`) for every query/page; official request metadata confirms Relevance is `[10]=2`. Totals remain advisory. The RPC still supplies no verified original publication date.
 - The final policy removes total-based recovery: collect until empty, deduplicate matching job IDs, confirm first/end pages, and preserve strict page limits and record-conflict checks. Tests reproduce 135 raw rows with one cross-page duplicate and a 135 → 133 total change: all 134 observed unique IDs return once, without restarting or claiming a missing 135th job was found. Short pages, entirely duplicate pages, unusable totals, malformed jobs, record conflicts and looping endpoints have separate regression cases.
 - Two final read-only runs of empty-page pagination each completed 20 requests with identical content hashes: 159 unique candidates, 15 internships, 53 new-grad roles and 91 rejections, in 5.909/4.765 seconds. The primary query returned 135 unique IDs and ended on page eight; supplemental searches returned 8/20/0 IDs and ended on pages 2/2/1. Counts were stable during these live checks; controlled tests verify changing totals and duplicates through two-pass SQLite/fake-Discord publishing. Operator-attachment tests verify record/boundary conflicts and page/row limits stop ingestion. No production database, Discord publishing or deployment was involved. Current complete browser/API parity was not rechecked.
 
@@ -1678,7 +1709,7 @@ Checked **2026-10-16**; implemented and registered as `ebay` / `company_api_ebay
 curl --request POST 'https://jobs.ebayinc.com/widgets' \
   --header 'Accept: application/json' \
   --header 'Content-Type: application/json' \
-  --data '{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":100,"jobs":true,"counts":true,"selected_fields":{"country":["United States of America"]}}'
+  --data '{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"search-results","ddoKey":"refineSearch","sort":{"field":"postedDate","order":"desc"},"from":0,"size":100,"jobs":true,"counts":true,"selected_fields":{"country":["United States of America"]}}'
 ```
 
 - Rows: `refineSearch.data.jobs`; count: `refineSearch.totalHits`; page length: `refineSearch.hits`; echoed selection: `refineSearch.data.ui_selections.country`. The adapter checks all of these plus actual records; locale `country=us` alone is not a location filter.
@@ -1829,7 +1860,7 @@ Search/list, including all supported technical families and both potential track
 
 ```bash
 curl -sS --max-time 30 \
-  'https://careers.docusign.com/api/jobs?country=United%20States&internal=false&limit=100&page=1&sortBy=relevance&descending=false' \
+  'https://careers.docusign.com/api/jobs?country=United%20States&internal=false&limit=100&page=1&sortBy=posted_date&descending=true' \
   -H 'Accept: application/json'
 ```
 
@@ -2348,7 +2379,7 @@ Use the numeric `icimsJobId[0]` from search as `base_query`; expect exactly that
 Tested public list (complete descriptions included; no credentials/cookies required):
 
 ```bash
-curl -fsSL --max-time 50 'https://wpvip.publix.com/jobs/wp-json/wp/v2/job_opening?per_page=100&page=1&_fields=id,job_id,title,content,status,type,link,apply_url,date_gmt'
+curl -fsSL --max-time 50 'https://wpvip.publix.com/jobs/wp-json/wp/v2/job_opening?per_page=100&page=1&orderby=date&order=desc&_fields=id,job_id,title,content,status,type,link,apply_url,date_gmt'
 ```
 
 Separate tested detail (diagnostic parity check; runtime already receives the details in list rows):
@@ -3019,8 +3050,8 @@ curl --get 'https://www.att.jobs/search-jobs/results' \
   --data-urlencode 'SearchResultsModuleName=Search Results' \
   --data-urlencode 'SearchFiltersModuleName=Search Filters' \
   --data-urlencode 'SearchType=5' \
-  --data-urlencode 'SortCriteria=0' \
-  --data-urlencode 'SortDirection=0' \
+  --data-urlencode 'SortCriteria=1' \
+  --data-urlencode 'SortDirection=1' \
   --data-urlencode 'FacetFilters[0].ID=6252001' \
   --data-urlencode 'FacetFilters[0].FacetType=2' \
   --data-urlencode 'FacetFilters[0].IsApplied=true'
@@ -3147,7 +3178,7 @@ Checked **2026-10-23**; locally implemented and registered as `humana` / `compan
 ```bash
 curl -sS --max-time 40 'https://careers.humana.com/widgets' \
   -H 'Content-Type: application/json' \
-  --data '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":500,"jobs":true,"counts":true,"selected_fields":{}}'
+  --data '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","sort":{"field":"postedDate","order":"desc"},"from":0,"size":500,"jobs":true,"counts":true,"selected_fields":{}}'
 ```
 
 - Require `refineSearch.status=200` and `refineSearch.data.jobs` array. Returned page lengths were **500, 500, 500, 500, 91, 0**, at offsets **0, 500, 1000, 1500, 2000, 2091**. Size 100 also returned 100 actual rows; size 500 is the verified operational size, not a claimed provider maximum. Advance `from` by raw returned rows, including invalid/duplicate rows; stop only at an empty array. Continue short and duplicate-only pages. Bound actual collection at 20 requests/10,000 rows; totals/hits never control termination, validity or hashes.
@@ -3801,7 +3832,7 @@ The separately linked plant-technician site is outside this technical college sc
 ```bash
 curl 'https://www.pgcareers.com/widgets' \
   -H 'Content-Type: application/json' \
-  --data-raw '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":500,"jobs":true,"counts":true,"selected_fields":{}}'
+  --data-raw '{"lang":"en_us","country":"us","deviceType":"desktop","pageName":"search-results","ddoKey":"refineSearch","sort":{"field":"postedDate","order":"desc"},"from":0,"size":500,"jobs":true,"counts":true,"selected_fields":{}}'
 ```
 
 - HTTP 200; rows are `refineSearch.data.jobs[]`, with `status=200`. `hits` and `totalHits` are advisory. No cookies, tokens, Origin or Referer are required by the tested curl.
@@ -3845,7 +3876,7 @@ Checked **2026-10-23**. Registered as `rivian` / `company_api_rivian`. Official 
 Search (Postman-importable):
 
 ```bash
-curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&page=1&limit=100&internal=false'
+curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&page=1&limit=100&internal=false&sortBy=posted_date&descending=true'
 ```
 
 Candidate detail, verified HTML with JobPosting JSON-LD (discovery only; the adapter obtains full fields from search):
@@ -3857,7 +3888,7 @@ curl --request GET 'https://careers.rivian.com/careers-home/jobs/33748?lang=en-u
 Student-category comparison (diagnostic scope, deliberately not the runtime filter):
 
 ```bash
-curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&categories=Internships%20%26%20Early%20Career&page=1&limit=100&internal=false'
+curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&categories=Internships%20%26%20Early%20Career&page=1&limit=100&internal=false&sortBy=posted_date&descending=true'
 ```
 
 | Check | Observed evidence |
@@ -4183,7 +4214,7 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=
 
 ### Mastercard — checked 2026-10-27
 
-- Official inventory: https://careers.mastercard.com/us/en/search-results. POST `https://careers.mastercard.com/widgets` with `Content-Type: application/json` and body `{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":100,"jobs":true,"counts":true,"selected_fields":{"country":["United States of America"]}}`.
+- Official inventory: https://careers.mastercard.com/us/en/search-results. POST `https://careers.mastercard.com/widgets` with `Content-Type: application/json` and body `{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"search-results","ddoKey":"refineSearch","sort":{"field":"postedDate","order":"desc"},"from":0,"size":100,"jobs":true,"counts":true,"selected_fields":{"country":["United States of America"]}}`.
 - Response `refineSearch.data.jobs`: offsets 0/100/200/288 returned 100/100/88/0 (300 also empty); advance by raw row count, ignore totals. Local gates retain all supported technical families and both tracks. Detail POST same endpoint, body `{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"job","ddoKey":"jobDetail","jobId":"R-284880"}`; response `jobDetail.data.job`.
 - 288 unique U.S. records; 38 candidate details; one internship, zero graduates. Earliest posting history October 16 despite current October 27 refresh. Public HTML identifies widget URL and Workday Campus/CorporateCareers links; browser network and all-page rendered parity not captured. Probe of four search requests plus 38 details took 3.43 seconds with four detail workers; production details are sequential and not claimed equally fast. No universal fastest-route claim.
 
@@ -4191,7 +4222,7 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=
 ### JPMorganChase — checked 2026-10-27
 
 - Official https://www.jpmorganchase.com/careers/explore-opportunities links Oracle CX_1001. Public Oracle script `main-minimal.js` identifies GET search/details, finder serialization and latest REST base.
-- GET `https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` with `onlyData=true`, `expand=requisitionList.secondaryLocations`, `finder=findReqs;siteNumber=CX_1001,facetsList=NONE,limit=100,offset=0,selectedLocationsFacet=300000000289738`. Unfiltered facets identify United States ID; unfiltered global count 7,317, filtered actual unique 5,367. Country plus no keyword/department/stage restriction retains supported families. Response `items[0].requisitionList`; final offset5300 returned67, offset5367 returned0. Advance by returned rows, ignore reported totals. No multi-value facet semantics needed.
+- GET `https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` with `onlyData=true`, `expand=requisitionList.secondaryLocations`, `finder=findReqs;siteNumber=CX_1001,sortBy=POSTING_DATES_DESC,facetsList=NONE,limit=100,offset=0,selectedLocationsFacet=300000000289738`. Unfiltered facets identify United States ID; unfiltered global count 7,317, filtered actual unique 5,367. Country plus no keyword/department/stage restriction retains supported families. Response `items[0].requisitionList`; final offset5300 returned67, offset5367 returned0. Advance by returned rows, ignore reported totals. No multi-value facet semantics needed.
 - Detail GET `https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails`, `onlyData=true`, `expand=all`, `finder=ById;Id="210774102",siteNumber=CX_1001`. Response `items[0]`; original external publication, public qualifications, country and secondary locations. Detail URL/apply routing is in the official Oracle script; no login or saved cookies used.
 - Research: 55 search requests plus253 candidate details with four workers took77.06seconds; 12 internships/four graduates. Production sequential requests are not claimed equally fast. Full browser ID comparison remains unverified. `/robots.txt` returns a WAF block, while the documented public API is accessible; do not use robots as inventory. Retain public allowlisted fields only.
 
@@ -4220,7 +4251,7 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=
 
 ### Arm — checked 2026-10-27
 
-- Official https://careers.arm.com/search-jobs declares GET `/search-jobs/results`; request parameters match Citi except `SortCriteria=0`. Country facet6252001,CurrentPage1,RecordsPerPage100,SearchResultsModuleName=Search Results,SearchFiltersModuleName=Search Filters,SearchType5,SortDirection1,FacetFilters[0].FacetType2,IsApplied=true. Pages1/2/3 contain100/9/0 jobs plus editorial story cards; exclude only identified `data-page-id` stories. Ignore totals.
+- Official https://careers.arm.com/search-jobs declares GET `/search-jobs/results`; request parameters match Citi except `SortCriteria=1`. Country facet6252001,CurrentPage1,RecordsPerPage100,SearchResultsModuleName=Search Results,SearchFiltersModuleName=Search Filters,SearchType5,SortDirection1,FacetFilters[0].FacetType2,IsApplied=true. Pages1/2/3 contain100/9/0 jobs plus editorial story cards; exclude only identified `data-page-id` stories. Ignore totals.
 - Detail GET `https://careers.arm.com/job/seattle/director-technical-program-management/33099/102211767264`; JSON-LD plus explicit iCIMS Apply link.109 U.S. unique rows,seven candidates,zero eligible internships/graduates. Official internships/graduates link the same search inventory; graduate filter is custom_fields.ExperienceLevel=Graduate, but production uses no stage restriction.
 - Probe1.46seconds for three search requests plusseven details withfour workers. Runtime sequential. Original dates from JobPosting, not sitemap. No browser/all-page rendered parity claimed. aiohttp’s8KiB default header field rejects the public CSP;32KiB source-specific bound verified. Public logo uses the verified official Arm Software GitHub raster avatar; the corporate PNG failed Python TLS validation.
 
@@ -4255,7 +4286,7 @@ curl --location 'https://boards-api.greenhouse.io/v1/boards/affirm/jobs?content=
 
 ### Dell — checked 2026-10-27
 
-- Official https://jobs.dell.com/ redirects to enterpriseplatform.dell.com Oracle CX_1001. GET `https://enterpriseplatform.dell.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` with onlyData=true,expand=requisitionList.secondaryLocations,finder=`findReqs;siteNumber=CX_1001,facetsList=NONE,limit=100,offset=0,selectedLocationsFacet=300000000471434`. Global first response513 advisory total; country facet verified United States. U.S. pages100/100/30/0; advance raw rows, no total stopping.
+- Official https://jobs.dell.com/ redirects to enterpriseplatform.dell.com Oracle CX_1001. GET `https://enterpriseplatform.dell.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` with onlyData=true,expand=requisitionList.secondaryLocations,finder=`findReqs;siteNumber=CX_1001,sortBy=POSTING_DATES_DESC,facetsList=NONE,limit=100,offset=0,selectedLocationsFacet=300000000471434`. Global first response513 advisory total; country facet verified United States. U.S. pages100/100/30/0; advance raw rows, no total stopping.
 - Detail GET `https://enterpriseplatform.dell.com/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails` with onlyData=true,expand=all,finder=`ById;Id="301413",siteNumber=CX_1001`. Four eligible internships/zero graduates;38 candidate details. Complete U.S. research pass24.01seconds. Full browser ID parity was not captured; old TalentBrew indexed pages are historical and not the current source. Dates ExternalPostedStartDate, secondary U.S. locations retained, no family/stage discovery restriction.
 
 ### Electronic Arts (EA) — initial investigation, superseded by authorized undated integration
@@ -4308,15 +4339,15 @@ Each command is independently importable into Postman and uses only public conte
 | `epicgames` | list | `curl --fail --silent --show-error --location --max-time 60 'https://boards-api.greenhouse.io/v1/boards/epicgames/jobs?content=true'` |
 | `airbnb` | list | `curl --fail --silent --show-error --location --max-time 60 'https://boards-api.greenhouse.io/v1/boards/airbnb/jobs?content=true'` |
 | `cloudflare` | list | `curl --fail --silent --show-error --location --max-time 60 'https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=true'` |
-| `mastercard` | list | `curl --fail --silent --show-error --location --max-time 60 --header 'Content-Type: application/json' --data '{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":100,"jobs":true,"counts":true,"selected_fields":{"country":["United States of America"]}}' https://careers.mastercard.com/widgets` |
+| `mastercard` | list | `curl --fail --silent --show-error --location --max-time 60 --header 'Content-Type: application/json' --data '{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"search-results","ddoKey":"refineSearch","sort":{"field":"postedDate","order":"desc"},"from":0,"size":100,"jobs":true,"counts":true,"selected_fields":{"country":["United States of America"]}}' https://careers.mastercard.com/widgets` |
 | `mastercard` | detail | `curl --fail --silent --show-error --location --max-time 60 --header 'Content-Type: application/json' --data '{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"job","ddoKey":"jobDetail","jobId":"R-284880"}' https://careers.mastercard.com/widgets` |
-| `jpmorgan` | list | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode onlyData=true --data-urlencode expand=requisitionList.secondaryLocations --data-urlencode 'finder=findReqs;siteNumber=CX_1001,facetsList=NONE,limit=100,offset=0,selectedLocationsFacet=300000000289738' https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` |
+| `jpmorgan` | list | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode onlyData=true --data-urlencode expand=requisitionList.secondaryLocations --data-urlencode 'finder=findReqs;siteNumber=CX_1001,sortBy=POSTING_DATES_DESC,facetsList=NONE,limit=100,offset=0,selectedLocationsFacet=300000000289738' https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` |
 | `jpmorgan` | detail | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode onlyData=true --data-urlencode expand=all --data-urlencode 'finder=ById;Id="210774102",siteNumber=CX_1001' https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails` |
-| `dell` | list | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode onlyData=true --data-urlencode expand=requisitionList.secondaryLocations --data-urlencode 'finder=findReqs;siteNumber=CX_1001,facetsList=NONE,limit=100,offset=0,selectedLocationsFacet=300000000471434' https://enterpriseplatform.dell.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` |
+| `dell` | list | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode onlyData=true --data-urlencode expand=requisitionList.secondaryLocations --data-urlencode 'finder=findReqs;siteNumber=CX_1001,sortBy=POSTING_DATES_DESC,facetsList=NONE,limit=100,offset=0,selectedLocationsFacet=300000000471434' https://enterpriseplatform.dell.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions` |
 | `dell` | detail | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode onlyData=true --data-urlencode expand=all --data-urlencode 'finder=ById;Id="301413",siteNumber=CX_1001' https://enterpriseplatform.dell.com/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails` |
 | `citi` | list | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode CurrentPage=1 --data-urlencode RecordsPerPage=100 --data-urlencode 'SearchResultsModuleName=Search Results' --data-urlencode 'SearchFiltersModuleName=Search Filters' --data-urlencode SearchType=5 --data-urlencode SortCriteria=5 --data-urlencode SortDirection=1 --data-urlencode 'FacetFilters[0].ID=6252001' --data-urlencode 'FacetFilters[0].FacetType=2' --data-urlencode 'FacetFilters[0].IsApplied=true' https://jobs.citi.com/search-jobs/results` |
 | `citi` | detail | `curl --fail --silent --show-error --location --max-time 60 https://jobs.citi.com/job/new-york/technology-production-support-full-time-analyst-new-york-usa-2027/287/102340905520` |
-| `arm` | list | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode CurrentPage=1 --data-urlencode RecordsPerPage=100 --data-urlencode 'SearchResultsModuleName=Search Results' --data-urlencode 'SearchFiltersModuleName=Search Filters' --data-urlencode SearchType=5 --data-urlencode SortCriteria=0 --data-urlencode SortDirection=1 --data-urlencode 'FacetFilters[0].ID=6252001' --data-urlencode 'FacetFilters[0].FacetType=2' --data-urlencode 'FacetFilters[0].IsApplied=true' https://careers.arm.com/search-jobs/results` |
+| `arm` | list | `curl --fail --silent --show-error --location --max-time 60 --get --data-urlencode CurrentPage=1 --data-urlencode RecordsPerPage=100 --data-urlencode 'SearchResultsModuleName=Search Results' --data-urlencode 'SearchFiltersModuleName=Search Filters' --data-urlencode SearchType=5 --data-urlencode SortCriteria=1 --data-urlencode SortDirection=1 --data-urlencode 'FacetFilters[0].ID=6252001' --data-urlencode 'FacetFilters[0].FacetType=2' --data-urlencode 'FacetFilters[0].IsApplied=true' https://careers.arm.com/search-jobs/results` |
 | `arm` | detail | `curl --fail --silent --show-error --location --max-time 60 https://careers.arm.com/job/seattle/director-technical-program-management/33099/102211767264` |
 | `intel` | list | `curl --fail --silent --show-error --location --max-time 60 --header 'Content-Type: application/json' --data '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}' https://intel.wd1.myworkdayjobs.com/wday/cxs/intel/External/jobs` |
 | `intel` | detail | `curl --fail --silent --show-error --location --max-time 60 https://intel.wd1.myworkdayjobs.com/wday/cxs/intel/External/job/US-Arizona-Phoenix/Hardware-Platform-Applications-Engineer---Military---Aerospace_JR0284700` |
@@ -4359,3 +4390,23 @@ Each command is independently importable into Postman and uses only public conte
 Valve follow-up: https://www.valvesoftware.com/en/ itself displays the jobs, and /en/jobs redirects there. Public detail https://www.valvesoftware.com/en/jobs?job_id=27 supplies Bellevue, WA, USA and explicitly excludes junior-level professionals and internships. The remaining blocker is hiring scope, not site discovery or an unavailable U.S. location.
 
 - Final verification: shared live smoke completed the first 100-detail batch (102 requests); replay of the captured complete public snapshot covered all 350 details in four checkpoint batches and produced seven internships. A live refresh of those seven details returned all seven with unknown dates, and the following warm poll returned zero observations while exercising equivalent-mirror fallback. The final official logo smoke passed. No database or Discord writes were performed.
+
+## Newest-first ordering audit (2026-10-29)
+
+- Updated search examples above use the current sort; earlier dated counts and benchmarks remain historical. Runtime keeps every existing scope filter, page size, detail gate and pacing policy. Totals such as 800 then 799 are advisory and never select the sort or terminate collection. No immutable snapshot, stable secondary sort, incremental cutoff or first-known-ID stop is claimed.
+- Verification used public official HTML/request metadata, scripts read without execution, anonymous API probes, exact curl processes and full read-only adapter runs. No authenticated browser traffic, Postman GUI check or fresh exhaustive browser/API comparison was performed. Existing response and content validation remains in place.
+
+| Changed adapters | Verified search setting on every page | Evidence |
+| --- | --- | --- |
+| Micron | `sort_by=timestamp` (Latest) | Five ten-row pages plus page-one reread had no posting-date inversions or duplicate IDs; priority order had an inversion. Full current adapter: 384 requests, 73 internships / 43 graduates. |
+| Apple | JSON `sort=newest`, for internships and every graduate query | Official `jobsite.main` maps Newest to descending `postingDate`; internship pages one/two returned 25 unique date-ordered records. The sampled `"new grad"` query was empty; the full adapter's other queries retained three eligible graduates. |
+| AMD, Docusign, Rivian | `sortBy=posted_date&descending=true` | All three sites advertise `posted_date`; shared public Jibe script sets descending true. Two 20-row pages per employer had 40 unique IDs, valid dates and no inversions. |
+| JPMorganChase, Dell | Oracle finder `sortBy=POSTING_DATES_DESC` | Two 100-row U.S. pages per tenant had 200 unique IDs and nonincreasing `PostedDate`. The existing Uber adapter already used this setting. |
+| Arm, AT&T | `SortCriteria=1&SortDirection=1` | Official TalentBrew controls identify Date Posted as criterion 1. Sampled first/second/last page-one job details support descending direction 1; direction 0 returned older-first or mixed dates. Citi retains its own verified criterion 5/direction 1. |
+| Mastercard, eBay, Humana, P&G | Phenom JSON `sort.field=postedDate`, `sort.order=desc` | Two pages per host returned respectively 200, 74, 1,000 and 227 rows with no date inversions. Existing Phenom scope and request context are preserved. |
+| Google | RPC search field `[10]=1` for all queries | Official Date and Relevance pages expose request values 1 and 2 respectively. Date-sorted RPC pages returned 40 unique main-query IDs and 19 graduate-query IDs. Original publication timestamps remain unverified and observations retain unknown dates. |
+| Publix | `orderby=date&order=desc` | Explicit [WordPress publication-date descending parameters](https://developer.wordpress.org/rest-api/reference/posts/). First 200 records had one older posting at the front, followed by descending dates; never infer a safe cutoff from that first row. |
+
+- The sort values were reproduced using the actual adapter requests and exact public curl processes. Apple's temporary anonymous CSRF token/cookie files were removed after the check and are never saved in these examples. Micron's separate detail request also succeeded. Page size and offset semantics are unchanged; use the company-specific pagination instructions above.
+- Already explicit date sorts remain in IBM, NVIDIA, Lockheed, Qualcomm, Twilio, Netflix, Amazon, Uber, Citi, Abbott, Adobe, Cisco, Disney, BAE Systems and Universal Parks. Workday CXS, Rippling, Lever/Zoox, LinkedIn's SmartRecruiters listing and NBCUniversal's custom search have no additional verified publication-sort control from this audit; no guessed parameter was added. Full-board endpoints and sitemaps retain complete collection. The [Lever public parameter reference](https://github.com/lever/postings-api#get-a-list-of-job-postings) and [SmartRecruiters posting endpoints](https://developers.smartrecruiters.com/docs/endpoints) do not establish a publication sort for those current requests.
+- All 15 changed adapters completed full live read-only fetches. Dell's details recovered two timeouts through existing shared retries. These checks establish successful current collection, not permanent inventory equality or reduced request counts; source-level test results and deployment status are in [SOURCES](SOURCES.md#newest-first-api-ordering).

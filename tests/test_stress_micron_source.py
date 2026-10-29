@@ -109,7 +109,7 @@ async def test_live_coverage_verifier_compares_ids_not_just_counts(case, monkeyp
         async def __aexit__(self, *args): pass
 
     class FakeSource:
-        search_sort = 'hot'
+        search_sort = 'timestamp'
         def __init__(self, client):
             self.rounds = 0
             self.inventory_metrics = {'advertised_count': 2, 'unique_ids': 2}
@@ -118,7 +118,7 @@ async def test_live_coverage_verifier_compares_ids_not_just_counts(case, monkeyp
             ids = [1, 2]
             if case == 'same_count_different_ids' and self.search_sort == 'distance':
                 ids = [1, 3]
-            if case == 'primary_changes' and self.search_sort == 'hot' and self.rounds == 1:
+            if case == 'primary_changes' and self.search_sort == 'timestamp' and self.rounds == 1:
                 ids = [1, 3]
             return [dict(id=job_id, name='ignored') for job_id in ids], 1
         def candidate(self, _name): return False

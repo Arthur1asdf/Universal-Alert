@@ -217,7 +217,7 @@ async def test_json_internship_request_context_and_paging():
         assert body == {
             'query': '', 'filters': {'locations': ['postLocation-USA'],
                 'teams': [{'team': 'teamsAndSubTeams-STDNT', 'subTeam': 'subTeam-INTRN'}]},
-            'page': page, 'locale': 'en-us', 'sort': '',
+            'page': page, 'locale': 'en-us', 'sort': 'newest',
             'format': {'longDate': 'MMMM D, YYYY', 'mediumDate': 'MMM D, YYYY'},
         }
         headers = call.kwargs['headers']

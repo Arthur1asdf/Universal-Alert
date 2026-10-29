@@ -63,7 +63,7 @@ class ATTSource:
     def params(cls, page):
         return {'CurrentPage': page, 'RecordsPerPage': cls.page_size,
                 'SearchResultsModuleName': 'Search Results', 'SearchFiltersModuleName': 'Search Filters',
-                'SearchType': 5, 'SortCriteria': 0, 'SortDirection': 0,
+                'SearchType': 5, 'SortCriteria': 1, 'SortDirection': 1,
                 'FacetFilters[0].ID': '6252001', 'FacetFilters[0].FacetType': 2,
                 'FacetFilters[0].IsApplied': 'true'}
 

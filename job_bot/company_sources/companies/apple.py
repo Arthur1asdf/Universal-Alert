@@ -98,7 +98,7 @@ class AppleSource:
         return {"query": "", "filters": {
             "locations": ["postLocation-USA"],
             "teams": [{"team": "teamsAndSubTeams-STDNT", "subTeam": "subTeam-INTRN"}],
-        }, "page": page, "locale": "en-us", "sort": "",
+        }, "page": page, "locale": "en-us", "sort": "newest",
             "format": {"longDate": "MMMM D, YYYY", "mediumDate": "MMM D, YYYY"}}
 
     @staticmethod
@@ -106,7 +106,7 @@ class AppleSource:
         # Preserve the verified global phrase searches and validate U.S.
         # locations locally; quoted queries avoid fuzzy OR.
         return {"query": query, "filters": {}, "page": page, "locale": "en-us",
-                "sort": "relevance", "format": {"longDate": "MMMM D, YYYY", "mediumDate": "MMM D, YYYY"}}
+                "sort": "newest", "format": {"longDate": "MMMM D, YYYY", "mediumDate": "MMM D, YYYY"}}
 
     async def _read(self, method: str, url: str, context: str, **kwargs):
         evidence = dict(status="unavailable", content_type="unavailable",
