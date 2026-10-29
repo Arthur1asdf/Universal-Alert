@@ -3876,7 +3876,7 @@ Checked **2026-10-23**. Registered as `rivian` / `company_api_rivian`. Official 
 Search (Postman-importable):
 
 ```bash
-curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&page=1&limit=100&internal=false'
+curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&page=1&limit=100&internal=false&sortBy=posted_date&descending=true'
 ```
 
 Candidate detail, verified HTML with JobPosting JSON-LD (discovery only; the adapter obtains full fields from search):
@@ -3888,7 +3888,7 @@ curl --request GET 'https://careers.rivian.com/careers-home/jobs/33748?lang=en-u
 Student-category comparison (diagnostic scope, deliberately not the runtime filter):
 
 ```bash
-curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&categories=Internships%20%26%20Early%20Career&page=1&limit=100&internal=false'
+curl --request GET 'https://careers.rivian.com/api/jobs?country=United%20States&categories=Internships%20%26%20Early%20Career&page=1&limit=100&internal=false&sortBy=posted_date&descending=true'
 ```
 
 | Check | Observed evidence |

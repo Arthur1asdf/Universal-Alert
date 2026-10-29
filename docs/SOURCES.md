@@ -115,7 +115,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Wells Fargo | `company_api_wellsfargo` | Workday `wf/WellsFargoJobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Zoox | `company_api_zoox` | Lever offset API | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Red Hat | `company_api_redhat` | Workday `redhat/Jobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
-| Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs` | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
+| Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs`; newest-first | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
 | Akuna Capital | `company_api_akunacapital` | `boards-api.greenhouse.io/v1/boards/akunacapital/jobs?content=true` | Full board; local U.S., structured student career stage, technical duties and qualification gates | both |
