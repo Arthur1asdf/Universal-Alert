@@ -1709,7 +1709,7 @@ Checked **2026-10-16**; implemented and registered as `ebay` / `company_api_ebay
 curl --request POST 'https://jobs.ebayinc.com/widgets' \
   --header 'Accept: application/json' \
   --header 'Content-Type: application/json' \
-  --data '{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"search-results","ddoKey":"refineSearch","from":0,"size":100,"jobs":true,"counts":true,"selected_fields":{"country":["United States of America"]}}'
+  --data '{"lang":"en_us","deviceType":"desktop","country":"us","pageName":"search-results","ddoKey":"refineSearch","sort":{"field":"postedDate","order":"desc"},"from":0,"size":100,"jobs":true,"counts":true,"selected_fields":{"country":["United States of America"]}}'
 ```
 
 - Rows: `refineSearch.data.jobs`; count: `refineSearch.totalHits`; page length: `refineSearch.hits`; echoed selection: `refineSearch.data.ui_selections.country`. The adapter checks all of these plus actual records; locale `country=us` alone is not a location filter.
