@@ -23,7 +23,7 @@ Core application code.
 - `company_logo_cards.py` -- DS-1 logo attachments, content-versioned filenames and Discord thumbnail verification
 - `config.py` -- loads AppConfig with explicit, isolated direct-notification channel settings
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
-- `database.py` -- four-table persistence, serialized worker ingestion/matching, unchanged batches, delivery receipts and notification preferences
+- `database.py` -- four-table persistence, worker ingestion/matching, delivery receipts, notification preferences and durable ping checkpoints
 - `direct_scraper_mirror.py` -- direct-observation-only category and All Jobs cards, durable recovery and legacy source cleanup
 - `employer_metadata.py` -- conflict-only job-page employer verification with bounded public fetches and persistent cache
 - `environment.py` -- selects production/development destinations and prevents database fallback
@@ -38,7 +38,7 @@ Core application code.
 - `mvp_runtime.py` -- Discord client, poll loops, startup; leaves application commands untouched
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
-- `reaction_notifications.py` -- letter-only company mappings, conditional reaction-seeding permissions, preference reconciliation and subscriber pings
+- `reaction_notifications.py` -- reaction panels, preference reconciliation and durable subscriber pings with reconnect recovery
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
 - `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
 - `source_codes.py` -- stable DS-1 direct, DS-2+ GitHub and DSJ-17 Jobright footer attribution
@@ -508,6 +508,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
 - `test_new_company_source_workflow.py` -- fixture-backed company adapters through two-pass persistence, date suppression, both tracks and direct copies
 - `test_northropgrumman_company_source.py` -- Northrop sitemap checkpoints, restart/failure recovery, paced details and both-track publishing tests
+- `test_notification_queue.py` -- SQLite/Postgres subscriber intent persistence, batch claims, restart recovery and literal scope isolation
 - `test_nvidia_company_source.py` -- NVIDIA eligibility, pagination, ordering alerts, date boundaries, and SQLite workflow
 - `test_operator_alert_contract.py` -- audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence
 - `test_optiver_company_source.py` -- Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns
@@ -526,7 +527,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_publix_company_source.py` -- Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns
 - `test_qualcomm_company_source.py` -- Qualcomm collection, eligibility and failure regression coverage
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
-- `test_reaction_notifications.py` -- selection intersection, company letter validation, reaction replacement/recovery and safe operator errors
+- `test_reaction_notifications.py` -- reaction selections, durable ping recovery, batch deduplication, isolation and safe operator errors
 - `test_reddit_company_source.py` -- Reddit real rejection controls, synthetic tracks, record skips, totals, operator errors and HTTP recovery
 - `test_repair_direct_logos.py` -- historical logo repair scope, preservation, idempotence and verification tests
 - `test_repair_source_footers.py` -- footer-only migration, ownership, idempotence, archive restoration and edit verification

@@ -105,6 +105,7 @@ class ReactionNotifications:
         self.client: discord.Client | None = None
         self.logger = logging.getLogger(self.__class__.__name__)
         self._lock = asyncio.Lock()
+        self._delivery_lock = asyncio.Lock()
         self._wake = asyncio.Event()
         self._ready = False
         self._generation = 0
@@ -288,6 +289,8 @@ class ReactionNotifications:
                                              "removed_reactions_observed": removed_reactions,
                                              "missing_reaction_seeds": missing_seeds}},
                 )
+        # Never drain under the synchronization lock: delivery rechecks selections.
+        await self.publish_pending()
 
     @monitor_operation("notifications.reaction_event")
     async def reaction_event(self, payload, *, added: bool | None = None) -> None:
@@ -328,30 +331,109 @@ class ReactionNotifications:
         if channel_id == self.config.discord_notification_channel_id and message_ids.intersection(self._messages):
             self.invalidate()
 
+    @staticmethod
+    def _companies(job: CanonicalJob) -> list[str]:
+        identity = _company_identity(job.company)
+        return [key for key, source in COMPANY_SOURCE_REGISTRY.items()
+                if source.source_id in job.source_names
+                or identity in {_company_identity(source.company_name), _company_identity(key)}]
+
     async def _recipients(self, job: CanonicalJob, category: str, guild_id: int) -> set[int]:
         async with self._lock:
             if not self._ready or guild_id != self._guild_id:
                 return set()
-            identity = _company_identity(job.company)
-            companies = [key for key, source in COMPANY_SOURCE_REGISTRY.items()
-                         if source.source_id in job.source_names
-                         or identity in {_company_identity(source.company_name), _company_identity(key)}]
             return await self.database.notification_recipients(
-                self.config.discord_notification_channel_id, job.track, category, companies,
+                self.config.discord_notification_channel_id, job.track, category, self._companies(job),
             )
+
+    @property
+    def _queue_scope(self) -> str:
+        return f"subscriber_notification:{self.config.bot_environment}:{self.config.discord_notification_channel_id}"
 
     @monitor_operation("notifications.notify")
     async def notify(self, *, job: CanonicalJob, category: str, thread, message_id: int) -> None:
-        confirmed, attempted, recipients = 0, 0, set()
+        if not self.config.discord_notification_channel_id:
+            return
+        payload = dict(track=job.track, category=category, companies=self._companies(job),
+                       guild_id=thread.guild.id, thread_id=thread.id, message_id=message_id,
+                       destination_id=self.config.consolidated_channel_id_for_track(job.track), remaining=None)
+        key = f"{self._queue_scope}:{thread.id}:{message_id}"
         try:
-            recipients = await self._recipients(job, category, thread.guild.id)
-            ordered = sorted(recipients)
-            for offset in range(0, len(ordered), MENTION_BATCH_SIZE):
-                # Recheck removals between batches; never broaden this posting's audience.
-                current = await self._recipients(job, category, thread.guild.id)
-                batch = [user_id for user_id in ordered[offset:offset + MENTION_BATCH_SIZE] if user_id in current]
-                if not batch:
-                    continue
+            await self.database.enqueue_subscriber_notification(key, payload)
+        except Exception as error:
+            self._queue_failure(error, "persist intent", payload)
+            return
+        if not self._ready:
+            self.logger.info("subscriber_notification_deferred thread=%s job_message=%s reason=subscriptions_unavailable",
+                             thread.id, message_id)
+            self._wake.set()
+        await self.publish_pending(thread=thread)
+
+    def _queue_failure(self, error: Exception, phase: str, payload: dict) -> None:
+        self.logger.error(
+            "subscriber_notification_queue_failed channel=%s phase=%s thread=%s job_message=%s "
+            "error_type=%s persisted_state=unavailable request_duration=unavailable sdk_retry_count=unavailable",
+            self.config.discord_notification_channel_id, phase, payload.get("thread_id", "unavailable"),
+            payload.get("message_id", "unavailable"), type(error).__name__,
+            extra={"alert_metrics": {**_failure_metrics(error), "retry_delay_seconds": SYNC_INTERVAL}},
+        )
+
+    @monitor_operation("notifications.publish_pending")
+    async def publish_pending(self, *, thread=None) -> None:
+        if not self._ready:
+            return
+        async with self._delivery_lock:
+            try:
+                pending = await self.database.pending_subscriber_notifications(self._queue_scope)
+            except Exception as error:
+                self._queue_failure(error, "read queue", {})
+                return
+            for key, payload in pending:
+                try:
+                    await self._deliver(key, payload, thread=thread if thread and thread.id == payload["thread_id"] else None)
+                except Exception as error:
+                    self._queue_failure(error, "resolve destination or checkpoint batch", payload)
+
+    async def _deliver(self, key: str, payload: dict, *, thread=None) -> None:
+        if not self._ready:
+            return
+        if (payload["guild_id"] != self._guild_id
+                or payload["destination_id"] != self.config.consolidated_channel_id_for_track(payload["track"])):
+            self.logger.info("subscriber_notification_deferred thread=%s job_message=%s reason=destination_changed",
+                             payload["thread_id"], payload["message_id"])
+            return
+        thread = thread or self.client.get_channel(payload["thread_id"]) or await self.client.fetch_channel(payload["thread_id"])
+        if thread.guild.id != payload["guild_id"] or thread.parent_id != payload["destination_id"]:
+            raise NotificationSetupError("queued notification destination does not match configured consolidated parent/guild")
+        confirmed, attempted, recipients = 0, 0, set()
+        while payload is not None:
+            async with self._lock:
+                generation = self._generation
+                if not self._ready:
+                    self.logger.info("subscriber_notification_deferred thread=%s job_message=%s reason=subscriptions_unavailable",
+                                     thread.id, payload["message_id"])
+                    return
+                current = await self.database.notification_recipients(
+                    self.config.discord_notification_channel_id, payload["track"], payload["category"],
+                    [company for company in payload["companies"] if company in COMPANY_SOURCE_REGISTRY],
+                )
+                if not self._ready or generation != self._generation:
+                    return
+                recipients = current if payload["remaining"] is None else current.intersection(payload["remaining"])
+                ordered = sorted(recipients)
+                batch = ordered[:MENTION_BATCH_SIZE]
+                remaining = {**payload, "remaining": ordered[MENTION_BATCH_SIZE:]} if len(ordered) > MENTION_BATCH_SIZE else None
+                if not await self.database.advance_subscriber_notification(key, payload, remaining):
+                    return
+                # Invalidation may race a database await. No network send has begun,
+                # so safely restore this batch for the next complete snapshot.
+                if not self._ready or generation != self._generation:
+                    await self.database.advance_subscriber_notification(key, remaining, payload)
+                    return
+            if not batch:
+                return
+            message_id = payload["message_id"]
+            try:
                 content = " ".join(f"<@{user_id}>" for user_id in batch)
                 content += f"\nNew matching job: https://discord.com/channels/{thread.guild.id}/{thread.id}/{message_id}"
                 attempted += 1
@@ -360,14 +442,18 @@ class ReactionNotifications:
                     replied_user=False,
                 ))
                 confirmed += 1
-        except Exception as error:
-            self.logger.error(
-                "subscriber_notification_failed channel=%s thread=%s job_message=%s batches_confirmed=%s "
-                "batches_attempted=%s matched_users=%s error_type=%s request_duration=unavailable "
-                "sdk_retry_count=unavailable sdk_timeout=unavailable",
-                self.config.discord_notification_channel_id, thread.id, message_id,
-                confirmed, attempted, len(recipients), type(error).__name__,
-                extra={"alert_metrics": {**_failure_metrics(error), "batches_confirmed": confirmed,
-                                         "batches_attempted": attempted, "matched_users": len(recipients),
-                                         "mention_batch_limit": MENTION_BATCH_SIZE}},
-            )
+            except Exception as error:
+                self.logger.error(
+                    "subscriber_notification_failed channel=%s thread=%s job_message=%s batches_confirmed=%s "
+                    "batches_attempted=%s matched_users=%s error_type=%s request_duration=unavailable "
+                    "sdk_retry_count=unavailable sdk_timeout=unavailable",
+                    self.config.discord_notification_channel_id, thread.id, message_id,
+                    confirmed, attempted, len(recipients), type(error).__name__,
+                    extra={"alert_metrics": {**_failure_metrics(error), "batches_confirmed": confirmed,
+                                             "batches_attempted": attempted, "matched_users": len(recipients),
+                                             "mention_batch_limit": MENTION_BATCH_SIZE}},
+                )
+                return
+            self.logger.info("subscriber_notification_sent thread=%s job_message=%s batch_users=%s",
+                             thread.id, message_id, len(batch))
+            payload = remaining

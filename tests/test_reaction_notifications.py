@@ -615,6 +615,7 @@ async def test_pings_are_bounded_explicit_and_do_not_repeat_for_duplicate_choice
                   (("track", "internship"), ("category", "all"), ("category", "swe"), ("company", "ibm"))}
     await database.replace_notification_preferences(555, selections)
     thread = FakeChannel([], channel_id=888)
+    thread.parent_id = 333
     await manager.notify(job=replace(job(), title="@everyone <@&555>"), category="swe", thread=thread, message_id=987)
     assert len(thread.contents) == 3
     pinged = []
@@ -626,6 +627,7 @@ async def test_pings_are_bounded_explicit_and_do_not_repeat_for_duplicate_choice
         pinged.extend(user.id for user in mentions.users)
     assert set(pinged) == users and len(pinged) == len(users)
     empty = FakeChannel([], channel_id=999)
+    empty.parent_id = 333
     await manager.notify(job=job(company="Unknown"), category="swe", thread=empty, message_id=987)
     assert not empty.contents
 
@@ -680,7 +682,176 @@ async def test_only_consolidated_matching_thread_gets_pings_after_real_publish(n
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("route", ["mapping", "sync", "event", "send", "cleanup_permission", "cleanup_http", "seed_permission"])
+@pytest.mark.parametrize("offline_removal", [False, True])
+async def test_published_job_notification_survives_restart_and_rechecks_offline_choices(notifications, offline_removal):
+    manager, database, panel = notifications
+    await subscribe(manager)
+    await _create_pending_delivery(database, track="internship", channel_id=111, source_id="company_api_ibm")
+    primary, consolidated = FakeChannel([], channel_id=111), FakeChannel([], channel_id=333)
+    client = FakeClient({111: primary, 333: consolidated, 555: panel})
+    publisher = TrackChannelPublisher(manager.config, database)
+    publisher.bind_client(client)  # Startup/reconnect: subscriptions are not ready.
+    assert await publisher.publish_pending() == (1, 0)
+    thread = consolidated.messages[0].thread
+    client.channels[thread.id] = thread
+    assert thread.contents == [None]
+    assert len(await database.pending_subscriber_notifications(manager._queue_scope)) == 1
+    if offline_removal:
+        manager.invalidate()
+        await react(manager, "company", "ibm", added=False)
+
+    reopened = Database(manager.config.sqlite_db_path)
+    try:
+        restarted = ReactionNotifications(manager.config, reopened)
+        restarted.client = client
+        await restarted.synchronize()
+        assert len(thread.contents) == (1 if offline_removal else 2)
+        if not offline_removal:
+            assert thread.contents[-1].startswith("<@100>")
+        assert await reopened.pending_subscriber_notifications(manager._queue_scope) == []
+        await restarted.notify(job=job(), category="swe", thread=thread, message_id=1000)
+        await restarted.synchronize()
+        assert len(thread.contents) == (1 if offline_removal else 2)
+        assert await publisher.publish_pending() == (0, 0)
+        assert len(primary.contents) == 1
+    finally:
+        await reopened.close()
+
+
+def notification_thread(manager):
+    thread = FakeChannel([], channel_id=888)
+    thread.parent_id = 333
+    manager.client.channels[thread.id] = thread
+    return thread
+
+
+@pytest.mark.asyncio
+async def test_disconnect_during_snapshot_defers_job_until_valid_resync(notifications, monkeypatch, caplog):
+    caplog.set_level("INFO", logger="ReactionNotifications")
+    manager, database, _ = notifications
+    await subscribe(manager)
+    thread = notification_thread(manager)
+    started, release = asyncio.Event(), asyncio.Event()
+    save = database.replace_notification_preferences
+
+    async def interrupted_snapshot(*args):
+        started.set()
+        await release.wait()
+        await save(*args)
+
+    monkeypatch.setattr(database, "replace_notification_preferences", interrupted_snapshot)
+    sync = asyncio.create_task(manager.synchronize())
+    await started.wait()
+    manager.invalidate()
+    await manager.notify(job=job(), category="swe", thread=thread, message_id=987)
+    release.set()
+    await sync
+    assert not manager._ready and not thread.contents
+    assert "reason=subscriptions_unavailable" in caplog.text
+    assert len(await database.pending_subscriber_notifications(manager._queue_scope)) == 1
+    await asyncio.gather(manager.synchronize(), manager.publish_pending())
+    await manager.synchronize()
+    assert len(thread.contents) == 1
+    assert "<@100>" in thread.contents[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("interruption", ["disconnect", "timeout", "cancel"])
+async def test_interrupted_batches_resume_only_unattempted_current_recipients(notifications, interruption):
+    manager, database, _ = notifications
+    for user_id in range(100, 223):
+        await subscribe(manager, user_id)
+    thread = notification_thread(manager)
+    send = thread.send
+
+    async def interrupted_send(**kwargs):
+        result = await send(**kwargs)  # Discord may accept a send before a timeout/cancel.
+        manager.invalidate()
+        if interruption == "timeout":
+            raise TimeoutError("private-secret")
+        if interruption == "cancel":
+            raise asyncio.CancelledError()
+        return result
+
+    thread.send = interrupted_send
+    if interruption == "cancel":
+        with pytest.raises(asyncio.CancelledError):
+            await manager.notify(job=job(), category="swe", thread=thread, message_id=987)
+    else:
+        await manager.notify(job=job(), category="swe", thread=thread, message_id=987)
+    assert len(thread.contents) == 1
+    await react(manager, "company", "ibm", user_id=150, added=False)
+    await subscribe(manager, user_id=999)  # Do not broaden a partially delivered audience.
+    thread.send = send
+    restarted = ReactionNotifications(manager.config, database)
+    restarted.client = manager.client
+    await restarted.synchronize()
+    await restarted.notify(job=job(), category="swe", thread=thread, message_id=987)
+    pinged = [user.id for mentions in thread.allowed_mentions for user in mentions.users]
+    assert len(pinged) == len(set(pinged)) == 122
+    assert set(pinged) == set(range(100, 223)) - {150}
+    assert await database.pending_subscriber_notifications(manager._queue_scope) == []
+
+
+@pytest.mark.asyncio
+async def test_disconnect_while_claiming_batch_restores_unsent_work(notifications, monkeypatch):
+    manager, database, _ = notifications
+    await subscribe(manager)
+    thread = notification_thread(manager)
+    advance = database.advance_subscriber_notification
+
+    async def interrupted_claim(*args):
+        result = await advance(*args)
+        manager.invalidate()
+        return result
+
+    monkeypatch.setattr(database, "advance_subscriber_notification", interrupted_claim)
+    await manager.notify(job=job(), category="swe", thread=thread, message_id=987)
+    assert not thread.contents
+    assert len(await database.pending_subscriber_notifications(manager._queue_scope)) == 1
+    monkeypatch.setattr(database, "advance_subscriber_notification", advance)
+    await manager.synchronize()
+    assert len(thread.contents) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("change", ["environment", "panel", "destination", "guild"])
+async def test_queued_notification_does_not_cross_configuration_boundaries(notifications, change):
+    manager, database, _ = notifications
+    await subscribe(manager)
+    thread = notification_thread(manager)
+    manager.invalidate()
+    await manager.notify(job=job(), category="swe", thread=thread, message_id=987)
+    changes = {"environment": {"bot_environment": "another"}, "panel": {"discord_notification_channel_id": 777},
+               "destination": {"consolidated_internship_channel_id": 444}, "guild": {}}
+    restarted = ReactionNotifications(replace(manager.config, **changes[change]), database)
+    restarted.client = manager.client
+    if change == "panel":
+        panel = PanelChannel()
+        panel.id = 777
+        restarted.client.channels[777] = panel
+    if change == "guild":
+        thread.guild = SimpleNamespace(id=999)
+    await restarted.synchronize()
+    assert not thread.contents
+    assert len(await database.pending_subscriber_notifications(manager._queue_scope)) == 1
+
+
+@pytest.mark.asyncio
+async def test_notification_batch_claim_rejects_stale_worker(notifications):
+    manager, database, _ = notifications
+    thread = notification_thread(manager)
+    manager.invalidate()
+    await manager.notify(job=job(), category="swe", thread=thread, message_id=987)
+    [(key, payload)] = await database.pending_subscriber_notifications(manager._queue_scope)
+    assert await database.advance_subscriber_notification(key, payload, None)
+    assert not await database.advance_subscriber_notification(key, payload, None)
+    await manager.notify(job=job(), category="swe", thread=thread, message_id=987)
+    assert await database.pending_subscriber_notifications(manager._queue_scope) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("route", ["mapping", "sync", "event", "send", "queue", "queue_read", "checkpoint", "cleanup_permission", "cleanup_http", "seed_permission"])
 async def test_real_failure_routes_render_safe_actionable_operator_reports(notifications, config_factory, route, monkeypatch, tmp_path):
     manager, database, channel = notifications
     await subscribe(manager)
@@ -712,8 +883,16 @@ async def test_real_failure_routes_render_safe_actionable_operator_reports(notif
         elif route == "event":
             database.update_notification_preference = AsyncMock(side_effect=RuntimeError("private-user-data"))
             await react(manager, "company", "ibm", added=False)
+        elif route in {"queue", "queue_read", "checkpoint"}:
+            method = {"queue": "enqueue_subscriber_notification", "queue_read": "pending_subscriber_notifications",
+                      "checkpoint": "advance_subscriber_notification"}[route]
+            monkeypatch.setattr(database, method, AsyncMock(side_effect=RuntimeError("private-user-data token=private-secret")))
+            destination = notification_thread(manager)
+            await manager.notify(job=job(), category="swe", thread=destination, message_id=987)
+            assert not destination.contents
         else:
             destination = FakeChannel([], channel_id=888, send_error=TimeoutError("private-user-data token=private-secret"))
+            destination.parent_id = 333
             await manager.notify(job=job(), category="swe", thread=destination, message_id=987)
     manager.logger.removeHandler(handler)
     assert len(errors) == 1
@@ -732,6 +911,10 @@ async def test_real_failure_routes_render_safe_actionable_operator_reports(notif
     if route == "send":
         assert "batches_confirmed=0" in attachment and "batches_attempted=1" in attachment
         assert "not replayed" in attachment
+    elif route in {"queue", "queue_read", "checkpoint"}:
+        assert "persisted_state=unavailable" in attachment
+        assert "unrecorded intent cannot be recovered" in attachment
+        assert "60-second sweep" in attachment and "job_message=" in attachment
     else:
         assert not manager._ready and "60 seconds" in attachment
     if route == "mapping":

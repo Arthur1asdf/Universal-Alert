@@ -976,6 +976,45 @@ class Database:
             ).fetchall()
         return {int(row["user_id"]) for row in rows}
 
+    async def enqueue_subscriber_notification(self, key: str, payload: dict) -> None:
+        """Keep the first intent or terminal receipt for this consolidated card."""
+        async with self._lock:
+            try:
+                self._connection.execute(
+                    "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?) "
+                    "ON CONFLICT(key) DO NOTHING", (key, _json_dump(payload), _utc_now()),
+                )
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+
+    async def pending_subscriber_notifications(self, scope: str) -> list[tuple[str, dict]]:
+        prefix = f"{scope}:"
+        async with self._lock:
+            rows = self._connection.execute(
+                "SELECT key, value FROM app_state WHERE substr(key, 1, ?) = ? AND value <> 'complete' "
+                "ORDER BY updated_at, key", (len(prefix), prefix),
+            ).fetchall()
+        return [(row["key"], json.loads(row["value"])) for row in rows]
+
+    async def advance_subscriber_notification(
+        self, key: str, expected: dict | None, remaining: dict | None,
+    ) -> bool:
+        """Claim a batch before sending; a stale worker cannot claim it twice."""
+        async with self._lock:
+            try:
+                changed = self._connection.execute(
+                    "UPDATE app_state SET value=?, updated_at=? WHERE key=? AND value=?",
+                    (_json_dump(remaining) if remaining is not None else "complete", _utc_now(), key,
+                     _json_dump(expected) if expected is not None else "complete"),
+                ).rowcount
+                self._connection.commit()
+                return bool(changed)
+            except Exception:
+                self._connection.rollback()
+                raise
+
     async def set_digest_cursor(self, channel_id: int, cursor: str) -> None:
         async with self._lock:
             now = _utc_now()

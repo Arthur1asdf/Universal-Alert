@@ -128,6 +128,7 @@ class FakeMessage:
     async def create_thread(self, *, name, auto_archive_duration):
         assert self.thread is None
         self.thread = FakeChannel([], channel_id=self.id)
+        self.thread.parent_id = self.channel.id
         self.thread.name = name
         self.thread.locked = False
         self.thread.archived = False

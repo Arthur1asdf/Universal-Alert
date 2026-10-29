@@ -768,7 +768,7 @@ The active database has four application tables, plus PostgreSQL's Alembic versi
 
 - `canonical_jobs`: URL identity, compact source observations, delivery status, and Discord message receipt.
 - `feed_state`: source checkpoints and the latest run/retry result in `last_run`.
-- `app_state`: baseline and digest checkpoints.
+- `app_state`: baseline/digest and source checkpoints, direct-copy receipts, and subscriber notification intents/batch receipts.
 - `notification_preferences`: user track/category/company reaction selections, added by migration `20261016_0015`.
 
 Inspect `canonical_jobs.observations` for attribution and dates, job delivery fields

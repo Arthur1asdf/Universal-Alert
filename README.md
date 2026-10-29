@@ -115,7 +115,7 @@ The current schema has four application tables:
 | --- | --- |
 | `canonical_jobs` | Job details, application URLs, compact source metadata and direct-observation display snapshots, delivery status, and Discord receipts. |
 | `feed_state` | Each source's polling checkpoints, baseline, and latest retry/error state. |
-| `app_state` | Bot-wide baseline/digest checkpoints and direct-copy queue/receipts. |
+| `app_state` | Bot-wide checkpoints, direct-copy receipts, and pending subscriber notifications with batch receipts. |
 | `notification_preferences` | User track/category/company reaction selections, scoped to the preference channel and reaction type. |
 
 PostgreSQL also has Alembic's `alembic_version` bookkeeping table, for five tables total.
@@ -190,7 +190,7 @@ is sent once per card, with mentions disabled. Other threads, digests and human
 messages are excluded. There is no history backfill or automatic replay after a
 copy failure; original job receipts stay valid. Restart the bot to activate changes.
 
-The notification channel needs **View Channel**, **Send Messages**, **Embed Links**, and **Read Message History**. Grant **Add Reactions** so the bot can create panels and seed new choices; existing fully seeded panels can synchronize without it. On startup the bot creates/reuses three sections: Intern/New Grad, job-family threads (including All threads), and paginated directly scraped companies. Users receive a job ping only when all three match. Removing reactions opts out; selecting nothing is silent. Mapping configuration lives in [`job_bot/notification_mappings.json`](job_bot/notification_mappings.json); only user selections are stored in the database. Apply migrations and restart the existing bot to activate the feature. See [reaction subscriptions](docs/ARCHITECTURE.md#reaction-subscriptions) for persistence and recovery.
+The notification channel needs **View Channel**, **Send Messages**, **Embed Links**, and **Read Message History**. Grant **Add Reactions** so the bot can create panels and seed new choices; existing fully seeded panels can synchronize without it. On startup the bot creates/reuses three sections: Intern/New Grad, job-family threads (including All threads), and paginated directly scraped companies. Users receive a job ping only when all three match. Removing reactions opts out; selecting nothing is silent. Mapping configuration lives in [`job_bot/notification_mappings.json`](job_bot/notification_mappings.json); selections and pending notification receipts persist in the database. New consolidated cards queue their pings through reconnects and restarts, then recheck current selections after synchronization. Claimed batches are never replayed; unattempted batches remain queued. This recovery change requires deployment and restart, with no new migration or historical ping backfill. See [reaction subscriptions](docs/ARCHITECTURE.md#reaction-subscriptions) for persistence and recovery.
 
 Company choices use alphabet letter emojis and display in letter order, preserving existing company assignments and any gaps. Existing reaction rows retain their order to preserve user selections. Explicit replacements update the existing card and remove the old reaction before adding the new letter; users of the removed emoji must select the new letter again. Clearing old user reactions additionally requires **Manage Messages**.
 
