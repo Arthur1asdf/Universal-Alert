@@ -55,7 +55,8 @@ class RivianSource:
     @classmethod
     def search_params(cls, page: int = 1) -> dict:
         # Early-career electrical jobs also appear outside the student category.
-        return dict(country='United States', internal='false', page=page, limit=cls.page_size)
+        return dict(country='United States', internal='false', page=page, limit=cls.page_size,
+                    sortBy='posted_date', descending='true')
 
     def _error(self, endpoint: str, context: str, expected: str, observed: str, evidence: Mapping) -> RivianResponseError:
         return RivianResponseError(endpoint, context, expected, observed, {
@@ -117,7 +118,7 @@ class RivianSource:
 
     async def _page(self, page: int, *, scan: str = 'collection') -> tuple[list, dict, str]:
         context = (f'search/pagination page={page} limit={self.page_size} country=United_States '
-                   f'internal=false sort=relevance scan={scan}')
+                   f'internal=false sort=posted_date descending=true scan={scan}')
         self._metrics['search_requests'] += 1
         self._metrics.update(reported_total='unavailable', page_rows='unavailable')
         data, evidence = await self._get(SEARCH_URL, self.search_params(page), context)
