@@ -38,7 +38,7 @@ Core application code.
 - `mvp_runtime.py` -- Discord client, poll loops, startup; leaves application commands untouched
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
-- `reaction_notifications.py` -- letter-only company mappings, conditional reaction-seeding permissions, preference reconciliation and subscriber pings
+- `reaction_notifications.py` -- reaction panels, preference reconciliation and durable subscriber pings with reconnect recovery
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
 - `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
 - `source_codes.py` -- stable DS-1 direct, DS-2+ GitHub and DSJ-17 Jobright footer attribution
@@ -527,7 +527,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_publix_company_source.py` -- Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns
 - `test_qualcomm_company_source.py` -- Qualcomm collection, eligibility and failure regression coverage
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
-- `test_reaction_notifications.py` -- selection intersection, company letter validation, reaction replacement/recovery and safe operator errors
+- `test_reaction_notifications.py` -- reaction selections, durable ping recovery, batch deduplication, isolation and safe operator errors
 - `test_reddit_company_source.py` -- Reddit real rejection controls, synthetic tracks, record skips, totals, operator errors and HTTP recovery
 - `test_repair_direct_logos.py` -- historical logo repair scope, preservation, idempotence and verification tests
 - `test_repair_source_footers.py` -- footer-only migration, ownership, idempotence, archive restoration and edit verification
