@@ -105,8 +105,9 @@ class AMDSource:
             seen: set[str] = set()
             collected = 0
             for page in range(1, self.max_pages + 2):
-                params = dict(page=page, limit=self.page_size, internal='false', country='United States', **facet)
-                context = f'query={query} page={page} limit={self.page_size} internal=false country=United States {facet}'
+                params = dict(page=page, limit=self.page_size, internal='false', country='United States',
+                              sortBy='posted_date', descending='true', **facet)
+                context = f'query={query} page={page} limit={self.page_size} internal=false country=United States sort=posted_date descending=true {facet}'
                 data, evidence = await self._page(params, context)
                 requests += 1
                 rows = data['jobs']
