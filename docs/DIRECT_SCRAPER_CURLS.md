@@ -1163,6 +1163,8 @@ curl --get 'https://careers.amd.com/api/jobs' \
   --data-urlencode 'page=1' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'internal=false' \
+  --data-urlencode 'sortBy=posted_date' \
+  --data-urlencode 'descending=true' \
   --data-urlencode 'country=United States' \
   --data-urlencode 'categories=Student / Intern / Temp' \
   --header 'Accept: application/json'
@@ -1175,6 +1177,8 @@ curl --get 'https://careers.amd.com/api/jobs' \
   --data-urlencode 'page=1' \
   --data-urlencode 'limit=10' \
   --data-urlencode 'internal=false' \
+  --data-urlencode 'sortBy=posted_date' \
+  --data-urlencode 'descending=true' \
   --data-urlencode 'country=United States' \
   --data-urlencode 'tags1=Yes' \
   --header 'Accept: application/json'
