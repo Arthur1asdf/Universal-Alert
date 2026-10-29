@@ -100,7 +100,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Chime | `company_api_chime` | Greenhouse `chime` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Affirm | `company_api_affirm` | Greenhouse `affirm` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Mastercard | `company_api_mastercard` | Phenom widgets search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
-| JPMorganChase | `company_api_jpmorgan` | Oracle CX_1001 U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| JPMorganChase | `company_api_jpmorgan` | Oracle CX_1001 U.S. search/details; newest-first | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Citi | `company_api_citi` | TalentBrew results API / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Intel | `company_api_intel` | Workday `intel/External` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Qualcomm | `company_api_qualcomm` | Eightfold PCS U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
@@ -109,7 +109,7 @@ First-party career site APIs. Polled on the company source timer (separate from 
 | Epic Games | `company_api_epicgames` | Greenhouse `epicgames` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Airbnb | `company_api_airbnb` | Greenhouse `airbnb` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Cloudflare | `company_api_cloudflare` | Greenhouse `cloudflare` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
-| Dell | `company_api_dell` | Oracle CX_1001 U.S. search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Dell | `company_api_dell` | Oracle CX_1001 U.S. search/details; newest-first | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Fidelity Investments | `company_api_fidelity` | Workday `fmr/FidelityCareers` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Vanguard | `company_api_vanguard` | Workday `vanguard/vanguard_external` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Wells Fargo | `company_api_wellsfargo` | Workday `wf/WellsFargoJobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
