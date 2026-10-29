@@ -67,7 +67,8 @@ class PublixSource:
 
         try:
             response = await self.http_client.request('GET', API,
-                params={'per_page': self.page_size, 'page': page, '_fields': FIELDS},
+                params={'per_page': self.page_size, 'page': page, '_fields': FIELDS,
+                        'orderby': 'date', 'order': 'desc'},
                 headers={'Accept': 'application/json'}, expected_status=(200, 400),
                 read_body=True, defer_rate_limits=True)
             async with response:

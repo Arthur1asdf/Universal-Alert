@@ -72,7 +72,8 @@ async def test_live_controls_empty_and_synthetic_tracks():
     assert result.content_sha == (await PublixSource(client()).fetch()).content_sha
     for expected_page, call in zip([1, 2, 1, 2], http.request.await_args_list, strict=True):
         assert call.args == ('GET', API)
-        assert call.kwargs == dict(params={'page': expected_page, 'per_page': 100, '_fields': FIELDS},
+        assert call.kwargs == dict(params={'page': expected_page, 'per_page': 100, '_fields': FIELDS,
+                                          'orderby': 'date', 'order': 'desc'},
             headers={'Accept': 'application/json'}, expected_status=(200, 400), read_body=True, defer_rate_limits=True)
 
 
