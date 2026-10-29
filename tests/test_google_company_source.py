@@ -101,8 +101,10 @@ async def test_verified_inventory_tracks_scope_and_request():
     query = json.loads(json.loads(GoogleSource.payload(2)['f.req'])[0][0][1])[0]
     assert query[6] == [['United States']] and query[7] == 2 and query[16] == [1, 5]
     assert query[0] is None  # No SWE-only keyword/department filter.
+    assert query[10] == 1  # The official site's Date sort.
     graduate = json.loads(json.loads(GoogleSource.payload(1, 'graduate')['f.req'])[0][0][1])[0]
-    assert graduate[0] == 'graduate' and len(graduate) == 8  # No experience restriction.
+    assert graduate[0] == 'graduate' and len(graduate) == 11  # No experience restriction.
+    assert graduate[10] == 1
     assert not (await GoogleSource(client([])).fetch()).observations
 
 

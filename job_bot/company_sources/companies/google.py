@@ -80,10 +80,12 @@ class GoogleSource:
     @staticmethod
     def payload(page: int, keyword: str | None = None) -> dict[str, str]:
         # Observed public SearchJobs request: country at 6, 1-based page at 7,
-        # experience levels at 16 (1=Early, 5=Intern & Apprentice; OR semantics).
-        request = [keyword, None, None, None, 'en', None, [['United States']], page]
+        # Date sort at 10; experience levels at 16
+        # (1=Early, 5=Intern & Apprentice; OR semantics).
+        request = [keyword, None, None, None, 'en', None, [['United States']], page,
+                   None, None, 1]
         if keyword is None:
-            request.extend([None, None, None, None, None, None, None, None, [1, 5]])
+            request.extend([None, None, None, None, None, [1, 5]])
         query = [request]
         return {'f.req': json.dumps([[['r06xKb', json.dumps(query, separators=(',', ':')), None, '3']]],
                                    separators=(',', ':'))}
