@@ -1445,7 +1445,7 @@ Each block is a separately importable Postman request. These POSTs require form 
 ```bash
 curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute?rpcids=r06xKb' \
   -H 'Content-Type: application/x-www-form-urlencoded' \
-  --data-raw 'f.req=[[["r06xKb","[[null,null,null,null,\"en\",null,[[\"United States\"]],1,null,null,null,null,null,null,null,null,[1,5]]]",null,"3"]]]'
+  --data-raw 'f.req=[[["r06xKb","[[null,null,null,null,\"en\",null,[[\"United States\"]],1,null,null,1,null,null,null,null,null,[1,5]]]",null,"3"]]]'
 ```
 
 **Supplemental graduate searches, without experience restrictions:**
@@ -1453,19 +1453,19 @@ curl --fail --silent --show-error 'https://www.google.com/about/careers/applicat
 ```bash
 curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute?rpcids=r06xKb' \
   -H 'Content-Type: application/x-www-form-urlencoded' \
-  --data-raw 'f.req=[[["r06xKb","[[\"\\\"early career\\\"\",null,null,null,\"en\",null,[[\"United States\"]],1]]",null,"3"]]]'
+  --data-raw 'f.req=[[["r06xKb","[[\"\\\"early career\\\"\",null,null,null,\"en\",null,[[\"United States\"]],1,null,null,1]]",null,"3"]]]'
 ```
 
 ```bash
 curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute?rpcids=r06xKb' \
   -H 'Content-Type: application/x-www-form-urlencoded' \
-  --data-raw 'f.req=[[["r06xKb","[[\"graduate\",null,null,null,\"en\",null,[[\"United States\"]],1]]",null,"3"]]]'
+  --data-raw 'f.req=[[["r06xKb","[[\"graduate\",null,null,null,\"en\",null,[[\"United States\"]],1,null,null,1]]",null,"3"]]]'
 ```
 
 ```bash
 curl --fail --silent --show-error 'https://www.google.com/about/careers/applications/_/HiringCportalFrontendUi/data/batchexecute?rpcids=r06xKb' \
   -H 'Content-Type: application/x-www-form-urlencoded' \
-  --data-raw 'f.req=[[["r06xKb","[[\"\\\"entry level\\\"\",null,null,null,\"en\",null,[[\"United States\"]],1]]",null,"3"]]]'
+  --data-raw 'f.req=[[["r06xKb","[[\"\\\"entry level\\\"\",null,null,null,\"en\",null,[[\"United States\"]],1,null,null,1]]",null,"3"]]]'
 ```
 
 - The nested request is an array containing one search record. Field `[0]` is the keyword, `[4]` is language `en`, `[6]` is `[["United States"]]`, `[7]` is the **one-based page**, and optional `[16]` is experience levels `[1,5]` (Early OR Intern & Apprentice). The keyword searches omit the level field. Change only the page integer after the country array to request page two; preserve the nested JSON escaping. All scope strings come from the observed public search UI/request.
@@ -1506,7 +1506,7 @@ curl --fail --silent --show-error 'https://www.google.com/about/careers/applicat
 **Repeated count mismatch investigation (2026-10-17):**
 
 - The reported fourth attempt changed 135 → 133 on page five after 80 rows, with HTTP 200. Two anonymous eight-request scans reproduced changing counts: the first returned totals 135/133, 135 raw rows, one repeated ID and only 134 unique IDs; the second returned 133 unique IDs. Their ID sets differed, while shared public records agreed. This demonstrates page movement; deduplication cannot recover IDs never returned. Neither the reported total nor an empty boundary independently establishes complete board coverage. The internal upstream cause remains unknown.
-- The website's Date sort maps to search field `[10]=1`, verified from its public page request metadata. Two Date scans returned identical 135-ID/public-record sets, but the second still alternated totals 135/134. Date sorting is not a reliable count fix and was not adopted; the existing relevance order and all scope filters remain unchanged.
+- Historical 2026-10-15 Date scans returned identical 135-ID/public-record sets while totals alternated 135/134. On 2026-10-29 the adapter adopted Date (`[10]=1`) for every query/page; official request metadata confirms Relevance is `[10]=2`. Totals remain advisory. The RPC still supplies no verified original publication date.
 - The final policy removes total-based recovery: collect until empty, deduplicate matching job IDs, confirm first/end pages, and preserve strict page limits and record-conflict checks. Tests reproduce 135 raw rows with one cross-page duplicate and a 135 → 133 total change: all 134 observed unique IDs return once, without restarting or claiming a missing 135th job was found. Short pages, entirely duplicate pages, unusable totals, malformed jobs, record conflicts and looping endpoints have separate regression cases.
 - Two final read-only runs of empty-page pagination each completed 20 requests with identical content hashes: 159 unique candidates, 15 internships, 53 new-grad roles and 91 rejections, in 5.909/4.765 seconds. The primary query returned 135 unique IDs and ended on page eight; supplemental searches returned 8/20/0 IDs and ended on pages 2/2/1. Counts were stable during these live checks; controlled tests verify changing totals and duplicates through two-pass SQLite/fake-Discord publishing. Operator-attachment tests verify record/boundary conflicts and page/row limits stop ingestion. No production database, Discord publishing or deployment was involved. Current complete browser/API parity was not rechecked.
 
