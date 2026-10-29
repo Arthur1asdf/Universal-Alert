@@ -1860,7 +1860,7 @@ Search/list, including all supported technical families and both potential track
 
 ```bash
 curl -sS --max-time 30 \
-  'https://careers.docusign.com/api/jobs?country=United%20States&internal=false&limit=100&page=1&sortBy=relevance&descending=false' \
+  'https://careers.docusign.com/api/jobs?country=United%20States&internal=false&limit=100&page=1&sortBy=posted_date&descending=true' \
   -H 'Accept: application/json'
 ```
 
