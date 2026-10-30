@@ -305,7 +305,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'job_bot/company_sources/logo_assets/originals/universalmusic.png': 'Reviewed official Universal Music raster mark',
     'job_bot/company_sources/logo_assets/universalmusic.png': 'Centered Universal Music mark on an opaque white 256px tile',
     "tests/test_disney_workflow.py": "Disney two-pass SQLite and fake-Discord tracks, historical suppression and direct/All Jobs copies",
-    "job_bot/company_sources/companies/disney.py": "Disney U.S. Phenom inventory, native/Workday applications, local career gates and safe errors",
+    "job_bot/company_sources/companies/disney.py": "Disney API collection with cached detail checks and verified newest-first overlap",
     "tests/test_disney_company_source.py": "Disney real tracks, synthetic hardware, pagination, record skips, operator and HTTP regressions",
     "tests/fixtures/company_sources/disney_jobs.json": "Eleven selected Disney public records and qualification excerpts, not a complete inventory",
     "job_bot/company_sources/logo_assets/originals/disney.png": "Reviewed official Disney Careers black wordmark PNG",
