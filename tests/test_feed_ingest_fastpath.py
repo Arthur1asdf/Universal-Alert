@@ -268,7 +268,7 @@ async def test_direct_copy_recovery_still_runs_for_unchanged_jobs(setup, monkeyp
     monkeypatch.setattr(db, "queue_direct_copy_for_sent_job", queue)
     stats = await pipeline.ingest_observations([item], suppress_delivery=False)
     assert stats.unchanged == 1
-    queue.assert_awaited_once_with(rows(db)[0]["id"], 444)
+    queue.assert_awaited_once_with(rows(db)[0]["id"], 444, require_discovery=False)
 
 
 @pytest.mark.asyncio

@@ -146,6 +146,7 @@ class CompanySourceRunner:
         *,
         proxy_route: SourceProxyRoute | None = None,
         queue_wait_seconds: float = 0.0,
+        backfill: bool = False,
     ) -> CompanySourceRunStats:
         lock = self._source_locks.setdefault(source_key, asyncio.Lock())
         if lock.locked():
@@ -195,10 +196,22 @@ class CompanySourceRunner:
                     and state["repository"] == source_repository
                     and state["path"] == source_path
                 )
+                context.stage = "read discovery baseline"
+                discovery_baselined = source_baselined and (
+                    await self.database.get_company_discovery_baseline(source.source_id) == source_path
+                )
+                if backfill or not source_baselined:
+                    context.stage = "reset discovery baseline"
+                    await self.database.set_company_discovery_baseline(source.source_id, None)
+                    discovery_baselined = False
                 restore_checkpoint = getattr(source, "restore_checkpoint", None)
                 if restore_checkpoint is not None:
                     context.stage = "read company source checkpoint"
                     restore_checkpoint(await self.database.get_company_source_checkpoint(source.source_id))
+                    if discovery_baselined and getattr(source, "requires_baseline", False):
+                        context.stage = "reset discovery baseline"
+                        await self.database.set_company_discovery_baseline(source.source_id, None)
+                        discovery_baselined = False
                 while True:
                     context.stage = "fetch company source"
                     counters = {key: getattr(http_client, key, 0)
@@ -225,7 +238,7 @@ class CompanySourceRunner:
                             })
                         target = (
                             eligible_observations
-                            if is_publishable_date(
+                            if discovery_baselined or is_publishable_date(
                                 observation.posted_date,
                                 self.config.schedule_timezone,
                             )
@@ -251,6 +264,7 @@ class CompanySourceRunner:
                             ingest = await self.pipeline.ingest_observations(
                                 observations,
                                 suppress_delivery=suppress_delivery,
+                                publish_by_discovery=discovery_baselined,
                             )
                         stats.add_ingest(ingest)
                         ingest_errors.extend(ingest.errors)
@@ -268,7 +282,7 @@ class CompanySourceRunner:
                         etag=None,
                         content_sha=result.content_sha,
                         last_modified=None,
-                        baseline_complete=True,
+                        baseline_complete=source_baselined or not result.continue_after_checkpoint,
                     )
                     await self.database.record_source_run(
                         source_name=source.source_id,
@@ -285,6 +299,7 @@ class CompanySourceRunner:
                             "canonicals_merged": stats.canonicals_merged,
                             "deliveries_queued": stats.deliveries_queued,
                             "deliveries_suppressed": stats.deliveries_suppressed,
+                            "publication_policy": "discovery" if discovery_baselined else "date_baseline",
                         },
                     )
                     if result.checkpoint is not None:
@@ -296,6 +311,9 @@ class CompanySourceRunner:
                     if result.checkpoint is None or restore_checkpoint is None:
                         raise RuntimeError("Source continuation requires a durable checkpoint and restore hook")
                     restore_checkpoint(result.checkpoint)
+                if not discovery_baselined:
+                    context.stage = "save discovery baseline"
+                    await self.database.set_company_discovery_baseline(source.source_id, source_path)
                 stats.baseline_completed = not source_baselined
                 if rate_limit_attempts:
                     stats.warning_details.append(ScrapeFailure(
@@ -318,6 +336,25 @@ class CompanySourceRunner:
             except Exception as exc:
                 stats.elapsed_seconds = time.monotonic() - started
                 failure = ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage)
+                discovery_state_failure = context.stage in {
+                    "read discovery baseline", "reset discovery baseline", "save discovery baseline",
+                }
+                if discovery_state_failure:
+                    # Database exception text may contain private connection details.
+                    exc = RuntimeError(
+                        f"{source.source_id}: {context.stage} failed ({type(exc).__name__}); "
+                        "publication baseline persistence is unconfirmed. Cause: unknown; raw database evidence omitted."
+                    )
+                    failure = replace(
+                        ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage),
+                        expected="Durable publication baseline matching this company source URL.",
+                        metrics={"operation_attempts": 1, "database_timeout": "unavailable", "http_status": "not applicable"},
+                        impact=("The source inventory was ingested; existing deliveries remain."
+                                if context.stage == "save discovery baseline"
+                                else "This source stopped before HTTP requests or ingestion."),
+                        next_step="Check database access. No immediate retry; the next scheduled poll reads durable state again. "
+                                  "An absent baseline keeps date checks enabled and existing jobs deduplicate.",
+                    )
                 checkpoint_failure = context.stage in {"read company source checkpoint", "save company source checkpoint"}
                 if checkpoint_failure:
                     saving = context.stage.startswith("save")
@@ -421,7 +458,7 @@ class CompanySourceRunner:
                     self.logger.exception("company_source_error_record_failed source=%s", source.source_id)
                 if stats.retry_pending:
                     return stats
-                if checkpoint_failure:
+                if checkpoint_failure or discovery_state_failure:
                     raise exc from None
                 raise
             finally:

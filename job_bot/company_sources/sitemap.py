@@ -33,9 +33,11 @@ class SitemapSource(PublicJsonSource):
     def __init__(self, http_client):
         super().__init__(http_client)
         self._checkpoint = {}
+        self.requires_baseline = True
 
     def restore_checkpoint(self, value):
         self._checkpoint = {}
+        self.requires_baseline = True
         if value is None:
             return
         self.context = 'restore sitemap checkpoint'
@@ -59,6 +61,7 @@ class SitemapSource(PublicJsonSource):
         except (ValueError, KeyError, TypeError, RecursionError):
             self.fail('bounded versioned sitemap fingerprints and check times', 'invalid saved checkpoint; contents omitted')
         self._checkpoint = entries
+        self.requires_baseline = False
 
     def sitemap_child(self, url):
         """Only explicitly allowed same-provider child sitemap paths are followed."""

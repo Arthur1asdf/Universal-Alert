@@ -40,6 +40,8 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "tests/test_direct_discovery_policy.py": "direct publication baselines, backfills, checkpoint resets, discovery retries and safe operator failures",
+
     "tests/test_micron_http_recovery.py": "Micron real-client pacing, cooldown cancellation, retry metrics and operator-output regressions",
     'job_bot/company_sources/companies/ea.py': 'EA sitemap and Avature details with explicitly authorized unknown publication dates',
     'tests/test_ea_company_source.py': 'EA undated roles, field validation, checkpoint errors and synthetic graduate/date coverage',
@@ -596,7 +598,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_workday_link_mirror.py": "Workday host and track/thread selection, delivery isolation and operator-facing failure coverage",
     "job_bot/jobright_links.py": "resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions",
     "job_bot/log_threads.py": "permanent Core feeds, Direct scrapers and errors threads, isolated silent error copies, and Jobright notifications",
-    "job_bot/database.py": "four-table persistence, worker ingestion/matching, delivery receipts, notification preferences and durable ping checkpoints",
+    "job_bot/database.py": "four-table persistence, ingestion/matching, direct discovery eligibility, delivery and notification receipts",
     "job_bot/utils/async_work.py": "context-preserving synchronous workers drained before cancellation releases caller locks",
     "tests/test_feed_cpu_work.py": "parser/matcher responsiveness, cancellation-safe transactions, date refresh and identity-first matching",
     "scripts/benchmark_feed_cpu.py": "synthetic parser/matcher CPU benchmark using temporary SQLite without network or credentials",

@@ -365,6 +365,7 @@ class FeedPipeline:
     def _prepare_ingest(
         self, observations: Iterable[JobObservation], suppress_delivery: bool,
         stats: ObservationIngestStats,
+        publish_by_discovery: bool = False,
     ) -> Iterable[tuple[JobObservation, FeedIngestInput]]:
         for observation in observations:
             if (observation.source_id in self._aggregator_sources
@@ -416,6 +417,7 @@ class FeedPipeline:
                 source_label=observation.source_label, source_url=observation.source_url,
                 source_ref=observation.source_ref, posted_date=observation.posted_date,
                 channel_id=channel_id, suppress_delivery=delivery_suppressed,
+                publish_by_discovery=publish_by_discovery,
             )
 
     async def ingest_observations(
@@ -423,12 +425,13 @@ class FeedPipeline:
         observations: Iterable[JobObservation],
         *,
         suppress_delivery: bool,
+        publish_by_discovery: bool = False,
     ) -> ObservationIngestStats:
         """Normalize and persist observations through the shared dedupe boundary."""
 
         batch = tuple(observations)
         stats = ObservationIngestStats(observations=len(batch))
-        prepared = iter(self._prepare_ingest(batch, suppress_delivery, stats))
+        prepared = iter(self._prepare_ingest(batch, suppress_delivery, stats, publish_by_discovery))
         while entries := list(islice(prepared, FEED_INGEST_BATCH_SIZE)):
             requests = [entry for _, entry in entries]
             try:
@@ -475,10 +478,11 @@ class FeedPipeline:
                         direct_copy_channel is not None
                         and not delivery_suppressed
                         and observation.source_id.startswith(("company_api_", "direct_"))
-                        and is_publishable_date(observation.posted_date, self.config.schedule_timezone)
                     ):
+                        dated_eligible = is_publishable_date(observation.posted_date, self.config.schedule_timezone)
                         await self.database.queue_direct_copy_for_sent_job(
                             ingest.canonical_id, direct_copy_channel,
+                            require_discovery=not dated_eligible,
                         )
                 except Exception as exc:
                     stats.errors.append(f"external_id={observation.external_id}: {exc}")

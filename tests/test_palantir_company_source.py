@@ -292,6 +292,7 @@ async def test_incomplete_job_reconsidered_next_poll_without_repeating_existing_
         assert second.observations == 2 and second.canonical_created == second.duplicates == 1
         third = await runner.run('palantir', client([job(), job(GRAD)]))
         assert third.duplicates == 2 and third.canonical_created == 0
-        assert first.deliveries_queued == second.deliveries_queued == third.deliveries_queued == 0
+        assert first.deliveries_queued == third.deliveries_queued == 0
+        assert second.deliveries_queued == 1
     finally:
         await database.close()
