@@ -8,6 +8,7 @@ from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.records import has_fields, skip_record
 from job_bot.company_sources.public_json import PublicJsonSource
@@ -22,6 +23,7 @@ class CapitalOneResponseError(ValueError):
 
 
 class CapitalOneSource(PublicJsonSource):
+    supports_incremental_inventory = True
     source_id = "company_api_capitalone"
     company_name = "Capital One"
     source_url = "https://www.capitalonecareers.com/search-jobs"
@@ -37,7 +39,8 @@ class CapitalOneSource(PublicJsonSource):
                     for value in ("Graduates",)] if campus else
                    [{"ID": "Internship", "FacetType": 5, "IsApplied": True, "FieldName": "industry"}])
         return {"CurrentPage": page, "RecordsPerPage": cls.page_size, "SearchResultsModuleName": "Search Results",
-                "SearchFiltersModuleName": "Search Filters", "SearchType": 5, "FacetFilters": facets}
+                "SearchFiltersModuleName": "Search Filters", "SearchType": 5, "FacetFilters": facets,
+                "SortCriteria": 1, "SortDirection": 1}
 
     @staticmethod
     def safe_url(value: object, job_id: str) -> str:
@@ -97,6 +100,7 @@ class CapitalOneSource(PublicJsonSource):
         self.begin()
         unique, rejected = {}, 0
         for campus in (False, True):
+            incremental = inventory_scan(self, self.api_url, self.body(campus, 1))
             for page in range(1, self.max_pages + 2):
                 data = await self.request_json('POST', self.api_url,
                     f'search campus={campus} page={page} limit={self.page_size}', json=self.body(campus, page))
@@ -119,6 +123,8 @@ class CapitalOneSource(PublicJsonSource):
                                   f'conflicting job_id={row["id"]}')
                     unique[row['id']] = row
                 self.unique_ids = len(unique)
+                if incremental.page(rows, 'id'):
+                    break
         candidates = [row for row in unique.values() if self.candidate(row['title'])]
         if len(candidates) > self.max_details:
             self.fail(f'<= {self.max_details} candidate details', f'candidates={len(candidates)}')
