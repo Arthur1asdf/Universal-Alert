@@ -1261,5 +1261,6 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Shopify | `shopify` | Existing configured collection |
 | Twilio | `twilio` | Four unchanged pages per query after baseline |
 | Uber | `uber` | Four unchanged pages per query after baseline |
+| Universal Music Group | `universalmusic` | Four unchanged pages per query after baseline |
 | Vanguard | `vanguard` | Existing configured collection |
 | Wells Fargo | `wellsfargo` | Existing configured collection |
