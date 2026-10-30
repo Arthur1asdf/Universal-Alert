@@ -40,16 +40,6 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
-    "docs/DIRECT_SOURCE_ORDERING.md": "all registered company collection paths, verified newest-first controls and ordering limitations",
-
-    "tests/test_incremental_company_inventory.py": "27 adapter incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery",
-
-    "job_bot/company_sources/incremental.py": "committed listing fingerprints, thirty unchanged-page hourly boundaries and daily query reconciliation",
-
-    'tests/test_workday_board_rewinds.py': 'Workday reordered/moving heads, duplicate continuation, atomic failure and operator regressions',
-
-    "tests/test_direct_discovery_policy.py": "direct publication baselines, backfills, checkpoint resets, discovery retries and safe operator failures",
-
     "tests/test_micron_http_recovery.py": "Micron real-client pacing, cooldown cancellation, retry metrics and operator-output regressions",
     'job_bot/company_sources/companies/ea.py': 'EA sitemap and Avature details with explicitly authorized unknown publication dates',
     'tests/test_ea_company_source.py': 'EA undated roles, field validation, checkpoint errors and synthetic graduate/date coverage',
@@ -150,6 +140,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'tests/test_added_source_detail_policy.py': 'New detail sources: isolated 403 skips and atomic 401/429/503 failures',
     'tests/test_added_workday_sources.py': 'Added Workday employer and boundary/operator regression coverage',
     'tests/test_wellsfargo_recovery.py': 'Wells Fargo search recovery, cancellation, cooldown and operator evidence regressions',
+    'tests/test_workday_board_rewinds.py': 'Workday reordered/moving heads, duplicate continuation, atomic failure and operator regressions',
     'job_bot/company_sources/talentbrew_board.py': 'Bounded TalentBrew API discovery and public JobPosting validation',
     'tests/test_added_talentbrew_sources.py': 'TalentBrew collection, Citi literal-whitespace parsing and operator regressions',
     'job_bot/company_sources/greenhouse_board.py': 'Verified full-board Greenhouse collector with local eligibility and safe diagnostics',
@@ -582,6 +573,9 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "docs/COMPANY_SOURCE_GUIDE.md": "adding first-party company adapters",
     "docs/JOB_API_DISCOVERY.md": "official-site/API investigation, filter evidence, field mapping, and research handoff",
     "docs/DIRECT_SCRAPER_CURLS.md": "Postman-ready direct company requests, filter boundaries, and future career-level changes",
+    "docs/DIRECT_SOURCE_ORDERING.md": "all registered company collection paths, verified newest-first controls and ordering limitations",
+    "job_bot/company_sources/incremental.py": "committed listing fingerprints, thirty unchanged-page hourly boundaries and daily query reconciliation",
+    "tests/test_incremental_company_inventory.py": "27 adapter incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery",
     "docs/SOURCE_CODES.md": "Discord footer codes mapped to feeds",
     "docs/STRUCTURE.md": "generated file map; descriptions come from this script",
     "scripts/generate_docs.py": "refreshes the file map and flags docs to review; never changes Git staging",
@@ -634,6 +628,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "scripts/smoke_pinterest_source.py": "live Pinterest adapter verification without credentials, database writes, or Discord",
     "job_bot/company_sources/companies/nvidia.py": "NVIDIA bounded U.S. discovery, calendar-date preservation, and ordering diagnostics",
     "tests/test_nvidia_company_source.py": "NVIDIA eligibility, age-independent pagination, ordering alerts and advertised-date publishing",
+    "tests/test_direct_discovery_policy.py": "direct publication baselines, backfills, checkpoint resets, discovery retries and safe operator failures",
     "tests/fixtures/company_sources/nvidia_page_1.json": "NVIDIA-format jobs with synthetic eligibility and malformed-record cases",
     "tests/fixtures/company_sources/nvidia_page_2.json": "NVIDIA-format pagination boundary fixture",
     "tests/fixtures/company_sources/nvidia_empty.json": "valid empty NVIDIA search response",
