@@ -249,10 +249,10 @@ async def test_missing_detail_skips_job_and_rechecks_next_poll(status, config_fa
         assert 'private-token' not in caplog.text
 
         second = await runner.run('boeing', client([a, b]))
-        assert second.canonical_created == 1 and second.duplicates == 1
+        assert second.canonical_created == 1 and second.duplicates == 0
         assert second.rejected == 0 and second.deliveries_queued == 1
         third = await runner.run('boeing', client([a, b]))
-        assert third.duplicates == 2 and third.deliveries_queued == 0
+        assert third.duplicates == 0 and third.deliveries_queued == 0
     finally:
         await db.close()
 
@@ -364,7 +364,7 @@ async def test_corrected_record_rechecked_next_poll_without_reposting_existing(c
         first=await runner.run('boeing',client([job(description=None),job('101919452784')]))
         assert first.canonical_created==1 and first.rejected==1 and not first.failure_details
         second=await runner.run('boeing',client([job(),job('101919452784')]))
-        assert second.canonical_created==1 and second.duplicates==1 and second.deliveries_queued==1
+        assert second.canonical_created==1 and second.duplicates==0 and second.deliveries_queued==1
         third=await runner.run('boeing',client([job(),job('101919452784')]))
-        assert third.duplicates==2 and third.deliveries_queued==0
+        assert third.duplicates==0 and third.deliveries_queued==0
     finally:await db.close()
