@@ -157,7 +157,7 @@ Core application code.
 - `companies/spotify.py` -- Spotify full Lever board, local technical early-career gates and safe public-JSON diagnostics
 - `companies/stripe.py` -- Stripe full Greenhouse board, local U.S. technical early-career gates and safe diagnostics
 - `companies/tmobile.py` -- T-Mobile sitemap discovery, JobPosting eligibility and original Workday detail dates
-- `companies/twilio.py` -- Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection
+- `companies/twilio.py` -- Twilio API collection with cached detail checks and verified newest-first overlap
 - `companies/uber.py` -- Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection
 - `companies/universalmusic.py` -- Universal Music U.S. Workday inventory and candidate-detail eligibility checks
 - `companies/universalparks.py` -- Universal parks and Creative public JSON inventory with local technical early-career gates
