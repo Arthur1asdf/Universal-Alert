@@ -130,7 +130,7 @@ Core application code.
 - `companies/morganstanley.py` -- Morgan Stanley API collection with cached detail checks
 - `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
 - `companies/netflix.py` -- Netflix API collection with cached detail checks and verified newest-first overlap
-- `companies/northropgrumman.py` -- Northrop checkpointed sitemap discovery with isolated malformed PCS detail rejection
+- `companies/northropgrumman.py` -- Northrop Grumman API collection with cached detail checks and verified newest-first overlap
 - `companies/notion.py` -- Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks
 - `companies/nvidia.py` -- NVIDIA bounded U.S. discovery, calendar-date preservation, and ordering diagnostics
 - `companies/optiver.py` -- Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors
@@ -514,7 +514,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_mvp_runtime.py`
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
 - `test_new_company_source_workflow.py` -- fixture-backed company adapters through two-pass persistence, date suppression, both tracks and direct copies
-- `test_northropgrumman_company_source.py` -- Northrop sitemap checkpoints, restart/failure recovery, paced details and both-track publishing tests
+- `test_northropgrumman_company_source.py` -- inactive northropgrumman XML contract and historical publishing regressions
 - `test_notification_queue.py` -- SQLite/Postgres subscriber intent persistence, batch claims, restart recovery and literal scope isolation
 - `test_nvidia_company_source.py` -- NVIDIA eligibility, age-independent pagination, ordering alerts and advertised-date publishing
 - `test_operator_alert_contract.py` -- audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence
