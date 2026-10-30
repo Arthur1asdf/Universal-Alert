@@ -68,7 +68,7 @@ Core application code.
 - `workday_board.py` -- Public Workday CXS collection with order-independent current-head rewind verification
 - `certificates/sectigo_public_server_authentication_ca_dv_r36.pem` -- Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required
 - `companies/abbott.py` -- Abbott API collection with cached detail checks and verified newest-first overlap
-- `companies/adobe.py` -- Adobe Phenom university inventory with safe experience-level gates and bounded candidate details
+- `companies/adobe.py` -- Adobe API collection with cached detail checks and verified newest-first overlap
 - `companies/adyen.py` -- Adyen Greenhouse board with verified U.S. office aliases
 - `companies/affirm.py` -- Affirm verified public Greenhouse board
 - `companies/airbnb.py` -- Airbnb verified public Greenhouse board
