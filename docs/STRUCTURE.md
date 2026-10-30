@@ -415,7 +415,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_added_company_sources.py` -- Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions
 - `test_added_greenhouse_sources.py` -- New Greenhouse registrations: real controls, synthetic tracks and operator evidence
 - `test_added_source_detail_policy.py` -- New detail sources: isolated 403 skips and atomic 401/429/503 failures
-- `test_added_talentbrew_sources.py` -- Verified TalentBrew employer collection and operator regressions
+- `test_added_talentbrew_sources.py` -- TalentBrew collection, Citi literal-whitespace parsing and operator regressions
 - `test_added_workday_sources.py` -- Added Workday employer and boundary/operator regression coverage
 - `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
