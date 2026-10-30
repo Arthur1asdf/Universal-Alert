@@ -37,6 +37,7 @@ class AbbottResponseError(ValueError):
 
 
 class AbbottSource:
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = "company_api_abbott"
     company_name = "Abbott"
@@ -208,7 +209,7 @@ class AbbottSource:
                     f"job_type={type(job).__name__}; received_id={observed_id if self.valid_id(observed_id) else 'invalid/missing'}", evidence, metrics)
             return job
 
-        async for batch in detail_batches(list(enumerate(candidates)), fetch_detail, limit=self.detail_concurrency, source_id=self.source_id):
+        async for batch in detail_batches(list(enumerate(candidates)), fetch_detail, limit=self.detail_concurrency, source_id=self.source_id, source=self, fingerprint=lambda indexed: indexed[1]):
             for _, job in batch:
                 if job is None:
                     rejected += 1

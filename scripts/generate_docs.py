@@ -675,7 +675,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_apple_company_source.py": "Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation",
     "tests/fixtures/company_sources/apple_jobs.json": "sanitized Apple technical early-career search rows and rejection examples",
     "tests/fixtures/company_sources/apple_details.json": "allowlisted Apple internship and early-career qualifications, locations, and source dates",
-    "job_bot/company_sources/companies/abbott.py": "Abbott Phenom U.S. pagination, public visibility validation and safe request/ID diagnostics",
+    "job_bot/company_sources/companies/abbott.py": "Abbott API collection with cached detail checks and verified newest-first overlap",
     "job_bot/company_sources/companies/robinhood.py": "Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates",
     'job_bot/company_sources/companies/epic.py': 'Epic public ID API, durable batches and canonical Avature details',
     "scripts/smoke_company_source.py": "read-only live verification for any registered company adapter without database or Discord",
