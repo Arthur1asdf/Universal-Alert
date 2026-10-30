@@ -1255,6 +1255,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Netflix | `netflix` | Four unchanged pages per query after baseline |
 | Northrop Grumman | `northropgrumman` | Four unchanged pages per query after baseline |
 | Procter & Gamble | `proctergamble` | Four unchanged pages per query after baseline |
+| Qualcomm | `qualcomm` | Four unchanged pages per query after baseline |
 | Red Hat | `redhat` | Existing configured collection |
 | Vanguard | `vanguard` | Existing configured collection |
 | Wells Fargo | `wellsfargo` | Existing configured collection |
