@@ -1218,4 +1218,7 @@ The public PCS collector requests `sort_by=timestamp` on every ten-row page, adv
 
 Completed accepted and ordinary ineligible checks are reused for up to 24 hours. New or changed listings receive detail requests; incomplete/refused records remain retryable when revisited. Initial/backfill checks bypass the shared cache. The runner persists fingerprints only after ingestion succeeds.
 
-The shared cache is available; provider opt-ins are recorded here as they are integrated.
+| Company | Registry key | Listing policy |
+| --- | --- | --- |
+| Dell | `dell` | Four unchanged pages per query after baseline |
+| JPMorganChase | `jpmorgan` | Four unchanged pages per query after baseline |
