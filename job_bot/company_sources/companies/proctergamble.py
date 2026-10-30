@@ -1,6 +1,7 @@
 """P&G's public Phenom U.S. inventory and explicit early-career job segmentation."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import re
 
 from bs4 import BeautifulSoup
@@ -23,6 +24,7 @@ DUTIES = re.compile(
 
 
 class ProcterGambleSource(PublicJsonSource):
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = 'company_api_proctergamble'
     company_name = 'Procter & Gamble'
@@ -179,7 +181,7 @@ class ProcterGambleSource(PublicJsonSource):
         if len(candidates) > self.max_details:
             self.fail(f'at most {self.max_details} candidate details', f'{len(candidates)} candidates')
         observations = []
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             with blocked_detail(self.source_id) as attempt:
                 payload = await self.request_json('POST', self.api_url, f'detail job_id={row["id"]}',
                     json=dict(self.context_body('jobDetail'), jobId=row['id']))
