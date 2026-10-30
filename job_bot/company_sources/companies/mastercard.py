@@ -1,6 +1,7 @@
 """Mastercard Phenom inventory, including Campus and CorporateCareers postings."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import re
 from datetime import UTC, datetime
 
@@ -14,6 +15,7 @@ from job_bot.utils.posting_dates import parse_posting_date
 
 
 class MastercardSource(PublicJsonSource):
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = 'company_api_mastercard'
     company_name = 'Mastercard'
@@ -73,7 +75,7 @@ class MastercardSource(PublicJsonSource):
         if len(candidates) > self.max_details:
             self.fail('bounded candidate details', f'candidates={len(candidates)}')
         rejected += len(seen) - len(candidates)
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             with blocked_detail(self.source_id) as attempt:
                 data = await self.call(dict(self.context_body(), pageName='job', ddoKey='jobDetail', jobId=row['id']),
                                        f'detail job_id={row["id"]}')
