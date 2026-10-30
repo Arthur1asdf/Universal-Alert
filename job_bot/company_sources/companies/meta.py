@@ -105,6 +105,10 @@ class MetaSource:
         self._initial_complete = False
         self._previous_detail_start: float | None = None
 
+    @property
+    def requires_baseline(self) -> bool:
+        return not self._initial_complete
+
     def restore_checkpoint(self, value: str | None) -> None:
         """Restore only committed inventory; never promote a successful HTTP fetch alone."""
         self._checkpoint = {}
