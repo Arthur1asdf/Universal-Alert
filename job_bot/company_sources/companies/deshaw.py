@@ -1,6 +1,7 @@
 """D. E. Shaw & Co.'s public Next.js careers data API and candidate details."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import hashlib
 import json
 import logging
@@ -46,6 +47,7 @@ class DEShawResponseError(ValueError):
 
 
 class DEShawSource(PublicJsonSource):
+    supports_detail_inventory = True
     source_id = 'company_api_deshaw'
     company_name = 'D. E. Shaw & Co.'
     source_url = CAREERS_URL
@@ -180,7 +182,7 @@ class DEShawSource(PublicJsonSource):
                 raise DEShawResponseError('matching row.id and row.data.id',
                     f'row={index}; ID={job_id}; nested_ID={nested_id}', evidence)
         observations, requests = [], self.requests
-        for group, row in rows:
+        for group, row in detail_candidates(self, rows):
             if not isinstance(row, Mapping) or not self.valid_id(row.get('id')):
                 continue
             job = row.get('data')
