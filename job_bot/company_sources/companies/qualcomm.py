@@ -1,6 +1,7 @@
 """Qualcomm's public Eightfold API with complete unfiltered discovery."""
 from datetime import UTC, datetime
 import re
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.eligibility import career_track, technical_title, EXCLUDED, words
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings
@@ -9,6 +10,7 @@ from job_bot.utils.feed_normalization import is_us_location
 
 
 class QualcommSource(PublicJsonSource):
+    supports_incremental_inventory = True
     source_id='company_api_qualcomm'
     company_name='Qualcomm'
     source_url='https://careers.qualcomm.com/careers'
@@ -51,12 +53,15 @@ class QualcommSource(PublicJsonSource):
 
     async def fetch(self):
         self.begin();seen={};offset=0;rejected=0;observations=[]
+        incremental = inventory_scan(self, self.root+"/api/pcsx/search", self.params(0))
         for page in range(self.max_pages+1):
             data=await self.call('search',f'search page={page+1} start={offset} location=United_States; no family/stage filters',self.params(offset))
             rows=self.array(data,'positions')
             if not rows:break
             if page==self.max_pages:self.fail('empty terminal page within page cap',f'page={page+1} start={offset}')
             rejected+=self.add_page(rows,seen,self.record);offset+=len(rows)
+            if incremental.page(rows, 'id'):
+                break
         candidates=[r for r in seen.values() if self.locations(r) and self.candidate(r['title'])]
         rejected+=len(seen)-len(candidates)
         if len(candidates)>self.max_details:self.fail('bounded candidate details',f'candidates={len(candidates)}')

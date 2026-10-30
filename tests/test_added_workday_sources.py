@@ -95,7 +95,7 @@ async def test_short_duplicate_pages_rewind_and_totals(key):
     http=client(key,[a,b],[[a['row']],[b['row']],[b['row']]],rewind=True)
     result=await COMPANY_SOURCE_REGISTRY[key](http).fetch()
     assert len(result.observations)==2
-    assert [c.kwargs['json']['offset'] for c in http.request.call_args_list if c.args[0]=='POST']==[0,1,2,3,3,0]
+    assert [c.kwargs['json']['offset'] for c in http.request.call_args_list if c.args[0]=='POST']==[0,1,2,2,0,3,3,0]
 
 
 @pytest.mark.parametrize('key',SOURCES)

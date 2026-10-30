@@ -62,6 +62,7 @@ class FeedIngestInput:
     channel_id: Optional[int]
     suppress_delivery: bool
     delivery_not_before: Optional[str] = None
+    publish_by_discovery: bool = False
 
     def fingerprint(self) -> str:
         # Only ingestion-relevant raw fields participate; never persist raw payloads.
@@ -597,13 +598,15 @@ class Database:
         channel_id: Optional[int],
         suppress_delivery: bool,
         delivery_not_before: Optional[str] = None,
+        publish_by_discovery: bool = False,
         verified_employers: Mapping[str, str] | None = None,
     ) -> FeedIngestResult:
         async with self._lock:
             return await run_sync(self._ingest_feed_job_sync, job=job, source_id=source_id, external_id=external_id,
                 source_label=source_label, source_url=source_url, source_ref=source_ref,
                 posted_date=posted_date, channel_id=channel_id, suppress_delivery=suppress_delivery,
-                delivery_not_before=delivery_not_before, verified_employers=verified_employers)
+                delivery_not_before=delivery_not_before, publish_by_discovery=publish_by_discovery,
+                verified_employers=verified_employers)
 
     def _ingest_feed_job_sync(
         self,
@@ -618,6 +621,7 @@ class Database:
         channel_id: Optional[int],
         suppress_delivery: bool,
         delivery_not_before: Optional[str] = None,
+        publish_by_discovery: bool = False,
         verified_employers: Mapping[str, str] | None = None,
     ) -> FeedIngestResult:
         application_url = canonicalize_url(job.canonical_url or job.url)
@@ -726,6 +730,16 @@ class Database:
                 "source_id": source_id, "external_id": external_id,
                 "source_label": source_label, "source_url": source_url, "source_ref": source_ref,
                 "posted_date": posted_date,
+                # Only a newly queued direct discovery may bypass age checks.
+                # Reobserving baseline inventory must not upgrade old deliveries.
+                "publish_by_discovery": bool(
+                    publish_by_discovery and not suppress_delivery
+                    and source_id.startswith(("company_api_", "direct_"))
+                    and (canonical_row["state"] is None or (
+                        canonical_row["state"] == "suppressed"
+                        and canonical_row["last_error"] == "third-party listing covered by registered direct scraper"
+                    ))
+                ),
                 "company": job.company,
                 "verified_employer": (verified_employers or {}).get(application_url),
                 "company_logo_url": job.raw_data.get("company_logo_url"),
@@ -738,7 +752,7 @@ class Database:
                 } if source_id.startswith(("company_api_", "direct_")) else None,
                 "ingest_fingerprint": None if verified_employers else FeedIngestInput(
                     job, source_id, external_id, source_label, source_url, source_ref,
-                    posted_date, channel_id, suppress_delivery, delivery_not_before,
+                    posted_date, channel_id, suppress_delivery, delivery_not_before, publish_by_discovery,
                 ).fingerprint(),
             })
             delivery_state: Optional[str] = None
@@ -834,6 +848,9 @@ class Database:
         for index, previous in enumerate(observations):
             if (previous["source_id"], previous["external_id"]) == (observation["source_id"], observation["external_id"]):
                 observation["posted_date"] = observation["posted_date"] or previous.get("posted_date")
+                observation["publish_by_discovery"] = bool(
+                    observation.get("publish_by_discovery") or previous.get("publish_by_discovery")
+                )
                 observations[index] = observation
                 break
         else:
@@ -883,6 +900,29 @@ class Database:
                 (f"company_source_checkpoint:{source_id}",),
             ).fetchone()
         return str(row["value"]) if row else None
+
+    async def get_company_discovery_baseline(self, source_id: str) -> Optional[str]:
+        """Versioned publication baseline; existing deployments first inventory by date."""
+        async with self._lock:
+            row = self._connection.execute(
+                "SELECT value FROM app_state WHERE key=?",
+                (f"company_discovery_baseline_v1:{source_id}",),
+            ).fetchone()
+        return str(row["value"]) if row else None
+
+    async def set_company_discovery_baseline(self, source_id: str, source_url: str | None) -> None:
+        """Complete after all batches, or clear before an explicit backfill."""
+        async with self._lock:
+            try:
+                self._connection.execute(
+                    "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+                    (f"company_discovery_baseline_v1:{source_id}", source_url or "", _utc_now()),
+                )
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
 
     async def set_company_source_checkpoint(self, source_id: str, checkpoint: str) -> None:
         """Commit only after the runner has successfully ingested the source delta."""
@@ -1297,15 +1337,17 @@ class Database:
             (f"{key}:pending", payload, now, f"{key}:sent"),
         )
 
-    async def queue_direct_copy_for_sent_job(self, canonical_id: int, channel_id: int) -> None:
+    async def queue_direct_copy_for_sent_job(
+        self, canonical_id: int, channel_id: int, *, require_discovery: bool = False,
+    ) -> None:
         """Handle a direct source discovering a job another feed already posted."""
         async with self._lock:
             try:
                 row = self._connection.execute(
-                    "SELECT id, marker, channel_id, message_id FROM canonical_jobs "
+                    "SELECT id, marker, channel_id, message_id, observations FROM canonical_jobs "
                     "WHERE id=? AND state='sent' AND message_id IS NOT NULL", (canonical_id,),
                 ).fetchone()
-                if row:
+                if row and (not require_discovery or self._has_direct_discovery(json.loads(row["observations"]))):
                     self._enqueue_direct_copy(row, channel_id, _utc_now())
                 self._connection.commit()
             except Exception:
@@ -1402,6 +1444,7 @@ class Database:
             if safe_fallback_url and is_aggregator_application_url(safe_fallback_url):
                 jobright_fallback_urls.append(safe_fallback_url)
         return {
+            "publish_by_discovery": self._has_direct_discovery(rows),
             "source_labels": labels,
             "sources": [
                 {
@@ -1418,6 +1461,14 @@ class Database:
                 sorted(set(jobright_fallback_urls))[0] if jobright_fallback_urls else None
             ),
         }
+
+    @staticmethod
+    def _has_direct_discovery(observations: list[dict]) -> bool:
+        return any(
+            row.get("publish_by_discovery") is True
+            and row["source_id"].startswith(("company_api_", "direct_"))
+            for row in observations
+        )
 
 
     async def get_latest_source_run(self, source_name: str) -> Optional[DbRow]:

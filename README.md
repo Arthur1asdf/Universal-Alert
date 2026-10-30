@@ -70,11 +70,15 @@ See [the generated file map](docs/STRUCTURE.md) for individual modules.
 
 The shared company HTTP client retries HTTP 520 within its configured retry budget, allowing RTX to resume the failing page. AT&T and Wells Fargo retry a search page returning HTTP 200 HTML once after one second; persistent failures stop ingestion and report safe evidence from both responses. Citi accepts literal whitespace in public JSON-LD descriptions while retaining schema and eligibility checks. Micron spaces request starts by one second, limits detail concurrency to two, excludes senior staff titles before fetching details, and defers rate limits through the existing scheduler.
 
-Company APIs request verified newest-first ordering wherever supported, including Micron's Latest sort. Changing advertised job totals never stop or restart collection; actual records and end markers control pagination. See [ordering coverage and limitations](docs/SOURCES.md#newest-first-api-ordering).
+Company APIs request verified newest-first ordering wherever supported, including Micron's Latest sort and Boeing/Capital One's Date Posted setting. Changing advertised job totals never stop or restart collection; actual records and end markers control pagination. The [107-source ordering audit](docs/DIRECT_SOURCE_ORDERING.md) separates explicit sorts, unsupported/unverified controls, full feeds and sitemaps; selecting Date Posted does not guarantee strictly descending original dates.
 
-Company scrapers treat API totals as optional diagnostics. Pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Blue Origin continues beyond 20 pages while new valid job IDs arrive and stops unverified loops after three consecutive pages without progress. Existing bounded polling windows retain their documented scope. Microsoft uses its official sitemap instead of rate-limited search pagination, with paced detail requests, durable 100-job batches and weekly refreshes. U.S., technical and early-career checks remain local.
+For 27 opted-in newest-first sources, hourly queries stop after thirty consecutive advancing listing pages contain only previously seen, unchanged records. New/changed records reset the counter. Initial scans, explicit backfills and each query's 24-hour reconciliation cover the complete configured inventory; unknown or changed request scopes also scan fully. Listing fingerprints include rejected roles and persist only after successful ingestion. Backdated or changed jobs beyond the scanned prefix may wait until reconciliation. Sources with unverified or observed unreliable ordering retain their existing collection policy; [coverage and exceptions](docs/DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
+
+Company scrapers treat API totals as optional diagnostics. Outside the opted-in incremental boundary, pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Blue Origin continues beyond 20 pages while new valid job IDs arrive and stops unverified loops after three consecutive pages without progress. Existing bounded polling windows retain their documented scope. Microsoft uses its official sitemap instead of rate-limited search pagination, with paced detail requests, durable 100-job batches and weekly refreshes. U.S., technical and early-career checks remain local.
 
 Every company scraper skips unknown or malformed individual jobs while continuing valid jobs. Unmatched IDs between otherwise valid inventories are skipped too; broken HTTP responses, envelopes and pagination still fail the source. Walmart scans its role groups separately, verifies rewinds against a fresh first page, skips unmatched jobs during those checks, and retries conflicting valid records or false-empty verification once before fetching details. See the [source contracts](docs/SOURCES.md#company-api-sources).
+
+Wells Fargo and the other shared Workday boards verify repeated pages against a fresh first page and boundary reread, comparing public records independently of row order. Ordinary duplicate pages continue; conflicting records and actual page limits still stop ingestion. [Wells Fargo verification](docs/SOURCES.md#wells-fargo--verified-2026-10-27) records the live check and pending deployment.
 
 1. Core feeds poll on their own schedules: Jobright every minute and GitHub lists every
    five minutes. Jobright shares one anonymous window of up to 20 recent jobs across both tracks, matching the public API page-size limit. Company APIs run independently, hourly by default.
@@ -99,13 +103,20 @@ Every company scraper skips unknown or malformed individual jobs while continuin
 5. Optional category mirrors organize successful posts into permanent threads. Daily
    Briefs summarize deliveries in the primary channels and may mention an opt-in role.
 
-The initial core-feed inventory is recorded silently. Known dates before today in
-`SCHEDULE_TIMEZONE` are suppressed; today, future, and undated jobs are eligible.
+The initial core-feed inventory is recorded silently. Core feeds and direct-source
+initial inventories/backfills suppress known dates before today in `SCHEDULE_TIMEZONE`;
+today, future, and undated jobs are eligible. After a direct source completes its
+baseline, hourly polls publish newly discovered eligible jobs regardless of posting
+age. This decision survives retries and restarts; previously suppressed jobs stay
+suppressed. The first complete pass after deploying this policy establishes a date-checked
+baseline before switching to discovery-based publication. Original dates remain visible.
+NVIDIA's midnight-UTC date encoding preserves its advertised calendar day, avoiding
+an accidental shift to the previous U.S. day; [source details](docs/SOURCES.md#nvidia-public-eightfold-search).
 Relative ages such as `3mo` are parsed as old dates. Truly missing/unreadable dates
-produce a **No time** label and an operational error after publication. All jobs must
+produce a **No time** label and an INFO log after publication. All jobs must
 pass U.S. location checks. Otherwise eligible internships and new-grad postings may
 advertise future opportunities or talent pools; those descriptions alone do not
-exclude a role. Original-date suppression still applies.
+exclude a role. The baseline/backfill date rules still apply.
 
 ## Database tables
 

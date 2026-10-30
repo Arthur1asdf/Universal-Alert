@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.eligibility import career_track, technical_title
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings, valid_date
@@ -65,12 +66,15 @@ class TalentBrewBoardSource(PublicJsonSource):
 
     async def fetch(self):
         self.begin();seen={};rejected=0;observations=[]
+        incremental = inventory_scan(self, self.api_url, self.params(1))
         for page in range(1,self.max_pages+2):
             data=await self.request_json('GET',self.api_url,f'search page={page} country=US size={self.page_size}',params=self.params(page))
             rows=self.page_rows(data,page)
             if not rows:break
             if page>self.max_pages:self.fail('empty page within page cap',f'nonempty boundary page={page}')
             rejected+=self.add_page(rows,seen,self.record)
+            if incremental.page(rows, 'id'):
+                break
         candidates=[r for r in seen.values() if self.candidate(r['title'])]
         rejected+=len(seen)-len(candidates)
         if len(candidates)>self.max_details:self.fail('bounded details',f'candidates={len(candidates)}')

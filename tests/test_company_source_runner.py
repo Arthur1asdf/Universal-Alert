@@ -23,6 +23,7 @@ async def test_company_failure_retains_source_when_recording_and_publishing_also
     config = config_factory()
     database = SimpleNamespace(
         get_feed_state=AsyncMock(return_value=None),
+        set_company_discovery_baseline=AsyncMock(),
         record_feed_error=AsyncMock(side_effect=RuntimeError("database closed")),
     )
     publisher = SimpleNamespace(publish_pending=AsyncMock(side_effect=RuntimeError("publishing failed")))
@@ -481,7 +482,7 @@ async def test_source_timings_include_failure_time_and_persist_safe_metrics(conf
 
     monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, 'test_corp', TimedSource)
     database = SimpleNamespace(get_feed_state=AsyncMock(return_value=None), record_feed_success=AsyncMock(),
-        record_feed_error=AsyncMock(), record_source_run=AsyncMock())
+        record_feed_error=AsyncMock(), record_source_run=AsyncMock(), set_company_discovery_baseline=AsyncMock())
     pipeline = SimpleNamespace(ingest_observations=AsyncMock(side_effect=ingest))
     runner = CompanySourceRunner(config=config_factory(), database=database, pipeline=pipeline)
     client = SimpleNamespace(request_count=0, request_attempts=0, retry_attempts=0)
@@ -513,7 +514,8 @@ async def test_pipeline_measures_semaphore_wait_separately_from_publish(config_f
     monkeypatch.setattr('job_bot.company_sources.runner.time', SimpleNamespace(monotonic=lambda: clock[0]))
     config = config_factory()
     config.source_concurrency = 1
-    database = SimpleNamespace(get_feed_state=AsyncMock(return_value=None), record_feed_success=AsyncMock(), record_source_run=AsyncMock())
+    database = SimpleNamespace(get_feed_state=AsyncMock(return_value=None), record_feed_success=AsyncMock(),
+        record_source_run=AsyncMock(), set_company_discovery_baseline=AsyncMock())
 
     class TimedSource(MutableCompanySource):
         async def fetch(self):

@@ -64,6 +64,10 @@ class RTXSource:
         self._inventory = None
         self._previous_request_start = None
 
+    @property
+    def requires_baseline(self):
+        return not self._initial_complete
+
     def restore_checkpoint(self, value):
         self._checkpoint = {}
         self._initial_complete = False

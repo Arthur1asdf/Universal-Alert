@@ -20,6 +20,7 @@ CS-Job-Poster is a Discord bot that aggregates U.S. CS internship and new-grad j
 - U.S. jobs only -- every adapter must filter to U.S. locations
 - Across all company APIs, prioritize SWE while retaining eligible hardware/chip/electrical, data/AI, and other supported technical families. Never use SWE-only discovery filters that discard those roles. See `docs/JOB_API_DISCOVERY.md`; the shared runner processes SWE first within each company/date batch.
 - Request verified newest-first publication ordering on every API page whenever supported. Reported totals are advisory: 800 on one page and 799 on the next must not trigger a stop, restart, failure, or fallback to relevance sorting. Continue using actual records and verified end markers; retain content/schema checks and scope coverage. See `docs/JOB_API_DISCOVERY.md`.
+- Opted-in newest-first sources may end an hourly query after thirty consecutive advancing listing pages match the last successful inventory. Preserve full initial/backfill scans, per-query 24-hour reconciliation, scope resets and existing verification. This accepted freshness tradeoff is documented in `docs/DIRECT_SOURCE_ORDERING.md`; never generalize it to unsorted APIs or a single familiar ID.
 
 ## MANDATORY: New Scrapers Update the Notification Channel
 

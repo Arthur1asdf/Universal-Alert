@@ -5,6 +5,7 @@ from job_bot.company_sources.public_json import eligible_track, text
 
 
 class JPMorganSource(OracleBoardSource):
+    supports_incremental_inventory = True
     source_id = 'company_api_jpmorgan'
     company_name = 'JPMorganChase'
     source_url = 'https://www.jpmorganchase.com/careers/explore-opportunities'

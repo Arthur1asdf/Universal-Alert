@@ -11,6 +11,7 @@ from urllib.parse import quote
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.records import has_fields, inventory_key, job_rows, skip_record
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.eligibility import career_track, technical_title, words
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -48,6 +49,7 @@ class AppleAPIError(AppleResponseError):
 class AppleSource:
     """Filtered internship and exact-phrase graduate public JSON searches."""
 
+    supports_incremental_inventory = True
     source_id = "company_api_apple"
     company_name = "Apple"
     source_url = "https://jobs.apple.com/en-us/search"
@@ -201,6 +203,8 @@ class AppleSource:
         saw_positive = False
         for attempt in range(1, self.inventory_attempts + 1):
             inventory: dict[str | tuple, Mapping] = {}
+            incremental = inventory_scan(self, self.api_url, self.internship_payload(1) if query is None
+                                         else self.graduate_payload(query, 1))
             try:
                 for page in range(1, self.max_pages + 2):
                     context = f"query={label!r} page={page} attempt={attempt}/{self.inventory_attempts}"
@@ -263,6 +267,8 @@ class AppleSource:
                             raise AppleAPIError('matching public records for repeated IDs',
                                                 f'conflicting posting ID={row["id"]}', evidence, context, retryable=True)
                         inventory[key] = record
+                    if incremental.page(rows):
+                        return list(inventory.values()), self._requests_made - start_requests
                 raise AppleAPIError("complete inventory within page limit", "pagination limit reached",
                                     evidence, context)
             except AppleAPIError as exc:

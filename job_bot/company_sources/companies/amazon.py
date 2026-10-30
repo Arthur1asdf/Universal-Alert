@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
@@ -44,6 +45,7 @@ class AmazonResponseError(ValueError):
 
 
 class AmazonSource:
+    supports_incremental_inventory = True
     source_id = 'company_api_amazon'
     company_name = 'Amazon'
     source_url = 'https://www.amazon.jobs/content/en/career-programs/university'
@@ -131,6 +133,7 @@ class AmazonSource:
         merged, invalid = {}, 0
         for query in self.queries:
             start, seen, page_number = 0, {}, 0
+            incremental = inventory_scan(self, SEARCH_URL, self.search_body(query, 0))
             while True:
                 context = f'search/pagination query={query} country=US start={start} size={self.page_size}'
                 self._metrics['search_requests'] += 1
@@ -179,6 +182,9 @@ class AmazonSource:
                 self._metrics['raw_rows'] += len(rows)
                 self._metrics['unique_ids'] = len(merged)
                 start += len(rows)
+                if incremental.page([self.public_record(row.get('fields') if isinstance(row, Mapping) else None)
+                                     for row in rows], 'icimsJobId'):
+                    break
         observations = []
         # Details stay sequential; complete search coverage is validated first.
         for job_id, record in merged.items():

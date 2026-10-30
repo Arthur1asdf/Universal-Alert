@@ -7,6 +7,7 @@ import time
 from collections.abc import Mapping
 from urllib.parse import urlsplit, urlunsplit
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.records import has_fields, job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import detail_batches, request_counts
@@ -36,6 +37,7 @@ class AbbottResponseError(ValueError):
 
 
 class AbbottSource:
+    supports_incremental_inventory = True
     source_id = "company_api_abbott"
     company_name = "Abbott"
     source_url = "https://www.jobs.abbott/us/en/search-results"
@@ -125,6 +127,7 @@ class AbbottSource:
         metrics = dict(search_requests=0, detail_requests=0, rows_before_page=0, unique_ids=0,
                        advertised_total="unavailable", page_limit=self.max_pages, detail_limit=self.max_details)
         context = "search/pagination before first page"
+        incremental = inventory_scan(self, self.api_url, self.search_body(0))
         for page_number in range(1, self.max_pages + 2):
             context = (f"search/pagination ddoKey=refineSearch page={page_number} from={offset} "
                        f"size={self.page_size} country=United_States sort=postedDate:desc")
@@ -164,6 +167,8 @@ class AbbottSource:
                     seen[job_id] = (page_number, index, record)
                 rows.append(job)
             offset += len(jobs)
+            if incremental.page(jobs, 'jobId'):
+                break
         else:
             metrics.update(rows_collected=offset, unique_ids=len(seen))
             raise AbbottResponseError(context, f"complete inventory within page_limit={self.max_pages}",

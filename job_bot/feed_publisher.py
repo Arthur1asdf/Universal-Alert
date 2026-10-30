@@ -245,7 +245,7 @@ class TrackChannelPublisher:
             metadata = await self.database.get_feed_observation_metadata(
                 int(delivery["canonical_id"])
             )
-            if is_publishable_date(
+            if metadata.get("publish_by_discovery") is True or is_publishable_date(
                 metadata.get("posted_date"), self.config.schedule_timezone, now=now
             ):
                 eligible_deliveries.append(delivery)
@@ -560,7 +560,7 @@ class TrackChannelPublisher:
         self, delivery: DbRow, metadata: dict[str, Any]
     ) -> bool:
         posted_date = metadata.get("posted_date")
-        if is_publishable_date(
+        if metadata.get("publish_by_discovery") is True or is_publishable_date(
             posted_date, self.config.schedule_timezone, now=self._now()
         ):
             return False

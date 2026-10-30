@@ -10,6 +10,7 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.records import skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
@@ -44,6 +45,7 @@ class TwilioResponseError(ValueError):
 
 
 class TwilioSource:
+    supports_incremental_inventory = True
     source_id = 'company_api_twilio'
     company_name = 'Twilio'
     source_url = 'https://jobs.twilio.com/careers'
@@ -148,6 +150,7 @@ class TwilioSource:
         usable = []
         start = 0
         self._metrics['duplicate_rows'] = 0
+        incremental = inventory_scan(self, SEARCH_URL, self.search_params(0))
         while True:
             context = f'search/validation page={start // self.page_size + 1} start={start} domain=twilio.com location=United_States sort=timestamp'
             self._metrics['search_requests'] += 1
@@ -184,6 +187,8 @@ class TwilioSource:
             rows.extend(batch)
             start += len(batch)
             self._metrics.update(rows_collected=start, unique_ids=len(seen))
+            if incremental.page(batch, 'id'):
+                break
         records, observations = [self.public_record(row) for row in usable], []
         for row in usable:
             if not technical_title(row['name']) or not self.us_locations(row):

@@ -9,7 +9,8 @@ from test_company_record_skips import fixture_client
 
 
 SOURCES = ('micron', 'apple', 'amd', 'docusign', 'rivian', 'google', 'jpmorgan',
-           'dell', 'arm', 'att', 'mastercard', 'ebay', 'humana', 'proctergamble', 'publix')
+           'dell', 'arm', 'att', 'boeing', 'capitalone', 'mastercard', 'ebay', 'humana',
+           'proctergamble', 'publix')
 
 
 class RecordRequests(AdvisoryTotals):
@@ -50,8 +51,10 @@ async def test_newest_on_all_pages_preserves_jobs_despite_changing_totals(key):
             assert query[16:] == ([[1, 5]] if query[0] is None else [])
         elif key in {'jpmorgan', 'dell'} and url.endswith('recruitingCEJobRequisitions'):
             assert 'sortBy=POSTING_DATES_DESC,' in params['finder']
-        elif key in {'arm', 'att'} and url.endswith('/search-jobs/results'):
+        elif key in {'arm', 'att', 'boeing'} and url.endswith('/search-jobs/results'):
             assert params['SortCriteria'] == 1 and params['SortDirection'] == 1
+        elif key == 'capitalone' and url.endswith('/search-jobs/resultspost'):
+            assert body['SortCriteria'] == 1 and body['SortDirection'] == 1
         elif key in {'mastercard', 'ebay', 'humana', 'proctergamble'} and body.get('ddoKey') == 'refineSearch':
             assert body['sort'] == {'field': 'postedDate', 'order': 'desc'}
         elif key == 'publix':
@@ -60,3 +63,14 @@ async def test_newest_on_all_pages_preserves_jobs_despite_changing_totals(key):
             continue
         searches += 1
     assert searches >= 2  # Includes the actual terminal page, not just page one.
+    if key == 'capitalone':
+        # Both internship and graduate discovery keep the sort through their end pages.
+        queries = {}
+        for url, kwargs in http.requests:
+            if url.endswith('/search-jobs/resultspost'):
+                body = kwargs['json']
+                scope = tuple(f['ID'] for f in body['FacetFilters'])
+                queries.setdefault(scope, []).append(body['CurrentPage'])
+        assert set(queries) == {('6252001', 'Internship'), ('6252001', 'Graduates')}
+        assert all(pages == list(range(1, len(pages) + 1)) and len(pages) >= 2
+                   for pages in queries.values())

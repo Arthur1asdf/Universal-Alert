@@ -10,6 +10,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 import certifi
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.eligibility import EXCLUDED, INTERN, GRAD, technical_title, words
 from job_bot.company_sources.public_json import PublicJsonSource, strings, text, valid_date
@@ -23,6 +24,7 @@ FIELDS = ('jobId', 'reqId', 'title', 'country', 'location', 'applyUrl')
 
 
 class BAESystemsSource(PublicJsonSource):
+    supports_incremental_inventory = True
     source_id = 'company_api_baesystems'
     company_name = 'BAE Systems'
     source_url = 'https://jobs.baesystems.com/global/en/early-career'
@@ -216,6 +218,7 @@ class BAESystemsSource(PublicJsonSource):
         self.begin()
         seen, observations = {}, []
         rejected = offset = 0
+        incremental = inventory_scan(self, self.api_url, self.search_body(0))
         for page in range(self.max_pages + 1):
             data = await self.request_json('POST', self.api_url,
                 f'search page={page+1} offset={offset} size={self.page_size} country=US stages=Entry-level,Internship',
@@ -231,6 +234,8 @@ class BAESystemsSource(PublicJsonSource):
             if not rows:
                 break
             offset += len(rows)
+            if incremental.page(rows, 'jobId'):
+                break
         candidates = [r for r in seen.values() if self.candidate(r)]
         rejected += len(seen) - len(candidates)
         if len(candidates) > self.max_details:

@@ -360,6 +360,7 @@ async def test_adobe_detail_errors_reach_operator_without_partial_ingestion_or_s
         assert result.rejected >= 1 and len(result.observations) == 1
         return
     database = SimpleNamespace(get_latest_source_run=AsyncMock(return_value=None),
+        set_company_discovery_baseline=AsyncMock(),
         get_feed_state=AsyncMock(return_value=None), record_feed_error=AsyncMock(), record_source_run=AsyncMock())
     pipeline = SimpleNamespace(ingest_observations=AsyncMock())
     runner = CompanySourceRunner(config=config_factory(), database=database, pipeline=pipeline)

@@ -5,12 +5,14 @@ import re
 from datetime import datetime, UTC
 from urllib.parse import parse_qs, urlsplit
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings, text, valid_date
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 
 
 class UniversalParksSource(PublicJsonSource):
+    supports_incremental_inventory = True
     source_id = 'company_api_universalparks'
     company_name = 'Universal Destinations & Experiences'
     source_url = 'https://jobs.universalparks.com/job-search-results/'
@@ -97,16 +99,22 @@ class UniversalParksSource(PublicJsonSource):
             locations=list(dict.fromkeys(locations)),application_url=row['seo_url'],track=track,
             posted_date=row['open_date'],cycle=None,raw_data=row)
 
+    def search_params(self, offset):
+        return {'Organization': 1717, 'Limit': self.page_size, 'offset': offset,
+                'sortfield': 'open_date', 'sortorder': 'descending'}
+
     async def fetch(self):
         self.begin(); seen={}; rejected=0; offset=1
+        incremental = inventory_scan(self, self.api_url, self.search_params(1))
         for page in range(self.max_pages):
             data=await self.request_json('GET',self.api_url,f'search page={page+1} offset={offset} Organization=1717',
-                params={'Organization':1717,'Limit':self.page_size,'offset':offset,
-                        'sortfield':'open_date','sortorder':'descending'})
+                params=self.search_params(offset))
             rows=self.array(data,'queryResult')
             rejected+=self.add_page(rows,seen,self.public_record)
             if not rows:break
             offset+=len(rows)
+            if incremental.page(rows, 'id'):
+                break
         else:self.fail('empty page before actual page cap',f'{self.max_pages} nonempty pages')
         observations=[]
         for row in seen.values():

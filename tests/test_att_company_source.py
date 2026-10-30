@@ -328,7 +328,9 @@ async def test_corrected_record_rechecked_next_poll_without_reposting_existing(c
         first=await runner.run('att',client([job(description=None),job('100954809408')]))
         assert first.canonical_created==1 and first.rejected==1 and not first.failure_details
         second=await runner.run('att',client([job(),job('100954809408')]))
-        assert second.canonical_created==1 and second.duplicates==1 and second.deliveries_queued==0
+        assert second.canonical_created==1 and second.duplicates==1 and second.deliveries_queued==1
+        third=await runner.run('att',client([job(),job('100954809408')]))
+        assert third.duplicates==2 and third.deliveries_queued==0
     finally:await db.close()
 
 

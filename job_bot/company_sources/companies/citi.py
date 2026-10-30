@@ -6,6 +6,7 @@ from job_bot.company_sources.talentbrew_board import TalentBrewBoardSource
 
 
 class CitiSource(TalentBrewBoardSource):
+    supports_incremental_inventory = True
     source_id='company_api_citi'
     company_name='Citi'
     source_url='https://jobs.citi.com'

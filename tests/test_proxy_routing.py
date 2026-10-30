@@ -194,6 +194,7 @@ async def test_company_polls_isolate_sessions_failover_and_cooldowns(config_fact
     database = SimpleNamespace(**{
         name: AsyncMock(return_value=None) for name in (
             "get_feed_state", "get_latest_source_run", "record_feed_success", "record_feed_error", "record_source_run",
+            "set_company_discovery_baseline",
         )
     })
     pipeline = CompanySourcePipeline(
