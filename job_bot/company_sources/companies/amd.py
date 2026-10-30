@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.records import valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import (
@@ -42,6 +43,7 @@ class AMDResponseError(ValueError):
 
 
 class AMDSource:
+    supports_incremental_inventory = True
     source_id = 'company_api_amd'
     company_name = 'AMD'
     source_url = 'https://careers.amd.com/students/'
@@ -97,6 +99,10 @@ class AMDSource:
             raise AMDResponseError('jobs array in a JSON object', 'missing/invalid root or jobs type', evidence, context)
         return data, evidence
 
+    def search_params(self, facet, page):
+        return dict(page=page, limit=self.page_size, internal='false', country='United States',
+                    sortBy='posted_date', descending='true', **facet)
+
     async def fetch(self) -> CompanySourceResult:
         inventory: dict[str, dict] = {}
         requests = 0
@@ -104,9 +110,9 @@ class AMDSource:
         for query, facet in QUERIES:
             seen: set[str] = set()
             collected = 0
+            incremental = inventory_scan(self, self.api_url, self.search_params(facet, 1))
             for page in range(1, self.max_pages + 2):
-                params = dict(page=page, limit=self.page_size, internal='false', country='United States',
-                              sortBy='posted_date', descending='true', **facet)
+                params = self.search_params(facet, page)
                 context = f'query={query} page={page} limit={self.page_size} internal=false country=United States sort=posted_date descending=true {facet}'
                 data, evidence = await self._page(params, context)
                 requests += 1
@@ -133,6 +139,8 @@ class AMDSource:
                         raise AMDResponseError('consistent overlapping records across queries', 'conflicting job fields', evidence, row_context)
                     inventory[job_id] = record
                 collected += len(rows)
+                if incremental.page(rows, 'data.slug'):
+                    break
             else:
                 raise AMDResponseError('complete bounded inventory', 'page bound reached', evidence, context)
         observations = [o for j in inventory.values() if (o := self.to_observation(j)) is not None]
