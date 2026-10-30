@@ -1190,6 +1190,8 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 ### Wells Fargo — verified 2026-10-27
 
 - Official data-engineering internship Apply link establishes wf/WellsFargoJobs Workday board.1,607unique global jobs,17candidate details; two U.S. technical internships/zero graduates. No department restriction: relevant internships belong to Administrative & Corporate Services. Foreign technology internship and finance programs excluded locally.
+- A search response with HTTP 200 and an HTML body repeats the identical offset/body once after one second, including during boundary verification. Successful recovery continues the existing inventory; HTML never counts as an empty page or rewind. Persistent HTML, malformed recovery JSON/schema or HTTP failure stops before ingestion with separate initial/final response evidence. HTTP retries and 429 cooldowns remain owned by the shared client/scheduler. The reported offset 160 returned valid JSON on the read-only recheck; the original HTML cause remains unknown. Detail requests and other Workday employers retain their existing policies.
+- Read-only verification on 2026-10-29 first stopped on changed boundary records; a second complete fetch confirmed both rewind checks and collected 1,693 unique jobs in 101 requests, yielding two eligible internships/zero graduates. Neither fetch wrote to the database or Discord. Live HTML recovery was not reproduced; regression tests cover that path, and the changed-record safeguard remains enforced.
 
 ### Zoox — verified 2026-10-27
 

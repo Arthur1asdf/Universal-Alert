@@ -68,7 +68,7 @@ See [the generated file map](docs/STRUCTURE.md) for individual modules.
 
 ## How it works
 
-The shared company HTTP client retries HTTP 520 within its configured retry budget, allowing RTX to resume the failing page. AT&T retries a search page returning HTML once after one second; persistent failures stop ingestion and report safe response evidence. Citi accepts literal whitespace in public JSON-LD descriptions while retaining schema and eligibility checks. Micron spaces request starts by one second, limits detail concurrency to two, excludes senior staff titles before fetching details, and defers rate limits through the existing scheduler.
+The shared company HTTP client retries HTTP 520 within its configured retry budget, allowing RTX to resume the failing page. AT&T and Wells Fargo retry a search page returning HTTP 200 HTML once after one second; persistent failures stop ingestion and report safe evidence from both responses. Citi accepts literal whitespace in public JSON-LD descriptions while retaining schema and eligibility checks. Micron spaces request starts by one second, limits detail concurrency to two, excludes senior staff titles before fetching details, and defers rate limits through the existing scheduler.
 
 Company APIs request verified newest-first ordering wherever supported, including Micron's Latest sort. Changing advertised job totals never stop or restart collection; actual records and end markers control pagination. See [ordering coverage and limitations](docs/SOURCES.md#newest-first-api-ordering).
 
