@@ -301,6 +301,7 @@ All configuration via environment variables (see `.env.example`):
 - `JOBRIGHT_SESSION_ID` / `JOBRIGHT_SESSION_ID_DEV` -- optional starting session cookie for the selected environment; leave blank with password login. Cookie-only authentication cannot renew an expired session without that environment’s email/password. `JOBRIGHT_PROXY_*` remains shared proxy configuration.
 - Deployment templates expose the independent Microsoft proxy settings; VPS file ownership, environment paths, and live verification are covered in `deploy/single-vps.md`.
 - `DISCORD_LOG_CHANNEL_ID` -- parent channel for the permanent Core feeds, Direct scrapers, and errors log threads
+- `DISCORD_ACTIVITY_LOG_CHANNEL_ID` / `DISCORD_ACTIVITY_LOG_CHANNEL_ID_DEV` -- optional positive text-channel ID for server activity; missing/blank disables, and development never falls back to production. The selected setting is validated before client startup.
 - `DISCORD_ALERT_USER_ID` -- operator for failure alerts; the former `JOBRIGHT_ALERT_USER_ID` is accepted if the new key is absent
 - `JOBRIGHT_STATUS_WEBHOOK_URL` -- optional operational-alert webhook for standalone scraper tools
 
