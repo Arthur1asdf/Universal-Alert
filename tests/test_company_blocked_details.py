@@ -262,7 +262,7 @@ async def test_concurrent_refusal_does_not_cancel_siblings_or_hide_rate_limit():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['tmobile', 'meta', 'rtx', 'northropgrumman'])
+@pytest.mark.parametrize('key', ['tmobile', 'meta', 'rtx'])
 async def test_legacy_checkpoint_preserves_successful_progress(key, monkeypatch):
     monkeypatch.setattr('asyncio.sleep', AsyncMock())
     source = create_company_source(key, fixture_client(key))

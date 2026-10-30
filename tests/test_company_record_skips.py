@@ -68,7 +68,7 @@ SOURCES = (
 
 
 def fixture_client(key):
-    if key in ('microsoft',):
+    if key in ('microsoft', 'northropgrumman'):
         from test_pcs_api_company_sources import client
         return client(key)
     if key in {'brex', 'block', 'adyen', 'chime', 'affirm', 'epicgames', 'airbnb', 'cloudflare'}:

@@ -203,7 +203,7 @@ async def test_batch_failure_cancels_siblings_and_does_not_cache_partial_details
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', CACHED + ('microsoft',))
+@pytest.mark.parametrize('key', CACHED + ('microsoft', 'northropgrumman'))
 async def test_incomplete_detail_recovers_next_poll_even_when_listing_unchanged(key, monkeypatch):
     from test_company_record_skips import OmitTitle
     from test_company_unknown_jobs import ChangeJobField
