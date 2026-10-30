@@ -1,6 +1,7 @@
 """eBay's separate Phenom and officially linked RippleMatch public inventories."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import hashlib
 import json
 import re
@@ -50,6 +51,7 @@ class EbayResponseError(ValueError):
 
 
 class EbaySource:
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = 'company_api_ebay'
     company_name = 'eBay'
@@ -342,7 +344,7 @@ class EbaySource:
         candidates = [row for row in rows if self.technical(row['title'])]
         if len(candidates) > self.max_details:
             raise EbayResponseError(context, f'at most {self.max_details} details', f'candidates={len(candidates)}', evidence)
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             requests += 1; details += 1
             with blocked_detail(self.source_id) as attempt:
                 data, evidence, context = await self.request_json('POST', PHENOM, f'Phenom detail job_id={row["jobId"]}', started,
@@ -371,7 +373,7 @@ class EbaySource:
         if len(set(student_ids)) != len(student_ids):
             raise EbayResponseError(context, 'unique public_id values', f'rows={len(student_ids)} unique_ids={len(set(student_ids))}', evidence)
         snapshots.append(student_rows)
-        for row in student_rows:
+        for row in detail_candidates(self, student_rows):
             if row['event_mode'] or not self.technical(row['name']) or not any(is_us_location(x, trusted_us=False) for x in row['locations']):
                 continue
             if details >= self.max_details:

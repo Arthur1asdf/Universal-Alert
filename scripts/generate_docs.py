@@ -512,7 +512,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/voloridge_detail.json": "sanitized Voloridge graduate detail for list identity and original-date parity",
     "job_bot/company_sources/logo_assets/voloridge.png": "centered opaque white tile with official Voloridge logo",
     "job_bot/company_sources/logo_assets/originals/voloridge.jpg": "reviewed official Voloridge Investment Management JPEG logo",
-    "job_bot/company_sources/companies/ebay.py": "eBay Phenom/RippleMatch inventories with scoped verified TLS chain support and local eligibility",
+    "job_bot/company_sources/companies/ebay.py": "eBay API collection with cached detail checks and verified newest-first overlap",
     "job_bot/company_sources/certificates/sectigo_public_server_authentication_ca_dv_r36.pem": "Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required",
     "tests/test_ebay_company_source.py": "eBay live tracks, synthetic hardware, schema/pagination failures, privacy and cooldown regressions",
     "tests/fixtures/company_sources/ebay_jobs.json": "sanitized eBay U.S. Phenom board and distinct RippleMatch student jobs with real both-track details",
