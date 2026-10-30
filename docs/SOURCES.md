@@ -215,7 +215,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 ### Newest-first API ordering
 - Capital One explicitly requests descending Date Posted order in both internship and graduate query bodies, preserving sorting through terminal pages and changing advisory totals.
 
-- **Incremental hourly collection:** 15 explicitly opted-in sources stop after 30 consecutive advancing unchanged listing pages per query; new/changed records reset the counter. Initial/backfill scans and 24-hour reconciliation retain configured coverage. See [enabled sources and tradeoffs](DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
+- **Incremental hourly collection:** 16 explicitly opted-in sources stop after 30 consecutive advancing unchanged listing pages per query; new/changed records reset the counter. Initial/backfill scans and 24-hour reconciliation retain configured coverage. See [enabled sources and tradeoffs](DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
 
 - Boeing requests Date Posted (`SortCriteria=1`, `SortDirection=1`) on every page. Observed original dates can still be out of order, so the adapter retains full configured pagination.
 
