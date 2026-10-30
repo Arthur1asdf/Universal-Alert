@@ -1,6 +1,7 @@
 """Amazon's public search inventories, with legacy original-publication dates."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import hashlib
 import json
 import re
@@ -45,6 +46,7 @@ class AmazonResponseError(ValueError):
 
 
 class AmazonSource:
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = 'company_api_amazon'
     company_name = 'Amazon'
@@ -187,7 +189,7 @@ class AmazonSource:
                     break
         observations = []
         # Details stay sequential; complete search coverage is validated first.
-        for job_id, record in merged.items():
+        for job_id, record in detail_candidates(self, merged.items()):
             if record is None or self.candidate_track(record) is None:
                 continue
             context = f'detail job_id={job_id} base_query={job_id} offset=0 result_limit=10'
