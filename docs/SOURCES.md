@@ -714,6 +714,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - `amazon`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ## Northrop Grumman
+- Reset or incomplete detail checkpoints explicitly require a new date-checked publication baseline; only a completed durable inventory permits hourly discovery-based delivery.
+
 
 - Unusable individual PCS detail data is a quiet rejection within an otherwise valid response envelope; HTTP, status, provider-error and fallback failures still stop the batch.
 - `northropgrumman` / `company_api_northropgrumman` discovers global job IDs from the official XML job sitemap instead of paginated PCS search. It checks the complete sitemap again after candidate details, requires stable URLs/update hints, deduplicates matching URLs and bounds actual XML size/records. The index’s category sitemap is navigation only.
