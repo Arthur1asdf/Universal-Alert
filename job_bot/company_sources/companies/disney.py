@@ -14,6 +14,7 @@ from urllib.parse import urlsplit, urlunsplit
 import certifi
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import request_counts
@@ -50,6 +51,7 @@ class DisneyResponseError(ValueError):
 
 
 class DisneySource:
+    supports_incremental_inventory = True
     source_id = 'company_api_disney'
     company_name = 'Disney'
     source_url = 'https://join.disneycareers.com/global/en/search-results'
@@ -321,6 +323,7 @@ class DisneySource:
         started = time.monotonic()
         rows, skipped_ids, records, observations = {}, set(), [], []
         offset = requests = rejected = 0
+        incremental = inventory_scan(self, self.api_url, self.search_body(0))
         for page in range(self.max_pages + 1):
             context = f'search country=US page={page+1} offset={offset} limit={self.page_size}'
             data, evidence, context = await self.request_json('POST', self.api_url, context, started, json=self.search_body(offset))
@@ -349,6 +352,8 @@ class DisneySource:
                                               f'conflicting job_id={identifier}', evidence, context)
                 rows[identifier] = row
             offset += len(batch)  # Raw rows, including malformed and repeated records.
+            if incremental.page(batch, 'jobId'):
+                break
         candidates = [row for key, row in rows.items() if key not in skipped_ids
                       and row['country'] == US and self.candidate(row['title'])]
         rejected += sum(key not in skipped_ids and (row['country'] != US or not self.candidate(row['title']))
