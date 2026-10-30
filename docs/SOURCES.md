@@ -1250,6 +1250,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Mastercard | `mastercard` | Four unchanged pages per query after baseline |
 | Micron | `micron` | Four unchanged pages per query after baseline |
 | Microsoft | `microsoft` | Four unchanged pages per query after baseline |
+| Morgan Stanley | `morganstanley` | Existing configured collection |
 | Red Hat | `redhat` | Existing configured collection |
 | Vanguard | `vanguard` | Existing configured collection |
 | Wells Fargo | `wellsfargo` | Existing configured collection |
