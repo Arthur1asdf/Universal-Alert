@@ -17,6 +17,8 @@ class DetailAttempt:
 
 
 def log_blocked_detail(source_id, evidence, *, checkpointed=False):
+    from job_bot.company_sources.detail_cache import defer_current_details
+    defer_current_details()
     # Only measured scalar metadata; never exception text, bodies or provider data.
     safe = {key: value if type(value) in (int, float) else 'unavailable'
             for key in ('status', 'request_elapsed_seconds', 'timeout_total_seconds',

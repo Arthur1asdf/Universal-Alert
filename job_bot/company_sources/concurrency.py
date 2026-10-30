@@ -7,6 +7,7 @@ from typing import Any, TypeVar
 
 from job_bot.utils.http import RateLimitError
 from job_bot.company_sources.detail_policy import read_detail
+from job_bot.company_sources.detail_cache import checking_details
 
 Item = TypeVar("Item")
 Result = TypeVar("Result")
@@ -14,15 +15,28 @@ Result = TypeVar("Result")
 
 async def detail_batches(
     items: Sequence[Item], fetch: Callable[[Item], Coroutine[Any, Any, Result]], *, limit: int, source_id: str | None = None, blocked_result=None,
+    source=None, fingerprint=lambda item: item,
 ) -> AsyncIterator[list[tuple[Item, Result]]]:
     """Finish and validate one batch before scheduling the next; retain input order."""
     if limit < 1:
         raise ValueError("detail concurrency must be positive")
-    for offset in range(0, len(items), limit):
-        batch = items[offset:offset + limit]
-        tasks = [asyncio.create_task(
-            read_detail(source_id, fetch, item, blocked_result=blocked_result)
-            if source_id is not None else fetch(item)) for item in batch]
+    cache = getattr(source, '_detail_cache', None)
+    selected = []
+    for item in items:
+        check = cache.ticket(fingerprint(item)) if cache is not None else None
+        if cache is None or check is not None:
+            selected.append((item, check))
+    async def one(item, check):
+        with checking_details([check] if check is not None else []):
+            result = (await read_detail(source_id, fetch, item, blocked_result=blocked_result)
+                      if source_id is not None else await fetch(item))
+            if check is not None and (result is None or result == blocked_result):
+                check.valid = False
+            return result
+    for offset in range(0, len(selected), limit):
+        batch = selected[offset:offset + limit]
+        checks = [check for _, check in batch if check is not None]
+        tasks = [asyncio.create_task(one(item, check)) for item, check in batch]
         try:
             results = await asyncio.gather(*tasks)
         except BaseException as error:
@@ -43,7 +57,10 @@ async def detail_batches(
                 "batch_next_step": "remaining tasks drained; no later detail batch or partial snapshot",
             }
             raise failure
-        yield list(zip(batch, results))
+        with checking_details(checks):
+            yield list(zip([item for item, _ in batch], results))
+        for check in checks:
+            check.finish()
 
 
 def request_counts(client, before: dict, response, *, concurrent: bool) -> dict:

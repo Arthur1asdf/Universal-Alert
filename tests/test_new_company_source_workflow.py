@@ -648,7 +648,9 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         assert first.deliveries_suppressed == suppressed
         assert first.deliveries_queued == interns + grads
         second = await runner.run(source_key, http)
-        assert second.duplicates == (0 if source_key in {'microsoft','ea','atlassian','tmobile','coleengineering','epic'} else expected)
+        from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
+        cached = getattr(COMPANY_SOURCE_REGISTRY[source_key], 'supports_detail_inventory', False)
+        assert second.duplicates == (0 if cached or source_key in {'microsoft','ea','atlassian','tmobile','coleengineering','epic'} else expected)
         assert second.canonical_created == second.deliveries_queued == 0
         state = await database.get_feed_state('company_api_' + source_key)
         assert state['baseline_complete'] and not state['last_error']

@@ -68,6 +68,9 @@ SOURCES = (
 
 
 def fixture_client(key):
+    if key in ():
+        from test_pcs_api_company_sources import client
+        return client(key)
     if key in {'brex', 'block', 'adyen', 'chime', 'affirm', 'epicgames', 'airbnb', 'cloudflare'}:
         module = importlib.import_module('test_added_greenhouse_sources')
         return module.client(module.board(module.job(key), module.job(
@@ -112,6 +115,9 @@ def fixture_client(key):
         rows = module._fixture()['data']['positions']
         return module.FakeHttpClient([module._page(rows)])
     return module.client()
+
+
+
 
 
 class OmitTitle:
@@ -260,6 +266,10 @@ class OmitTitle:
         mutate = not self.detail_only or (
             '/job/' in url or '/FolderDetail/' in url or '/postings/' in url or url.endswith('/job') or '/direct-apply/' in url or '/opp/' in url or body.get('ddoKey') == 'jobDetail'
             or 'position_id' in params or 'ById;' in params.get('finder', '')
+            or 'jobs.ashbyhq.com/whatnot/' in url
+            or 'ats.rippling.com/rippling/jobs/' in url
+            or 'www.deshaw.com/careers/' in url
+            or 'www.shopify.com/careers/' in url
             or (url == 'https://www.amazon.jobs/en/search' and 'base_query' in params)
         )
 
