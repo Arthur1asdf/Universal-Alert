@@ -1246,6 +1246,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Intel | `intel` | Existing configured collection |
 | JPMorganChase | `jpmorgan` | Four unchanged pages per query after baseline |
 | Leidos | `leidos` | Existing configured collection |
+| LinkedIn | `linkedin` | Existing configured collection |
 | Red Hat | `redhat` | Existing configured collection |
 | Vanguard | `vanguard` | Existing configured collection |
 | Wells Fargo | `wellsfargo` | Existing configured collection |
