@@ -25,6 +25,8 @@ Each feed has a `FeedDefinition` with source ID, parser, provider, and poll inte
 - Fallback runs preserve the previous success time and baseline flag; only a healthy fetch clears the error and can complete that feed's initial baseline.
 
 ### Company Source Loop (`CompanySourcePipeline`)
+- Shared Workday CXS boards compare suspected rewinds with a fresh first page and boundary reread. Public-record comparison ignores row order, retains multiplicity, skips unmatched head jobs and rejects conflicting or unstable snapshots before ingestion.
+
 - `northropgrumman` exposes checkpoint reset/completion to the runner so interrupted or reset inventories retain baseline date checks.
 
 - `rtx` exposes checkpoint reset/completion to the runner so interrupted or reset inventories retain baseline date checks.

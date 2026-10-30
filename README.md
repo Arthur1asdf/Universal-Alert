@@ -67,6 +67,8 @@ history. `.claude/` contains separate agent tooling and is not part of the bot.
 See [the generated file map](docs/STRUCTURE.md) for individual modules.
 
 ## How it works
+Wells Fargo and the other shared Workday boards verify repeated pages against a fresh first page and boundary reread, comparing public records independently of row order. Ordinary duplicate pages continue; conflicting records and actual page limits still stop ingestion. [Wells Fargo verification](docs/SOURCES.md#wells-fargo--verified-2026-10-27) records the live check and pending deployment.
+
 
 The shared company HTTP client retries HTTP 520 within its configured retry budget, allowing RTX to resume the failing page. AT&T and Wells Fargo retry a search page returning HTTP 200 HTML once after one second; persistent failures stop ingestion and report safe evidence from both responses. Citi accepts literal whitespace in public JSON-LD descriptions while retaining schema and eligibility checks. Micron spaces request starts by one second, limits detail concurrency to two, excludes senior staff titles before fetching details, and defers rate limits through the existing scheduler.
 
