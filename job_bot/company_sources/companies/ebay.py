@@ -16,6 +16,7 @@ from urllib.parse import urlsplit, urlunsplit
 import certifi
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.records import read_record
 from job_bot.company_sources.base import CompanySourceResult
@@ -49,6 +50,7 @@ class EbayResponseError(ValueError):
 
 
 class EbaySource:
+    supports_incremental_inventory = True
     source_id = 'company_api_ebay'
     company_name = 'eBay'
     source_url = 'https://careers.ebayinc.com/student-opportunities/'
@@ -296,6 +298,7 @@ class EbaySource:
         rows, seen, total = [], {}, None
         received = duplicates = 0
         snapshots, observations = [], []
+        incremental = inventory_scan(self, PHENOM, self.search_body(0))
         for page in range(1, self.max_pages + 2):
             offset = received
             requests += 1
@@ -333,6 +336,8 @@ class EbaySource:
                 seen[key] = (page, index, row)
                 rows.append(row)
             received += len(jobs)
+            if incremental.page(jobs, 'jobId'):
+                break
         snapshots.append(rows)
         candidates = [row for row in rows if self.technical(row['title'])]
         if len(candidates) > self.max_details:
