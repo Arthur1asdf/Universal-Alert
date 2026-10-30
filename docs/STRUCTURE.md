@@ -80,7 +80,7 @@ Core application code.
 - `companies/arm.py` -- Arm verified public careers inventory
 - `companies/astrolab.py` -- Astrolab Pinpoint full feed and candidate JobPosting date/country validation
 - `companies/atlassian.py` -- Atlassian six-portal iCIMS sitemaps and validated early-career JobPosting details
-- `companies/att.py` -- AT&T complete U.S. TalentBrew inventory, local technical early-career gates and safe diagnostics
+- `companies/att.py` -- AT&T API collection with cached detail checks and verified newest-first overlap
 - `companies/axiomspace.py` -- Axiom Space complete Workday inventory, technical early-career details and safe diagnostics
 - `companies/baesystems.py` -- BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates
 - `companies/block.py` -- Block verified Greenhouse board and canonical HTTPS job URLs
