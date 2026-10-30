@@ -1228,6 +1228,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Astrolab | `astrolab` | Existing configured collection |
 | AT&T | `att` | Four unchanged pages per query after baseline |
 | Axiom Space | `axiomspace` | Four unchanged pages per query after baseline |
+| BAE Systems | `baesystems` | Four unchanged pages per query after baseline |
 | Chewy | `chewy` | Existing configured collection |
 | Citi | `citi` | Four unchanged pages per query after baseline |
 | Dell | `dell` | Four unchanged pages per query after baseline |
