@@ -213,7 +213,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Offline comparisons against the pre-change adapters preserved complete fixture results, request counts and hashes for all six sources. Full validation passed 4,803 tests with 28 environment-dependent skips; local HTTP-server tests required loopback access. The 29 dedicated concurrency checks cover ordering, bounds, cancellation, failed batches, cooldown selection, isolated request metrics and operator output.
 
 ### Newest-first API ordering
-- **Incremental hourly collection:** 6 explicitly opted-in sources stop after 30 consecutive advancing unchanged listing pages per query; new/changed records reset the counter. Initial/backfill scans and 24-hour reconciliation retain configured coverage. See [enabled sources and tradeoffs](DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
+- **Incremental hourly collection:** 7 explicitly opted-in sources stop after 30 consecutive advancing unchanged listing pages per query; new/changed records reset the counter. Initial/backfill scans and 24-hour reconciliation retain configured coverage. See [enabled sources and tradeoffs](DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
 
 - Boeing requests Date Posted (`SortCriteria=1`, `SortDirection=1`) on every page. Observed original dates can still be out of order, so the adapter retains full configured pagination.
 
