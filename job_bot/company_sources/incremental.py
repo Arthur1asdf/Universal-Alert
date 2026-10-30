@@ -6,7 +6,7 @@ import json
 import time
 from collections.abc import Mapping
 
-UNCHANGED_PAGES = 30
+UNCHANGED_PAGES = 4
 FULL_SCAN_SECONDS = 24 * 60 * 60
 MAX_RECORDS = 50_000
 MAX_STATE_BYTES = 8_000_000
