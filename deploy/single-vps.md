@@ -163,6 +163,8 @@ test account's join/departure and deletion of its own test message after
 deployment; these logs cannot identify the deleting actor or recover offline history.
 Local example edits do not change the VPS environment or activate logging.
 
+- PR #70 preflight: production was active and clean on `95a3188`; Discord application `1530701146904334346` already allowed the member intent. Channel `1565432401398599680` is the `server-logs` text channel in guild `1500245596437741589`, with View Channel, Send Messages and Read Message History confirmed for the bot. The production environment now includes the activity channel; its prior contents were backed up to `/var/backups/job-bot/before-server-activity-20261030T035749152378Z.env` with root-only access and original destination ownership/mode preserved. This preflight did not restart the runtime or claim delivered member/deletion events.
+
 For a one-time SQLite import, stop the bot first, back up both databases, and run
 `sudo -H -u jobbot .venv/bin/python -m scripts.import_sqlite_to_postgres` from the
 installed checkout. Then restart the service. Do not import while a publisher is active.

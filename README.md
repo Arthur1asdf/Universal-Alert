@@ -225,7 +225,8 @@ until a development channel exists. Logs show identities, channel/message IDs an
 observation times without mentions or message contents. Discord does not reliably
 identify who deleted a message; authors are available only for messages still in
 memory. See [coverage and limitations](docs/ARCHITECTURE.md#server-activity-logs).
-The example setting does not activate the running service; deployment and live verification remain pending.
+The example setting does not activate the running service; apply it to the service
+environment, deploy and restart, then verify readiness and event delivery.
 
 ## Test and maintain
 
