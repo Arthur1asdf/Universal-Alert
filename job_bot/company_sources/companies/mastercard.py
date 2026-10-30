@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.eligibility import career_track, technical_title
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings
@@ -13,6 +14,7 @@ from job_bot.utils.posting_dates import parse_posting_date
 
 
 class MastercardSource(PublicJsonSource):
+    supports_incremental_inventory = True
     source_id = 'company_api_mastercard'
     company_name = 'Mastercard'
     source_url = 'https://careers.mastercard.com/us/en/search-results'
@@ -55,6 +57,7 @@ class MastercardSource(PublicJsonSource):
     async def fetch(self):
         self.begin()
         seen, observations, offset, rejected = {}, [], 0, 0
+        incremental = inventory_scan(self, self.api_url, self.search_body(0))
         for page in range(self.max_pages + 1):
             data = await self.call(self.search_body(offset), f'search page={page+1} offset={offset} size={self.page_size}')
             rows = self.array(data, 'jobs')
@@ -64,6 +67,8 @@ class MastercardSource(PublicJsonSource):
                 self.fail('empty boundary within page limit and bounded page size', f'page={page+1} rows={len(rows)}')
             rejected += self.add_page(rows, seen, self.record)
             offset += len(rows)
+            if incremental.page(rows, 'jobId'):
+                break
         candidates = [r for r in seen.values() if technical_title(r['title']) or career_track(r['title'])]
         if len(candidates) > self.max_details:
             self.fail('bounded candidate details', f'candidates={len(candidates)}')
