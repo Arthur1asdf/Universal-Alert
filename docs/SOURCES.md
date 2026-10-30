@@ -1221,6 +1221,12 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Company | Registry key | Listing policy |
 | --- | --- | --- |
 | Arm | `arm` | Four unchanged pages per query after baseline |
+| Chewy | `chewy` | Existing configured collection |
 | Citi | `citi` | Four unchanged pages per query after baseline |
 | Dell | `dell` | Four unchanged pages per query after baseline |
+| Fidelity Investments | `fidelity` | Existing configured collection |
+| Intel | `intel` | Existing configured collection |
 | JPMorganChase | `jpmorgan` | Four unchanged pages per query after baseline |
+| Red Hat | `redhat` | Existing configured collection |
+| Vanguard | `vanguard` | Existing configured collection |
+| Wells Fargo | `wellsfargo` | Existing configured collection |
