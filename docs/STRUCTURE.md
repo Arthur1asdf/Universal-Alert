@@ -107,7 +107,7 @@ Core application code.
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
 - `companies/drw.py` -- DRW complete Greenhouse board with local office, technical-duty and explicit early-career gates
 - `companies/ea.py` -- EA sitemap and Avature details with explicitly authorized unknown publication dates
-- `companies/ebay.py` -- eBay Phenom/RippleMatch inventories with scoped verified TLS chain support and local eligibility
+- `companies/ebay.py` -- eBay API collection with cached detail checks and verified newest-first overlap
 - `companies/epic.py` -- Epic public ID API, durable batches and canonical Avature details
 - `companies/epicgames.py` -- Epic Games verified public Greenhouse board
 - `companies/f5.py` -- F5 Workday inventory with safe posting IDs, normalized U.S. locations and early-career details
