@@ -11,6 +11,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import request_counts
@@ -46,6 +47,7 @@ class CiscoResponseError(ValueError):
 
 
 class CiscoSource:
+    supports_incremental_inventory = True
     source_id = 'company_api_cisco'
     company_name = 'Cisco'
     source_url = 'https://careers.cisco.com/global/en/entry-level-jobs'
@@ -192,6 +194,7 @@ class CiscoSource:
         seen, rows, records, observations = {}, [], [], []
         requests = 0
         offset = duplicates = 0
+        incremental = inventory_scan(self, self.api_url, self.search_body(0))
         for page in range(self.max_pages + 1):
             context = f'search country=US stages=Intern,Co-Op,Entry-Level-Talent,Apprentice page={page+1} offset={offset} limit={self.page_size}'
             data, evidence, context = await self.request_json('POST', self.api_url, context, started,
@@ -220,6 +223,8 @@ class CiscoSource:
                 if self.valid_row(row):
                     rows.append(row)
             offset += len(batch)
+            if incremental.page(batch, 'jobId'):
+                break
         if page > 1:
             data, evidence, context = await self.request_json('POST', self.api_url,
                 'verification country=US offset=0', started, json=self.search_body(0))
