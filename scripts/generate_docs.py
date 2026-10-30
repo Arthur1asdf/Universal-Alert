@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/companies/rippling.py": "Rippling API collection with cached detail checks",
     "job_bot/company_sources/companies/qualcomm.py": "Qualcomm API collection with cached detail checks and verified newest-first overlap",
     "job_bot/company_sources/companies/proctergamble.py": "Procter & Gamble API collection with cached detail checks and verified newest-first overlap",
     "job_bot/company_sources/companies/nbcuniversal.py": "NBCUniversal API collection with cached detail checks",
