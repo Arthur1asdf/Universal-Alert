@@ -1220,5 +1220,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 
 | Company | Registry key | Listing policy |
 | --- | --- | --- |
+| Arm | `arm` | Four unchanged pages per query after baseline |
+| Citi | `citi` | Four unchanged pages per query after baseline |
 | Dell | `dell` | Four unchanged pages per query after baseline |
 | JPMorganChase | `jpmorgan` | Four unchanged pages per query after baseline |
