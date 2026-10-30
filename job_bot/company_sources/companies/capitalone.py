@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import json
 import re
 from collections.abc import Mapping
@@ -23,6 +24,7 @@ class CapitalOneResponseError(ValueError):
 
 
 class CapitalOneSource(PublicJsonSource):
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = "company_api_capitalone"
     company_name = "Capital One"
@@ -129,7 +131,7 @@ class CapitalOneSource(PublicJsonSource):
         if len(candidates) > self.max_details:
             self.fail(f'<= {self.max_details} candidate details', f'candidates={len(candidates)}')
         observations = []
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             try:
                 with blocked_detail(self.source_id) as attempt:
                     body = await self.request_text('GET', row['url'], f'detail job_id={row["id"]}',
@@ -153,11 +155,14 @@ class CapitalOneSource(PublicJsonSource):
                         pass
                     else:
                         if not isinstance(record, dict) or record.get('@type') != 'JobPosting':
+                            skip_record(self.source_id, 'detail_job')
                             continue
                 self.fail('one valid JobPosting JSON-LD object', 'missing or malformed detail envelope')
             if not isinstance(detail.get('title'), str) or not detail['title'].strip():
+                skip_record(self.source_id, 'detail_title')
                 continue
             if not self.safe_url(detail.get('url'), row['id']):
+                skip_record(self.source_id, 'detail_url')
                 continue
             try:
                 observation = self.to_observation(row, detail)
