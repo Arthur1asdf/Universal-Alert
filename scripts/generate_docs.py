@@ -574,7 +574,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/waymo.py": "Waymo Greenhouse board with safe metadata-name selection and local career/date checks",
     "tests/test_waymo_company_source.py": "Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts",
     "tests/fixtures/company_sources/waymo_jobs.json": "sanitized Waymo public Greenhouse jobs and eligibility metadata",
-    "job_bot/company_sources/companies/leidos.py": "Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates",
+    "job_bot/company_sources/companies/leidos.py": "Leidos API collection with cached detail checks",
     "tests/test_leidos_company_source.py": "Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures",
     "tests/fixtures/company_sources/leidos_jobs.json": "sanitized Leidos public Workday search rows and candidate details",
     "skills/add-direct-scraper/SKILL.md": "Codex company-name discovery, public API verification, adapter integration, and validation workflow",
