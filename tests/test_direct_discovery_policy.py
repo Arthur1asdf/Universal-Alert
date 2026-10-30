@@ -204,7 +204,7 @@ async def test_discovery_state_failure_has_safe_operator_diagnostics(config_fact
         await database.close()
 
 
-@pytest.mark.parametrize('source_key', ['microsoft', 'epic', 'meta', 'rtx'])
+@pytest.mark.parametrize('source_key', ['microsoft', 'epic', 'meta', 'rtx', 'northropgrumman'])
 def test_checkpoint_adapters_identify_initial_or_reset_inventory(source_key):
     import json
     source = COMPANY_SOURCE_REGISTRY[source_key](DummyHttpClient())

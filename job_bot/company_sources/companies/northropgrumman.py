@@ -60,10 +60,12 @@ class NorthropGrummanSource:
     def __init__(self, http_client: AsyncHttpClient) -> None:
         self.http_client = http_client
         self._checkpoint: dict[str, list] = {}
+        self.requires_baseline = True
 
     def restore_checkpoint(self, value: str | None) -> None:
         """Restore only committed inventory; never promote a successful HTTP fetch alone."""
         self._checkpoint = {}
+        self.requires_baseline = True
         if value is None:
             return
         try:
@@ -89,6 +91,7 @@ class NorthropGrummanSource:
             raise ValueError('Northrop Grumman checkpoint validation failed: expected bounded versioned '
                              'JSON with hashed sitemap identities and check times; saved content omitted.') from None
         self._checkpoint = entries
+        self.requires_baseline = False
 
     def _error(self, endpoint: str, context: str, expected: str, observed: str, evidence: Mapping) -> NorthropGrummanResponseError:
         return NorthropGrummanResponseError(endpoint, context, expected, observed, {
