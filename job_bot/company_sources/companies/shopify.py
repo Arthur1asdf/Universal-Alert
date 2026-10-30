@@ -27,6 +27,8 @@ DETAIL_ROUTE = '($locale)/careers/$posting'
 POST_FIELDS = ('id', 'title', 'status', 'isListed', 'employmentType', 'publishedDate',
                'applicationDeadline', 'locationName', 'locationIds', 'applyLink')
 DETAIL_FIELDS = (*POST_FIELDS, 'descriptionPlain')
+LOCATION_FIELDS = ('id', 'name', 'address', 'isArchived', 'isRemote')
+ROLE_FIELDS = ('id', 'title', 'location', 'locations')
 
 
 class ShopifyResponseError(ValueError):
@@ -114,6 +116,10 @@ class _Hydration:
             raise _HydrationError(f'{name}: expected array; observed {type(value).__name__}')
         return value
 
+    def locations(self, fields: dict, name: str) -> list[dict]:
+        return [self.select(ref, LOCATION_FIELDS) if isinstance(self.value(ref), dict) else {}
+                for ref in self.array(fields, name)]
+
 
 class ShopifySource:
     source_id = 'company_api_shopify'
@@ -174,25 +180,31 @@ class ShopifySource:
             raise ShopifyResponseError('one valid JSON hydration reference table',
                                        'missing/malformed hydration', evidence, context) from None
 
-    async def _inventory(self) -> tuple[list[dict], list[dict], dict]:
+    async def _inventory(self) -> tuple[list[dict], list[dict] | None, dict]:
         tree, evidence = await self._page(CAREERS + '.data', 'inventory page=1')
         context = f'inventory validation GET {CAREERS}.data page=1'
         try:
             route = tree.route(LIST_ROUTE)
-            refs = tree.array(route, 'jobPostingsWithJobs')
-            location_refs = tree.array(route, 'atsLocations')
+            # The October 2026 careers redesign exposes lightweight roles;
+            # authoritative posting fields and location records remain in details.
+            roles = 'roles' in route
+            evidence['inventory_schema'] = 'roles' if roles else 'jobPostingsWithJobs'
+            refs = tree.array(route, 'roles' if roles else 'jobPostingsWithJobs')
             evidence['rows'] = len(refs)
             if len(refs) > self.max_jobs:
                 raise ShopifyResponseError(f'at most {self.max_jobs} jobs', f'rows={len(refs)}', evidence, context)
-            locations = [tree.select(ref, ('id', 'name', 'address', 'isArchived', 'isRemote')) for ref in location_refs]
+            locations = None if roles else tree.locations(route, 'atsLocations')
             rows, seen = [], {}
             for index, ref in enumerate(refs):
                 if not isinstance(tree.value(ref), dict):
                     rows.append({})
                     continue
-                fields = tree.fields(ref)
-                post_ref = fields.get('jobPosting', -5)
-                post = tree.select(post_ref, POST_FIELDS) if isinstance(tree.value(post_ref), dict) else {}
+                if roles:
+                    post = tree.select(ref, ROLE_FIELDS)
+                else:
+                    fields = tree.fields(ref)
+                    post_ref = fields.get('jobPosting', -5)
+                    post = tree.select(post_ref, POST_FIELDS) if isinstance(tree.value(post_ref), dict) else {}
                 job_id = post.get('id')
                 if self.valid_id(job_id):
                     if job_id in seen:
@@ -206,13 +218,14 @@ class ShopifySource:
             if isinstance(error, ShopifyResponseError):
                 raise
             observed = str(error) if isinstance(error, _HydrationError) else f'invalid inventory references ({type(error).__name__})'
-            raise ShopifyResponseError('jobPostingsWithJobs and atsLocations arrays with valid references',
+            raise ShopifyResponseError('roles array or legacy jobPostingsWithJobs and atsLocations arrays with valid references',
                                        observed, evidence, context) from None
 
     async def fetch(self) -> CompanySourceResult:
         rows, locations, evidence = await self._inventory()
         observations, requests = [], 1
-        candidates = [j for j in rows if self.valid_id(j.get('id')) and self.candidate(j)]
+        candidates = [j for j in rows if self.valid_id(j.get('id'))
+                      and (self.technical_candidate(j) if locations is None else self.candidate(j))]
         if len(candidates) > self.max_details:
             raise ShopifyResponseError(f'at most {self.max_details} candidate details',
                 f'candidates={len(candidates)}', evidence, f'inventory GET {CAREERS} page=1')
@@ -230,9 +243,11 @@ class ShopifySource:
                 detail = tree.select(ref, DETAIL_FIELDS) if isinstance(tree.value(ref), dict) else {}
                 # Application schema stays in memory and is never decoded/persisted.
                 has_form = isinstance(tree.value(tree.fields(ref).get('applicationFormDefinition', -5)), dict) if detail else False
+                detail_locations = (tree.locations(route, 'locations')
+                                    if locations is None or 'locations' in route else locations)
             except (ValueError, KeyError, TypeError, RecursionError) as error:
                 observed = str(error) if isinstance(error, _HydrationError) else f'invalid detail references ({type(error).__name__})'
-                raise ShopifyResponseError('job detail route with valid JSON references', observed,
+                raise ShopifyResponseError('job detail route and location array with valid JSON references', observed,
                                            detail_evidence, f'detail GET {url}') from None
             if self.valid_id(detail.get('id')) and detail['id'] != post['id']:
                 raise ShopifyResponseError('detail ID matches inventory', 'conflicting posting ID',
@@ -240,7 +255,7 @@ class ShopifySource:
             if isinstance(detail.get('title'), str) and detail['title'].strip() and clean_feed_text(detail['title']) != clean_feed_text(post.get('title')):
                 raise ShopifyResponseError('detail title matches inventory', 'conflicting posting title',
                                            detail_evidence, f'detail GET {url}')
-            observation = self.to_observation(detail, locations) if has_form else None
+            observation = self.to_observation(detail, detail_locations) if has_form else None
             if observation:
                 observations.append(observation)
         # One complete response, no offset/limit API. Recheck after details so a
@@ -248,7 +263,7 @@ class ShopifySource:
         final_rows, final_locations, final_evidence = await self._inventory()
         requests += 1
         def ordered(items):
-            return sorted(json.dumps(item, sort_keys=True) for item in items)
+            return None if items is None else sorted(json.dumps(item, sort_keys=True) for item in items)
 
         if ordered(rows) != ordered(final_rows) or ordered(locations) != ordered(final_locations):
             raise ShopifyResponseError('unchanged complete inventory before/after details',
@@ -266,15 +281,18 @@ class ShopifySource:
             return False
 
     @staticmethod
-    def candidate(post: Mapping) -> bool:
+    def technical_candidate(post: Mapping) -> bool:
         if not isinstance(post.get('title'), str):
             return False
         title = clean_feed_text(post['title'])
         if (re.search(r'\b(?:manager|management)\b', title, re.I)
                 and not re.search(r'\b(?:product|technical (?:program|project)) (?:manager|management)\b', title, re.I)):
             return False
-        return (post.get('status') == 'Published' and post.get('isListed') is True
-                and (technical_title(title) or title in {'Infrastructure Engineers', 'Designers', 'Design Apprentice'}))
+        return technical_title(title) or title in {'Infrastructure Engineers', 'Designers', 'Design Apprentice'}
+
+    @classmethod
+    def candidate(cls, post: Mapping) -> bool:
+        return post.get('status') == 'Published' and post.get('isListed') is True and cls.technical_candidate(post)
 
     @staticmethod
     def detail_url(post: Mapping) -> str:

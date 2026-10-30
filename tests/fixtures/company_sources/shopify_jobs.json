@@ -130,6 +130,52 @@
       "applyLink": "https://www.shopify.com/careers?ashby_jid=ea5811c0-0353-4468-a1a5-0ef776748b31",
       "descriptionPlain": "Code is core at Shopify. As a Software Engineer, you'll craft the innovative and scalable code that powers commerce across the globe. Your mission: build extendable products that enhance every layer of the commerce stack\u2014from exceptional buying experiences to groundbreaking financial products and dynamic developer tools. Embrace the unorthodox, iterate rapidly, and develop solutions that empower merchants to thrive in the infinite game of entrepreneurship.\n\nKey Responsibilities:\n\n - Develop and maintain scalable Rails applications, pushing the boundaries of what\u2019s possible with Ruby\n\n - Solve complex engineering problems with full ownership over products that impact millions daily.\n\n - Collaborate across disciplines to ship projects weekly, fostering rapid iteration and improvement.\n\n - Engage with our CEO, Tobi, who is deeply involved in coding and sets the direction for Shopify's future.\n\n - Participate in on-call work to ensure the reliability and performance of Shopify's systems.\n\nQualifications:\n\n - Strong engineering proficiency and a passion for exploring the limits of technology, regardless of stack.\n\n - Experience in building scalable, user-centric applications that enhance the commerce experience.\n\n - Ability to solve complex problems with innovative solutions and a collaborative mindset.\n\n - Excellent communication skills to convey technical ideas effectively.\n\n - A growth-oriented mindset, constantly seeking to improve and innovate.\n\nAt Shopify, we pride ourselves on moving quickly\u2014not just in shipping, but in our hiring process as well. If you\u2019re ready to apply, please be prepared to interview with us within the week. Our goal is to complete the entire interview loop within 30 days. You will be expected to complete a pair programming interview, using your own IDE.\n\nThis role may require on-call work.\n\nReady to craft your next masterpiece in code? Join the team that\u2019s making commerce better for everyone.",
       "applicationFormDefinition": {}
-    }
+    },
+    "locations": [
+      {
+        "id": "d5deb7cd-0044-464c-a5da-c1c50f57dcac",
+        "name": "Americas",
+        "address": {
+          "postalAddress": {
+            "addressCountry": "Americas"
+          }
+        },
+        "isArchived": false,
+        "isRemote": true
+      },
+      {
+        "id": "0bdccbb8-2142-4769-8093-c23ed289df99",
+        "name": "New York City",
+        "address": {
+          "postalAddress": {
+            "addressRegion": "New York",
+            "addressCountry": "United States",
+            "addressLocality": "New York City"
+          }
+        },
+        "isArchived": false,
+        "isRemote": false
+      }
+    ]
+  },
+  "roles_inventory": {
+    "roles": [
+      {
+        "id": "1affb074-f055-4f5a-a97e-80d97d77da6e",
+        "title": "Account Executive, SMB",
+        "location": "Remote - Americas",
+        "locations": [
+          "Remote - Americas"
+        ]
+      },
+      {
+        "id": "ea5811c0-0353-4468-a1a5-0ef776748b31",
+        "title": "Software Engineers",
+        "location": "Remote - Americas",
+        "locations": [
+          "Remote - Americas"
+        ]
+      }
+    ]
   }
 }
