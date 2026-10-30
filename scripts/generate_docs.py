@@ -325,7 +325,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/cursor_jobs.json": "Four selected Cursor public graduate, foreign and non-early-career controls",
     "job_bot/company_sources/logo_assets/originals/cursor.png": "Reviewed official Cursor 192px raster mark",
     "job_bot/company_sources/logo_assets/cursor.png": "Centered Cursor mark on an opaque white 256px tile",
-    "job_bot/company_sources/companies/verizon.py": "Verizon full Workday inventory, local U.S. technical early-career gates and safe errors",
+    "job_bot/company_sources/companies/verizon.py": "Verizon API collection with cached detail checks",
     "tests/test_verizon_company_source.py": "Verizon real internship/control fixtures, synthetic graduates, pagination and operator/HTTP regressions",
     "tests/fixtures/company_sources/verizon_jobs.json": "eight selected sanitized Verizon role and qualification excerpts; not a complete inventory",
     "job_bot/company_sources/logo_assets/verizon.png": "centered official red Verizon wordmark on a white tile",
