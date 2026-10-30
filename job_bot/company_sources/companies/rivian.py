@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.company_sources.records import skip_record
@@ -42,6 +43,7 @@ class RivianResponseError(ValueError):
 
 
 class RivianSource:
+    supports_incremental_inventory = True
     source_id = 'company_api_rivian'
     company_name = 'Rivian'
     source_url = 'https://careers.rivian.com/careers-home/jobs'
@@ -148,6 +150,7 @@ class RivianSource:
         records, observations, seen = [], [], {}
         unidentified = 0
         # Allow one empty terminal page after the bounded data pages, even at the row cap.
+        incremental = inventory_scan(self, SEARCH_URL, self.search_params(1))
         for page in range(1, max_pages + 2):
             rows, evidence, context = await self._page(page)
             if not rows:
@@ -179,6 +182,9 @@ class RivianSource:
                 records.append(record)
                 if observation := self.to_observation(record):
                     observations.append(observation)
+            if incremental.page(rows, 'data.slug'):
+                boundary_records = [self.inventory_record(row) for row in rows]
+                break
 
         # Catch visible movement at both ends without relying on the advertised total.
         # This cannot recover IDs that a reshuffling API never returned during the scan.
@@ -197,7 +203,11 @@ class RivianSource:
                     seen[job_id] = (None, 1, 0)
                     skip_record(self.source_id, 'verification_unmatched_or_incomplete')
         rows, evidence, context = await self._page(page, scan='verification')
-        if rows:
+        if incremental.stopped:
+            if [self.inventory_record(row) for row in rows] != boundary_records:
+                raise self._error(SEARCH_URL, context, 'unchanged incremental boundary',
+                                  f'page_rows={len(rows)}', evidence)
+        elif rows:
             raise self._error(SEARCH_URL, context, 'empty terminal page on verification',
                               f'page_rows={len(rows)}', evidence)
         records = [r for r in records if seen[r['slug']][0] is not None]
