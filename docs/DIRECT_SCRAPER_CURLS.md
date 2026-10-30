@@ -60,7 +60,7 @@ The [NASA investigation](#nasa-investigation) records accessible browser listing
 | [Lockheed Martin](#lockheed-martin) | U.S.; internship and college experience tags | Technical role, explicit career evidence, U.S. country; E2+/senior exclusions | `data.positions` / `data.count` |
 | [Micron](#micron) | Complete U.S. search; remote included, relocation excluded | Technical duties/title, explicit early-career evidence, qualifications, active matching details | `data.positions` / `data.count` |
 | [Microsoft](#microsoft) | U.S.; separate Intern and Recent Graduate searches | U.S. location; track comes from the requested seniority; no adapter technical-title allowlist currently | `data.positions` / `data.count` |
-| [NVIDIA](#nvidia) | U.S.; job types and technical categories | Rechecks filters, technical/early-career title and U.S. location | `data.positions` / `data.count` |
+| [NVIDIA](#nvidia) | U.S.; internship and graduate job types, all categories | Rechecks filters, technical/early-career title and U.S. location | `data.positions` / `data.count` |
 | [Netflix](#netflix) | U.S.; six teams; separate intern and new grad keywords | Explicit early-career technical title; U.S. location; eligible job details | `positions` / `count` |
 | [Pinterest](#pinterest) | Full board; `content=true` | Employment type, technical team/title, U.S. location | `jobs` / `meta.total` |
 | [Waymo](#waymo) | Full board; `content=true` | U.S., technical duties/title, explicit early-career track, Job Level and qualifications | `jobs` / `meta.total` |
@@ -2526,7 +2526,7 @@ curl -sS -G --max-time 40 'https://jobs.boeing.com/search-jobs/results' \
   --data-urlencode 'SearchResultsModuleName=Search Results' \
   --data-urlencode 'SearchFiltersModuleName=Search Filters' \
   --data-urlencode 'SearchType=5' \
-  --data-urlencode 'SortCriteria=0' \
+  --data-urlencode 'SortCriteria=1' \
   --data-urlencode 'SortDirection=1' \
   --data-urlencode 'FacetFilters[0].ID=6252001' \
   --data-urlencode 'FacetFilters[0].FacetType=2' \
@@ -4029,7 +4029,7 @@ Tested search (increment `CurrentPage` until an empty result; retain 100 records
 ```bash
 curl --request POST 'https://www.capitalonecareers.com/search-jobs/resultspost' \
   --header 'Content-Type: application/json' \
-  --data-raw '{"CurrentPage":1,"RecordsPerPage":100,"SearchResultsModuleName":"Search Results","SearchFiltersModuleName":"Search Filters","SearchType":5,"FacetFilters":[{"ID":"6252001","FacetType":2,"IsApplied":true},{"ID":"Internship","FacetType":5,"IsApplied":true,"FieldName":"industry"}]}'
+  --data-raw '{"CurrentPage":1,"RecordsPerPage":100,"SearchResultsModuleName":"Search Results","SearchFiltersModuleName":"Search Filters","SearchType":5,"FacetFilters":[{"ID":"6252001","FacetType":2,"IsApplied":true},{"ID":"Internship","FacetType":5,"IsApplied":true,"FieldName":"industry"}],"SortCriteria":1,"SortDirection":1}'
 ```
 
 Tested separate detail; parse its JobPosting JSON-LD, including PropertyValue requisition IDs:
@@ -4050,7 +4050,7 @@ Tested API request, incrementing `CurrentPage` through the empty page:
 curl --get 'https://jobs.boeing.com/search-jobs/results' \
   --data-urlencode 'CurrentPage=1' --data-urlencode 'RecordsPerPage=100' \
   --data-urlencode 'SearchResultsModuleName=Search Results' --data-urlencode 'SearchFiltersModuleName=Search Filters' \
-  --data-urlencode 'SearchType=5' --data-urlencode 'SortCriteria=0' --data-urlencode 'SortDirection=1' \
+  --data-urlencode 'SearchType=5' --data-urlencode 'SortCriteria=1' --data-urlencode 'SortDirection=1' \
   --data-urlencode 'FacetFilters[0].ID=6252001' --data-urlencode 'FacetFilters[0].FacetType=2' \
   --data-urlencode 'FacetFilters[0].IsApplied=true'
 ```
@@ -4319,6 +4319,9 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 
 - Official https://www.wellsfargojobs.com/en/jobs/r-583066/2027-technology-summer-internship-early-careers-data-engineering/ Apply links Workday wf/WellsFargoJobs. POST `https://wd1.myworkdaysite.com/wday/cxs/wf/WellsFargoJobs/jobs`, Content-Type application/json, body `{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}`.1,607unique jobs; offset1600→7,1607→first20 with boundary/first rereads verified.
 - GET `https://wd1.myworkdaysite.com/wday/cxs/wf/WellsFargoJobs/job/CHARLOTTE-NC/XMLNAME-2027-Technology-Summer-Internship---Early-Careers--Data-Engineering-_R-583066`; title/date2026-10-26/locations agree with corporate page.17details, two U.S. interns/zero graduates, research88.86seconds. Corporate anonymous curl is challenged; linked Workday is public. Full corporate ID parity not captured. Keep all departments and local technical/track/country checks.
+- Pagination rechecked 2026-10-30 with the exact anonymous list/detail curls below: offset 20 returned 20 rows and reported total 0; offset 1560 returned 11 rows; offsets 1571 and 9999 returned the first 20 records again. Repeated offset 9999 and a fresh offset 0 confirmed matching public records. Totals remain diagnostic only. The complete adapter fetch used 98 requests for 1,571 jobs and two U.S. internships/zero graduates; detail R-583066 remained posted/applicable with original startDate 2026-10-26. No publication-sort control or full corporate-site ID parity was newly established.
+- Runtime rewind checks now compare public record multisets with a fresh first page and a same-offset reread. This handles reordered and changed first-page membership without assuming the original page remains current; unmatched jobs recheck next poll. Non-first duplicate pages continue, multiplicity matters, and valid-record conflicts/boundary changes remain failures. Original production response records were not retained, so the precise cause of that 501-request scan is unconfirmed. No increase to page/row caps or scope change was needed.
+- Final read-only fetch with the stricter probe-conflict checks completed in 140.14 seconds: 111 logical requests, two internships, zero graduates, 1,560 rejected records. Two HTTP 502 responses each recovered through one existing shared-client retry; logical requests exclude those transport attempts. The moving live inventory and verification probes make request counts differ between passes; this is not a controlled speed benchmark or a new site/API parity claim.
 
 ### Zoox — checked 2026-10-27
 
@@ -4418,3 +4421,17 @@ Valve follow-up: https://www.valvesoftware.com/en/ itself displays the jobs, and
 - The sort values were reproduced using the actual adapter requests and exact public curl processes. Apple's temporary anonymous CSRF token/cookie files were removed after the check and are never saved in these examples. Micron's separate detail request also succeeded. Page size and offset semantics are unchanged; use the company-specific pagination instructions above.
 - Already explicit date sorts remain in IBM, NVIDIA, Lockheed, Qualcomm, Twilio, Netflix, Amazon, Uber, Citi, Abbott, Adobe, Cisco, Disney, BAE Systems and Universal Parks. Workday CXS, Rippling, Lever/Zoox, LinkedIn's SmartRecruiters listing and NBCUniversal's custom search have no additional verified publication-sort control from this audit; no guessed parameter was added. Full-board endpoints and sitemaps retain complete collection. The [Lever public parameter reference](https://github.com/lever/postings-api#get-a-list-of-job-postings) and [SmartRecruiters posting endpoints](https://developers.smartrecruiters.com/docs/endpoints) do not establish a publication sort for those current requests.
 - All 15 changed adapters completed full live read-only fetches. Dell's details recovered two timeouts through existing shared retries. These checks establish successful current collection, not permanent inventory equality or reduced request counts; source-level test results and deployment status are in [SOURCES](SOURCES.md#newest-first-api-ordering).
+
+## Newest-first registry audit (2026-10-30)
+
+- The [complete ordering matrix](DIRECT_SOURCE_ORDERING.md) accounts for all 107 registered company sources and their shared providers. This extends the October 29 audit; it is not a new live fetch of all 107 sources. Public Workday and Rippling builders expose no date-sort field, and NBCUniversal careers-page inspection returned HTTP 403. Full-feed and sitemap ordering limits are recorded separately.
+- Boeing's current curl examples now use `SortCriteria=1&SortDirection=1` (Date Posted); the earlier counts remain historical. Exact 100-row curl requests for pages one and two succeeded with the selected sort, and the full read-only adapter made 89 requests, accepting one internship and six graduates with 794 rejections. A separate two-page, 20-row sample had 40 distinct IDs but out-of-order original detail dates. No early date cutoff or guaranteed publication ordering is claimed.
+- Capital One's current POST example now includes `SortCriteria:1` and `SortDirection:1`. Exact curls for both Internship and Graduates returned four records on page one and zero on page two; descending dates were October 13, September 23, September 8 and September 8. Reverse direction reversed those dates. The full adapter made seven requests, accepting three internships and rejecting one job, with no graduate positive. Retain both queries and advance CurrentPage through the empty page.
+- Separate detail curls below returned HTTP 200 with JobPosting data. These transport examples do not establish eligibility; Boeing's example is a senior role. No cookies, credentials, production database writes or Discord messages were used.
+
+| Source | Exact tested detail request |
+| --- | --- |
+| Boeing | `curl --fail --silent --show-error --max-time 60 --request GET 'https://jobs.boeing.com/job/wichita/senior-commercial-mrb-approval-analyst/185/102637960720' --header 'Accept: text/html'` |
+| Capital One | `curl --fail --silent --show-error --max-time 60 --request GET 'https://www.capitalonecareers.com/job/mclean/mba-product-intern-summer-2027/31238/101906667360' --header 'Accept: text/html'` |
+
+- Validation: the full suite passed 13,973 tests with 32 environment-gated skips on its initial run. All 14 failed/errored cases subsequently passed after aligning old discovery-policy expectations/test doubles and allowing local HTTP test servers: 13,987 passing cases overall. Cross-provider sort regressions, both live adapter fetches and exact curl probes passed. Activation remains pending deployment.

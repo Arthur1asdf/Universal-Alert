@@ -213,13 +213,11 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Offline comparisons against the pre-change adapters preserved complete fixture results, request counts and hashes for all six sources. Full validation passed 4,803 tests with 28 environment-dependent skips; local HTTP-server tests required loopback access. The 29 dedicated concurrency checks cover ordering, bounds, cancellation, failed batches, cooldown selection, isolated request metrics and operator output.
 
 ### Newest-first API ordering
-- Capital One explicitly requests descending Date Posted order in both internship and graduate query bodies, preserving sorting through terminal pages and changing advisory totals.
 
-- **Incremental hourly collection:** 27 explicitly opted-in sources stop after 30 consecutive advancing unchanged listing pages per query; new/changed records reset the counter. Initial/backfill scans and 24-hour reconciliation retain configured coverage. See [enabled sources and tradeoffs](DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
-
-- Boeing requests Date Posted (`SortCriteria=1`, `SortDirection=1`) on every page. Observed original dates can still be out of order, so the adapter retains full configured pagination.
-
-
+- **Incremental hourly collection:** 27 opted-in adapters now stop a query after thirty consecutive unchanged listing pages, using a durable raw-inventory fingerprint cache. Each query reconciles fully every 24 hours; initialization, backfills and new/changed scopes also cover the complete configured inventory. The [ordering matrix](DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans) lists enabled sources and retained full-scan exceptions. Backdated/edited jobs beyond the prefix may be delayed until reconciliation; no age-based delivery filter is reintroduced. Standalone read-only smoke scripts have no cache and retain full collection.
+- Incremental validation: the initial implementation passed 14,036 tests with 32 environment-gated skips, followed by 416 targeted checks for collection-bound resets and shared request-builder refinements. Raising the unchanged-page threshold to 30 passed all 51 incremental checks, including counter resets, restart persistence and the 60-page Micron benchmark. All 27 adapters exercise actual early-stop paths with real-format fixtures. No new live latency benchmark or production deployment was performed for this optimization.
+- The [October 30 registry-wide audit](DIRECT_SOURCE_ORDERING.md) accounts for all 107 sources: 32 explicit date/latest requests, 20 paginated APIs without a verified date sort, 48 complete feeds and seven sitemaps. Boeing now requests Date Posted instead of relevance; Capital One explicitly requests descending dates in both internship and graduate queries. Full read-only runs accepted Boeing's one internship/six graduates in 89 requests and Capital One's three internships in seven requests. These are inventory counts, not delivery counts; deployment remains pending.
+- Boeing's Date Posted result can still contain out-of-order original dates. Workday and Rippling public request builders expose no date-sort field; NBCUniversal's fresh careers-page inspection returned HTTP 403. The audit records evidence and limitations without guessing parameters or dropping pagination.
 - Verified newest-first requests now replace default/relevance ordering for Micron, Apple, AMD, Docusign, Rivian, Google, JPMorganChase, Dell, Arm, AT&T, Mastercard, eBay, Humana and P&G. Publix explicitly requests its existing date-descending order. Every page, verification read and retry preserves the selected sort and original scope. [Provider parameters and evidence](DIRECT_SCRAPER_CURLS.md#newest-first-ordering-audit-2026-10-29).
 - Changing advertised totals, including 800 then 799, never trigger a restart, failure, early stop or fallback to relevance. Actual rows/end markers control existing pagination; matching duplicates deduplicate and real content/schema failures retain their existing handling. No date cutoff, known-ID early stop, cache or request-concurrency change is introduced.
 - Existing date-sorted adapters retain their requests. No additional publication-sort control was verified for Workday CXS, Rippling, Lever/Zoox, LinkedIn's SmartRecruiters listing or NBCUniversal's custom search. Full-board feeds and sitemaps retain their complete collection paths. Google's website Date control does not establish an original publication timestamp; Publix can put an older posting first even with date-descending requested. Full pagination protects against treating either ordering as a completeness guarantee.
@@ -472,8 +470,6 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - `blueorigin`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### RTX
-- Reset or incomplete detail checkpoints explicitly require a new date-checked publication baseline; only a completed durable inventory permits hourly discovery-based delivery.
-
 
 - HTTP 520 now retries the identical request through the shared aiohttp retry budget, with exponential backoff capped at eight seconds. Exhaustion preserves status, body shape/size, attempts and timing; no failed-batch observations are ingested. On 2026-10-27 the reported failing offset 2680 returned HTTP 200 with 20 rows; this probe does not establish full inventory coverage or the original 520 cause.
 
@@ -721,8 +717,6 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - `amazon`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ## Northrop Grumman
-- Reset or incomplete detail checkpoints explicitly require a new date-checked publication baseline; only a completed durable inventory permits hourly discovery-based delivery.
-
 
 - Unusable individual PCS detail data is a quiet rejection within an otherwise valid response envelope; HTTP, status, provider-error and fallback failures still stop the batch.
 - `northropgrumman` / `company_api_northropgrumman` discovers global job IDs from the official XML job sitemap instead of paginated PCS search. It checks the complete sitemap again after candidate details, requires stable URLs/update hints, deduplicates matching URLs and bounds actual XML size/records. The index’s category sitemap is navigation only.
@@ -737,8 +731,6 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - `northropgrumman`: Individual detail HTTP 403 skips only that job; retry on the first scheduled poll after a one-hour deferral.
 
 ## Meta
-- Reset or incomplete detail checkpoints explicitly require a new date-checked publication baseline; only a completed durable inventory permits hourly discovery-based delivery.
-
 
 - Restored locally on 2026-10-18 as `meta` / `company_api_meta` after the October 16 rate-limit removal. The official sitemap lists numeric job URLs with update hints but no titles, so every new ID needs its public HTML JobPosting detail. No GraphQL search, cookies or credentials are used; complete search/sitemap parity remains unverified.
 - Version-6 `app_state` checkpoints save canonical job-URL hashes and last-check times. Meta’s `lastmod` changes with sitemap generation, so all such hints are ignored, including mixed, missing and singleton values. Hint distribution must never alter fingerprints or invalidate a batch. Detail-only edits are detected by periodic refresh, not immediate sitemap comparison. New IDs precede oldest seven-day refreshes. Each batch fetches at most 100 details, sequentially with two seconds between starts; the initial run continues across batches and later polls stop after one. The complete sitemap is verified again before returning the batch. Unchanged jobs emit no observation; sitemap `lastmod` never supplies publication dates.

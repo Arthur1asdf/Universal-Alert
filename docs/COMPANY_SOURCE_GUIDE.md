@@ -31,6 +31,7 @@ needed for each company.
 - The skill discovers official careers and early-career pages, verifies public collection paths, applies this guide's eligibility/publishing contracts, implements and registers the adapter, tests it, and saves cURLs and documentation. Research-only and curl-only requests stop at that narrower scope.
 - The final handoff includes copyable, tested curl requests for Postman directly in the response, including separate search/detail requests when used and pagination instructions; the saved curl reference supplements those requests.
 - Before claiming complete coverage, follow the [website/API parity checks](JOB_API_DISCOVERY.md#3-prove-filters-work): reconcile complete job-ID sets under equivalent filters, verify actual pagination limits and distinguish ordering differences from missing jobs. Explicitly report any unverified coverage.
+- Audit every inventory endpoint for a supported newest/date-descending control, including existing adapters under repair. Verify tenant-specific values, dates across pages and all track queries; test the setting through terminal pages and changing totals. Update the [ordering matrix](DIRECT_SOURCE_ORDERING.md), identifying unverified/default-only controls, full feeds and sitemaps explicitly. Date sorting never permits an old-date or single-known-ID cutoff; only explicitly opted-in sources may use the shared thirty-unchanged-page policy with daily reconciliation.
 - The maintained source is `skills/add-direct-scraper/`; this local installation links `~/.codex/skills/add-direct-scraper` to that folder. Other developers must install/link the skill into their supported Codex skills location. Moving the checkout requires updating the local link. The skill resolves project guides against the active checkout, not a hardcoded checkout path.
 - Blocked endpoints remain documented and unregistered unless a verified alternative works. Genuine employer-name ambiguity may require clarification; users do not need to supply careers URLs or API details. No skill can guarantee access to every employer.
 - Integration does not imply runtime restart, deployment, commit/push, `.env` changes, or real Discord messages. Those actions require separate user scope and applicable repository authorization.
@@ -231,7 +232,7 @@ Every operator ping also follows the project-wide [Operator Alert Contract](ALER
 - Across every company adapter, skip individual jobs with missing, null, blank, wrong-type or unusable required fields in search or detail responses. Count them as rejected and keep processing valid jobs; never invent titles, identities, URLs, locations or required dates. Unknown eligibility and IDs unmatched between otherwise valid inventories are individual skips too; do not require proof of ineligibility or turn discovery-time website/API parity into a runtime exact-membership requirement. Use synchronous single-record guards from `company_sources/records.py` where validators raise source-specific errors. Never wrap network requests or whole-page validation in these guards.
 - Isolate detail HTTP 403 with `blocked_detail`/`read_detail` from `company_sources/detail_policy.py`, or the shared `detail_batches` helper with the source ID and the adapter's skipped-result shape. Guard only individual job requests, never inventory/search/token/verification calls. Count the skipped job and attempted request; continue siblings and later batches. Do not broaden this catch to 401, 429, timeouts, 5xx or malformed envelopes. Keep parsing guards separate.
 - Retry blocked full-snapshot candidates next scheduled poll. Checkpoint adapters use the shared one-hour blocked refresh interval and persist a third `blocked` entry field only through the normal post-ingestion checkpoint commit. Validate/migrate prior checkpoint formats without wiping progress; clear the marker after a successful retry. Test continuation, all-blocked termination, restart before/after deferral, removed jobs and unchanged successful entries. `tests/test_company_blocked_details.py` covers the adapter matrix, real HTTP, concurrent siblings, SQLite and quiet reporter output; add new detail-fetching adapters to that matrix.
-- Request verified newest-first publication ordering on every API page where supported, preserving all scope filters. Follow [ordering verification](JOB_API_DISCOVERY.md#3-prove-filters-work); record unsupported controls and ambiguous date semantics. `tests/test_company_newest_order.py` exercises complete fetches with date sorting on every search and verification request while totals alternate 800/799. Sorting alone does not authorize truncation or a known-ID early stop.
+- Request verified newest-first publication ordering on every API page where supported, preserving all scope filters. Follow [ordering verification](JOB_API_DISCOVERY.md#3-prove-filters-work); record unsupported controls and ambiguous date semantics. `tests/test_company_newest_order.py` exercises complete fetches with date sorting on every search and verification request while totals alternate 800/799. Sorting alone does not authorize truncation. For explicitly opted-in sources, use the shared [incremental policy](DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans): call inventory_scan with the fixed first-page request, then evaluate each validated listing page after normal record/conflict checks. Keep queries independent and restart the scan object on inventory recovery. Test the boundary and preserve first-page/last-scanned-page verification. The runner owns persistence; adapters must not write cache state before ingestion.
 - Treat every company API total and total-page counter as optional diagnostic metadata. Pagination follows actual arrays or a verified end marker; short/duplicate-only pages continue, offsets advance by raw rows, and actual row/page caps prevent loops. Continue collecting when actual content exceeds the reported total, even if that total remains stable; never use it to truncate results or decide that the next page is unnecessary. Matching IDs deduplicate; conflicting public records remain failures. Never retry, reject a snapshot, switch to relevance/priority sorting or change its content hash because a total is missing, malformed or inconsistent. `tests/test_company_advisory_totals.py` verifies accepted jobs, rejections, request counts and hashes are invariant across those metadata changes.
 - Verified Workday exception: out-of-range offsets can return page one again. An exact match of public first-page records, confirmed by rereading the boundary and page one, can terminate collection without totals. Other duplicate-only pages continue. Test changed boundary records and preserve actual page caps; do not generalize this endpoint behavior to other providers.
 - Keep response-format allowances employer-specific and tied to observed evidence: Citi permits literal JSON-LD whitespace, while Wells Fargo repeats an HTTP 200 HTML search once. Test unchanged eligibility/pagination, exact request replay, cancellation, final failure diagnostics and shared retry/cooldown ownership; do not treat a parser allowance as permission to accept invalid schemas or return partial snapshots.
@@ -260,15 +261,13 @@ SpaceX demonstrates a complete Greenhouse board with separate advertised and adm
 
 For university-tagged sources, inspect required qualifications before accepting the tag: explicit not-new-grad text wins, zero-inclusive experience ranges are permitted, and a graduate degree offered as an alternative to industry tenure is not a mandatory work-history requirement. Preserve these distinctions in fixture regressions.
 
-Use server-side filters and newest-first sorting when supported, then keep defensive
-client-side validation. When the API exposes a reliable posting-date filter, request
-only jobs posted on the current day. Otherwise, stop pagination as soon as reliably publication-date-sorted
-results are older than the current day. If ordering reflects creation/update time
-instead, use bounded pages/results and obtain the actual posting date from details;
-do not skip unseen jobs based on an unrelated timestamp. A bounded inventory response may
-still contain older roles for deduplication, but those roles must never be backfilled
-to Discord. IBM deliberately requests the newest 60 results in a single page because
-that is its agreed bounded scope; the shared runner enforces the delivery date again.
+Use verified U.S./career-stage filters and newest-first sorting when supported, with
+local validation. Do not restrict recurring discovery to today's jobs or stop at an
+old posting date: a newly visible job may carry an older provider date. Continue to
+verified end markers within the documented scope; retain schema, ordering and actual
+row/page limits. Original dates remain display evidence and control baseline/backfill
+eligibility in the shared runner. IBM's newest-60 window and other explicitly bounded
+sources retain their documented scope; do not claim full-inventory coverage for them.
 
 Do not store API keys or tokens in an adapter. If a legitimate source needs a secret,
 add a documented environment/config field, keep it out of Git, and pass it into the
@@ -454,19 +453,14 @@ company JSON
 
 ### Delivery eligibility and source baseline
 
-Each company source owns its own baseline in `feed_state`:
+Each company source has feed progress plus a separate durable publication baseline:
 
-- Every successful run stores accepted jobs for deduplication and uses shared date
-  eligibility when queuing deliveries; known historical dates remain suppressed.
-- The same policy applies to the first run and whenever an existing adapter's query
-  scope expands, preventing older inventory from flooding Discord.
-- Company sources never backfill prior-day roles to Discord. A suppressed historical
-  delivery must not be promoted later merely because the source was disabled, delayed,
-  redeployed, or newly registered.
-- That run marks only that company source's baseline complete.
-- A later run can queue a genuinely new job even if Jobright or a GitHub feed is
-  failing or has not completed its own baseline.
-- A malformed response envelope or request failure does not complete the source baseline. A completed inventory with rejected individual jobs can complete it; corrected records are reconsidered on the next poll.
+- Initial inventories and explicit backfills queue current-day, future and undated jobs, recording known historical jobs as suppressed. The first complete pass after rollout uses this same policy.
+- After that baseline, regular hourly runs queue newly discovered eligible jobs regardless of posting age. Preserve original dates; never substitute discovery time. Existing suppressed or sent jobs remain deduplicated.
+- Call `CompanySourceRunner.run(..., backfill=True)` when deliberately importing expanded/historical scope. This selects date-based publication; it does not itself clear an adapter's detail cache. Reset adapter checkpoints must expose `requires_baseline` after restoration; Meta, RTX, Northrop and the shared sitemap collector implement this signal. A changed source URL also establishes a new baseline.
+- Baseline completion follows successful ingestion of every continuation batch and checkpoint save. A failed or interrupted initial/backfill run keeps date checks enabled across restart. Individual rejected jobs keep their documented retry/refresh cadence.
+- Persist the delivery decision through shared ingestion. The publisher must honor it for primary sends, midnight/restart retries, direct copies and daily briefs; aggregator observations cannot bypass date checks.
+- Run `tests/test_direct_discovery_policy.py` with runner/publisher/checkpoint tests. It covers rollout, both tracks, old-date discoveries, repeat suppression, explicit backfill, checkpoint resets, interrupted batches, restart/midnight delivery, direct copies, briefs and safe operator diagnostics for publication-state failures.
 
 `RECENT_CATCHUP_HOURS=0` is recommended for local/dev testing when old suppressed
 deliveries should not be promoted. It is separate from normal future delivery.
@@ -596,6 +590,8 @@ company-source interval.
 
 ### Fixture-based adapter tests
 
+- Shared Workday boards use `tests/test_workday_board_rewinds.py` alongside the employer tests. Cover reordered and changed current first pages, duplicate multiplicity, nonterminal duplicates followed by new IDs, missing/malformed/changing totals, quiet unmatched/incomplete jobs and next-poll reconsideration. Check actual caps and changed/conflicting probes through the runner and operator attachment with no ingestion or secret exposure. Preserve Wells Fargo's one-shot HTML recovery during verification; run the shared two-pass publishing and notification tests after pagination changes.
+
 - Rivian uses the generic source/logo smoke commands with `rivian`. Sixteen sanitized real records cover software/electronics internships, graduates inside and outside the student category, application pools and experienced/mechanical controls. Test Full Time internship metadata, original dates, local duties, mandatory versus preferred tenure, advisory totals, short/duplicate pages, actual bounds, quiet malformed records, complete-body recovery, operator attachments and persisted cooldowns. Shared SQLite/fake-Discord checks cover both tracks, historical suppression and repeat-safe primary/direct/All Jobs delivery. [Request evidence](DIRECT_SCRAPER_CURLS.md#rivian) records the complete website/API ID comparison. Final October 23 validation: 11,329 tests passed and 30 skipped in the full checkout run; all eleven localhost-socket failures passed when rerun with socket access (11,340 passing cases across the two runs). Rivian's earlier concurrent-test failures were resolved before this final run. Live source/logo smoke, generated docs and whitespace checks passed; deployment remains pending.
 
 
@@ -671,7 +667,7 @@ but never make the regular unit suite call the live API.
 - HRT's equivalent is `.venv/bin/python -m scripts.smoke_hrt_source --show 15`. Sanitized fixtures cover both tracks, overseas alternatives, experienced rejections, and verified technical winter programs. Tests check structured tag consistency, original publication dates, URL identity, malformed inventories, and two-pass SQLite ingestion. Provider details are in [SOURCES.md](SOURCES.md#hrt-public-greenhouse-inventory).
 - Netflix's equivalent is `.venv/bin/python -m scripts.smoke_netflix_source --show 10`. Its tests cover both keyword searches, fuzzy false positives, prefiltering before detail requests, detail posting dates versus search creation timestamps, bounded pagination, and two-pass SQLite ingestion. Public response fixtures cover live internships and rejected experienced jobs; new-grad acceptance cases are synthetic. Provider request and date semantics are documented in [SOURCES.md](SOURCES.md#netflix-public-eightfold-search-and-details).
 - Pinterest's equivalent is `.venv/bin/python -m scripts.smoke_pinterest_source --show 10`. Its sanitized university fixture covers both tracks and foreign exclusions; tests also check incomplete inventories, unsafe job links, team/title eligibility, original publication dates, and two-pass SQLite ingestion without Discord. Greenhouse's `updated_at` is not a substitute for a missing publication date.
-- NVIDIA's equivalent is `.venv/bin/python -m scripts.smoke_nvidia_source --show 10`. Its fixture tests cover repeated query filters, bounded pagination, technical and explicit early-career eligibility, local date boundaries, and two-pass SQLite ingestion with cross-source posting deduplication. Ordering-failure tests verify the offending pair within/across pages and the rendered Discord explanation, including impact and next behavior. Fixtures mix sanitized API records with synthetic rejection cases.
+- NVIDIA's equivalent is `.venv/bin/python -m scripts.smoke_nvidia_source --show 10`. Its fixture tests cover repeated query filters, bounded pagination, technical and explicit early-career eligibility, and two-pass SQLite ingestion with cross-source posting deduplication. The reported `JR2027170` regression runs through collection, ingestion and the mocked Discord publisher on its advertised date, checking one direct post, no repost and continued historical suppression. Calendar-date tests cover Eastern/Pacific summer and winter offsets; non-midnight timestamps retain conversion. Ordering-failure tests verify the offending pair within/across pages and the rendered Discord explanation, including impact and next behavior. Fixtures mix sanitized API records with synthetic rejection cases.
 - `tests/test_ramp_company_source.py` exercises the real adapter through the shared runner with a temporary SQLite database, including two-pass deduplication, cross-source URL identity, source state, current-day queuing, historical suppression, and invalid-date rejection. New-grad fixture variants are synthetic and do not claim current live openings.
 - For full-inventory APIs such as Ramp, filter structured seniority and country metadata locally and require positive role evidence. Do not treat OTHER, a technical department, or description boilerplate as eligibility. Preserve timestamp offsets for local-day comparisons. Provider details belong in [SOURCES.md](SOURCES.md).
 
@@ -725,7 +721,7 @@ Leave the terminal and Docker running. The process polls company sources immedia
 and then hourly. The Mac must remain awake and connected. On the first snapshot,
 date eligibility follows the shared publishing policy; historical inventory remains suppressed. To
 verify a Discord message, use a controlled same-day fixture/test job or wait for a
-genuinely new API posting. Do not weaken the date or dedupe rules in production merely
+new API discovery after baseline completion. Do not reset suppression or delivery receipts merely
 to force a test message.
 
 Useful log lines include:
@@ -811,7 +807,7 @@ Copy this checklist into the pull request:
 [ ] Documented method, endpoint, filters, sort, fields, and pagination
 [ ] Confirmed stable job ID and direct company application URL
 [ ] Confirmed posting-date and U.S.-location fields
-[ ] Limited the API query/pagination to today's jobs where the source supports it
+[ ] Kept recurring discovery independent of posting age; verified baseline/backfill date checks
 [ ] Added job_bot/company_sources/companies/<company>.py
 [ ] Used AsyncHttpClient and bounded pages/results
 [ ] Mapped records to the complete JobObservation contract
