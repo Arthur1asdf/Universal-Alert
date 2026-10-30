@@ -1237,6 +1237,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Cisco | `cisco` | Four unchanged pages per query after baseline |
 | Citi | `citi` | Four unchanged pages per query after baseline |
 | Dell | `dell` | Four unchanged pages per query after baseline |
+| D. E. Shaw & Co. | `deshaw` | Existing configured collection |
 | Fidelity Investments | `fidelity` | Existing configured collection |
 | Intel | `intel` | Existing configured collection |
 | JPMorganChase | `jpmorgan` | Four unchanged pages per query after baseline |
