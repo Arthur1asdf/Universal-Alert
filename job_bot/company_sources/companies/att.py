@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import detail_batches, request_counts
 from job_bot.company_sources.eligibility import EXCLUDED, GRAD, INTERN, TECHNICAL, career_track, words
@@ -45,6 +46,7 @@ class ATTResponseError(ValueError):
 
 
 class ATTSource:
+    supports_incremental_inventory = True
     source_id = 'company_api_att'
     company_name = 'AT&T'
     source_url = ROOT
@@ -312,6 +314,7 @@ class ATTSource:
     async def fetch(self):
         started = time.monotonic()
         unique, invalid, requests = {}, 0, 0
+        incremental = inventory_scan(self, API, self.params(1))
         for page in range(1, self.max_pages + 2):
             rows, evidence = await self.search_page(page, started)
             context = f'search country=US page={page} limit={self.page_size} GET {API}'
@@ -332,6 +335,8 @@ class ATTSource:
                     raise ATTResponseError('matching public records for repeated ID',
                                               f'conflicting job_id={row["id"]}', evidence, context)
                 unique[row['id']] = row
+            if incremental.page(rows, 'id'):
+                break
         candidates = [row for row in unique.values() if self.candidate(row)]
         if len(candidates) > self.max_details:
             raise ATTResponseError(f'<= {self.max_details} candidate details',
