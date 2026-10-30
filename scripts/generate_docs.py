@@ -388,7 +388,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/amazon_jobs.json": "twelve sanitized Amazon search records and nine public candidate date/details; synthetic envelopes live in tests",
     "job_bot/company_sources/logo_assets/amazon.png": "official Amazon wordmark centered on an opaque white tile",
     "job_bot/company_sources/logo_assets/originals/amazon.png": "reviewed official Amazon press-center raster wordmark",
-    "job_bot/company_sources/companies/morganstanley.py": "complete Morgan Stanley campus JSON, validated application details and local technical eligibility",
+    "job_bot/company_sources/companies/morganstanley.py": "Morgan Stanley API collection with cached detail checks",
     "tests/test_morganstanley_company_source.py": "real campus tracks, location corrections, quiet skips, safe errors and HTTP cooldown regressions",
     "tests/fixtures/company_sources/morganstanley_jobs.json": "sanitized 13-job campus sample and minimal public details; excludes session/form metadata",
     "job_bot/company_sources/logo_assets/morganstanley.png": "official Morgan Stanley black wordmark centered on a white tile",
