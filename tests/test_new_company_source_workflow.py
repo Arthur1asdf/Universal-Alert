@@ -347,7 +347,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
     elif source_key == 'shopify':
         http = shopify_client([shopify_job(publishedDate=today[:10]),
             shopify_job(2, title='Hardware Engineer New Grad', employmentType='FullTime', publishedDate=today[:10]),
-            shopify_job(3, publishedDate=yesterday[:10])])
+            shopify_job(3, publishedDate=yesterday[:10])], roles=True)
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'deshaw':
         from job_bot.company_sources.companies.deshaw import DEShawSource

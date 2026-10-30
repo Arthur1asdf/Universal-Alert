@@ -70,9 +70,17 @@ def response(body, status=200):
     return value
 
 
-def client(rows=None, *, live=False, mutate_detail=None, final=None):
+def role_inventory(rows):
+    return {'roles': [{'id': row.get('id'), 'title': row.get('title'),
+                       'location': 'Remote - Americas', 'locations': ['Remote - Americas']}
+                      for row in rows]}
+
+
+def client(rows=None, *, live=False, mutate_detail=None, final=None, roles=False):
     rows = [job(), job(2, title='Hardware Engineer New Grad', employmentType='FullTime')] if rows is None else rows
     listing = payload()['inventory'] if live else inventory(rows)
+    if roles:
+        listing = payload()['roles_inventory'] if live else role_inventory(rows)
     calls = 0
     async def send(method, url, **kwargs):
         nonlocal calls
@@ -83,21 +91,26 @@ def client(rows=None, *, live=False, mutate_detail=None, final=None):
         row = deepcopy(row)
         if mutate_detail:
             row = mutate_detail(row)
-        return response(html({'jobPosting': row}, DETAIL_ROUTE))
+        detail = {'jobPosting': row}
+        if roles:
+            detail['locations'] = payload()['detail']['locations'] if live else inventory([])['atsLocations']
+        return response(html(detail, DETAIL_ROUTE))
     return SimpleNamespace(request=AsyncMock(side_effect=send))
 
 
 @pytest.mark.asyncio
-async def test_live_format_rejected_inventory_and_complete_empty():
-    result = await ShopifySource(client(live=True)).fetch()
-    assert not result.observations and result.rejected == 3 and result.pages_checked == 3
-    empty = await ShopifySource(client([])).fetch()
+@pytest.mark.parametrize('roles', [False, True])
+async def test_live_format_rejected_inventory_and_complete_empty(roles):
+    result = await ShopifySource(client(live=True, roles=roles)).fetch()
+    assert not result.observations and result.rejected == (2 if roles else 3) and result.pages_checked == 3
+    empty = await ShopifySource(client([], roles=roles)).fetch()
     assert empty.observations == [] and empty.rejected == 0 and empty.pages_checked == 2
 
 
 @pytest.mark.asyncio
-async def test_synthetic_tracks_identity_dates_locations_and_requests():
-    http = client()
+@pytest.mark.parametrize('roles', [False, True])
+async def test_synthetic_tracks_identity_dates_locations_and_requests(roles):
+    http = client(roles=roles)
     result = await ShopifySource(http).fetch()
     assert [o.track for o in result.observations] == ['internship', 'new_grad']
     assert result.pages_checked == 4 and result.rejected == 0
@@ -172,20 +185,22 @@ async def test_changed_inventory_fails_without_partial_snapshot():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('change', [lambda j: {**j, 'id': str(UUID(int=99))}, lambda j: {**j, 'title': 'Different'}])
-async def test_conflicting_details_fail_snapshot(change):
+@pytest.mark.parametrize('roles', [False, True])
+async def test_conflicting_details_fail_snapshot(change, roles):
     with pytest.raises(ShopifyResponseError, match='conflicting posting'):
-        await ShopifySource(client(mutate_detail=change)).fetch()
+        await ShopifySource(client(mutate_detail=change, roles=roles)).fetch()
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('field', ['id', 'title', 'descriptionPlain', 'publishedDate', 'applyLink', 'applicationFormDefinition'])
 @pytest.mark.parametrize('value', [None, '', {}])
-async def test_bad_single_details_are_quiet_and_valid_neighbor_survives(field, value):
+@pytest.mark.parametrize('roles', [False, True])
+async def test_bad_single_details_are_quiet_and_valid_neighbor_survives(field, value, roles):
     def change(row):
         if row['id'] == job()['id']:
             row[field] = value
         return row
-    result = await ShopifySource(client(mutate_detail=change)).fetch()
+    result = await ShopifySource(client(mutate_detail=change, roles=roles)).fetch()
     # Empty object is a valid minimized application schema in our sanitized fixture.
     if field == 'applicationFormDefinition' and value == {}:
         assert len(result.observations) == 2
@@ -194,12 +209,13 @@ async def test_bad_single_details_are_quiet_and_valid_neighbor_survives(field, v
 
 
 @pytest.mark.asyncio
-async def test_private_metadata_not_persisted_or_hashed():
+@pytest.mark.parametrize('roles', [False, True])
+async def test_private_metadata_not_persisted_or_hashed(roles):
     rows = [job()]
-    before = await ShopifySource(client(rows)).fetch()
+    before = await ShopifySource(client(rows, roles=roles)).fetch()
     rows[0].update(hiringTeam=[{'email': 'private-token'}], applicationFormDefinition={'secret': 'private-token'})
     rows[0]['applyLink'] += '&token=private-token'
-    after = await ShopifySource(client(rows)).fetch()
+    after = await ShopifySource(client(rows, roles=roles)).fetch()
     assert after.content_sha == before.content_sha
     assert 'private-token' not in json.dumps(after.observations[0].raw_data)
 
@@ -221,12 +237,13 @@ async def test_bad_envelopes_reach_operator_with_safe_context(config_factory, bo
 
 
 @pytest.mark.asyncio
-async def test_bounds_and_safe_transport_failure(config_factory):
-    source = ShopifySource(client())
+@pytest.mark.parametrize('roles', [False, True])
+async def test_bounds_and_safe_transport_failure(config_factory, roles):
+    source = ShopifySource(client(roles=roles))
     source.max_jobs = 1
     with pytest.raises(ShopifyResponseError, match='at most 1 jobs'):
         await source.fetch()
-    source = ShopifySource(client())
+    source = ShopifySource(client(roles=roles))
     source.max_details = 1
     with pytest.raises(ShopifyResponseError, match='at most 1 candidate'):
         await source.fetch()
@@ -339,10 +356,95 @@ async def test_failure_after_valid_detail_reaches_runner_without_ingestion(confi
 
 
 @pytest.mark.asyncio
-async def test_inventory_order_changes_do_not_change_coverage():
+@pytest.mark.parametrize('roles', [False, True])
+async def test_inventory_order_changes_do_not_change_coverage(roles):
     rows = [job(), job(2)]
-    result = await ShopifySource(client(rows, final=inventory(list(reversed(rows))))).fetch()
+    listing = role_inventory if roles else inventory
+    result = await ShopifySource(client(rows, roles=roles, final=listing(list(reversed(rows))))).fetch()
     assert len(result.observations) == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('changes', [
+    {'status': 'Draft'}, {'isListed': False}, {'applicationFormDefinition': None},
+    {'publishedDate': None}, {'employmentType': 'Contract'},
+    {'locationIds': {'primaryLocationId': 'toronto', 'secondaryLocationIds': []}},
+    {'locationIds': {'primaryLocationId': 'unknown', 'secondaryLocationIds': []}},
+])
+async def test_roles_require_authoritative_detail_eligibility(changes):
+    # Lightweight inventory has no publication/eligibility fields. Its display
+    # location must neither reject U.S. details nor admit foreign/unknown ones.
+    result = await ShopifySource(client([job(**changes)], roles=True)).fetch()
+    assert result.observations == [] and result.rejected == 1
+    assert result.pages_checked == 3
+
+
+@pytest.mark.asyncio
+async def test_roles_keep_all_technical_families_and_skip_unusable_rows():
+    rows = [job(1), job(2, title='Hardware Engineer New Grad', employmentType='FullTime'),
+            job(3, title='Data Science Intern'), job(4, title=None), job(5, id=None)]
+    result = await ShopifySource(client(rows, roles=True)).fetch()
+    assert [o.external_id for o in result.observations] == [row['id'] for row in rows[:3]]
+    assert result.rejected == 2 and result.pages_checked == 5
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure,expected', [
+    ('missing', 'jobPostingsWithJobs: missing required array'),
+    ('wrong_type', 'roles: expected array; observed dict'),
+    ('reference', 'invalid hydration reference'),
+    ('duplicate', 'repeated_row=1'),
+    ('changed', 'inventory changed'),
+    ('detail_locations', 'locations: expected array; observed dict'),
+])
+async def test_roles_late_schema_failures_reach_operator_without_ingestion(config_factory, failure, expected):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+
+    final = {
+        'missing': {'private-token': 'private-token'},
+        'wrong_type': {'roles': {'private-token': 'private-token'}},
+        'duplicate': role_inventory([job(), job()]),
+        'changed': role_inventory([]),
+    }.get(failure, role_inventory([job(), job(2)]))
+    http = client(roles=True, final=final)
+    send = http.request.side_effect
+
+    async def broken(method, url, **kwargs):
+        result = await send(method, url, **kwargs)
+        if failure == 'detail_locations' and url.endswith(job(2)['id']):
+            return response(html({'jobPosting': job(2), 'locations': {'private-token': 'private-token'}}, DETAIL_ROUTE))
+        if failure == 'reference' and url.endswith('.data') and http.request.await_count > 1:
+            table = json.loads(await result.text())
+            tree = _Hydration(json.dumps(table), data_api=True)
+            table[tree.route(LIST_ROUTE)['roles']] = [len(table)]
+            return response(json.dumps(table))
+        return result
+
+    http.request.side_effect = broken
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+                            publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    pipeline.ingest_observations = AsyncMock()
+    try:
+        with pytest.raises(ShopifyResponseError) as error:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('shopify', http)
+        pipeline.ingest_observations.assert_not_awaited()
+        assert await database.get_delivery_counts() == {}
+        sent = await operator_output(config, error.value)
+        text = sent['attachment'] + sent['embed']
+        for token in (expected, 'company_api_shopify', 'GET https://www.shopify.com/careers',
+                      'Expected:', 'Received:', 'Impact:', 'Next:', 'Cause:', 'no partial',
+                      'body_chars', 'request_elapsed_seconds', 'max_jobs', 'max_details',
+                      'unavailable', 'next scheduled poll', 'No adapter retry'):
+            assert token in text
+        assert 'private-token' not in text
+        assert sent['mention'] == '<@261567689770795009>'
+    finally:
+        await database.close()
 
 
 @pytest.mark.parametrize('text', ['New graduates are not eligible.', 'Not open to recent grads.',
@@ -385,3 +487,23 @@ def test_role_requirements_after_optional_sections(description, accepted):
 ])
 def test_future_opportunity_posts_remain_eligible(changes):
     assert ShopifySource.to_observation(job(**changes), inventory([])['atsLocations']) is not None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('listing,expected', [
+    ({'private-token': 'private-token'}, 'jobPostingsWithJobs: missing required array'),
+    ({'jobPostingsWithJobs': {}, 'atsLocations': []}, 'jobPostingsWithJobs: expected array; observed dict'),
+    ({'jobPostingsWithJobs': [], 'atsLocations': None}, 'atsLocations: expected array; observed NoneType'),
+])
+async def test_inventory_schema_diagnostics_reach_operator(config_factory, listing, expected):
+    http = SimpleNamespace(request=AsyncMock(return_value=response(html(listing, data_api=True))))
+    with pytest.raises(ShopifyResponseError) as error:
+        await ShopifySource(http).fetch()
+    sent = await operator_output(config_factory(), error.value)
+    text = sent['attachment'] + sent['embed']
+    for token in (expected, 'Expected:', 'Received:', 'Impact:', 'Next:', 'Cause:',
+                  'no partial', 'body_chars', 'request_elapsed_seconds', 'unavailable'):
+        assert token in text
+    assert 'private-token' not in text
+    assert sent['mention'] == '<@261567689770795009>'
+    assert http.request.await_count == 1
