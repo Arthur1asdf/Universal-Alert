@@ -1231,6 +1231,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | BAE Systems | `baesystems` | Four unchanged pages per query after baseline |
 | Blue Origin | `blueorigin` | Existing configured collection |
 | Boeing | `boeing` | Existing configured collection |
+| Booz Allen Hamilton | `boozallen` | Existing configured collection |
 | Chewy | `chewy` | Existing configured collection |
 | Citi | `citi` | Four unchanged pages per query after baseline |
 | Dell | `dell` | Four unchanged pages per query after baseline |
