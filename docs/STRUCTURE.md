@@ -126,7 +126,7 @@ Core application code.
 - `companies/mercury.py` -- Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence
 - `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
 - `companies/micron.py` -- Micron API collection with cached detail checks and verified newest-first overlap
-- `companies/microsoft.py` -- Microsoft sitemap discovery, paced checkpointed PCS details and local U.S. early-career eligibility
+- `companies/microsoft.py` -- Microsoft API collection with cached detail checks and verified newest-first overlap
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
 - `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
@@ -509,7 +509,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_meta_company_source.py` -- Meta timestamp-churn isolation, checkpoint migration, safe URL-boundary alerts and both-track publishing
 - `test_micron_company_source.py` -- Micron advisory totals, senior exclusions, record recovery, concurrency and safe errors
 - `test_micron_http_recovery.py` -- Micron real-client pacing, cooldown cancellation, retry metrics and operator-output regressions
-- `test_microsoft_company_source.py` -- Microsoft sitemap safety, both tracks, pacing, identity preservation and atomic operator failures
+- `test_microsoft_company_source.py` -- inactive microsoft XML contract and historical publishing regressions
 - `test_morganstanley_company_source.py` -- real campus tracks, location corrections, quiet skips, safe errors and HTTP cooldown regressions
 - `test_mvp_runtime.py`
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow

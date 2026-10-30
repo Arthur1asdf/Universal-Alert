@@ -1249,6 +1249,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | LinkedIn | `linkedin` | Existing configured collection |
 | Mastercard | `mastercard` | Four unchanged pages per query after baseline |
 | Micron | `micron` | Four unchanged pages per query after baseline |
+| Microsoft | `microsoft` | Four unchanged pages per query after baseline |
 | Red Hat | `redhat` | Existing configured collection |
 | Vanguard | `vanguard` | Existing configured collection |
 | Wells Fargo | `wellsfargo` | Existing configured collection |
