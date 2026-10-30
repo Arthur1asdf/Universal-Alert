@@ -726,6 +726,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - `northropgrumman`: Individual detail HTTP 403 skips only that job; retry on the first scheduled poll after a one-hour deferral.
 
 ## Meta
+- Reset or incomplete detail checkpoints explicitly require a new date-checked publication baseline; only a completed durable inventory permits hourly discovery-based delivery.
+
 
 - Restored locally on 2026-10-18 as `meta` / `company_api_meta` after the October 16 rate-limit removal. The official sitemap lists numeric job URLs with update hints but no titles, so every new ID needs its public HTML JobPosting detail. No GraphQL search, cookies or credentials are used; complete search/sitemap parity remains unverified.
 - Version-6 `app_state` checkpoints save canonical job-URL hashes and last-check times. Meta’s `lastmod` changes with sitemap generation, so all such hints are ignored, including mixed, missing and singleton values. Hint distribution must never alter fingerprints or invalidate a batch. Detail-only edits are detected by periodic refresh, not immediate sitemap comparison. New IDs precede oldest seven-day refreshes. Each batch fetches at most 100 details, sequentially with two seconds between starts; the initial run continues across batches and later polls stop after one. The complete sitemap is verified again before returning the batch. Unchanged jobs emit no observation; sitemap `lastmod` never supplies publication dates.
