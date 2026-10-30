@@ -465,6 +465,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - `blueorigin`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
 
 ### RTX
+- Reset or incomplete detail checkpoints explicitly require a new date-checked publication baseline; only a completed durable inventory permits hourly discovery-based delivery.
+
 
 - HTTP 520 now retries the identical request through the shared aiohttp retry budget, with exponential backoff capped at eight seconds. Exhaustion preserves status, body shape/size, attempts and timing; no failed-batch observations are ingested. On 2026-10-27 the reported failing offset 2680 returned HTTP 200 with 20 rows; this probe does not establish full inventory coverage or the original 520 cause.
 

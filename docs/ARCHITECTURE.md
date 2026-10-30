@@ -25,6 +25,8 @@ Each feed has a `FeedDefinition` with source ID, parser, provider, and poll inte
 - Fallback runs preserve the previous success time and baseline flag; only a healthy fetch clears the error and can complete that feed's initial baseline.
 
 ### Company Source Loop (`CompanySourcePipeline`)
+- `rtx` exposes checkpoint reset/completion to the runner so interrupted or reset inventories retain baseline date checks.
+
 - `meta` exposes checkpoint reset/completion to the runner so interrupted or reset inventories retain baseline date checks.
 
 - Direct sources use posted-date age only for the initial inventory, explicit backfills and reset adapter checkpoints. Later hourly polls queue newly discovered eligible jobs regardless of posting age; existing delivery receipts and historical suppression remain intact. Company-specific references to historical suppression below describe baseline/backfill behavior.
