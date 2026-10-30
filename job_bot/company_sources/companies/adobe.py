@@ -8,6 +8,7 @@ import time
 from collections.abc import Mapping
 from urllib.parse import urlsplit, urlunsplit
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_policy import log_blocked_detail
 from job_bot.utils.http import HttpResponseError
 from job_bot.company_sources.records import has_fields, job_rows
@@ -24,6 +25,7 @@ class AdobeResponseError(ValueError):
 
 
 class AdobeSource:
+    supports_incremental_inventory = True
     source_id = "company_api_adobe"
     company_name = "Adobe"
     source_url = "https://careers.adobe.com/us/en/search-results"
@@ -65,6 +67,7 @@ class AdobeSource:
         started = time.monotonic()
         rows, seen, responses = [], {}, []
         offset = 0
+        incremental = inventory_scan(self, self.api_url, self.search_body(0))
         for page in range(self.max_pages + 1):
             request_started = time.monotonic()
             data, headers, status = await self.http_client.post_json(
@@ -106,6 +109,8 @@ class AdobeSource:
                     seen[ident] = record
                 rows.append(job)
             offset += len(jobs)
+            if incremental.page(jobs, 'jobId'):
+                break
         else:
             raise AdobeResponseError("Adobe inventory exceeds the page limit; snapshot incomplete")
 
