@@ -1,0 +1,254 @@
+"""New listings survive incremental polling; only successful scans become history."""
+import json
+from dataclasses import replace
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+
+from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.incremental import FULL_SCAN_SECONDS, IncrementalInventory, inventory_scan
+from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY, create_company_source
+from job_bot.company_sources.runner import CompanySourceRunner
+from job_bot.database import Database
+from job_bot.feed_pipeline import FeedPipeline
+from job_bot.scrape_status import ScrapeStatusReporter
+from test_company_record_skips import fixture_client
+from test_company_source_runner import DummyHttpClient, _observation
+
+NOW = 1_800_000_000
+URL = 'https://example.com/jobs'
+SOURCES = ()
+
+
+def rows(n=60):
+    return [{'id': str(i), 'title': 'Unrelated role', 'posted': '2020-01-01'} for i in range(n)]
+
+
+def baseline(records=None):
+    tracker = IncrementalInventory(None, source_url=URL, now=NOW)
+    scan = tracker.start(URL, {'country': 'US'})
+    assert not scan.page(records if records is not None else rows())
+    return tracker.snapshot()
+
+
+def warm(state=None, **kwargs):
+    return IncrementalInventory(state or baseline(), source_url=URL, now=NOW + 3600, **kwargs)
+
+
+def test_thirty_consecutive_pages_of_prior_unchanged_ids_not_thirty_total_requests():
+    tracker = warm()
+    scan = tracker.start(URL, {'country': 'US'})
+    for record in rows(29):
+        assert not scan.page([record])
+    assert not scan.page([{'id': 'new', 'title': 'Hardware Engineer Intern'}])
+    for record in rows()[29:58]:
+        assert not scan.page([record])
+    assert scan.page([rows()[58]])
+    assert scan.pages == 60 and scan.unchanged == 30
+    assert tracker.metrics()['incremental_unchanged_page_limit'] == 30
+    # Unvisited prior inventory remains remembered until the next complete sweep.
+    state = json.loads(tracker.snapshot())
+    saved = next(iter(state['queries'].values()))
+    assert len(saved['records']) == 61 and saved['last_full'] == NOW
+    assert 'Hardware Engineer' not in tracker.snapshot() and '2020-01-01' not in tracker.snapshot()
+
+
+@pytest.mark.parametrize('changed', [
+    {'id': '29', 'title': 'Now eligible', 'posted': '2020-01-01'}, {}, None,
+    {'id': True}, {'id': ''}, {'id': '29', 'invalid': float('nan')},
+])
+def test_changed_or_unidentified_records_reset_the_streak(changed):
+    scan = warm().start(URL, {'country': 'US'})
+    for row in rows(29):
+        assert not scan.page([row])
+    assert not scan.page([changed]) and scan.unchanged == 0
+
+
+def test_duplicate_response_within_one_run_does_not_advance_the_counter():
+    scan = warm().start(URL, {'country': 'US'})
+    for _ in range(60):
+        assert not scan.page([rows()[0]])
+    assert scan.unchanged == 0
+
+
+@pytest.mark.parametrize('mode', ['first', 'backfill', 'daily', 'filter', 'source', 'invalid', 'future'])
+def test_initial_backfill_due_or_changed_scope_scans_the_complete_inventory(mode):
+    state, now, url, scope = baseline(), NOW + 3600, URL, {'country': 'US'}
+    if mode == 'first': state = None
+    if mode == 'daily': now = NOW + FULL_SCAN_SECONDS
+    if mode == 'filter': scope['query'] = 'graduate'
+    if mode == 'source': url += '/new'
+    if mode == 'invalid': state = '{private-token'
+    if mode == 'future': now = NOW - 1
+    tracker = IncrementalInventory(state, source_url=url, now=now, force_full=mode == 'backfill')
+    scan = tracker.start(url, scope)
+    assert all(not scan.page([row]) for row in rows())
+    assert not scan.stopped
+
+
+def test_complete_scan_prunes_withdrawn_ids_and_empty_queries_and_advances_full_timestamp():
+    tracker = IncrementalInventory(baseline(), source_url=URL, now=NOW + FULL_SCAN_SECONDS)
+    tracker.start(URL, {'country': 'US'}).page(rows(2))
+    saved = next(iter(json.loads(tracker.snapshot())['queries'].values()))
+    assert len(saved['records']) == 2 and saved['last_full'] == NOW + FULL_SCAN_SECONDS
+    empty = IncrementalInventory(tracker.snapshot(), source_url=URL, now=NOW + FULL_SCAN_SECONDS + 1)
+    empty.start(URL, {'country': 'US'})
+    assert next(iter(json.loads(empty.snapshot())['queries'].values()))['records'] == {}
+
+
+def test_queries_and_inventory_retry_attempts_have_independent_counters():
+    tracker = warm()
+    first = tracker.start(URL, {'country': 'US'})
+    for row in rows(29): assert not first.page([row])
+    other = tracker.start(URL, {'country': 'US', 'query': 'internship'})
+    assert all(not other.page([row]) for row in rows())
+    retry = tracker.start(URL, {'country': 'US'})
+    assert retry.unchanged == 0
+    for row in rows(29): assert not retry.page([row])
+    assert retry.page([rows()[29]])
+
+
+def test_only_supported_paginated_sources_opt_in():
+    opted_in = {key for key, cls in COMPANY_SOURCE_REGISTRY.items()
+                if getattr(cls, 'supports_incremental_inventory', False)}
+    assert opted_in == set(SOURCES)
+
+
+def test_expanding_a_sources_collection_bound_requires_a_complete_scan():
+    source = SimpleNamespace(max_pages=20)
+    source._incremental_inventory = IncrementalInventory(None, source_url=URL, now=NOW)
+    assert not inventory_scan(source, URL, {'country': 'US'}).page(rows())
+    state = source._incremental_inventory.snapshot()
+    source.max_pages = 50
+    source._incremental_inventory = warm(state)
+    scan = inventory_scan(source, URL, {'country': 'US'})
+    assert all(not scan.page([row]) for row in rows())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('key', SOURCES)
+async def test_every_opted_in_adapter_remembers_raw_inventory_and_stops_each_query(key, monkeypatch):
+    # Shorten the threshold here to exercise actual adapter break/verification paths
+    # with minimal real-format fixtures; the thirty-page boundary is tested above.
+    monkeypatch.setattr('job_bot.company_sources.incremental.UNCHANGED_PAGES', 1)
+    monkeypatch.setattr('job_bot.company_sources.companies.micron.MicronSource.request_interval_seconds', 0)
+    source = create_company_source(key, fixture_client(key))
+    source._incremental_inventory = IncrementalInventory(None, source_url=source.source_url, now=NOW)
+    full = await source.fetch()
+    original = source._incremental_inventory
+    assert original.scans
+    assert not any(s.stopped for s in original.scans.values())
+    # Comparing IDs from all listing rows includes jobs excluded before JobObservation.
+    assert sum(len(s.records) for s in original.scans.values()) >= len(full.observations)
+    source = create_company_source(key, fixture_client(key))
+    source._incremental_inventory = IncrementalInventory(original.snapshot(), source_url=source.source_url, now=NOW+3600)
+    result = await source.fetch()
+    tracker = source._incremental_inventory
+    assert any(s.stopped for s in tracker.scans.values())
+    assert all(s.stopped for s in tracker.scans.values() if s.records)
+    assert result.pages_checked < full.pages_checked
+    assert {o.external_id for o in result.observations} <= {o.external_id for o in full.observations}
+
+
+class PagedSource:
+    source_id = 'company_api_test_corp'
+    source_url = URL
+    company_name = 'Test Corp'
+    supports_incremental_inventory = True
+    inventory = rows()
+    fail_after = None
+    query = {'country': 'US'}
+
+    def __init__(self, http):
+        self.http_client = http
+
+    async def fetch(self):
+        scan = inventory_scan(self, URL, self.query)
+        observations, pages = [], 0
+        for row in self.inventory:
+            pages += 1
+            if self.fail_after == pages:
+                raise RuntimeError('synthetic fetch failure')
+            if row.get('eligible'):
+                observations.append(replace(_observation(row['id'], posted_date='2020-01-01'),
+                                            track=row.get('track', 'internship')))
+            if scan.page([row]): break
+        return CompanySourceResult(self.source_id, observations, pages)
+
+
+async def runner_setup(config, monkeypatch):
+    monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, 'test_corp', PagedSource)
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    pipeline = FeedPipeline(config=config, database=db, feeds=(),
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))))
+    return db, pipeline, CompanySourceRunner(config=config, database=db, pipeline=pipeline)
+
+
+@pytest.mark.asyncio
+async def test_runner_persists_only_successful_scans_and_daily_sweep_recovers_backdated_tail(config_factory, monkeypatch):
+    clock = [NOW]
+    monkeypatch.setattr('job_bot.company_sources.incremental.time.time', lambda: clock[0])
+    config = config_factory()
+    db, pipeline, runner = await runner_setup(config, monkeypatch)
+    key = 'incremental/' + PagedSource.source_id
+    try:
+        first = await runner.run('test_corp', DummyHttpClient())
+        assert first.pages_checked == 60 and first.observations == 0
+        initial = await db.get_company_source_checkpoint(key)
+        assert initial and first.canonical_created == 0 and await db.get_delivery_counts() == {}
+        clock[0] += 3600
+        new = [{'id': 'new-intern', 'eligible': True}, {'id': 'new-grad', 'eligible': True, 'track': 'new_grad'}]
+        late = {'id': 'backdated', 'eligible': True}
+        monkeypatch.setattr(PagedSource, 'inventory', new + rows() + [late])
+        assert (await runner.run('test_corp', DummyHttpClient())).pages_checked == 32
+        assert await db.get_delivery_counts() == {'pending': 2}
+        hourly_state = await db.get_company_source_checkpoint(key)
+        monkeypatch.setattr(PagedSource, 'fail_after', 2)
+        with pytest.raises(RuntimeError, match='synthetic fetch failure'):
+            await runner.run('test_corp', DummyHttpClient())
+        assert await db.get_company_source_checkpoint(key) == hourly_state
+        monkeypatch.setattr(PagedSource, 'fail_after', None)
+        await db.close()
+        db, pipeline, runner = await runner_setup(config, monkeypatch)
+        assert (await runner.run('test_corp', DummyHttpClient())).pages_checked == 30
+        assert await db.get_delivery_counts() == {'pending': 2}
+        clock[0] = NOW + FULL_SCAN_SECONDS
+        swept = await runner.run('test_corp', DummyHttpClient())
+        assert swept.pages_checked == 63 and swept.deliveries_queued == 1
+        assert await db.get_delivery_counts() == {'pending': 3}
+        # Explicit backfill stays complete despite a fresh cache.
+        assert (await runner.run('test_corp', DummyHttpClient(), backfill=True)).pages_checked == 63
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('operation', ['read', 'save', 'ingest'])
+async def test_failed_state_or_ingestion_preserves_cache_and_reports_safe_operator_evidence(operation, config_factory, monkeypatch):
+    db, pipeline, runner = await runner_setup(config_factory(), monkeypatch)
+    key = 'incremental/' + PagedSource.source_id
+    try:
+        await runner.run('test_corp', DummyHttpClient())
+        before = await db.get_company_source_checkpoint(key)
+        with monkeypatch.context() as patch:
+            if operation == 'ingest':
+                patch.setattr(PagedSource, 'inventory', [{'id': 'new', 'eligible': True}] + rows())
+                patch.setattr(pipeline, 'ingest_observations', AsyncMock(side_effect=RuntimeError('ingestion failed')))
+            else:
+                method = 'get_company_source_checkpoint' if operation == 'read' else 'set_company_source_checkpoint'
+                patch.setattr(db, method, AsyncMock(side_effect=RuntimeError('postgres://private-token')))
+            with pytest.raises(RuntimeError) as caught:
+                await runner.run('test_corp', DummyHttpClient())
+            if operation != 'ingest':
+                failure = caught.value.scrape_failure
+                embed = ScrapeStatusReporter(config_factory())._build_embed(feed_group='company_sources',
+                    elapsed_seconds=1, stats=None, failures=[failure], failed=True)
+                rendered = json.dumps(embed.to_dict())
+                for field in ('Expected', 'Impact', 'Next', 'unavailable', 'incremental inventory'):
+                    assert field in rendered
+                assert 'private-token' not in rendered and 'private-token' not in str(caught.value)
+        assert await db.get_company_source_checkpoint(key) == before
+    finally:
+        await db.close()

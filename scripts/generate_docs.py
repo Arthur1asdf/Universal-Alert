@@ -40,6 +40,12 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "docs/DIRECT_SOURCE_ORDERING.md": "all registered company collection paths, verified newest-first controls and ordering limitations",
+
+    "tests/test_incremental_company_inventory.py": "27 adapter incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery",
+
+    "job_bot/company_sources/incremental.py": "committed listing fingerprints, thirty unchanged-page hourly boundaries and daily query reconciliation",
+
     'tests/test_workday_board_rewinds.py': 'Workday reordered/moving heads, duplicate continuation, atomic failure and operator regressions',
 
     "tests/test_direct_discovery_policy.py": "direct publication baselines, backfills, checkpoint resets, discovery retries and safe operator failures",
@@ -617,7 +623,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/base.py": "CompanySource protocol and results with optional post-ingestion checkpoints",
     "job_bot/company_sources/registry.py": "COMPANY_SOURCE_REGISTRY mapping",
     "job_bot/company_sources/coverage.py": "Registry-derived company coverage and Jobright/GitHub exclusion policy",
-    "job_bot/company_sources/runner.py": "bounded company collection, metrics, ingestion, durable source checkpoints, proxy routes and cooldowns",
+    "job_bot/company_sources/runner.py": "company collection, date baselines, discovery eligibility, incremental cache commits and cooldowns",
     "job_bot/company_sources/companies/ibm.py": "IBM U.S. early-career API discovery with local technical-title eligibility",
     "job_bot/company_sources/companies/microsoft.py": "Microsoft sitemap discovery, paced checkpointed PCS details and local U.S. early-career eligibility",
     "tests/fixtures/company_sources/microsoft_detail.json": "Sanitized real Tulsa PCS detail preserving requisition identity, original date and public application state",

@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.eligibility import career_track, technical_title
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, strings, text, valid_date
@@ -45,6 +46,7 @@ class OracleBoardSource(PublicJsonSource):
     async def fetch(self):
         self.begin()
         seen, rejected, offset, observations = {}, 0, 0, []
+        incremental = inventory_scan(self, self.rest+'recruitingCEJobRequisitions', self.params(0))
         for page in range(self.max_pages + 1):
             payload = await self.request_json('GET', self.rest+'recruitingCEJobRequisitions',
                 f'search page={page+1} offset={offset} limit={self.page_size} country=US', params=self.params(offset))
@@ -58,6 +60,8 @@ class OracleBoardSource(PublicJsonSource):
                 self.fail('bounded pages and empty terminal page', f'page={page+1} rows={len(rows)}')
             rejected += self.add_page(rows, seen, self.record)
             offset += len(rows)
+            if incremental.page(rows, 'Id'):
+                break
         candidates = [r for r in seen.values() if technical_title(r['title']) or career_track(r['title'])]
         rejected += len(seen)-len(candidates)
         if len(candidates) > self.max_details:
