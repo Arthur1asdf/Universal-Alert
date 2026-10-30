@@ -73,7 +73,7 @@ Core application code.
 - `companies/affirm.py` -- Affirm verified public Greenhouse board
 - `companies/airbnb.py` -- Airbnb verified public Greenhouse board
 - `companies/akunacapital.py` -- Akuna Capital full Greenhouse board with structured student-stage and local technical/U.S. gates
-- `companies/amazon.py` -- Amazon U.S. inventories with validated detail IDs, original dates and local eligibility
+- `companies/amazon.py` -- Amazon API collection with cached detail checks and verified newest-first overlap
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
 - `companies/apple.py` -- Apple token-initialized searches, inventory recovery and safely joined detail location IDs
