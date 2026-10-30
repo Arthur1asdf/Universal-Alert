@@ -11,7 +11,7 @@ from job_bot.company_sources.detail_cache import DetailCache
 from job_bot.company_sources.public_json import PublicInventoryError
 from test_micron_company_source import response
 
-KEYS = ()
+KEYS = ('microsoft',)
 NOW = 1_800_000_000
 
 

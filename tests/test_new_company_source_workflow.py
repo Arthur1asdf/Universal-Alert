@@ -82,8 +82,9 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
     today = datetime.now(ZoneInfo(config.schedule_timezone)).replace(hour=12).isoformat()
     yesterday = (datetime.fromisoformat(today) - timedelta(days=1)).isoformat()
     if source_key == 'microsoft':
-        from test_microsoft_company_source import client, job
-        http = client([job(postedTs=today), job(42, name='Hardware Engineer New Grad', postedTs=today),
+        from test_microsoft_company_source import job
+        from test_pcs_api_company_sources import client
+        http = client('microsoft', [job(postedTs=today), job(42, name='Hardware Engineer New Grad', postedTs=today),
                        job(43, postedTs=yesterday)])
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'ea':
@@ -650,7 +651,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         second = await runner.run(source_key, http)
         from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
         cached = getattr(COMPANY_SOURCE_REGISTRY[source_key], 'supports_detail_inventory', False)
-        assert second.duplicates == (0 if cached or source_key in {'microsoft','ea','atlassian','tmobile','coleengineering','epic'} else expected)
+        assert second.duplicates == (0 if cached or source_key in {'ea','atlassian','tmobile','coleengineering','epic'} else expected)
         assert second.canonical_created == second.deliveries_queued == 0
         state = await database.get_feed_state('company_api_' + source_key)
         assert state['baseline_complete'] and not state['last_error']
