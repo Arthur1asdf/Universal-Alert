@@ -391,7 +391,7 @@ curl --get 'https://lockheedmartin.eightfold.ai/api/pcsx/search' \
 
 [Careers](https://careers.microsoft.com) · [Adapter](../job_bot/company_sources/companies/microsoft.py)
 
-Verified October 28, 2026: official XML inventory replaces rate-limited search pagination. No credentials or cookies required.
+**Current route restored October 30:** public newest-first PCS search; see [current tested requests](#api-first-four-page-polling-2026-10-30). The October 28 XML migration and benchmarks below are historical. No credentials or cookies are required.
 
 ```bash
 curl --fail --silent --show-error --max-time 40 \
@@ -2120,6 +2120,8 @@ curl --fail --silent --show-error 'https://boards-api.greenhouse.io/v1/boards/xa
 
 ## Northrop Grumman
 
+**Current route restored October 30:** public PCS search and shared caches; see [current requests and measurements](#api-first-four-page-polling-2026-10-30). The sitemap migration and benchmarks below are historical.
+
 **Updated 2026-10-17: sitemap discovery replaces paginated search; registration, logo and notification choice are prepared locally. Production activation awaits deployment.** No bot restart, deployment, real Discord messages, application submission, account access or production database was used.
 
 ### Sitemap discovery replacing search pagination (checked 2026-10-17)
@@ -2163,7 +2165,7 @@ curl -sS --max-time 40 'https://jobs.northropgrumman.com/careers/sitemap.xml?dom
 - Browser UI, anonymous HTML, the public request builder and cookie-free curl/aiohttp requests were inspected. Full browser network request/response capture was unavailable; visible cards came from client-side search, while HTML contained configuration rather than a hydrated job inventory. Downloaded JavaScript was read, never executed locally.
 - External student and graduate CTAs share the same tenant. Employee-only links were not used. No additional officially linked U.S. student inventory was found.
 
-### Historical search request — replaced by sitemap discovery
+### Search request — restored October 30
 
 ```bash
 curl -sS -G --max-time 40 'https://jobs.northropgrumman.com/api/pcsx/search' \
@@ -4435,3 +4437,46 @@ Valve follow-up: https://www.valvesoftware.com/en/ itself displays the jobs, and
 | Capital One | `curl --fail --silent --show-error --max-time 60 --request GET 'https://www.capitalonecareers.com/job/mclean/mba-product-intern-summer-2027/31238/101906667360' --header 'Accept: text/html'` |
 
 - Validation: the full suite passed 13,973 tests with 32 environment-gated skips on its initial run. All 14 failed/errored cases subsequently passed after aligning old discovery-policy expectations/test doubles and allowing local HTTP test servers: 13,987 passing cases overall. Cross-provider sort regressions, both live adapter fetches and exact curl probes passed. Activation remains pending deployment.
+
+## Custom careers discovery-cost audit 2026-10-30
+
+The [46-source inventory audit and historical migration queue](CUSTOM_CAREERS_SITEMAP_AUDIT.md) records actual listing/check/setup request counts, discovery-only latency, sitemap availability and unresolved coverage checks. Fourteen sources were marked for sitemap investigation, with NVIDIA provisional after HTTP 429. The API-first policy below supersedes that queue. No adapter was switched by the original audit.
+
+The two highest-request verified sitemap candidates can be reproduced anonymously with the same public request identity. Each URL returns a complete job URL set in one response; these XML GETs have no page parameter. The accompanying sitemap indexes also advertise category XML, which is not needed for job-URL enumeration. These measurements exclude detail downloads and do not establish API/sitemap identity parity.
+
+```bash
+curl --request GET --fail --silent --show-error --max-time 20 \
+  --user-agent 'CS-Job-Poster read-only inventory audit/1.0' \
+  'https://careers.micron.com/careers/sitemap.xml?domain=micron.com'
+
+curl --request GET --fail --silent --show-error --max-time 20 \
+  --user-agent 'CS-Job-Poster read-only inventory audit/1.0' \
+  'https://careers.qualcomm.com/careers/sitemap.xml?domain=qualcomm.com'
+```
+
+Micron returned 2,914 job-shaped URLs in 0.58 seconds versus 88 discovery HTTP requests / 89.31 seconds for its configured API inventory. Qualcomm returned 2,036 job-shaped URLs in 0.52 seconds versus 80 API listing requests / 31.31 seconds. Sitemap counts are global; U.S. location, technical family and career stage still require verification. Exact API builders and established detail requests remain in each company's section above.
+
+## API-first four-page polling 2026-10-30
+
+- Microsoft and Northrop now use their public PCS search again. The rendered sites show Latest for `sort_by=timestamp`; standalone pages 0 and 10 returned HTTP 200 with the same control. Microsoft sample timestamps descend across pages. Northrop dates are day-granular and ties reorder between reads; duplicate IDs are deduplicated, not treated as an end marker. No full browser/API ID parity or complete live eligible-total claim is made.
+- Complete paced inventory-only adapter checks: Microsoft 1,300 unique IDs, 131 requests in 130.69 seconds; Northrop 3,710 unique IDs, 373 requests in 372.89 seconds. Immediate fresh-source cache restores used four listing requests in 3.38 and 3.32 seconds respectively. Northrop's displayed total was 3,712 in a separate read; totals are advisory and changing/tied pagination can omit records the provider never returns.
+- These probes disabled detail candidate processing solely in the research script; production preserves local eligibility. A separate Microsoft detail check accepted Tulsa Software Engineering Intern, public ID `1970393557044771`, requisition `200063146`, original October 23 date (one request, 1.02 seconds). Northrop detail `1340075071530` parsed successfully and was excluded by the existing technical/qualification rules (one request, 0.65 seconds). Full eligible counts require a complete detail run; fixtures verify both tracks.
+- Search returns `data.positions`, up to ten rows. Start at zero; advance `start` by the actual page length. Keep `domain`, `location`, empty `query` and `sort_by` on every page. Do not add Microsoft's seniority filter: it omits verified internships. Dates do not stop recurring discovery. Use initial/backfill/daily full scans and the shared four-consecutive-unchanged-page policy for warm hourly queries.
+- All requests below are anonymous and tested without cookies/credentials. The runtime spaces starts at least one second apart, honors HTTP retries/cooldowns and stores caches only after ingestion. Four listing pages are not a four-request total: new details, independent queries, verification and retries add requests.
+
+```bash
+curl --get 'https://apply.careers.microsoft.com/api/pcsx/search' --header 'Accept: application/json' --data-urlencode 'domain=microsoft.com' --data-urlencode 'query=' --data-urlencode 'location=United States' --data-urlencode 'start=0' --data-urlencode 'sort_by=timestamp'
+curl --get 'https://apply.careers.microsoft.com/api/pcsx/position_details' --header 'Accept: application/json' --data-urlencode 'domain=microsoft.com' --data-urlencode 'position_id=1970393557044771' --data-urlencode 'hl=en'
+curl --get 'https://jobs.northropgrumman.com/api/pcsx/search' --header 'Accept: application/json' --data-urlencode 'domain=ngc.com' --data-urlencode 'query=' --data-urlencode 'location=United States' --data-urlencode 'start=0' --data-urlencode 'sort_by=timestamp'
+curl --get 'https://jobs.northropgrumman.com/api/pcsx/position_details' --header 'Accept: application/json' --data-urlencode 'domain=ngc.com' --data-urlencode 'position_id=1340075071530' --data-urlencode 'hl=en'
+```
+
+- No-sort audit: first two default API pages were read for all sixteen Workday adapters plus LinkedIn, Rippling and Zoox; NBCUniversal's existing October 30 comparison found release-date inversions. Website comparisons verified Axiom (40 IDs), F5 U.S. (40), Universal Music (all 35), and Vanguard (40), so these four defaults opt in without inventing a sort parameter. Intel's second website/API page both show four 30+ day jobs before Today. Other observed inversions or incomplete/missing-date comparisons remain full scans; see the [matrix](DIRECT_SOURCE_ORDERING.md).
+- T-Mobile API diagnostic still returned HTTP 403 in 0.46 seconds (13-byte body); retain its existing XML path. This is a failing diagnostic, not a replacement runtime request:
+
+```bash
+curl --request POST 'https://careers.t-mobile.com/api/get-jobs?page_number=1&page_size=100' --header 'Content-Type: application/json' --data-raw '{"disable_switch_search_mode":false,"site_available_languages":["en","en-us"]}'
+```
+
+- Registry keys, source codes and all notification choices remain unchanged. The panel mapping is covered by tests; no Discord message, database write, deployment or live synchronization occurred during these probes. The earlier sitemap-migration queue is superseded.
+- Current validation: the complete suite passed **14,160 tests**, with 32 environment-gated skips. Focused cache, incremental, PCS, incomplete-record and unknown-job tests passed 2,340 cases. Documentation generation/checks and skill validation also passed.

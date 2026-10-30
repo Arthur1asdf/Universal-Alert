@@ -836,6 +836,7 @@ Maintained project guides; only STRUCTURE.md is generated.
 - `COMPANY_LOGOS.md` -- verified company-logo URLs, provenance, maintenance and onboarding contract
 - `COMPANY_SOURCE_GUIDE.md` -- adding first-party company adapters
 - `CONTRIBUTING.md` -- development workflow, verification, and session documentation rules
+- `CUSTOM_CAREERS_SITEMAP_AUDIT.md` -- historical custom careers discovery costs and superseding API-first decisions
 - `DIRECT_SCRAPER_CURLS.md` -- Postman-ready direct company requests, filter boundaries, and future career-level changes
 - `DIRECT_SOURCE_ORDERING.md` -- all registered company collection paths, verified newest-first controls and ordering limitations
 - `JOB_API_DISCOVERY.md` -- official-site/API investigation, filter evidence, field mapping, and research handoff
