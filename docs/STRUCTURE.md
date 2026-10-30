@@ -91,7 +91,7 @@ Core application code.
 - `companies/capitalone.py` -- Capital One paginated HTML-card API and original-date JobPosting details
 - `companies/chewy.py` -- Chewy verified public careers inventory
 - `companies/chime.py` -- Chime verified public Greenhouse board
-- `companies/cisco.py` -- Cisco public Phenom early-career inventory including eligible future-opportunity postings
+- `companies/cisco.py` -- Cisco API collection with cached detail checks and verified newest-first overlap
 - `companies/citi.py` -- Citi verified public careers inventory
 - `companies/cloudflare.py` -- Cloudflare verified public Greenhouse board
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics

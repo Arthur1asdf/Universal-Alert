@@ -1234,6 +1234,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Booz Allen Hamilton | `boozallen` | Existing configured collection |
 | Capital One | `capitalone` | Four unchanged pages per query after baseline |
 | Chewy | `chewy` | Existing configured collection |
+| Cisco | `cisco` | Four unchanged pages per query after baseline |
 | Citi | `citi` | Four unchanged pages per query after baseline |
 | Dell | `dell` | Four unchanged pages per query after baseline |
 | Fidelity Investments | `fidelity` | Existing configured collection |
