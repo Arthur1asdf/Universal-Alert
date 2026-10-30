@@ -80,6 +80,7 @@ async def test_ready_starts_category_setup_and_both_feed_pollers(config_factory)
         publisher=SimpleNamespace(configured_guild_id=AsyncMock(return_value=123)),
         logger=logging.getLogger("test_ready"),
         error_alerts=SimpleNamespace(gateway_recovered=Mock()),
+        server_activity=SimpleNamespace(validate_destination=AsyncMock()),
         user=SimpleNamespace(id=42),
         change_presence=AsyncMock(),
         _ensure_category_task=lambda: started.append("categories"),
@@ -339,7 +340,7 @@ def test_client_defaults_to_no_mentions_so_nothing_can_ping_everyone() -> None:
     discord.Client.__init__ = recording_init  # type: ignore[method-assign]
     try:
         FeedDiscordClient(
-            config=SimpleNamespace(discord_channel_id=1, discord_new_grad_channel_id=2),
+            config=SimpleNamespace(discord_channel_id=1, discord_new_grad_channel_id=2, discord_activity_log_channel_id=None),
             pipeline=SimpleNamespace(),
             company_source_pipeline=SimpleNamespace(),
             publisher=SimpleNamespace(),
