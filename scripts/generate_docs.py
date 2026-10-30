@@ -377,7 +377,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_walmart_company_source.py": "Walmart boundary/current-page job skips, retained-record rewinds, bounded recovery and operator reports",
     "tests/test_optiver_company_source.py": "Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns",
     "tests/test_publix_company_source.py": "Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns",
-    "job_bot/company_sources/companies/walmart.py": "Walmart U.S. career-stage queries across departments, retained-record rewinds, candidate-page reread validation and early-career gates",
+    "job_bot/company_sources/companies/walmart.py": "Walmart API collection with cached detail checks",
     "job_bot/company_sources/logo_assets/originals/walmart.png": "Reviewed official Walmart Workday raster spark",
     "job_bot/company_sources/logo_assets/walmart.png": "Centered Walmart yellow spark on an opaque white 256px tile",
     "tests/fixtures/company_sources/walmart_jobs.json": "Selected Walmart live internships, graduate and rejected controls with sanitized qualification excerpts",
