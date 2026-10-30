@@ -6,6 +6,7 @@ from job_bot.company_sources.talentbrew_board import TalentBrewBoardSource
 
 
 class ArmSource(TalentBrewBoardSource):
+    supports_incremental_inventory = True
     source_id='company_api_arm'
     company_name='Arm'
     source_url='https://careers.arm.com'

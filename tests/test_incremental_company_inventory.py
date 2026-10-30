@@ -18,7 +18,7 @@ from test_company_source_runner import DummyHttpClient, _observation
 
 NOW = 1_800_000_000
 URL = 'https://example.com/jobs'
-SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple')
+SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm')
 
 
 def rows(n=60):
