@@ -43,6 +43,7 @@ class BoozAllenResponseError(ValueError):
 
 
 class BoozAllenSource:
+    supports_detail_inventory = True
     source_id = 'company_api_boozallen'
     company_name = 'Booz Allen Hamilton'
     source_url = 'https://www.boozallen.com/careers.html'
@@ -280,7 +281,7 @@ class BoozAllenSource:
             return detail, evidence, context
 
         observations, records, detail_ids = [], [], set()
-        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id, blocked_result=(None, {}, '')):
+        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id, blocked_result=(None, {}, ''), source=self):
             requests += len(batch)
             for candidate, (detail, evidence, context) in batch:
                 row = candidate

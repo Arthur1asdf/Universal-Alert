@@ -521,7 +521,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/axiomspace_jobs.json": "sanitized Axiom Space complete search and candidate detail records with visible descriptions only",
     "job_bot/company_sources/logo_assets/axiomspace.png": "centered white tile with official Axiom Space wordmark on black",
     "job_bot/company_sources/logo_assets/originals/axiomspace.png": "reviewed 85px Axiom Space Workday header logo",
-    "job_bot/company_sources/companies/boozallen.py": "Booz Allen Workday internship and graduate searches with local qualifications and confirmed pagination",
+    "job_bot/company_sources/companies/boozallen.py": "Booz Allen Hamilton API collection with cached detail checks",
     "tests/test_boozallen_company_source.py": "Booz Allen live SWE/FPGA interns and SWE/AI graduates, eligibility, pagination and operator regressions",
     "tests/fixtures/company_sources/boozallen_jobs.json": "selected sanitized Booz Allen internships, graduates and junior control; not the complete inventory",
     "job_bot/company_sources/logo_assets/boozallen.png": "centered Booz Allen cyan and black mark on an opaque white tile",
