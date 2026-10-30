@@ -96,6 +96,7 @@ class AppConfig:
     consolidated_internship_channel_id: Optional[int] = None
     consolidated_new_grad_channel_id: Optional[int] = None
     discord_notification_channel_id: Optional[int] = None
+    discord_activity_log_channel_id: Optional[int] = None
     direct_scraper_intern_channel: Optional[int] = None
     direct_scraper_new_grad_channel: Optional[int] = None
     workday_copy_channel_id: Optional[int] = None

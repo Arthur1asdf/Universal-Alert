@@ -61,6 +61,12 @@ def load_config() -> AppConfig:
     consolidated_internship_channel_id = environment_value("CONSOLIDATED_INTERNSHIP_CHANNEL_ID")
     consolidated_new_grad_channel_id = environment_value("CONSOLIDATED_NEW_GRAD_CHANNEL_ID")
     notification_channel_id = environment_value("DIRECT_NOTIFICATION_CHANNEL_ID")
+    activity_log_channel_id = environment_value("DISCORD_ACTIVITY_LOG_CHANNEL_ID")
+    if activity_log_channel_id and (
+        not activity_log_channel_id.isascii() or not activity_log_channel_id.isdigit()
+        or int(activity_log_channel_id) <= 0
+    ):
+        raise ValueError("DISCORD_ACTIVITY_LOG_CHANNEL_ID must be a positive Discord channel ID or blank")
     direct_scraper_intern_channel = environment_value("direct_scraper_intern_channel")
     # systemd EnvironmentFile rejects hyphens in variable names. Retain the
     # old dotenv name only when the canonical key is absent (blank disables).
@@ -82,6 +88,7 @@ def load_config() -> AppConfig:
         ) or "0"),
         discord_new_grad_channel_id=int(new_grad_channel_id) if new_grad_channel_id else None,
         discord_log_channel_id=int(log_channel_id) or None if log_channel_id else None,
+        discord_activity_log_channel_id=int(activity_log_channel_id) if activity_log_channel_id else None,
         schedule_timezone=os.getenv("SCHEDULE_TIMEZONE", "America/New_York"),
         database_url=database_url_for_environment(),
         sqlite_db_path=os.getenv("SQLITE_DB_PATH", "job_bot.db"),
