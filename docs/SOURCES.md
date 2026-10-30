@@ -1240,6 +1240,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | D. E. Shaw & Co. | `deshaw` | Existing configured collection |
 | Disney | `disney` | Four unchanged pages per query after baseline |
 | eBay | `ebay` | Four unchanged pages per query after baseline |
+| F5 | `f5` | Four unchanged pages per query after baseline |
 | Fidelity Investments | `fidelity` | Existing configured collection |
 | Intel | `intel` | Existing configured collection |
 | JPMorganChase | `jpmorgan` | Four unchanged pages per query after baseline |

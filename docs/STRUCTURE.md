@@ -110,7 +110,7 @@ Core application code.
 - `companies/ebay.py` -- eBay API collection with cached detail checks and verified newest-first overlap
 - `companies/epic.py` -- Epic public ID API, durable batches and canonical Avature details
 - `companies/epicgames.py` -- Epic Games verified public Greenhouse board
-- `companies/f5.py` -- F5 Workday inventory with safe posting IDs, normalized U.S. locations and early-career details
+- `companies/f5.py` -- F5 API collection with cached detail checks and verified newest-first overlap
 - `companies/fidelity.py` -- Fidelity Investments verified public careers inventory
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
