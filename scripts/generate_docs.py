@@ -528,7 +528,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/boozallen_jobs.json": "selected sanitized Booz Allen internships, graduates and junior control; not the complete inventory",
     "job_bot/company_sources/logo_assets/boozallen.png": "centered Booz Allen cyan and black mark on an opaque white tile",
     "job_bot/company_sources/logo_assets/originals/boozallen.png": "reviewed official Booz Allen Workday PNG mark",
-    "job_bot/company_sources/companies/f5.py": "F5 Workday inventory with safe posting IDs, normalized U.S. locations and early-career details",
+    "job_bot/company_sources/companies/f5.py": "F5 API collection with cached detail checks and verified newest-first overlap",
     "tests/test_f5_company_source.py": "F5 live internships, synthetic graduates/hardware, pagination, retries and operator diagnostics",
     "tests/fixtures/company_sources/f5_jobs.json": "selected sanitized F5 live internships and rejected controls; not the complete inventory",
     "job_bot/company_sources/logo_assets/f5.png": "centered opaque white tile with official red F5 mark",
