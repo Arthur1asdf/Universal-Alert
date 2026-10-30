@@ -18,7 +18,7 @@ from test_company_source_runner import DummyHttpClient, _observation
 
 NOW = 1_800_000_000
 URL = 'https://example.com/jobs'
-SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm', 'att', 'baesystems', 'capitalone', 'cisco', 'citi', 'dell', 'disney', 'docusign', 'ebay', 'humana', 'jpmorgan', 'mastercard')
+SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm', 'att', 'baesystems', 'capitalone', 'cisco', 'citi', 'dell', 'disney', 'docusign', 'ebay', 'humana', 'jpmorgan', 'mastercard', 'micron')
 
 
 def rows(n=60):
@@ -124,6 +124,24 @@ def test_expanding_a_sources_collection_bound_requires_a_complete_scan():
     source._incremental_inventory = warm(state)
     scan = inventory_scan(source, URL, {'country': 'US'})
     assert all(not scan.page([row]) for row in rows())
+
+
+@pytest.mark.asyncio
+async def test_micron_sixty_page_inventory_becomes_thirty_pages_plus_two_verification_requests(monkeypatch):
+    from job_bot.company_sources.companies.micron import MicronSource
+    from test_micron_company_source import client, job
+    monkeypatch.setattr(MicronSource, 'request_interval_seconds', 0)
+    records = [job(id=50_000_000+i) for i in range(600)]
+    source = MicronSource(client(records))
+    source._incremental_inventory = IncrementalInventory(None, source_url=source.source_url, now=NOW)
+    full, requests = await source.fetch_inventory()
+    assert len(full) == 600 and requests == 63
+    state = source._incremental_inventory.snapshot()
+    source = MicronSource(client(records))
+    source._incremental_inventory = IncrementalInventory(state, source_url=source.source_url, now=NOW+3600)
+    partial, requests = await source.fetch_inventory()
+    assert len(partial) == 300 and requests == 32
+    assert source.inventory_metrics['verification_requests'] == 2
 
 
 @pytest.mark.asyncio

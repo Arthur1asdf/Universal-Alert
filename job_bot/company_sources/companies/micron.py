@@ -17,6 +17,7 @@ from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.concurrency import request_counts
 from job_bot.company_sources.records import inventory_key, job_rows, skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title, words, EXCLUDED
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -59,6 +60,7 @@ class MicronInventoryChanged(MicronResponseError):
 
 
 class MicronSource:
+    supports_incremental_inventory = True
     source_id = 'company_api_micron'
     company_name = 'Micron'
     source_url = 'https://careers.micron.com/careers'
@@ -329,6 +331,7 @@ class MicronSource:
 
         max_pages = (self.max_jobs + self.page_size - 1) // self.page_size
         terminal = 0
+        incremental = inventory_scan(self, SEARCH_URL, self.search_params(0))
         for page_number in range(max_pages + 1):
             total, batch, evidence, context = await self._fetch_search_page(terminal, attempt, None)
             if not batch:
@@ -338,9 +341,19 @@ class MicronSource:
                     f'rows_received={rows_received}; page_rows={len(batch)}; start={terminal}', evidence, context, SEARCH_URL)
             collect(batch, evidence, context)
             terminal += len(batch)
+            if incremental.page(batch):
+                boundary_rows = [self.public_record(row) for row in batch]
+                terminal -= len(batch)  # Verify the scanned boundary, not an unvisited page.
+                break
         checks = await self._fetch_search_batch([0, terminal] if terminal else [0], attempt, None, 'verification')
         for _, batch, evidence, context in checks:
-            if evidence['start'] == terminal:
+            if incremental.stopped:
+                if not batch or (evidence['start'] == terminal
+                                 and [self.public_record(row) for row in batch] != boundary_rows):
+                    raise self._inventory_changed('unchanged nonempty incremental boundary',
+                        f'start={evidence["start"]}; rows={len(batch)}', evidence, context, attempt)
+                collect(batch, evidence, context, verification=True)
+            elif evidence['start'] == terminal:
                 if batch:
                     raise self._inventory_changed('empty terminal page on verification',
                         f'start={terminal}; rows={len(batch)}', evidence, context, attempt)
