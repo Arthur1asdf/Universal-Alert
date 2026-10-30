@@ -1,6 +1,7 @@
 """Cisco's public Phenom early-career inventory and role-specific eligibility."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import hashlib
 import json
 import re
@@ -47,6 +48,7 @@ class CiscoResponseError(ValueError):
 
 
 class CiscoSource:
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = 'company_api_cisco'
     company_name = 'Cisco'
@@ -236,7 +238,7 @@ class CiscoSource:
         if len(candidates) > self.max_details:
             raise CiscoResponseError(f'at most {self.max_details} candidate details', f'candidates={len(candidates)}',
                                      dict(evidence, requests=requests, unique_ids=len(seen)), 'detail bound after search')
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             identifier = row['jobId']
             with blocked_detail(self.source_id) as attempt:
                 data, evidence, context = await self.request_json('POST', self.api_url,

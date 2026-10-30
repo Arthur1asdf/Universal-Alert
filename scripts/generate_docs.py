@@ -481,7 +481,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/amd_jobs.json": "sanitized real AMD student and graduate records with foreign and ineligible controls",
     "job_bot/company_sources/logo_assets/amd.png": "centered opaque white AMD company logo tile",
     "job_bot/company_sources/logo_assets/originals/amd.jpg": "reviewed official AMD black portal wordmark",
-    "job_bot/company_sources/companies/cisco.py": "Cisco public Phenom early-career inventory including eligible future-opportunity postings",
+    "job_bot/company_sources/companies/cisco.py": "Cisco API collection with cached detail checks and verified newest-first overlap",
     "tests/test_company_future_opportunities.py": "shared and company future-opportunity acceptance with Greenhouse identity guards",
     "tests/test_cisco_company_source.py": "Cisco real future-opportunity co-op/graduate fixtures, eligibility and transport regressions",
     "tests/fixtures/company_sources/cisco_2029701.json": "sanitized Cisco embedded co-op with actual future-opportunity disclaimer and student qualifications",
