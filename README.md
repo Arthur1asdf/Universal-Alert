@@ -99,13 +99,18 @@ Every company scraper skips unknown or malformed individual jobs while continuin
 5. Optional category mirrors organize successful posts into permanent threads. Daily
    Briefs summarize deliveries in the primary channels and may mention an opt-in role.
 
-The initial core-feed inventory is recorded silently. Known dates before today in
-`SCHEDULE_TIMEZONE` are suppressed; today, future, and undated jobs are eligible.
+The initial core-feed inventory is recorded silently. Core feeds and direct-source
+initial inventories/backfills suppress known dates before today in `SCHEDULE_TIMEZONE`;
+today, future, and undated jobs are eligible. After a direct source completes its
+baseline, hourly polls publish newly discovered eligible jobs regardless of posting
+age. This decision survives retries and restarts; previously suppressed jobs stay
+suppressed. The first complete pass after deploying this policy establishes a date-checked
+baseline before switching to discovery-based publication. Original dates remain visible.
 Relative ages such as `3mo` are parsed as old dates. Truly missing/unreadable dates
-produce a **No time** label and an operational error after publication. All jobs must
+produce a **No time** label and an INFO log after publication. All jobs must
 pass U.S. location checks. Otherwise eligible internships and new-grad postings may
 advertise future opportunities or talent pools; those descriptions alone do not
-exclude a role. Original-date suppression still applies.
+exclude a role. The baseline/backfill date rules still apply.
 
 ## Database tables
 

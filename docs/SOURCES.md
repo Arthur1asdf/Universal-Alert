@@ -11,7 +11,7 @@
 
 - As of October 25, 2026, otherwise eligible public postings may advertise future opportunities, talent pools/communities, expressions of interest or bucket applications. These labels alone do not reject a job. U.S. location, supported technical family, internship/new-grad evidence, qualifications, public availability and application-link checks still apply.
 - Greenhouse public posting IDs remain the identity. An explicit null internal requisition ID is allowed; missing IDs, malformed non-null IDs and invalid public posting IDs still reject a record. Existing board scopes remain unchanged; generic signup forms without role and career-stage evidence do not qualify.
-- Original dates and shared historical suppression remain unchanged. Deploying this policy does not backfill earlier postings or reset deduplication. Dated discovery counts below describe their original verification and may predate this policy.
+- Original dates remain visible. Historical suppression applies to direct-source baselines/backfills; subsequent direct discoveries publish regardless of age. Existing suppressed jobs and delivery receipts are preserved. Dated discovery counts below describe their original verification and may predate this policy.
 
 
 Registered company scrapers exclusively supply their companies: Jobright and GitHub observations for those companies are discarded, including listings the direct scraper has not found. No verification queue or aggregator fallback is created during direct-source outages. Other companies retain normal feed ingestion. Coverage follows registry membership and normalized names/keys plus explicit aliases.
@@ -87,7 +87,7 @@ Copyable requests and filter-editing notes for every registered company adapter 
 
 Direct API discovery may narrow by U.S. country and career stage/employment type, but not technical department, team or career area. IBM, NVIDIA and Netflix retain their bounded polling windows; Walmart combines internship-family and graduate keyword searches. The broadened adapters check technical relevance locally.
 
-First-party career site APIs. Polled on the company source timer (separate from core feeds). The runner shares posting-date validation with the publisher; delivery rules for all sources are documented in `ARCHITECTURE.md`.
+First-party career site APIs poll hourly on the company timer, separately from core feeds. Initial inventories/backfills use local-day date eligibility; subsequent newly discovered jobs publish regardless of posting age, retaining original dates. A complete date-checked pass establishes the new policy on existing deployments. Previously suppressed jobs stay suppressed. Provider notes about historical suppression refer to baselines/backfills; [publication state and retry behavior](ARCHITECTURE.md#company-source-loop-companysourcepipeline) apply to every registered company.
 
 | Company | Source ID | API Endpoint | Seniority Filters | Tracks |
 |---------|-----------|-------------|-------------------|--------|
