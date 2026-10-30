@@ -101,7 +101,7 @@ Core application code.
 - `companies/dell.py` -- Dell verified public careers inventory
 - `companies/deshaw.py` -- D. E. Shaw public Next.js careers data API and validated candidate details
 - `companies/discord.py` -- Discord three-board Greenhouse inventory, U.S. early-career gates and safe failures
-- `companies/disney.py` -- Disney U.S. Phenom inventory, native/Workday applications, local career gates and safe errors
+- `companies/disney.py` -- Disney API collection with cached detail checks and verified newest-first overlap
 - `companies/docusign.py` -- Docusign bounded empty-page collection, ID deduplication, local early-career gates and original dates
 - `companies/doordash.py` -- DoorDash USA Greenhouse inventory with safe metadata names, local eligibility and diagnostics
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
