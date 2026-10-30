@@ -2216,6 +2216,13 @@ curl -sS -G --max-time 40 'https://jobs.northropgrumman.com/api/pcsx/position_de
 
 ## Shopify
 
+### Careers redesign verification — 2026-10-30
+
+- Anonymous GET `https://www.shopify.com/careers.data` still returns HTTP 200 `text/x-script` reference-table JSON. Route `($locale)/careers` now exposes `roles`, replacing the earlier `jobPostingsWithJobs` and `atsLocations` fields. Selected role fields are `id`, `title`, `location` and `locations`; display locations do not prove U.S. eligibility.
+- The public Software Engineers detail URL below retains `jobPosting`, including original `publishedDate`, status/listed state, location IDs and application-form presence. Its route-level `locations` array carries country/address/archive metadata. The adapter reads these selected public fields without evaluating scripts or storing application metadata.
+- All 123 API IDs, titles and detail links matched the public careers-page hydration. The complete repaired adapter made 18 requests, rejected all 123 roles under existing eligibility rules and returned zero observations. This was read-only verification with no database or Discord writes; deployment remains pending. Positive internship/graduate coverage is synthetic.
+- No server-side publication sort or pagination control is verified for this complete response. The adapter reads all roles, checks supported technical candidates, and rereads the inventory before returning. Missing/wrong-type arrays, broken references and conflicting identities stop the snapshot with safe operator diagnostics; the old envelope remains supported.
+
 **Historical investigation:** the collection instructions and counts below predate the October 25 migration. Use [the current API/sitemap requests](#api-and-sitemap-migration-2026-10-25) for runtime discovery; old HTML listing requests are research evidence only.
 
 Registered as `shopify` / `company_api_shopify`. Verified 2026-10-16 (America/New_York).

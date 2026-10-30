@@ -673,10 +673,11 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 ### Shopify (public careers data API)
 
 - Hydration failures identify missing arrays, wrong field types or invalid references without exposing response values. Operator reports retain request/body/timing evidence and next-poll behavior; invalid snapshots stop before ingestion.
-- Registry key `shopify`; anonymous GET `/careers.data` supplies the complete React Router reference-table JSON inventory. Candidate pages still supply individual detail hydration. No scripts execute; both complete API inventory reads must agree before ingestion.
+- Registry key `shopify`; anonymous GET `/careers.data` supplies the complete React Router reference-table JSON inventory. The redesigned `roles` array supplies candidate identity/title; individual detail hydration supplies authoritative posting fields and `locations`. The legacy `jobPostingsWithJobs`/`atsLocations` envelope remains supported. No scripts execute; both complete API inventory reads must agree before ingestion.
 - Retain supported technical families, published/listed state and active application forms, explicit U.S. metadata and defensible internship/graduate evidence. Generic Americas/Global/Remote labels alone do not establish U.S. eligibility. Closed program pages and notification forms remain excluded.
 - Preserve `ashby_jid` identity and original date-only `publishedDate`; private hiring/form metadata is not persisted. HTTP body recovery and durable cooldowns remain shared.
 - October 25 HTML/API parity: 122 IDs, no differences; 19 adapter requests, zero eligible jobs. Positive-track tests remain synthetic. [October 25 API/sitemap migration evidence](DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
+- October 30 redesign verification: all 123 API IDs/titles matched the careers-page hydration; the repaired adapter completed 18 requests with zero eligible jobs. Inventory display labels never establish country or publication status; details still enforce all existing eligibility gates. Missing/wrong-type arrays and invalid references report safe schema diagnostics through the operator attachment, with no partial ingestion. [Current schema evidence](DIRECT_SCRAPER_CURLS.md#shopify).
 - `shopify`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll. Future-opportunity language alone no longer excludes an otherwise eligible public role.
 
 ### Morgan Stanley
