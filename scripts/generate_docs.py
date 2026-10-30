@@ -40,6 +40,8 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "tests/test_pcs_api_company_sources.py": "registered PCS API ordering, eligibility, advisory totals and operator-error contracts",
+    "job_bot/company_sources/pcs_api.py": "paced newest-first PCS search inventory with shared listing and detail caches",
     "tests/test_company_detail_cache.py": "registered API detail reuse, incomplete recovery, durable failure/restart and refresh checks",
     "job_bot/company_sources/detail_cache.py": "durable completed-detail fingerprints, failure-safe skips and daily refresh",
     "tests/test_micron_http_recovery.py": "Micron real-client pacing, cooldown cancellation, retry metrics and operator-output regressions",

@@ -117,6 +117,10 @@ def fixture_client(key):
     return module.client()
 
 
+@pytest.fixture(autouse=True)
+def no_pcs_inventory_pacing(monkeypatch):
+    # These fixture-only schema matrices do not test timing.
+    monkeypatch.setattr('job_bot.company_sources.pcs_api.PCSSearchSource.request_interval_seconds', 0)
 
 
 
