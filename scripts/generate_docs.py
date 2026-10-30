@@ -40,6 +40,8 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    'tests/test_workday_board_rewinds.py': 'Workday reordered/moving heads, duplicate continuation, atomic failure and operator regressions',
+
     "tests/test_direct_discovery_policy.py": "direct publication baselines, backfills, checkpoint resets, discovery retries and safe operator failures",
 
     "tests/test_micron_http_recovery.py": "Micron real-client pacing, cooldown cancellation, retry metrics and operator-output regressions",
@@ -138,7 +140,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'tests/fixtures/company_sources/block_jobs.json': 'Three sanitized Block experienced, foreign and business records',
     'job_bot/company_sources/logo_assets/originals/block.png': 'Reviewed official Block raster mark',
     'job_bot/company_sources/logo_assets/block.png': 'Block mark centered on a white 256px tile',
-    'job_bot/company_sources/workday_board.py': 'Verified public Workday CXS pagination and job detail collection',
+    'job_bot/company_sources/workday_board.py': 'Public Workday CXS collection with order-independent current-head rewind verification',
     'tests/test_added_source_detail_policy.py': 'New detail sources: isolated 403 skips and atomic 401/429/503 failures',
     'tests/test_added_workday_sources.py': 'Added Workday employer and boundary/operator regression coverage',
     'tests/test_wellsfargo_recovery.py': 'Wells Fargo search recovery, cancellation, cooldown and operator evidence regressions',

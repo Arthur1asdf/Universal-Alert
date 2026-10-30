@@ -1,12 +1,14 @@
 """Verified public Workday CXS boards with total-independent boundary checks."""
 from __future__ import annotations
 
+import json
 import re
-from urllib.parse import urlsplit
+from collections import Counter
 
 from job_bot.company_sources.eligibility import career_track, technical_title
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings, valid_date
+from job_bot.company_sources.records import skip_record
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 
@@ -43,8 +45,67 @@ class WorkdayBoardSource(PublicJsonSource):
 
     def public_page(self,rows):
         # Preserve malformed public records in boundary comparisons without
-        # depending on relative postedOn, optional totals or private metadata.
-        return [{k:r.get(k) for k in ('title','externalPath','locationsText','bulletFields')} if isinstance(r,dict) else r for r in rows]
+        # depending on ordering, relative postedOn, totals or private metadata.
+        # Sorting serialized records retains multiplicity, unlike an ID set.
+        return sorted(json.dumps(
+            {k:r.get(k) for k in ('title','externalPath','locationsText','bulletFields')}
+            if isinstance(r,dict) else r, sort_keys=True) for r in rows)
+
+    async def rewind(self, offset, rows, first, seen):
+        public = self.public_page(rows)
+        repeated = any(record is not None and record['id'] in seen
+                       for record in (self.record(row) for row in rows))
+        if public != self.public_page(first) and not repeated:
+            return False, 0
+        # An overlap only suggests a rewind. Ordinary duplicate pages continue.
+        boundary = await self.search(offset, 'verify boundary rewind')
+        current_first = await self.search(0, 'verify first page')
+        head = self.public_page(current_first)
+        self.evidence.update(rewind_offset=offset, rewind_candidate_rows=len(rows),
+                             rewind_boundary_rows=len(boundary), rewind_first_rows=len(current_first))
+        observed = dict(seen)
+        for raw in [*rows, *boundary, *current_first]:
+            record = self.record(raw)
+            if record is not None and observed.setdefault(record['id'], record) != record:
+                self.fail('matching public records for repeated IDs', f'conflicting job_id={record["id"]}')
+        if public != head:
+            if public == self.public_page(first):
+                self.fail('stable boundary and first-page rewind',
+                          f'first-page records changed during boundary verification; offset={offset}')
+            return False, 0
+        if self.public_page(boundary) != head:
+            self.fail('stable boundary and first-page rewind',
+                      f'public records changed during boundary verification; offset={offset}')
+
+        current = {}
+        rejected_ids = set()
+        rejected = 0
+        original_invalid = Counter(self.public_page([raw])[0] for raw in first if self.record(raw) is None)
+        for raw in current_first:
+            record = self.record(raw)
+            if record is None:
+                skip_record(self.source_id, 'rewind_job_fields')
+                # A formerly valid first-page record may now be incomplete.
+                path = raw.get('externalPath') if isinstance(raw, dict) else None
+                known = {key for key, old in seen.items() if old['path'] == path}
+                rejected_ids.update(known)
+                signature = self.public_page([raw])[0]
+                if original_invalid[signature]:
+                    original_invalid[signature] -= 1
+                elif not known:
+                    rejected += 1
+                continue
+            key = record['id']
+            current[key] = record
+            if key not in seen:
+                rejected_ids.add(key)
+        original_ids = {record['id'] for record in (self.record(row) for row in first) if record is not None}
+        rejected_ids.update(original_ids - current.keys())
+        for key in rejected_ids:
+            seen.pop(key, None)
+            skip_record(self.source_id, 'rewind_unmatched_job')
+        self.unique_ids = len(seen)
+        return True, rejected + len(rejected_ids)
 
     @staticmethod
     def candidate(title):
@@ -55,15 +116,12 @@ class WorkdayBoardSource(PublicJsonSource):
         for page in range(self.max_pages+1):
             rows=await self.search(offset)
             if not rows:break
-            public=self.public_page(rows)
-            if first is not None and public==first:
-                boundary=await self.search(offset,'verify boundary rewind')
-                current_first=await self.search(0,'verify first page')
-                if self.public_page(boundary)!=first or self.public_page(current_first)!=first:
-                    self.fail('stable boundary and first-page rewind','public records changed during boundary verification')
-                break
+            if first is not None:
+                wrapped, skipped = await self.rewind(offset, rows, first, seen)
+                rejected += skipped
+                if wrapped:break
             if page==self.max_pages:self.fail('empty or confirmed rewind within page cap',f'page={page+1} offset={offset}')
-            if first is None:first=public
+            if first is None:first=rows
             rejected+=self.add_page(rows,seen,self.record);offset+=len(rows)
         candidates=[r for r in seen.values() if self.candidate(r['title'])]
         rejected+=len(seen)-len(candidates)
