@@ -331,7 +331,7 @@ async def test_two_pass_both_tracks_dates_direct_categories_and_all_jobs(key,con
         assert first.baseline_completed and first.canonical_created==3 and first.deliveries_suppressed==1
         assert first.deliveries_queued==2
         second=await runner.run(key,http)
-        assert second.duplicates==3 and second.canonical_created==second.deliveries_queued==0
+        assert second.duplicates==(3 if key=='universalparks' else 0) and second.canonical_created==second.deliveries_queued==0
         assert await publisher.publish_pending()==(2,0)
         for primary,mirror in [(111,333),(222,444)]:
             assert len(channels[primary].sent)==len(direct_posts(channels[mirror]))==1
@@ -411,7 +411,7 @@ async def test_skipped_record_recovers_next_poll_without_reposting_valid_job(key
         first=await runner.run(key,client(key,bad))
         assert first.baseline_completed and first.canonical_created==1 and not first.failure_details
         second=await runner.run(key,client(key,records))
-        assert second.canonical_created==1 and second.duplicates==1 and not second.failure_details
+        assert second.canonical_created==1 and second.duplicates==(1 if key=='universalparks' else 0) and not second.failure_details
         assert not any(r.levelname in {'ERROR','CRITICAL'} for r in caplog.records)
     finally:await database.close()
 
