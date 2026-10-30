@@ -130,7 +130,7 @@ Core application code.
 - `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
 - `companies/northropgrumman.py` -- Northrop checkpointed sitemap discovery with isolated malformed PCS detail rejection
 - `companies/notion.py` -- Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks
-- `companies/nvidia.py` -- NVIDIA bounded U.S. early-career discovery and offending-pair ordering diagnostics
+- `companies/nvidia.py` -- NVIDIA bounded U.S. discovery, calendar-date preservation, and ordering diagnostics
 - `companies/optiver.py` -- Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors
 - `companies/palantir.py` -- Palantir complete Lever board, U.S. technical early-career gates and safe diagnostics
 - `companies/pinterest.py` -- Pinterest Greenhouse inventory with strict U.S. technical intern/new-grad filtering and original publication dates
@@ -513,7 +513,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_new_company_source_workflow.py` -- fixture-backed company adapters through two-pass persistence, date suppression, both tracks and direct copies
 - `test_northropgrumman_company_source.py` -- Northrop sitemap checkpoints, restart/failure recovery, paced details and both-track publishing tests
 - `test_notification_queue.py` -- SQLite/Postgres subscriber intent persistence, batch claims, restart recovery and literal scope isolation
-- `test_nvidia_company_source.py` -- NVIDIA eligibility, pagination, ordering alerts, date boundaries, and SQLite workflow
+- `test_nvidia_company_source.py` -- NVIDIA eligibility, age-independent pagination, ordering alerts and advertised-date publishing
 - `test_operator_alert_contract.py` -- audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence
 - `test_optiver_company_source.py` -- Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns
 - `test_palantir_company_source.py` -- Palantir live tracks, broad duties, record skips, duplicate conflicts, HTTP recovery and cooldowns

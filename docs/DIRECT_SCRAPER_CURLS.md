@@ -432,10 +432,11 @@ curl --get 'https://jobs.nvidia.com/api/pcsx/search' \
 ```
 
 - Repeated type values are alternatives; no category filter is sent. Keep all repeated keys when importing into Postman.
-- Advance `start` by the actual returned row count. The adapter caps discovery at 20 pages / 200 candidates and can stop at its dated boundary; no page-size parameter is sent.
+- Advance `start` by the actual returned row count. The adapter caps discovery at 20 pages / 200 candidates and continues through historical pages until empty or that bound; no date cutoff or page-size parameter is sent.
 - **For experienced roles later:** change `job_types` to current values verified on the careers site, and update `_track`/technical-title exclusions and response-filter validation together. Regular Employee, Academic, and fixed-term employment are not interchangeable with internships or new-grad status. Keep local technical-title and U.S. validation.
 
 - Verified 2026-10-20: unscoped API reported 97 matches and echoed only the requested job types, with no jobCategory. Runtime dated window accepted five/rejected five in one request.
+- Date verification on 2026-10-30: the unchanged request returns `JR2027170` on page one. Its midnight `postedTs` agrees with the October 29 calendar date in both NVIDIA JobPosting data and Workday `startDate`; preserve that day without converting midnight to the preceding U.S. day. See [date evidence and deployment status](SOURCES.md#nvidia-public-eightfold-search).
 
 ## Netflix
 
