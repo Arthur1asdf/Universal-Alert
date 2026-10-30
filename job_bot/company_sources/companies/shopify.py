@@ -44,6 +44,10 @@ class ShopifyResponseError(ValueError):
                          + json.dumps(self.alert_metrics, sort_keys=True))
 
 
+class _HydrationError(ValueError):
+    """Fixed schema diagnostics safe to include without response values."""
+
+
 class _Hydration:
     """Decode only selected JSON references, never evaluate downloaded JavaScript."""
     def __init__(self, body: str, *, data_api: bool = False) -> None:
@@ -55,34 +59,34 @@ class _Hydration:
             prefix = 'window.__reactRouterContext.streamController.enqueue('
             chunks = [s.string.strip() for s in scripts if s.string and s.string.strip().startswith(prefix)]
             if len(chunks) != 1 or not chunks[0].endswith(');'):
-                raise ValueError('expected one completed hydration chunk')
+                raise _HydrationError('expected one completed hydration chunk')
             self.table = json.loads(json.loads(chunks[0][len(prefix):-2]))
         if not isinstance(self.table, list) or not 1 <= len(self.table) <= 200000:
-            raise ValueError('invalid reference table')
+            raise _HydrationError('invalid reference table')
 
     def value(self, ref: int):
         if type(ref) is not int or ref < -7 or ref >= len(self.table):
-            raise ValueError('invalid hydration reference')
+            raise _HydrationError('invalid hydration reference')
         # React Router null/undefined sentinels; no selected field uses other sentinels.
         return None if ref < 0 else self.table[ref]
 
     def fields(self, ref: int) -> dict:
         value = self.value(ref)
         if not isinstance(value, dict):
-            raise ValueError('expected referenced object')
+            raise _HydrationError('expected referenced object')
         result = {}
         for key, child in value.items():
             if not re.fullmatch(r'_\d+', key):
-                raise ValueError('invalid object key reference')
+                raise _HydrationError('invalid object key reference')
             name = self.value(int(key[1:]))
             if not isinstance(name, str) or name in result:
-                raise ValueError('invalid or duplicate decoded key')
+                raise _HydrationError('invalid or duplicate decoded key')
             result[name] = child
         return result
 
     def decode(self, ref: int, depth: int = 0):
         if depth > 20:
-            raise ValueError('cyclic or deep hydration')
+            raise _HydrationError('cyclic or deep hydration')
         value = self.value(ref)
         if isinstance(value, dict):
             return {k: self.decode(v, depth + 1) for k, v in self.fields(ref).items()}
@@ -95,9 +99,20 @@ class _Hydration:
         return {key: self.decode(fields[key]) for key in names if key in fields}
 
     def route(self, name: str) -> dict:
-        if self.data_api:
-            return self.fields(self.fields(self.fields(0)[name])['data'])
-        return self.fields(self.fields(self.fields(0)['loaderData'])[name])
+        try:
+            if self.data_api:
+                return self.fields(self.fields(self.fields(0)[name])['data'])
+            return self.fields(self.fields(self.fields(0)['loaderData'])[name])
+        except KeyError:
+            raise _HydrationError('required route or loader data is missing') from None
+
+    def array(self, fields: dict, name: str) -> list:
+        if name not in fields:
+            raise _HydrationError(f'{name}: missing required array')
+        value = self.value(fields[name])
+        if not isinstance(value, list):
+            raise _HydrationError(f'{name}: expected array; observed {type(value).__name__}')
+        return value
 
 
 class ShopifySource:
@@ -164,10 +179,8 @@ class ShopifySource:
         context = f'inventory validation GET {CAREERS}.data page=1'
         try:
             route = tree.route(LIST_ROUTE)
-            refs = tree.value(route['jobPostingsWithJobs'])
-            location_refs = tree.value(route['atsLocations'])
-            if not isinstance(refs, list) or not isinstance(location_refs, list):
-                raise ValueError
+            refs = tree.array(route, 'jobPostingsWithJobs')
+            location_refs = tree.array(route, 'atsLocations')
             evidence['rows'] = len(refs)
             if len(refs) > self.max_jobs:
                 raise ShopifyResponseError(f'at most {self.max_jobs} jobs', f'rows={len(refs)}', evidence, context)
@@ -192,8 +205,9 @@ class ShopifySource:
         except (ValueError, KeyError, TypeError, RecursionError) as error:
             if isinstance(error, ShopifyResponseError):
                 raise
+            observed = str(error) if isinstance(error, _HydrationError) else f'invalid inventory references ({type(error).__name__})'
             raise ShopifyResponseError('jobPostingsWithJobs and atsLocations arrays with valid references',
-                                       'invalid inventory envelope', evidence, context) from None
+                                       observed, evidence, context) from None
 
     async def fetch(self) -> CompanySourceResult:
         rows, locations, evidence = await self._inventory()
@@ -216,8 +230,9 @@ class ShopifySource:
                 detail = tree.select(ref, DETAIL_FIELDS) if isinstance(tree.value(ref), dict) else {}
                 # Application schema stays in memory and is never decoded/persisted.
                 has_form = isinstance(tree.value(tree.fields(ref).get('applicationFormDefinition', -5)), dict) if detail else False
-            except (ValueError, KeyError, TypeError, RecursionError):
-                raise ShopifyResponseError('job detail route with valid JSON references', 'invalid detail envelope',
+            except (ValueError, KeyError, TypeError, RecursionError) as error:
+                observed = str(error) if isinstance(error, _HydrationError) else f'invalid detail references ({type(error).__name__})'
+                raise ShopifyResponseError('job detail route with valid JSON references', observed,
                                            detail_evidence, f'detail GET {url}') from None
             if self.valid_id(detail.get('id')) and detail['id'] != post['id']:
                 raise ShopifyResponseError('detail ID matches inventory', 'conflicting posting ID',

@@ -385,3 +385,23 @@ def test_role_requirements_after_optional_sections(description, accepted):
 ])
 def test_future_opportunity_posts_remain_eligible(changes):
     assert ShopifySource.to_observation(job(**changes), inventory([])['atsLocations']) is not None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('listing,expected', [
+    ({'private-token': 'private-token'}, 'jobPostingsWithJobs: missing required array'),
+    ({'jobPostingsWithJobs': {}, 'atsLocations': []}, 'jobPostingsWithJobs: expected array; observed dict'),
+    ({'jobPostingsWithJobs': [], 'atsLocations': None}, 'atsLocations: expected array; observed NoneType'),
+])
+async def test_inventory_schema_diagnostics_reach_operator(config_factory, listing, expected):
+    http = SimpleNamespace(request=AsyncMock(return_value=response(html(listing, data_api=True))))
+    with pytest.raises(ShopifyResponseError) as error:
+        await ShopifySource(http).fetch()
+    sent = await operator_output(config_factory(), error.value)
+    text = sent['attachment'] + sent['embed']
+    for token in (expected, 'Expected:', 'Received:', 'Impact:', 'Next:', 'Cause:',
+                  'no partial', 'body_chars', 'request_elapsed_seconds', 'unavailable'):
+        assert token in text
+    assert 'private-token' not in text
+    assert sent['mention'] == '<@261567689770795009>'
+    assert http.request.await_count == 1
