@@ -3,6 +3,7 @@ from job_bot.company_sources.oracle_board import OracleBoardSource
 
 
 class DellSource(OracleBoardSource):
+    supports_incremental_inventory = True
     source_id = 'company_api_dell'
     company_name = 'Dell'
     source_url = 'https://jobs.dell.com/'
