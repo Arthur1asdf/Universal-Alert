@@ -11,6 +11,7 @@ class CitiSource(TalentBrewBoardSource):
     source_url='https://jobs.citi.com'
     company_ids='287|34934'
     public_names=('CITI',)
+    allow_json_ld_whitespace = True
 
     @staticmethod
     def candidate(title):

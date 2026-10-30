@@ -140,7 +140,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'tests/test_added_source_detail_policy.py': 'New detail sources: isolated 403 skips and atomic 401/429/503 failures',
     'tests/test_added_workday_sources.py': 'Added Workday employer and boundary/operator regression coverage',
     'job_bot/company_sources/talentbrew_board.py': 'Bounded TalentBrew API discovery and public JobPosting validation',
-    'tests/test_added_talentbrew_sources.py': 'Verified TalentBrew employer collection and operator regressions',
+    'tests/test_added_talentbrew_sources.py': 'TalentBrew collection, Citi literal-whitespace parsing and operator regressions',
     'job_bot/company_sources/greenhouse_board.py': 'Verified full-board Greenhouse collector with local eligibility and safe diagnostics',
     'job_bot/company_sources/companies/brex.py': 'Brex verified Greenhouse tenant and corporate job URL contract',
     'tests/test_added_greenhouse_sources.py': 'New Greenhouse registrations: real controls, synthetic tracks and operator evidence',
