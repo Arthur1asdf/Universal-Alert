@@ -213,6 +213,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Offline comparisons against the pre-change adapters preserved complete fixture results, request counts and hashes for all six sources. Full validation passed 4,803 tests with 28 environment-dependent skips; local HTTP-server tests required loopback access. The 29 dedicated concurrency checks cover ordering, bounds, cancellation, failed batches, cooldown selection, isolated request metrics and operator output.
 
 ### Newest-first API ordering
+- Boeing requests Date Posted (`SortCriteria=1`, `SortDirection=1`) on every page. Observed original dates can still be out of order, so the adapter retains full configured pagination.
+
 
 - Verified newest-first requests now replace default/relevance ordering for Micron, Apple, AMD, Docusign, Rivian, Google, JPMorganChase, Dell, Arm, AT&T, Mastercard, eBay, Humana and P&G. Publix explicitly requests its existing date-descending order. Every page, verification read and retry preserves the selected sort and original scope. [Provider parameters and evidence](DIRECT_SCRAPER_CURLS.md#newest-first-ordering-audit-2026-10-29).
 - Changing advertised totals, including 800 then 799, never trigger a restart, failure, early stop or fallback to relevance. Actual rows/end markers control existing pagination; matching duplicates deduplicate and real content/schema failures retain their existing handling. No date cutoff, known-ID early stop, cache or request-concurrency change is introduced.
