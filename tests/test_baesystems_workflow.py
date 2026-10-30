@@ -41,7 +41,7 @@ async def test_baesystems_two_pass_dates_tracks_and_all_copies(config_factory):
         assert first.deliveries_suppressed == suppressed
         assert first.deliveries_queued == interns + grads
         second = await runner.run(source_key, http)
-        assert second.duplicates == expected
+        assert second.duplicates == second.observations == 0
         assert second.canonical_created == second.deliveries_queued == 0
         state = await database.get_feed_state('company_api_' + source_key)
         assert state['baseline_complete'] and not state['last_error']

@@ -1,6 +1,7 @@
 """BAE Systems U.S. early careers: Phenom search and public HTML job details."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import json
 import re
 import ssl
@@ -24,6 +25,7 @@ FIELDS = ('jobId', 'reqId', 'title', 'country', 'location', 'applyUrl')
 
 
 class BAESystemsSource(PublicJsonSource):
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = 'company_api_baesystems'
     company_name = 'BAE Systems'
@@ -240,7 +242,7 @@ class BAESystemsSource(PublicJsonSource):
         rejected += len(seen) - len(candidates)
         if len(candidates) > self.max_details:
             self.fail(f'at most {self.max_details} details', f'candidates={len(candidates)}')
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             with blocked_detail(self.source_id) as attempt:
                 html = await self.request_text('GET', 'https://jobs.baesystems.com/global/en/job/' + row['id'],
                                                f'detail job_id={row["id"]}')
