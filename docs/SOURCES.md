@@ -1125,6 +1125,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 - `company_api_citi`: public TalentBrew GET results API, country facet6252001, 100-row pages through empty page13. All1,166 U.S. jobs,47 technical/early-career candidate details, seven internships/seven graduates. Summer analyst and full-time analyst qualification evidence supplements explicit track titles; Technology programs include production support/application development/cybersecurity.
 - JSON-LD details validate original date, U.S. structured addresses, employer CITI, matching public listing and an actual Citi Workday application link. Full rendered-site pagination parity remains unverified; official page configuration identifies the exact search API.
+- Citi alone permits literal tabs, newlines and carriage returns inside JSON-LD strings. The reported Python Developer detail (`102161068544`) contained 16 literal tabs in its description; its structured record and matching Apply link parse with this allowance. Other literal control characters, invalid JSON syntax and ambiguous JobPosting records still fail before ingestion; eligibility and identity checks remain unchanged.
+- Read-only verification on 2026-10-29 completed with 1,196 unique U.S. records, 65 requests and 14 eligible jobs (seven internships/seven graduates), without database writes or Discord posts.
 
 ### Intel — verified 2026-10-27
 
@@ -1188,6 +1190,8 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 ### Wells Fargo — verified 2026-10-27
 
 - Official data-engineering internship Apply link establishes wf/WellsFargoJobs Workday board.1,607unique global jobs,17candidate details; two U.S. technical internships/zero graduates. No department restriction: relevant internships belong to Administrative & Corporate Services. Foreign technology internship and finance programs excluded locally.
+- A search response with HTTP 200 and an HTML body repeats the identical offset/body once after one second, including during boundary verification. Successful recovery continues the existing inventory; HTML never counts as an empty page or rewind. Persistent HTML, malformed recovery JSON/schema or HTTP failure stops before ingestion with separate initial/final response evidence. HTTP retries and 429 cooldowns remain owned by the shared client/scheduler. The reported offset 160 returned valid JSON on the read-only recheck; the original HTML cause remains unknown. Detail requests and other Workday employers retain their existing policies.
+- Read-only verification on 2026-10-29 first stopped on changed boundary records; a second complete fetch confirmed both rewind checks and collected 1,693 unique jobs in 101 requests, yielding two eligible internships/zero graduates. Neither fetch wrote to the database or Discord. Live HTML recovery was not reproduced; regression tests cover that path, and the changed-record safeguard remains enforced.
 
 ### Zoox — verified 2026-10-27
 

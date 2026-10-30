@@ -164,7 +164,7 @@ Core application code.
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
 - `companies/walmart.py` -- Walmart U.S. career-stage queries across departments, retained-record rewinds, candidate-page reread validation and early-career gates
 - `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
-- `companies/wellsfargo.py` -- Wells Fargo verified public careers inventory
+- `companies/wellsfargo.py` -- Wells Fargo public Workday inventory with bounded search HTML recovery
 - `companies/whatnot.py` -- Whatnot anonymous Ashby GraphQL inventory and early-career JobPosting details
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
 - `companies/zipline.py` -- Zipline full Greenhouse inventory, U.S. technical early-career and robotics-duty gates
@@ -415,7 +415,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_added_company_sources.py` -- Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions
 - `test_added_greenhouse_sources.py` -- New Greenhouse registrations: real controls, synthetic tracks and operator evidence
 - `test_added_source_detail_policy.py` -- New detail sources: isolated 403 skips and atomic 401/429/503 failures
-- `test_added_talentbrew_sources.py` -- Verified TalentBrew employer collection and operator regressions
+- `test_added_talentbrew_sources.py` -- TalentBrew collection, Citi literal-whitespace parsing and operator regressions
 - `test_added_workday_sources.py` -- Added Workday employer and boundary/operator regression coverage
 - `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
@@ -558,6 +558,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_voloridge_company_source.py` -- Voloridge live tracks, fellowship evidence, schema/privacy, HTTP recovery and operator regressions
 - `test_walmart_company_source.py` -- Walmart boundary/current-page job skips, retained-record rewinds, bounded recovery and operator reports
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
+- `test_wellsfargo_recovery.py` -- Wells Fargo search recovery, cancellation, cooldown and operator evidence regressions
 - `test_whatnot_company_source.py` -- Whatnot real tracks, malformed records, atomic operator errors and durable HTTP/cooldown checks
 - `test_workday_link_mirror.py` -- Workday host and track/thread selection, delivery isolation and operator-facing failure coverage
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns

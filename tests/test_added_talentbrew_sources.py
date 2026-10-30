@@ -111,3 +111,74 @@ async def test_arm_content_cards_and_header_limit():
     http=client('arm',[])
     await ArmSource(http).fetch()
     assert http.request.call_args.kwargs['max_field_size']==32768
+
+
+def literal_whitespace_client(pairs, *, broken=None):
+    normal = client('citi', pairs).request.side_effect
+
+    async def request(method, url, **kwargs):
+        response = await normal(method, url, **kwargs)
+        if '/search-jobs/results' in url:
+            return response
+        body = await response.text()
+        for escaped, literal in [(r'\t', '\t'), (r'\n', '\n'), (r'\r', '\r')]:
+            body = body.replace(escaped, literal)
+        if broken is not None and url == pairs[-1]['row']['url']:
+            body = '<script type="application/ld+json">' + broken + '</script>'
+        return static_client(body=body).request.return_value
+
+    return SimpleNamespace(request=AsyncMock(side_effect=request))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('whitespace', ['\t', '\n', '\r\n'])
+async def test_citi_literal_description_whitespace_retains_records(whitespace, caplog):
+    pairs = [job('citi', description=f'<p>Currently enrolled in computer science.</p><p>{whitespace}Build software.</p>'),
+             job('citi', 2, title='Hardware Engineer New Grad', description='New graduates welcome.')]
+    cls = COMPANY_SOURCE_REGISTRY['citi']
+    result = await cls(literal_whitespace_client(pairs)).fetch()
+    expected = await cls(client('citi', pairs)).fetch()
+    assert len(result.observations) == 2
+    assert result.content_sha == expected.content_sha
+    assert result.observations[0].raw_data['description'] == pairs[0]['post']['description']
+    assert all(r.levelno < 30 for r in caplog.records)
+
+
+@pytest.mark.asyncio
+async def test_literal_whitespace_does_not_relax_citi_eligibility_or_arm_parser():
+    pairs = [job('citi', description='New graduates welcome.\nRequires 5 years of professional experience.')]
+    assert not (await COMPANY_SOURCE_REGISTRY['citi'](literal_whitespace_client(pairs)).fetch()).observations
+    with pytest.raises(PublicInventoryError):
+        COMPANY_SOURCE_REGISTRY['arm'](None).detail('<script type="application/ld+json">{"description":"\ttext"}</script>')
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('broken', ['{"description":"private-token",}',
+                                  '{"description":"private-token\x00"}',
+                                  '{"description":"private-token\x0b"}',
+                                  pytest.param('{"n":' + '9' * 5000 + '}', id='integer-limit'),
+                                  pytest.param('{"n":' + '[' * 1200 + '0' + ']' * 1200 + '}', id='nesting-limit')])
+async def test_citi_other_json_errors_abort_without_partial_ingestion(broken, config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    http = literal_whitespace_client([job('citi'), job('citi', 2)], broken=broken)
+    try:
+        runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+        with pytest.raises(PublicInventoryError) as caught:
+            await runner.run('citi', http)
+        sent = await operator_output(config, caught.value)
+        for fragment in ('company_api_citi', 'detail job_id=2', 'json_ld_script', 'Expected:', 'Impact:',
+                         'Next:', 'Cause:', 'body_chars', 'request_elapsed_seconds', 'no partial'):
+            assert fragment in sent['attachment']
+        if broken.endswith(',}'):
+            assert 'json_error_line' in sent['attachment'] and 'json_error_column' in sent['attachment']
+        assert 'private-token' not in sent['attachment'] + sent['embed']
+        pipeline.ingest_observations.assert_not_awaited()
+        assert await database.get_delivery_counts() == {}
+    finally:
+        await database.close()

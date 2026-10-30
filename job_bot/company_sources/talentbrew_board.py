@@ -20,6 +20,7 @@ class TalentBrewBoardSource(PublicJsonSource):
     max_pages = 100
     max_details = 1000
     sort_criteria = 5
+    allow_json_ld_whitespace = False
 
     @property
     def api_url(self):
@@ -89,9 +90,22 @@ class TalentBrewBoardSource(PublicJsonSource):
         soup=BeautifulSoup(body,'html.parser');scripts=soup.select('script[type="application/ld+json"]')
         if not scripts:self.fail('public JSON-LD envelope','missing structured job data')
         posts=[]
-        for script in scripts:
-            try:data=json.loads(script.get_text())
-            except (ValueError,RecursionError):self.fail('valid JSON-LD','malformed structured data')
+        for index, script in enumerate(scripts, start=1):
+            raw = script.get_text()
+            self.evidence['json_ld_script'] = index
+            # Some Citi descriptions contain literal tabs inside JSON strings.
+            # Permit only whitespace controls, without repairing other syntax.
+            if self.allow_json_ld_whitespace and re.search(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', raw):
+                self.fail('valid JSON-LD', 'unsupported literal control character')
+            try:
+                data = json.loads(raw, strict=not self.allow_json_ld_whitespace)
+            except json.JSONDecodeError as error:
+                self.evidence.update(json_error_line=error.lineno, json_error_column=error.colno)
+                self.fail('valid JSON-LD', 'malformed structured data')
+            except RecursionError:
+                self.fail('valid JSON-LD', 'structured data exceeded parser nesting limit')
+            except ValueError:
+                self.fail('valid JSON-LD', 'structured data could not be decoded')
             if isinstance(data,dict) and data.get('@type')=='JobPosting':posts.append(data)
         if len(posts)>1:self.fail('one JobPosting record',f'job_posts={len(posts)}')
         return (posts[0] if posts else None),[a.get('href') for a in soup.select('a[href]') if re.match(r'Apply\b',a.get_text(' ',strip=True),re.I)]
