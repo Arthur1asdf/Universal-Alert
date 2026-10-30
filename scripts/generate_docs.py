@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/oracle_board.py": "Oracle collection with pre-request detail fingerprints and existing validation",
     "tests/test_pcs_api_company_sources.py": "registered PCS API ordering, eligibility, advisory totals and operator-error contracts",
     "job_bot/company_sources/pcs_api.py": "paced newest-first PCS search inventory with shared listing and detail caches",
     "tests/test_company_detail_cache.py": "registered API detail reuse, incomplete recovery, durable failure/restart and refresh checks",

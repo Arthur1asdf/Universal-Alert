@@ -1,6 +1,7 @@
 """Verified public Oracle Candidate Experience search and detail collection."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import re
 from datetime import UTC, datetime
 
@@ -13,6 +14,7 @@ from job_bot.utils.feed_normalization import is_us_location
 
 
 class OracleBoardSource(PublicJsonSource):
+    supports_detail_inventory = True
     id_pattern = r'[1-9][0-9]{0,19}'
     site = 'CX_1001'
 
@@ -66,7 +68,7 @@ class OracleBoardSource(PublicJsonSource):
         rejected += len(seen)-len(candidates)
         if len(candidates) > self.max_details:
             self.fail('bounded detail candidates', f'candidates={len(candidates)}')
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             with blocked_detail(self.source_id) as attempt:
                 payload = await self.request_json('GET', self.rest+'recruitingCEJobRequisitionDetails',
                     f'detail job_id={row["id"]}', params={'onlyData':'true','expand':'all',
