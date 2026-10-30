@@ -76,7 +76,7 @@ Core application code.
 - `companies/amazon.py` -- Amazon API collection with cached detail checks and verified newest-first overlap
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
-- `companies/apple.py` -- Apple token-initialized searches, inventory recovery and safely joined detail location IDs
+- `companies/apple.py` -- Apple API collection with cached detail checks and verified newest-first overlap
 - `companies/arm.py` -- Arm verified public careers inventory
 - `companies/astrolab.py` -- Astrolab Pinpoint full feed and candidate JobPosting date/country validation
 - `companies/atlassian.py` -- Atlassian six-portal iCIMS sitemaps and validated early-career JobPosting details
