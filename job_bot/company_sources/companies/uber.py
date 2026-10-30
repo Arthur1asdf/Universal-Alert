@@ -8,6 +8,7 @@ import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.records import skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import detail_batches
@@ -39,6 +40,7 @@ class UberResponseError(ValueError):
 
 
 class UberSource:
+    supports_incremental_inventory = True
     source_id = 'company_api_uber'
     company_name = 'Uber'
     source_url = 'https://jobs.uber.com/en/jobs/'
@@ -119,17 +121,20 @@ class UberSource:
         ):
             raise UberResponseError('secondaryLocations array of Name/CountryCode objects', 'missing/invalid locations', evidence, context, endpoint)
 
+    def search_params(self, offset):
+        return {'onlyData': 'true', 'expand': 'requisitionList.secondaryLocations',
+                'finder': f'findReqs;siteNumber=CX_1,limit={self.page_size},offset={offset},'
+                          'sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000484560'}
+
     async def fetch(self) -> CompanySourceResult:
         rows, seen = [], {}
         pages = 0
         received = duplicates = 0
+        incremental = inventory_scan(self, SEARCH_URL, self.search_params(0))
         while True:
             offset = received
             context = f'search/validation page={pages + 1} offset={offset} site=CX_1 country=US'
-            data, evidence = await self._get(SEARCH_URL, {
-                'onlyData': 'true', 'expand': 'requisitionList.secondaryLocations',
-                'finder': f'findReqs;siteNumber=CX_1,limit={self.page_size},offset={offset},sortBy=POSTING_DATES_DESC,selectedLocationsFacet=300000000484560',
-            }, context)
+            data, evidence = await self._get(SEARCH_URL, self.search_params(offset), context)
             page = self._item(data, evidence, context, SEARCH_URL)
             observed = page.get('TotalJobsCount')
             evidence['reported_total'] = observed if type(observed) is int and observed >= 0 else 'unavailable'
@@ -161,6 +166,8 @@ class UberSource:
                 seen[row['Id']] = self.public_record(row)
                 rows.append(row)
             received += len(batch)
+            if incremental.page(batch, 'Id'):
+                break
 
         async def fetch_detail(row):
             context = f'detail/validation job_id={row["Id"]} site=CX_1'
