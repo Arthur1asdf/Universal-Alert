@@ -322,3 +322,5 @@ Direct company discovery now requires a public API or official XML sitemap; indi
 A blocked individual company job detail (HTTP 403) now skips only that job while the rest continue. Full snapshots retry it next scheduled poll; checkpointed sources preserve a one-hour deferral across batches and restarts. Inventory failures and rate limits retain their existing handling. See [retry behavior and validation](docs/SOURCES.md#blocked-individual-job-details). This change awaits deployment.
 
 Mercury is registered with a complete public Greenhouse board and local U.S. technical internship/new-grad checks. The October 26 check found one early-career frontend opening and no internships; its original October 23 date preserves historical suppression. [Coverage and tested requests](docs/DIRECT_SCRAPER_CURLS.md#mercury). Runtime activation and the companies-5 🇨 notification choice await deployment and live synchronization.
+
+Opted-in API adapters reuse completed job-detail checks for 24 hours. New/changed listings are checked before eligibility evaluation; initial runs and backfills remain complete. See the [cached source list](docs/SOURCES.md#cached-api-detail-checks).

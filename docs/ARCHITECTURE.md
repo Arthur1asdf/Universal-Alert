@@ -496,3 +496,9 @@ The final inventory removes vanished IDs and leaves additions pending. A URL con
 
 - EA uses the existing sitemap checkpoint collector, 100-detail batches, seven-day refresh and shared runner/publisher. Empty HTTP 200 XML bodies try at most four verified equivalent locale mirrors; authentication/throttling errors and nonempty malformed XML never trigger mirror fallback. Missing publication dates stay None under the user's EA-specific authorization; the existing Posted warning is displayed on primary/direct/category/All Jobs cards. Known dates still pass through historical suppression, and stable role IDs preserve repeat-safe delivery. No shared date policy, schema, scheduler or configuration changes are required.
 - Malformed sitemap/transport/conflict/cap failures discard the current batch; earlier committed batches remain saved. Unusable individual details skip. EA appends companies-6 / 🇬 without changing existing subscriptions; startup/60-second synchronization and live verification await deployment.
+
+### Completed API detail checks
+
+- Opted-in adapters compare public listing fingerprints before detail HTTP. Completed accepted and ineligible checks expire after 24 hours; incomplete/refused checks remain retryable.
+- The runner reads and writes separate `details/<source_id>` checkpoints only around successful ingestion. Initial/backfill runs ignore this cache. No schema, destination or scheduler changes are required.
+- Fatal batches cancel and drain siblings before exposing observations; failed fetch or ingestion never persists proposed checks. Cache failures retain safe operator diagnostics.

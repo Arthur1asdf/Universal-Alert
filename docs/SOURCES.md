@@ -1209,3 +1209,9 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 ### Red Hat — verified 2026-10-27
 
 - Official redhat.com jobs page links Workday redhat/Jobs (case-sensitive canonical board).151unique records,32candidate details; five U.S. technical internships/co-ops and zero graduates. Retain software, product, technical demo/lab and software-community analysis roles; exclude finance reporting, partner GTM and unrelated business roles. Associate alone does not prove new-grad eligibility.
+
+### Cached API detail checks
+
+Completed accepted and ordinary ineligible checks are reused for up to 24 hours. New or changed listings receive detail requests; incomplete/refused records remain retryable when revisited. Initial/backfill checks bypass the shared cache. The runner persists fingerprints only after ingestion succeeds.
+
+The shared cache is available; provider opt-ins are recorded here as they are integrated.

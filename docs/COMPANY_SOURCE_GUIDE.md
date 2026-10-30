@@ -1162,3 +1162,8 @@ The HTML-returning API review subsequently passed the full suite (11,247 tests, 
 - Final isolated-branch validation after the EA empty-response fallback: 13,662 passed / 30 skipped / 44 warnings in 106.82 seconds with PostgreSQL integration disabled. This checkout excludes unrelated local changes. Per-company adapter, notification, logo and two-pass publishing checks also passed; generated docs, all 300 local Markdown file links and diff whitespace checks passed. GitHub CI must validate the PostgreSQL cases before merge. Live notification-panel synchronization remains pending deployment.
 
 Microsoft sitemap migration regressions retain the real Tulsa requisition and original date, with synthetic graduate/hardware cases and country-code ambiguity controls. Run its adapter tests with shared sitemap, record-skip, blocked-detail, two-pass publishing and notification suites. The generic `microsoft` smoke checks one 100-detail batch, not the full initial inventory; preserve all slugs and keep search-pagination requests out of runtime collection. See [Microsoft request evidence](DIRECT_SCRAPER_CURLS.md#microsoft).
+
+### Opting into completed-detail caching
+
+- Set `supports_detail_inventory` and wrap the complete sequential detail/eligibility body with `detail_candidates`, or pass `source=self` to `detail_batches`. Never materialize the sequential iterator.
+- Validate listing identities first. Hash stable public fields; use shared skip/defer hooks for incomplete details. Cover unchanged request avoidance, recovery and post-ingestion persistence.
