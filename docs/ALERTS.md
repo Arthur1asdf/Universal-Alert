@@ -28,6 +28,7 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- Server-activity setup/send failures include environment, event/phase, destination/guild, elapsed operation time, planned/attempted/confirmed message counts, bounded author-cache usage and numeric Discord status/code when exposed. SDK request timings, timeout/retry counts and missing HTTP evidence are explicitly unavailable; raw bodies and user data are withheld. Rendered operator regressions cover fetch/type/permission failures and partial sends. No application retry or replay occurs; future events and READY validation try again while job publishing continues.
 - Micron regressions exercise the real shared HTTP client through the runner and rendered operator attachments for search/detail 429, 5xx, body timeout and malformed JSON. Reports preserve source/page/job, request/source/pacing durations, request-local attempts/retries, timeout and concurrency limits, body shape/size when read, impact and next behavior. Deferred 429 bodies are deliberately unread and labelled unavailable. Queued attempts stop on cooldown, cancelled pacing waits do not send, and earlier successful detail work cannot partially ingest.
 
 - Shared before-attempt callback tests verify retry pacing, deferred waiters and preserved attempt counts. HTTP 429 header diagnostics include MIME type, cooldown, attempts, request time and timeout; body evidence is explicitly unavailable because deferral releases it immediately.

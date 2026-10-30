@@ -217,6 +217,16 @@ endpoint. Optional digest role pings require Mention Everyone; manage role membe
 outside this scraper.
 Individual job posts disable mentions. Message Content Intent is not required.
 
+For server activity logs, set `DISCORD_ACTIVITY_LOG_CHANNEL_ID=1565432401398599680`
+in the production service environment and enable **Server Members Intent** under
+Developer Portal → application → Bot → Privileged Gateway Intents before restarting.
+The destination needs View Channel and Send Messages; leave the `_DEV` setting blank
+until a development channel exists. Logs show identities, channel/message IDs and
+observation times without mentions or message contents. Discord does not reliably
+identify who deleted a message; authors are available only for messages still in
+memory. See [coverage and limitations](docs/ARCHITECTURE.md#server-activity-logs).
+The example setting does not activate the running service; deployment and live verification remain pending.
+
 ## Test and maintain
 
 ```bash

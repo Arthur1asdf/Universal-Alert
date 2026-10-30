@@ -150,9 +150,18 @@ Company/Jobright throttling is reported and retried without necessarily stopping
 
 Before deploying the notification-setting rename, set `DIRECT_NOTIFICATION_CHANNEL_ID` explicitly in the production service environment file. The old `DISCORD_NOTIFICATION_CHANNEL_ID` setting and built-in production default are no longer used. Development uses only `DIRECT_NOTIFICATION_CHANNEL_ID_DEV`; leave it blank until a development panel channel exists. Updating the local `.env` does not update the VPS environment file.
 
-Discord permissions are listed in the [README](../README.md#configuration). Log
+Discord permissions are listed in the [README](../README.md#configuration). Operational log
 channels additionally need Attach Files and thread permissions. Category channels
 reuse permanent category threads after restarts.
+
+Server activity logging is optional: enable **Server Members Intent** in the Developer Portal before
+setting `DISCORD_ACTIVITY_LOG_CHANNEL_ID=1565432401398599680` in the production
+service environment and restarting. Leave `DISCORD_ACTIVITY_LOG_CHANNEL_ID_DEV`
+blank unless a separate development destination exists. The activity channel needs
+View Channel and Send Messages. Message Content Intent stays disabled. Verify a
+test account's join/departure and deletion of its own test message after
+deployment; these logs cannot identify the deleting actor or recover offline history.
+Local example edits do not change the VPS environment or activate logging.
 
 For a one-time SQLite import, stop the bot first, back up both databases, and run
 `sudo -H -u jobbot .venv/bin/python -m scripts.import_sqlite_to_postgres` from the
