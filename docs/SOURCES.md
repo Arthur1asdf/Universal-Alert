@@ -1257,5 +1257,6 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Procter & Gamble | `proctergamble` | Four unchanged pages per query after baseline |
 | Qualcomm | `qualcomm` | Four unchanged pages per query after baseline |
 | Red Hat | `redhat` | Existing configured collection |
+| Rippling | `rippling` | Existing configured collection |
 | Vanguard | `vanguard` | Existing configured collection |
 | Wells Fargo | `wellsfargo` | Existing configured collection |
