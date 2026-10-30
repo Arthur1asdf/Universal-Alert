@@ -1,6 +1,7 @@
 """NBCUniversal's own website inventory, with public SmartRecruiters details."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import re
 from datetime import datetime
 
@@ -12,6 +13,7 @@ from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 
 
 class NBCUniversalSource(PublicJsonSource):
+    supports_detail_inventory = True
     source_id='company_api_nbcuniversal'
     company_name='NBCUniversal'
     source_url='https://www.nbcunicareers.com/find-a-job'
@@ -72,7 +74,7 @@ class NBCUniversalSource(PublicJsonSource):
         rejected+=len(seen)-len(candidates)
         if len(candidates)>self.max_details:self.fail('bounded candidate details',f'{len(candidates)} candidates')
         observations=[]
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             with blocked_detail(self.source_id) as attempt:
                 d=await self.request_json('GET',self.detail_url+row['id'],f'detail job_id={row["id"]}')
             if attempt.blocked:
