@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
 from job_bot.utils.http import AsyncHttpClient
@@ -49,6 +50,7 @@ _US_COUNTRY = re.compile(r"(?:^|,\s*)(?:US|USA|United States(?: of America)?)$",
 class NetflixSource:
     """Search both early-career terms and validate eligible jobs via public details."""
 
+    supports_incremental_inventory = True
     source_id = "company_api_netflix"
     company_name = "Netflix"
     source_url = "https://explore.jobs.netflix.net/careers"
@@ -77,6 +79,7 @@ class NetflixSource:
         rejected = 0
         for query in self.queries:
             start = 0
+            incremental = inventory_scan(self, self.api_url, self.build_params(query, start=0))
             for page_number in range(1, self.max_pages + 1):
                 request_started = time.monotonic()
                 data, headers, status = await self.http_client.get_json(
@@ -139,7 +142,7 @@ class NetflixSource:
                     else:
                         observations[observation.application_url] = observation
                 start += len(positions)
-                if not positions or start >= self.result_limit:
+                if incremental.page(positions) or not positions or start >= self.result_limit:
                     break
                 # Search t_create/t_update are NOT the displayed posting date.
                 # No safe age cutoff can be inferred from rejected search rows;
