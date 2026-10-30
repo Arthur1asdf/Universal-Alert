@@ -81,7 +81,7 @@ Core application code.
 - `companies/astrolab.py` -- Astrolab Pinpoint full feed and candidate JobPosting date/country validation
 - `companies/atlassian.py` -- Atlassian six-portal iCIMS sitemaps and validated early-career JobPosting details
 - `companies/att.py` -- AT&T API collection with cached detail checks and verified newest-first overlap
-- `companies/axiomspace.py` -- Axiom Space complete Workday inventory, technical early-career details and safe diagnostics
+- `companies/axiomspace.py` -- Axiom Space API collection with cached detail checks and verified newest-first overlap
 - `companies/baesystems.py` -- BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates
 - `companies/block.py` -- Block verified Greenhouse board and canonical HTTPS job URLs
 - `companies/blueorigin.py` -- Blue Origin progress-guarded Workday pagination, one-shot HTML detail recovery, local eligibility and safe operator evidence
