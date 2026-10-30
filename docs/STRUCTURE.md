@@ -21,7 +21,7 @@ Core application code.
 - `alert_details.py` -- bounded operator evidence, secret redaction, measured operations and reviewed runtime recovery policies
 - `branding.py` -- automatic ATS logo discovery and website-icon fallback; no database
 - `company_logo_cards.py` -- DS-1 logo attachments, content-versioned filenames and Discord thumbnail verification
-- `config.py` -- loads AppConfig with explicit, isolated direct-notification channel settings
+- `config.py` -- loads AppConfig with explicit, isolated notification and server-activity channel settings
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
 - `database.py` -- four-table persistence, worker ingestion/matching, delivery receipts, notification preferences and durable ping checkpoints
 - `direct_scraper_mirror.py` -- direct-observation-only category and All Jobs cards, durable recovery and legacy source cleanup
@@ -35,12 +35,13 @@ Core application code.
 - `jobright_links.py` -- resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions
 - `log_threads.py` -- permanent Core feeds, Direct scrapers and errors threads, isolated silent error copies, and Jobright notifications
 - `models.py` -- shared data models (AppConfig, JobPosting)
-- `mvp_runtime.py` -- Discord client, poll loops, startup; leaves application commands untouched
+- `mvp_runtime.py` -- Discord client, poll loops, startup and server-activity callbacks; leaves application commands untouched
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
 - `reaction_notifications.py` -- reaction panels, preference reconciliation and durable subscriber pings with reconnect recovery
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
 - `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
+- `server_activity.py` -- guild-scoped joins, departures and deletion metadata with bounded author lookup and safe error reporting
 - `source_codes.py` -- stable DS-1 direct, DS-2+ GitHub and DSJ-17 Jobright footer attribution
 - `track_classification.py` -- internship/new-grad classification from title and employment type
 - `workday_link_mirror.py` -- personal Workday URL copies from one selected consolidated track/thread with safe failure reporting
@@ -539,6 +540,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_salesforce_company_source.py` -- Salesforce real tracks, feed reconciliation, malformed records, safe failures and HTTP cooldowns
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
+- `test_server_activity.py` -- activity scope, cache limits, raw events, mention safety, bulk deletion and operator-output regressions
 - `test_shopify_company_source.py` -- Shopify live-format controls, synthetic tracks, hydration failures and durable cooldowns
 - `test_sitemap_discovery.py` -- Migrated source checkpoint parity, XML safety, membership changes and atomic operator failures
 - `test_skydio_company_source.py` -- Skydio real tracks, record skips, advisory totals, operator reports, HTTP retries and cooldowns

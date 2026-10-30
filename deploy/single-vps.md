@@ -150,9 +150,20 @@ Company/Jobright throttling is reported and retried without necessarily stopping
 
 Before deploying the notification-setting rename, set `DIRECT_NOTIFICATION_CHANNEL_ID` explicitly in the production service environment file. The old `DISCORD_NOTIFICATION_CHANNEL_ID` setting and built-in production default are no longer used. Development uses only `DIRECT_NOTIFICATION_CHANNEL_ID_DEV`; leave it blank until a development panel channel exists. Updating the local `.env` does not update the VPS environment file.
 
-Discord permissions are listed in the [README](../README.md#configuration). Log
+Discord permissions are listed in the [README](../README.md#configuration). Operational log
 channels additionally need Attach Files and thread permissions. Category channels
 reuse permanent category threads after restarts.
+
+Server activity logging is optional: enable **Server Members Intent** in the Developer Portal before
+setting `DISCORD_ACTIVITY_LOG_CHANNEL_ID=1565432401398599680` in the production
+service environment and restarting. Leave `DISCORD_ACTIVITY_LOG_CHANNEL_ID_DEV`
+blank unless a separate development destination exists. The activity channel needs
+View Channel and Send Messages. Message Content Intent stays disabled. Verify a
+test account's join/departure and deletion of its own test message after
+deployment; these logs cannot identify the deleting actor or recover offline history.
+Local example edits do not change the VPS environment or activate logging.
+
+- PR #70 preflight: production was active and clean on `95a3188`; Discord application `1530701146904334346` already allowed the member intent. Channel `1565432401398599680` is the `server-logs` text channel in guild `1500245596437741589`, with View Channel, Send Messages and Read Message History confirmed for the bot. The production environment now includes the activity channel; its prior contents were backed up to `/var/backups/job-bot/before-server-activity-20261030T035749152378Z.env` with root-only access and original destination ownership/mode preserved. This preflight did not restart the runtime or claim delivered member/deletion events.
 
 For a one-time SQLite import, stop the bot first, back up both databases, and run
 `sudo -H -u jobbot .venv/bin/python -m scripts.import_sqlite_to_postgres` from the

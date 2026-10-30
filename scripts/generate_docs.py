@@ -579,8 +579,10 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     # job_bot/ core
     "job_bot/alert_details.py": "bounded operator evidence, secret redaction, measured operations and reviewed runtime recovery policies",
     "tests/test_operator_alert_contract.py": "audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence",
-    "job_bot/mvp_runtime.py": "Discord client, poll loops, startup; leaves application commands untouched",
-    "job_bot/config.py": "loads AppConfig with explicit, isolated direct-notification channel settings",
+    "job_bot/mvp_runtime.py": "Discord client, poll loops, startup and server-activity callbacks; leaves application commands untouched",
+    "job_bot/server_activity.py": "guild-scoped joins, departures and deletion metadata with bounded author lookup and safe error reporting",
+    "tests/test_server_activity.py": "activity scope, cache limits, raw events, mention safety, bulk deletion and operator-output regressions",
+    "job_bot/config.py": "loads AppConfig with explicit, isolated notification and server-activity channel settings",
     "job_bot/environment.py": "selects production/development destinations and prevents database fallback",
     "job_bot/error_alerts.py": "captures runtime errors, defers Gateway reconnect pings until unresolved, and retries queued Discord alerts",
     "job_bot/models.py": "shared data models (AppConfig, JobPosting)",

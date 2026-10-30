@@ -162,6 +162,7 @@ The personal Workday destination below is an explicit shared exception.
 | `DISCORD_INTERNSHIP_CHANNEL_ID` | `DISCORD_INTERNSHIP_CHANNEL_ID_DEV` | Internship All Jobs thread ID inside the consolidated parent. |
 | `DISCORD_NEW_GRAD_CHANNEL_ID` | `DISCORD_NEW_GRAD_CHANNEL_ID_DEV` | New-grad All Jobs thread ID; must differ from internships. |
 | `DISCORD_LOG_CHANNEL_ID` | `DISCORD_LOG_CHANNEL_ID_DEV` | Core feeds, Direct scrapers, and errors log threads. |
+| `DISCORD_ACTIVITY_LOG_CHANNEL_ID` | `DISCORD_ACTIVITY_LOG_CHANNEL_ID_DEV` | Optional member joins/departures and message-deletion metadata in one server text channel. Missing/blank disables. |
 | `CONSOLIDATED_INTERNSHIP_CHANNEL_ID` | `CONSOLIDATED_INTERNSHIP_CHANNEL_ID_DEV` | Optional internship category threads. |
 | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID` | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID_DEV` | Optional new-grad category threads. |
 | `DIRECT_NOTIFICATION_CHANNEL_ID` | `DIRECT_NOTIFICATION_CHANNEL_ID_DEV` | Reaction preference panels. Both require an explicit channel ID; missing or blank disables. No hardcoded default or cross-environment fallback. |
@@ -215,6 +216,17 @@ commands. The shared bot's website keeps handling interactions through its exist
 endpoint. Optional digest role pings require Mention Everyone; manage role membership
 outside this scraper.
 Individual job posts disable mentions. Message Content Intent is not required.
+
+For server activity logs, set `DISCORD_ACTIVITY_LOG_CHANNEL_ID=1565432401398599680`
+in the production service environment and enable **Server Members Intent** under
+Developer Portal → application → Bot → Privileged Gateway Intents before restarting.
+The destination needs View Channel and Send Messages; leave the `_DEV` setting blank
+until a development channel exists. Logs show identities, channel/message IDs and
+observation times without mentions or message contents. Discord does not reliably
+identify who deleted a message; authors are available only for messages still in
+memory. See [coverage and limitations](docs/ARCHITECTURE.md#server-activity-logs).
+The example setting does not activate the running service; apply it to the service
+environment, deploy and restart, then verify readiness and event delivery.
 
 ## Test and maintain
 
