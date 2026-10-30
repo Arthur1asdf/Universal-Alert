@@ -5,6 +5,7 @@ import re
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.eligibility import INTERN, TECHNICAL, words
 from job_bot.company_sources.public_json import PublicJsonSource, safe_url, strings, valid_date
@@ -22,6 +23,7 @@ DUTIES = re.compile(
 
 
 class ProcterGambleSource(PublicJsonSource):
+    supports_incremental_inventory = True
     source_id = 'company_api_proctergamble'
     company_name = 'Procter & Gamble'
     source_url = 'https://www.pgcareers.com/us/en/search-results'
@@ -158,6 +160,7 @@ class ProcterGambleSource(PublicJsonSource):
     async def fetch(self):
         self.begin()
         seen, offset, rejected = {}, 0, 0
+        incremental = inventory_scan(self, self.api_url, self.search_body(0))
         for page in range(self.max_pages):
             payload = await self.request_json('POST', self.api_url, f'search page={page+1} offset={offset}', json=self.search_body(offset))
             rows = self.array(self.envelope(payload, 'refineSearch'), 'jobs')
@@ -167,6 +170,8 @@ class ProcterGambleSource(PublicJsonSource):
             if not rows:
                 break
             offset += len(rows)
+            if incremental.page(rows, 'jobId'):
+                break
         else:
             self.fail('empty page before actual page cap', f'{self.max_pages} nonempty pages')
         candidates = [r for r in seen.values() if r['country'] == US and r['stage'] in STAGES]
