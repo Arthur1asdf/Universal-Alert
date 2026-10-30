@@ -303,7 +303,7 @@ async def test_two_pass_sqlite_current_dates_historical_suppression_tracks_and_u
         assert len(await db.list_deliveries_for_send(111)) == 1
         assert len(await db.list_deliveries_for_send(222)) == 1
         second = await runner.run("netflix", client(pages, details))
-        assert second.duplicates == 3 and second.canonical_created == second.deliveries_queued == 0
+        assert second.duplicates == 0 and second.canonical_created == second.deliveries_queued == 0
         state = await db.get_feed_state(NetflixSource.source_id)
         assert state["baseline_complete"] and not state["last_error"]
         assert (await db.get_latest_source_run(NetflixSource.source_id))["status"] == "success"

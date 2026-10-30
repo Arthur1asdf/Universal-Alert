@@ -40,6 +40,7 @@ class UberResponseError(ValueError):
 
 
 class UberSource:
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = 'company_api_uber'
     company_name = 'Uber'
@@ -191,7 +192,8 @@ class UberSource:
 
         candidates = [row for row in rows if technical_title(row['Title']) and self.track(row['Title']) and self.us_locations(row)]
         details = {}
-        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id):
+        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id, source=self):
+            pages += len(batch)
             details.update((row['Id'], detail) for row, detail in batch)
         observations, records = [], []
         for row in rows:
@@ -205,7 +207,7 @@ class UberSource:
             if observation is not None:
                 observations.append(observation)
         return CompanySourceResult(
-            source_id=self.source_id, observations=observations, pages_checked=pages + len(candidates),
+            source_id=self.source_id, observations=observations, pages_checked=pages,
             rejected=received - duplicates - len(observations),
             content_sha=hashlib.sha256(json.dumps(records, sort_keys=True).encode()).hexdigest(),
         )

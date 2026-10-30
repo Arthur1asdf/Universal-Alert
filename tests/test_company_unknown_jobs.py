@@ -13,6 +13,13 @@ from job_bot.utils.feed_normalization import clean_feed_text
 from test_company_record_skips import OmitTitle, SOURCES, fixture_client
 
 
+@pytest.fixture(autouse=True)
+def no_pcs_inventory_pacing(monkeypatch):
+    # These fixture-only schema matrices do not test timing.
+    monkeypatch.setattr('job_bot.company_sources.pcs_api.PCSSearchSource.request_interval_seconds', 0)
+
+
+
 class ChangeJobField(OmitTitle):
     """Mutate one real fixture job, retaining HTTP envelopes and other records."""
     title_fields = {'title', 'Title', 'name', 'jobTitle', 'postingTitle', 'externalName', 'position', 'displayName', 'text', 'Job_Posting_Title'}

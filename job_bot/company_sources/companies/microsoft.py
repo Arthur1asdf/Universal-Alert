@@ -1,4 +1,4 @@
-"""Microsoft sitemap discovery with paced, durable public PCS detail batches."""
+"""Microsoft public PCS search and details; inactive XML fallback retained."""
 from __future__ import annotations
 
 import asyncio
@@ -11,12 +11,13 @@ from urllib.parse import urlsplit
 
 from job_bot.company_sources.records import skip_record
 from job_bot.company_sources.sitemap import SitemapSource
+from job_bot.company_sources.pcs_api import PCSSearchSource
 from job_bot.company_sources.eligibility import career_track, technical_title, words
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
 
 
-class MicrosoftSource(SitemapSource):
+class MicrosoftSitemapSource(SitemapSource):
     source_id = "company_api_microsoft"
     company_name = "Microsoft"
     source_url = "https://careers.microsoft.com"
@@ -107,6 +108,7 @@ class MicrosoftSource(SitemapSource):
         if not isinstance(position, Mapping):
             return None
         if not isinstance(position.get("name"), str):
+            skip_record(self.source_id, 'detail_title')
             return None
         title = clean_feed_text(position.get("name"))
         track = self._track(title)
@@ -185,3 +187,13 @@ class MicrosoftSource(SitemapSource):
         ):
             return text[:10]
         return None
+
+
+class MicrosoftSource(PCSSearchSource, MicrosoftSitemapSource):
+    """API discovery retains the verified Microsoft detail and country contracts."""
+    root = 'https://apply.careers.microsoft.com'
+    domain = 'microsoft.com'
+    max_details = 2000
+
+    def candidate(self, row):
+        return bool(self._track(row['name']) and self._extract_us_location(row))

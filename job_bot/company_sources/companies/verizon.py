@@ -43,6 +43,7 @@ class VerizonResponseError(ValueError):
 
 
 class VerizonSource:
+    supports_detail_inventory = True
     source_id = 'company_api_verizon'
     company_name = 'Verizon'
     source_url = 'https://mycareer.verizon.com/jobs/'
@@ -206,7 +207,7 @@ class VerizonSource:
             return detail
 
         observations, records, ids = [], [], set()
-        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id):
+        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id, source=self):
             requests += len(batch)
             for row, detail in batch:
                 if detail is None:

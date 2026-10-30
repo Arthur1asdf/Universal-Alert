@@ -49,6 +49,7 @@ class WalmartInventoryChanged(WalmartResponseError):
 
 
 class WalmartSource:
+    supports_detail_inventory = True
     source_id = 'company_api_walmart'
     company_name = 'Walmart'
     source_url = 'https://careers.walmart.com/student'
@@ -460,7 +461,7 @@ class WalmartSource:
             return detail, evidence, context
 
         observations, records, detail_ids = [], [], set()
-        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id, blocked_result=(None, {}, '')):
+        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id, blocked_result=(None, {}, ''), source=self):
             requests += len(batch)
             for candidate, (detail, evidence, context) in batch:
                 row = candidate

@@ -10,6 +10,8 @@ from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
 from job_bot.company_sources.detail_policy import blocked_detail
+from job_bot.company_sources.detail_cache import detail_candidates
+from job_bot.company_sources.records import skip_record
 from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.incremental import inventory_scan
@@ -48,6 +50,7 @@ _US_COUNTRY = re.compile(r"(?:^|,\s*)(?:US|USA|United States(?: of America)?)$",
 
 
 class NetflixSource:
+    supports_detail_inventory = True
     """Search both early-career terms and validate eligible jobs via public details."""
 
     supports_incremental_inventory = True
@@ -121,26 +124,29 @@ class NetflixSource:
                     if not self._eligible(position):
                         rejected += 1
                         continue
-                    with blocked_detail(self.source_id) as attempt:
-                        detail, _, _ = await self.http_client.get_json(
-                            f"{self.api_url}/{job_id}", params={"domain": "netflix.com"}, headers=self.headers,
-                        )
-                    if attempt.blocked:
-                        rejected += 1
-                        responses.append({"skipped": "blocked_detail"})
-                        continue
-                    if not isinstance(detail, Mapping) or not self._valid_id(detail.get("id")):
-                        rejected += 1
-                        continue
-                    if (not isinstance(detail, Mapping) or not self._valid_id(detail.get("id"))
-                            or detail.get("id") != job_id):
-                        raise NetflixResponseError("Netflix job detail does not match its search result")
-                    responses.append(detail)
-                    observation = self.to_observation(detail)
-                    if observation is None:
-                        rejected += 1
-                    else:
-                        observations[observation.application_url] = observation
+                    for position in detail_candidates(self, [position]):
+                        with blocked_detail(self.source_id) as attempt:
+                            detail, _, _ = await self.http_client.get_json(
+                                f"{self.api_url}/{job_id}", params={"domain": "netflix.com"}, headers=self.headers,
+                            )
+                        if attempt.blocked:
+                            rejected += 1
+                            responses.append({"skipped": "blocked_detail"})
+                            continue
+                        if not isinstance(detail, Mapping) or not self._valid_id(detail.get("id")):
+                            skip_record(self.source_id, 'detail_identity')
+                            rejected += 1
+                            continue
+                        if (not isinstance(detail, Mapping) or not self._valid_id(detail.get("id"))
+                                or detail.get("id") != job_id):
+                            raise NetflixResponseError("Netflix job detail does not match its search result")
+                        responses.append(detail)
+                        observation = self.to_observation(detail)
+                        if observation is None:
+                            skip_record(self.source_id, 'detail_job_or_eligibility')
+                            rejected += 1
+                        else:
+                            observations[observation.application_url] = observation
                 start += len(positions)
                 if incremental.page(positions) or not positions or start >= self.result_limit:
                     break

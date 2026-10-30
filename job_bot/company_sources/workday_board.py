@@ -1,6 +1,8 @@
 """Verified public Workday CXS boards with total-independent boundary checks."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
+from job_bot.company_sources.incremental import inventory_scan
 import json
 import re
 from collections import Counter
@@ -14,6 +16,7 @@ from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 
 
 class WorkdayBoardSource(PublicJsonSource):
+    supports_detail_inventory = True
     page_size=20
     max_pages=500
     max_details=2000
@@ -113,6 +116,7 @@ class WorkdayBoardSource(PublicJsonSource):
 
     async def fetch(self):
         self.begin();seen={};offset=0;rejected=0;observations=[];first=None
+        scan=inventory_scan(self,self.api_url+'/jobs',{'appliedFacets':{},'searchText':''})
         for page in range(self.max_pages+1):
             rows=await self.search(offset)
             if not rows:break
@@ -123,10 +127,11 @@ class WorkdayBoardSource(PublicJsonSource):
             if page==self.max_pages:self.fail('empty or confirmed rewind within page cap',f'page={page+1} offset={offset}')
             if first is None:first=rows
             rejected+=self.add_page(rows,seen,self.record);offset+=len(rows)
+            if scan.page(rows,'externalPath'):break
         candidates=[r for r in seen.values() if self.candidate(r['title'])]
         rejected+=len(seen)-len(candidates)
         if len(candidates)>self.max_details:self.fail('bounded detail candidates',f'candidates={len(candidates)}')
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             with blocked_detail(self.source_id) as attempt:
                 data=await self.request_json('GET',self.api_url+row['path'],f'detail job_id={row["id"]}')
             if attempt.blocked:

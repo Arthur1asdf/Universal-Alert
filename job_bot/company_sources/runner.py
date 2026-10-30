@@ -14,6 +14,7 @@ from consolidated.categories import classify_role
 
 from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_sources.incremental import IncrementalInventory
+from job_bot.company_sources.detail_cache import DetailCache, checking_details
 from job_bot.company_sources.registry import (
     COMPANY_SOURCE_REGISTRY,
     create_company_source,
@@ -169,6 +170,7 @@ class CompanySourceRunner:
             rate_limit_attempts = 0
             committed_batches = 0
             inventory = None
+            detail_cache = None
             retry_limit = max(0, self.config.request_retries)
             deferred_rate_limits = proxy_route is not None or getattr(source, "defers_rate_limits", False)
             try:
@@ -222,12 +224,19 @@ class CompanySourceRunner:
                     inventory = IncrementalInventory(inventory_state, source_url=source_path,
                                                      force_full=backfill or not discovery_baselined)
                     source._incremental_inventory = inventory
+                if getattr(source, 'supports_detail_inventory', False):
+                    detail_key = f'details/{source.source_id}'
+                    context.stage = 'read detail inventory'
+                    detail_state = (await self.database.get_company_source_checkpoint(detail_key)
+                                    if discovery_baselined and not backfill else None)
+                    detail_cache = DetailCache(detail_state, source_url=source_path)
+                    source._detail_cache = detail_cache
                 while True:
                     context.stage = "fetch company source"
                     counters = {key: getattr(http_client, key, 0)
                                 for key in ("request_count", "request_attempts", "retry_attempts")}
                     try:
-                        with _measure(stats, "fetch_seconds"):
+                        with _measure(stats, "fetch_seconds"), checking_details([]):
                             result = await source.fetch()
                     finally:
                         for key, before in counters.items():
@@ -311,6 +320,7 @@ class CompanySourceRunner:
                             "deliveries_suppressed": stats.deliveries_suppressed,
                             "publication_policy": "discovery" if discovery_baselined else "date_baseline",
                             **(inventory.metrics() if inventory is not None else {}),
+                            **(detail_cache.metrics() if detail_cache is not None else {}),
                         },
                     )
                     if result.checkpoint is not None:
@@ -328,6 +338,9 @@ class CompanySourceRunner:
                 if inventory is not None:
                     context.stage = 'save incremental inventory'
                     await self.database.set_company_source_checkpoint(inventory_key, inventory.snapshot())
+                if detail_cache is not None:
+                    context.stage = 'save detail inventory'
+                    await self.database.set_company_source_checkpoint(detail_key, detail_cache.snapshot())
                 stats.baseline_completed = not source_baselined
                 if rate_limit_attempts:
                     stats.warning_details.append(ScrapeFailure(
@@ -369,7 +382,8 @@ class CompanySourceRunner:
                         next_step="Check database access. No immediate retry; the next scheduled poll reads durable state again. "
                                   "An absent baseline keeps date checks enabled and existing jobs deduplicate.",
                     )
-                inventory_state_failure = context.stage in {'read incremental inventory', 'save incremental inventory'}
+                inventory_state_failure = context.stage in {'read incremental inventory', 'save incremental inventory',
+                                                           'read detail inventory', 'save detail inventory'}
                 if inventory_state_failure:
                     saving = context.stage.startswith('save')
                     exc = RuntimeError(
@@ -378,9 +392,10 @@ class CompanySourceRunner:
                     )
                     failure = replace(
                         ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage),
-                        expected='Durable listing fingerprints saved only after successful ingestion.',
+                        expected='Durable listing/detail fingerprints saved only after successful ingestion.',
                         metrics={'operation_attempts': 1, 'database_timeout': 'unavailable',
-                                 'http_status': 'not applicable', **(inventory.metrics() if inventory else {})},
+                                 'http_status': 'not applicable', **(inventory.metrics() if inventory else {}),
+                                 **(detail_cache.metrics() if detail_cache is not None else {})},
                         impact=('Inventory was ingested; deliveries remain, but this scan was not cached.'
                                 if saving else 'This source stopped before HTTP requests or ingestion.'),
                         next_step='Check database access. No immediate retry; the next scheduled poll reads '

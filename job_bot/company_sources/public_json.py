@@ -144,7 +144,11 @@ class PublicJsonSource:
 
 
 def strings(record, *keys):
-    return isinstance(record, dict) and all(isinstance(record.get(k), str) and record[k].strip() for k in keys)
+    valid = isinstance(record, dict) and all(isinstance(record.get(k), str) and record[k].strip() for k in keys)
+    if not valid:
+        from job_bot.company_sources.detail_cache import defer_current_details
+        defer_current_details()
+    return valid
 
 
 def text(value):

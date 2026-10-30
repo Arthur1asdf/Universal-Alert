@@ -1,6 +1,7 @@
 """Astrolab's public Pinpoint feed and candidate JobPosting details."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import json
 from datetime import UTC, datetime
 
@@ -13,6 +14,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 class AstrolabSource(PublicJsonSource):
+    supports_detail_inventory = True
     source_id = 'company_api_astrolab'
     company_name = 'Astrolab'
     source_url = 'https://astrolab.pinpointhq.com/'
@@ -27,7 +29,7 @@ class AstrolabSource(PublicJsonSource):
         seen, observations = {}, []
         rejected = self.add_page(self.array(payload, 'data'), seen, self.public_record)
         details = 0
-        for row in seen.values():
+        for row in detail_candidates(self, seen.values()):
             if not self.track(row):
                 rejected += 1
                 continue

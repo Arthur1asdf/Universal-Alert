@@ -1,6 +1,7 @@
 """Whatnot's public Ashby GraphQL inventory and JobPosting details (no credentials)."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import json
 import re
 from datetime import UTC, datetime
@@ -50,6 +51,7 @@ def usable_location(label):
 
 
 class WhatnotSource(PublicJsonSource):
+    supports_detail_inventory = True
     source_id = 'company_api_whatnot'
     company_name = 'Whatnot'
     source_url = 'https://www.whatnot.com/careers/discover'
@@ -110,7 +112,7 @@ class WhatnotSource(PublicJsonSource):
         seen = {}
         rejected = self.add_page(rows, seen, self.public_record)
         observations, details = [], 0
-        for row in seen.values():
+        for row in detail_candidates(self, seen.values()):
             # No department or SWE-only discovery filter: ambiguous technical
             # candidates get details even when their title lacks a career stage.
             if not technical_role(row['title']) or not self.locations(row):

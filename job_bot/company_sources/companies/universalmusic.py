@@ -1,6 +1,8 @@
 """Universal Music Group's complete public U.S. Workday board."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
+from job_bot.company_sources.incremental import inventory_scan
 import re
 
 from job_bot.company_sources.detail_policy import blocked_detail
@@ -14,6 +16,9 @@ PATH=re.compile(r'/job/[A-Za-z0-9-]+/[A-Za-z0-9-]+_(UMG-\d+)(?:-\d+)?')
 
 
 class UniversalMusicSource(PublicJsonSource):
+    # October 30: all 35 IDs/dates matched both newest-first website pages.
+    supports_incremental_inventory = True
+    supports_detail_inventory = True
     source_id='company_api_universalmusic'
     company_name='Universal Music Group'
     source_url='https://umusic.wd5.myworkdayjobs.com/UMGUS'
@@ -58,18 +63,20 @@ class UniversalMusicSource(PublicJsonSource):
 
     async def fetch(self):
         self.begin();seen={};rejected=0;offset=0
+        scan=inventory_scan(self,self.api_url+'/jobs',{'appliedFacets':{},'searchText':''})
         for page in range(self.max_pages):
             data=await self.request_json('POST',self.api_url+'/jobs',f'search page={page+1} offset={offset} board=UMGUS',
                 json={'appliedFacets':{},'limit':self.page_size,'offset':offset,'searchText':''})
             rows=self.array(data,'jobPostings');rejected+=self.add_page(rows,seen,self.public_record)
             if not rows:break
             offset+=len(rows)
+            if scan.page(rows,'externalPath'):break
         else:self.fail('empty page before actual page cap',f'{self.max_pages} nonempty pages')
         candidates=[row for row in seen.values() if technical_title(row['title']) or INTERN.search(row['title'])]
         rejected+=len(seen)-len(candidates)
         if len(candidates)>self.max_details:self.fail('bounded candidate details',f'{len(candidates)} candidates')
         observations=[]
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             with blocked_detail(self.source_id) as attempt:
                 d=await self.request_json('GET',self.api_url+row['externalPath'],f'detail job_id={row["id"]}')
             if attempt.blocked:

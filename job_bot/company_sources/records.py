@@ -5,6 +5,8 @@ import logging
 
 
 def skip_record(source_id: str, reason: str) -> None:
+    from job_bot.company_sources.detail_cache import defer_current_details
+    defer_current_details()
     # Callers supply fixed field/parser names, never provider values or exceptions.
     logging.getLogger(__name__).info(
         "company_record_skipped source=%s reason=%s impact=single-job-skipped "

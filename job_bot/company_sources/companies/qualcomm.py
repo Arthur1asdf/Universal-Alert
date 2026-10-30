@@ -1,4 +1,5 @@
 """Qualcomm's public Eightfold API with complete unfiltered discovery."""
+from job_bot.company_sources.detail_cache import detail_candidates
 from datetime import UTC, datetime
 import re
 from job_bot.company_sources.incremental import inventory_scan
@@ -10,6 +11,7 @@ from job_bot.utils.feed_normalization import is_us_location
 
 
 class QualcommSource(PublicJsonSource):
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id='company_api_qualcomm'
     company_name='Qualcomm'
@@ -65,7 +67,7 @@ class QualcommSource(PublicJsonSource):
         candidates=[r for r in seen.values() if self.locations(r) and self.candidate(r['title'])]
         rejected+=len(seen)-len(candidates)
         if len(candidates)>self.max_details:self.fail('bounded candidate details',f'candidates={len(candidates)}')
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             with blocked_detail(self.source_id) as attempt:
                 detail=await self.call('position_details',f'detail job_id={row["id"]}',
                     {'position_id':str(row['id']),'domain':'qualcomm.com','hl':'en'})

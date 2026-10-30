@@ -1,6 +1,7 @@
 """Rippling's public ATS pages: country-scoped inventory and role details."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import json
 import re
 
@@ -21,6 +22,7 @@ GRAD_REQUIREMENT = re.compile(
 
 
 class RipplingSource(PublicJsonSource):
+    supports_detail_inventory = True
     source_id = 'company_api_rippling'
     company_name = 'Rippling'
     source_url = 'https://www.rippling.com/careers/open-roles'
@@ -68,7 +70,7 @@ class RipplingSource(PublicJsonSource):
                 self.unique_ids = len(seen)
         observations = []
         details = 0
-        for row in seen.values():
+        for row in detail_candidates(self, seen.values()):
             if not self.us_locations(row) or not technical_title(row['name']):
                 rejected += 1
                 continue

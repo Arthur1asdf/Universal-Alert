@@ -1,4 +1,4 @@
-"""Northrop Grumman public sitemap inventory and paced PCS candidate details."""
+"""Northrop Grumman public PCS search and details; inactive XML fallback retained."""
 from __future__ import annotations
 
 import asyncio
@@ -16,6 +16,7 @@ from bs4 import BeautifulSoup
 from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, refresh_interval
 from job_bot.company_sources.records import skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.pcs_api import PCSSearchSource
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, technical_title
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -44,7 +45,7 @@ class NorthropGrummanResponseError(ValueError):
                          'HTTP/body and inventory evidence: ' + json.dumps(self.alert_metrics, sort_keys=True))
 
 
-class NorthropGrummanSource:
+class NorthropGrummanSitemapSource:
     source_id = 'company_api_northropgrumman'
     company_name = 'Northrop Grumman'
     source_url = 'https://jobs.northropgrumman.com/careers'
@@ -437,3 +438,41 @@ class NorthropGrummanSource:
         if isinstance(actions, Mapping) and isinstance(actions.get('applyAction'), Mapping):
             record['apply_status'] = actions['applyAction'].get('status')
         return record
+
+
+class NorthropGrummanSource(PCSSearchSource, NorthropGrummanSitemapSource):
+    """Public API inventory with the existing validated eligibility parser."""
+    root = 'https://jobs.northropgrumman.com'
+    domain = 'ngc.com'
+    max_rows = 6000
+    max_pages = 600
+    max_details = 1500
+
+    def candidate(self, row):
+        return self.candidate_title(row['name']) and bool(self.us_locations(row))
+
+    def _error(self, endpoint, context, expected, observed, evidence):
+        return NorthropGrummanResponseError(endpoint, context, expected, observed,
+                                            {**self.metrics(), **evidence})
+
+    async def read_job(self, url, job_id):
+        context = f'detail job_id={job_id} domain=ngc.com'
+        data = await self.request_json('GET', DETAIL_URL, context,
+            params={'domain': self.domain, 'position_id': job_id, 'hl': 'en'})
+        if (not isinstance(data, dict) or data.get('status') != 200
+                or 'data' not in data
+                or not isinstance(data.get('error'), dict) or any(data['error'].values())):
+            self.fail('successful PCS detail envelope', 'invalid detail envelope')
+        detail = data['data']
+        if not isinstance(detail, dict):
+            skip_record(self.source_id, 'detail_fields')
+            return None
+        if not valid_record(self.source_id, self._validate_row, detail, DETAIL_URL,
+                            context, self.metrics(), error=NorthropGrummanResponseError):
+            return None
+        if str(detail['id']) != job_id:
+            self.fail('detail identity matching requested job ID', 'detail/search identity mismatch')
+        if detail.get('publicUrl') != url or not isinstance(detail.get('jobDescription'), str):
+            skip_record(self.source_id, 'detail_fields')
+            return None
+        return self.to_observation(detail)

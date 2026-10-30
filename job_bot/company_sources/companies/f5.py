@@ -14,6 +14,7 @@ from bs4 import BeautifulSoup
 from job_bot.company_sources.records import read_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import detail_batches, request_counts
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.eligibility import EXCLUDED, GRAD, INTERN, career_track, incompatible_requirements, technical_title, words
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -43,6 +44,9 @@ class F5ResponseError(ValueError):
 
 
 class F5Source:
+    # October 30: both U.S. website pages matched API IDs and descending dates.
+    supports_incremental_inventory = True
+    supports_detail_inventory = True
     source_id = 'company_api_f5'
     company_name = 'F5'
     source_url = 'https://www.f5.com/company/careers'
@@ -161,6 +165,7 @@ class F5Source:
             or bool(re.search(r'\b(?:product|technical (?:program|project)|security risk) (?:manager|management)\b', text)))
 
     async def fetch(self) -> CompanySourceResult:
+        incremental = inventory_scan(self, API + '/jobs', self.body(0))
         started = time.monotonic()
         unique = {}
         skipped = 0
@@ -208,6 +213,8 @@ class F5Source:
                 record = self.search_record(row)
                 unique[path] = record
             offset += len(rows)
+            if incremental.page(rows, 'externalPath'):
+                break
         # Recheck first-page content after a multi-page scan; totals are advisory.
         if page > 1 or wrapped:
             data, evidence, context = await self.request_json('POST', API + '/jobs',
@@ -241,7 +248,7 @@ class F5Source:
             return detail, evidence, context
 
         observations, records, detail_ids = [], [], set()
-        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id, blocked_result=(None, {}, '')):
+        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id, blocked_result=(None, {}, ''), source=self):
             requests += len(batch)
             for candidate, (detail, evidence, context) in batch:
                 row = candidate

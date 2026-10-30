@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import asyncio
 import hashlib
 import json
@@ -48,6 +49,7 @@ class AppleAPIError(AppleResponseError):
 
 class AppleSource:
     """Filtered internship and exact-phrase graduate public JSON searches."""
+    supports_detail_inventory = True
 
     supports_incremental_inventory = True
     source_id = "company_api_apple"
@@ -297,7 +299,7 @@ class AppleSource:
                     continue
                 # Cross-query overlap is expected. Internship provenance wins.
                 candidates.setdefault(row["id"], (row, track))
-        for job_id, (row, track) in candidates.items():
+        for job_id, (row, track) in detail_candidates(self, candidates.items()):
             evidence.append(row)
             if not self.candidate(row, track):
                 rejected += 1

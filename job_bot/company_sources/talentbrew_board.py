@@ -1,6 +1,7 @@
 """Verified TalentBrew search API fragments and public JobPosting details."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import json
 import re
 from datetime import UTC, datetime
@@ -17,6 +18,7 @@ from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 
 
 class TalentBrewBoardSource(PublicJsonSource):
+    supports_detail_inventory = True
     page_size = 100
     max_pages = 100
     max_details = 1000
@@ -78,7 +80,7 @@ class TalentBrewBoardSource(PublicJsonSource):
         candidates=[r for r in seen.values() if self.candidate(r['title'])]
         rejected+=len(seen)-len(candidates)
         if len(candidates)>self.max_details:self.fail('bounded details',f'candidates={len(candidates)}')
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             with blocked_detail(self.source_id) as attempt:
                 body=await self.request_text('GET',row['url'],f'detail job_id={row["id"]}',headers={'Accept':'text/html'})
             if attempt.blocked:

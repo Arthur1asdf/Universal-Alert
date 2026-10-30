@@ -1,6 +1,7 @@
 """Twilio's complete U.S. Eightfold inventory with local early-career gates."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import hashlib
 import json
 import re
@@ -45,6 +46,7 @@ class TwilioResponseError(ValueError):
 
 
 class TwilioSource:
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = 'company_api_twilio'
     company_name = 'Twilio'
@@ -190,7 +192,7 @@ class TwilioSource:
             if incremental.page(batch, 'id'):
                 break
         records, observations = [self.public_record(row) for row in usable], []
-        for row in usable:
+        for row in detail_candidates(self, usable):
             if not technical_title(row['name']) or not self.us_locations(row):
                 continue
             context = f'detail/validation job_id={row["id"]} domain=twilio.com hl=en'

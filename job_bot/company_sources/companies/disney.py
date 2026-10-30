@@ -1,6 +1,7 @@
 """Disney public Phenom inventory, including native and Workday applications."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import hashlib
 import json
 import re
@@ -51,6 +52,7 @@ class DisneyResponseError(ValueError):
 
 
 class DisneySource:
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = 'company_api_disney'
     company_name = 'Disney'
@@ -361,7 +363,7 @@ class DisneySource:
         if len(candidates) > self.max_details:
             raise DisneyResponseError(f'at most {self.max_details} candidate details',
                                       f'candidates={len(candidates)}', evidence, context)
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             with blocked_detail(self.source_id) as attempt:
                 data, evidence, context = await self.request_json('POST', self.api_url,
                     f'detail job_id={row["jobId"]}', started,

@@ -21,7 +21,8 @@ URL = 'https://example.com/jobs'
 SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm', 'att', 'baesystems',
            'capitalone', 'cisco', 'citi', 'dell', 'disney', 'docusign', 'ebay', 'humana',
            'jpmorgan', 'mastercard', 'micron', 'netflix', 'nvidia', 'proctergamble',
-           'qualcomm', 'rivian', 'twilio', 'uber', 'universalparks')
+           'qualcomm', 'rivian', 'twilio', 'uber', 'universalparks', 'microsoft', 'northropgrumman', 'axiomspace',
+           'vanguard', 'universalmusic', 'f5')
 
 
 def rows(n=60):
@@ -39,17 +40,17 @@ def warm(state=None, **kwargs):
     return IncrementalInventory(state or baseline(), source_url=URL, now=NOW + 3600, **kwargs)
 
 
-def test_thirty_consecutive_pages_of_prior_unchanged_ids_not_thirty_total_requests():
+def test_four_consecutive_pages_of_prior_unchanged_ids_not_four_total_requests():
     tracker = warm()
     scan = tracker.start(URL, {'country': 'US'})
-    for record in rows(29):
+    for record in rows(3):
         assert not scan.page([record])
     assert not scan.page([{'id': 'new', 'title': 'Hardware Engineer Intern'}])
-    for record in rows()[29:58]:
+    for record in rows()[3:6]:
         assert not scan.page([record])
-    assert scan.page([rows()[58]])
-    assert scan.pages == 60 and scan.unchanged == 30
-    assert tracker.metrics()['incremental_unchanged_page_limit'] == 30
+    assert scan.page([rows()[6]])
+    assert scan.pages == 8 and scan.unchanged == 4
+    assert tracker.metrics()['incremental_unchanged_page_limit'] == 4
     # Unvisited prior inventory remains remembered until the next complete sweep.
     state = json.loads(tracker.snapshot())
     saved = next(iter(state['queries'].values()))
@@ -63,7 +64,7 @@ def test_thirty_consecutive_pages_of_prior_unchanged_ids_not_thirty_total_reques
 ])
 def test_changed_or_unidentified_records_reset_the_streak(changed):
     scan = warm().start(URL, {'country': 'US'})
-    for row in rows(29):
+    for row in rows(3):
         assert not scan.page([row])
     assert not scan.page([changed]) and scan.unchanged == 0
 
@@ -103,13 +104,13 @@ def test_complete_scan_prunes_withdrawn_ids_and_empty_queries_and_advances_full_
 def test_queries_and_inventory_retry_attempts_have_independent_counters():
     tracker = warm()
     first = tracker.start(URL, {'country': 'US'})
-    for row in rows(29): assert not first.page([row])
+    for row in rows(3): assert not first.page([row])
     other = tracker.start(URL, {'country': 'US', 'query': 'internship'})
     assert all(not other.page([row]) for row in rows())
     retry = tracker.start(URL, {'country': 'US'})
     assert retry.unchanged == 0
-    for row in rows(29): assert not retry.page([row])
-    assert retry.page([rows()[29]])
+    for row in rows(3): assert not retry.page([row])
+    assert retry.page([rows()[3]])
 
 
 def test_only_supported_paginated_sources_opt_in():
@@ -130,7 +131,7 @@ def test_expanding_a_sources_collection_bound_requires_a_complete_scan():
 
 
 @pytest.mark.asyncio
-async def test_micron_sixty_page_inventory_becomes_thirty_pages_plus_two_verification_requests(monkeypatch):
+async def test_micron_sixty_page_inventory_becomes_four_pages_plus_two_verification_requests(monkeypatch):
     from job_bot.company_sources.companies.micron import MicronSource
     from test_micron_company_source import client, job
     monkeypatch.setattr(MicronSource, 'request_interval_seconds', 0)
@@ -143,7 +144,7 @@ async def test_micron_sixty_page_inventory_becomes_thirty_pages_plus_two_verific
     source = MicronSource(client(records))
     source._incremental_inventory = IncrementalInventory(state, source_url=source.source_url, now=NOW+3600)
     partial, requests = await source.fetch_inventory()
-    assert len(partial) == 300 and requests == 32
+    assert len(partial) == 40 and requests == 6
     assert source.inventory_metrics['verification_requests'] == 2
 
 
@@ -151,9 +152,11 @@ async def test_micron_sixty_page_inventory_becomes_thirty_pages_plus_two_verific
 @pytest.mark.parametrize('key', SOURCES)
 async def test_every_opted_in_adapter_remembers_raw_inventory_and_stops_each_query(key, monkeypatch):
     # Shorten the threshold here to exercise actual adapter break/verification paths
-    # with minimal real-format fixtures; the thirty-page boundary is tested above.
+    # with minimal real-format fixtures; the four-page boundary is tested above.
     monkeypatch.setattr('job_bot.company_sources.incremental.UNCHANGED_PAGES', 1)
     monkeypatch.setattr('job_bot.company_sources.companies.micron.MicronSource.request_interval_seconds', 0)
+    monkeypatch.setattr('job_bot.company_sources.pcs_api.PCSSearchSource.request_interval_seconds', 0)
+    monkeypatch.setattr('job_bot.company_sources.companies.microsoft.MicrosoftSource.detail_interval_seconds', 0)
     source = create_company_source(key, fixture_client(key))
     source._incremental_inventory = IncrementalInventory(None, source_url=source.source_url, now=NOW)
     full = await source.fetch()
@@ -223,7 +226,7 @@ async def test_runner_persists_only_successful_scans_and_daily_sweep_recovers_ba
         new = [{'id': 'new-intern', 'eligible': True}, {'id': 'new-grad', 'eligible': True, 'track': 'new_grad'}]
         late = {'id': 'backdated', 'eligible': True}
         monkeypatch.setattr(PagedSource, 'inventory', new + rows() + [late])
-        assert (await runner.run('test_corp', DummyHttpClient())).pages_checked == 32
+        assert (await runner.run('test_corp', DummyHttpClient())).pages_checked == 6
         assert await db.get_delivery_counts() == {'pending': 2}
         hourly_state = await db.get_company_source_checkpoint(key)
         monkeypatch.setattr(PagedSource, 'fail_after', 2)
@@ -233,7 +236,7 @@ async def test_runner_persists_only_successful_scans_and_daily_sweep_recovers_ba
         monkeypatch.setattr(PagedSource, 'fail_after', None)
         await db.close()
         db, pipeline, runner = await runner_setup(config, monkeypatch)
-        assert (await runner.run('test_corp', DummyHttpClient())).pages_checked == 30
+        assert (await runner.run('test_corp', DummyHttpClient())).pages_checked == 4
         assert await db.get_delivery_counts() == {'pending': 2}
         clock[0] = NOW + FULL_SCAN_SECONDS
         swept = await runner.run('test_corp', DummyHttpClient())

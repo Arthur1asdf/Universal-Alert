@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from job_bot.company_sources.companies.microsoft import MicrosoftSource
+from job_bot.company_sources.companies.microsoft import MicrosoftSitemapSource as MicrosoftSource
 from job_bot.company_sources.public_json import PublicInventoryError
 from job_bot.company_sources.registry import create_company_source
 from sitemap_helpers import sitemap
@@ -220,3 +220,10 @@ def test_global_inventory_requires_explicit_us_country(standardized, locations, 
         assert observation is None
     else:
         assert observation.locations == [expected]
+
+
+@pytest.fixture(autouse=True)
+def use_inactive_sitemap_fallback(monkeypatch):
+    """Retain fallback coverage; registered API coverage is in test_pcs_api_company_sources."""
+    from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
+    monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, 'microsoft', MicrosoftSource)

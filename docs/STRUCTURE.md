@@ -51,12 +51,14 @@ Core application code.
 - `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
 - `concurrency.py` -- ordered detail batches, cancellation draining, longest observed cooldown and request-local counters
 - `coverage.py` -- Registry-derived company coverage and Jobright/GitHub exclusion policy
+- `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and daily refresh
 - `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
-- `incremental.py` -- committed listing fingerprints, thirty unchanged-page hourly boundaries and daily query reconciliation
+- `incremental.py` -- committed listing fingerprints, four unchanged-page hourly boundaries and daily query reconciliation
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `oracle_board.py` -- Verified Oracle public search, details, pagination and identity contracts
+- `pcs_api.py` -- paced newest-first PCS search inventory with shared listing and detail caches
 - `public_json.py` -- Bounded public JSON/XML/HTML requests, safe diagnostics and early-career helpers
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
@@ -65,31 +67,31 @@ Core application code.
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
 - `workday_board.py` -- Public Workday CXS collection with order-independent current-head rewind verification
 - `certificates/sectigo_public_server_authentication_ca_dv_r36.pem` -- Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required
-- `companies/abbott.py` -- Abbott Phenom U.S. pagination, public visibility validation and safe request/ID diagnostics
-- `companies/adobe.py` -- Adobe Phenom university inventory with safe experience-level gates and bounded candidate details
+- `companies/abbott.py` -- Abbott API collection with cached detail checks and verified newest-first overlap
+- `companies/adobe.py` -- Adobe API collection with cached detail checks and verified newest-first overlap
 - `companies/adyen.py` -- Adyen Greenhouse board with verified U.S. office aliases
 - `companies/affirm.py` -- Affirm verified public Greenhouse board
 - `companies/airbnb.py` -- Airbnb verified public Greenhouse board
 - `companies/akunacapital.py` -- Akuna Capital full Greenhouse board with structured student-stage and local technical/U.S. gates
-- `companies/amazon.py` -- Amazon U.S. inventories with validated detail IDs, original dates and local eligibility
+- `companies/amazon.py` -- Amazon API collection with cached detail checks and verified newest-first overlap
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
-- `companies/apple.py` -- Apple token-initialized searches, inventory recovery and safely joined detail location IDs
+- `companies/apple.py` -- Apple API collection with cached detail checks and verified newest-first overlap
 - `companies/arm.py` -- Arm verified public careers inventory
 - `companies/astrolab.py` -- Astrolab Pinpoint full feed and candidate JobPosting date/country validation
 - `companies/atlassian.py` -- Atlassian six-portal iCIMS sitemaps and validated early-career JobPosting details
-- `companies/att.py` -- AT&T complete U.S. TalentBrew inventory, local technical early-career gates and safe diagnostics
-- `companies/axiomspace.py` -- Axiom Space complete Workday inventory, technical early-career details and safe diagnostics
+- `companies/att.py` -- AT&T API collection with cached detail checks and verified newest-first overlap
+- `companies/axiomspace.py` -- Axiom Space API collection with cached detail checks and verified newest-first overlap
 - `companies/baesystems.py` -- BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates
 - `companies/block.py` -- Block verified Greenhouse board and canonical HTTPS job URLs
-- `companies/blueorigin.py` -- Blue Origin progress-guarded Workday pagination, one-shot HTML detail recovery, local eligibility and safe operator evidence
+- `companies/blueorigin.py` -- Blue Origin API collection with cached detail checks
 - `companies/boeing.py` -- Boeing HTML-card search API, concurrent JobPosting details and atomic failures
-- `companies/boozallen.py` -- Booz Allen Workday internship and graduate searches with local qualifications and confirmed pagination
+- `companies/boozallen.py` -- Booz Allen Hamilton API collection with cached detail checks
 - `companies/brex.py` -- Brex verified Greenhouse tenant and corporate job URL contract
 - `companies/capitalone.py` -- Capital One paginated HTML-card API and original-date JobPosting details
 - `companies/chewy.py` -- Chewy verified public careers inventory
 - `companies/chime.py` -- Chime verified public Greenhouse board
-- `companies/cisco.py` -- Cisco public Phenom early-career inventory including eligible future-opportunity postings
+- `companies/cisco.py` -- Cisco API collection with cached detail checks and verified newest-first overlap
 - `companies/citi.py` -- Citi verified public careers inventory
 - `companies/cloudflare.py` -- Cloudflare verified public Greenhouse board
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
@@ -99,16 +101,16 @@ Core application code.
 - `companies/dell.py` -- Dell verified public careers inventory
 - `companies/deshaw.py` -- D. E. Shaw public Next.js careers data API and validated candidate details
 - `companies/discord.py` -- Discord three-board Greenhouse inventory, U.S. early-career gates and safe failures
-- `companies/disney.py` -- Disney U.S. Phenom inventory, native/Workday applications, local career gates and safe errors
+- `companies/disney.py` -- Disney API collection with cached detail checks and verified newest-first overlap
 - `companies/docusign.py` -- Docusign bounded empty-page collection, ID deduplication, local early-career gates and original dates
 - `companies/doordash.py` -- DoorDash USA Greenhouse inventory with safe metadata names, local eligibility and diagnostics
 - `companies/dropbox.py` -- Dropbox complete public Greenhouse board, local eligibility, and safe actionable diagnostics
 - `companies/drw.py` -- DRW complete Greenhouse board with local office, technical-duty and explicit early-career gates
 - `companies/ea.py` -- EA sitemap and Avature details with explicitly authorized unknown publication dates
-- `companies/ebay.py` -- eBay Phenom/RippleMatch inventories with scoped verified TLS chain support and local eligibility
+- `companies/ebay.py` -- eBay API collection with cached detail checks and verified newest-first overlap
 - `companies/epic.py` -- Epic public ID API, durable batches and canonical Avature details
 - `companies/epicgames.py` -- Epic Games verified public Greenhouse board
-- `companies/f5.py` -- F5 Workday inventory with safe posting IDs, normalized U.S. locations and early-career details
+- `companies/f5.py` -- F5 API collection with cached detail checks and verified newest-first overlap
 - `companies/fidelity.py` -- Fidelity Investments verified public careers inventory
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
@@ -117,18 +119,18 @@ Core application code.
 - `companies/intel.py` -- Intel verified public careers inventory
 - `companies/janestreet.py` -- Jane Street complete JSON feeds, quiet unmatched-job rejection, local eligibility and safe diagnostics
 - `companies/jpmorgan.py` -- JPMorganChase verified public careers inventory
-- `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
+- `companies/leidos.py` -- Leidos API collection with cached detail checks
 - `companies/linkedin.py` -- LinkedIn country-scoped SmartRecruiters pagination, public details and local technical early-career gates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
 - `companies/mastercard.py` -- Mastercard verified public careers inventory
 - `companies/mercury.py` -- Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence
 - `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
-- `companies/micron.py` -- Micron newest-first paced inventory/details, senior exclusions, bounded recovery and safe HTTP diagnostics
-- `companies/microsoft.py` -- Microsoft sitemap discovery, paced checkpointed PCS details and local U.S. early-career eligibility
-- `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
+- `companies/micron.py` -- Micron API collection with cached detail checks and verified newest-first overlap
+- `companies/microsoft.py` -- Microsoft API collection with cached detail checks and verified newest-first overlap
+- `companies/morganstanley.py` -- Morgan Stanley API collection with cached detail checks
 - `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
-- `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
-- `companies/northropgrumman.py` -- Northrop checkpointed sitemap discovery with isolated malformed PCS detail rejection
+- `companies/netflix.py` -- Netflix API collection with cached detail checks and verified newest-first overlap
+- `companies/northropgrumman.py` -- Northrop Grumman API collection with cached detail checks and verified newest-first overlap
 - `companies/notion.py` -- Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks
 - `companies/nvidia.py` -- NVIDIA bounded U.S. discovery, calendar-date preservation, and ordering diagnostics
 - `companies/optiver.py` -- Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors
@@ -155,16 +157,16 @@ Core application code.
 - `companies/spotify.py` -- Spotify full Lever board, local technical early-career gates and safe public-JSON diagnostics
 - `companies/stripe.py` -- Stripe full Greenhouse board, local U.S. technical early-career gates and safe diagnostics
 - `companies/tmobile.py` -- T-Mobile sitemap discovery, JobPosting eligibility and original Workday detail dates
-- `companies/twilio.py` -- Twilio U.S. PCS inventory with separate envelope checks and quiet unusable-detail rejection
-- `companies/uber.py` -- Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection
+- `companies/twilio.py` -- Twilio API collection with cached detail checks and verified newest-first overlap
+- `companies/uber.py` -- Uber API collection with cached detail checks and verified newest-first overlap
 - `companies/universalmusic.py` -- Universal Music U.S. Workday inventory and candidate-detail eligibility checks
 - `companies/universalparks.py` -- Universal parks and Creative public JSON inventory with local technical early-career gates
 - `companies/vanguard.py` -- Vanguard verified public careers inventory
 - `companies/vercel.py` -- Vercel full Greenhouse board with advertised U.S. locations and local technical early-career gates
-- `companies/verizon.py` -- Verizon full Workday inventory, local U.S. technical early-career gates and safe errors
-- `companies/visa.py` -- Visa dual Workday boards with current-first-page rewind verification and local eligibility
+- `companies/verizon.py` -- Verizon API collection with cached detail checks
+- `companies/visa.py` -- Visa API collection with cached detail checks
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
-- `companies/walmart.py` -- Walmart U.S. career-stage queries across departments, retained-record rewinds, candidate-page reread validation and early-career gates
+- `companies/walmart.py` -- Walmart API collection with cached detail checks
 - `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
 - `companies/wellsfargo.py` -- Wells Fargo public Workday inventory with bounded search HTML recovery
 - `companies/whatnot.py` -- Whatnot anonymous Ashby GraphQL inventory and early-career JobPosting details
@@ -444,6 +446,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_advisory_totals.py` -- Advisory totals across adapters, Workday rewind verification and actual-row limit diagnostics
 - `test_company_batch_continuation.py` -- Shared batch commits, continuation ordering and preserved progress on failure
 - `test_company_blocked_details.py` -- all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions
+- `test_company_detail_cache.py` -- registered API detail reuse, incomplete recovery, durable failure/restart and refresh checks
 - `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
 - `test_company_future_opportunities.py` -- shared and company future-opportunity acceptance with Greenhouse identity guards
 - `test_company_http_recovery.py` -- Real-client retry budgets including HTTP 520, stalled bodies, operator reports, cleanup and cooldowns
@@ -493,7 +496,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_http.py`
 - `test_humana_company_source.py` -- Humana real internships, synthetic graduates, pagination, eligibility and operator/HTTP regressions
 - `test_ibm_company_source.py`
-- `test_incremental_company_inventory.py` -- 27 adapter incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery
+- `test_incremental_company_inventory.py` -- registered incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery
 - `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions
 - `test_jobright_links.py`
 - `test_jpmorgan_company_source.py` -- JPMorganChase collection, eligibility and failure regression coverage
@@ -506,17 +509,18 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_meta_company_source.py` -- Meta timestamp-churn isolation, checkpoint migration, safe URL-boundary alerts and both-track publishing
 - `test_micron_company_source.py` -- Micron advisory totals, senior exclusions, record recovery, concurrency and safe errors
 - `test_micron_http_recovery.py` -- Micron real-client pacing, cooldown cancellation, retry metrics and operator-output regressions
-- `test_microsoft_company_source.py` -- Microsoft sitemap safety, both tracks, pacing, identity preservation and atomic operator failures
+- `test_microsoft_company_source.py` -- inactive microsoft XML contract and historical publishing regressions
 - `test_morganstanley_company_source.py` -- real campus tracks, location corrections, quiet skips, safe errors and HTTP cooldown regressions
 - `test_mvp_runtime.py`
 - `test_netflix_company_source.py` -- Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow
 - `test_new_company_source_workflow.py` -- fixture-backed company adapters through two-pass persistence, date suppression, both tracks and direct copies
-- `test_northropgrumman_company_source.py` -- Northrop sitemap checkpoints, restart/failure recovery, paced details and both-track publishing tests
+- `test_northropgrumman_company_source.py` -- inactive northropgrumman XML contract and historical publishing regressions
 - `test_notification_queue.py` -- SQLite/Postgres subscriber intent persistence, batch claims, restart recovery and literal scope isolation
 - `test_nvidia_company_source.py` -- NVIDIA eligibility, age-independent pagination, ordering alerts and advertised-date publishing
 - `test_operator_alert_contract.py` -- audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence
 - `test_optiver_company_source.py` -- Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns
 - `test_palantir_company_source.py` -- Palantir live tracks, broad duties, record skips, duplicate conflicts, HTTP recovery and cooldowns
+- `test_pcs_api_company_sources.py` -- registered PCS API ordering, eligibility, advisory totals and operator-error contracts
 - `test_pinterest_company_source.py` -- Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion
 - `test_plaid_company_source.py` -- Plaid synthetic early-career coverage, real controls and operator-safe failures
 - `test_playstation_company_source.py` -- PlayStation real internships, synthetic graduate/hardware, atomic failures and safe HTTP/cooldown checks
@@ -832,6 +836,7 @@ Maintained project guides; only STRUCTURE.md is generated.
 - `COMPANY_LOGOS.md` -- verified company-logo URLs, provenance, maintenance and onboarding contract
 - `COMPANY_SOURCE_GUIDE.md` -- adding first-party company adapters
 - `CONTRIBUTING.md` -- development workflow, verification, and session documentation rules
+- `CUSTOM_CAREERS_SITEMAP_AUDIT.md` -- historical custom careers discovery costs and superseding API-first decisions
 - `DIRECT_SCRAPER_CURLS.md` -- Postman-ready direct company requests, filter boundaries, and future career-level changes
 - `DIRECT_SOURCE_ORDERING.md` -- all registered company collection paths, verified newest-first controls and ordering limitations
 - `JOB_API_DISCOVERY.md` -- official-site/API investigation, filter evidence, field mapping, and research handoff

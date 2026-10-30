@@ -1,6 +1,7 @@
 """Shopify's public React Router data API and job detail hydration; no scripts, credentials or form data retained."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import hashlib
 import json
 import re
@@ -122,6 +123,7 @@ class _Hydration:
 
 
 class ShopifySource:
+    supports_detail_inventory = True
     source_id = 'company_api_shopify'
     company_name = 'Shopify'
     source_url = CAREERS
@@ -229,7 +231,7 @@ class ShopifySource:
         if len(candidates) > self.max_details:
             raise ShopifyResponseError(f'at most {self.max_details} candidate details',
                 f'candidates={len(candidates)}', evidence, f'inventory GET {CAREERS} page=1')
-        for post in candidates:
+        for post in detail_candidates(self, candidates):
             url = self.detail_url(post)
             with blocked_detail(self.source_id) as attempt:
                 tree, detail_evidence = await self._page(url, f'detail job_id={post["id"]}')
@@ -258,6 +260,8 @@ class ShopifySource:
             observation = self.to_observation(detail, detail_locations) if has_form else None
             if observation:
                 observations.append(observation)
+            else:
+                skip_record(self.source_id, 'detail_job_or_eligibility')
         # One complete response, no offset/limit API. Recheck after details so a
         # moving inventory never commits a partial successful snapshot.
         final_rows, final_locations, final_evidence = await self._inventory()

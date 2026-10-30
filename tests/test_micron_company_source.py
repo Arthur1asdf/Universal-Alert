@@ -571,12 +571,13 @@ async def test_bad_date_skips_only_one_job_through_application_and_rechecks_next
     try:
         first = await runner.run('micron', http)
         second = await runner.run('micron', http)
-        assert first.observations == second.observations == 2
-        assert first.rejected == second.rejected == 1
-        assert first.canonical_created == second.duplicates == 2
+        assert first.observations == 2 and second.observations == 0
+        assert first.rejected == 1
+        assert first.canonical_created == 2 and second.duplicates == 0
         assert second.canonical_created == 0 and not second.baseline_completed
-        assert first.pages_checked == second.pages_checked == (6 if stage == 'search' else 7)
-        assert http.request.await_count == 2 * first.pages_checked
+        assert first.pages_checked == (6 if stage == 'search' else 7)
+        assert second.pages_checked == (4 if stage == 'search' else 5)
+        assert http.request.await_count == first.pages_checked + second.pages_checked
         state = await database.get_feed_state(MicronSource.source_id)
         assert state['baseline_complete']
         assert (await database.get_latest_source_run(MicronSource.source_id))['status'] == 'success'
@@ -598,8 +599,8 @@ async def test_bad_date_skips_only_one_job_through_application_and_rechecks_next
         # A later corrected date is eligible normally; no permanent skip/checkpoint.
         bad['postedTs'] = job()['postedTs']
         third = await runner.run('micron', http)
-        assert third.observations == 3 and third.rejected == 0
-        assert third.canonical_created == 1 and third.duplicates == 2
+        assert third.observations == 1
+        assert third.canonical_created == 1 and third.duplicates == 0
         pipeline.publisher.publish_pending.assert_not_awaited()
     finally:
         await database.close()

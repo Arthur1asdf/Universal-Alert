@@ -10,6 +10,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_policy import log_blocked_detail
+from job_bot.company_sources.concurrency import detail_batches
 from job_bot.utils.http import HttpResponseError
 from job_bot.company_sources.records import has_fields, job_rows
 from job_bot.company_sources.base import CompanySourceResult
@@ -25,6 +26,7 @@ class AdobeResponseError(ValueError):
 
 
 class AdobeSource:
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = "company_api_adobe"
     company_name = "Adobe"
@@ -121,37 +123,20 @@ class AdobeSource:
                 "candidate selection", f"at most {self.max_details} candidate details",
                 f"{len(candidates)} candidates; no detail requests started", {},
             )
-        # Bounded batches preserve inventory order and deterministic hashes. Do
-        # not leave sibling requests running after failure or cancellation.
-        jobs = []
-        limit = max(1, self.detail_concurrency)
-        for start in range(0, len(candidates), limit):
-            tasks = [asyncio.create_task(self._fetch_detail(row))
-                     for row in candidates[start:start + limit]]
-            try:
-                jobs.extend(await asyncio.gather(*tasks))
-            except BaseException as error:
-                for task in tasks:
-                    task.cancel()
-                outcomes = await asyncio.gather(*tasks, return_exceptions=True)
-                # A simultaneous schema/HTTP failure must not hide a sibling's
-                # observed 429 and allow the next poll to ignore its cooldown.
-                cooldowns = [outcome for outcome in outcomes if isinstance(outcome, RateLimitError)]
-                if isinstance(error, Exception) and cooldowns:
-                    raise max(cooldowns, key=lambda item: item.retry_after_seconds) from None
-                raise
-        for job in jobs:
-            if job is None:
-                rejected += 1
-                responses.append({"skipped": "incomplete_detail"})
-                continue
-            observation = self.to_observation(job)
-            # Hash/persist only useful public job fields, not provider session metadata.
-            responses.append(self.public_fields(job))
-            if observation is None:
-                rejected += 1
-            else:
-                observations.append(observation)
+        async for batch in detail_batches(candidates, self._fetch_detail,
+                limit=max(1, self.detail_concurrency), source_id=self.source_id, source=self):
+            for _, job in batch:
+                if job is None:
+                    rejected += 1
+                    responses.append({"skipped": "incomplete_detail"})
+                    continue
+                observation = self.to_observation(job)
+                # Hash/persist only useful public job fields, not provider session metadata.
+                responses.append(self.public_fields(job))
+                if observation is None:
+                    rejected += 1
+                else:
+                    observations.append(observation)
         return CompanySourceResult(
             source_id=self.source_id, observations=observations, pages_checked=len(responses), rejected=rejected,
             content_sha=hashlib.sha256(json.dumps(responses, sort_keys=True).encode()).hexdigest(),

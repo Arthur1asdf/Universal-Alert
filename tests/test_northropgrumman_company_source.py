@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock
 import aiohttp
 import pytest
 
-from job_bot.company_sources.companies.northropgrumman import DETAIL_URL, SITEMAP_URL, NorthropGrummanResponseError, NorthropGrummanSource
+from job_bot.company_sources.companies.northropgrumman import DETAIL_URL, SITEMAP_URL, NorthropGrummanResponseError, NorthropGrummanSitemapSource as NorthropGrummanSource
 from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import HttpResponseError, HttpTimeoutError, RateLimitError
 
@@ -870,3 +870,10 @@ async def test_checkpoint_fetches_only_the_job_with_a_changed_update_hint():
     assert [o.external_id for o in changed.observations] == ['2']
     assert changed.pages_checked == 3 and changed.rejected == 0
     assert source._metrics['cached_jobs'] == 2
+
+
+@pytest.fixture(autouse=True)
+def use_inactive_sitemap_fallback(monkeypatch):
+    """Retain fallback coverage; registered API coverage is in test_pcs_api_company_sources."""
+    from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
+    monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, 'northropgrumman', NorthropGrummanSource)

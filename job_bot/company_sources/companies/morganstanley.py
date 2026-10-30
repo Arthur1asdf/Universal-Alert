@@ -1,6 +1,7 @@
 """Morgan Stanley's complete student/graduate feed and public campus details."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import hashlib
 import json
 import re
@@ -46,6 +47,7 @@ class MorganStanleyResponseError(ValueError):
 
 
 class MorganStanleySource:
+    supports_detail_inventory = True
     source_id = 'company_api_morganstanley'
     company_name = 'Morgan Stanley'
     source_url = SOURCE_URL
@@ -142,7 +144,7 @@ class MorganStanleySource:
                 seen[ident] = index
                 self._metrics['unique_ids'] = len(seen)
         self._metrics['unique_ids'] = len(seen)
-        for row in rows:
+        for row in detail_candidates(self, rows):
             if not self._candidate(row):
                 rejected += 1
                 continue

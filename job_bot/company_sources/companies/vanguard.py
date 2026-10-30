@@ -3,6 +3,8 @@ from job_bot.company_sources.workday_board import WorkdayBoardSource
 
 
 class VanguardSource(WorkdayBoardSource):
+    # October 30: 40 default API IDs/dates matched the two newest-first UI pages.
+    supports_incremental_inventory = True
     source_id='company_api_vanguard'
     company_name='Vanguard'
     source_url='https://www.vanguardjobs.com/'

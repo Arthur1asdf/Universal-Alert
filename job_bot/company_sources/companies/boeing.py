@@ -45,6 +45,7 @@ class BoeingResponseError(ValueError):
 
 
 class BoeingSource:
+    supports_detail_inventory = True
     source_id = 'company_api_boeing'
     company_name = 'Boeing'
     source_url = ROOT
@@ -328,12 +329,13 @@ class BoeingSource:
                 skip_record(self.source_id, 'detail_job_or_eligibility')
             return observation
 
-        observations = []
-        async for batch in detail_batches(candidates, one, limit=self.detail_concurrency, source_id=self.source_id):
+        observations, checked_details = [], 0
+        async for batch in detail_batches(candidates, one, limit=self.detail_concurrency, source_id=self.source_id, source=self):
+            requests += len(batch)
+            checked_details += len(batch)
             observations.extend(o for _, o in batch if o is not None)
-        requests += len(candidates)
         content = [(o.external_id, o.title, o.locations, o.application_url, o.track, o.posted_date, o.raw_data)
                    for o in sorted(observations, key=lambda o: o.external_id)]
         return CompanySourceResult(source_id=self.source_id, observations=observations, pages_checked=requests,
-            rejected=invalid + len(unique) - len(observations),
+            rejected=invalid + len(unique) - len(candidates) + checked_details - len(observations),
             content_sha=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest())
