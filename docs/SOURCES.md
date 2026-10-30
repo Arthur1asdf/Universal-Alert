@@ -1267,3 +1267,4 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Visa | `visa` | Existing configured collection |
 | Walmart | `walmart` | Existing configured collection |
 | Wells Fargo | `wellsfargo` | Existing configured collection |
+| Whatnot | `whatnot` | Existing configured collection |
