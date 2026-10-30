@@ -125,7 +125,7 @@ Core application code.
 - `companies/mastercard.py` -- Mastercard verified public careers inventory
 - `companies/mercury.py` -- Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence
 - `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
-- `companies/micron.py` -- Micron newest-first paced inventory/details, senior exclusions, bounded recovery and safe HTTP diagnostics
+- `companies/micron.py` -- Micron API collection with cached detail checks and verified newest-first overlap
 - `companies/microsoft.py` -- Microsoft sitemap discovery, paced checkpointed PCS details and local U.S. early-career eligibility
 - `companies/morganstanley.py` -- complete Morgan Stanley campus JSON, validated application details and local technical eligibility
 - `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
