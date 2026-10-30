@@ -119,7 +119,7 @@ Core application code.
 - `companies/intel.py` -- Intel verified public careers inventory
 - `companies/janestreet.py` -- Jane Street complete JSON feeds, quiet unmatched-job rejection, local eligibility and safe diagnostics
 - `companies/jpmorgan.py` -- JPMorganChase verified public careers inventory
-- `companies/leidos.py` -- Leidos Workday search with null-row exclusions, safe HTTP diagnostics, early-career eligibility, and original dates
+- `companies/leidos.py` -- Leidos API collection with cached detail checks
 - `companies/linkedin.py` -- LinkedIn country-scoped SmartRecruiters pagination, public details and local technical early-career gates
 - `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
 - `companies/mastercard.py` -- Mastercard verified public careers inventory
