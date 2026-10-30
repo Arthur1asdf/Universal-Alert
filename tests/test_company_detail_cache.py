@@ -40,6 +40,33 @@ def test_incomplete_detail_is_not_remembered():
     assert list(detail_candidates(source, [{'id': 1}, {'id': 2}])) == [{'id': 1}]
 
 
+@pytest.mark.asyncio
+async def test_micron_warm_poll_has_four_listing_pages_two_checks_and_no_detail_requests(monkeypatch):
+    from job_bot.company_sources.companies.micron import MicronSource, DETAIL_URL
+    from test_micron_company_source import client, job
+    monkeypatch.setattr(MicronSource, 'request_interval_seconds', 0)
+    rows = [job(id=50_000_000+i) for i in range(70)]
+    source = MicronSource(client(rows))
+    source._detail_cache = DetailCache(None, source_url=source.source_url, now=NOW)
+    source._incremental_inventory = IncrementalInventory(None, source_url=source.source_url, now=NOW)
+    first = await source.fetch()
+    assert first.pages_checked == 80 and len(first.observations) == 70
+    inventory, details = source._incremental_inventory.snapshot(), source._detail_cache.snapshot()
+    source = MicronSource(client(rows))
+    source._detail_cache = DetailCache(details, source_url=source.source_url, now=NOW+3600)
+    source._incremental_inventory = IncrementalInventory(inventory, source_url=source.source_url, now=NOW+3600)
+    second = await source.fetch()
+    assert second.pages_checked == 6 and second.observations == []
+    assert not any(c.args[1] == DETAIL_URL for c in source.http_client.request.await_args_list)
+    assert source._detail_cache.metrics()['detail_cache_hits'] == 40
+    # A newly appearing job with an old source date still receives a detail check.
+    rows.insert(0, job(id=60_000_001))
+    source = MicronSource(client(rows))
+    source._detail_cache = DetailCache(details, source_url=source.source_url, now=NOW+7200)
+    source._incremental_inventory = IncrementalInventory(inventory, source_url=source.source_url, now=NOW+7200)
+    third = await source.fetch()
+    assert [o.external_id for o in third.observations] == ['60000001']
+    assert sum(c.args[1] == DETAIL_URL for c in source.http_client.request.await_args_list) == 1
 
 
 CACHED = tuple(k for k, cls in COMPANY_SOURCE_REGISTRY.items()

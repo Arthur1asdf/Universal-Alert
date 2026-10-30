@@ -14,6 +14,7 @@ from typing import Any, TypeVar
 from bs4 import BeautifulSoup
 
 from job_bot.company_sources.detail_policy import blocked_detail
+from job_bot.company_sources.concurrency import detail_batches
 from job_bot.company_sources.concurrency import request_counts
 from job_bot.company_sources.records import inventory_key, job_rows, skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
@@ -60,6 +61,7 @@ class MicronInventoryChanged(MicronResponseError):
 
 
 class MicronSource:
+    supports_detail_inventory = True
     supports_incremental_inventory = True
     source_id = 'company_api_micron'
     company_name = 'Micron'
@@ -436,13 +438,12 @@ class MicronSource:
         candidates = [row for row in rows if valid_record(self.source_id, self._validate_row, row, {}, 'candidate validation', SEARCH_URL, error=MicronResponseError)
                       and self.posted_date(row) is not None
                       and self.candidate(row['name']) and self.us_locations(row)]
-        for offset in range(0, len(candidates), self.detail_concurrency):
-            batch = candidates[offset:offset+self.detail_concurrency]
-            details = await self._gather_batch([
-                self._fetch_detail(row) for row in batch
-            ])
-            pages += len(details)
-            for row, detail in zip(batch, details):
+        checked_details = 0
+        async for batch in detail_batches(candidates, self._fetch_detail,
+                limit=self.detail_concurrency, source_id=self.source_id, source=self):
+            pages += len(batch)
+            checked_details += len(batch)
+            for row, detail in batch:
                 if detail is None:
                     records.append({'id': row['id'], 'skipped': 'incomplete_detail'})
                     continue
@@ -451,7 +452,7 @@ class MicronSource:
                 if observation:
                     observations.append(observation)
         return CompanySourceResult(source_id=self.source_id, observations=observations,
-            pages_checked=pages, rejected=len(rows) - len(observations),
+            pages_checked=pages, rejected=len(rows) - len(candidates) + checked_details - len(observations),
             content_sha=hashlib.sha256(json.dumps(records, sort_keys=True).encode()).hexdigest())
 
     async def _fetch_detail(self, row: Mapping) -> Mapping | None:
