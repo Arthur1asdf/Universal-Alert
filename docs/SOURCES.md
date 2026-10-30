@@ -1242,6 +1242,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | eBay | `ebay` | Four unchanged pages per query after baseline |
 | F5 | `f5` | Four unchanged pages per query after baseline |
 | Fidelity Investments | `fidelity` | Existing configured collection |
+| Humana | `humana` | Four unchanged pages per query after baseline |
 | Intel | `intel` | Existing configured collection |
 | JPMorganChase | `jpmorgan` | Four unchanged pages per query after baseline |
 | Red Hat | `redhat` | Existing configured collection |
