@@ -514,7 +514,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/ebay_jobs.json": "sanitized eBay U.S. Phenom board and distinct RippleMatch student jobs with real both-track details",
     "job_bot/company_sources/logo_assets/ebay.png": "centered official eBay wordmark on an opaque white tile",
     "job_bot/company_sources/logo_assets/originals/ebay.png": "reviewed official eBay press-room PNG wordmark",
-    "job_bot/company_sources/companies/axiomspace.py": "Axiom Space complete Workday inventory, technical early-career details and safe diagnostics",
+    "job_bot/company_sources/companies/axiomspace.py": "Axiom Space API collection with cached detail checks and verified newest-first overlap",
     "tests/test_axiomspace_company_source.py": "Axiom Space live internships, synthetic graduate/hardware cases, pagination, operator failures and cooldowns",
     "tests/fixtures/company_sources/axiomspace_jobs.json": "sanitized Axiom Space complete search and candidate detail records with visible descriptions only",
     "job_bot/company_sources/logo_assets/axiomspace.png": "centered white tile with official Axiom Space wordmark on black",

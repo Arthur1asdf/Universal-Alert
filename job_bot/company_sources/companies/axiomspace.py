@@ -14,6 +14,7 @@ from bs4 import BeautifulSoup
 from job_bot.company_sources.records import read_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import detail_batches, request_counts
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.eligibility import EXCLUDED, GRAD, INTERN, career_track, incompatible_requirements, technical_title, words
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -43,6 +44,9 @@ class AxiomSpaceResponseError(ValueError):
 
 
 class AxiomSpaceSource:
+    # October 30: both website pages matched all 40 API IDs and newest-first dates.
+    supports_incremental_inventory = True
+    supports_detail_inventory = True
     source_id = 'company_api_axiomspace'
     company_name = 'Axiom Space'
     source_url = 'https://www.axiomspace.com/careers'
@@ -177,6 +181,7 @@ class AxiomSpaceSource:
         total, seen, first = None, {}, None
         offset = 0
         wrapped = False
+        incremental = inventory_scan(self, API + '/jobs', self.body(0))
         for page in range(self.max_pages + 1):
             context = f'search query=empty facets=none page={page+1} offset={offset} limit={self.page_size}'
             data, evidence, context = await self.request_json('POST', API + '/jobs', context, started, json=self.body(offset))
@@ -215,6 +220,8 @@ class AxiomSpaceSource:
                 record = self.search_record(row)
                 unique[path] = record
             offset += len(rows)
+            if incremental.page(rows, 'externalPath'):
+                break
         # Recheck first-page content after a multi-page scan; totals are advisory.
         if page > 1 or wrapped:
             data, evidence, context = await self.request_json('POST', API + '/jobs',
@@ -244,7 +251,7 @@ class AxiomSpaceSource:
             return detail, evidence, context
 
         observations, records, detail_ids = [], [], set()
-        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id, blocked_result=(None, {}, '')):
+        async for batch in detail_batches(candidates, fetch_detail, limit=self.detail_concurrency, source_id=self.source_id, blocked_result=(None, {}, ''), source=self):
             requests += len(batch)
             for candidate, (detail, evidence, context) in batch:
                 row = candidate
