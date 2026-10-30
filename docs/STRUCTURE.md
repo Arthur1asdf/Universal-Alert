@@ -166,7 +166,7 @@ Core application code.
 - `companies/verizon.py` -- Verizon API collection with cached detail checks
 - `companies/visa.py` -- Visa API collection with cached detail checks
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
-- `companies/walmart.py` -- Walmart U.S. career-stage queries across departments, retained-record rewinds, candidate-page reread validation and early-career gates
+- `companies/walmart.py` -- Walmart API collection with cached detail checks
 - `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
 - `companies/wellsfargo.py` -- Wells Fargo public Workday inventory with bounded search HTML recovery
 - `companies/whatnot.py` -- Whatnot anonymous Ashby GraphQL inventory and early-career JobPosting details

@@ -1265,4 +1265,5 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Vanguard | `vanguard` | Four unchanged pages per query after baseline |
 | Verizon | `verizon` | Existing configured collection |
 | Visa | `visa` | Existing configured collection |
+| Walmart | `walmart` | Existing configured collection |
 | Wells Fargo | `wellsfargo` | Existing configured collection |
