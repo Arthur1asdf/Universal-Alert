@@ -147,7 +147,7 @@ Core application code.
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
 - `companies/rtx.py` -- RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics
 - `companies/salesforce.py` -- Salesforce full summary/description feeds with local U.S. technical early-career gates
-- `companies/shopify.py` -- Shopify public careers data API, candidate details and local eligibility
+- `companies/shopify.py` -- Shopify data API, safe hydration schema diagnostics and candidate eligibility
 - `companies/skydio.py` -- Skydio complete Ashby board, local technical early-career gates and safe failures
 - `companies/snowflake.py` -- Snowflake complete Ashby board with local U.S. technical early-career gates
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
@@ -541,7 +541,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
 - `test_server_activity.py` -- activity scope, cache limits, raw events, mention safety, bulk deletion and operator-output regressions
-- `test_shopify_company_source.py` -- Shopify live-format controls, synthetic tracks, hydration failures and durable cooldowns
+- `test_shopify_company_source.py` -- Shopify schema error output, synthetic tracks and durable cooldowns
 - `test_sitemap_discovery.py` -- Migrated source checkpoint parity, XML safety, membership changes and atomic operator failures
 - `test_skydio_company_source.py` -- Skydio real tracks, record skips, advisory totals, operator reports, HTTP retries and cooldowns
 - `test_snowflake_company_source.py` -- Snowflake real graduate, synthetic internships, quiet skips, operator errors and HTTP/cooldown regressions

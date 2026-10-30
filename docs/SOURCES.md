@@ -672,6 +672,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Shopify (public careers data API)
 
+- Hydration failures identify missing arrays, wrong field types or invalid references without exposing response values. Operator reports retain request/body/timing evidence and next-poll behavior; invalid snapshots stop before ingestion.
 - Registry key `shopify`; anonymous GET `/careers.data` supplies the complete React Router reference-table JSON inventory. Candidate pages still supply individual detail hydration. No scripts execute; both complete API inventory reads must agree before ingestion.
 - Retain supported technical families, published/listed state and active application forms, explicit U.S. metadata and defensible internship/graduate evidence. Generic Americas/Global/Remote labels alone do not establish U.S. eligibility. Closed program pages and notification forms remain excluded.
 - Preserve `ashby_jid` identity and original date-only `publishedDate`; private hiring/form metadata is not persisted. HTTP body recovery and durable cooldowns remain shared.
