@@ -1210,6 +1210,10 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 
 - Official redhat.com jobs page links Workday redhat/Jobs (case-sensitive canonical board).151unique records,32candidate details; five U.S. technical internships/co-ops and zero graduates. Retain software, product, technical demo/lab and software-community analysis roles; exclude finance reporting, partner GTM and unrelated business roles. Associate alone does not prove new-grad eligibility.
 
+### Shared PCS search collector
+
+The public PCS collector requests `sort_by=timestamp` on every ten-row page, advances by returned records, validates the sort envelope, ignores advisory totals and spaces requests one second apart. Registered company integrations retain their existing local eligibility and identity parsers.
+
 ### Cached API detail checks
 
 Completed accepted and ordinary ineligible checks are reused for up to 24 hours. New or changed listings receive detail requests; incomplete/refused records remain retryable when revisited. Initial/backfill checks bypass the shared cache. The runner persists fingerprints only after ingestion succeeds.
