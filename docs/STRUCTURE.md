@@ -129,7 +129,7 @@ Core application code.
 - `companies/microsoft.py` -- Microsoft API collection with cached detail checks and verified newest-first overlap
 - `companies/morganstanley.py` -- Morgan Stanley API collection with cached detail checks
 - `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
-- `companies/netflix.py` -- Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates
+- `companies/netflix.py` -- Netflix API collection with cached detail checks and verified newest-first overlap
 - `companies/northropgrumman.py` -- Northrop checkpointed sitemap discovery with isolated malformed PCS detail rejection
 - `companies/notion.py` -- Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks
 - `companies/nvidia.py` -- NVIDIA bounded U.S. discovery, calendar-date preservation, and ordering diagnostics

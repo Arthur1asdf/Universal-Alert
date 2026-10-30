@@ -1252,6 +1252,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Microsoft | `microsoft` | Four unchanged pages per query after baseline |
 | Morgan Stanley | `morganstanley` | Existing configured collection |
 | NBCUniversal | `nbcuniversal` | Existing configured collection |
+| Netflix | `netflix` | Four unchanged pages per query after baseline |
 | Red Hat | `redhat` | Existing configured collection |
 | Vanguard | `vanguard` | Existing configured collection |
 | Wells Fargo | `wellsfargo` | Existing configured collection |
