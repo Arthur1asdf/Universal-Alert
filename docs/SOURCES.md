@@ -1260,5 +1260,6 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 | Rippling | `rippling` | Existing configured collection |
 | Shopify | `shopify` | Existing configured collection |
 | Twilio | `twilio` | Four unchanged pages per query after baseline |
+| Uber | `uber` | Four unchanged pages per query after baseline |
 | Vanguard | `vanguard` | Existing configured collection |
 | Wells Fargo | `wellsfargo` | Existing configured collection |
