@@ -163,7 +163,7 @@ Core application code.
 - `companies/universalparks.py` -- Universal parks and Creative public JSON inventory with local technical early-career gates
 - `companies/vanguard.py` -- Vanguard verified public careers inventory
 - `companies/vercel.py` -- Vercel full Greenhouse board with advertised U.S. locations and local technical early-career gates
-- `companies/verizon.py` -- Verizon full Workday inventory, local U.S. technical early-career gates and safe errors
+- `companies/verizon.py` -- Verizon API collection with cached detail checks
 - `companies/visa.py` -- Visa dual Workday boards with current-first-page rewind verification and local eligibility
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
 - `companies/walmart.py` -- Walmart U.S. career-stage queries across departments, retained-record rewinds, candidate-page reread validation and early-career gates
