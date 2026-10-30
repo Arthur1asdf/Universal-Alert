@@ -54,12 +54,13 @@ Core application code.
 - `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
+- `incremental.py` -- committed listing fingerprints, thirty unchanged-page hourly boundaries and daily query reconciliation
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `oracle_board.py` -- Verified Oracle public search, details, pagination and identity contracts
 - `public_json.py` -- Bounded public JSON/XML/HTML requests, safe diagnostics and early-career helpers
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
-- `runner.py` -- bounded company collection, metrics, ingestion, durable source checkpoints, proxy routes and cooldowns
+- `runner.py` -- company collection, date baselines, discovery eligibility, incremental cache commits and cooldowns
 - `sitemap.py` -- Allowlisted XML inventory, durable detail batches, weekly refresh and blocked-job deferral
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
 - `workday_board.py` -- Public Workday CXS collection with order-independent current-head rewind verification
@@ -492,6 +493,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_http.py`
 - `test_humana_company_source.py` -- Humana real internships, synthetic graduates, pagination, eligibility and operator/HTTP regressions
 - `test_ibm_company_source.py`
+- `test_incremental_company_inventory.py` -- 27 adapter incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery
 - `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions
 - `test_jobright_links.py`
 - `test_jpmorgan_company_source.py` -- JPMorganChase collection, eligibility and failure regression coverage
@@ -831,6 +833,7 @@ Maintained project guides; only STRUCTURE.md is generated.
 - `COMPANY_SOURCE_GUIDE.md` -- adding first-party company adapters
 - `CONTRIBUTING.md` -- development workflow, verification, and session documentation rules
 - `DIRECT_SCRAPER_CURLS.md` -- Postman-ready direct company requests, filter boundaries, and future career-level changes
+- `DIRECT_SOURCE_ORDERING.md` -- all registered company collection paths, verified newest-first controls and ordering limitations
 - `JOB_API_DISCOVERY.md` -- official-site/API investigation, filter evidence, field mapping, and research handoff
 - `SOURCE_CODES.md` -- Discord footer codes mapped to feeds
 - `SOURCES.md` -- active feed inventory, parsing rules, and provider behavior
