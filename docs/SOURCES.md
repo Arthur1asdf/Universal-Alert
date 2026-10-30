@@ -1220,6 +1220,7 @@ Completed accepted and ordinary ineligible checks are reused for up to 24 hours.
 
 | Company | Registry key | Listing policy |
 | --- | --- | --- |
+| Abbott | `abbott` | Four unchanged pages per query after baseline |
 | Arm | `arm` | Four unchanged pages per query after baseline |
 | Chewy | `chewy` | Existing configured collection |
 | Citi | `citi` | Four unchanged pages per query after baseline |
