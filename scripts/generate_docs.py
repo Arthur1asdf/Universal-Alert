@@ -480,7 +480,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/micron_jobs.json": "sanitized Micron public search/detail samples including graduates omitted by seniority filters",
     "job_bot/company_sources/logo_assets/micron.png": "centered white tile with Micron official black m mark",
     "job_bot/company_sources/logo_assets/originals/micron.png": "reviewed Micron corporate raster mark from its university careers page",
-    "job_bot/company_sources/companies/uber.py": "Uber Oracle pagination with separate page-envelope checks and individual detail-item rejection",
+    "job_bot/company_sources/companies/uber.py": "Uber API collection with cached detail checks and verified newest-first overlap",
     "tests/test_uber_company_source.py": "Uber U.S.-only API requests, local title-only eligibility, real internship, pagination and safe failure regressions",
     "tests/fixtures/company_sources/uber_jobs.json": "sanitized Uber graduate, experienced, foreign and unrelated sample records",
     "job_bot/company_sources/logo_assets/uber.png": "centered white tile with official black-backed Uber wordmark",
