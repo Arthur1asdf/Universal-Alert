@@ -653,7 +653,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_ramp_company_source.py": "Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow",
     "tests/fixtures/company_sources/ramp_jobs.json": "sanitized Ramp public internship inventory",
     "scripts/smoke_ramp_source.py": "live Ramp adapter verification without credentials, database writes, or Discord",
-    "job_bot/company_sources/companies/netflix.py": "Netflix public searches and details with strict U.S. technical early-career eligibility and posting dates",
+    "job_bot/company_sources/companies/netflix.py": "Netflix API collection with cached detail checks and verified newest-first overlap",
     "tests/test_netflix_company_source.py": "Netflix fuzzy search, detail dates, pagination, eligibility, and two-pass SQLite workflow",
     "tests/fixtures/company_sources/netflix_intern.json": "sanitized Netflix technical internship search response",
     "tests/fixtures/company_sources/netflix_new_grad.json": "sanitized Netflix fuzzy new-grad search with experienced false positives",
