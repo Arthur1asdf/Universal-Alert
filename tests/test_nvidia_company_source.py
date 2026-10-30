@@ -6,6 +6,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import AsyncMock
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -16,10 +17,13 @@ from job_bot.company_sources.registry import create_company_source
 from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
+from job_bot.feed_publisher import TrackChannelPublisher
 from job_bot.source_codes import source_codes
 from job_bot.scrape_diagnostics import ScrapeFailure
 from job_bot.scrape_status import ScrapeStatusReporter
 from job_bot.utils.posting_dates import is_publishable_date
+from job_bot.utils import posting_dates
+from test_feed_publisher_mvp import FakeChannel, FakeClient
 
 FIXTURES = Path(__file__).parent / "fixtures" / "company_sources"
 
@@ -80,7 +84,7 @@ async def test_fetch_paginates_and_maps_real_format_jobs(fixed_today):
     assert job.title == "PhD Research Intern, Embodied and Agentic AI - 2027"
     assert job.locations == ["Santa Clara, CA, US", "Remote, CA, US"]
     assert job.application_url == "https://jobs.nvidia.com/careers/job/893397725773"
-    assert job.posted_date == "2026-10-02T00:00:00+00:00"  # postedTs, not creationTs
+    assert job.posted_date == "2026-10-02"  # postedTs, not creationTs
     assert source_codes([job.source_id]) == ["DS-1"]
     assert job.source_url == NvidiaSource.source_url
     assert job.source_ref == "nvidia/JR2025792"
@@ -201,6 +205,72 @@ def test_timestamp_keeps_local_day_boundary():
         now=datetime(2026, 10, 5, 12, tzinfo=ZoneInfo("America/New_York")))
 
 
+@pytest.mark.parametrize("timezone_name", ["America/New_York", "America/Los_Angeles"])
+@pytest.mark.parametrize("month,day", [(10, 29), (12, 1)])
+def test_midnight_source_dates_keep_the_advertised_calendar_day(timezone_name, month, day):
+    advertised = datetime(2026, month, day, tzinfo=UTC)
+    position = {**_fixture()["data"]["positions"][0], "postedTs": advertised.timestamp()}
+    job = NvidiaSource(FakeHttpClient([])).to_observation(position)
+    assert job.posted_date == advertised.date().isoformat()
+    local_noon = datetime(2026, month, day, 12, tzinfo=ZoneInfo(timezone_name))
+    assert is_publishable_date(job.posted_date, timezone_name, now=local_noon)
+    assert not is_publishable_date(job.posted_date, timezone_name, now=local_noon + timedelta(days=1))
+
+
+@pytest.mark.asyncio
+async def test_reported_ai_systems_intern_publishes_on_workday_date(config_factory, monkeypatch):
+    # Minimal public search fields captured October 30. Workday startDate and
+    # NVIDIA's JobPosting datePosted both identify October 29 for JR2027170.
+    position = {
+        "id": 893398073452,
+        "atsJobId": "JR2027170",
+        "name": "AI Systems Software Engineering Intern – Summer 2027",
+        "locations": ["US, TX, Austin"],
+        "department": "Intern",
+        "postedTs": 1793232000,
+        "positionUrl": "/careers/job/893398073452",
+    }
+
+    class PostingDay(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 10, 29, 16, tzinfo=UTC).astimezone(tz or UTC)
+
+    monkeypatch.setattr(nvidia, "datetime", PostingDay)
+    monkeypatch.setattr(posting_dates, "datetime", PostingDay)
+    old = {**position, "id": 123, "atsJobId": "JR_OLD",
+           "positionUrl": "/careers/job/123", "postedTs": position["postedTs"] - 86400}
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    channel = FakeChannel([])
+    publisher = TrackChannelPublisher(config, database)
+    monkeypatch.setattr(publisher, "_now", lambda: PostingDay.now(UTC))
+    publisher.bind_client(FakeClient(channel))
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    publisher.consolidated_mirror.copy_message = AsyncMock()
+    publisher.notifications.notify = AsyncMock()
+    pipeline = FeedPipeline(config=config, database=database, publisher=publisher, feeds=())
+    runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    try:
+        first = await runner.run("nvidia", FakeHttpClient([_page([position, old])]))
+        assert first.observations == first.canonical_created == 2
+        assert first.deliveries_queued == first.deliveries_suppressed == 1
+        assert await publisher.publish_pending() == (1, 0)
+        embed = channel.sent[0]
+        assert embed.title == position["name"]
+        assert embed.url.endswith("/893398073452")
+        assert next(f.value for f in embed.fields if f.name == "Posted") == "2026-10-29"
+        assert embed.footer.text.endswith(" • DS-1")
+        second = await runner.run("nvidia", FakeHttpClient([_page([position, old])]))
+        assert second.duplicates == 2 and second.canonical_created == 0
+        assert await publisher.publish_pending() == (0, 0)
+        assert len(channel.sent) == 1
+        assert await database.get_delivery_counts() == {"sent": 1, "suppressed": 1}
+    finally:
+        await database.close()
+
+
 def test_job_url_must_match_position_id():
     position = {**_fixture()["data"]["positions"][0], "positionUrl": "/careers/job/123"}
     assert NvidiaSource(FakeHttpClient([])).to_observation(position) is None
@@ -240,13 +310,15 @@ def test_expanded_or_missing_filters_fail_closed(field, value):
 
 
 @pytest.mark.asyncio
-async def test_stops_pagination_after_old_dates_but_keeps_boundary_page(fixed_today):
+async def test_old_dates_do_not_stop_discovery_of_later_pages(fixed_today):
     position = {**_fixture()["data"]["positions"][0], "postedTs": 1790726400}  # Sep 30
-    http = FakeHttpClient([_page([position], count=100)])
+    later = {**position, "id": 123, "atsJobId": "JR_OLDER", "postedTs": 1790640000,
+             "positionUrl": "/careers/job/123"}
+    http = FakeHttpClient([_page([position], count=100), _page([later], count=99)])
     result = await NvidiaSource(http).fetch()
-    assert result.pages_checked == 1
-    assert len(result.observations) == 1
-    assert result.observations[0].posted_date == "2026-09-30T00:00:00+00:00"
+    assert result.pages_checked == 3
+    assert len(result.observations) == 2
+    assert result.observations[0].posted_date == "2026-09-30"
 
 
 @pytest.mark.asyncio
@@ -318,13 +390,13 @@ async def test_unsorted_results_report_exact_positions(fixed_today, page_boundar
         "previous": {
             "id": str(old["id"]), "start": 0, "index": 0,
             "title": old["name"], "page": 1,
-            "postedTs": old["postedTs"], "posted_date": "2026-10-01T00:00:00+00:00",
+            "postedTs": old["postedTs"], "posted_date": "2026-10-01",
         },
         "current": {
             "id": str(new["id"]), "start": 2 if page_boundary else 0,
             "title": new["name"], "page": 2 if page_boundary else 1,
             "index": 0 if page_boundary else 2,
-            "postedTs": new["postedTs"], "posted_date": "2026-10-02T00:00:00+00:00",
+            "postedTs": new["postedTs"], "posted_date": "2026-10-02",
         },
     }
     failure = ScrapeFailure.from_exception(
@@ -341,8 +413,8 @@ async def test_unsorted_results_report_exact_positions(fixed_today, page_boundar
     assert ("Across two pages" if page_boundary else "Within one page") in explanation.value
     for position in (old, new):
         assert str(position["id"]) in explanation.value
-    assert "2026-10-01T00:00:00+00:00" in explanation.value
-    assert "2026-10-02T00:00:00+00:00" in explanation.value
+    assert "2026-10-01" in explanation.value
+    assert "2026-10-02" in explanation.value
     assert "No jobs from this NVIDIA fetch were ingested or queued" in explanation.value
     assert "Next:" in explanation.value
     assert "cannot confirm a date change" in explanation.value

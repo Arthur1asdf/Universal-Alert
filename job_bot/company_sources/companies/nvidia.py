@@ -4,12 +4,13 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any, ClassVar
 from urllib.parse import urljoin, urlsplit
 
 from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import (
     clean_feed_text,
@@ -82,6 +83,7 @@ _GRAD_TITLE = re.compile(r"\b(?:new(?: college)?|recent|university|college) grad
 class NvidiaSource:
     """Collect a bounded newest-first window from NVIDIA's public careers API."""
 
+    supports_incremental_inventory = True
     source_id = "company_api_nvidia"
     company_name = "NVIDIA"
     source_url = "https://jobs.nvidia.com/careers"
@@ -116,9 +118,7 @@ class NvidiaSource:
         seen_ids: set[str] = set()
         start = 0
         previous_position: dict[str, Any] | None = None
-        # The runner owns SCHEDULE_TIMEZONE. Retain yesterday UTC as well so
-        # pagination cannot miss today's calendar date in any supported zone.
-        oldest_day = (datetime.now(UTC).date() - timedelta(days=1)).isoformat()
+        incremental = inventory_scan(self, self.api_url, self.build_params(start=0))
 
         for _ in range(self.max_pages):
             data, _, _ = await self.http_client.get_json(
@@ -171,9 +171,7 @@ class NvidiaSource:
 
             # Use the actual returned length: NVIDIA currently returns 10/page.
             start += len(positions)
-            if start >= self.result_limit or not positions:
-                break
-            if page_dates and all(page_dates) and page_dates[-1] < oldest_day:
+            if incremental.page(positions) or start >= self.result_limit or not positions:
                 break
 
         content = json.dumps(pages, sort_keys=True, separators=(",", ":"), default=str)
@@ -300,7 +298,13 @@ class NvidiaSource:
         if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
             return None
         try:
-            # Preserve the instant for SCHEDULE_TIMEZONE date comparisons.
-            return datetime.fromtimestamp(value, tz=UTC).isoformat()
+            posted_at = datetime.fromtimestamp(value, tz=UTC)
+            # NVIDIA encodes Workday calendar dates as midnight UTC. Its public
+            # JobPosting datePosted has no offset; treating this as an instant
+            # shifts today's date to yesterday in U.S. scheduling timezones.
+            if value % 86_400 == 0:
+                return posted_at.date().isoformat()
+            # Preserve time/offset if the provider supplies a non-midnight value.
+            return posted_at.isoformat()
         except (OSError, ValueError, OverflowError):
             return None
