@@ -1,6 +1,7 @@
 """LinkedIn's public SmartRecruiters inventory, country-scoped and locally gated."""
 from __future__ import annotations
 
+from job_bot.company_sources.detail_cache import detail_candidates
 import re
 
 from job_bot.company_sources.detail_policy import blocked_detail
@@ -18,6 +19,7 @@ LEVELS = {
 
 
 class LinkedInSource(PublicJsonSource):
+    supports_detail_inventory = True
     source_id = 'company_api_linkedin'
     company_name = 'LinkedIn'
     source_url = 'https://careers.smartrecruiters.com/LinkedIn3'
@@ -155,7 +157,7 @@ class LinkedInSource(PublicJsonSource):
         if len(candidates) > self.max_details:
             self.fail(f'at most {self.max_details} candidate details', f'{len(candidates)} candidates')
         observations = []
-        for row in candidates:
+        for row in detail_candidates(self, candidates):
             with blocked_detail(self.source_id) as attempt:
                 detail = await self.request_json('GET', self.api_url + '/' + row['id'], f'detail job_id={row["id"]}')
             if attempt.blocked:

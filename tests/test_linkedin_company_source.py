@@ -341,8 +341,9 @@ async def test_corrected_detail_is_rechecked_without_reposting_other_jobs(config
         assert first.canonical_created == first.deliveries_queued == first.rejected == 1
         assert first.baseline_completed and not first.failure_details
         second = await runner.run('linkedin', client(records))
-        assert second.canonical_created == second.deliveries_queued == second.duplicates == 1
+        assert second.canonical_created == second.deliveries_queued == 1
+        assert second.duplicates == 0
         third = await runner.run('linkedin', client(records))
-        assert third.duplicates == 2 and third.canonical_created == third.deliveries_queued == 0
+        assert third.duplicates == 0 and third.canonical_created == third.deliveries_queued == 0
     finally:
         await database.close()
