@@ -1,6 +1,7 @@
 """LinkedIn's public SmartRecruiters inventory, country-scoped and locally gated."""
 from __future__ import annotations
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_cache import detail_candidates
 import re
 
@@ -19,6 +20,7 @@ LEVELS = {
 
 
 class LinkedInSource(PublicJsonSource):
+    supports_incremental_inventory = True
     supports_detail_inventory = True
     source_id = 'company_api_linkedin'
     company_name = 'LinkedIn'
@@ -137,6 +139,7 @@ class LinkedInSource(PublicJsonSource):
     async def fetch(self):
         self.begin()
         seen, offset, rejected = {}, 0, 0
+        scan = inventory_scan(self, self.api_url, {"country": "us", "limit": self.page_size})
         for page in range(self.max_pages):
             data = await self.request_json('GET', self.api_url,
                 f'search country=us page={page} offset={offset} limit={self.page_size}',
@@ -150,6 +153,8 @@ class LinkedInSource(PublicJsonSource):
             if not rows:
                 break
             offset += len(rows)  # Raw rows, including duplicates and rejected jobs.
+            if scan.page(rows):
+                break
         else:
             self.fail(f'empty page within {self.max_pages} requests', f'nonempty boundary offset={offset}')
         candidates = [r for r in seen.values() if self.candidate(r)]
