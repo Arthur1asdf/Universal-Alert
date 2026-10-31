@@ -1,6 +1,7 @@
 """Selected live Walmart internships/graduate and rejection controls; hardware, dates and pagination mutations are synthetic."""
 import json
 from copy import deepcopy
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -8,6 +9,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from job_bot.company_sources.companies.walmart import WalmartSource, WalmartResponseError
+from job_bot.company_sources.detail_cache import DetailCache
 from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import RateLimitError
 from test_riot_company_source import operator_output
@@ -111,6 +113,7 @@ async def test_live_scope_identity_dates_and_complete_inventory():
     for call in calls[:10:2]:
         body = call.kwargs['json']
         assert 'jobFamilyGroup' not in body['appliedFacets']
+        assert 'locationCountry' not in body['appliedFacets']
         assert body['appliedFacets'].get('jobFamily', [WalmartSource.internship_family]) == [WalmartSource.internship_family]
         assert body['searchText'] in ('graduate', 'entry level', 'early career', 'new grad', '')
     assert all(c.kwargs['headers'] == {'Accept': 'application/json'} for c in calls)
@@ -168,6 +171,59 @@ def test_supported_families(title):
 def test_foreign_alternatives_do_not_borrow_us_country():
     result = WalmartSource.to_observation(job(additionalLocations=['Toronto, Canada', 'Remote', 'Austin, TX', 'Austin, TX, Canada']))
     assert result.locations == ['(USA) ISD Office - DGTC AR BENTONVILLE Home Office', 'Austin, TX']
+
+
+@pytest.mark.asyncio
+async def test_global_discovery_filters_locally_and_caches_foreign_multilocation_details():
+    foreign = dict(country={'id': 'foreign', 'descriptor': 'Canada'},
+                   jobRequisitionLocation={'country': {'alpha2Code': 'CA'}})
+    records = [clone(1, location='Toronto, Canada', additionalLocations=[], **foreign),
+               clone(2, location='Toronto, Canada', additionalLocations=['Vancouver, Canada'], **foreign),
+               clone(3, additionalLocations=['Austin, TX', 'Toronto, Canada'])]
+
+    def mutate(method, url, kwargs, data):
+        if method == 'POST':
+            assert 'locationCountry' not in kwargs['json']['appliedFacets']
+            for listing in data['jobPostings']:
+                if listing['bulletFields'] == ['R-2']:
+                    listing['locationsText'] = '2 locations'
+                elif listing['bulletFields'] == ['R-3']:
+                    listing['locationsText'] = '3 locations'
+        return data
+
+    now = datetime(2026, 10, 30, 16, tzinfo=timezone.utc).timestamp()
+    http = client(records, mutate=mutate)
+    source = WalmartSource(http)
+    source.max_details = 2  # Explicit foreign locations never consume this bound.
+    source._detail_cache = DetailCache(None, source_url=source.source_url, now=now)
+    first = await source.fetch()
+    assert [o.raw_data['jobReqId'] for o in first.observations] == ['R-3']
+    assert first.observations[0].locations == [records[2]['location'], 'Austin, TX']
+    assert first.rejected == 2
+    requested = [c.args[1] for c in http.request.await_args_list if c.args[0] == 'GET']
+    assert requested == [WalmartSource.api_url + row(d)['externalPath'] for d in records[1:]]
+
+    warm_http = client(records, mutate=mutate)
+    warm = WalmartSource(warm_http)
+    warm._detail_cache = DetailCache(source._detail_cache.snapshot(), source_url=source.source_url, now=now+3600)
+    await warm.fetch()
+    assert warm._detail_cache.hits == 2  # Includes the completed foreign rejection.
+    assert all(c.args[0] == 'POST' for c in warm_http.request.await_args_list)
+
+
+@pytest.mark.asyncio
+async def test_global_inventory_reaches_us_job_after_foreign_pages(monkeypatch):
+    records = [clone(i, location='Toronto, Canada', additionalLocations=[]) for i in range(5)] + [clone(6)]
+    http = client(records)
+    source = WalmartSource(http)
+    source.queries = ('graduate',)
+    monkeypatch.setattr(WalmartSource, 'page_size', 1)
+    source.max_details = 1
+    result = await source.fetch()
+    assert [o.raw_data['jobReqId'] for o in result.observations] == ['R-6']
+    assert result.rejected == 5
+    assert [c.kwargs['json']['offset'] for c in http.request.await_args_list if c.args[0] == 'POST'] == [0, 1, 2, 3, 4, 5, 6, 0]
+    assert sum(c.args[0] == 'GET' for c in http.request.await_args_list) == 1
 
 
 @pytest.mark.parametrize('url', [
@@ -303,7 +359,7 @@ async def test_shared_transport_evidence_survives_walmart_context(failure, confi
         await WalmartSource(http).fetch()
     assert caught.value is error
     sent = await operator_output(config_factory(), error)
-    for text in ('page=1', 'country=US', 'request_elapsed_seconds', 'timeout_total_seconds',
+    for text in ('page=1', 'country=global', 'request_elapsed_seconds', 'timeout_total_seconds',
                  'no partial', 'No adapter retry'):
         assert text in sent['attachment']
     if failure.endswith('timeout'):
@@ -624,7 +680,7 @@ async def test_career_stage_union_preserves_each_query_and_intern_overlap():
             rows = [row(records[index])] + ([row(records[0])] if query == 'intern' else [])
             data['jobPostings'] = rows if body['offset'] == 0 else []
             data.pop('total', None)
-            assert body['appliedFacets']['locationCountry'] == [WalmartSource.us_id]
+            assert 'locationCountry' not in body['appliedFacets']
             assert body['searchText'] == ('' if query == 'intern' else query)
             if not body['offset']:
                 searched.append(query)

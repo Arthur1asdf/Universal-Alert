@@ -69,14 +69,14 @@ class WalmartSource:
         self._search_requests = 0
         self._positive_queries = set()
 
-    # Career-stage discovery across every department. Intern is an employment
-    # family; broad graduate keywords discover full-time early-career candidates.
+    # Global career-stage discovery across every department. Country eligibility
+    # is local; removing the country facet does not establish newest-first order.
     internship_family = 'e83ebdbd2a0a017e7530ee5947e9e0c3'
     queries = ('graduate', 'entry level', 'early career', 'new grad', 'intern')
 
     @classmethod
     def body(cls, offset: int = 0, query: str = 'graduate') -> dict:
-        facets = {'locationCountry': [cls.us_id]}
+        facets = {}
         if query == 'intern':
             facets['jobFamily'] = [cls.internship_family]
         return {'appliedFacets': facets, 'limit': cls.page_size, 'offset': offset,
@@ -295,7 +295,7 @@ class WalmartSource:
             wrapped = False
             rewind_checks = unconfirmed_rewinds = 0
             for page in range(self.max_pages + 1):
-                context = f'search query={query} country=US page={page+1} offset={offset} limit={self.page_size}'
+                context = f'search query={query} country=global page={page+1} offset={offset} limit={self.page_size}'
                 self._search_requests += 1
                 data, evidence, context = await self.request_json('POST', API + '/jobs', context, started, json=self.body(offset, query))
                 rows, total = self.read_page(data, total, offset, evidence, context)
@@ -316,7 +316,7 @@ class WalmartSource:
                     rewind_checks += 1
                     self._search_requests += 1
                     current_data, current_evidence, current_context = await self.request_json('POST', API + '/jobs',
-                        f'verification of current first page query={query} country=US offset=0 limit={self.page_size}',
+                        f'verification of current first page query={query} country=global offset=0 limit={self.page_size}',
                         started, json=self.body(0, query))
                     current, _ = self.read_page(current_data, total, 0, current_evidence, current_context)
                     if not current:
@@ -336,7 +336,7 @@ class WalmartSource:
                             query, len(unmatched), unidentified)
                     self._search_requests += 1
                     boundary_data, boundary_evidence, boundary_context = await self.request_json('POST', API + '/jobs',
-                        f'verification of wrapped boundary query={query} country=US offset={offset} limit={self.page_size}', started, json=self.body(offset, query))
+                        f'verification of wrapped boundary query={query} country=global offset={offset} limit={self.page_size}', started, json=self.body(offset, query))
                     boundary, _ = self.read_page(boundary_data, total, offset, boundary_evidence, boundary_context)
                     boundary_signature = self.page_records(boundary)
                     current_signature = self.page_records(current)
@@ -419,7 +419,7 @@ class WalmartSource:
             if page > 1 and not wrapped:
                 self._search_requests += 1
                 data, evidence, context = await self.request_json('POST', API + '/jobs',
-                    f'verification query={query} country=US offset=0 limit={self.page_size}', started, json=self.body(0, query))
+                    f'verification query={query} country=global offset=0 limit={self.page_size}', started, json=self.body(0, query))
                 rows, _ = self.read_page(data, total, 0, evidence, context)
                 if not rows:
                     raise self.inventory_changed('nonempty first page after a populated scan',
@@ -436,7 +436,11 @@ class WalmartSource:
 
     async def fetch_details(self, unique, skipped, started):
         requests = self._search_requests
-        candidates = [r for r in unique.values() if self.candidate(r['title'])]
+        # Apply the same local location gate before spending a detail request.
+        # Multi-location summaries need details to establish their U.S. scope.
+        candidates = [r for r in unique.values() if self.candidate(r['title'])
+                      and (is_us_location(r['locationsText'], trusted_us=False)
+                           or re.fullmatch(r'\d+ locations', r['locationsText'], re.I))]
         if len(candidates) > self.max_details:
             raise WalmartResponseError(f'at most {self.max_details} candidate details',
                 f'candidates={len(candidates)}', {'unique_ids': len(unique), 'requests': requests,
@@ -503,10 +507,12 @@ class WalmartSource:
                 or not isinstance(d.get('additionalLocations', []), list)
                 or not all(isinstance(x, str) and x.strip() for x in d.get('additionalLocations', []))):
             raise WalmartResponseError('structured countries, boolean posted/canApply and string location alternatives', 'missing/invalid detail fields', evidence, context)
-        if (not any(is_us_location(label, trusted_us=False) for label in [d['location'], *d.get('additionalLocations', [])])
-                or not (is_us_location(row['locationsText'], trusted_us=False)
-                        or re.fullmatch(r'\d+ locations', row['locationsText'], re.I))):
-            raise WalmartResponseError('usable U.S. detail/search locations', 'unknown or out-of-scope location', evidence, context)
+        # A valid foreign detail is a completed eligibility rejection, so the
+        # shared cache can reuse it. to_observation enforces U.S. country/labels.
+        if country['id'] == cls.us_id and not any(
+                is_us_location(label, trusted_us=False) for label in [d['location'], *d.get('additionalLocations', [])]):
+            raise WalmartResponseError('usable U.S. detail locations for a U.S. country',
+                                       'unknown or out-of-scope location', evidence, context)
         try:
             if date.fromisoformat(d['startDate']).isoformat() != d['startDate']:
                 raise ValueError
