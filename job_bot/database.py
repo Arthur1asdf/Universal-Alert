@@ -919,14 +919,7 @@ class Database:
         try:
             row = self._connection.execute("SELECT value FROM app_state WHERE key=?", (key,)).fetchone()
             previous = json.loads(row["value"]) if row else None
-            value = previous
-            if consume:
-                value = {"deleted": True}
-            elif patch is not None and not (previous or {}).get("deleted"):
-                older_history = historical and patch.get("revision", 0) <= (previous or {}).get("revision", 0)
-                value = {**patch, **(previous or {})} if older_history else {**(previous or {}), **patch}
-            if value and value.get("bot"):
-                value = {field: value[field] for field in ("author", "bot", "revision") if field in value}
+            value = self._merge_activity_state(previous, patch, historical, consume)
             if value != previous:
                 self._connection.execute(
                     "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?) "
@@ -935,6 +928,57 @@ class Database:
                 )
             self._connection.commit()
             return previous if consume else value
+        except Exception:
+            self._connection.rollback()
+            raise
+
+    @staticmethod
+    def _merge_activity_state(previous: dict | None, patch: dict | None, historical: bool, consume: bool) -> dict | None:
+        value = previous
+        if consume:
+            value = {"deleted": True}
+        elif patch is not None and not (previous or {}).get("deleted"):
+            older_history = historical and patch.get("revision", 0) <= (previous or {}).get("revision", 0)
+            value = {**patch, **(previous or {})} if older_history else {**(previous or {}), **patch}
+        if value and value.get("bot"):
+            value = {field: value[field] for field in ("author", "bot", "revision") if field in value}
+        return value
+
+    async def save_activity_history_page(self, cursor_key: str, cursor: dict,
+                                         snapshots: list[tuple[str, dict]]) -> None:
+        """Save a bounded history page and its cursor atomically in one transaction."""
+        if not cursor_key.startswith("server_activity:") or not cursor_key.endswith(":history"):
+            raise ValueError("Activity page requires a scoped history cursor")
+        prefix = cursor_key.removesuffix("history")
+        keys = [key for key, _ in snapshots]
+        if len(keys) > 100 or len(set(keys)) != len(keys):
+            raise ValueError("Activity page must contain at most 100 distinct messages")
+        if any(not key.startswith(prefix) or not key[len(prefix):].isascii()
+               or not key[len(prefix):].isdigit() for key in keys):
+            raise ValueError("Activity page messages must belong to the cursor channel")
+        async with self._lock:
+            await run_sync(self._save_activity_history_page_sync, cursor_key, cursor, snapshots)
+
+    def _save_activity_history_page_sync(self, cursor_key: str, cursor: dict,
+                                         snapshots: list[tuple[str, dict]]) -> None:
+        try:
+            keys = [key for key, _ in snapshots] + [cursor_key]
+            placeholders = ",".join("?" for _ in keys)
+            previous = {row["key"]: json.loads(row["value"]) for row in self._connection.execute(
+                f"SELECT key,value FROM app_state WHERE key IN ({placeholders})", keys,
+            ).fetchall()}
+            updates = [(key, self._merge_activity_state(previous.get(key), patch, True, False))
+                       for key, patch in snapshots]
+            updates.append((cursor_key, self._merge_activity_state(previous.get(cursor_key), cursor, False, False)))
+            changed = [(key, _json_dump(value), _utc_now()) for key, value in updates if value != previous.get(key)]
+            if changed:
+                values = ",".join("(?,?,?)" for _ in changed)
+                self._connection.execute(
+                    f"INSERT INTO app_state (key,value,updated_at) VALUES {values} "
+                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at",
+                    [value for row in changed for value in row],
+                )
+            self._connection.commit()
         except Exception:
             self._connection.rollback()
             raise
