@@ -613,7 +613,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/mvp_runtime.py": "Discord client, poll loops, startup and server-activity callbacks; leaves application commands untouched",
     "job_bot/activity_history.py": "paced history and archived-thread capture with durable new/old cursors",
     "tests/test_activity_history.py": "history pagination, restarts, edit races, scope, task shutdown and safe operator failures",
-    "job_bot/activity_message.py": "message content snapshots and mention-safe deletion cards with full-text attachments",
+    "job_bot/activity_message.py": "message snapshots, length-bounded quoted deletion cards and full-text attachments",
     "job_bot/server_activity.py": "guild-scoped member events, persistent message capture and deletion content logs",
     "tests/test_activity_state.py": "SQLite/Postgres activity snapshot persistence, partial edits, literal scopes and deletion tombstones",
     "tests/test_server_activity.py": "activity scope, restart content, edits, safe attachments, bulk deletion and operator-output regressions",
