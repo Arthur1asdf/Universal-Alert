@@ -20,6 +20,7 @@ from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure
 from job_bot.scrape_status import ScrapeStatusReporter
 from job_bot.server_activity import ServerActivityLogger
+from job_bot.activity_history import ActivityHistory
 
 
 # Bump this whenever a release changes what a source can see -- a wider query, a new
@@ -50,9 +51,10 @@ class FeedDiscordClient(discord.Client):
         company_source_pipeline: CompanySourcePipeline,
         publisher: TrackChannelPublisher,
         log_threads: LogThreads | None = None,
+        database: Database | None = None,
     ) -> None:
         intents = discord.Intents.default()
-        intents.message_content = False
+        intents.message_content = bool(config.discord_activity_log_channel_id)
         intents.members = bool(config.discord_activity_log_channel_id)
         intents.reactions = True
         # Nothing pings by default. Every mention this bot sends is an explicit
@@ -65,7 +67,7 @@ class FeedDiscordClient(discord.Client):
             allowed_mentions=discord.AllowedMentions.none(),
         )
         self.config = config
-        self.server_activity = ServerActivityLogger(config, self)
+        self.server_activity = ServerActivityLogger(config, self, database)
         self.pipeline = pipeline
         self.company_source_pipeline = company_source_pipeline
         self.publisher = publisher
@@ -117,6 +119,8 @@ class FeedDiscordClient(discord.Client):
             interval_seconds=self.config.company_source_poll_interval_seconds,
         )
         await self.server_activity.validate_destination()
+        if self.config.discord_activity_log_channel_id:
+            self._ensure_activity_history_task()
 
     async def on_resumed(self) -> None:
         self.error_alerts.gateway_recovered()
@@ -155,7 +159,18 @@ class FeedDiscordClient(discord.Client):
         await self.server_activity.member_left(payload)
 
     async def on_message(self, message: discord.Message) -> None:
-        self.server_activity.remember_message(message)
+        await self.server_activity.remember_message(message)
+
+    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:
+        await self.server_activity.message_edited(payload)
+
+    def _ensure_activity_history_task(self) -> None:
+        task = self._poll_tasks.get("activity_history")
+        if task is None or task.done():
+            task = asyncio.create_task(ActivityHistory(self.server_activity).run(), name="server-activity-history")
+            self._poll_tasks["activity_history"] = task
+            task.alert_started_at = time.monotonic()
+            task.add_done_callback(_log_background_failure)
 
     def _ensure_notification_task(self) -> None:
         task = self._poll_tasks.get("notifications")
@@ -392,6 +407,7 @@ async def run_bot() -> None:
         company_source_pipeline=company_source_pipeline,
         publisher=publisher,
         log_threads=log_threads,
+        database=database,
     )
     publisher.bind_client(client)
     try:

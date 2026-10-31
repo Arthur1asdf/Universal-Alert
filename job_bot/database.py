@@ -901,6 +901,44 @@ class Database:
             ).fetchone()
         return str(row["value"]) if row else None
 
+    async def activity_state(self, key: str, patch: dict | None = None, *,
+                             historical: bool = False, consume: bool = False) -> dict | None:
+        """Read/merge a scoped snapshot; consumption removes content, retaining a tombstone.
+
+        The primary-runtime lock owns this state. History fills missing fields unless
+        its Discord edit timestamp proves the historical snapshot is newer;
+        late history or edit callbacks cannot resurrect a consumed message.
+        """
+        if not key.startswith("server_activity:"):
+            raise ValueError("Activity state requires its own namespace")
+        async with self._lock:
+            return await run_sync(self._activity_state_sync, key, patch, historical, consume)
+
+    def _activity_state_sync(self, key: str, patch: dict | None, historical: bool,
+                             consume: bool) -> dict | None:
+        try:
+            row = self._connection.execute("SELECT value FROM app_state WHERE key=?", (key,)).fetchone()
+            previous = json.loads(row["value"]) if row else None
+            value = previous
+            if consume:
+                value = {"deleted": True}
+            elif patch is not None and not (previous or {}).get("deleted"):
+                older_history = historical and patch.get("revision", 0) <= (previous or {}).get("revision", 0)
+                value = {**patch, **(previous or {})} if older_history else {**(previous or {}), **patch}
+            if value and value.get("bot"):
+                value = {field: value[field] for field in ("author", "bot", "revision") if field in value}
+            if value != previous:
+                self._connection.execute(
+                    "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+                    (key, _json_dump(value), _utc_now()),
+                )
+            self._connection.commit()
+            return previous if consume else value
+        except Exception:
+            self._connection.rollback()
+            raise
+
     async def get_company_discovery_baseline(self, source_id: str) -> Optional[str]:
         """Versioned publication baseline; existing deployments first inventory by date."""
         async with self._lock:

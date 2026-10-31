@@ -1,4 +1,4 @@
-"""Best-effort, metadata-only member and message-deletion logs for one guild."""
+"""Guild-scoped member events and durable deleted-message snapshots."""
 
 from __future__ import annotations
 
@@ -9,37 +9,81 @@ from collections import OrderedDict
 import discord
 
 from job_bot.models import AppConfig
+from job_bot.database import Database
+from job_bot.activity_message import content_patch, deletion_body, message_snapshot, user_label as _user_label
 
 
 AUTHOR_CACHE_LIMIT = 10_000
-DELETE_BATCH_SIZE = 8
-DELETER_NOTICE = "Deleted by: unavailable (Discord does not identify who deleted the message)."
-
-
-def _user_label(user: discord.User | discord.Member) -> str:
-    name = discord.utils.escape_mentions(discord.utils.escape_markdown(str(user)[:80]))
-    return f"{name} (ID `{user.id}`)"
 
 
 class ServerActivityLogger:
-    def __init__(self, config: AppConfig, client: discord.Client) -> None:
+    def __init__(self, config: AppConfig, client: discord.Client, database: Database | None = None) -> None:
         self.config = config
         self.client = client
         self.channel_id = config.discord_activity_log_channel_id
         self.logger = logging.getLogger(self.__class__.__name__)
-        # No contents, attachments or full Message/User objects are retained here.
-        self._authors: OrderedDict[int, tuple[str, bool]] = OrderedDict()
+        self.database = database
+        self._authors: OrderedDict[int, dict] = OrderedDict()
 
-    def remember_message(self, message: discord.Message) -> None:
-        if not self.channel_id or message.guild is None or message.channel.id == self.channel_id:
-            return
+    def in_scope(self, guild_id: int | None, channel_id: int) -> bool:
+        if not self.channel_id or guild_id is None or channel_id == self.channel_id:
+            return False
         destination = self.client.get_channel(self.channel_id)
-        if not isinstance(destination, discord.TextChannel) or destination.guild.id != message.guild.id:
-            return
-        self._authors[message.id] = (_user_label(message.author), message.author.bot)
-        self._authors.move_to_end(message.id)
+        return isinstance(destination, discord.TextChannel) and destination.guild.id == guild_id
+
+    def state_key(self, guild_id: int, channel_id: int, suffix: int | str) -> str:
+        return f"server_activity:{self.config.bot_environment}:{self.channel_id}:{guild_id}:{channel_id}:{suffix}"
+
+    def _remember(self, message_id: int, patch: dict) -> None:
+        previous = self._authors.get(message_id, {})
+        if not previous.get("deleted"):
+            merged = {**previous, **patch}
+            if merged.get("bot"):
+                merged = {key: merged[key] for key in ("author", "bot", "revision") if key in merged}
+            self._authors[message_id] = merged
+            self._authors.move_to_end(message_id)
         while len(self._authors) > AUTHOR_CACHE_LIMIT:
             self._authors.popitem(last=False)
+
+    async def remember_message(self, message: discord.Message) -> None:
+        if message.guild is None or not self.in_scope(message.guild.id, message.channel.id):
+            return
+        snapshot = message_snapshot(message)
+        self._remember(message.id, snapshot)
+        await self._persist(message.guild.id, message.channel.id, message.id, snapshot)
+
+    async def message_edited(self, payload: discord.RawMessageUpdateEvent) -> None:
+        if not self.channel_id or not self.in_scope(payload.guild_id, payload.channel_id):
+            return
+        patch = content_patch(payload.data)
+        if author := payload.data.get("author"):
+            name = discord.utils.escape_mentions(discord.utils.escape_markdown(author.get("username", "Unknown")[:80]))
+            patch.update(author=f"{name} (ID `{author['id']}`)", bot=author.get("bot", False))
+        if patch:
+            self._remember(payload.message_id, patch)
+            await self._persist(payload.guild_id, payload.channel_id, payload.message_id, patch)
+
+    async def _persist(self, guild_id: int, channel_id: int, message_id: int, patch: dict) -> None:
+        if self.database is None:
+            return
+        started = time.monotonic()
+        try:
+            await self.database.activity_state(self.state_key(guild_id, channel_id, message_id), patch)
+        except Exception as error:
+            self.capture_failed(error, started, "save message", channel_id, guild_id)
+
+    def capture_failed(self, error: Exception, started: float, phase: str, channel_id: int, guild_id: int, **metrics) -> None:
+        for name in ("status", "code"):
+            if isinstance(value := getattr(error, name, None), int):
+                metrics[f"discord_{name}"] = value
+        self.logger.error(
+            "server_activity_capture_failed environment=%s phase=%s channel=%s guild=%s error_type=%s; "
+            "expected=durable message snapshot observed=operation failed; raw content/body withheld; cause unknown; "
+            "SDK timing, timeout and retries unavailable; HTTP evidence unavailable unless in metrics",
+            self.config.bot_environment, phase, channel_id, guild_id, type(error).__name__,
+            extra={"alert_metrics": {"operation_elapsed_seconds": round(time.monotonic() - started, 3),
+                                     "author_cache_entries": len(self._authors), "application_retries": 0, **metrics}},
+        )
 
     async def validate_destination(self) -> None:
         await self._send(None, [], event="validate destination")
@@ -55,40 +99,57 @@ class ServerActivityLogger:
                 "Departure type unavailable: this may be a leave, kick or ban."
             ], event="member departure")
 
-    def _deleted_author(self, message_id: int, cached: discord.Message | None) -> tuple[str, bool]:
+    async def _deleted_snapshot(self, payload, message_id: int, cached) -> dict | None:
         remembered = self._authors.pop(message_id, None)
-        if cached is not None:
-            return _user_label(cached.author), cached.author.bot
-        return remembered or ("Unavailable (message not observed or no longer cached)", False)
+        cached_snapshot = message_snapshot(cached) if cached is not None else {}
+        snapshot = {**cached_snapshot, **(remembered or {})}
+        self._authors[message_id] = {"deleted": True}
+        self._authors.move_to_end(message_id)
+        while len(self._authors) > AUTHOR_CACHE_LIMIT:
+            self._authors.popitem(last=False)
+        if self.database is not None:
+            started = time.monotonic()
+            try:
+                saved = await self.database.activity_state(
+                    self.state_key(payload.guild_id, payload.channel_id, message_id), consume=True)
+                if saved is not None:
+                    if saved.get("deleted"):
+                        snapshot = saved
+                    else:
+                        snapshot = {}
+                        # Persistent partial edits beat a stale SDK cache at the same
+                        # revision; freshest memory still covers a failed DB write.
+                        candidates = [cached_snapshot, saved, remembered or {}]
+                        for candidate in sorted(candidates, key=lambda value: value.get("revision", 0)):
+                            snapshot.update(candidate)
+            except Exception as error:
+                self.capture_failed(error, started, "read deleted message", payload.channel_id, payload.guild_id)
+        return snapshot
 
     async def message_deleted(self, payload: discord.RawMessageDeleteEvent) -> None:
-        if not self.channel_id or payload.guild_id is None or payload.channel_id == self.channel_id:
+        if not self.channel_id or not self.in_scope(payload.guild_id, payload.channel_id):
             return
-        author, is_bot = self._deleted_author(payload.message_id, payload.cached_message)
-        if not is_bot:
-            await self._send(payload.guild_id, [
-                f"**Message deleted**\nChannel: <#{payload.channel_id}>\n"
-                f"Author: {author}\nMessage ID: `{payload.message_id}`\n{DELETER_NOTICE}"
-            ], event="message deletion")
+        await self._log_deleted(payload, payload.message_id, payload.cached_message)
+
+    async def _log_deleted(self, payload, message_id: int, cached) -> None:
+        snapshot = await self._deleted_snapshot(payload, message_id, cached)
+        if (snapshot or {}).get("bot") or (snapshot or {}).get("deleted"):
+            return
+        body, file = deletion_body(payload.channel_id, message_id, snapshot)
+        try:
+            await self._send(payload.guild_id, [body], event="message deletion", file=file)
+        finally:
+            if file is not None:
+                file.close()
 
     async def messages_deleted(self, payload: discord.RawBulkMessageDeleteEvent) -> None:
-        if not self.channel_id or payload.guild_id is None or payload.channel_id == self.channel_id:
+        if not self.channel_id or not self.in_scope(payload.guild_id, payload.channel_id):
             return
         cached = {message.id: message for message in payload.cached_messages}
-        rows = []
         for message_id in sorted(payload.message_ids):
-            author, is_bot = self._deleted_author(message_id, cached.get(message_id))
-            if not is_bot:
-                rows.append(f"• `{message_id}` — Author: {author}")
-        parts = [
-            f"**Messages deleted**\nChannel: <#{payload.channel_id}>\n"
-            + "\n".join(rows[index:index + DELETE_BATCH_SIZE]) + f"\n{DELETER_NOTICE}"
-            for index in range(0, len(rows), DELETE_BATCH_SIZE)
-        ]
-        if parts:
-            await self._send(payload.guild_id, parts, event="bulk message deletion")
+            await self._log_deleted(payload, message_id, cached.get(message_id))
 
-    async def _send(self, guild_id: int | None, parts: list[str], *, event: str) -> None:
+    async def _send(self, guild_id: int | None, parts: list[str], *, event: str, file: discord.File | None = None) -> None:
         if not self.channel_id:
             return
         started = time.monotonic()
@@ -103,16 +164,17 @@ class ServerActivityLogger:
                 raise TypeError("Activity logs require a server text channel")
             if guild_id is not None and channel.guild.id != guild_id:
                 return
-            phase = "check View Channel and Send Messages permissions"
+            phase = "check View Channel, Send Messages and Attach Files permissions"
             member = channel.guild.me
             permissions = channel.permissions_for(member) if member is not None else None
-            if permissions is None or not permissions.view_channel or not permissions.send_messages:
+            if permissions is None or not permissions.view_channel or not permissions.send_messages or not permissions.attach_files:
                 raise PermissionError("Activity destination is not writable")
             phase = "send activity log"
             timestamp = discord.utils.format_dt(discord.utils.utcnow(), style="F")
             for part in parts:
                 attempted += 1
-                await channel.send(f"{part}\nObserved: {timestamp}", allowed_mentions=discord.AllowedMentions.none())
+                await channel.send(f"{part}\nObserved: {timestamp}", allowed_mentions=discord.AllowedMentions.none(),
+                                   suppress_embeds=True, **({"file": file} if file is not None else {}))
                 confirmed += 1
         except Exception as error:
             # Discord's raw exception text can contain bodies or user data. Keep
