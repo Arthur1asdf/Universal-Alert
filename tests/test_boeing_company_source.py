@@ -368,3 +368,21 @@ async def test_corrected_record_rechecked_next_poll_without_reposting_existing(c
         third=await runner.run('boeing',client([job(),job('101919452784')]))
         assert third.duplicates==0 and third.deliveries_queued==0
     finally:await db.close()
+
+
+@pytest.mark.asyncio
+async def test_warm_inventory_reuses_ineligible_details_and_retries_incomplete():
+    from job_bot.company_sources.detail_cache import DetailCache
+    now = 1793376000  # October 30, 2026, noon New York.
+    rejected = job(description='<p>Software internship duties.</p><p>Requires 4 years of professional experience.</p>')
+    damaged = job('100364523056', description=None)
+    first = BoeingSource(client([rejected, damaged]))
+    first._detail_cache = DetailCache(None, source_url=first.source_url, now=now)
+    assert not (await first.fetch()).observations
+    http = client([rejected, job('100364523056')])
+    second = BoeingSource(http)
+    second._detail_cache = DetailCache(first._detail_cache.snapshot(), source_url=second.source_url, now=now+60)
+    result = await second.fetch()
+    details = [c.args[1] for c in http.request.await_args_list if c.args[1] != API]
+    assert details == [damaged['row']['url']]
+    assert len(result.observations) == 1
