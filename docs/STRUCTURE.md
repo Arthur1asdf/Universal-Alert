@@ -51,6 +51,7 @@ Core application code.
 - `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
 - `concurrency.py` -- ordered detail batches, cancellation draining, longest observed cooldown and request-local counters
 - `coverage.py` -- Registry-derived company coverage and Jobright/GitHub exclusion policy
+- `daily_refresh.py` -- 2 AM New York cache boundaries and company poll wakeups with daylight saving support
 - `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and daily refresh
 - `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
@@ -446,6 +447,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_advisory_totals.py` -- Advisory totals across adapters, Workday rewind verification and actual-row limit diagnostics
 - `test_company_batch_continuation.py` -- Shared batch commits, continuation ordering and preserved progress on failure
 - `test_company_blocked_details.py` -- all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions
+- `test_company_daily_refresh.py` -- calendar boundary, durable cache invalidation and daylight saving regression coverage
 - `test_company_detail_cache.py` -- registered API detail reuse, incomplete recovery, durable failure/restart and refresh checks
 - `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
 - `test_company_future_opportunities.py` -- shared and company future-opportunity acceptance with Greenhouse identity guards
