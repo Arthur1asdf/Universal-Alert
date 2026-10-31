@@ -50,9 +50,10 @@ class FeedDiscordClient(discord.Client):
         company_source_pipeline: CompanySourcePipeline,
         publisher: TrackChannelPublisher,
         log_threads: LogThreads | None = None,
+        database: Database | None = None,
     ) -> None:
         intents = discord.Intents.default()
-        intents.message_content = False
+        intents.message_content = bool(config.discord_activity_log_channel_id)
         intents.members = bool(config.discord_activity_log_channel_id)
         intents.reactions = True
         # Nothing pings by default. Every mention this bot sends is an explicit
@@ -65,7 +66,7 @@ class FeedDiscordClient(discord.Client):
             allowed_mentions=discord.AllowedMentions.none(),
         )
         self.config = config
-        self.server_activity = ServerActivityLogger(config, self)
+        self.server_activity = ServerActivityLogger(config, self, database)
         self.pipeline = pipeline
         self.company_source_pipeline = company_source_pipeline
         self.publisher = publisher
@@ -155,7 +156,10 @@ class FeedDiscordClient(discord.Client):
         await self.server_activity.member_left(payload)
 
     async def on_message(self, message: discord.Message) -> None:
-        self.server_activity.remember_message(message)
+        await self.server_activity.remember_message(message)
+
+    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:
+        await self.server_activity.message_edited(payload)
 
     def _ensure_notification_task(self) -> None:
         task = self._poll_tasks.get("notifications")
@@ -392,6 +396,7 @@ async def run_bot() -> None:
         company_source_pipeline=company_source_pipeline,
         publisher=publisher,
         log_threads=log_threads,
+        database=database,
     )
     publisher.bind_client(client)
     try:
