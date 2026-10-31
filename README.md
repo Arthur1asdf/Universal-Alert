@@ -128,7 +128,7 @@ The current schema has four application tables:
 | --- | --- |
 | `canonical_jobs` | Job details, application URLs, compact source metadata and direct-observation display snapshots, delivery status, and Discord receipts. |
 | `feed_state` | Each source's polling checkpoints, baseline, and latest retry/error state. |
-| `app_state` | Bot-wide checkpoints, direct-copy receipts, and pending subscriber notifications with batch receipts. |
+| `app_state` | Bot-wide checkpoints, delivery/notification receipts, and saved activity message snapshots. |
 | `notification_preferences` | User track/category/company reaction selections, scoped to the preference channel and reaction type. |
 
 PostgreSQL also has Alembic's `alembic_version` bookkeeping table, for five tables total.
@@ -231,13 +231,15 @@ outside this scraper.
 Individual job posts disable mentions. Message Content Intent is not required.
 
 For server activity logs, set `DISCORD_ACTIVITY_LOG_CHANNEL_ID=1565432401398599680`
-in the production service environment and enable **Server Members Intent** under
-Developer Portal → application → Bot → Privileged Gateway Intents before restarting.
-The destination needs View Channel and Send Messages; leave the `_DEV` setting blank
-until a development channel exists. Logs show identities, channel/message IDs and
-observation times without mentions or message contents. Discord does not reliably
-identify who deleted a message; authors are available only for messages still in
-memory. See [coverage and limitations](docs/ARCHITECTURE.md#server-activity-logs).
+in the production service environment and enable **Server Members Intent** and
+**Message Content Intent** under Developer Portal → application → Bot → Privileged
+Gateway Intents before restarting. The destination needs View Channel, Send Messages
+and Attach Files; leave `_DEV` blank until a development channel exists. Deletion logs
+include saved text and author, with long text and attachment details in a text file.
+Snapshots survive restarts and follow message edits; original attachment files are
+not archived and their links may expire. All mentions are suppressed. Discord does
+not identify the deleting actor in its deletion event. See
+[coverage and limitations](docs/ARCHITECTURE.md#server-activity-logs).
 The example setting does not activate the running service; apply it to the service
 environment, deploy and restart, then verify readiness and event delivery.
 
