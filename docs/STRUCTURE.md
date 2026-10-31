@@ -553,7 +553,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_salesforce_company_source.py` -- Salesforce real tracks, feed reconciliation, malformed records, safe failures and HTTP cooldowns
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
-- `test_server_activity.py` -- activity scope, restart content, edits, safe attachments, bulk deletion and operator-output regressions
+- `test_server_activity.py` -- activity scope, durable edits versus stale caches, safe attachments, bulk deletion and operator-output regressions
 - `test_shopify_company_source.py` -- Shopify current/legacy schemas, synthetic tracks, atomic operator errors and durable cooldowns
 - `test_sitemap_discovery.py` -- Migrated source checkpoint parity, XML safety, membership changes and atomic operator failures
 - `test_skydio_company_source.py` -- Skydio real tracks, record skips, advisory totals, operator reports, HTTP retries and cooldowns
