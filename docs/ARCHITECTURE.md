@@ -279,9 +279,10 @@ Postgres in production, SQLite for tests. The current runtime creates 4 applicat
 |--------|---------|
 | `canonical_jobs` | URL identity, compact source metadata, delivery queue state, and Discord receipt |
 | `feed_state` | Poll checkpoints, baseline status, and latest source result/retry state |
-| `app_state` | Global baseline/digest, company discovery baselines and source checkpoints, direct-copy records/receipts, subscriber notification intents/batch checkpoints, and expiring employer-metadata cache |
+| `app_state` | Global baseline/digest, company discovery baselines and source checkpoints, direct-copy records/receipts, subscriber notification intents/batch checkpoints, expiring employer-metadata cache, and scoped activity snapshots |
 | `notification_preferences` | User track/category/company selections, scoped to the preference channel and normal/super reaction type |
 
+- Activity storage uses literal `server_activity:` keys including environment, destination, guild, channel and message ID. Partial updates merge; historical observations fill missing fields without replacing live edits. Consuming a snapshot replaces its content with a small deletion tombstone, preventing late callbacks from restoring it. Records survive startup on both backends; the storage prerequisite adds no table or runtime collection by itself.
 - Subscriber notification storage supports insert-once intents, conditional batch claims and terminal receipts in `app_state`, with literal environment/panel prefixes. Pending and completed records survive database initialization on SQLite and PostgreSQL; no schema migration or additional table is needed.
 
 - Alembic revision `20260913_0008` removes 13 empty legacy tables: `github_repo_state`, `board_seeds`, `company_requests`, `company_scan_targets`, `company_scan_history`, `job_user_profiles`, `job_application_statuses`, `process_notes`, `process_role_scopes`, `process_role_statuses`, `process_role_notes`, `process_note_reports`, and `process_activity_events`.
