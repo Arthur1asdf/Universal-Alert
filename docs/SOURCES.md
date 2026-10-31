@@ -216,7 +216,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Newest-first API ordering
 
-- **Incremental hourly collection:** 36 opted-in adapters stop each hourly query after four consecutive unchanged listing pages, using a durable raw-inventory fingerprint cache. Each query becomes due for full reconciliation daily at 2 AM America/New_York; initialization, backfills and new/changed scopes also cover the complete configured inventory. The [ordering matrix](DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans) lists enabled sources and retained full-scan exceptions. Backdated/edited jobs beyond the prefix may be delayed until reconciliation; no age-based delivery filter is reintroduced. Standalone read-only smoke scripts have no cache and retain full collection.
+- **Incremental hourly collection:** 37 opted-in adapters stop each hourly query after four consecutive unchanged listing pages, using a durable raw-inventory fingerprint cache. Each query becomes due for full reconciliation daily at 2 AM America/New_York; initialization, backfills and new/changed scopes also cover the complete configured inventory. The [ordering matrix](DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans) lists enabled sources and retained full-scan exceptions. Backdated/edited jobs beyond the prefix may be delayed until reconciliation; no age-based delivery filter is reintroduced. Standalone read-only smoke scripts have no cache and retain full collection.
 - Incremental and detail-cache regression coverage exercises real-format adapters, new/changed IDs, incomplete/blocked details, cancellation, durable restart, failed ingestion/state writes and daily/backfill refresh. A Micron fixture with 70 candidates makes 80 initial requests, then six unchanged requests (four listing pages plus two verification reads) and zero details. Standalone smoke checks remain full scans. See the [live API reversion evidence](DIRECT_SCRAPER_CURLS.md#api-first-four-page-polling-2026-10-30); local changes are not deployment.
 - The [October 30 registry-wide audit](DIRECT_SOURCE_ORDERING.md) accounts for all 107 sources: 34 explicit date/latest requests, four verified newest-first defaults, 16 paginated APIs without verified ordering, 48 complete feeds and five sitemaps. Boeing now requests Date Posted instead of relevance; Capital One explicitly requests descending dates in both internship and graduate queries. Full read-only runs accepted Boeing's one internship/six graduates in 89 requests and Capital One's three internships in seven requests. These are inventory counts, not delivery counts; deployment remains pending.
 - Boeing's Date Posted result can still contain out-of-order original dates. Workday and Rippling public request builders expose no date-sort field; NBCUniversal's fresh careers-page inspection returned HTTP 403. The audit records evidence and limitations without guessing parameters or dropping pagination.
@@ -1182,6 +1182,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 ### Fidelity Investments — verified 2026-10-27
 
 - Official jobs.fidelity.com links Workday fmr/FidelityCareers. Complete791-record board,25 candidate details; zero U.S. internships/two Leap graduates (SWE and Systems Analyst). Leap requires explicit college-to-full-time transition evidence; systems analysis technical duties are supported. Current U.S. internship closure agrees with the official program notice.
+- October 30: opted into four consecutive unchanged listing pages after baseline under the user's accepted older-prefix tradeoff. The observed four older records occupy part of a 20-row first page; new/changed listings reset the counter. Full initial/backfill and 2 AM New York reconciliation remain. No sort parameter, eligibility, identity or detail-cache policy changed; activation is pending deployment. [Ordering evidence and scope](DIRECT_SOURCE_ORDERING.md#fidelity-accepted-prefix-exception).
 
 ### Vanguard — verified 2026-10-27
 
@@ -1232,7 +1233,7 @@ Completed accepted and ordinary ineligible checks are reused until the next 2 AM
 | Disney | `disney` | Four unchanged pages per query after baseline |
 | eBay | `ebay` | Four unchanged pages per query after baseline |
 | F5 | `f5` | Four unchanged pages per query after baseline |
-| Fidelity Investments | `fidelity` | Existing configured collection |
+| Fidelity Investments | `fidelity` | Four unchanged pages after baseline; accepted older-prefix exception |
 | Humana | `humana` | Four unchanged pages per query after baseline |
 | Intel | `intel` | Existing configured collection |
 | JPMorganChase | `jpmorgan` | Four unchanged pages per query after baseline |

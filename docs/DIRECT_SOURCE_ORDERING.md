@@ -99,3 +99,11 @@ References: [Greenhouse public Job Board API](https://docs.greenhouse.io/job-boa
 - Atlassian and Cole retain iCIMS XML because no complete usable anonymous inventory API has been verified. Atlassian's current public gallery is HTML hydration; using that as runtime inventory would violate the project's API/XML rule.
 - EA retains XML: its verified RSS repeats the same limited 20 records despite pagination parameters, so it cannot replace complete discovery. A fresh website read returned HTTP 406 through the web reader.
 - Meta retains XML: previous public GraphQL probes returned HTTP 400 and the fresh job-search page read returned HTTP 429 through the web reader. No working complete anonymous API was established; existing source cooldowns/checkpoints remain.
+
+
+### Fidelity accepted prefix exception
+
+- The user explicitly accepted incremental polling after reviewing the 805-row sample: four older leading records occupy part of the first 20-row page, followed by nondecreasing displayed ages. These are four records, not four unchanged pages. The observed prefix alone cannot satisfy the stop threshold before reaching the newer section.
+- Fidelity now enables the shared four-consecutive-unchanged-advancing-page rule. New or changed records reset the streak; there is no fixed total-request ceiling. The collector retains the complete unfiltered Workday scope, existing local eligibility and canonical identities. No fictitious sort field or pinned-record exclusion was added.
+- This is a user-accepted source-specific heuristic, not a provider ordering guarantee. A different or longer upstream grouping can delay discoveries until reconciliation. Full initial/backfill scans, scope resets and the next run due at 2 AM America/New_York remain. Newly enabled listing history first requires a successful full scan even when canonical job history already exists.
+- Regression coverage uses 20-row pages with four older leading records: an unchanged poll stops after four listing requests; a new job on page 1 or page 4 resets the streak and is fetched before stopping after page 5 or page 8. The unvisited inventory tail remains remembered. Shared tests also cover backfill and daily full scans, changed records and totals, both tracks and persistence after successful ingestion. Local change; deployment pending.
