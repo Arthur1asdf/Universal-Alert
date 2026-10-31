@@ -390,12 +390,69 @@ async def test_missing_and_changing_totals_do_not_change_results(mode):
 
 
 @pytest.mark.asyncio
-async def test_detail_identity_conflict_fails_after_valid_job():
-    rows=samples(); rows[1]['detail']['title']='Different public internship title'
-    source=RTXSource(client(rows))
-    with pytest.raises(RTXResponseError,match='conflicting public detail identity'):
-        await source.fetch()
-    assert source._checkpoint=={}
+@pytest.mark.parametrize('localized_url', [False, True])
+async def test_detail_title_drift_preserves_workday_title_and_checkpoint(localized_url):
+    rows = samples()
+    rows[1]['search']['title'] = 'Software Engineering Intern - Search Display'
+    if localized_url:
+        rows[1]['detail']['externalUrl'] = rows[1]['detail']['externalUrl'].replace(
+            '/REC_RTX_Ext_Gateway/', '/en-US/REC_RTX_Ext_Gateway/')
+    source = RTXSource(client(rows))
+    result = await source.fetch()
+    assert len(result.observations) == 2
+    assert result.observations[1].title == rows[1]['detail']['title']
+    assert result.observations[1].application_url == BOARD + rows[1]['search']['externalPath']
+    assert len(json.loads(result.checkpoint)['entries']) == 2
+    source.restore_checkpoint(result.checkpoint)
+    assert (await source.fetch()).observations == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('detail_title', ['Tomahawk Flight Test, P5', 'Senior Software Engineer'])
+async def test_detail_title_drift_keeps_workday_eligibility(detail_title):
+    rows = samples()
+    rows[0]['search']['title'] = 'Tomahawk Flight Test Engineer'
+    rows[0]['detail']['title'] = detail_title
+    result = await RTXSource(client(rows)).fetch()
+    assert [o.external_id for o in result.observations] == [rows[1]['detail']['id']]
+    assert result.rejected == 1
+    assert len(json.loads(result.checkpoint)['entries']) == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('field', ['jobReqId', 'jobPostingId', 'externalUrl'])
+async def test_detail_identity_conflict_reaches_operator_without_ingestion(field, config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    rows = samples()
+    changes = {
+        'jobReqId': '00000000',
+        'jobPostingId': CANARY,
+        'externalUrl': rows[1]['detail']['externalUrl'].replace('/job/', '/job/' + CANARY + '-'),
+    }
+    rows[1]['detail'][field] = changes[field]
+    rows[1]['detail']['private'] = CANARY
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    try:
+        runner = CompanySourceRunner(config=config, database=db, pipeline=pipeline)
+        with pytest.raises(RTXResponseError, match='conflicting public detail identity') as caught:
+            await runner.run('rtx', client(rows))
+        pipeline.ingest_observations.assert_not_awaited()
+        for key in (RTXSource.source_id, 'incremental/' + RTXSource.source_id):
+            assert await db.get_company_source_checkpoint(key) is None
+        sent = await operator_output(config, caught.value)
+        output = sent['attachment'] + sent['embed']
+        for fragment in ('RTX', 'detail requisition=' + rows[1]['search']['bulletFields'][0],
+                         'fields: ' + field, 'GET ' + API, 'Expected:', 'Impact:', 'Next:',
+                         'Cause: Unknown', 'No adapter retry', 'body_chars',
+                         'request_elapsed_seconds', 'source_elapsed_seconds', 'max_details'):
+            assert fragment in output
+        assert CANARY not in output
+    finally:
+        await db.close()
 
 
 @pytest.mark.asyncio

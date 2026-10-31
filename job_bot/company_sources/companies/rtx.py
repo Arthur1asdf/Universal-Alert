@@ -375,11 +375,18 @@ class RTXSource:
         if (not re.fullmatch(r'[a-f0-9]{32}', d['id']) or not re.fullmatch(r'\d{8}', d['jobReqId'])
                 or not cls.application_url(d['externalUrl'])):
             return None
-        if (d['jobReqId'] != row['bulletFields'][0] or clean_feed_text(d['title']) != clean_feed_text(row['title'])
-                or d['jobPostingId'] != row['externalPath'].rsplit('/', 1)[-1]
-                or cls.application_url(d['externalUrl']) != BOARD + row['externalPath']):
-            raise RTXResponseError('matching listed/detail requisition, title and application path',
-                                   'conflicting public detail identity', evidence, context)
+        # Phenom can display a different title for the same Workday application.
+        # Workday's title remains authoritative for eligibility and publication.
+        identity_matches = {
+            'jobReqId': d['jobReqId'] == row['bulletFields'][0],
+            'jobPostingId': d['jobPostingId'] == row['externalPath'].rsplit('/', 1)[-1],
+            'externalUrl': cls.application_url(d['externalUrl']) == BOARD + row['externalPath'],
+        }
+        mismatches = [field for field, matches in identity_matches.items() if not matches]
+        if mismatches:
+            raise RTXResponseError('matching listed/detail requisition, posting ID and application path',
+                                   'conflicting public detail identity (fields: ' + ', '.join(mismatches) + ')',
+                                   evidence, context)
         country, location = d.get('country'), d.get('jobRequisitionLocation')
         if (not isinstance(country, Mapping) or not isinstance(location, Mapping)
                 or not isinstance(location.get('country'), Mapping)

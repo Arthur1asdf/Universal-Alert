@@ -367,7 +367,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/coleengineering.png": "Centered official CESI triangle mark on a white 256px tile",
     "job_bot/company_sources/logo_assets/originals/coleengineering.png": "Reviewed official Cole Engineering careers logo raster",
     "job_bot/company_sources/companies/rtx.py": "RTX newest-first Phenom listing, incremental polling and durable Workday detail backlog",
-    "tests/test_rtx_company_source.py": "RTX sort, four-page stops, durable detail backlog, eligibility, errors and publishing",
+    "tests/test_rtx_company_source.py": "RTX sort, four-page stops, detail backlog, title drift, identity errors, eligibility and publishing",
     "tests/fixtures/company_sources/rtx_jobs.json": "Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory",
     "tests/fixtures/company_sources/rtx_phenom_jobs.json": "Two sanitized live RTX Phenom search rows with Workday application paths and recency timestamps",
     "job_bot/company_sources/logo_assets/originals/rtx.png": "Reviewed official RTX Workday black wordmark raster",
