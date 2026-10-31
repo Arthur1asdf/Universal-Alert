@@ -905,7 +905,8 @@ class Database:
                              historical: bool = False, consume: bool = False) -> dict | None:
         """Read/merge a scoped snapshot; consumption removes content, retaining a tombstone.
 
-        The primary-runtime lock owns this state. History only fills missing fields;
+        The primary-runtime lock owns this state. History fills missing fields unless
+        its Discord edit timestamp proves the historical snapshot is newer;
         late history or edit callbacks cannot resurrect a consumed message.
         """
         if not key.startswith("server_activity:"):
@@ -922,7 +923,8 @@ class Database:
             if consume:
                 value = {"deleted": True}
             elif patch is not None and not (previous or {}).get("deleted"):
-                value = {**patch, **(previous or {})} if historical else {**(previous or {}), **patch}
+                older_history = historical and patch.get("revision", 0) <= (previous or {}).get("revision", 0)
+                value = {**patch, **(previous or {})} if older_history else {**(previous or {}), **patch}
             if value != previous:
                 self._connection.execute(
                     "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?) "

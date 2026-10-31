@@ -67,14 +67,17 @@ class ServerActivityLogger:
         except Exception as error:
             self.capture_failed(error, started, "save message", channel_id, guild_id)
 
-    def capture_failed(self, error: Exception, started: float, phase: str, channel_id: int, guild_id: int) -> None:
+    def capture_failed(self, error: Exception, started: float, phase: str, channel_id: int, guild_id: int, **metrics) -> None:
+        for name in ("status", "code"):
+            if isinstance(value := getattr(error, name, None), int):
+                metrics[f"discord_{name}"] = value
         self.logger.error(
             "server_activity_capture_failed environment=%s phase=%s channel=%s guild=%s error_type=%s; "
             "expected=durable message snapshot observed=operation failed; raw content/body withheld; cause unknown; "
-            "SDK timing, timeout, retries and HTTP evidence unavailable",
+            "SDK timing, timeout and retries unavailable; HTTP evidence unavailable unless in metrics",
             self.config.bot_environment, phase, channel_id, guild_id, type(error).__name__,
             extra={"alert_metrics": {"operation_elapsed_seconds": round(time.monotonic() - started, 3),
-                                     "author_cache_entries": len(self._authors), "application_retries": 0}},
+                                     "author_cache_entries": len(self._authors), "application_retries": 0, **metrics}},
         )
 
     async def validate_destination(self) -> None:
@@ -104,7 +107,12 @@ class ServerActivityLogger:
                 saved = await self.database.activity_state(
                     self.state_key(payload.guild_id, payload.channel_id, message_id), consume=True)
                 if saved is not None:
-                    snapshot = saved if saved.get("deleted") else {**snapshot, **saved, **(remembered or {})}
+                    if saved.get("deleted"):
+                        snapshot = saved
+                    elif saved.get("revision", 0) > snapshot.get("revision", 0):
+                        snapshot = {**snapshot, **saved}
+                    else:
+                        snapshot = {**saved, **snapshot}
             except Exception as error:
                 self.capture_failed(error, started, "read deleted message", payload.channel_id, payload.guild_id)
         return snapshot

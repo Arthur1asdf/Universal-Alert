@@ -30,6 +30,10 @@ async def test_content_survives_restart_and_consumption_prevents_resurrection(ac
         await db.initialize()
         expected = {**original, "content": "edited", "stickers": []}
         assert await db.activity_state(key) == expected
+        await db.activity_state(key, {"content": "newer history", "revision": 2}, historical=True)
+        expected.update(content="newer history", revision=2)
+        await db.activity_state(key, {"content": "older history", "revision": 1}, historical=True)
+        assert await db.activity_state(key) == expected
         assert await db.activity_state(key, consume=True) == expected
         await db.activity_state(key, original, historical=True)
         await db.activity_state(key, {"content": "late edit"})

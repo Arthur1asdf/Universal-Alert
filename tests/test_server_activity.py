@@ -35,7 +35,7 @@ def message(user=None, message_id=777, *, guild_id=123, channel_id=222):
     return SimpleNamespace(
         id=message_id, author=user or User(), guild=SimpleNamespace(id=guild_id),
         channel=SimpleNamespace(id=channel_id), content="the deleted text",
-        attachments=[], embeds=[], stickers=[], poll=None,
+        attachments=[], embeds=[], stickers=[], poll=None, edited_at=None,
     )
 
 

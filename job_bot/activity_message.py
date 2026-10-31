@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import json
+from datetime import datetime
 
 import discord
 
@@ -17,6 +18,8 @@ def user_label(user) -> str:
 
 def content_patch(data: dict) -> dict:
     patch = {key: data[key] for key in CONTENT_FIELDS if key in data}
+    if data.get("edited_timestamp"):
+        patch["revision"] = datetime.fromisoformat(data["edited_timestamp"].replace("Z", "+00:00")).timestamp()
     if "attachments" in patch:
         patch["attachments"] = [
             {key: item[key] for key in ("filename", "url", "size", "content_type", "description") if key in item}
@@ -26,7 +29,8 @@ def content_patch(data: dict) -> dict:
 
 
 def message_snapshot(message) -> dict:
-    snapshot = {"author": user_label(message.author), "bot": message.author.bot}
+    snapshot = {"author": user_label(message.author), "bot": message.author.bot,
+                "revision": message.edited_at.timestamp() if message.edited_at else 0}
     if message.author.bot:
         return snapshot
     return {**snapshot, **content_patch({
