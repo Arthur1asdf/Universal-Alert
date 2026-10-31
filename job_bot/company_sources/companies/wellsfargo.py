@@ -8,6 +8,8 @@ from job_bot.utils.http import HttpResponseError, HttpTimeoutError, RateLimitErr
 
 
 class WellsFargoSource(WorkdayBoardSource):
+    # Default order verified across shallow and deep public API pages.
+    supports_incremental_inventory = True
     source_id='company_api_wellsfargo'
     company_name='Wells Fargo'
     source_url='https://www.wellsfargojobs.com/'

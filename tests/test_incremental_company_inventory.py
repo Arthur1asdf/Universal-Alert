@@ -23,7 +23,7 @@ SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm', 'att', 'baesystem
            'capitalone', 'cisco', 'citi', 'dell', 'disney', 'docusign', 'ebay', 'humana',
            'jpmorgan', 'mastercard', 'micron', 'netflix', 'nvidia', 'proctergamble',
            'qualcomm', 'rivian', 'twilio', 'uber', 'universalparks', 'microsoft', 'northropgrumman', 'axiomspace',
-           'vanguard', 'universalmusic', 'f5')
+           'vanguard', 'universalmusic', 'f5', 'wellsfargo')
 
 
 def rows(n=60):
@@ -277,3 +277,54 @@ async def test_failed_state_or_ingestion_preserves_cache_and_reports_safe_operat
         assert await db.get_company_source_checkpoint(key) == before
     finally:
         await db.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('key', ['wellsfargo'])
+async def test_verified_default_order_stops_after_four_pages_and_resets_for_changed_rows(key):
+    from copy import deepcopy
+    from test_added_workday_sources import job as workday_job
+    from test_verizon_company_source import clone, row as verizon_row
+    from test_linkedin_company_source import job as linkedin_job, Response
+
+    if key in {'wellsfargo', 'fidelity'}:
+        records = [workday_job(key, i)['row'] for i in range(1, 9)]
+    elif key == 'verizon':
+        records = [verizon_row(clone(1100000+i)) for i in range(8)]
+    else:
+        records = [linkedin_job(744000100000000+i)['listing'] for i in range(8)]
+    current = deepcopy(records)
+    offsets = []
+
+    async def request(method, url, **kwargs):
+        body = kwargs['json'] if method == 'POST' else kwargs['params']
+        offset = body['offset']
+        offsets.append(offset)
+        rows = deepcopy(current[offset:offset+1])
+        return Response(json.dumps({'content' if key == 'linkedin' else 'jobPostings': rows,
+                                    'totalFound' if key == 'linkedin' else 'total': 800-offset}))
+
+    def source(state, now=NOW, force=False):
+        result = create_company_source(key, SimpleNamespace(request=AsyncMock(side_effect=request)))
+        result.page_size = 1
+        result.candidate = lambda row: False  # Retain rejected listings in the inventory ledger.
+        result._incremental_inventory = IncrementalInventory(state, source_url=result.source_url,
+                                                             now=now, force_full=force)
+        return result
+
+    first = source(None)
+    await first.fetch()
+    assert offsets == list(range(9))
+    state = first._incremental_inventory.snapshot()
+    offsets.clear()
+    await source(state, NOW+60).fetch()
+    assert offsets == [0, 1, 2, 3]
+    title_key = 'name' if key == 'linkedin' else 'title'
+    current[2][title_key] += ' changed'
+    offsets.clear()
+    await source(state, NOW+60).fetch()
+    assert offsets == list(range(7))  # Changed page resets the four-page streak.
+    for now, force in [(NOW+60, True), (NOW+86400, False)]:
+        offsets.clear()
+        await source(state, now, force).fetch()
+        assert offsets == list(range(9))
