@@ -23,7 +23,7 @@ SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm', 'att', 'baesystem
            'capitalone', 'cisco', 'citi', 'dell', 'disney', 'docusign', 'ebay', 'humana',
            'jpmorgan', 'mastercard', 'micron', 'netflix', 'nvidia', 'proctergamble',
            'qualcomm', 'rivian', 'twilio', 'uber', 'universalparks', 'microsoft', 'northropgrumman', 'axiomspace',
-           'vanguard', 'universalmusic', 'f5', 'wellsfargo', 'verizon', 'linkedin')
+           'vanguard', 'universalmusic', 'f5', 'wellsfargo', 'verizon', 'linkedin', 'fidelity')
 
 
 def rows(n=60):
@@ -280,7 +280,7 @@ async def test_failed_state_or_ingestion_preserves_cache_and_reports_safe_operat
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['wellsfargo', 'verizon', 'linkedin'])
+@pytest.mark.parametrize('key', ['wellsfargo', 'verizon', 'linkedin', 'fidelity'])
 async def test_verified_default_order_stops_after_four_pages_and_resets_for_changed_rows(key):
     from copy import deepcopy
     from test_added_workday_sources import job as workday_job
@@ -328,3 +328,41 @@ async def test_verified_default_order_stops_after_four_pages_and_resets_for_chan
         offsets.clear()
         await source(state, now, force).fetch()
         assert offsets == list(range(9))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('new_position,expected_pages', [(4, 5), (64, 8)])
+async def test_fidelity_older_prefix_does_not_hide_new_jobs_or_shorten_page_streak(new_position, expected_pages):
+    from test_added_workday_sources import client, job
+
+    # Four older jobs occupy part of a real 20-row page, not four whole pages.
+    pairs = [job('fidelity', i, title='Office Administrator') for i in range(1, 161)]
+    for i, pair in enumerate(pairs):
+        pair['row']['postedOn'] = 'Posted 18 Days Ago' if i < 4 else 'Posted Today'
+
+    async def fetch(current, state=None, now=NOW):
+        records = [pair['row'] for pair in current]
+        http = client('fidelity', current, [records[i:i+20] for i in range(0, len(records), 20)])
+        source = create_company_source('fidelity', http)
+        source._incremental_inventory = IncrementalInventory(state, source_url=source.source_url, now=now)
+        result = await source.fetch()
+        offsets = [call.kwargs['json']['offset'] for call in http.request.call_args_list if call.args[0] == 'POST']
+        return source._incremental_inventory, result, offsets, http
+
+    initial, _, offsets, _ = await fetch(pairs)
+    assert offsets == list(range(0, 161, 20))  # Full baseline includes the empty boundary.
+    state = initial.snapshot()
+    _, _, offsets, http = await fetch(pairs, state, NOW+60)
+    assert offsets == [0, 20, 40, 60]
+    assert all(call.args[0] == 'POST' for call in http.request.call_args_list)
+
+    added = job('fidelity', 9999)
+    added['row']['postedOn'] = 'Posted Today'
+    current = pairs[:new_position] + [added] + pairs[new_position:]
+    tracker, result, offsets, http = await fetch(current, state, NOW+60)
+    assert offsets == list(range(0, expected_pages*20, 20))
+    assert [observation.external_id for observation in result.observations] == [added['detail']['jobReqId']]
+    assert sum(call.args[0] == 'GET' for call in http.request.call_args_list) == 1
+    assert tracker.metrics()['incremental_queries_stopped'] == 1
+    saved = next(iter(json.loads(tracker.snapshot())['queries'].values()))
+    assert len(saved['records']) == 161  # Preserve the unvisited tail and the new job.

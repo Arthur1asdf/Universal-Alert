@@ -4,6 +4,9 @@ from job_bot.company_sources.public_json import eligible_track, text
 
 
 class FidelitySource(WorkdayBoardSource):
+    # User-accepted four-page overlap despite four older leading records in the
+    # October 30 sample; retain full initial/backfill and 2 AM reconciliation.
+    supports_incremental_inventory = True
     source_id='company_api_fidelity'
     company_name='Fidelity Investments'
     source_url='https://jobs.fidelity.com/'
