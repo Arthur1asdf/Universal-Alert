@@ -23,7 +23,7 @@ SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm', 'att', 'baesystem
            'capitalone', 'cisco', 'citi', 'dell', 'disney', 'docusign', 'ebay', 'humana',
            'jpmorgan', 'mastercard', 'micron', 'netflix', 'nvidia', 'proctergamble',
            'qualcomm', 'rivian', 'twilio', 'uber', 'universalparks', 'microsoft', 'northropgrumman', 'axiomspace',
-           'vanguard', 'universalmusic', 'f5', 'wellsfargo', 'verizon', 'linkedin', 'fidelity')
+           'vanguard', 'universalmusic', 'f5', 'wellsfargo', 'verizon', 'linkedin', 'fidelity', 'rtx')
 
 
 def rows(n=60):
@@ -158,6 +158,8 @@ async def test_every_opted_in_adapter_remembers_raw_inventory_and_stops_each_que
     monkeypatch.setattr('job_bot.company_sources.companies.micron.MicronSource.request_interval_seconds', 0)
     monkeypatch.setattr('job_bot.company_sources.pcs_api.PCSSearchSource.request_interval_seconds', 0)
     monkeypatch.setattr('job_bot.company_sources.companies.microsoft.MicrosoftSource.detail_interval_seconds', 0)
+    monkeypatch.setattr('job_bot.company_sources.companies.rtx.RTXSource.detail_interval_seconds', 0)
+    monkeypatch.setattr('job_bot.company_sources.companies.rtx.RTXSource.search_interval_seconds', 0)
     source = create_company_source(key, fixture_client(key))
     source._incremental_inventory = IncrementalInventory(None, source_url=source.source_url, now=NOW)
     full = await source.fetch()

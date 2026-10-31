@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from job_bot.company_sources.companies.rtx import API, BOARD, RTXSource, RTXResponseError
+from job_bot.company_sources.companies.rtx import API, BOARD, SEARCH_API, RTXSource, RTXResponseError
 from job_bot.utils.http import RateLimitError
 from test_company_http_recovery import Response, backoff, http_client
 from test_riot_company_source import operator_output
@@ -27,7 +27,7 @@ async def test_late_520_retries_same_page_and_preserves_operator_evidence(recove
 
     async def send(method, url, **kwargs):
         if method == 'POST':
-            offsets.append(kwargs['json']['offset'])
+            offsets.append(kwargs['json']['from'])
             if offsets[-1] == 2 and (not recover or not failures):
                 reply = Response('<html>' + CANARY + '</html>', status=520)
                 reply.headers['Content-Type'] = 'text/html'
@@ -68,6 +68,16 @@ def samples():
     return json.loads(Path('tests/fixtures/company_sources/rtx_jobs.json').read_text())[:2]
 
 
+def phenom_search(row):
+    """Synthetic Phenom listing of the historical Workday detail fixture."""
+    if not isinstance(row, dict):
+        return row
+    ids = row.get('bulletFields') or ['']
+    return {**row, 'jobId': ids[0], 'reqId': ids[0], 'siteType': 'external',
+            'applyUrl': BOARD + row.get('externalPath', '') + '/apply',
+            'location': row.get('locationsText'), 'postedDate': '2026-10-30T00:00:00.000+0000'}
+
+
 def client(rows=None, pages=None, failure=None, total=4813):
     rows = samples() if rows is None else rows
     details = {r['search']['externalPath']: r['detail'] for r in rows}
@@ -83,10 +93,11 @@ def client(rows=None, pages=None, failure=None, total=4813):
             if isinstance(failure[1], BaseException): raise failure[1]
             return Response(failure[1])
         if method == 'POST':
-            offset = kwargs['json']['offset']
+            assert url == SEARCH_API
+            offset = kwargs['json']['from']
             content = (pages.get(offset, []) if pages is not None else
                        [r['search'] for r in rows][offset:offset + RTXSource.page_size])
-            return Response({'jobPostings': content, 'total': total})
+            return Response({'refineSearch': {'status': 200, 'data': {'jobs': [phenom_search(r) for r in content]}, 'totalHits': total}})
         return Response({'jobPostingInfo': details[url.removeprefix(API)]})
     return SimpleNamespace(request=AsyncMock(side_effect=request))
 
@@ -108,7 +119,9 @@ async def test_real_tracks_dates_and_advisory_totals(total):
     assert all(CANARY not in str(o) for o in result.observations)
     for call in http.request.await_args_list:
         assert call.kwargs['read_body'] and call.kwargs['defer_rate_limits']
-        if call.args[0] == 'POST': assert call.kwargs['json']['appliedFacets'] == {}
+        if call.args[0] == 'POST':
+            assert call.kwargs['json']['selected_fields'] == {}
+            assert call.kwargs['json']['sort'] == {'field': 'postedDate', 'order': 'desc'}
 
 
 @pytest.mark.asyncio
@@ -118,7 +131,7 @@ async def test_short_duplicate_and_invalid_pages_advance_raw_offsets():
     http = client(rows, pages=pages)
     result = await RTXSource(http).fetch()
     assert len(result.observations) == 2 and result.rejected == 1
-    assert [c.kwargs['json']['offset'] for c in http.request.await_args_list if c.args[0] == 'POST'] == [0,1,2,3,4]
+    assert [c.kwargs['json']['from'] for c in http.request.await_args_list if c.args[0] == 'POST'] == [0,1,2,3,4]
 
 
 @pytest.mark.asyncio
@@ -217,8 +230,8 @@ async def test_failure_operator_output_and_no_checkpoint_advance(kind, monkeypat
     from job_bot.scrape_diagnostics import ScrapeFailure
     from job_bot.scrape_status import ScrapeStatusReporter
     rows = samples(); pages=None; failure=None
-    if kind == 'html': failure=(API+'/jobs', '<html>'+CANARY+'</html>')
-    if kind == 'envelope': failure=(API+'/jobs', {'private': CANARY})
+    if kind == 'html': failure=(SEARCH_API, '<html>'+CANARY+'</html>')
+    if kind == 'envelope': failure=(SEARCH_API, {'private': CANARY})
     if kind == 'conflict':
         changed=deepcopy(rows[0]['search']); changed['title']='Different public title'
         pages={0:[rows[0]['search']],1:[changed]}
@@ -335,7 +348,7 @@ async def test_real_http_body_retry_and_immediate_cooldown():
     import aiohttp
     from test_company_http_recovery import Response, http_client
     broken=Response(error=aiohttp.ClientPayloadError(CANARY))
-    good=Response(json.dumps({'jobPostings':[]}))
+    good=Response(json.dumps({'refineSearch': {'status': 200, 'data': {'jobs': []}}}))
     http=http_client([broken,good],retries=1)
     result=await RTXSource(http).fetch()
     assert not result.observations and http.request_attempts==2 and broken.released
@@ -393,3 +406,187 @@ async def test_live_software_hardware_and_multiple_us_locations():
     assert sum(o.track=='internship' for o in result.observations)==3
     assert any(o.title=='Electrical Engineer I - Test' for o in result.observations)
     assert any(len(o.locations)==2 for o in result.observations)
+
+
+def synthetic_jobs(count, *, technical=False):
+    jobs = []
+    template = samples()[0]
+    for index in range(count):
+        req = f'{19000000 + index:08d}'
+        row = json.loads(json.dumps(template).replace('01878662', req))
+        row['detail']['id'] = f'{index + 1:032x}'
+        if not technical:
+            row['search']['title'] = row['detail']['title'] = 'Office Administrator'
+        jobs.append(row)
+    return jobs
+
+
+async def incremental_fetch(jobs, *, state=None, checkpoint=None, now=1_800_000_000, force_full=False, http=None):
+    from job_bot.company_sources.incremental import IncrementalInventory
+    http = http or client(jobs)
+    source = RTXSource(http)
+    source.restore_checkpoint(checkpoint)
+    tracker = IncrementalInventory(state, source_url=source.source_url, now=now, force_full=force_full)
+    source._incremental_inventory = tracker
+    result = await source.fetch()
+    return result, tracker.snapshot(), http
+
+
+@pytest.mark.asyncio
+async def test_four_unchanged_pages_and_new_job_on_fourth_page_reset():
+    jobs = synthetic_jobs(500)
+    full, state, _ = await incremental_fetch(jobs)
+    assert full.pages_checked == 11
+    warm, _, http = await incremental_fetch(jobs, state=state, checkpoint=full.checkpoint, now=1_800_000_060)
+    assert warm.pages_checked == 4
+    assert [c.kwargs['json']['from'] for c in http.request.await_args_list] == [0, 50, 100, 150]
+    added = samples()[1]
+    changed = jobs[:150] + [added] + jobs[150:]
+    result, _, http = await incremental_fetch(changed, state=state, checkpoint=full.checkpoint, now=1_800_000_120)
+    assert len(result.observations) == 1 and result.observations[0].track == 'internship'
+    assert result.observations[0].posted_date == '2026-09-19'
+    searches = [c for c in http.request.await_args_list if c.args[0] == 'POST']
+    assert len(searches) == 8 and result.pages_checked == 9
+    assert all(c.kwargs['json']['sort'] == {'field': 'postedDate', 'order': 'desc'} for c in searches)
+    assert all(c.kwargs['json']['selected_fields'] == {} for c in searches)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('full_reason', ['backfill', 'daily'])
+async def test_backfill_and_daily_scan_reach_changed_tail(full_reason):
+    jobs = synthetic_jobs(300)
+    full, state, _ = await incremental_fetch(jobs)
+    jobs[-1] = samples()[1]
+    result, _, http = await incremental_fetch(jobs, state=state, checkpoint=full.checkpoint,
+        now=1_800_000_000 + (86400 if full_reason == 'daily' else 60), force_full=full_reason == 'backfill')
+    assert len(result.observations) == 1
+    assert len([c for c in http.request.await_args_list if c.args[0] == 'POST']) == 7
+
+
+@pytest.mark.asyncio
+async def test_equal_date_reordering_does_not_refetch_known_details():
+    jobs = synthetic_jobs(300)
+    full, state, _ = await incremental_fetch(jobs)
+    reordered = [row for start in range(0, len(jobs), 50) for row in reversed(jobs[start:start+50])]
+    result, _, _ = await incremental_fetch(reordered, state=state, checkpoint=full.checkpoint, now=1_800_000_060)
+    assert result.pages_checked == 4 and not result.observations
+
+
+@pytest.mark.asyncio
+async def test_pending_details_beyond_early_stop_survive_restarts(monkeypatch):
+    monkeypatch.setattr(RTXSource, 'page_size', 1)
+    monkeypatch.setattr(RTXSource, 'max_details', 1)
+    jobs = synthetic_jobs(6, technical=True)
+    # Existing deployments have completed their discovery baseline before migration.
+    old = json.dumps({'version': 2, 'initial_complete': True, 'entries': {}})
+    result, state, _ = await incremental_fetch(jobs, checkpoint=old)
+    assert not result.continue_after_checkpoint
+    assert len(json.loads(result.checkpoint)['pending']) == 5
+    observed = [result.observations[0].external_id]
+    for poll in range(1, 6):
+        result, state, http = await incremental_fetch(jobs, state=state, checkpoint=result.checkpoint,
+                                                      now=1_800_000_000 + poll * 60)
+        assert result.pages_checked == 5  # Four listings plus one detail, including the unseen tail.
+        observed.extend(o.external_id for o in result.observations)
+        assert len(json.loads(result.checkpoint)['entries']) == poll + 1
+    assert len(set(observed)) == 6
+    assert json.loads(result.checkpoint)['pending'] == {}
+    result, _, _ = await incremental_fetch(jobs, state=state, checkpoint=result.checkpoint, now=1_800_000_400)
+    assert result.pages_checked == 4 and not result.observations
+
+
+@pytest.mark.asyncio
+async def test_blocked_pending_tail_retries_after_deferral(monkeypatch):
+    from job_bot.utils.http import HttpResponseError
+    monkeypatch.setattr(RTXSource, 'page_size', 1)
+    jobs = synthetic_jobs(6, technical=True)
+    target = API + jobs[-1]['search']['externalPath']
+    error = HttpResponseError('GET', target, phase='response', observed='HTTP 403',
+                              status=403, elapsed=0.1, attempts=1, timeout=20, next_step='retry later')
+    full, state, _ = await incremental_fetch(jobs, http=client(jobs, failure=(target, error)))
+    checkpoint = json.loads(full.checkpoint)
+    assert len(checkpoint['pending']) == 1
+    warm, state, _ = await incremental_fetch(jobs, state=state, checkpoint=full.checkpoint, now=1_800_000_060)
+    assert warm.pages_checked == 4 and len(json.loads(warm.checkpoint)['pending']) == 1
+    checkpoint = json.loads(warm.checkpoint)
+    for entry in checkpoint['entries'].values():
+        if entry[-1] == 'blocked': entry[1] -= 3601
+    recovered, _, _ = await incremental_fetch(jobs, state=state, checkpoint=json.dumps(checkpoint), now=1_800_000_120)
+    assert recovered.pages_checked == 5
+    assert recovered.observations[0].external_id == jobs[-1]['detail']['id']
+    assert json.loads(recovered.checkpoint)['pending'] == {}
+
+
+@pytest.mark.asyncio
+async def test_removed_workday_detail_does_not_abort_other_jobs():
+    from job_bot.utils.http import HttpResponseError
+    jobs = samples()
+    target = API + jobs[0]['search']['externalPath']
+    error = HttpResponseError('GET', target, phase='response', observed='HTTP 404',
+                              status=404, elapsed=0.1, attempts=1, timeout=20, next_step='retry later')
+    result = await RTXSource(client(jobs, failure=(target, error))).fetch()
+    assert len(result.observations) == 1 and result.observations[0].track == 'internship'
+    assert result.rejected == 1
+
+
+@pytest.mark.parametrize('version', [1, 2])
+def test_old_checkpoint_migrates_without_resetting_discovery(version):
+    entries = {'a' * 64: ['b' * 64, 1700000000]}
+    source = RTXSource(None)
+    source.restore_checkpoint(json.dumps({'version': version, 'initial_complete': True, 'entries': entries}))
+    assert not source.requires_baseline and source._checkpoint == entries and source._pending_details == {}
+
+
+@pytest.mark.parametrize('field,value', [('applyUrl','https://evil.invalid/job/123/apply'),
+    ('applyUrl',BOARD + samples()[0]['search']['externalPath'] + '/apply?token=private'),
+    ('postedDate','unknown'), ('postedDate','2026-10-30'), ('reqId','00000000'),
+    ('siteType','internal'), ('title',None)])
+def test_phenom_unknown_record_and_unsafe_application_skipped(field, value):
+    row = phenom_search(samples()[0]['search'])
+    row[field] = value
+    assert RTXSource.phenom_record(row) is None
+
+
+def test_pending_checkpoint_rejects_nonpublic_fields_without_exposing_them():
+    source = RTXSource(None)
+    row = RTXSource.phenom_record(phenom_search(samples()[0]['search']))
+    row['private'] = CANARY
+    saved = json.dumps({'version': 3, 'initial_complete': True, 'entries': {},
+                        'pending': {row['externalPath']: row}})
+    with pytest.raises(ValueError) as exc:
+        source.restore_checkpoint(saved)
+    assert CANARY not in str(exc.value)
+
+
+def test_sanitized_live_phenom_listing_preserves_workday_paths():
+    raw = json.loads(Path('tests/fixtures/company_sources/rtx_phenom_jobs.json').read_text())
+    records = [RTXSource.phenom_record(row) for row in raw['refineSearch']['data']['jobs']]
+    assert all(records)
+    assert records[0]['bulletFields'] == ['01876475']
+    assert records[0]['externalPath'].endswith('Cell-Leader---AWW-Shift--Onsite-_01876475')
+    assert all(not row['externalPath'].endswith('/apply') for row in records)
+    assert records[0]['postedDate'] > records[1]['postedDate']
+
+
+@pytest.mark.asyncio
+async def test_new_api_failure_reaches_operator_without_partial_ingestion(config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    try:
+        runner = CompanySourceRunner(config=config, database=db, pipeline=pipeline)
+        with pytest.raises(RTXResponseError) as caught:
+            await runner.run('rtx', client(failure=(SEARCH_API, {'refineSearch': {'status': 500, 'data': {'jobs': []}, 'private': CANARY}})))
+        pipeline.ingest_observations.assert_not_awaited()
+        assert await db.get_company_source_checkpoint('incremental/' + RTXSource.source_id) is None
+        output = await operator_output(config, caught.value)
+        text = output['attachment'] + output['embed']
+        for fragment in ('RTX', 'POST https://careers.rtx.com/widgets', 'page=1', 'offset=0',
+                         'Expected:', 'Impact:', 'Next:', 'request_elapsed_seconds', 'body_chars'):
+            assert fragment in text
+        assert CANARY not in text
+    finally:
+        await db.close()

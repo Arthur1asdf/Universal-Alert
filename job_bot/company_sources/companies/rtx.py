@@ -1,4 +1,4 @@
-"""RTX public Workday inventory with paced, durable candidate-detail batches."""
+"""RTX newest-first Phenom inventory with durable Workday detail batches."""
 from __future__ import annotations
 
 import asyncio
@@ -17,6 +17,7 @@ from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoi
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import request_counts
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, technical_title
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.records import skip_record
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text
@@ -24,6 +25,7 @@ from job_bot.utils.http import (AsyncHttpClient, HttpResponseError, HttpTimeoutE
     DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, retry_after_seconds)
 
 API = 'https://globalhr.wd5.myworkdayjobs.com/wday/cxs/globalhr/REC_RTX_Ext_Gateway'
+SEARCH_API = 'https://careers.rtx.com/widgets'
 BOARD = 'https://globalhr.wd5.myworkdayjobs.com/REC_RTX_Ext_Gateway'
 PATH = re.compile(r'/job/[A-Za-z0-9%-]+/[A-Za-z0-9%-]+_(\d{8}(?:-\d+)?)')
 US_STATES = set('AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC'.split())
@@ -47,19 +49,23 @@ class RTXSource:
     source_id = 'company_api_rtx'
     company_name = 'RTX'
     source_url = 'https://careers.rtx.com/global/en'
-    page_size = 20
-    max_pages = 400
+    supports_incremental_inventory = True
+    page_size = 50
+    max_pages = 160
+    max_jobs = 8000
+    max_checkpoint_bytes = 8_000_000
     max_details = 40
     detail_concurrency = 1
     detail_interval_seconds = 2.0
     search_interval_seconds = 0.5
     refresh_seconds = 7 * 24 * 60 * 60
-    checkpoint_version = 2
+    checkpoint_version = 3
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient):
         self.http_client = http_client
         self._checkpoint = {}
+        self._pending_details = {}
         self._initial_complete = False
         self._inventory = None
         self._previous_request_start = None
@@ -70,21 +76,22 @@ class RTXSource:
 
     def restore_checkpoint(self, value):
         self._checkpoint = {}
+        self._pending_details = {}
         self._initial_complete = False
         if value is None:
             self._inventory = None
             return
         try:
-            if not isinstance(value, str) or len(value) > 2_000_000:
+            if not isinstance(value, str) or len(value.encode()) > self.max_checkpoint_bytes:
                 raise ValueError
             saved = json.loads(value)
             if not isinstance(saved, dict) or type(saved.get('version')) is not int:
                 raise ValueError
-            if saved['version'] not in (1, self.checkpoint_version):
+            if saved['version'] not in (1, 2, self.checkpoint_version):
                 self._inventory = None
                 return
             entries = saved.get('entries')
-            if (not isinstance(entries, dict) or len(entries) > self.max_pages * self.page_size
+            if (not isinstance(entries, dict) or len(entries) > self.max_jobs
                     or type(saved.get('initial_complete')) is not bool):
                 raise ValueError
             for key, entry in entries.items():
@@ -92,9 +99,19 @@ class RTXSource:
                         or not isinstance(entry[0], str) or not re.fullmatch(r'[0-9a-f]{64}', entry[0])
                         or type(entry[1]) is not int or not 0 <= entry[1] <= 4102444800):
                     raise ValueError
+            pending = saved.get('pending', {}) if saved['version'] == self.checkpoint_version else {}
+            if not isinstance(pending, dict) or len(pending) > self.max_jobs:
+                raise ValueError
+            for path, row in pending.items():
+                normalized = self.search_record(row)
+                if (normalized is None or path != normalized['externalPath']
+                        or not self.valid_recency(row.get('postedDate'))
+                        or row != {**normalized, 'postedDate': row['postedDate']}):
+                    raise ValueError
         except (ValueError, TypeError, RecursionError):
             raise ValueError('RTX checkpoint validation failed: expected bounded versioned JSON hashes/check times; saved values omitted.') from None
         self._checkpoint = entries
+        self._pending_details = pending
         self._initial_complete = saved['initial_complete']
         if self._initial_complete:
             self._inventory = None
@@ -180,6 +197,38 @@ class RTXSource:
         return {k: row[k] for k in ('title', 'externalPath', 'locationsText', 'bulletFields')}
 
     @staticmethod
+    def valid_recency(value):
+        if not isinstance(value, str):
+            return False
+        try:
+            return datetime.fromisoformat(value).tzinfo is not None
+        except ValueError:
+            return False
+
+    @classmethod
+    def phenom_record(cls, raw):
+        if (not isinstance(raw, Mapping) or raw.get('siteType') != 'external'
+                or raw.get('jobId') != raw.get('reqId')
+                or not cls.valid_recency(raw.get('postedDate'))):
+            return None
+        apply_url = raw.get('applyUrl')
+        url = cls.application_url(apply_url.removesuffix('/apply')) if isinstance(apply_url, str) else ''
+        if not url:
+            return None
+        row = cls.search_record(dict(title=raw.get('title'), externalPath=url.removeprefix(BOARD),
+                                     locationsText=raw.get('location'), bulletFields=[raw.get('jobId')]))
+        return {**row, 'postedDate': raw['postedDate']} if row else None
+
+    @classmethod
+    def search_body(cls, offset):
+        return dict(lang='en_global', deviceType='desktop', country='global', pageName='search-results',
+                    ddoKey='refineSearch', keywords='') | {
+            'global': True, 'size': cls.page_size, 'from': offset, 'selected_fields': {},
+            'all_fields': ['businessUnit', 'country', 'state', 'city', 'postalCode', 'type',
+                           'clearanceType', 'category', 'location', 'locationType', 'relocation', 'experienceLevel'],
+            'sort': {'field': 'postedDate', 'order': 'desc'}, 'jobs': True, 'counts': True}
+
+    @staticmethod
     def candidate(title):
         if EXCLUDED.search(title) or re.search(r'\b(?:II|III|IV|V|supervisor)\b', title):
             return False
@@ -189,21 +238,26 @@ class RTXSource:
 
     async def inventory(self, started):
         rows_by_path, offset, skipped = {}, 0, 0
+        scan = inventory_scan(self, SEARCH_API, self.search_body(0))
         for page in range(self.max_pages + 1):
             context = f'search page={page + 1} offset={offset} limit={self.page_size}'
-            data, evidence, context = await self.paced_request('POST', API + '/jobs', context, started,
-                json={'appliedFacets': {}, 'limit': self.page_size, 'offset': offset, 'searchText': ''})
-            rows = data.get('jobPostings') if isinstance(data, Mapping) else None
+            data, evidence, context = await self.paced_request('POST', SEARCH_API, context, started,
+                                                            json=self.search_body(offset))
+            envelope = data.get('refineSearch') if isinstance(data, Mapping) else None
+            payload = envelope.get('data') if isinstance(envelope, Mapping) and envelope.get('status') == 200 else None
+            rows = payload.get('jobs') if isinstance(payload, Mapping) else None
             evidence.update(raw_rows=offset, unique_ids=len(rows_by_path), page=page + 1)
             if not isinstance(rows, list):
-                raise RTXResponseError('jobPostings array', 'missing/invalid search envelope', evidence, context)
-            if len(rows) > self.page_size or (rows and page == self.max_pages):
+                raise RTXResponseError('refineSearch.status=200 and data.jobs array', 'missing/invalid search envelope', evidence, context)
+            if len(rows) > self.page_size or offset + len(rows) > self.max_jobs or (rows and page == self.max_pages):
                 raise RTXResponseError(f'at most {self.page_size} rows/page and {self.max_pages} data pages ending in an empty page',
                                        f'page_rows={len(rows)}; raw_rows={offset}', evidence, context)
             if not rows:
-                return rows_by_path, page + 1, skipped
+                return rows_by_path, page + 1, skipped, False
+            validated = []
             for raw in rows:
-                row = self.search_record(raw)
+                row = self.phenom_record(raw)
+                validated.append(row)
                 if row is None:
                     skipped += 1
                     skip_record(self.source_id, 'search_record')
@@ -214,20 +268,25 @@ class RTXSource:
                         f'conflicting requisition={row["bulletFields"][0]}', evidence, context)
                 rows_by_path[path] = row
             offset += len(rows)
+            if scan.page(validated, 'externalPath'):
+                return rows_by_path, page + 1, skipped, True
 
     async def fetch(self):
         started = time.monotonic()
         # Reuse only a bounded in-memory listing during initial batch continuation.
         # Restarts always re-list; completed initial scans re-list on every poll.
         if self._inventory is None or time.monotonic() - self._inventory[3] >= 900:
-            inventory, requests, skipped = await self.inventory(started)
-            self._inventory = (inventory, requests, skipped, time.monotonic())
+            inventory, requests, skipped, partial = await self.inventory(started)
+            self._inventory = (inventory, requests, skipped, time.monotonic(), partial)
         else:
-            inventory, _, _, _ = self._inventory
+            inventory, _, _, _, partial = self._inventory
             requests, skipped = 0, 0
+        # An early stop cannot discard unfinished checks or the cached unseen tail.
+        if partial:
+            inventory = inventory | {path: row for path, row in self._pending_details.items() if path not in inventory}
         now = int(datetime.now(UTC).timestamp())
         fingerprints = {self.digest(path): self.digest(row) for path, row in inventory.items()}
-        proposed = {key: entry for key, entry in self._checkpoint.items() if key in fingerprints}
+        proposed = {key: entry for key, entry in self._checkpoint.items() if partial or key in fingerprints}
         pending = [row for path, row in inventory.items() if self.candidate(row['title'])
                    and (self.digest(path) not in proposed
                         or proposed[self.digest(path)][0] != fingerprints[self.digest(path)]
@@ -240,9 +299,18 @@ class RTXSource:
         observations, records, ids = [], [], set()
         for row in selected:
             path = row['externalPath']
-            with blocked_detail(self.source_id, checkpointed=True) as attempt:
-                data, evidence, context = await self.paced_request('GET', API + path,
-                    f'detail requisition={row["bulletFields"][0]} selected={len(selected)} pending={len(pending)} inventory={len(inventory)}', started)
+            try:
+                with blocked_detail(self.source_id, checkpointed=True) as attempt:
+                    data, evidence, context = await self.paced_request('GET', API + path,
+                        f'detail requisition={row["bulletFields"][0]} selected={len(selected)} pending={len(pending)} inventory={len(inventory)}', started)
+            except HttpResponseError as error:
+                if error.status != 404:
+                    raise
+                # A public Phenom listing can outlive its Workday posting.
+                requests += 1
+                skip_record(self.source_id, 'detail_not_found')
+                proposed[self.digest(path)] = [fingerprints[self.digest(path)], now]
+                continue
             if attempt.blocked:
                 requests += 1
                 proposed[self.digest(path)] = [fingerprints[self.digest(path)], now, 'blocked']
@@ -261,8 +329,17 @@ class RTXSource:
                 skip_record(self.source_id, 'detail_record')
             proposed[self.digest(path)] = [fingerprints[self.digest(path)], now]
         complete = self._initial_complete or len(pending) == len(selected)
+        backlog = {row['externalPath']: row for row in pending[len(selected):]}
+        backlog.update({path: row for path, row in inventory.items()
+                        if proposed.get(self.digest(path), [])[-1:] == ['blocked']})
         checkpoint = json.dumps({'version': self.checkpoint_version, 'entries': proposed,
-                                 'initial_complete': complete}, sort_keys=True, separators=(',', ':'))
+                                 'initial_complete': complete, 'pending': backlog}, sort_keys=True, separators=(',', ':'))
+        if len(proposed) > self.max_jobs or len(checkpoint.encode()) > self.max_checkpoint_bytes:
+            raise RTXResponseError('bounded durable detail checkpoint', 'checkpoint entry/byte limit exceeded',
+                {'checkpoint_bytes': len(checkpoint.encode()), 'max_checkpoint_bytes': self.max_checkpoint_bytes,
+                 'checkpoint_entries': len(proposed), 'max_entries': self.max_jobs,
+                 'pending_details': len(backlog), 'source_elapsed_seconds': round(time.monotonic() - started, 3)},
+                'prepare checkpoint after fetch')
         if complete:
             self._inventory = None
         return CompanySourceResult(source_id=self.source_id, observations=observations,
