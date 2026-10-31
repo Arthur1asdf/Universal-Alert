@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.records import read_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import detail_batches, request_counts
@@ -43,6 +44,7 @@ class VerizonResponseError(ValueError):
 
 
 class VerizonSource:
+    supports_incremental_inventory = True
     supports_detail_inventory = True
     source_id = 'company_api_verizon'
     company_name = 'Verizon'
@@ -160,6 +162,7 @@ class VerizonSource:
     async def fetch(self) -> CompanySourceResult:
         started = time.monotonic()
         unique, skipped, requests, offset = {}, 0, 0, 0
+        scan = inventory_scan(self, API + "/jobs", self.body(0))
         for page in range(self.max_pages + 1):
             data, evidence, context = await self.request_json('POST', API + '/jobs',
                 f'search page={page+1} offset={offset} limit={self.page_size}', started, json=self.body(offset))
@@ -183,6 +186,8 @@ class VerizonSource:
                         f'conflicting ID={PATH.fullmatch(key)[1]}', evidence, context)
                 unique[key] = record
             offset += len(rows)
+            if scan.page(rows, 'externalPath'):
+                break
         candidates = [r for r in unique.values() if self.candidate(r['title'])]
         if len(candidates) > self.max_details:
             raise VerizonResponseError(f'at most {self.max_details} details',

@@ -51,6 +51,7 @@ Core application code.
 - `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
 - `concurrency.py` -- ordered detail batches, cancellation draining, longest observed cooldown and request-local counters
 - `coverage.py` -- Registry-derived company coverage and Jobright/GitHub exclusion policy
+- `daily_refresh.py` -- 2 AM New York cache boundaries and company poll wakeups with daylight saving support
 - `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and daily refresh
 - `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
@@ -111,7 +112,7 @@ Core application code.
 - `companies/epic.py` -- Epic public ID API, durable batches and canonical Avature details
 - `companies/epicgames.py` -- Epic Games verified public Greenhouse board
 - `companies/f5.py` -- F5 API collection with cached detail checks and verified newest-first overlap
-- `companies/fidelity.py` -- Fidelity Investments verified public careers inventory
+- `companies/fidelity.py` -- Fidelity Workday inventory with accepted four-page incremental polling
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/humana.py` -- Humana public Phenom pagination, local technical early-career gates and safe diagnostics
@@ -166,7 +167,7 @@ Core application code.
 - `companies/verizon.py` -- Verizon API collection with cached detail checks
 - `companies/visa.py` -- Visa API collection with cached detail checks
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
-- `companies/walmart.py` -- Walmart API collection with cached detail checks
+- `companies/walmart.py` -- Walmart global API discovery, local U.S. eligibility and cached details
 - `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
 - `companies/wellsfargo.py` -- Wells Fargo public Workday inventory with bounded search HTML recovery
 - `companies/whatnot.py` -- Whatnot anonymous Ashby GraphQL inventory and early-career JobPosting details
@@ -446,6 +447,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_advisory_totals.py` -- Advisory totals across adapters, Workday rewind verification and actual-row limit diagnostics
 - `test_company_batch_continuation.py` -- Shared batch commits, continuation ordering and preserved progress on failure
 - `test_company_blocked_details.py` -- all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions
+- `test_company_daily_refresh.py` -- calendar boundary, durable cache invalidation and daylight saving regression coverage
 - `test_company_detail_cache.py` -- registered API detail reuse, incomplete recovery, durable failure/restart and refresh checks
 - `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
 - `test_company_future_opportunities.py` -- shared and company future-opportunity acceptance with Greenhouse identity guards
@@ -565,7 +567,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_verizon_company_source.py` -- Verizon real internship/control fixtures, synthetic graduates, pagination and operator/HTTP regressions
 - `test_visa_company_source.py` -- Visa live graduate fixtures, synthetic internships, pagination, record skips, HTTP recovery and operator regressions
 - `test_voloridge_company_source.py` -- Voloridge live tracks, fellowship evidence, schema/privacy, HTTP recovery and operator regressions
-- `test_walmart_company_source.py` -- Walmart boundary/current-page job skips, retained-record rewinds, bounded recovery and operator reports
+- `test_walmart_company_source.py` -- Walmart global discovery, local U.S. filtering, detail caching, boundaries and operator reports
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
 - `test_wellsfargo_recovery.py` -- Wells Fargo search recovery, cancellation, cooldown and operator evidence regressions
 - `test_whatnot_company_source.py` -- Whatnot real tracks, malformed records, atomic operator errors and durable HTTP/cooldown checks

@@ -212,9 +212,11 @@ class BoeingSource:
     @classmethod
     def to_observation(cls, row, post, apply):
         if not isinstance(post, Mapping):
+            skip_record(cls.source_id, 'incomplete_detail_contract')
             return None
         for key in ('title', 'description', 'datePosted', 'url'):
             if not isinstance(post.get(key), str) or not post[key].strip():
+                skip_record(cls.source_id, 'incomplete_detail_contract')
                 return None
         ident = post.get('identifier')
         req = ident.get('value') if isinstance(ident, Mapping) else None
@@ -222,16 +224,20 @@ class BoeingSource:
         if (not isinstance(req, str) or not re.fullmatch(r'(?:JR|R)?\d+(?:-\d+)?', req)
                 or not isinstance(org, Mapping) or org.get('name') != 'Boeing'
                 or not any(cls.safe_apply(a, req) for a in apply)):
+            skip_record(cls.source_id, 'incomplete_detail_contract')
             return None
         title, description = clean_feed_text(post['title']), post['description']
         if not cls.valid_url(post['url']):
+            skip_record(cls.source_id, 'incomplete_detail_contract')
             return None
         try:
             posted = date.fromisoformat(post['datePosted'])
         except ValueError:
+            skip_record(cls.source_id, 'incomplete_detail_contract')
             return None
         places = post.get('jobLocation')
         if not isinstance(places, list):
+            skip_record(cls.source_id, 'incomplete_detail_contract')
             return None
         locations = []
         for place in places:
@@ -242,7 +248,10 @@ class BoeingSource:
             if (isinstance(city, str) and city.strip() and isinstance(state, str) and state.strip()
                     and is_us_location(f'{city}, {state}', trusted_us=False)):
                 locations.append(f'{clean_feed_text(city)}, {clean_feed_text(state)}')
-        if not locations or not cls.candidate({'title': title}):
+        if not locations:
+            skip_record(cls.source_id, 'incomplete_detail_contract')
+            return None
+        if not cls.candidate({'title': title}):
             return None
         text = BeautifulSoup(description, 'html.parser').get_text('\n', strip=True)
         if re.search(r'\b(?:not (?:(?:open|eligible|intended|suitable|available) )?(?:to |for )?(?:a |an )?(?:(?:new|recent)[ -]grad(?:uate)?s?|internship)|'
@@ -325,15 +334,16 @@ class BoeingSource:
             if observation is not None and (observation.title != row['title'] or post['url'] != row['url']):
                 raise BoeingResponseError('matching list/detail title and posting URL',
                                           f'conflicting job_id={row["id"]}', ev, ctx)
-            if observation is None:
-                skip_record(self.source_id, 'detail_job_or_eligibility')
-            return observation
+            # Structural failures defer inside the parser; completed eligibility
+            # rejections use False because the batch helper reserves None for
+            # incomplete/refused requests. Parser skips still invalidate the ticket.
+            return observation if observation is not None else False
 
         observations, checked_details = [], 0
         async for batch in detail_batches(candidates, one, limit=self.detail_concurrency, source_id=self.source_id, source=self):
             requests += len(batch)
             checked_details += len(batch)
-            observations.extend(o for _, o in batch if o is not None)
+            observations.extend(o for _, o in batch if o)
         content = [(o.external_id, o.title, o.locations, o.application_url, o.track, o.posted_date, o.raw_data)
                    for o in sorted(observations, key=lambda o: o.external_id)]
         return CompanySourceResult(source_id=self.source_id, observations=observations, pages_checked=requests,

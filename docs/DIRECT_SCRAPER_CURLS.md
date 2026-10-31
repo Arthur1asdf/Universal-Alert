@@ -2456,11 +2456,13 @@ curl --request GET --url 'https://www.optiver.com/join-us/jobs/technology/austin
 
 ### Graduate search — used by the adapter
 
+- October 30: country filtering moved locally. These four global keyword queries and the global Intern-family query retain complete configured pagination; removing the country facet does not establish newest-first order.
+
 ```bash
-curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"]},"limit":20,"offset":0,"searchText":"graduate"}'
+curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{},"limit":20,"offset":0,"searchText":"graduate"}'
 ```
 
-- Current policy verified 2026-10-20: repeat this country-only request with `graduate`, `entry level`, `early career`, and `new grad`; combine with the Intern-family request below. No technical group/department facet is used. Search matches are candidates, not proof of eligibility.
+- Repeat this global request with `graduate`, `entry level`, `early career`, and `new grad`; combine with the Intern-family request below. No technical group/department facet is used. Search matches are candidates, not proof of eligibility.
 - Advance each query by actual rows, with `limit:20`, until empty or a current-first-page rewind. Nonempty facets, original-first-page ID overlap or an exact repeated page trigger fresh requests at offset zero and the candidate offset. A match between the fresh first page and either observation at the candidate offset confirms the rewind, preserving multiplicity and ignoring ordering; the original page may differ. Unmatched or malformed jobs in a changed reread are excluded individually. Nonmatching pages continue after reconciling ordinary rereads against both the current candidate page and earlier pages; unknown or unmatched jobs are skipped and conflicting valid public fields fail. A nonempty match of retained valid records can also confirm a rewind after job rejection, while an empty filtered comparison cannot. Unmatched/unusable jobs from first-page and candidate checks are skipped for the attempt; matching valid records must agree. Conflicting valid records or falsely empty first pages restart all five queries once. Totals remain advisory; each query retains the 99-page/1,980-row bound.
 
 ### Historical department-partition diagnostics (superseded discovery scope)
@@ -2485,7 +2487,7 @@ curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.
 ### Intern employment-family inventory — used by the adapter
 
 ```bash
-curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"],"jobFamily":["e83ebdbd2a0a017e7530ee5947e9e0c3"]},"limit":20,"offset":0,"searchText":""}'
+curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{"jobFamily":["e83ebdbd2a0a017e7530ee5947e9e0c3"]},"limit":20,"offset":0,"searchText":""}'
 ```
 
 - The Intern employment-family facet is retained; the Business Analysis role-family restriction is removed. Distinct postings across internship/graduate queries are retained; conflicting cross-query records fail the snapshot.
@@ -2499,6 +2501,46 @@ curl --fail-with-body --silent --show-error --max-time 60 https://walmart.wd504.
 
 - Append each validated `externalPath` to the CXS API base. `jobPostingInfo` supplies stable 32-character posting `id`, `jobReqId`, title, description, primary/additional locations, country, `startDate`, `posted`, `canApply` and official `externalUrl`. No cookies, token, Origin or Referer are needed for either search or detail; JSON searches need Content-Type. Only public role fields are retained; questionnaire/configuration fields and HTML tracking attributes are discarded.
 - SWE `R-2630029` matches the new careers GraphQL detail and rendered hydration by requisition, title, description and September 10 publication date. Workday lists Bentonville; the newer site also advertises Bellevue/Sunnyvale. Preserve Workday's current advertised locations rather than inventing additional alternatives. Workday `posted/canApply` validates availability; the newer GraphQL `active:false` is not a reliable closure signal because this open, apply-enabled role carries it.
+
+### Sort experiments — diagnostic requests, not adapter configuration
+
+- Checked October 30 evening. Workday accepted but ignored all tested sort controls. The following HTTP-200 request still placed 30+ day jobs before Today jobs. Removing the two sort fields, reversing the direction or supplying invalid values left the ordered IDs unchanged. Use offsets 0/20 for graduate pages or 200 with empty searchText for the observed global boundary.
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 30 https://walmart.wd504.myworkdayjobs.com/wday/cxs/walmart/WalmartExternal/jobs -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"appliedFacets":{},"limit":20,"offset":200,"searchText":"","sortBy":"postedOn","sortOrder":"DESC"}'
+```
+
+- The separate careers API has a verified `newest` option. This first-page diagnostic generates a disposable anonymous search ID; it uses no account or saved browser credentials. In Postman, use a fresh thread_id once and retain that value and Postman's anonymous cookies for subsequent pages.
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 35 https://careers.walmart.com/api/graphql -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"queryId":"b0467c1f-f578-4261-9280-0ea4614f251c","variables":{"chatRequest":{"messages":[{"role":"user","content":[{"type":"text","text":"sort by newest and search again"}]}],"thread_id":"S-'"$(date +%s)-$(uuidgen)"'","channel":"job_search","context":{"job_search_context":{"sort":"newest","locale":"en_US","active_tab":"jobs","job_page":0,"content_page":0,"future_roles_page":0,"management_levels":[],"direct_search":true}}}},"headers":{}}'
+```
+
+- Results are under data.jobSearchAssistant.tool_messages[].artifact.jobs, with job_id and jobPostingStartDate. For subsequent pages, preserve the same anonymous client session/thread, set job_page to 1, 2, etc., carry the returned refined_query, keep sort newest and use the website's message “Show me page number 2”, etc. Do not reuse an anonymous thread from another cookie session: that returns THREAD_ACCESS_DENIED.
+- Three consecutive recheck pages were date-descending, with one duplicate among 30 rows; a subsequent first-page verification returned an upstream GraphQL error. Inspect GraphQL errors even on HTTP 200, and never interpret a missing artifact as an empty inventory. Full Workday parity and original-publication semantics remain unverified. No runtime strategy changed; [full evidence](DIRECT_SOURCE_ORDERING.md#walmart-sort-parameter-experiments-october-30-evening).
+
+### Walmart alternate-API validation requests
+
+- October 30 evening validation only; **not the configured collector**. A full Intern-scope scan found all seven previously accepted internships but missed a separately searchable U.S. internship. New-grad coverage and migration identity handling are not complete; [measured results and blocking evidence](DIRECT_SOURCE_ORDERING.md#walmart-alternate-api-migration-validation-october-30-evening).
+- This exact first-page curl returned ten date-descending jobs. The JSON Unicode escapes in refined_query represent ordinary single quotes. Intern is a bounded diagnostic scope, not a replacement for graduate coverage; no country/location facet is sent. A larger page_size in the context returned HTTP 400; ten is the verified page size.
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 35 'https://careers.walmart.com/api/graphql' \
+  -H 'Content-Type: application/json' -H 'Accept: application/json' \
+  --data '{"queryId":"b0467c1f-f578-4261-9280-0ea4614f251c","variables":{"chatRequest":{"messages":[{"role":"user","content":[{"type":"text","text":"filter using employmentTypes Intern"}]}],"thread_id":"S-'"$(date +%s)-$(uuidgen)"'","channel":"job_search","context":{"job_search_context":{"sort":"newest","locale":"en_US","active_tab":"jobs","job_page":0,"content_page":0,"future_roles_page":0,"management_levels":[],"direct_search":true,"refined_query":"jobId == \u0027*\u0027","selected_facets":{"EmploymentTypes":["Intern"]}}}}},"headers":{}}'
+```
+
+- In Postman, generate a fresh thread_id once, retain the response's anonymous cookies, and keep that ID on subsequent requests. Increment job_page by one, keep all context/sort/facets and returned refined_query, and change the message to “Show me page number 2”, etc. Follow actual jobs through the empty terminal response; totals are diagnostics. Supplying a filter with only the initial sort message and no refined query returned the global inventory, so validate the applied scope rather than trusting request keys.
+- The missing-ID control changes refined_query to `jobId == 'R-2690457'` while retaining the Intern facet. It returns the Data & Tech Transformation Intern absent from the completed 57-request scan. Public browser Intern filtering agreed on the scope; complete browser/API ID parity was not established.
+- Tested bulk-detail request; jobIds is a comma-separated string. Eight known requisitions were also tested together. Only public role/identity/date/location fields are needed; discard questionnaire and other unrelated metadata.
+
+```bash
+curl --fail-with-body --silent --show-error --max-time 35 'https://careers.walmart.com/api/graphql' \
+  -H 'Content-Type: application/json' -H 'Accept: application/json' \
+  --data '{"queryId":"db54b06d-3bde-432b-a303-cf94499f261a","variables":{"jobIds":"R-2630029","languageCode":"en_US","isExternal":true},"headers":{}}'
+```
+
+- Details are in data.bulkUnifiedJobDetails. Publication date, title and requisition matched fresh Workday details for all eight known accepted jobs. Preserve the existing Workday posting ID and application URL; GraphQL jobPostingId is different. Do not treat active:false as closed: all eight open/apply-enabled checks had that value. HTTP 200 with GraphQL errors or missing artifacts is a failure, never an empty inventory. Anonymous session values must not enter persistent scope hashes or diagnostics.
 
 ### Historical coverage, result and scope changes
 
@@ -4480,3 +4522,39 @@ curl --request POST 'https://careers.t-mobile.com/api/get-jobs?page_number=1&pag
 
 - Registry keys, source codes and all notification choices remain unchanged. The panel mapping is covered by tests; no Discord message, database write, deployment or live synchronization occurred during these probes. The earlier sitemap-migration queue is superseded.
 - Current validation: the complete suite passed **14,160 tests**, with 32 environment-gated skips. Focused cache, incremental, PCS, incomplete-record and unknown-job tests passed 2,340 cases. Documentation generation/checks and skill validation also passed.
+
+## Remaining slow-source API probes 2026-10-30
+
+Research follow-up for RTX, Intel, Fidelity, Leidos, Booz Allen and NBCUniversal. The investigation made no production state, registration or adapter changes; Fidelity was subsequently opted into the shared four-page rule under the [accepted prefix exception](DIRECT_SOURCE_ORDERING.md#fidelity-accepted-prefix-exception). Its request below remains unchanged. Detailed counterexamples and limitations are in the [ordering audit](DIRECT_SOURCE_ORDERING.md#remaining-slow-source-fix-investigation-october-30-evening).
+
+- Each of the five Workday requests below was tested as written, with added postedOn DESC and ASC controls, with a postedDate sort object, with limit 50, and unchanged again. Sort variants preserved the exact baseline ID order; the unchanged reread agreed. All five limit-50 probes returned 400. Successful sort-probe status did not mean the requested order was applied.
+- Follow-up empty-search/facet scans found ordinary Intel reversals beyond Spotlight jobs and global Leidos/Booz Allen reversals; removing search terms is insufficient. Fidelity returned 805 rows before a first-page-head recurrence, with only an initial four-record older prefix observed. Its precise ordering/prefix contract remains unverified.
+- Keep limit 20 and advance offset by raw rows for Workday. These were bounded diagnostic samples, not a replacement collection policy. Retain each adapter's current scopes and end checks.
+
+```bash
+curl --silent --show-error --max-time 30 'https://globalhr.wd5.myworkdayjobs.com/wday/cxs/globalhr/REC_RTX_Ext_Gateway/jobs' --header 'Accept: application/json' --header 'Content-Type: application/json' --data-raw '{"appliedFacets":{},"limit":20,"offset":1180,"searchText":""}'
+curl --silent --show-error --max-time 30 'https://intel.wd1.myworkdayjobs.com/wday/cxs/intel/External/jobs' --header 'Accept: application/json' --header 'Content-Type: application/json' --data-raw '{"appliedFacets":{},"limit":20,"offset":20,"searchText":""}'
+curl --silent --show-error --max-time 30 'https://wd1.myworkdaysite.com/wday/cxs/fmr/FidelityCareers/jobs' --header 'Accept: application/json' --header 'Content-Type: application/json' --data-raw '{"appliedFacets":{},"limit":20,"offset":0,"searchText":""}'
+curl --silent --show-error --max-time 30 'https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/jobs' --header 'Accept: application/json' --header 'Content-Type: application/json' --data-raw '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"]},"limit":20,"offset":0,"searchText":"graduate"}'
+curl --silent --show-error --max-time 30 'https://bah.wd1.myworkdayjobs.com/wday/cxs/bah/BAH_Jobs/jobs' --header 'Accept: application/json' --header 'Content-Type: application/json' --data-raw '{"appliedFacets":{},"limit":20,"offset":0,"searchText":"university"}'
+```
+
+Explicitly tested RTX diagnostic: HTTP 200, but the same page-60 IDs and 8-days-to-7-days reversal as the baseline. The added fields are not a verified supported control.
+
+```bash
+curl --silent --show-error --max-time 30 'https://globalhr.wd5.myworkdayjobs.com/wday/cxs/globalhr/REC_RTX_Ext_Gateway/jobs' --header 'Accept: application/json' --header 'Content-Type: application/json' --data-raw '{"appliedFacets":{},"limit":20,"offset":1180,"searchText":"","sortBy":"postedOn","sortOrder":"DESC"}'
+```
+
+NBCUniversal's [official public posting API](https://developers.smartrecruiters.com/docs/endpoints) supports limit/offset. The following request and offsets 100, 200, 300, 400 and 500 returned 436 unique records then an empty array, in 7.28 seconds including pacing. All releasedDate values descended, from October 30 to April 10. This verifies observed default ordering and inventory request cost only; no details or eligible counts were collected. It is not an implemented warm-cache benchmark.
+
+```bash
+curl --silent --show-error --max-time 30 'https://api.smartrecruiters.com/v1/companies/NBCUniversal3/postings?limit=100&offset=0'
+```
+
+Rows are content; IDs are id, title is name, country is location.country, and date is releasedDate. Increment offset by actual rows through the empty response; totalFound is advisory. All ten previously read website-first-page IDs were present, but full comparison failed when the website endpoint returned 403. The adapter's actual time parameter did not resolve the refusal. The following no-time page-one request is a failing diagnostic, not an empty inventory:
+
+```bash
+curl --silent --show-error --max-time 30 'https://www.nbcunicareers.com/api/opensearch/brjobs?_format=json&page=1'
+```
+
+Retain the existing NBCUniversal collector until the scope comparison and canonical identity/eligibility/cache regression checks are resolved. Separate site research found RTX challenges, Fidelity/Leidos public script 403 responses, and an empty Booz Allen linked RSS response; none established an alternate runtime API. README and shared runtime contracts were reviewed and remain unchanged by this research.

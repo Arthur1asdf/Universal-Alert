@@ -5,12 +5,13 @@ import json
 
 import pytest
 
-from job_bot.company_sources.detail_cache import DetailCache, REFRESH_SECONDS, detail_candidates
+from job_bot.company_sources.detail_cache import DetailCache, detail_candidates
 from job_bot.company_sources.incremental import IncrementalInventory
 from job_bot.company_sources.records import skip_record
 from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY, create_company_source
 from test_company_record_skips import fixture_client
 
+REFRESH_SECONDS = 24 * 60 * 60
 NOW = 1_800_000_000
 URL = 'https://example.test/jobs'
 
@@ -140,7 +141,7 @@ async def test_durable_details_survive_restart_refresh_daily_and_backfill(config
         new = await runner.run('test_corp', DummyHttpClient())
         assert new.pages_checked == 2 and new.deliveries_queued == 1
         clock[0] = NOW + REFRESH_SECONDS
-        assert (await runner.run('test_corp', DummyHttpClient())).pages_checked == 3
+        assert (await runner.run('test_corp', DummyHttpClient())).pages_checked == 4
         assert (await runner.run('test_corp', DummyHttpClient(), backfill=True)).pages_checked == 4
     finally:
         await db.close()

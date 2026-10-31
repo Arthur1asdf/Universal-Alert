@@ -6,6 +6,7 @@ import time
 
 import discord
 
+from job_bot.company_sources.daily_refresh import company_poll_delay
 from job_bot.company_sources.runner import CompanySourcePipeline
 from job_bot.config import configure_logging, load_config
 from job_bot.database import Database
@@ -252,6 +253,7 @@ class FeedDiscordClient(discord.Client):
     ) -> None:
         while not self.is_closed() and not self._shutdown.is_set():
             started = time.monotonic()
+            wall_started = time.time()
             unexpected_error: Exception | None = None
             with capture_error_logs(feed_group) as logged_errors:
                 try:
@@ -274,6 +276,9 @@ class FeedDiscordClient(discord.Client):
                     unexpected_error = exc
             stats = include_logged_errors(stats, logged_errors, unexpected_error)
             elapsed = time.monotonic() - started
+            delay = max(1.0, interval_seconds - elapsed)
+            if feed_group == "company_sources":
+                delay = company_poll_delay(interval_seconds, elapsed, wall_started, time.time())
             reported = None
             report_started = time.monotonic()
             try:
@@ -282,7 +287,7 @@ class FeedDiscordClient(discord.Client):
                     elapsed_seconds=elapsed,
                     stats=stats,
                     unexpected_error=unexpected_error,
-                    poll_interval_seconds=interval_seconds,
+                    poll_interval_seconds=elapsed + delay,
                 )
             except Exception:
                 self.logger.exception(
@@ -294,7 +299,6 @@ class FeedDiscordClient(discord.Client):
                 )
             if reported is None and (alerts := getattr(self, "error_alerts", None)) is not None:
                 alerts.enqueue(ScrapeStatusReporter._failures(stats, unexpected_error), feed_group=feed_group)
-            delay = max(1.0, interval_seconds - elapsed)
             self.logger.info(
                 "feed_poll_scheduled feed_group=%s interval_seconds=%s elapsed_seconds=%.2f "
                 "next_poll_seconds=%.2f sent=%s errors=%s",

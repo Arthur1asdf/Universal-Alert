@@ -489,7 +489,7 @@ the configured channels. Never commit or screenshot `.env` or a bot token.
 - Prefer a working verified API over XML. For a missing sort control, compare default job IDs and dates with the official site under equivalent filters; an unsorted or undated match does not establish newest-first ordering.
 - Only verified newest-first sources opt into the shared four-consecutive-unchanged-page rule. Preserve complete initial/backfill scans, daily per-query reconciliation, independent queries and existing verification reads.
 - Detail-reading API adapters opt into `supports_detail_inventory`; wrap the complete sequential detail/eligibility loop with `detail_candidates`, or pass `source=self` to `detail_batches`. Validate listing envelopes and identities before skipping known fingerprints. Hash stable public rows, not loop positions. Never pre-materialize the sequential iterator.
-- Completed accepted and ineligible checks can skip HTTP until a listing changes or its 24-hour refresh expires. Missing/blocked details stay due through the shared skip/defer hooks. Commit through the runner only after successful ingestion, and test failure/restart/backfill behavior. Existing checkpointed sources retain their own documented schedules.
+- Completed accepted and ineligible checks can skip HTTP until a listing changes or the next 2 AM New York refresh boundary arrives. Missing/blocked details stay due through the shared skip/defer hooks. Commit through the runner only after successful ingestion, and test failure/restart/backfill behavior. Existing checkpointed sources retain their own documented schedules.
 
 ## 9. Scheduling, concurrency, and failure behavior
 
@@ -882,7 +882,7 @@ strategies merge into the rest of the application.
 
 Northrop registration retains the companies-3 / 🇫 choice. Current PCS API tests cover search ordering, advisory totals, eligibility and cached detail avoidance; legacy XML tests explicitly target the inactive implementation.
 
-The historical Northrop XML checkpoint used accepted/rejected fingerprints and a seven-day refresh. The registered API now uses the shared 24-hour caches and leaves old XML state unused. Existing canonical jobs do not replace the first complete API inventory.
+The historical Northrop XML checkpoint used accepted/rejected fingerprints and a seven-day refresh. The registered API now uses the shared nightly caches and leaves old XML state unused. Existing canonical jobs do not replace the first complete API inventory.
 
 Batch continuation requires a checkpoint and restore hook. Request it only while an initial scan remains unfinished; never advance state before shared ingestion and success recording complete. Preserve pacing across batch boundaries and test restart, write failure and partial ingestion.
 

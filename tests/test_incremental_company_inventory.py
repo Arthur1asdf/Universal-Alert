@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from job_bot.company_sources.base import CompanySourceResult
-from job_bot.company_sources.incremental import FULL_SCAN_SECONDS, IncrementalInventory, inventory_scan
+from job_bot.company_sources.incremental import IncrementalInventory, inventory_scan
 from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY, create_company_source
 from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
@@ -16,13 +16,14 @@ from job_bot.scrape_status import ScrapeStatusReporter
 from test_company_record_skips import fixture_client
 from test_company_source_runner import DummyHttpClient, _observation
 
+FULL_SCAN_SECONDS = 24 * 60 * 60
 NOW = 1_800_000_000
 URL = 'https://example.com/jobs'
 SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm', 'att', 'baesystems',
            'capitalone', 'cisco', 'citi', 'dell', 'disney', 'docusign', 'ebay', 'humana',
            'jpmorgan', 'mastercard', 'micron', 'netflix', 'nvidia', 'proctergamble',
            'qualcomm', 'rivian', 'twilio', 'uber', 'universalparks', 'microsoft', 'northropgrumman', 'axiomspace',
-           'vanguard', 'universalmusic', 'f5')
+           'vanguard', 'universalmusic', 'f5', 'wellsfargo', 'verizon', 'linkedin', 'fidelity')
 
 
 def rows(n=60):
@@ -276,3 +277,92 @@ async def test_failed_state_or_ingestion_preserves_cache_and_reports_safe_operat
         assert await db.get_company_source_checkpoint(key) == before
     finally:
         await db.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('key', ['wellsfargo', 'verizon', 'linkedin', 'fidelity'])
+async def test_verified_default_order_stops_after_four_pages_and_resets_for_changed_rows(key):
+    from copy import deepcopy
+    from test_added_workday_sources import job as workday_job
+    from test_verizon_company_source import clone, row as verizon_row
+    from test_linkedin_company_source import job as linkedin_job, Response
+
+    if key in {'wellsfargo', 'fidelity'}:
+        records = [workday_job(key, i)['row'] for i in range(1, 9)]
+    elif key == 'verizon':
+        records = [verizon_row(clone(1100000+i)) for i in range(8)]
+    else:
+        records = [linkedin_job(744000100000000+i)['listing'] for i in range(8)]
+    current = deepcopy(records)
+    offsets = []
+
+    async def request(method, url, **kwargs):
+        body = kwargs['json'] if method == 'POST' else kwargs['params']
+        offset = body['offset']
+        offsets.append(offset)
+        rows = deepcopy(current[offset:offset+1])
+        return Response(json.dumps({'content' if key == 'linkedin' else 'jobPostings': rows,
+                                    'totalFound' if key == 'linkedin' else 'total': 800-offset}))
+
+    def source(state, now=NOW, force=False):
+        result = create_company_source(key, SimpleNamespace(request=AsyncMock(side_effect=request)))
+        result.page_size = 1
+        result.candidate = lambda row: False  # Retain rejected listings in the inventory ledger.
+        result._incremental_inventory = IncrementalInventory(state, source_url=result.source_url,
+                                                             now=now, force_full=force)
+        return result
+
+    first = source(None)
+    await first.fetch()
+    assert offsets == list(range(9))
+    state = first._incremental_inventory.snapshot()
+    offsets.clear()
+    await source(state, NOW+60).fetch()
+    assert offsets == [0, 1, 2, 3]
+    title_key = 'name' if key == 'linkedin' else 'title'
+    current[2][title_key] += ' changed'
+    offsets.clear()
+    await source(state, NOW+60).fetch()
+    assert offsets == list(range(7))  # Changed page resets the four-page streak.
+    for now, force in [(NOW+60, True), (NOW+86400, False)]:
+        offsets.clear()
+        await source(state, now, force).fetch()
+        assert offsets == list(range(9))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('new_position,expected_pages', [(4, 5), (64, 8)])
+async def test_fidelity_older_prefix_does_not_hide_new_jobs_or_shorten_page_streak(new_position, expected_pages):
+    from test_added_workday_sources import client, job
+
+    # Four older jobs occupy part of a real 20-row page, not four whole pages.
+    pairs = [job('fidelity', i, title='Office Administrator') for i in range(1, 161)]
+    for i, pair in enumerate(pairs):
+        pair['row']['postedOn'] = 'Posted 18 Days Ago' if i < 4 else 'Posted Today'
+
+    async def fetch(current, state=None, now=NOW):
+        records = [pair['row'] for pair in current]
+        http = client('fidelity', current, [records[i:i+20] for i in range(0, len(records), 20)])
+        source = create_company_source('fidelity', http)
+        source._incremental_inventory = IncrementalInventory(state, source_url=source.source_url, now=now)
+        result = await source.fetch()
+        offsets = [call.kwargs['json']['offset'] for call in http.request.call_args_list if call.args[0] == 'POST']
+        return source._incremental_inventory, result, offsets, http
+
+    initial, _, offsets, _ = await fetch(pairs)
+    assert offsets == list(range(0, 161, 20))  # Full baseline includes the empty boundary.
+    state = initial.snapshot()
+    _, _, offsets, http = await fetch(pairs, state, NOW+60)
+    assert offsets == [0, 20, 40, 60]
+    assert all(call.args[0] == 'POST' for call in http.request.call_args_list)
+
+    added = job('fidelity', 9999)
+    added['row']['postedOn'] = 'Posted Today'
+    current = pairs[:new_position] + [added] + pairs[new_position:]
+    tracker, result, offsets, http = await fetch(current, state, NOW+60)
+    assert offsets == list(range(0, expected_pages*20, 20))
+    assert [observation.external_id for observation in result.observations] == [added['detail']['jobReqId']]
+    assert sum(call.args[0] == 'GET' for call in http.request.call_args_list) == 1
+    assert tracker.metrics()['incremental_queries_stopped'] == 1
+    saved = next(iter(json.loads(tracker.snapshot())['queries'].values()))
+    assert len(saved['records']) == 161  # Preserve the unvisited tail and the new job.

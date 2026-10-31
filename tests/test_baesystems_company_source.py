@@ -245,3 +245,30 @@ async def test_tls_setup_failure_is_actionable(config_factory,monkeypatch):
     output=await operator_output(config_factory(),caught.value)
     assert 'TLS setup' in output['attachment'] and 'certifi' in output['attachment']
     assert 'private-token' not in repr(output)
+
+
+@pytest.mark.asyncio
+async def test_warm_poll_caches_completed_ineligible_details_but_recovers_incomplete():
+    from job_bot.company_sources.detail_cache import DetailCache
+    now = int(datetime(2026, 10, 30, 16, tzinfo=UTC).timestamp())
+    records = fixture()
+    records[0]['detail']['requiredSkillsEducation'] = 'Requires four years of professional experience.'
+    records[1]['detail']['description'] = None
+    first = Source(client(records))
+    first._detail_cache = DetailCache(None, source_url=first.source_url, now=now)
+    result = await first.fetch()
+    assert len(result.observations) == 1
+    # The rejected job is unchanged; only the incomplete job should need another GET.
+    recovered = fixture()
+    recovered[0] = records[0]
+    http = client(recovered)
+    second = Source(http)
+    second._detail_cache = DetailCache(first._detail_cache.snapshot(), source_url=second.source_url, now=now+60)
+    result = await second.fetch()
+    gets = [c.args[1] for c in http.request.await_args_list if c.args[0] == 'GET']
+    assert gets == ['https://jobs.baesystems.com/global/en/job/' + records[1]['detail']['jobId']]
+    assert len(result.observations) == 1
+    # Complete checks refresh at the daily boundary, including ineligible jobs.
+    third = Source(client(recovered))
+    third._detail_cache = DetailCache(second._detail_cache.snapshot(), source_url=third.source_url, now=now+86400)
+    assert (await third.fetch()).pages_checked == 5
