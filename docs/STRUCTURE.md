@@ -420,7 +420,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `sitemap_helpers.py` -- Minimal namespaced sitemap fixture encoding
 - `test_abbott_company_source.py` -- Abbott pagination/transport operator evidence, public visibility, eligibility and no-partial-ingestion regressions
 - `test_activity_history.py` -- history pagination, restarts, edit races, scope, task shutdown and safe operator failures
-- `test_activity_state.py` -- SQLite/Postgres activity snapshot persistence, partial edits, literal scopes and deletion tombstones
+- `test_activity_state.py` -- SQLite/Postgres activity snapshots, atomic page commits, partial edits, scopes and deletion tombstones
 - `test_added_company_sources.py` -- Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions
 - `test_added_greenhouse_sources.py` -- New Greenhouse registrations: real controls, synthetic tracks and operator evidence
 - `test_added_source_detail_policy.py` -- New detail sources: isolated 403 skips and atomic 401/429/503 failures

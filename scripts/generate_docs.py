@@ -615,7 +615,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_activity_history.py": "history pagination, restarts, edit races, scope, task shutdown and safe operator failures",
     "job_bot/activity_message.py": "message snapshots, length-bounded quoted deletion cards and full-text attachments",
     "job_bot/server_activity.py": "guild-scoped member events, persistent message capture and deletion content logs",
-    "tests/test_activity_state.py": "SQLite/Postgres activity snapshot persistence, partial edits, literal scopes and deletion tombstones",
+    "tests/test_activity_state.py": "SQLite/Postgres activity snapshots, atomic page commits, partial edits, scopes and deletion tombstones",
     "tests/test_server_activity.py": "activity scope, durable edits versus stale caches, safe attachments, bulk deletion and operator-output regressions",
     "job_bot/config.py": "loads AppConfig with explicit, isolated notification and server-activity channel settings",
     "job_bot/environment.py": "selects production/development destinations and prevents database fallback",
