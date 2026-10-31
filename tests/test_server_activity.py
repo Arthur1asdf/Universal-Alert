@@ -348,3 +348,30 @@ async def test_many_linebreaks_still_fit_and_attach_every_character(config_facto
     await activity.message_deleted(deletion())
     assert len(channel.send.call_args.args[0]) <= 2000
     assert original.content in files[0]
+
+
+@pytest.mark.asyncio
+async def test_durable_partial_edit_beats_stale_sdk_cache_after_memory_eviction(config_factory, tmp_path):
+    from job_bot.database import Database
+    activity, channel = setup_activity(config_factory)
+    database = Database(str(tmp_path / "partial-edit.db"))
+    activity.database = database
+    try:
+        await database.initialize()
+        original = message()
+        await activity.remember_message(original)
+        await activity.message_edited(SimpleNamespace(guild_id=123, channel_id=222, message_id=777,
+                                                     data={"content": "latest saved content"}))
+        activity._authors.clear()
+        await activity.message_deleted(deletion(cached=original))
+        assert "latest saved content" in sent_text(channel)
+        assert "the deleted text" not in sent_text(channel)
+        bot = message(User(bot=True), message_id=888)
+        await activity.remember_message(bot)
+        activity._authors.clear()
+        await activity.message_edited(SimpleNamespace(guild_id=123, channel_id=222, message_id=888,
+                                                     data={"content": "bot embed update", "embeds": [{"title": "bot"}]}))
+        saved = await database.activity_state(activity.state_key(123, 222, 888))
+        assert saved["bot"] and "content" not in saved and "embeds" not in saved
+    finally:
+        await database.close()

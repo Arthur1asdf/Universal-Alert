@@ -37,7 +37,10 @@ class ServerActivityLogger:
     def _remember(self, message_id: int, patch: dict) -> None:
         previous = self._authors.get(message_id, {})
         if not previous.get("deleted"):
-            self._authors[message_id] = {**previous, **patch}
+            merged = {**previous, **patch}
+            if merged.get("bot"):
+                merged = {key: merged[key] for key in ("author", "bot", "revision") if key in merged}
+            self._authors[message_id] = merged
             self._authors.move_to_end(message_id)
         while len(self._authors) > AUTHOR_CACHE_LIMIT:
             self._authors.popitem(last=False)
@@ -98,7 +101,8 @@ class ServerActivityLogger:
 
     async def _deleted_snapshot(self, payload, message_id: int, cached) -> dict | None:
         remembered = self._authors.pop(message_id, None)
-        snapshot = {**(message_snapshot(cached) if cached is not None else {}), **(remembered or {})}
+        cached_snapshot = message_snapshot(cached) if cached is not None else {}
+        snapshot = {**cached_snapshot, **(remembered or {})}
         self._authors[message_id] = {"deleted": True}
         self._authors.move_to_end(message_id)
         while len(self._authors) > AUTHOR_CACHE_LIMIT:
@@ -111,10 +115,13 @@ class ServerActivityLogger:
                 if saved is not None:
                     if saved.get("deleted"):
                         snapshot = saved
-                    elif saved.get("revision", 0) > snapshot.get("revision", 0):
-                        snapshot = {**snapshot, **saved}
                     else:
-                        snapshot = {**saved, **snapshot}
+                        snapshot = {}
+                        # Persistent partial edits beat a stale SDK cache at the same
+                        # revision; freshest memory still covers a failed DB write.
+                        candidates = [cached_snapshot, saved, remembered or {}]
+                        for candidate in sorted(candidates, key=lambda value: value.get("revision", 0)):
+                            snapshot.update(candidate)
             except Exception as error:
                 self.capture_failed(error, started, "read deleted message", payload.channel_id, payload.guild_id)
         return snapshot

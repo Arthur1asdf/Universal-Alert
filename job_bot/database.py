@@ -925,6 +925,8 @@ class Database:
             elif patch is not None and not (previous or {}).get("deleted"):
                 older_history = historical and patch.get("revision", 0) <= (previous or {}).get("revision", 0)
                 value = {**patch, **(previous or {})} if older_history else {**(previous or {}), **patch}
+            if value and value.get("bot"):
+                value = {field: value[field] for field in ("author", "bot", "revision") if field in value}
             if value != previous:
                 self._connection.execute(
                     "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?) "
