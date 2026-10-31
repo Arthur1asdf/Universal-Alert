@@ -237,8 +237,8 @@ Gateway Intents before restarting. The destination needs View Channel, Send Mess
 and Attach Files; leave `_DEV` blank until a development channel exists. Deletion logs
 include saved text and author, with long text and attachment details in a text file.
 Snapshots survive restarts and follow message edits. Accessible channel/thread history
-is captured gradually in the background; sources need View Channel and Read Message
-History. Already-deleted uncaptured text is unrecoverable. Original attachment files are
+is captured gradually by independent channel and thread workers, with more backlog
+pages for human conversations; sources need View Channel and Read Message History. Already-deleted uncaptured text is unrecoverable. Original attachment files are
 not archived and their links may expire. All mentions are suppressed. Discord does
 not identify the deleting actor in its deletion event. See
 [coverage and limitations](docs/ARCHITECTURE.md#server-activity-logs).

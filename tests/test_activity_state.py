@@ -66,3 +66,34 @@ async def test_scope_is_literal_and_cursors_survive_startup(activity_dsn):
         assert (await db.activity_state(keys[0])) == {"newest": 0, "oldest": 0, "complete": True}
     finally:
         await db.close()
+
+
+@pytest.mark.asyncio
+async def test_history_page_atomicity_scope_edits_and_tombstones(activity_dsn):
+    db = Database(activity_dsn)
+    prefix = "server_activity:prod:555:123:222:"
+    try:
+        await db.initialize()
+        await db.activity_state(prefix + "1", {"content": "live edit", "revision": 2})
+        await db.activity_state(prefix + "2", consume=True)
+        await db.save_activity_history_page(prefix + "history", {"oldest": 1}, [
+            (prefix + "1", {"content": "old", "revision": 0}),
+            (prefix + "2", {"content": "deleted"}),
+            (prefix + "3", {"content": "captured"}),
+        ])
+        assert (await db.activity_state(prefix + "1"))["content"] == "live edit"
+        assert await db.activity_state(prefix + "2") == {"deleted": True}
+        assert (await db.activity_state(prefix + "3"))["content"] == "captured"
+        assert await db.activity_state(prefix + "history") == {"oldest": 1}
+        with pytest.raises(TypeError):
+            await db.save_activity_history_page(prefix + "history", {"oldest": 0}, [
+                (prefix + "4", {"content": "must roll back"}), (prefix + "5", {"invalid": object()}),
+            ])
+        assert await db.activity_state(prefix + "4") is None
+        assert await db.activity_state(prefix + "history") == {"oldest": 1}
+        for rows in ([(prefix.replace(":222:", ":999:") + "9", {})],
+                     [(prefix + str(n), {}) for n in range(101)], [(prefix + "1", {}), (prefix + "1", {})]):
+            with pytest.raises(ValueError):
+                await db.save_activity_history_page(prefix + "history", {}, rows)
+    finally:
+        await db.close()
