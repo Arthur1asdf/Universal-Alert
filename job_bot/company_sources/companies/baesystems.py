@@ -139,6 +139,7 @@ class BAESystemsSource(PublicJsonSource):
         d = envelope['data'].get('job')
         public = self.public_record(d)
         if not public:
+            skip_record(self.source_id, 'incomplete_detail_identity_or_date')
             return None
         if public != row:
             self.fail('matching search/detail public identity, title, country and application',
@@ -155,13 +156,16 @@ class BAESystemsSource(PublicJsonSource):
             if isinstance(record, dict) and record.get('@type') == 'JobPosting':
                 postings.append(record)
         if len(postings) != 1:
+            skip_record(self.source_id, 'incomplete_detail_identity_or_date')
             return None
         ld = postings[0]
         identifier = ld.get('identifier')
         if not isinstance(identifier, dict) or identifier.get('value') != row['id']:
+            skip_record(self.source_id, 'incomplete_detail_identity_or_date')
             return None
         posted = ld.get('datePosted')
         if not isinstance(posted, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', posted) or not valid_date(posted):
+            skip_record(self.source_id, 'incomplete_detail_identity_or_date')
             return None
         # The Apply button is client-rendered. Its inspected data-ph-href matches
         # hydration applyUrl; externalApply/displayCareerSite and tenant identity
@@ -170,7 +174,10 @@ class BAESystemsSource(PublicJsonSource):
 
     def to_observation(self, d, posted):
         row = self.public_record(d)
-        if not row or not self.candidate(row) or not valid_date(posted):
+        if not row or not valid_date(posted):
+            skip_record(self.source_id, 'incomplete_detail_identity_or_date')
+            return None
+        if not self.candidate(row):
             return None
         if (not strings(d, 'description', 'requiredSkillsEducation', 'careerLevel')
                 or d['careerLevel'] not in STAGES or d.get('displayCareerSite') is not True
@@ -178,6 +185,7 @@ class BAESystemsSource(PublicJsonSource):
                 or d.get('visibilityType') != 'External' or not isinstance(d.get('jobVisibility'), list)
                 or 'external' not in d['jobVisibility'] or d.get('refNum') != 'BAE1US'
                 or d.get('jobSeqNo') != 'BAE1US' + d['jobId'] + 'EXTERNAL'):
+            skip_record(self.source_id, 'incomplete_detail_contract')
             return None
         description, requirements = self.role_text(d['description']), self.role_text(d['requiredSkillsEducation'])
         if self.incompatible(description, requirements):
@@ -202,12 +210,14 @@ class BAESystemsSource(PublicJsonSource):
             track = 'new_grad'
         locations = []
         if not isinstance(d.get('multi_location'), list):
+            skip_record(self.source_id, 'incomplete_detail_locations')
             return None
         for loc in d['multi_location']:
             if strings(loc, 'country', 'location') and loc['country'] == US and loc['location'].endswith(', ' + US) \
                     and is_us_location(loc['location'], trusted_us=False) and loc['location'] not in locations:
                 locations.append(loc['location'])
         if not locations:
+            skip_record(self.source_id, 'incomplete_detail_locations')
             return None
         record = dict(row, locations=locations, careerLevel=d['careerLevel'], description=duties,
                       requirements=requirements, datePosted=posted)
@@ -254,5 +264,6 @@ class BAESystemsSource(PublicJsonSource):
                 observations.append(observation)
             else:
                 rejected += 1
-                skip_record(self.source_id, 'incomplete_or_ineligible_detail')
+                # Valid eligibility rejections are completed checks. Parser-level
+                # skips above keep incomplete details due on the next poll.
         return self.result(observations, rejected)
