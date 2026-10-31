@@ -23,7 +23,7 @@ SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm', 'att', 'baesystem
            'capitalone', 'cisco', 'citi', 'dell', 'disney', 'docusign', 'ebay', 'humana',
            'jpmorgan', 'mastercard', 'micron', 'netflix', 'nvidia', 'proctergamble',
            'qualcomm', 'rivian', 'twilio', 'uber', 'universalparks', 'microsoft', 'northropgrumman', 'axiomspace',
-           'vanguard', 'universalmusic', 'f5', 'wellsfargo')
+           'vanguard', 'universalmusic', 'f5', 'wellsfargo', 'verizon')
 
 
 def rows(n=60):
@@ -280,7 +280,7 @@ async def test_failed_state_or_ingestion_preserves_cache_and_reports_safe_operat
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key', ['wellsfargo'])
+@pytest.mark.parametrize('key', ['wellsfargo', 'verizon'])
 async def test_verified_default_order_stops_after_four_pages_and_resets_for_changed_rows(key):
     from copy import deepcopy
     from test_added_workday_sources import job as workday_job
