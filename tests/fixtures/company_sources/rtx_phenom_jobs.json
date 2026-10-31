@@ -1,0 +1,27 @@
+{
+  "refineSearch": {
+    "status": 200,
+    "data": {
+      "jobs": [
+        {
+          "jobId": "01876475",
+          "reqId": "01876475",
+          "title": "Cell Leader - AWW Shift (Onsite)",
+          "applyUrl": "https://globalhr.wd5.myworkdayjobs.com/REC_RTX_Ext_Gateway/job/US-ME-NORTH-BERWICK-113--113-Wells-St--WELLS-Rte-9/Cell-Leader---AWW-Shift--Onsite-_01876475/apply",
+          "location": "north berwick, Maine, United States of America",
+          "postedDate": "2026-10-31T00:27:26.977+0000",
+          "siteType": "external"
+        },
+        {
+          "jobId": "01836862",
+          "reqId": "01836862",
+          "title": "Senior Engineer - Warhead/Lethality",
+          "applyUrl": "https://globalhr.wd5.myworkdayjobs.com/REC_RTX_Ext_Gateway/job/US-AZ-TUCSON-M09--3350-E-Hemisphere-Loop--BLDG-M09/Senior-Engineer---Warhead-Lethality_01836862/apply",
+          "location": "tucson, Arizona, United States of America",
+          "postedDate": "2026-10-30T20:28:57.439+0000",
+          "siteType": "external"
+        }
+      ]
+    }
+  }
+}

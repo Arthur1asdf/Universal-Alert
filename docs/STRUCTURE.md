@@ -149,7 +149,7 @@ Core application code.
 - `companies/rippling.py` -- Rippling country-scoped ATS pagination and public detail hydration with local early-career gates
 - `companies/rivian.py` -- Rivian bounded U.S. Jibe inventory with technical early-career gates including eligible application pools
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
-- `companies/rtx.py` -- RTX full Workday listing with paced checkpointed details, local eligibility and safe diagnostics
+- `companies/rtx.py` -- RTX newest-first Phenom listing, incremental polling and durable Workday detail backlog
 - `companies/salesforce.py` -- Salesforce full summary/description feeds with local U.S. technical early-career gates
 - `companies/shopify.py` -- Shopify current/legacy data inventories, detail location validation and local eligibility
 - `companies/skydio.py` -- Skydio complete Ashby board, local technical early-career gates and safe failures
@@ -545,7 +545,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_rippling_company_source.py` -- Rippling location-row merging, real internships, synthetic graduates, safe failures and HTTP cooldowns
 - `test_rivian_company_source.py` -- Rivian real both-track fixtures, advisory totals, quiet skips, atomic failures and HTTP cooldowns
 - `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
-- `test_rtx_company_source.py` -- RTX tracks, pagination, checkpoint/cooldown and HTTP 520 recovery, operator reports and publishing
+- `test_rtx_company_source.py` -- RTX sort, four-page stops, durable detail backlog, eligibility, errors and publishing
 - `test_salesforce_company_source.py` -- Salesforce real tracks, feed reconciliation, malformed records, safe failures and HTTP cooldowns
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
@@ -712,6 +712,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/rivian_jobs.json` -- Sixteen sanitized Rivian public software/electrical/graduate and excluded-control records
 - `company_sources/robinhood_jobs.json` -- sanitized Robinhood early-talent jobs and rejection examples
 - `company_sources/rtx_jobs.json` -- Six sanitized RTX software/electrical/avionics public identities and role excerpts; not a full inventory
+- `company_sources/rtx_phenom_jobs.json` -- Two sanitized live RTX Phenom search rows with Workday application paths and recency timestamps
 - `company_sources/salesforce_jobs.json` -- Eleven sanitized Salesforce records with real internships, graduates and rejection controls
 - `company_sources/shopify_jobs.json` -- sanitized Shopify inventory and detail controls; no recruiting or application metadata
 - `company_sources/skydio_jobs.json` -- Seventeen selected Skydio public records with real duties and qualification excerpts
