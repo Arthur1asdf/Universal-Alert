@@ -53,14 +53,15 @@ def deletion_body(channel_id: int, message_id: int, snapshot: dict | None) -> tu
     else:
         content = snapshot["content"] or "(No text)"
         escaped = discord.utils.escape_mentions(discord.utils.escape_markdown(content))
-        preview = "\n".join("> " + line for line in escaped[:900].splitlines())
+        quoted = "\n".join("> " + line for line in escaped.splitlines())
+        preview = quoted[:900]
         body = f"**Deleted content**\n{preview}"
         extras = {key: snapshot[key] for key in CONTENT_FIELDS if key != "content" and snapshot.get(key)}
         if snapshot.get("attachments"):
             names = ", ".join(item.get("filename", "unnamed") for item in snapshot["attachments"])
             body += "\nAttachments: " + discord.utils.escape_mentions(discord.utils.escape_markdown(names))[:220]
         file = None
-        if len(escaped) > 900 or extras:
+        if len(quoted) > 900 or extras:
             full = f"Message ID: {message_id}\nChannel ID: {channel_id}\nAuthor: {snapshot.get('author', 'Unavailable')}\n\n{content}"
             if extras:
                 full += "\n\nSaved attachments/embeds/stickers/poll:\n" + json.dumps(extras, ensure_ascii=False, indent=2)

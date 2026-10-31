@@ -333,3 +333,18 @@ async def test_storage_failure_uses_memory_and_renders_safe_operator_evidence(co
                      "channel=222", "guild=123", "operation=", "application_retries=0", "memory snapshot"):
         assert required in attachment
     assert "secret-message-token" not in attachment and "the deleted text" not in attachment
+
+
+@pytest.mark.asyncio
+async def test_many_linebreaks_still_fit_and_attach_every_character(config_factory):
+    activity, channel = setup_activity(config_factory)
+    original = message(User("*" * 80))
+    original.content = "x\n" * 2000
+    files = []
+    async def capture(*args, **kwargs):
+        files.append(kwargs["file"].fp.getvalue().decode())
+    channel.send.side_effect = capture
+    await activity.remember_message(original)
+    await activity.message_deleted(deletion())
+    assert len(channel.send.call_args.args[0]) <= 2000
+    assert original.content in files[0]

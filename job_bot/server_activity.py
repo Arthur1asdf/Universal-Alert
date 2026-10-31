@@ -14,6 +14,8 @@ from job_bot.activity_message import content_patch, deletion_body, message_snaps
 
 
 AUTHOR_CACHE_LIMIT = 10_000
+
+
 class ServerActivityLogger:
     def __init__(self, config: AppConfig, client: discord.Client, database: Database | None = None) -> None:
         self.config = config
