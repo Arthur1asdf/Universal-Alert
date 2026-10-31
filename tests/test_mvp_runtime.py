@@ -357,3 +357,29 @@ def test_client_defaults_to_no_mentions_so_nothing_can_ping_everyone() -> None:
     assert allowed.everyone is False
     assert allowed.roles is False
     assert allowed.users is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('group,expected', [('core', 3600), ('company_sources', 120)])
+async def test_company_poll_wakes_at_refresh_and_reports_matching_delay(monkeypatch, group, expected):
+    from datetime import datetime
+    boundary = datetime.fromisoformat('2026-10-30T02:00:00-04:00').timestamp()
+    monkeypatch.setattr('job_bot.mvp_runtime.time.time', lambda: boundary - 120)
+    shutdown = asyncio.Event()
+    reporter = SimpleNamespace(report=AsyncMock())
+    harness = SimpleNamespace(_shutdown=shutdown, scrape_status_reporter=reporter,
+                              logger=logging.getLogger('test_refresh_wakeup'), is_closed=lambda: False)
+    waits = []
+
+    async def wait_for(awaitable, *, timeout):
+        waits.append(timeout)
+        shutdown.set()
+        await awaitable
+
+    monkeypatch.setattr('job_bot.mvp_runtime.asyncio.wait_for', wait_for)
+    await FeedDiscordClient._poll_loop(harness,
+        pipeline=SimpleNamespace(run=AsyncMock(return_value=SimpleNamespace(deliveries_sent=0, errors=[]))),
+        interval_seconds=3600, feed_group=group)
+    report = reporter.report.call_args.kwargs
+    assert waits[0] == pytest.approx(expected, abs=0.1)
+    assert report['poll_interval_seconds'] - report['elapsed_seconds'] == waits[0]

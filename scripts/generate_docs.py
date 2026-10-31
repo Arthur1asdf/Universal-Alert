@@ -594,6 +594,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "docs/DIRECT_SCRAPER_CURLS.md": "Postman-ready direct company requests, filter boundaries, and future career-level changes",
     "docs/DIRECT_SOURCE_ORDERING.md": "all registered company collection paths, verified newest-first controls and ordering limitations",
     "docs/CUSTOM_CAREERS_SITEMAP_AUDIT.md": "historical custom careers discovery costs and superseding API-first decisions",
+    "job_bot/company_sources/daily_refresh.py": "2 AM New York cache boundaries and company poll wakeups with daylight saving support",
+    "tests/test_company_daily_refresh.py": "calendar boundary, durable cache invalidation and daylight saving regression coverage",
     "job_bot/company_sources/detail_cache.py": "durable completed-detail fingerprints, failure-safe skips and daily refresh",
     "job_bot/company_sources/pcs_api.py": "paced newest-first PCS search inventory with shared listing and detail caches",
     "tests/test_company_detail_cache.py": "registered API detail reuse, incomplete recovery, durable failure/restart and refresh checks",

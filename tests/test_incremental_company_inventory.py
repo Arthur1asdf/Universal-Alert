@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from job_bot.company_sources.base import CompanySourceResult
-from job_bot.company_sources.incremental import FULL_SCAN_SECONDS, IncrementalInventory, inventory_scan
+from job_bot.company_sources.incremental import IncrementalInventory, inventory_scan
 from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY, create_company_source
 from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
@@ -16,6 +16,7 @@ from job_bot.scrape_status import ScrapeStatusReporter
 from test_company_record_skips import fixture_client
 from test_company_source_runner import DummyHttpClient, _observation
 
+FULL_SCAN_SECONDS = 24 * 60 * 60
 NOW = 1_800_000_000
 URL = 'https://example.com/jobs'
 SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm', 'att', 'baesystems',

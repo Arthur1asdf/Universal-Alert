@@ -6,8 +6,9 @@ import json
 import time
 from collections.abc import Mapping
 
+from job_bot.company_sources.daily_refresh import REFRESH_TIMEZONE, refresh_boundaries
+
 UNCHANGED_PAGES = 4
-FULL_SCAN_SECONDS = 24 * 60 * 60
 MAX_RECORDS = 50_000
 MAX_STATE_BYTES = 8_000_000
 
@@ -21,7 +22,8 @@ class InventoryScan:
     def __init__(self, previous, *, now, force_full):
         self.previous = previous.get('records', {})
         self.last_full = previous.get('last_full', 0)
-        self.can_stop = not force_full and 0 <= now - self.last_full < FULL_SCAN_SECONDS
+        self.can_stop = (not force_full and 0 < self.last_full <= now
+                         and self.last_full >= refresh_boundaries(now)[0])
         self.now = now
         self.records = {}
         self.pages = self.unchanged = 0
@@ -134,7 +136,8 @@ class IncrementalInventory:
                 'incremental_queries_stopped': sum(s.stopped for s in self.scans.values()),
                 'incremental_queries_completed': sum(not s.stopped for s in self.scans.values()),
                 'incremental_unchanged_page_limit': UNCHANGED_PAGES,
-                'incremental_full_scan_seconds': FULL_SCAN_SECONDS,
+                'incremental_full_scan_hour': 2,
+                'incremental_full_scan_timezone': REFRESH_TIMEZONE,
                 'incremental_cache_reset': self.reset_reason}
 
 
