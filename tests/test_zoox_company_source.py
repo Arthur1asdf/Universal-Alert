@@ -32,6 +32,14 @@ async def test_real_controls_both_synthetic_tracks():
     assert result.observations[0].posted_date=='2026-10-06'
     assert not (await ZooxSource(client([])).fetch()).observations
 
+@pytest.mark.asyncio
+async def test_combined_commitment_supplies_internship_track():
+    row = job(text='Software Engineer')
+    row['categories']['commitment'] = 'Internship/Co-op'
+    result = await ZooxSource(client([row])).fetch()
+    assert [obs.track for obs in result.observations] == ['internship']
+
+
 @pytest.mark.parametrize('field',['id','text','country','categories','createdAt','descriptionPlain','lists','hostedUrl','applyUrl'])
 @pytest.mark.parametrize('value',[None,'',{},[],True])
 @pytest.mark.asyncio
