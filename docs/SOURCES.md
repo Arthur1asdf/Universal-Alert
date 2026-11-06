@@ -1210,7 +1210,7 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 
 ### Zoox — verified 2026-10-27
 
-- Official careers JavaScript calls Lever zoox API.229unique postings exactly match the paginated100/100/29/empty scan; no eligible U.S. internships/graduates. All functions discovered; locally validate country, location, commitment, qualifications and safe application URLs. Missing commitment skips individual rows.
+- Official careers JavaScript calls Lever zoox API.229unique postings exactly match the paginated100/100/29/empty scan; no eligible U.S. internships/graduates. All functions discovered; locally validate country, location, commitment, qualifications and safe application URLs. Missing commitment skips individual rows. Zoox maps both `Internship` and `Internship/Co-op` to the internship track before applying technical-role and qualification checks.
 
 ### Red Hat — verified 2026-10-27
 
