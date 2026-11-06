@@ -578,3 +578,20 @@ async def test_deferred_429_retains_headers_without_reading_sensitive_body():
     assert response.released and client.request_attempts == 1
     response.read.assert_not_awaited()
     assert 'private-token' not in str(caught.value)
+
+
+@pytest.mark.asyncio
+async def test_workday_response_cookies_do_not_poison_later_requests():
+    from yarl import URL
+
+    async with AsyncHttpClient(20, 0, "test") as client:
+        jar = client.session.cookie_jar
+        for host in ("redhat.wd5.myworkdayjobs.com", "wd5.myworkdaysite.com"):
+            url = URL(f"https://{host}/wday/cxs/tenant/board/jobs")
+            jar.update_cookies({"PLAY_SESSION": "invalid-session"}, url)
+            assert not jar.filter_cookies(url)
+            assert not jar.filter_cookies(url.with_path("/wday/cxs/tenant/board/job/test"))
+        for host in ("jobs.apple.com", "myworkdayjobs.com.example.org"):
+            url = URL(f"https://{host}/")
+            jar.update_cookies({"session": "retained"}, url)
+            assert jar.filter_cookies(url)["session"].value == "retained"

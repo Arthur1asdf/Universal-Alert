@@ -1210,7 +1210,7 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 
 ### Zoox — verified 2026-10-27
 
-- Official careers JavaScript calls Lever zoox API.229unique postings exactly match the paginated100/100/29/empty scan; no eligible U.S. internships/graduates. All functions discovered; locally validate country, location, commitment, qualifications and safe application URLs. Missing commitment skips individual rows.
+- Official careers JavaScript calls Lever zoox API.229unique postings exactly match the paginated100/100/29/empty scan; no eligible U.S. internships/graduates. All functions discovered; locally validate country, location, commitment, qualifications and safe application URLs. Missing commitment skips individual rows. Zoox maps both `Internship` and `Internship/Co-op` to the internship track before applying technical-role and qualification checks.
 
 ### Red Hat — verified 2026-10-27
 
@@ -1270,3 +1270,5 @@ Completed accepted and ordinary ineligible checks are reused until the next 2 AM
 | Walmart | `walmart` | Existing configured collection |
 | Wells Fargo | `wellsfargo` | Four unchanged pages per query after baseline |
 | Whatnot | `whatnot` | Existing configured collection |
+
+Workday session compatibility was verified on 2026-11-05. Reusing a response session cookie caused HTTP 400 on subsequent listings and details; anonymous requests succeeded. The shared client discards Workday response cookies across both public host families. Pagination and complete-inventory validation still use each adapter’s existing rules.

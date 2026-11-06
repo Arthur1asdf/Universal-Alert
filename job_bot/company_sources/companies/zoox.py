@@ -73,6 +73,8 @@ class ZooxSource(PublicJsonSource):
         if row['country']!='US':return None
         locations=[x for x in row['categories']['allLocations'] if is_us_location(x,trusted_us=False)]
         commitment=row['categories']['commitment']
+        if commitment == 'Internship/Co-op':
+            commitment = 'Internship'
         if commitment not in {'Full-time','Internship','Contract'}:return None
         description='\n'.join([row['descriptionPlain'],*(s['text']+'\n'+text(s['content']) for s in row['lists'])])
         track=eligible_track(row['text'],description,'Internship' if commitment=='Internship' else None)

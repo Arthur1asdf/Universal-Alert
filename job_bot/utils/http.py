@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Awaitable, Callable, Dict, Mapping, Optio
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 import aiohttp
+from yarl import URL
 from curl_cffi import CurlError
 from curl_cffi.requests import AsyncSession, Response
 
@@ -425,6 +426,18 @@ def extract_http_status(error: BaseException | str) -> int | None:
     return int(match.group(1)) if match else None
 
 
+class PublicWorkdayCookieJar(aiohttp.CookieJar):
+    """Keep public Workday requests anonymous while retaining other site sessions."""
+
+    def update_cookies(self, cookies, response_url=URL()):
+        host = response_url.host or ""
+        if any(host == domain or host.endswith("." + domain)
+               for domain in ("myworkdayjobs.com", "myworkdaysite.com")):
+            # Workday can issue a session cookie that its next CXS request rejects.
+            return
+        super().update_cookies(cookies, response_url)
+
+
 class AsyncHttpClient:
     def __init__(
         self,
@@ -450,6 +463,7 @@ class AsyncHttpClient:
             timeout=timeout,
             headers={"User-Agent": self._user_agent},
             response_class=DiagnosticClientResponse,
+            cookie_jar=PublicWorkdayCookieJar(),
         )
         return self
 
