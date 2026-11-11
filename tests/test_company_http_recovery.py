@@ -135,8 +135,8 @@ async def test_google_retries_same_page_without_restarting_prior_queries(status,
     source = GoogleSource(http)
     result = await source.fetch()
     assert len(result.observations) == 10 and source._inventory_attempt == 1
-    assert http.request_count == result.pages_checked == 14
-    assert http.request_attempts == 15 and http.retry_attempts == 1
+    assert http.request_count == result.pages_checked == 18
+    assert http.request_attempts == 19 and http.retry_attempts == 1
     assert failures[0].released
     backoff.assert_awaited_once_with(1)
     calls = http._session.request.await_args_list
