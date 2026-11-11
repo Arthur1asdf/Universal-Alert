@@ -167,7 +167,7 @@ First-party career site APIs poll hourly on the company timer, separately from c
 | HRT | `company_api_hrt` | `https://boards-api.greenhouse.io/v1/boards/wehrtyou/jobs` | Local structured Internship / Full-Time: New Grad, technical category and role checks | internship, new_grad |
 | Zipline | `company_api_zipline` | Greenhouse `flyzipline` complete public jobs array | Local U.S., technical internship/graduate, qualification and deadline gates | internship, new_grad |
 | ZipRecruiter | `company_api_ziprecruiter` | `boards-api.greenhouse.io/v1/boards/ziprecruiter/jobs?content=true` | Complete board; local U.S., technical, internship/graduate and qualification checks | internship, new_grad |
-| IBM | `company_api_ibm` | `https://www-api.ibm.com/search/api/v2` | Internship, Entry Level | internship, new_grad |
+| IBM | `company_api_ibm` | `https://www-api.ibm.com/search/api/v2` | U.S. country-only paginated inventory through an empty page; local explicit title or career-label stage and required-experience checks | internship, new_grad |
 | D. E. Shaw & Co. | `company_api_deshaw` | Public Next.js careers JSON data API plus candidate details | Local student/Intern metadata, U.S. offices, relevant roles and requirements | internship, new_grad |
 | Jane Street | `company_api_janestreet` | `https://www.janestreet.com/jobs/main.json` plus published position directory | Local structured Internship / Co-Op / Full-Time: New Grad and U.S. technical gates | internship, new_grad |
 | Lockheed Martin | `company_api_lockheed` | `https://lockheedmartin.eightfold.ai/api/pcsx/search` | Co-op/Summer Intern and 4 yr and up College; local early-career/technical validation | internship, new_grad |
