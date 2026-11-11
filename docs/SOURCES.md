@@ -101,7 +101,7 @@ First-party career site APIs poll hourly on the company timer, separately from c
 | Adyen | `company_api_adyen` | Greenhouse `adyen` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Chime | `company_api_chime` | Greenhouse `chime` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Affirm | `company_api_affirm` | Greenhouse `affirm` full board | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
-| Mastercard | `company_api_mastercard` | Phenom widgets search/details; newest-first | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Mastercard | `company_api_mastercard` | Phenom widgets search/details; newest-first | Local U.S., technical internship/graduate, qualifications, publication and application checks; canonical Workday board names accepted with employer/identity checks | both |
 | JPMorganChase | `company_api_jpmorgan` | Oracle CX_1001 U.S. search/details; newest-first | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Citi | `company_api_citi` | TalentBrew results API / JobPosting details | Local U.S., technical internship/graduate, qualifications, publication and application checks; canonical Workday board names accepted with employer/identity checks | both |
 | Intel | `company_api_intel` | Workday `intel/External` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
