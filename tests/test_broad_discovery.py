@@ -8,7 +8,7 @@ from job_bot.company_sources.registry import create_company_source
 from job_bot.company_sources.workday_urls import public_job_url
 
 
-@pytest.mark.parametrize('key', ['amazon', 'blueorigin', 'leidos', 'boozallen'])
+@pytest.mark.parametrize('key', ['amazon', 'blueorigin', 'leidos', 'boozallen', 'walmart'])
 def test_every_keyword_collector_has_an_all_role_scope(key):
     source = create_company_source(key, None)
     assert 'all' in source.queries
@@ -39,7 +39,7 @@ async def test_netflix_job_absent_from_keyword_queries_is_discovered():
     assert [o.external_id for o in result.observations] == [str(record['id'])]
 
 
-@pytest.mark.parametrize('key', ['f5', 'axiomspace', 'blueorigin', 'boozallen', 'verizon', 'rtx'])
+@pytest.mark.parametrize('key', ['f5', 'axiomspace', 'blueorigin', 'boozallen', 'walmart', 'verizon', 'rtx'])
 def test_workday_canonical_board_migrations_keep_the_real_posting(key):
     tests = importlib.import_module('test_' + key + '_company_source')
     # The dedicated URL check uses each adapter's existing public posting shape.
