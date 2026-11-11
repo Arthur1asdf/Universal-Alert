@@ -154,7 +154,7 @@ Core application code.
 - `companies/rivian.py` -- Rivian bounded U.S. Jibe inventory with technical early-career gates including eligible application pools
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
 - `companies/rtx.py` -- RTX newest-first Phenom listing, incremental polling and durable Workday detail backlog
-- `companies/salesforce.py` -- Salesforce full summary/description feeds with local U.S. technical early-career gates
+- `companies/salesforce.py` -- Salesforce worker-parsed summary/description feeds with local U.S. technical early-career gates
 - `companies/shopify.py` -- Shopify current/legacy data inventories, detail location validation and local eligibility
 - `companies/skydio.py` -- Skydio complete Ashby board, local technical early-career gates and safe failures
 - `companies/snowflake.py` -- Snowflake complete Ashby board with local U.S. technical early-career gates
@@ -555,7 +555,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_rivian_company_source.py` -- Rivian real both-track fixtures, advisory totals, quiet skips, atomic failures and HTTP cooldowns
 - `test_robinhood_company_source.py` -- Robinhood metadata, inventory validation, technical tracks, dates, and U.S. alternatives
 - `test_rtx_company_source.py` -- RTX sort, four-page stops, detail backlog, title drift, identity errors, eligibility and publishing
-- `test_salesforce_company_source.py` -- Salesforce real tracks, feed reconciliation, malformed records, safe failures and HTTP cooldowns
+- `test_salesforce_company_source.py` -- Salesforce real tracks, feed reconciliation, worker cancellation, safe failures and HTTP cooldowns
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
 - `test_server_activity.py` -- activity scope, durable edits versus stale caches, safe attachments, bulk deletion and operator-output regressions

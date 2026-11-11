@@ -1,8 +1,10 @@
 """Salesforce's public summary/full-description feeds, also used by its careers UI."""
 from __future__ import annotations
 
+import asyncio
 import re
 from datetime import date, datetime
+from functools import partial
 from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
@@ -13,6 +15,7 @@ from job_bot.company_sources.records import skip_record
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 from job_bot.utils.normalization import US_STATE_NAME_TO_CODE
+from job_bot.utils.async_work import run_sync
 
 API_ROOT = 'https://a.sfdcstatic.com/digital/xsf/careers/prod'
 SUMMARY_URL = API_ROOT + '/jobs_1.json'
@@ -51,6 +54,10 @@ class SalesforceSource(PublicJsonSource):
     max_rows = 20000
     max_details = 0
 
+    def __init__(self, http_client):
+        super().__init__(http_client)
+        self._fetch_lock = asyncio.Lock()
+
     @staticmethod
     def public_record(job, *, detail=False):
         if not strings(job, *FIELDS) or not re.fullmatch(r'JR[1-9]\d*', job['Job_Requisition_Ref_ID']):
@@ -87,13 +94,20 @@ class SalesforceSource(PublicJsonSource):
         return row
 
     async def fetch(self):
+        async with self._fetch_lock:
+            return await self._fetch()
+
+    async def _fetch(self):
         self.begin()
         summary, details = {}, {}
         rejected = 0
         for url, seen, detail in ((SUMMARY_URL, summary, False), (DETAILS_URL, details, True)):
             data = await self.request_json('GET', url, f'full-board {"details" if detail else "summary"}')
-            rejected += self.add_page(self.array(data, 'Report_Entry'), seen,
-                                      lambda row: self.public_record(row, detail=detail))
+            rejected += await run_sync(self.add_page, self.array(data, 'Report_Entry'), seen,
+                                       partial(self.public_record, detail=detail))
+        return await run_sync(self._build_result, summary, details, rejected)
+
+    def _build_result(self, summary, details, rejected):
         observations = []
         # A feed-only or incomplete job is a quiet skip, reconsidered next poll.
         for ident in summary.keys() | details.keys():
@@ -136,6 +150,9 @@ class SalesforceSource(PublicJsonSource):
     def to_observation(self, row):
         title, description = row['Job_Posting_Title'], row['Job_Description']
         locations = self.locations(row)
+        technical = technical_role(title, description)
+        if not locations or not technical:
+            return None
         stage = {'Intern':'Internship', 'New Grads':'Entry Level'}.get(row['Employee_Type'])
         title_track = career_track(title)
         expected_track = {'Internship':'internship', 'Entry Level':'new_grad'}.get(stage)
@@ -171,7 +188,7 @@ class SalesforceSource(PublicJsonSource):
                 return None
             stage = 'Entry Level'
         track = eligible_track(title, required_text, stage,
-                               technical_evidence=technical_role(title, description))
+                               technical_evidence=technical)
         if not track or not locations:
             return None
         end_date = row['External_Job_Posting_End_Date']
