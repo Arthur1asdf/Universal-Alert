@@ -32,7 +32,7 @@ async def test_short_and_duplicate_only_pages_continue_until_empty():
     http.request.side_effect = request
     result = await CapitalOneSource(http).fetch()
     assert {o.external_id for o in result.observations} == {'101041287424', '101041287425'}
-    assert result.pages_checked == 10  # Four pages per facet, two deduplicated details.
+    assert result.pages_checked == 14  # Four pages per facet, two deduplicated details.
     assert all(not c.args[1].endswith('.xml') for c in http.request.await_args_list)
 
 

@@ -59,7 +59,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/linkedin.py": "LinkedIn API collection with cached detail checks",
     "job_bot/company_sources/companies/humana.py": "Humana API collection with cached detail checks and verified newest-first overlap",
     "job_bot/company_sources/companies/deshaw.py": "D. E. Shaw & Co. API collection with cached detail checks",
-    "job_bot/company_sources/companies/capitalone.py": "Capital One API collection with cached detail checks and verified newest-first overlap",
+    "job_bot/company_sources/companies/capitalone.py": "Capital One paginated HTML-card API and original-date JobPosting details",
     "job_bot/company_sources/companies/boeing.py": "Boeing API collection with cached detail checks",
     "job_bot/company_sources/companies/baesystems.py": "BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates",
     "job_bot/company_sources/companies/astrolab.py": "Astrolab API collection with cached detail checks",

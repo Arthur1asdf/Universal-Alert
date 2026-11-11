@@ -71,6 +71,6 @@ async def test_newest_on_all_pages_preserves_jobs_despite_changing_totals(key):
                 body = kwargs['json']
                 scope = tuple(f['ID'] for f in body['FacetFilters'])
                 queries.setdefault(scope, []).append(body['CurrentPage'])
-        assert set(queries) == {('6252001', 'Internship'), ('6252001', 'Graduates')}
+        assert set(queries) == {('6252001', 'Internship'), ('6252001', 'Graduates'), ('6252001',)}
         assert all(pages == list(range(1, len(pages) + 1)) and len(pages) >= 2
                    for pages in queries.values())
