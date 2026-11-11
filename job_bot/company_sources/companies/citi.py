@@ -21,7 +21,7 @@ class CitiSource(TalentBrewBoardSource):
     @staticmethod
     def safe_apply(links,req):
         if not re.fullmatch(r'[1-9][0-9]{0,19}',req):return False
-        return any(safe_url(url,'citi.wd5.myworkdayjobs.com',r'/(?:en-US/)?2/job/[^/]+/[^/]+_'+req+r'(?:-\d+)?/apply') for url in links)
+        return any(safe_url(url,'citi.wd5.myworkdayjobs.com',r'/(?:en-US/)?[A-Za-z0-9_-]+/job/[^/]+/[^/]+_'+req+r'(?:-\d+)?/apply') for url in links)
 
     def track(self,title,description):
         plain=text(description);stage=None
