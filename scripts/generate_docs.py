@@ -40,7 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
-    "job_bot/company_sources/discovery_scope.py": "Publication scope revisions prevent expanded searches from announcing historical inventory",
+    "job_bot/company_sources/discovery_scope.py": "Publication scope revisions and checkpoint keys prevent historical backfills",
     "tests/test_discovery_limits.py": "shared inventory-limit diagnostics through the rendered operator report",
     "docs/DISCOVERY_SCOPE_AUDIT.md": "Registry-wide broad discovery policy, changes and live verification limits",
     "job_bot/company_sources/workday_urls.py": "Employer-host and posting validation independent of public Workday board names",

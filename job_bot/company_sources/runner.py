@@ -15,7 +15,7 @@ from consolidated.categories import classify_role
 from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_sources.incremental import IncrementalInventory
 from job_bot.company_sources.detail_cache import DetailCache, checking_details
-from job_bot.company_sources.discovery_scope import discovery_baseline_identity
+from job_bot.company_sources.discovery_scope import discovery_baseline_identity, discovery_checkpoint_key
 from job_bot.company_sources.registry import (
     COMPANY_SOURCE_REGISTRY,
     create_company_source,
@@ -203,6 +203,7 @@ class CompanySourceRunner:
                 )
                 context.stage = "read discovery baseline"
                 discovery_identity = discovery_baseline_identity(source_key, source_path)
+                checkpoint_key = discovery_checkpoint_key(source_key, source.source_id, source_path)
                 discovery_baselined = source_baselined and (
                     await self.database.get_company_discovery_baseline(source.source_id) == discovery_identity
                 )
@@ -213,7 +214,7 @@ class CompanySourceRunner:
                 restore_checkpoint = getattr(source, "restore_checkpoint", None)
                 if restore_checkpoint is not None:
                     context.stage = "read company source checkpoint"
-                    restore_checkpoint(await self.database.get_company_source_checkpoint(source.source_id))
+                    restore_checkpoint(await self.database.get_company_source_checkpoint(checkpoint_key))
                     if discovery_baselined and getattr(source, "requires_baseline", False):
                         context.stage = "reset discovery baseline"
                         await self.database.set_company_discovery_baseline(source.source_id, None)
@@ -327,7 +328,7 @@ class CompanySourceRunner:
                     )
                     if result.checkpoint is not None:
                         context.stage = "save company source checkpoint"
-                        await self.database.set_company_source_checkpoint(source.source_id, result.checkpoint)
+                        await self.database.set_company_source_checkpoint(checkpoint_key, result.checkpoint)
                         committed_batches += 1
                     if not result.continue_after_checkpoint:
                         break

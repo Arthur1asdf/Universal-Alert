@@ -1,6 +1,7 @@
 """Publication baselines must track expansions in collection and eligibility."""
 from __future__ import annotations
 
+import hashlib
 import json
 
 
@@ -23,3 +24,11 @@ def discovery_baseline_identity(source_key: str, source_url: str) -> str:
     if revision is None:
         return source_url
     return json.dumps({'source_url': source_url, 'revision': revision}, sort_keys=True)
+
+
+def discovery_checkpoint_key(source_key: str, source_id: str, source_url: str) -> str:
+    """Keep revised inventories separate while preserving interrupted new scans."""
+    if source_key not in DISCOVERY_SCOPE_REVISIONS:
+        return source_id
+    scope = discovery_baseline_identity(source_key, source_url)
+    return f'{source_id}/scope/{hashlib.sha256(scope.encode()).hexdigest()}'

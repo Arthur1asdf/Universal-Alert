@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from job_bot.company_sources.base import CompanySourceResult
-from job_bot.company_sources.discovery_scope import DISCOVERY_SCOPE_REVISIONS, discovery_baseline_identity
+from job_bot.company_sources.discovery_scope import DISCOVERY_SCOPE_REVISIONS, discovery_baseline_identity, discovery_checkpoint_key
 from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
 from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
@@ -192,6 +192,50 @@ async def test_scope_expansion_cannot_skip_history_using_warm_inventory_caches(c
         await runner.run('test_corp', DummyHttpClient())
         assert inventory_inputs[-1] == (None, True)
         assert detail_inputs[-1] is None
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_expanded_checkpoint_inventory_starts_fresh_and_resumes_failed_batches(config_factory, monkeypatch):
+    class BatchedSource(MutableCompanySource):
+        version, fail = 'old', False
+        visited = []
+
+        def restore_checkpoint(self, value):
+            self.offset = int(value or 0)
+
+        async def fetch(self):
+            self.visited.append((self.version, self.offset))
+            if self.offset == 1 and self.fail:
+                raise RuntimeError('fixture expanded batch failure')
+            rows = ([_observation(f'{self.version}-{self.offset}', posted_date='2020-01-01')]
+                    if self.offset < 2 else [])
+            return CompanySourceResult(self.source_id, rows, 1,
+                checkpoint=str(min(self.offset + 1, 2)), continue_after_checkpoint=self.offset == 0)
+
+    config = config_factory()
+    database, _, runner = await setup_runner(config, monkeypatch, BatchedSource)
+    try:
+        await runner.run('test_corp', DummyHttpClient())
+        assert await database.get_company_source_checkpoint(BatchedSource.source_id) == '2'
+        monkeypatch.setitem(DISCOVERY_SCOPE_REVISIONS, 'test_corp', 1)
+        BatchedSource.version, BatchedSource.fail = 'expanded', True
+        key = discovery_checkpoint_key('test_corp', BatchedSource.source_id, BatchedSource.source_url)
+        with pytest.raises(RuntimeError, match='expanded batch failure'):
+            await runner.run('test_corp', DummyHttpClient())
+        assert BatchedSource.visited[-2:] == [('expanded', 0), ('expanded', 1)]
+        assert await database.get_company_source_checkpoint(key) == '1'
+        assert not await database.get_company_discovery_baseline(BatchedSource.source_id)
+        await database.close()
+        database, _, runner = await setup_runner(config, monkeypatch, BatchedSource)
+        BatchedSource.fail = False
+        result = await runner.run('test_corp', DummyHttpClient())
+        assert result.deliveries_suppressed == 1 and result.deliveries_queued == 0
+        assert BatchedSource.visited[-1] == ('expanded', 1)
+        assert await database.get_delivery_counts() == {'suppressed': 4}
+        assert await database.get_company_source_checkpoint(key) == '2'
+        assert await database.get_company_source_checkpoint(BatchedSource.source_id) == '2'
     finally:
         await database.close()
 

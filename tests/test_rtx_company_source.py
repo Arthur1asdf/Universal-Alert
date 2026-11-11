@@ -319,6 +319,7 @@ async def test_two_pass_database_and_both_track_publishing(config_factory):
 
 @pytest.mark.asyncio
 async def test_runner_committed_batch_survives_rate_limit_and_restart(config_factory,monkeypatch):
+    from job_bot.company_sources.discovery_scope import discovery_checkpoint_key
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
@@ -332,7 +333,8 @@ async def test_runner_committed_batch_survives_rate_limit_and_restart(config_fac
         runner=CompanySourceRunner(config=config,database=db,pipeline=pipeline)
         result=await runner.run('rtx',http)
         assert result.retry_pending
-        checkpoint=await db.get_company_source_checkpoint(RTXSource.source_id)
+        checkpoint=await db.get_company_source_checkpoint(
+            discovery_checkpoint_key('rtx', RTXSource.source_id, RTXSource.source_url))
         assert len(json.loads(checkpoint)['entries'])==1
         attempts=http.request.await_count
         fresh=CompanySourceRunner(config=config,database=db,pipeline=pipeline)
@@ -422,6 +424,7 @@ async def test_detail_title_drift_keeps_workday_eligibility(detail_title):
 @pytest.mark.asyncio
 @pytest.mark.parametrize('field', ['jobReqId', 'jobPostingId', 'externalUrl'])
 async def test_detail_identity_conflict_reaches_operator_without_ingestion(field, config_factory):
+    from job_bot.company_sources.discovery_scope import discovery_checkpoint_key
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     rows = samples()
@@ -441,7 +444,8 @@ async def test_detail_identity_conflict_reaches_operator_without_ingestion(field
         with pytest.raises(RTXResponseError, match='conflicting public detail identity') as caught:
             await runner.run('rtx', client(rows))
         pipeline.ingest_observations.assert_not_awaited()
-        for key in (RTXSource.source_id, 'incremental/' + RTXSource.source_id):
+        for key in (discovery_checkpoint_key('rtx', RTXSource.source_id, RTXSource.source_url),
+                    'incremental/' + RTXSource.source_id):
             assert await db.get_company_source_checkpoint(key) is None
         sent = await operator_output(config, caught.value)
         output = sent['attachment'] + sent['embed']
