@@ -171,7 +171,7 @@ class DisneySource:
             u = urlsplit(value)
             if (u.scheme != 'https' or u.hostname != 'disney.wd5.myworkdayjobs.com'
                     or u.username is not None or u.password is not None or u.port not in (None, 443)
-                    or not re.fullmatch(r'/(?:en-US/)?disneycareer/job/[A-Za-z0-9%-]+/[A-Za-z0-9%-]+_'
+                    or not re.fullmatch(r'/(?:en-US/)?[A-Za-z0-9_-]+/job/[A-Za-z0-9%-]+/[A-Za-z0-9%-]+_'
                                         + re.escape(identifier) + r'(?:-\d+)?(?:/apply)?', u.path)):
                 return None
             return urlunsplit(('https', u.hostname, u.path.removesuffix('/apply'), '', ''))
