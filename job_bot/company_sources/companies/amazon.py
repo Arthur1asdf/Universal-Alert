@@ -52,8 +52,8 @@ class AmazonSource:
     company_name = 'Amazon'
     source_url = 'https://www.amazon.jobs/content/en/career-programs/university'
     page_size = 50
-    max_jobs = 2000  # Per query, below the service's 10,000-hit saturation limit.
-    queries = ('university', 'intern', 'campus')
+    max_jobs = 10000  # Fail explicitly if the broad inventory exceeds public search capacity.
+    queries = ('university', 'intern', 'campus', 'all')
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
