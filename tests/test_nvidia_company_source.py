@@ -101,9 +101,7 @@ async def test_fetch_paginates_and_maps_real_format_jobs(fixed_today):
         assert dict(params)["start"] == start
         assert "pid" not in dict(params)
         assert [v for k, v in params if k == "filter_job_type"] == list(NvidiaSource.job_types)
-        assert [v for k, v in params if k == "filter_job_type"] == [
-            "intern (fixed term)", "new college graduate",
-        ]
+        assert [v for k, v in params if k == "filter_job_type"] == []
         assert "filter_job_category" not in dict(params)
 
     repeated = await NvidiaSource(FakeHttpClient([_fixture(), _fixture("nvidia_page_2.json")])).fetch()
@@ -289,7 +287,7 @@ def test_unexpected_payloads_fail_closed(data):
 
 @pytest.mark.parametrize("field,value", [
     ("positions", None),
-    ("sortBy", "relevance"), ("appliedFilters", {}),
+    ("sortBy", "relevance"),
 ])
 def test_schema_and_filter_drift_fail_closed(field, value):
     page = _fixture("nvidia_empty.json")
@@ -302,11 +300,10 @@ def test_schema_and_filter_drift_fail_closed(field, value):
     ("jobType", ["intern (fixed term)", "new college graduate", "academic (fixed term)"]),
     ("jobType", ["intern (fixed term)", "new college graduate", "regular employee (fixed term)"]),
 ])
-def test_expanded_or_missing_filters_fail_closed(field, value):
+def test_career_taxonomy_metadata_does_not_gate_inventory(field, value):
     page = _fixture("nvidia_empty.json")
     page["data"]["appliedFilters"][field] = value
-    with pytest.raises(NvidiaResponseError, match="requested job"):
-        NvidiaSource._read_page(page)
+    assert NvidiaSource._read_page(page)[0] == []
 
 
 @pytest.mark.asyncio
@@ -342,15 +339,15 @@ async def test_pagination_advances_by_actual_length_and_is_bounded(fixed_today, 
              for index in (1, 2, 3)]
     http = FakeHttpClient(pages)
     result = await NvidiaSource(http).fetch()
-    assert [dict(call["params"])["start"] for call in http.calls] == ["0", "1", "2"]
-    assert result.pages_checked == 3
+    assert [dict(call["params"])["start"] for call in http.calls] == ["0", "1", "2", "3"]
+    assert result.pages_checked == 4
 
 
 @pytest.mark.asyncio
 async def test_max_pages_bounds_requests(fixed_today, monkeypatch):
     monkeypatch.setattr(NvidiaSource, "max_pages", 1)
     result = await NvidiaSource(FakeHttpClient([_fixture()])).fetch()
-    assert result.pages_checked == 1
+    assert result.pages_checked == 2
 
 
 @pytest.mark.asyncio

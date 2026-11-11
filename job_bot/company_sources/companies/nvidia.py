@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import time
+
+from job_bot.company_sources.discovery_limits import incomplete_inventory
+
 import hashlib
 import json
 import re
@@ -88,12 +92,9 @@ class NvidiaSource:
     company_name = "NVIDIA"
     source_url = "https://jobs.nvidia.com/careers"
     api_url = "https://jobs.nvidia.com/api/pcsx/search"
-    max_pages = 20
-    result_limit = 200
-    job_types: ClassVar[tuple[str, ...]] = (
-        "intern (fixed term)",
-        "new college graduate",
-    )
+    max_pages = 2000
+    result_limit = 20000
+    job_types: ClassVar[tuple[str, ...]] = ()
     headers: ClassVar[dict[str, str]] = {"Accept": "application/json"}
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
@@ -112,6 +113,7 @@ class NvidiaSource:
         ]
 
     async def fetch(self) -> CompanySourceResult:
+        started = time.monotonic()
         observations: list[JobObservation] = []
         rejected = 0
         pages: list[object] = []
@@ -120,12 +122,15 @@ class NvidiaSource:
         previous_position: dict[str, Any] | None = None
         incremental = inventory_scan(self, self.api_url, self.build_params(start=0))
 
-        for _ in range(self.max_pages):
+        for page in range(self.max_pages + 1):
             data, _, _ = await self.http_client.get_json(
                 self.api_url, params=self.build_params(start=start), headers=self.headers
             )
             positions, total = self._read_page(data)
             pages.append(positions)
+            if positions and page == self.max_pages:
+                raise incomplete_inventory(NvidiaResponseError, self, rows=start + len(positions),
+                                           pages=len(pages), started=started)
 
             page_dates = [self._posted_date(position.get("postedTs")) for position in positions]
             for index, (position, posted_date) in enumerate(zip(positions, page_dates)):
@@ -157,7 +162,7 @@ class NvidiaSource:
             if positions and not new_ids and any(p.get("id") for p in positions):
                 raise NvidiaResponseError("NVIDIA pagination did not advance")
 
-            for position in positions[: self.result_limit - start]:
+            for position in positions:
                 position_id = clean_feed_text(position.get("id"))
                 if position_id and position_id in seen_ids:
                     continue
@@ -171,7 +176,7 @@ class NvidiaSource:
 
             # Use the actual returned length: NVIDIA currently returns 10/page.
             start += len(positions)
-            if incremental.page(positions) or start >= self.result_limit or not positions:
+            if incremental.page(positions) or not positions:
                 break
 
         content = json.dumps(pages, sort_keys=True, separators=(",", ":"), default=str)
@@ -202,14 +207,7 @@ class NvidiaSource:
         if inner.get("sortBy") != "timestamp":
             raise NvidiaResponseError("NVIDIA response must confirm timestamp sorting")
         filters = inner.get("appliedFilters")
-        job_types = filters.get("jobType") if isinstance(filters, Mapping) else None
-        if (
-            not isinstance(job_types, list)
-            or not all(isinstance(value, str) for value in job_types)
-            or set(job_types) != set(cls.job_types)
-        ):
-            raise NvidiaResponseError("NVIDIA response must confirm the requested job types")
-        if filters.get("jobCategory"):
+        if isinstance(filters, Mapping) and filters.get("jobCategory"):
             raise NvidiaResponseError("NVIDIA response unexpectedly restricts job categories")
         return job_rows(positions), count
 

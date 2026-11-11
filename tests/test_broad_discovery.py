@@ -76,7 +76,7 @@ def test_board_relaxation_still_rejects_wrong_host_credentials_and_identity(valu
     assert not public_job_url(value, 'visa.wd5.myworkdayjobs.com', r'/job/City/Role_1')
 
 
-@pytest.mark.parametrize('key', ['lockheed', 'ibm'])
+@pytest.mark.parametrize('key', ['nvidia', 'lockheed', 'ibm'])
 @pytest.mark.asyncio
 async def test_incomplete_broad_inventory_reaches_operator_without_partial_success(key, config_factory):
     from test_stripe_company_source import operator_output
