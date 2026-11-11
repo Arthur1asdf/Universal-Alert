@@ -60,7 +60,7 @@ class ProcterGambleSource(PublicJsonSource):
         if not re.fullmatch(r'R\d+', identifier) or raw['reqId'] != identifier or not valid_date(raw['postedDate']):
             return None
         url = safe_url(raw['applyUrl'], 'pg.wd5.myworkdayjobs.com',
-            r'/(?:en-US/)?1000/job/[A-Za-z0-9%-]+/[A-Za-z0-9%-]+_' + re.escape(identifier) + r'(?:-\d+)?(?:/apply)?')
+            r'/(?:en-US/)?[A-Za-z0-9_-]+/job/[A-Za-z0-9%-]+/[A-Za-z0-9%-]+_' + re.escape(identifier) + r'(?:-\d+)?(?:/apply)?')
         visibility = raw.get('jobVisibility')
         if (not url or raw.get('siteType') != 'external' or raw.get('visibilityType') != 'External'
                 or not isinstance(visibility, list) or 'external' not in visibility):
