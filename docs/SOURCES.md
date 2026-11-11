@@ -150,7 +150,7 @@ First-party career site APIs poll hourly on the company timer, separately from c
 | Northrop Grumman | `company_api_northropgrumman` | Newest-first PCS search API and paced details | Local U.S. technical internship/graduate gates | internship, new_grad |
 | RTX | `company_api_rtx` | Public Workday complete listing and paced details | Checkpointed U.S. technical internship/new-grad batches | internship, new_grad |
 | Meta | `company_api_meta` | Official sitemap and JobPosting JSON-LD | Checkpointed U.S. technical internship/new-grad batches | internship, new_grad |
-| Abbott | `company_api_abbott` | `https://www.jobs.abbott/widgets` | API U.S. country; local technical intern/new-grad titles and candidate details | internship, new_grad |
+| Abbott | `company_api_abbott` | `https://www.jobs.abbott/widgets` | API U.S. country; local technical intern/new-grad titles and candidate details; canonical Workday board names accepted with employer/identity checks | internship, new_grad |
 | Adobe | `company_api_adobe` | `https://careers.adobe.com/widgets` | U.S. + University Intern/Graduate facets; technical roles and qualification checks | internship, new_grad |
 | Capital One | `company_api_capitalone` | `https://www.capitalonecareers.com/jobs_sitemap.xml` | Full sitemap; local U.S. and technical early-career gates | internship, new_grad |
 | Leidos | `company_api_leidos` | `https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/jobs` | U.S. country plus Internship category/keyword candidates; local technical and early-career qualifications | internship, new_grad |
