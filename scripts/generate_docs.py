@@ -40,6 +40,8 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "tests/test_salesforce_company_source.py": "Salesforce real tracks, feed reconciliation, malformed records, safe failures and HTTP cooldowns",
+    "job_bot/company_sources/companies/salesforce.py": "Salesforce full summary/description feeds with local U.S. technical early-career gates",
     "tests/test_discovery_limits.py": "shared inventory-limit diagnostics through the rendered operator report",
     "docs/DISCOVERY_SCOPE_AUDIT.md": "Registry-wide broad discovery policy, changes and live verification limits",
     "job_bot/company_sources/workday_urls.py": "Employer-host and posting validation independent of public Workday board names",
@@ -208,8 +210,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'job_bot/company_sources/logo_assets/originals/linkedin.png': 'Reviewed LinkedIn blue wordmark from its public SmartRecruiters job header',
     'job_bot/company_sources/logo_assets/linkedin.png': 'LinkedIn blue wordmark centered on an opaque white 256px tile',
 
-    'job_bot/company_sources/companies/salesforce.py': 'Salesforce full summary/description feeds with local U.S. technical early-career gates',
-    'tests/test_salesforce_company_source.py': 'Salesforce real tracks, feed reconciliation, malformed records, safe failures and HTTP cooldowns',
+    'job_bot/company_sources/companies/salesforce.py': 'Salesforce worker-parsed summary/description feeds with local U.S. technical early-career gates',
+    'tests/test_salesforce_company_source.py': 'Salesforce real tracks, feed reconciliation, worker cancellation, safe failures and HTTP cooldowns',
     'tests/fixtures/company_sources/salesforce_jobs.json': 'Eleven sanitized Salesforce records with real internships, graduates and rejection controls',
     'job_bot/company_sources/logo_assets/originals/salesforce.jpg': 'Reviewed official Salesforce newsroom cloud-logo JPEG',
     'job_bot/company_sources/logo_assets/salesforce.png': 'Salesforce cloud mark centered on an opaque white 256px tile',

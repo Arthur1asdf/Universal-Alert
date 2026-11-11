@@ -1,5 +1,7 @@
 """Sanitized real Salesforce feeds; altered IDs, hardware, dates and failures are synthetic."""
+import asyncio
 import json
+import threading
 from datetime import UTC, datetime
 from copy import deepcopy
 from pathlib import Path
@@ -308,3 +310,38 @@ def test_real_fellowship_deadline_is_enforced():
     with patch('job_bot.company_sources.companies.salesforce.datetime', wraps=datetime) as clock:
         clock.now.return_value = datetime(2026, 11, 7, tzinfo=UTC)
         assert observation(job('JR363678')) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('phase', ['public_record', '_build_result'])
+async def test_full_feed_processing_yields_and_cancellation_drains_worker(monkeypatch, phase):
+    source = SalesforceSource(client(board(job())))
+    loop = asyncio.get_running_loop()
+    started, release = asyncio.Event(), threading.Event()
+    original = getattr(source, phase)
+    thread_ids = []
+
+    def blocked(*args, **kwargs):
+        thread_ids.append(threading.get_ident())
+        loop.call_soon_threadsafe(started.set)
+        assert release.wait(5), 'Discord event loop could not release the feed parser'
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(source, phase, blocked)
+    first = asyncio.create_task(source.fetch())
+    second = None
+    try:
+        await asyncio.wait_for(started.wait(), 2)
+        first.cancel()
+        second = asyncio.create_task(source.fetch())
+        await asyncio.sleep(0)
+        assert not first.done() and not second.done() and source._fetch_lock.locked()
+        assert len(thread_ids) == 1 and thread_ids[0] != threading.get_ident()
+    finally:
+        release.set()
+        await asyncio.gather(first, return_exceptions=True)
+        if second:
+            result = await second
+    assert first.cancelled()
+    assert [o.external_id for o in result.observations] == [INTERN]
+    assert all(worker != threading.get_ident() for worker in thread_ids)
