@@ -161,11 +161,12 @@ class WorkdayBoardSource(PublicJsonSource):
 
     def adapt(self,row,detail,org):
         if not strings(detail,'title','jobDescription','startDate','jobReqId','jobPostingId','externalUrl','location'):return None
-        if detail.get('canApply') is not True or detail.get('posted') is not True or detail.get('jobPostingSiteId')!=self.board:return None
+        if detail.get('canApply') is not True or detail.get('posted') is not True:return None
         if not isinstance(org,dict) or not isinstance(org.get('name'),str) or not re.fullmatch(self.organization_pattern,org['name']):return None
         if clean_feed_text(detail['title'])!=row['title'] or detail['jobReqId']!=row['req'] or detail['jobPostingId']!=row['path'].rsplit('/',1)[1]:return None
         if not re.fullmatch(r'\d+ Locations?',row['location']) and clean_feed_text(detail['location'])!=clean_feed_text(row['location']):return None
-        url=safe_url(detail['externalUrl'],self.host,r'/(?:en-US/)?'+re.escape(getattr(self,'public_prefix','/'+self.board).lstrip('/')+row['path']))
+        prefix = getattr(self, 'public_prefix', '/' + self.board).rsplit('/', 1)[0]
+        url=safe_url(detail['externalUrl'],self.host,r'/(?:en-US/)?'+re.escape(prefix.lstrip('/') + '/' if prefix else '')+r'[A-Za-z0-9_-]+'+re.escape(row['path']))
         if not url or not valid_date(detail['startDate']):return None
         locations=self.locations(detail);track=self.track(row['title'],detail['jobDescription'])
         if not locations or not track:return None

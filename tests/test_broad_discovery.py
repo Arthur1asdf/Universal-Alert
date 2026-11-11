@@ -1,0 +1,32 @@
+"""Catch eligible jobs outside vendor career taxonomies and renamed Workday boards."""
+import importlib
+import re
+
+import pytest
+
+from job_bot.company_sources.registry import create_company_source
+from job_bot.company_sources.workday_urls import public_job_url
+
+
+@pytest.mark.parametrize('key', ['intel', 'chewy', 'fidelity', 'vanguard', 'wellsfargo', 'redhat'])
+@pytest.mark.asyncio
+async def test_shared_workday_migration_preserves_employer_tenant(key):
+    from test_added_workday_sources import client, job
+    pair = job(key)
+    old = pair['detail']['externalUrl']
+    prefix, posting = old.split('/job/', 1)
+    pair['detail']['externalUrl'] = prefix.rsplit('/', 1)[0] + '/New_Public_Board/job/' + posting
+    pair['detail']['jobPostingSiteId'] = 'New_Public_Board'
+    result = await create_company_source(key, client(key, [pair])).fetch()
+    assert len(result.observations) == 1
+    assert result.observations[0].application_url == pair['detail']['externalUrl']
+
+
+@pytest.mark.parametrize('value', [
+    'https://visa.wd5.myworkdayjobs.com.evil.example/New/job/City/Role_1',
+    'https://secret@visa.wd5.myworkdayjobs.com/New/job/City/Role_1',
+    'https://visa.wd5.myworkdayjobs.com/New/job/City/Role_1?token=secret',
+    'https://visa.wd5.myworkdayjobs.com/New/job/City/Role_2',
+])
+def test_board_relaxation_still_rejects_wrong_host_credentials_and_identity(value):
+    assert not public_job_url(value, 'visa.wd5.myworkdayjobs.com', r'/job/City/Role_1')

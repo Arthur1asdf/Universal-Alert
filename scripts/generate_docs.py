@@ -40,6 +40,9 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "tests/test_broad_discovery.py": "Broad-query, taxonomy-mismatch, Workday migration and inventory-limit regressions",
+    "tests/test_added_workday_sources.py": "Added Workday employer and boundary/operator regression coverage",
+    "job_bot/company_sources/workday_urls.py": "Employer-host and posting validation independent of public Workday board names",
     "tests/test_immediate_notifications.py": "immediate card mentions during refresh, opt-out races, overflow recovery and content limits",
     "job_bot/company_sources/companies/whatnot.py": "Whatnot API collection with cached detail checks",
     "job_bot/company_sources/companies/vanguard.py": "Vanguard API collection with cached detail checks and verified newest-first overlap",
@@ -57,7 +60,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/boeing.py": "Boeing API collection with cached detail checks",
     "job_bot/company_sources/companies/baesystems.py": "BAE Systems API collection with cached detail checks and verified newest-first overlap",
     "job_bot/company_sources/companies/astrolab.py": "Astrolab API collection with cached detail checks",
-    "job_bot/company_sources/workday_board.py": "Workday collection with pre-request detail fingerprints and existing validation",
+    "job_bot/company_sources/workday_board.py": "Public Workday CXS collection with order-independent current-head rewind verification",
     "job_bot/company_sources/talentbrew_board.py": "Talentbrew collection with pre-request detail fingerprints and existing validation",
     "job_bot/company_sources/oracle_board.py": "Oracle collection with pre-request detail fingerprints and existing validation",
     "tests/test_micron_http_recovery.py": "Micron real-client pacing, cooldown cancellation, retry metrics and operator-output regressions",
