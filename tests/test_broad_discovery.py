@@ -30,6 +30,15 @@ async def test_amd_intern_outside_student_category_is_discovered():
     assert result.observations[0].track == 'internship'
 
 
+@pytest.mark.asyncio
+async def test_netflix_job_absent_from_keyword_queries_is_discovered():
+    from test_netflix_company_source import client, job, page
+    record = job()
+    result = await create_company_source('netflix', client({('', 0): page('', [record])},
+                                                         {record['id']: record})).fetch()
+    assert [o.external_id for o in result.observations] == [str(record['id'])]
+
+
 @pytest.mark.parametrize('key', ['f5', 'axiomspace', 'blueorigin', 'boozallen'])
 def test_workday_canonical_board_migrations_keep_the_real_posting(key):
     tests = importlib.import_module('test_' + key + '_company_source')
