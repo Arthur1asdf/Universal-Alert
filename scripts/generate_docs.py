@@ -40,8 +40,6 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
-    "tests/test_salesforce_company_source.py": "Salesforce real tracks, feed reconciliation, malformed records, safe failures and HTTP cooldowns",
-    "job_bot/company_sources/companies/salesforce.py": "Salesforce full summary/description feeds with local U.S. technical early-career gates",
     "tests/test_discovery_limits.py": "shared inventory-limit diagnostics through the rendered operator report",
     "docs/DISCOVERY_SCOPE_AUDIT.md": "Registry-wide broad discovery policy, changes and live verification limits",
     "job_bot/company_sources/workday_urls.py": "Employer-host and posting validation independent of public Workday board names",
