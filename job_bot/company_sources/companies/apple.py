@@ -60,11 +60,11 @@ class AppleSource:
     detail_url = "https://jobs.apple.com/api/v1/jobDetails/"
     graduate_queries = (
         '"new grad"', '"new graduate"', '"new college graduate"',
-        '"recent graduate"', '"university graduate"', '"early career"', '"entry level"',
+        '"recent graduate"', '"university graduate"', '"early career"', '"entry level"', '',
     )
     page_size = 20
-    max_pages = 20
-    max_details = 100
+    max_pages = 2000
+    max_details = 5000
     inventory_attempts = 4
     defers_rate_limits = True
     internship_headers = {
@@ -298,7 +298,8 @@ class AppleSource:
                     skip_record(self.source_id, "id")
                     continue
                 # Cross-query overlap is expected. Internship provenance wins.
-                candidates.setdefault(row["id"], (row, track))
+                local_track = career_track(self.scope_title(clean_feed_text(row.get("postingTitle")))) if query == "" else track
+                candidates.setdefault(row["id"], (row, local_track))
         for job_id, (row, track) in detail_candidates(self, candidates.items()):
             evidence.append(row)
             if not self.candidate(row, track):

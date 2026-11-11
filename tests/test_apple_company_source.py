@@ -94,11 +94,11 @@ async def test_registered_adapter_uses_json_for_both_tracks_and_dedupes_query_ov
     result = await create_company_source('apple', http).fetch()
     assert len(result.observations) == 5
     assert result.rejected == 2  # Legal internship and experienced GPU engineer.
-    assert result.pages_checked == 37
+    assert result.pages_checked == 41
     assert [o.track for o in result.observations].count('internship') == 2
     assert [o.track for o in result.observations].count('new_grad') == 3
-    assert http.get_text.await_count == 16
-    assert http.post_json.await_count == 16
+    assert http.get_text.await_count == 18
+    assert http.post_json.await_count == 18
     assert http.get_json.await_count == 5
     assert all(o.posted_date and o.locations and '/en-us/details/' in o.application_url for o in result.observations)
     assert all(set(o.raw_data['detail']) == set(AppleSource.detail_fields) for o in result.observations)
@@ -161,7 +161,7 @@ def test_malformed_api_response_fails(data):
 @pytest.mark.asyncio
 async def test_empty_inventory_is_valid():
     result = await AppleSource(client(rows=[])).fetch()
-    assert result.observations == [] and result.pages_checked == 24
+    assert result.observations == [] and result.pages_checked == 27
 
 
 @pytest.mark.asyncio
@@ -195,7 +195,7 @@ async def test_pagination_preserves_location_specific_ids():
     rows = [jobs()[0], copy.deepcopy(jobs()[0])]
     rows[1]['id'] = rows[1]['reqId'] = '200664785-1234'
     http = client(rows=[])
-    http.post_json.side_effect = [response([r], total=2) for r in rows] + [response([])] * 8
+    http.post_json.side_effect = [response([r], total=2) for r in rows] + [response([])] * 9
     source = AppleSource(http)
     source.page_size = 1
     result = await source.fetch()
