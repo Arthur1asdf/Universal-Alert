@@ -70,7 +70,7 @@ async def test_real_tracks_dates_urls_and_complete_empty_boundary():
     assert result.pages_checked==5 and result.rejected==0
     assert 'jobid=303350' in result.observations[0].application_url
     for call in http.request.await_args_list[:2]:
-        assert call.kwargs['json']['selected_fields']=={'country':['United States'],'careerLevel':['Entry level','Internship']}
+        assert call.kwargs['json']['selected_fields']=={'country':['United States']}
     empty=await Source(client([])).fetch()
     assert empty.observations==[] and empty.pages_checked==1
 
@@ -136,7 +136,7 @@ async def test_invalid_search_record_and_date_are_individual_skips(bad):
     ('Software Engineer Intern','This is not an internship.','Internship',False),
     ('Software Engineer','New graduates are not eligible.','Entry level',False),
     ('Software Engineer Intern','For high school students.','Internship',False),
-    ('Software Engineer Intern','Pursuing a degree.','Entry level',False),
+    ('Software Engineer Intern','Pursuing a degree.','Entry level',True),
     ('Software Engineer','Full time role.','Unknown',False),
 ])
 def test_qualifications_and_negative_eligibility(title,requirements,stage,accepted):

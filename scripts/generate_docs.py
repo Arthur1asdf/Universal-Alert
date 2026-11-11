@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "tests/test_baesystems_company_source.py": "BAE live tracks, malformed records, pagination, safe operator errors and HTTP/cooldown tests",
     "tests/test_discovery_limits.py": "shared inventory-limit diagnostics through the rendered operator report",
     "job_bot/company_sources/discovery_limits.py": "Operator-visible incomplete inventory bounds without partial success",
     "tests/test_broad_discovery.py": "Broad-query, taxonomy-mismatch, Workday migration and inventory-limit regressions",
@@ -60,7 +61,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/deshaw.py": "D. E. Shaw & Co. API collection with cached detail checks",
     "job_bot/company_sources/companies/capitalone.py": "Capital One API collection with cached detail checks and verified newest-first overlap",
     "job_bot/company_sources/companies/boeing.py": "Boeing API collection with cached detail checks",
-    "job_bot/company_sources/companies/baesystems.py": "BAE Systems API collection with cached detail checks and verified newest-first overlap",
+    "job_bot/company_sources/companies/baesystems.py": "BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates",
     "job_bot/company_sources/companies/astrolab.py": "Astrolab API collection with cached detail checks",
     "job_bot/company_sources/workday_board.py": "Public Workday CXS collection with order-independent current-head rewind verification",
     "job_bot/company_sources/talentbrew_board.py": "Talentbrew collection with pre-request detail fingerprints and existing validation",
