@@ -226,7 +226,7 @@ class ATTSource:
         if p.scheme != 'https' or p.username or p.password or p.fragment:
             return False
         return (p.netloc == 'att.wd1.myworkdayjobs.com' and not p.query
-                and bool(re.fullmatch(r'/(?:en-US/)?(?:ATTCollege|ATTGeneral)/job/[A-Za-z0-9%/_-]+', p.path))
+                and bool(re.fullmatch(r'/(?:en-US/)?[A-Za-z0-9_-]+/job/[A-Za-z0-9%/_-]+', p.path))
                 and bool(re.search(r'_' + re.escape(re.match(r'R-\d+', req)[0]) + r'(?:-\d+)?/apply$', p.path)))
 
     @classmethod
