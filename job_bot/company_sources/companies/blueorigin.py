@@ -1,6 +1,8 @@
 """Blue Origin's public Workday inventory; complete bounded queries, local gates."""
 from __future__ import annotations
 
+from job_bot.company_sources.workday_urls import public_job_url, posting_path
+
 import hashlib
 import json
 import re
@@ -51,10 +53,10 @@ class BlueOriginSource:
     board_url = BOARD
     intern_family = '1aee286254b60124ba1012d4e8346abd'
     us_id = 'bc33aa3152ec42d4995f4791a106ed09'
-    queries = ('', 'early career', 'graduate', 'entry level')
+    queries = ('', 'early career', 'graduate', 'entry level', 'all')
     page_size = 20
     max_stagnant_pages = 3
-    max_details = 160
+    max_details = 5000
     detail_concurrency = 4
     defers_rate_limits = True
 
@@ -64,7 +66,7 @@ class BlueOriginSource:
     @classmethod
     def body(cls, query: str, offset: int) -> dict:
         return {'appliedFacets': {} if query else {'jobFamily': [cls.intern_family]},
-                'limit': cls.page_size, 'offset': offset, 'searchText': query}
+                'limit': cls.page_size, 'offset': offset, 'searchText': '' if query == 'all' else query}
 
     async def request_json(self, method: str, url: str, context: str, started: float, **kwargs):
         try:
@@ -301,7 +303,7 @@ class BlueOriginSource:
         if (not re.fullmatch(r'[a-f0-9]{32}', d['id']) or d['jobReqId'] != row['bulletFields'][0]
                 or clean_feed_text(d['title']) != clean_feed_text(row['title'])
                 or d['jobPostingId'] != row['externalPath'].rsplit('/', 1)[-1]
-                or cls.application_url(d['externalUrl']) != BOARD + row['externalPath']):
+                or posting_path(cls.application_url(d['externalUrl'])) != row['externalPath']):
             raise BlueOriginResponseError('matching search/detail ID, title and official application URL', 'identity mismatch', evidence, context)
         country, location = d.get('country'), d.get('jobRequisitionLocation')
         if (not isinstance(country, Mapping) or not isinstance(location, Mapping)
@@ -321,19 +323,7 @@ class BlueOriginSource:
 
     @staticmethod
     def application_url(value):
-        if not isinstance(value, str):
-            return ''
-        try:
-            u = urlsplit(value)
-            path = u.path.removeprefix('/en-US').removeprefix('/BlueOrigin')
-            if (u.scheme != 'https' or u.hostname != 'blueorigin.wd5.myworkdayjobs.com'
-                    or u.username is not None or u.password is not None or u.port not in (None, 443)
-                    or u.query or u.fragment or not u.path.startswith(('/BlueOrigin/job/', '/en-US/BlueOrigin/job/'))
-                    or not PATH.fullmatch(path)):
-                return ''
-            return BOARD + path
-        except ValueError:
-            return ''
+        return public_job_url(value, 'blueorigin.wd5.myworkdayjobs.com', PATH)
 
     @staticmethod
     def incompatible(text):

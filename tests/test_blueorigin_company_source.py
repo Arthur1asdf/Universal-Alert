@@ -74,7 +74,7 @@ async def test_live_scope_identity_dates_and_complete_queries():
     assert len(result.observations) == 30
     assert sum(o.track == 'internship' for o in result.observations) == 16
     assert sum(o.track == 'new_grad' for o in result.observations) == 14
-    assert result.pages_checked == 85 and result.rejected == 139
+    assert result.pages_checked == 89 and result.rejected == 139
     by_req = {o.raw_data['jobReqId']: o for o in result.observations}
     assert {'R71425', 'R71437', 'R71548', 'R71326', 'R71330', 'R70802'} <= by_req.keys()
     assert {'R72538', 'R71542', 'R71427', 'R71709', 'R71500'}.isdisjoint(by_req)

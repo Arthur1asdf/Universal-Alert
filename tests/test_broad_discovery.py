@@ -8,7 +8,7 @@ from job_bot.company_sources.registry import create_company_source
 from job_bot.company_sources.workday_urls import public_job_url
 
 
-@pytest.mark.parametrize('key', ['amazon'])
+@pytest.mark.parametrize('key', ['amazon', 'blueorigin'])
 def test_every_keyword_collector_has_an_all_role_scope(key):
     source = create_company_source(key, None)
     assert 'all' in source.queries
@@ -30,7 +30,7 @@ async def test_amd_intern_outside_student_category_is_discovered():
     assert result.observations[0].track == 'internship'
 
 
-@pytest.mark.parametrize('key', ['axiomspace'])
+@pytest.mark.parametrize('key', ['axiomspace', 'blueorigin'])
 def test_workday_canonical_board_migrations_keep_the_real_posting(key):
     tests = importlib.import_module('test_' + key + '_company_source')
     # The dedicated URL check uses each adapter's existing public posting shape.
