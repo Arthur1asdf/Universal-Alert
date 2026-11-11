@@ -1,6 +1,6 @@
 # Public discovery scope audit
 
-Reviewed November 11, 2026 across all 107 registered adapters and their shared request builders. This is a code audit with public request probes, not a complete live inventory comparison for every employer. Changes are local and require deployment.
+Reviewed November 11, 2026 across all 107 registered adapters and their shared request builders. This is a code audit with public request probes, not a complete live inventory comparison for every employer. Deployment verification is separate from this discovery audit.
 
 ## Collection policy
 
@@ -72,3 +72,5 @@ Regression coverage includes category-mislabeled AMD internships, jobs absent fr
 - Full suite: 14,215 passed, 35 skipped, three failures. The Dell, JPMorgan and Salesforce fixture-expectation failures reproduce in an untouched HEAD archive. New broad-discovery regressions and generated-document checks pass.
 
 - Release follow-up: the three historical fixture failures were caused by real application deadlines passing. Dell, JPMorgan and Salesforce acceptance tests now use October 25, 2026; separate fixed post-deadline tests verify rejection. Runtime deadline gates remain unchanged.
+
+- Final combined release validation: 14,281 tests passed with no skips against disposable PostgreSQL 14 (November 11, 2026), including notification delivery, migrations and concurrency. Generated-document checks, deployment shell syntax and unit rendering passed; GitHub CI validates PostgreSQL 16 and Linux systemd units before deployment.
