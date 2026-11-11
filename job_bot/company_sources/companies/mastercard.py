@@ -50,7 +50,7 @@ class MastercardSource(PublicJsonSource):
         if not re.fullmatch(r'R-[1-9][0-9]*', row['jobId']):
             return None
         url = safe_url(row['applyUrl'], 'mastercard.wd1.myworkdayjobs.com',
-            r'/(?:en-US/)?(?:Campus|CorporateCareers)/job/[^/]+/[^/]+_' + row['jobId'] + r'(?:-\d+)?(?:/apply)?')
+            r'/(?:en-US/)?[A-Za-z0-9_-]+/job/[^/]+/[^/]+_' + row['jobId'] + r'(?:-\d+)?(?:/apply)?')
         if not url or row.get('country') != 'United States of America':
             return None
         return dict(id=row['jobId'], title=row['title'], country=row['country'],

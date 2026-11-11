@@ -56,7 +56,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/qualcomm.py": "Qualcomm API collection with cached detail checks and verified newest-first overlap",
     "job_bot/company_sources/companies/proctergamble.py": "Procter & Gamble API collection with cached detail checks and verified newest-first overlap",
     "job_bot/company_sources/companies/nbcuniversal.py": "NBCUniversal API collection with cached detail checks",
-    "job_bot/company_sources/companies/mastercard.py": "Mastercard API collection with cached detail checks and verified newest-first overlap",
+    "job_bot/company_sources/companies/mastercard.py": "Mastercard verified public careers inventory",
     "job_bot/company_sources/companies/linkedin.py": "LinkedIn API collection with cached detail checks",
     "job_bot/company_sources/companies/humana.py": "Humana public Phenom pagination, local technical early-career gates and safe diagnostics",
     "job_bot/company_sources/companies/deshaw.py": "D. E. Shaw & Co. API collection with cached detail checks",
