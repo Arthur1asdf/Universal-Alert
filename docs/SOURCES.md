@@ -1286,3 +1286,5 @@ Workday session compatibility was verified on 2026-11-05. Reusing a response ses
 - Disney: Canonical Workday application boards may differ from the discovery board; exact employer host and posting/requisition identity remain mandatory.
 
 - Humana: Canonical Workday application boards may differ from the discovery board; exact employer host and posting/requisition identity remain mandatory.
+
+- P&G: Canonical Workday application boards may differ from the discovery board; exact employer host and posting/requisition identity remain mandatory.
