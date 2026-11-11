@@ -851,6 +851,7 @@ Maintained project guides; only STRUCTURE.md is generated.
 - `CUSTOM_CAREERS_SITEMAP_AUDIT.md` -- historical custom careers discovery costs and superseding API-first decisions
 - `DIRECT_SCRAPER_CURLS.md` -- Postman-ready direct company requests, filter boundaries, and future career-level changes
 - `DIRECT_SOURCE_ORDERING.md` -- all registered company collection paths, verified newest-first controls and ordering limitations
+- `DISCOVERY_SCOPE_AUDIT.md` -- Registry-wide broad discovery policy, changes and live verification limits
 - `JOB_API_DISCOVERY.md` -- official-site/API investigation, filter evidence, field mapping, and research handoff
 - `SOURCE_CODES.md` -- Discord footer codes mapped to feeds
 - `SOURCES.md` -- active feed inventory, parsing rules, and provider behavior

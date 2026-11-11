@@ -509,3 +509,10 @@ The final inventory removes vanished IDs and leaves additions pending. A URL con
 - Malformed sitemap/transport/conflict/cap failures discard the current batch; earlier committed batches remain saved. Unusable individual details skip. EA appends companies-6 / 🇬 without changing existing subscriptions; startup/60-second synchronization and live verification await deployment.
 
 The shared aiohttp client discards response cookies from myworkdayjobs.com and myworkdaysite.com hosts. Public Workday listing and detail requests remain anonymous, avoiding invalid session cookies issued by those services. Other hosts retain normal session cookies.
+
+## Broad company discovery
+
+- Career-stage keyword/facet searches are discovery aids, not complete scope. The [scope audit](DISCOVERY_SCOPE_AUDIT.md) records supplemental all-role queries, country-only searches and the verified Morgan Stanley exception. Existing local eligibility and publication routing remain authoritative.
+- Changed request bodies establish separate incremental query scopes. Initial/backfill and daily reconciliation enumerate the expanded inventory; warm unchanged scopes retain their existing verified early-stop rules. Previously cached detail decisions refresh on the existing daily schedule.
+- IBM, NVIDIA, Lockheed and Netflix do not return successful fixed-size prefixes. Actual terminal records control completion; exceeded scan bounds raise operator-visible errors before ingestion. Broader scans can take more requests, with existing throttling/cooldowns unchanged.
+- Workday application URLs preserve their actual public board names while validating employer hosts, tenant prefixes where shared, and posting identities. Board names do not select hiring tracks. No schema, notification registry or destination changes accompany this policy.

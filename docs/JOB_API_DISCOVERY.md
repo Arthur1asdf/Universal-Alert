@@ -44,6 +44,9 @@ It follows this discovery process through integration by default; an explicitly 
 
 ## 3. Prove filters work
 
+- Do not rely solely on career-stage, job-type, department, job-family or keyword filters. Include a broad public inventory path and apply eligibility locally. Keep a narrower-only path only with a documented API constraint and explicit coverage limitation; an empty unfiltered response is not proof of no jobs. See the [scope audit](DISCOVERY_SCOPE_AUDIT.md).
+- Treat application-board names as routing identifiers, not eligibility evidence. Preserve employer host/tenant and posting identity when canonical Workday links migrate. Unknown boards still require discovery; accepting their URLs alone does not enumerate them.
+
 | Test | Required evidence |
 | --- | --- |
 | Baseline | Valid response, row path, optional reported totals, stable IDs, and visible website examples |
@@ -57,7 +60,7 @@ It follows this discovery process through integration by default; an explicitly 
 | Pagination | Verify effective page-size caps from row counts, offset semantics, page two's distinct IDs, empty-page or explicit end-marker termination, and combined unique IDs; echoed limits may exceed actual caps |
 | Ordering/date | Compare source publication dates across pages; created, updated, relevance, and distance sorts do not establish publication order |
 
-- Always select the provider's verified newest-first publication sort on every page when supported. Check the official request builder and returned dates across page boundaries; retain all existing country, career-stage and technical-family filters. Where only a website-labelled Date sort is verified, document the timestamp limitation rather than inventing publication dates.
+- Always select the provider's verified newest-first publication sort on every page when supported. Check the official request builder and returned dates across page boundaries; preserve verified country scope, with an all-role discovery path independent of career-stage and technical-family filters. Where only a website-labelled Date sort is verified, document the timestamp limitation rather than inventing publication dates.
 - A reported total changing from 800 to 799 does not justify a restart, failure, stop or fallback to relevance/priority. Continue by returned raw rows/cursors through the actual empty page or verified end marker. Preserve record-conflict, malformed-envelope, nonadvancing-cursor and actual-page/row-bound checks.
 - When no sort parameter is supported, compare API IDs and publication/display dates with the official website under equivalent filters across multiple pages. Explicitly record matching newest-first defaults, observed inversions, missing dates and comparison limitations; only a verified newest-first default qualifies for incremental stopping.
 - Document APIs without a verified sort control and full-board feeds that have no remote pagination to prioritize. Sorting alone does not authorize stopping at the first known ID or old posting. Only the opted-in [incremental policy](DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans) permits a four-page unchanged-inventory boundary, with complete initial/backfill scans and daily 2 AM New York reconciliation.

@@ -183,3 +183,5 @@ Destructive PostgreSQL tests use `POSTGRES_TEST_DATABASE_URL` (database name sta
 
 - Verified 2026-10-10: the 1,000-listing benchmark (992 unchanged, eight new, 100 employers) reduced SQLite ingestion from 2.042s to 0.431s, statements from 7,016 to 102, and commits from 1,000 to 18 with identical job/delivery counts. The full suite passed 2,047 tests with 21 skipped, including the disposable PostgreSQL checks; these timings are not a production scrape-duration estimate.
 - Verified 2026-10-17 on the development machine: the 2,000-row CPU benchmark changed parsing from 0.252s to 0.231s and duplicate matching from 0.0795s to 0.00234s, preserving all observations and the matching canonical ID. Production validation still requires deployment and comparison of poll timings, heartbeat stalls and sustained CPU demand.
+
+- Real job fixtures with application deadlines must replay a fixed capture-era clock. Pair historical acceptance checks with a fixed post-deadline rejection check; do not change production eligibility or repeatedly extend fixture deadlines to keep tests green.
