@@ -1,9 +1,10 @@
 """Oracle public-record validation and both JPMorgan tracks."""
 import copy
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 import pytest
 from job_bot.company_sources.companies.jpmorgan import JPMorganSource
 from job_bot.company_sources.public_json import PublicInventoryError
@@ -41,7 +42,10 @@ def client(pairs=None,pages=None):
 
 @pytest.mark.asyncio
 async def test_real_tracks_and_synthetic_empty():
-    result=await JPMorganSource(client(fixture())).fetch()
+    # Replay captured jobs before their real deadlines, independent of today's date.
+    with patch('job_bot.company_sources.oracle_board.datetime', wraps=datetime) as clock:
+        clock.now.return_value = datetime(2026, 10, 25, tzinfo=UTC)
+        result = await JPMorganSource(client(fixture())).fetch()
     assert len(result.observations)==len(fixture())
     assert {o.track for o in result.observations}=={'internship','new_grad'}
     assert not (await JPMorganSource(client([])).fetch()).observations
@@ -92,3 +96,10 @@ async def test_failures_reach_operator(case,config_factory):
     output=json.dumps(await operator_output(config_factory(),caught.value))
     for word in ['JPMorgan','Expected','Impact','Next','logical_requests','request_elapsed_seconds']:assert word in output
     assert 'secret' not in output
+
+@pytest.mark.asyncio
+async def test_real_posting_deadlines_are_enforced():
+    expired = [pair for pair in fixture() if pair['detail'].get('ExternalPostedEndDate')]
+    with patch('job_bot.company_sources.oracle_board.datetime', wraps=datetime) as clock:
+        clock.now.return_value = datetime(2027, 1, 1, tzinfo=UTC)
+        assert not (await JPMorganSource(client(expired)).fetch()).observations
