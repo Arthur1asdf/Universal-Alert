@@ -48,7 +48,7 @@ def adobe_client(rows=None):
         assert url == 'https://careers.adobe.com/widgets'
         if json['ddoKey'] == 'refineSearch':
             selected = json['selected_fields']
-            assert selected == {'country':['United States of America'], 'experienceLevel':['University Graduate','University Intern']}
+            assert selected == {'country':['United States of America']}
             page = rows[json['from']:json['from']+json['size']]
             result = {'refineSearch': {'status':200,'hits':len(page),'totalHits':len(rows),
                        'data':{'jobs':page,'ui_selections':selected}}}
@@ -122,8 +122,8 @@ def test_requirements_respect_ranges_optional_tenure_and_degree_alternatives(tex
 
 
 @pytest.mark.parametrize('change', [
-    {'title':'Senior Software Engineer'}, {'title':'Product Marketing Intern'}, {'experienceLevel':'Professional'},
-    {'experienceLevel':'University Graduate','title':'Software Intern'}, {'country':'Canada'},
+    {'title':'Senior Software Engineer'}, {'title':'Product Marketing Intern'},
+     {'country':'Canada'},
     {'multi_location':[{'country':'Canada','location':'Toronto, Canada'}]}, {'jobVisibility':['internal']},
     {'description':'Requires 5 years of industry experience.'}, {'description':'Not a new grad role.'},
     {'jobId':'123'}, {'applyUrl':'https://wrong.example/jobs/R172064'},

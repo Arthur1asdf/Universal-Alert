@@ -30,3 +30,11 @@ async def test_shared_workday_migration_preserves_employer_tenant(key):
 ])
 def test_board_relaxation_still_rejects_wrong_host_credentials_and_identity(value):
     assert not public_job_url(value, 'visa.wd5.myworkdayjobs.com', r'/job/City/Role_1')
+
+
+@pytest.mark.parametrize('label', ['Professional', 'University Graduate', 'Unclassified'])
+def test_adobe_explicit_internship_overrides_vendor_career_label(label):
+    from test_added_company_sources import adobe_job
+    source = create_company_source('adobe', None)
+    observation = source.to_observation(adobe_job(experienceLevel=label))
+    assert observation and observation.track == 'internship'

@@ -33,8 +33,8 @@ class AdobeSource:
     source_url = "https://careers.adobe.com/us/en/search-results"
     api_url = "https://careers.adobe.com/widgets"
     page_size = 100
-    max_pages = 30
-    max_details = 100
+    max_pages = 1000
+    max_details = 5000
     detail_concurrency = 3
     defers_rate_limits = True
 
@@ -50,8 +50,7 @@ class AdobeSource:
         return {**cls.context(), "pageName": "search-results", "ddoKey": "refineSearch",
                 "from": offset, "size": cls.page_size, "jobs": True, "counts": True,
                 "sort": {"field": "postedDate", "order": "desc"},
-                "selected_fields": {"country": ["United States of America"],
-                                    "experienceLevel": ["University Graduate", "University Intern"]}}
+                "selected_fields": {"country": ["United States of America"]}}
 
     def _pagination_error(self, expected: str, observed: str) -> AdobeResponseError:
         error = AdobeResponseError(
@@ -91,9 +90,8 @@ class AdobeSource:
                 raise self._pagination_error(f'jobs array with at most {self.page_size} rows',
                     f'rows={len(jobs) if isinstance(jobs, list) else type(jobs).__name__}')
             selections = result["data"].get("ui_selections")
-            if not isinstance(selections, Mapping) or (selections.get("country") != ["United States of America"]
-                    or set(selections.get("experienceLevel", [])) != {"University Graduate", "University Intern"}):
-                raise self._pagination_error('confirmed U.S. university filters', 'missing/mismatched scope')
+            if not isinstance(selections, Mapping) or selections.get("country") != ["United States of America"]:
+                raise self._pagination_error('confirmed U.S. scope', 'missing/mismatched scope')
             jobs = job_rows(jobs)
             responses.append(jobs)
             if not jobs:
@@ -241,6 +239,9 @@ class AdobeSource:
 
     @staticmethod
     def track(job: Mapping) -> str | None:
+        explicit = career_track(clean_feed_text(job.get("title")))
+        if explicit:
+            return explicit
         value = job.get("experienceLevel")
         return {"University Intern": "internship", "University Graduate": "new_grad"}.get(value) if isinstance(value, str) else None
 
@@ -287,7 +288,7 @@ class AdobeSource:
             return ""
         parsed = urlsplit(safe.url)
         if (parsed.scheme != "https" or not re.fullmatch(
-            r"/(?:en-US/)?external_experienced/job/[^/]+/[^/]+_" + re.escape(str(job.get("jobId"))) + r"(?:-\d+)?(?:/apply)?", parsed.path,
+            r"/(?:en-US/)?[A-Za-z0-9_-]+/job/[^/]+/[^/]+_" + re.escape(str(job.get("jobId"))) + r"(?:-\d+)?(?:/apply)?", parsed.path,
         )):
             return ""
         return urlunsplit((parsed.scheme, parsed.netloc, parsed.path.removesuffix("/apply"), "", ""))
