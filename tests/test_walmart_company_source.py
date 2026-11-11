@@ -38,8 +38,8 @@ async def test_transient_http_and_body_failures_share_retry_budget(stage, backof
 
     http = http_client(send)
     result = await WalmartSource(http).fetch()
-    assert len(result.observations) == 1 and result.pages_checked == 11
-    assert (http.request_count, http.request_attempts, http.retry_attempts) == (11, 13, 2)
+    assert len(result.observations) == 1 and result.pages_checked == 13
+    assert (http.request_count, http.request_attempts, http.retry_attempts) == (13, 15, 2)
     assert [call.args[0] for call in backoff.await_args_list] == [1, 2]
     assert all(response.released for response in failures + successes)
     assert all(response.read.await_count == 1 for response in successes)
@@ -98,7 +98,7 @@ async def test_live_scope_identity_dates_and_complete_inventory():
     http = client()
     result = await create_company_source('walmart', http).fetch()
     assert len(result.observations) == 6 and result.rejected == 5
-    assert result.pages_checked == 19  # Five overlapping career-stage searches and nine details.
+    assert result.pages_checked == 21  # Five overlapping career-stage searches and nine details.
     assert {o.raw_data['jobReqId'] for o in result.observations} == {
         'R-2630025', 'R-2630026', 'R-2630029', 'R-2630030', 'R-2630120', 'R-2630169'}
     assert [o.track for o in result.observations].count('internship') == 5
@@ -444,7 +444,7 @@ async def test_synthetic_graduate_evidence_and_hardware():
 @pytest.mark.asyncio
 async def test_valid_empty_and_inventory_bound(monkeypatch):
     result = await WalmartSource(client([])).fetch()
-    assert result.pages_checked == 5 and result.rejected == 0
+    assert result.pages_checked == 6 and result.rejected == 0
     monkeypatch.setattr(WalmartSource, 'max_pages', 1)
     with pytest.raises(WalmartResponseError, match='actual rows <= 20'):
         await WalmartSource(client([clone(i) for i in range(21)])).fetch()
@@ -557,7 +557,7 @@ async def test_second_query_can_add_a_distinct_job():
         return data
     result = await WalmartSource(client(records, mutate=mutate)).fetch()
     assert len(result.observations) == 2 and result.rejected == 0
-    assert result.pages_checked == 12
+    assert result.pages_checked == 14
 
 
 @pytest.mark.asyncio
@@ -604,7 +604,7 @@ async def test_conflicting_rewind_restarts_all_queries_and_discards_old_records(
     index = WalmartSource.queries.index(query)
     assert query_starts == ([q for q in WalmartSource.queries[:index] for _ in range(2)] + [query, query]
                             + [q for q in WalmartSource.queries for _ in range(2)])
-    assert result.pages_checked == http.request.await_count == 25 + index * 4
+    assert result.pages_checked == http.request.await_count == 29 + index * 4
     assert 'walmart_inventory_restart' in caplog.text
     assert 'private-token' not in caplog.text
     assert all(record.levelno < 40 for record in caplog.records)
@@ -667,7 +667,7 @@ async def test_inventory_recovery_failure_stops_before_details_and_ingestion(con
 async def test_career_stage_union_preserves_each_query_and_intern_overlap():
     records = [clone(i, title=title) for i, title in enumerate((
         'Software Engineer Intern', 'Data Science Intern', 'Technical Program Manager Intern',
-        'Electrical Engineering Intern', 'Business Analyst Intern',
+        'Electrical Engineering Intern', 'Business Analyst Intern', 'Software Engineering Intern',
     ))]
     searched = []
 
@@ -681,7 +681,7 @@ async def test_career_stage_union_preserves_each_query_and_intern_overlap():
             data['jobPostings'] = rows if body['offset'] == 0 else []
             data.pop('total', None)
             assert 'locationCountry' not in body['appliedFacets']
-            assert body['searchText'] == ('' if query == 'intern' else query)
+            assert body['searchText'] == ('' if query in ('intern', 'all') else query)
             if not body['offset']:
                 searched.append(query)
         else:
@@ -691,7 +691,7 @@ async def test_career_stage_union_preserves_each_query_and_intern_overlap():
     result = await WalmartSource(client(records, mutate=mutate)).fetch()
     assert {o.raw_data['jobReqId'] for o in result.observations} == {f'R-{i}' for i in range(len(WalmartSource.queries))}
     assert result.rejected == 0
-    assert result.pages_checked == 15
+    assert result.pages_checked == 18
 
 
 @pytest.mark.asyncio
@@ -719,7 +719,7 @@ async def test_identical_records_reordered_at_bookends_do_not_restart(rewind, ca
     result = await WalmartSource(http).fetch()
     assert result.observations == expected.observations
     assert result.content_sha == expected.content_sha
-    assert result.pages_checked == expected.pages_checked + (5 if rewind else 0)
+    assert result.pages_checked == expected.pages_checked + (6 if rewind else 0)
     assert all(count == 2 for count in starts.values())
     assert 'walmart_inventory_restart' not in caplog.text
 
@@ -932,7 +932,7 @@ async def test_changed_current_first_page_rewind_stops_before_page_cap(facets, s
     assert {o.raw_data['jobReqId'] for o in result.observations} == {f'R-{i}' for i in range(1, 21)}
     assert 'R-0' not in details and 'R-91' not in details
     assert result.rejected == 2
-    assert result.pages_checked == 29
+    assert result.pages_checked == 30
 
 
 @pytest.mark.asyncio

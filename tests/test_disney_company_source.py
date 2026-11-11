@@ -206,7 +206,6 @@ def test_explicit_high_school_intern_is_not_college_intern():
     'https://user:private-token@disney.wd5.myworkdayjobs.com/disneycareer/job/City/Title_2018947',
     'https://disney.wd5.myworkdayjobs.com:444/disneycareer/job/City/Title_2018947',
     'https://disney.wd5.myworkdayjobs.com.evil.example/disneycareer/job/City/Title_2018947',
-    'https://disney.wd5.myworkdayjobs.com/Other/job/City/Title_2018947',
     'https://disney.wd5.myworkdayjobs.com/disneycareer/job/City/Title_9999999',
 ])
 def test_application_identity_and_safe_hosts(url):

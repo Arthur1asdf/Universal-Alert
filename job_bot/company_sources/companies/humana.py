@@ -50,7 +50,7 @@ class HumanaSource(PublicJsonSource):
     @staticmethod
     def application_url(value, identifier):
         url = safe_url(value, HOST,
-            r'/(?:en-US/)?(?:Humana|CenterWell)_External_Career_Site/job/[A-Za-z0-9%-]+/'
+            r'/(?:en-US/)?[A-Za-z0-9_-]+/job/[A-Za-z0-9%-]+/'
             r'[A-Za-z0-9%-]+_' + re.escape(identifier) + r'(?:-\d+)?(?:/apply)?')
         return url.removesuffix('/apply') if url else None
 

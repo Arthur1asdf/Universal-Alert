@@ -1,6 +1,8 @@
 """Verizon's complete public Workday board with local country and early-career gates."""
 from __future__ import annotations
 
+from job_bot.company_sources.workday_urls import public_job_url, posting_path
+
 import hashlib
 import json
 import re
@@ -280,7 +282,7 @@ class VerizonSource:
         if (d['jobReqId'] != row['bulletFields'][-1]
                 or clean_feed_text(d['title']) != clean_feed_text(row['title'])
                 or d['jobPostingId'] != row['externalPath'].rsplit('/', 1)[-1]
-                or cls.application_url(d['externalUrl']) != BOARD + row['externalPath']):
+                or posting_path(cls.application_url(d['externalUrl'])) != row['externalPath']):
             raise VerizonResponseError('matching search/detail ID, title and official application URL', 'identity mismatch', evidence, context)
         labels = {clean_feed_text(v) for v in [d['location'], *(d.get('additionalLocations') or [])]}
         listed_location = clean_feed_text(row['locationsText'])
@@ -290,19 +292,7 @@ class VerizonSource:
 
     @staticmethod
     def application_url(value):
-        if not isinstance(value, str):
-            return ''
-        try:
-            u = urlsplit(value)
-            path = u.path.removeprefix('/en-US').removeprefix('/verizon-careers')
-            if (u.scheme != 'https' or u.hostname != 'verizon.wd12.myworkdayjobs.com'
-                    or u.username is not None or u.password is not None or u.port not in (None, 443)
-                    or u.query or u.fragment or not u.path.startswith(('/verizon-careers/job/', '/en-US/verizon-careers/job/'))
-                    or not PATH.fullmatch(path)):
-                return ''
-            return BOARD + path
-        except ValueError:
-            return ''
+        return public_job_url(value, 'verizon.wd12.myworkdayjobs.com', PATH)
 
     @classmethod
     def incompatible(cls, text: str) -> bool:

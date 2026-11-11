@@ -64,7 +64,7 @@ async def test_real_and_synthetic_tracks(key):
 
 
 @pytest.mark.parametrize('key',SOURCES)
-@pytest.mark.parametrize('field',['title','jobDescription','startDate','jobReqId','jobPostingId','jobPostingSiteId','externalUrl','country','location','canApply','posted'])
+@pytest.mark.parametrize('field',['title','jobDescription','startDate','jobReqId','jobPostingId','externalUrl','country','location','canApply','posted'])
 @pytest.mark.parametrize('value',[None,{},[],True,''])
 @pytest.mark.asyncio
 async def test_invalid_detail(key,field,value,caplog):

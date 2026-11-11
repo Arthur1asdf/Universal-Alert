@@ -26,7 +26,7 @@ Core application code.
 - `config.py` -- loads AppConfig with explicit, isolated notification and server-activity channel settings
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
 - `database.py` -- four-table persistence, ingestion/matching, delivery receipts and scoped activity snapshots
-- `direct_scraper_mirror.py` -- direct-observation-only category and All Jobs cards, durable recovery and legacy source cleanup
+- `direct_scraper_mirror.py` -- direct-observation-only category and All Jobs cards, durable recovery and once-per-process legacy receipt cleanup
 - `employer_metadata.py` -- conflict-only job-page employer verification with bounded public fetches and persistent cache
 - `environment.py` -- selects production/development destinations and prevents database fallback
 - `error_alerts.py` -- captures runtime errors, defers Gateway reconnect pings until unresolved, and retries queued Discord alerts
@@ -40,7 +40,7 @@ Core application code.
 - `mvp_runtime.py` -- Discord client, poll loops, startup and server-activity callbacks; leaves application commands untouched
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
-- `reaction_notifications.py` -- reaction panels, preference reconciliation and durable subscriber pings with reconnect recovery
+- `reaction_notifications.py` -- reaction panels, live refresh reconciliation, immediate card mentions and durable overflow/reconnect recovery
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
 - `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
 - `server_activity.py` -- guild-scoped member events, persistent message capture and deletion content logs
@@ -56,6 +56,7 @@ Core application code.
 - `daily_refresh.py` -- 2 AM New York cache boundaries and company poll wakeups with daylight saving support
 - `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and daily refresh
 - `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
+- `discovery_limits.py` -- Operator-visible incomplete inventory bounds without partial success
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
 - `incremental.py` -- committed listing fingerprints, four unchanged-page hourly boundaries and daily query reconciliation
@@ -69,6 +70,7 @@ Core application code.
 - `sitemap.py` -- Allowlisted XML inventory, durable detail batches, weekly refresh and blocked-job deferral
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
 - `workday_board.py` -- Public Workday CXS collection with order-independent current-head rewind verification
+- `workday_urls.py` -- Employer-host and posting validation independent of public Workday board names
 - `certificates/sectigo_public_server_authentication_ca_dv_r36.pem` -- Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required
 - `companies/abbott.py` -- Abbott API collection with cached detail checks and verified newest-first overlap
 - `companies/adobe.py` -- Adobe API collection with cached detail checks and verified newest-first overlap
@@ -167,7 +169,7 @@ Core application code.
 - `companies/vanguard.py` -- Vanguard verified public careers inventory
 - `companies/vercel.py` -- Vercel full Greenhouse board with advertised U.S. locations and local technical early-career gates
 - `companies/verizon.py` -- Verizon API collection with cached detail checks
-- `companies/visa.py` -- Visa API collection with cached detail checks
+- `companies/visa.py` -- Visa public-board discovery with board-independent canonical URLs and local eligibility
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
 - `companies/walmart.py` -- Walmart global API discovery, local U.S. eligibility and cached details
 - `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
@@ -442,6 +444,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_boeing_company_source.py` -- Boeing API pagination, eligibility, operator reports, HTTP recovery and cooldowns
 - `test_boozallen_company_source.py` -- Booz Allen live SWE/FPGA interns and SWE/AI graduates, eligibility, pagination and operator regressions
 - `test_branding.py`
+- `test_broad_discovery.py` -- Broad-query, taxonomy-mismatch, Workday migration and inventory-limit regressions
 - `test_capitalone_api.py` -- Capital One HTML-card API pagination and safe operator failure regressions
 - `test_categories.py`
 - `test_category_mirror.py`
@@ -474,6 +477,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_direct_categories.py` -- direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle
 - `test_direct_discovery_policy.py` -- direct publication baselines, backfills, checkpoint resets, discovery retries and safe operator failures
 - `test_discord_company_source.py` -- Discord live exclusions, synthetic tracks, combined-board failures, HTTP recovery and cooldowns
+- `test_discovery_limits.py` -- shared inventory-limit diagnostics through the rendered operator report
 - `test_disney_company_source.py` -- Disney real tracks, synthetic hardware, pagination, record skips, operator and HTTP regressions
 - `test_disney_workflow.py` -- Disney two-pass SQLite and fake-Discord tracks, historical suppression and direct/All Jobs copies
 - `test_docs.py`
@@ -502,6 +506,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_http.py`
 - `test_humana_company_source.py` -- Humana real internships, synthetic graduates, pagination, eligibility and operator/HTTP regressions
 - `test_ibm_company_source.py`
+- `test_immediate_notifications.py` -- immediate card mentions during refresh, opt-out races, overflow recovery and content limits
 - `test_incremental_company_inventory.py` -- registered incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery
 - `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions
 - `test_jobright_links.py`
@@ -846,6 +851,7 @@ Maintained project guides; only STRUCTURE.md is generated.
 - `CUSTOM_CAREERS_SITEMAP_AUDIT.md` -- historical custom careers discovery costs and superseding API-first decisions
 - `DIRECT_SCRAPER_CURLS.md` -- Postman-ready direct company requests, filter boundaries, and future career-level changes
 - `DIRECT_SOURCE_ORDERING.md` -- all registered company collection paths, verified newest-first controls and ordering limitations
+- `DISCOVERY_SCOPE_AUDIT.md` -- Registry-wide broad discovery policy, changes and live verification limits
 - `JOB_API_DISCOVERY.md` -- official-site/API investigation, filter evidence, field mapping, and research handoff
 - `SOURCE_CODES.md` -- Discord footer codes mapped to feeds
 - `SOURCES.md` -- active feed inventory, parsing rules, and provider behavior

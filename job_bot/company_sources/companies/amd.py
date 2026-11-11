@@ -24,7 +24,7 @@ from job_bot.utils.posting_dates import parse_posting_date
 
 API_URL = 'https://careers.amd.com/api/jobs'
 STUDENT_CATEGORY = 'Student / Intern / Temp'
-QUERIES = (('student', {'categories': STUDENT_CATEGORY}), ('graduate', {'tags1': 'Yes'}))
+QUERIES = (('student', {'categories': STUDENT_CATEGORY}), ('graduate', {'tags1': 'Yes'}), ('all', {}))
 LOCATION_KEYS = ('city', 'state', 'country', 'country_code')
 
 
@@ -246,10 +246,10 @@ class AMDSource:
         title = clean_feed_text(job.get('title'))
         explicit = career_track(title)
         categories = [c.get('name') for c in job.get('categories', [])]
-        if explicit == 'internship' and STUDENT_CATEGORY in categories:
+        if explicit == 'internship':
             track = 'internship'
-        elif (explicit in (None, 'new_grad') and job.get('tags1') == ['Yes']
-              and STUDENT_CATEGORY not in categories and not re.search(r'\bintern|\bco.?op\b', words(title))):
+        elif (explicit == 'new_grad' or (explicit is None and job.get('tags1') == ['Yes']
+              and STUDENT_CATEGORY not in categories and not re.search(r'\bintern|\bco.?op\b', words(title)))):
             track = 'new_grad'
         else:
             return None

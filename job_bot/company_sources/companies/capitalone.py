@@ -31,8 +31,8 @@ class CapitalOneSource(PublicJsonSource):
     source_url = "https://www.capitalonecareers.com/search-jobs"
     api_url = source_url + "/resultspost"
     page_size = 100
-    max_pages = 10
-    max_details = 100
+    max_pages = 1000
+    max_details = 5000
 
     @classmethod
     def body(cls, campus: bool, page: int) -> dict:
@@ -40,6 +40,8 @@ class CapitalOneSource(PublicJsonSource):
         facets += ([{"ID": value, "FacetType": 5, "IsApplied": True, "FieldName": "custom_fields.Campus"}
                     for value in ("Graduates",)] if campus else
                    [{"ID": "Internship", "FacetType": 5, "IsApplied": True, "FieldName": "industry"}])
+        if campus is None:
+            facets = facets[:1]
         return {"CurrentPage": page, "RecordsPerPage": cls.page_size, "SearchResultsModuleName": "Search Results",
                 "SearchFiltersModuleName": "Search Filters", "SearchType": 5, "FacetFilters": facets,
                 "SortCriteria": 1, "SortDirection": 1}
@@ -101,7 +103,7 @@ class CapitalOneSource(PublicJsonSource):
     async def fetch(self):
         self.begin()
         unique, rejected = {}, 0
-        for campus in (False, True):
+        for campus in (False, True, None):
             incremental = inventory_scan(self, self.api_url, self.body(campus, 1))
             for page in range(1, self.max_pages + 2):
                 data = await self.request_json('POST', self.api_url,

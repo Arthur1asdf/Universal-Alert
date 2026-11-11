@@ -1,5 +1,6 @@
 """Sanitized real Salesforce feeds; altered IDs, hardware, dates and failures are synthetic."""
 import json
+from datetime import UTC, datetime
 from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
@@ -61,7 +62,10 @@ def observation(row):
 @pytest.mark.asyncio
 async def test_real_tracks_fields_and_complete_feed_requests():
     http = client()
-    result = await SalesforceSource(http).fetch()
+    # Replay captured jobs before their real deadlines, independent of today's date.
+    with patch('job_bot.company_sources.companies.salesforce.datetime', wraps=datetime) as clock:
+        clock.now.return_value = datetime(2026, 10, 25, tzinfo=UTC)
+        result = await SalesforceSource(http).fetch()
     assert [(o.external_id,o.track) for o in result.observations] == [
         (INTERN,'internship'), (GRAD,'new_grad'), ('JR355250','new_grad'),
         ('JR363678','new_grad'), ('JR363252','internship'), ('JR362217','internship'),
@@ -299,3 +303,8 @@ def test_regular_job_needs_role_specific_graduate_qualifications():
 def test_regular_zero_inclusive_required_experience():
     assert observation(job(Employee_Type='Regular', Job_Posting_Title='Software Engineer',
         Job_Description='Required Qualifications: 0-2 years of professional experience.')).track == 'new_grad'
+
+def test_real_fellowship_deadline_is_enforced():
+    with patch('job_bot.company_sources.companies.salesforce.datetime', wraps=datetime) as clock:
+        clock.now.return_value = datetime(2026, 11, 7, tzinfo=UTC)
+        assert observation(job('JR363678')) is None

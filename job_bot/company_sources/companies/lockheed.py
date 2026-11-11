@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import time
+
+from job_bot.company_sources.discovery_limits import incomplete_inventory
+
 import hashlib
 import json
 import re
@@ -51,17 +55,15 @@ _GRAD_TITLE = re.compile(r"\b(?:new(?: college)?|recent|university|college) grad
 
 
 class LockheedSource:
-    """Collect a bounded newest-first window from Lockheed Martin's public careers API."""
+    """Collect the public inventory through its empty boundary from Lockheed Martin's public careers API."""
 
     source_id = "company_api_lockheed"
     company_name = "Lockheed Martin"
     source_url = "https://lockheedmartin.eightfold.ai/careers"
     api_url = "https://lockheedmartin.eightfold.ai/api/pcsx/search"
-    max_pages = 20
-    result_limit = 200
-    experience_levels: ClassVar[tuple[str, ...]] = (
-        "co-op/summer intern", "4 yr and up college",
-    )
+    max_pages = 2000
+    result_limit = 20000
+    experience_levels: ClassVar[tuple[str, ...]] = ()
     headers: ClassVar[dict[str, str]] = {"Accept": "application/json"}
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
@@ -69,7 +71,7 @@ class LockheedSource:
 
     @classmethod
     def build_params(cls, *, start: int = 0) -> list[tuple[str, str]]:
-        # The UI's comma-separated filter becomes repeated keys in the API.
+        # Career-stage taxonomy is not a discovery gate.
         return [
             ("domain", "lockheedmartin.com"),
             ("query", ""),
@@ -80,17 +82,21 @@ class LockheedSource:
         ]
 
     async def fetch(self) -> CompanySourceResult:
+        started = time.monotonic()
         observations: list[JobObservation] = []
         rejected = 0
         pages: list[object] = []
         seen_ids: set[str] = set()
         start = 0
-        for _ in range(self.max_pages):
+        for page in range(self.max_pages + 1):
             data, _, _ = await self.http_client.get_json(
                 self.api_url, params=self.build_params(start=start), headers=self.headers
             )
             positions, total = self._read_page(data)
             pages.append(positions)
+            if positions and page == self.max_pages:
+                raise incomplete_inventory(LockheedResponseError, self, rows=start + len(positions),
+                                           pages=len(pages), started=started)
 
             new_ids = {
                 clean_feed_text(position.get("id")) for position in positions
@@ -99,7 +105,7 @@ class LockheedSource:
             if positions and not new_ids and any(p.get("id") for p in positions):
                 raise LockheedResponseError("Lockheed Martin pagination did not advance")
 
-            for position in positions[: self.result_limit - start]:
+            for position in positions:
                 position_id = clean_feed_text(position.get("id"))
                 if position_id and position_id in seen_ids:
                     continue
@@ -113,10 +119,10 @@ class LockheedSource:
 
             # Use the actual returned length: Lockheed Martin currently returns 10/page.
             start += len(positions)
-            if start >= self.result_limit or not positions:
+            if not positions:
                 break
             # Live timestamp-sorted results contain out-of-order timestamps.
-            # A date cutoff could skip fresh roles; retain the bounded window.
+            # A date cutoff could skip fresh roles; continue to the empty boundary.
 
         content = json.dumps(pages, sort_keys=True, separators=(",", ":"), default=str)
         return CompanySourceResult(
@@ -145,11 +151,6 @@ class LockheedSource:
         count = count if type(count) is int and count >= 0 else None
         if inner.get("sortBy") != "timestamp":
             raise LockheedResponseError("Lockheed Martin response must confirm timestamp sorting")
-        filters = inner.get("appliedFilters")
-        levels = filters.get("levelOfExperience") if isinstance(filters, Mapping) else None
-        if (not isinstance(levels, list) or not all(isinstance(v, str) for v in levels)
-                or set(levels) != set(cls.experience_levels)):
-            raise LockheedResponseError("Lockheed Martin must confirm the requested experience filters")
         return job_rows(positions), count
 
     def to_observation(self, position: Mapping[str, Any]) -> JobObservation | None:

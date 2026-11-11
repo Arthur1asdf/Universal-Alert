@@ -1031,93 +1031,118 @@ class Database:
     async def replace_notification_preferences(self, channel_id: int, selections: set[tuple]) -> None:
         """Atomically install a complete Discord reaction snapshot for one panel channel."""
         async with self._lock:
-            try:
-                if self.backend == "sqlite":
-                    self._connection.begin_write()
-                self._connection.execute("DELETE FROM notification_preferences WHERE channel_id=?", (str(channel_id),))
-                for user_id, section, key, reaction_type in selections:
-                    self._connection.execute(
-                        "INSERT INTO notification_preferences VALUES (?,?,?,?,?)",
-                        (str(channel_id), str(user_id), section, key, reaction_type),
-                    )
-                self._connection.commit()
-            except Exception:
-                self._connection.rollback()
-                raise
+            return await run_sync(self._replace_notification_preferences_sync, channel_id, selections)
+
+    def _replace_notification_preferences_sync(self, channel_id: int, selections: set[tuple]) -> None:
+        """Atomically install a complete Discord reaction snapshot for one panel channel."""
+        try:
+            if self.backend == "sqlite":
+                self._connection.begin_write()
+            self._connection.execute("DELETE FROM notification_preferences WHERE channel_id=?", (str(channel_id),))
+            for user_id, section, key, reaction_type in selections:
+                self._connection.execute(
+                    "INSERT INTO notification_preferences VALUES (?,?,?,?,?)",
+                    (str(channel_id), str(user_id), section, key, reaction_type),
+                )
+            self._connection.commit()
+        except Exception:
+            self._connection.rollback()
+            raise
 
     async def update_notification_preference(
         self, channel_id: int, user_id: int, section: str, key: str, reaction_type: int, *, added: bool,
     ) -> None:
         async with self._lock:
-            try:
-                values = (str(channel_id), str(user_id), section, key, reaction_type)
-                if added:
-                    self._connection.execute(
-                        "INSERT INTO notification_preferences VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING", values,
-                    )
-                else:
-                    self._connection.execute(
-                        "DELETE FROM notification_preferences WHERE channel_id=? AND user_id=? "
-                        "AND section=? AND option_key=? AND reaction_type=?", values,
-                    )
-                self._connection.commit()
-            except Exception:
-                self._connection.rollback()
-                raise
+            await run_sync(self._update_notification_preference_sync,
+                           channel_id, user_id, section, key, reaction_type, added=added)
+
+    def _update_notification_preference_sync(
+        self, channel_id: int, user_id: int, section: str, key: str, reaction_type: int, *, added: bool,
+    ) -> None:
+        try:
+            values = (str(channel_id), str(user_id), section, key, reaction_type)
+            if added:
+                self._connection.execute(
+                    "INSERT INTO notification_preferences VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING", values,
+                )
+            else:
+                self._connection.execute(
+                    "DELETE FROM notification_preferences WHERE channel_id=? AND user_id=? "
+                    "AND section=? AND option_key=? AND reaction_type=?", values,
+                )
+            self._connection.commit()
+        except Exception:
+            self._connection.rollback()
+            raise
 
     async def clear_notification_options(self, channel_id: int, options: list[dict]) -> None:
         async with self._lock:
-            try:
-                if self.backend == "sqlite":
-                    self._connection.begin_write()
-                for option in options:
-                    self._connection.execute(
-                        "DELETE FROM notification_preferences WHERE channel_id=? AND section=? AND option_key=?",
-                        (str(channel_id), option["section"], option["key"]),
-                    )
-                self._connection.commit()
-            except Exception:
-                self._connection.rollback()
-                raise
+            return await run_sync(self._clear_notification_options_sync, channel_id, options)
+
+    def _clear_notification_options_sync(self, channel_id: int, options: list[dict]) -> None:
+        try:
+            if self.backend == "sqlite":
+                self._connection.begin_write()
+            for option in options:
+                self._connection.execute(
+                    "DELETE FROM notification_preferences WHERE channel_id=? AND section=? AND option_key=?",
+                    (str(channel_id), option["section"], option["key"]),
+                )
+            self._connection.commit()
+        except Exception:
+            self._connection.rollback()
+            raise
 
     async def notification_recipients(
+        self, channel_id: int, track: str, category: str, companies: list[str],
+    ) -> set[int]:
+        async with self._lock:
+            return await run_sync(self._notification_recipients_sync, channel_id, track, category, companies)
+
+    def _notification_recipients_sync(
         self, channel_id: int, track: str, category: str, companies: list[str],
     ) -> set[int]:
         if not companies:
             return set()
         placeholders = ",".join("?" for _ in companies)
-        async with self._lock:
-            rows = self._connection.execute(
-                "SELECT DISTINCT t.user_id FROM notification_preferences t "
-                "JOIN notification_preferences c ON c.channel_id=t.channel_id AND c.user_id=t.user_id "
-                "JOIN notification_preferences e ON e.channel_id=t.channel_id AND e.user_id=t.user_id "
-                "WHERE t.channel_id=? AND t.section='track' AND t.option_key=? "
-                "AND c.section='category' AND c.option_key IN (?, 'all') "
-                f"AND e.section='company' AND e.option_key IN ({placeholders})",
-                (str(channel_id), track, category, *companies),
-            ).fetchall()
+        rows = self._connection.execute(
+            "SELECT DISTINCT t.user_id FROM notification_preferences t "
+            "JOIN notification_preferences c ON c.channel_id=t.channel_id AND c.user_id=t.user_id "
+            "JOIN notification_preferences e ON e.channel_id=t.channel_id AND e.user_id=t.user_id "
+            "WHERE t.channel_id=? AND t.section='track' AND t.option_key=? "
+            "AND c.section='category' AND c.option_key IN (?, 'all') "
+            f"AND e.section='company' AND e.option_key IN ({placeholders})",
+            (str(channel_id), track, category, *companies),
+        ).fetchall()
         return {int(row["user_id"]) for row in rows}
 
     async def enqueue_subscriber_notification(self, key: str, payload: dict) -> None:
         """Keep the first intent or terminal receipt for this consolidated card."""
         async with self._lock:
-            try:
-                self._connection.execute(
-                    "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?) "
-                    "ON CONFLICT(key) DO NOTHING", (key, _json_dump(payload), _utc_now()),
-                )
-                self._connection.commit()
-            except Exception:
-                self._connection.rollback()
-                raise
+            return await run_sync(self._enqueue_subscriber_notification_sync, key, payload)
+
+    def _enqueue_subscriber_notification_sync(self, key: str, payload: dict) -> None:
+        """Keep the first intent or terminal receipt for this consolidated card."""
+        try:
+            self._connection.execute(
+                "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?) "
+                "ON CONFLICT(key) DO NOTHING", (key, _json_dump(payload), _utc_now()),
+            )
+            self._connection.commit()
+        except Exception:
+            self._connection.rollback()
+            raise
 
     async def pending_subscriber_notifications(self, scope: str) -> list[tuple[str, dict]]:
-        prefix = f"{scope}:"
         async with self._lock:
-            rows = self._connection.execute(
-                "SELECT key, value FROM app_state WHERE substr(key, 1, ?) = ? AND value <> 'complete' "
-                "ORDER BY updated_at, key", (len(prefix), prefix),
-            ).fetchall()
+            return await run_sync(self._pending_subscriber_notifications_sync, scope)
+
+    def _pending_subscriber_notifications_sync(self, scope: str) -> list[tuple[str, dict]]:
+        prefix = f"{scope}:"
+        rows = self._connection.execute(
+            "SELECT key, value FROM app_state WHERE substr(key, 1, ?) = ? AND value <> 'complete' "
+            "ORDER BY updated_at, key", (len(prefix), prefix),
+        ).fetchall()
         return [(row["key"], json.loads(row["value"])) for row in rows]
 
     async def advance_subscriber_notification(
@@ -1125,17 +1150,23 @@ class Database:
     ) -> bool:
         """Claim a batch before sending; a stale worker cannot claim it twice."""
         async with self._lock:
-            try:
-                changed = self._connection.execute(
-                    "UPDATE app_state SET value=?, updated_at=? WHERE key=? AND value=?",
-                    (_json_dump(remaining) if remaining is not None else "complete", _utc_now(), key,
-                     _json_dump(expected) if expected is not None else "complete"),
-                ).rowcount
-                self._connection.commit()
-                return bool(changed)
-            except Exception:
-                self._connection.rollback()
-                raise
+            return await run_sync(self._advance_subscriber_notification_sync, key, expected, remaining)
+
+    def _advance_subscriber_notification_sync(
+        self, key: str, expected: dict | None, remaining: dict | None,
+    ) -> bool:
+        """Claim a batch before sending; a stale worker cannot claim it twice."""
+        try:
+            changed = self._connection.execute(
+                "UPDATE app_state SET value=?, updated_at=? WHERE key=? AND value=?",
+                (_json_dump(remaining) if remaining is not None else "complete", _utc_now(), key,
+                 _json_dump(expected) if expected is not None else "complete"),
+            ).rowcount
+            self._connection.commit()
+            return bool(changed)
+        except Exception:
+            self._connection.rollback()
+            raise
 
     async def set_digest_cursor(self, channel_id: int, cursor: str) -> None:
         async with self._lock:
@@ -1438,10 +1469,13 @@ class Database:
 
     async def list_pending_direct_copies(self, channel_id: int) -> list[dict[str, Any]]:
         async with self._lock:
-            rows = self._connection.execute(
-                "SELECT value FROM app_state WHERE key LIKE ? ORDER BY updated_at, key",
-                (f"direct_scraper_copy:{channel_id}:%:pending",),
-            ).fetchall()
+            return await run_sync(self._list_pending_direct_copies_sync, channel_id)
+
+    def _list_pending_direct_copies_sync(self, channel_id: int) -> list[dict[str, Any]]:
+        rows = self._connection.execute(
+            "SELECT value FROM app_state WHERE key LIKE ? ORDER BY updated_at, key",
+            (f"direct_scraper_copy:{channel_id}:%:pending",),
+        ).fetchall()
         return [json.loads(row["value"]) for row in rows]
 
     async def complete_direct_copy(
@@ -1463,30 +1497,42 @@ class Database:
 
     async def get_canonical_job_by_marker(self, marker: str) -> CanonicalJob | None:
         async with self._lock:
-            row = self._connection.execute("SELECT * FROM canonical_jobs WHERE marker=?", (marker,)).fetchone()
+            return await run_sync(self._get_canonical_job_by_marker_sync, marker)
+
+    def _get_canonical_job_by_marker_sync(self, marker: str) -> CanonicalJob | None:
+        row = self._connection.execute("SELECT * FROM canonical_jobs WHERE marker=?", (marker,)).fetchone()
         return self._row_to_canonical(row) if row else None
 
     async def relocate_direct_copy(self, *, channel_id: int, marker: str, message_id: int) -> None:
         """Update an existing receipt without queuing or replaying historical jobs."""
         async with self._lock:
-            try:
-                row = self._connection.execute("SELECT id FROM canonical_jobs WHERE marker=?", (marker,)).fetchone()
-                if row:
-                    self._connection.execute(
-                        "UPDATE app_state SET value=?, updated_at=? WHERE key=?",
-                        (str(message_id), _utc_now(), f"direct_scraper_copy:{channel_id}:{row['id']}:sent"),
-                    )
-                self._connection.commit()
-            except Exception:
-                self._connection.rollback()
-                raise
+            await run_sync(self._relocate_direct_copy_sync,
+                           channel_id=channel_id, marker=marker, message_id=message_id)
+
+    def _relocate_direct_copy_sync(self, *, channel_id: int, marker: str, message_id: int) -> None:
+        """Update an existing receipt without queuing or replaying historical jobs."""
+        try:
+            row = self._connection.execute("SELECT id FROM canonical_jobs WHERE marker=?", (marker,)).fetchone()
+            if row:
+                self._connection.execute(
+                    "UPDATE app_state SET value=?, updated_at=? WHERE key=?",
+                    (str(message_id), _utc_now(), f"direct_scraper_copy:{channel_id}:{row['id']}:sent"),
+                )
+            self._connection.commit()
+        except Exception:
+            self._connection.rollback()
+            raise
 
     async def get_direct_card(self, marker: str) -> tuple[CanonicalJob, dict] | None:
         """Return display fields from one direct observation, never merged metadata."""
         async with self._lock:
-            row = self._connection.execute(
-                "SELECT * FROM canonical_jobs WHERE marker=?", (marker,),
-            ).fetchone()
+            return await run_sync(self._get_direct_card_sync, marker)
+
+    def _get_direct_card_sync(self, marker: str) -> tuple[CanonicalJob, dict] | None:
+        """Return display fields from one direct observation, never merged metadata."""
+        row = self._connection.execute(
+            "SELECT * FROM canonical_jobs WHERE marker=?", (marker,),
+        ).fetchone()
         if not row:
             return None
         observations = [o for o in json.loads(row["observations"])

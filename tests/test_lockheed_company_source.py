@@ -60,9 +60,7 @@ async def test_request_actual_length_pagination_complete_observations_and_determ
         assert call.args == (LockheedSource.api_url,)
         assert call.kwargs == {'headers': {'Accept': 'application/json'}, 'params': [
             ('domain', 'lockheedmartin.com'), ('query', ''), ('location', 'United States'),
-            ('start', str(start)), ('sort_by', 'timestamp'),
-            ('filter_level_of_experience', 'co-op/summer intern'),
-            ('filter_level_of_experience', '4 yr and up college')]}
+            ('start', str(start)), ('sort_by', 'timestamp')]}
     assert result.pages_checked == 3
     assert len(result.observations) == 13 and result.rejected == 7
     assert sum(o.track == 'new_grad' for o in result.observations) == 6
@@ -149,8 +147,7 @@ async def test_bad_envelope_fails(payload):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('changes', [{'positions': [None]}, {'positions': {}}, {'sortBy': 'relevance'}, {'appliedFilters': {}},
-    {'appliedFilters': {'levelOfExperience': ['experienced professional']}}])
+@pytest.mark.parametrize('changes', [{'positions': [None]}, {'positions': {}}, {'sortBy': 'relevance'}])
 async def test_invalid_inventory_count_sort_or_filter_acknowledgement_fails(changes):
     data = fixture()
     data['data'].update(changes)
@@ -192,7 +189,7 @@ async def test_bounded_discovery(max_pages, limit):
     source = LockheedSource(client(page([job()], 1000)))
     source.max_pages, source.result_limit = max_pages, limit
     result = await source.fetch()
-    assert result.pages_checked == 1 and len(result.observations) == 1
+    assert result.pages_checked == 2 and len(result.observations) == 1
 
 
 @pytest.mark.asyncio

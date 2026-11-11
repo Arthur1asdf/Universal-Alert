@@ -58,11 +58,11 @@ class NetflixSource:
     company_name = "Netflix"
     source_url = "https://explore.jobs.netflix.net/careers"
     api_url = "https://explore.jobs.netflix.net/api/apply/v2/jobs"
-    queries: ClassVar[tuple[str, ...]] = ("intern", "new grad")
+    queries: ClassVar[tuple[str, ...]] = ("intern", "new grad", "")
     headers: ClassVar[dict[str, str]] = {"Accept": "application/json"}
     page_size = 10
-    max_pages = 20
-    result_limit = 200  # Per search, including rejected candidates.
+    max_pages = 1000
+    result_limit = 10000  # Per search, including rejected candidates.
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
         self.http_client = http_client
@@ -83,7 +83,7 @@ class NetflixSource:
         for query in self.queries:
             start = 0
             incremental = inventory_scan(self, self.api_url, self.build_params(query, start=0))
-            for page_number in range(1, self.max_pages + 1):
+            for page_number in range(1, self.max_pages + 2):
                 request_started = time.monotonic()
                 data, headers, status = await self.http_client.get_json(
                     self.api_url, params=self.build_params(query, start=start), headers=self.headers,
@@ -101,11 +101,14 @@ class NetflixSource:
                     positions, _ = self._read_page(data, query)
                 except NetflixResponseError as error:
                     raise self._pagination_error("valid search envelope and actual page bounds", str(error), evidence) from error
+                if positions and (page_number > self.max_pages or start + len(positions) > self.result_limit):
+                    raise self._pagination_error('empty boundary within configured page/row limits',
+                        f'nonempty page; rows={len(positions)}; collected={start}', evidence)
                 # Exclude branding and other unrelated site configuration from
                 # hashing; only job inventory and search metadata describe a poll.
                 responses.append({"query": data["query"], "positions": positions,
                                   "fuzzy": data["fuzzyResultsReturned"]})
-                for row_index, position in enumerate(positions[: self.result_limit - start]):
+                for row_index, position in enumerate(positions):
                     job_id = position.get("id")
                     if self._valid_id(job_id):
                         record = {key: position.get(key) for key in (
@@ -148,7 +151,7 @@ class NetflixSource:
                         else:
                             observations[observation.application_url] = observation
                 start += len(positions)
-                if incremental.page(positions) or not positions or start >= self.result_limit:
+                if incremental.page(positions) or not positions:
                     break
                 # Search t_create/t_update are NOT the displayed posting date.
                 # No safe age cutoff can be inferred from rejected search rows;

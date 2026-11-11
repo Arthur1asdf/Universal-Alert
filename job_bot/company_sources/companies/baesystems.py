@@ -13,7 +13,7 @@ from bs4 import BeautifulSoup
 
 from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_policy import blocked_detail
-from job_bot.company_sources.eligibility import EXCLUDED, INTERN, GRAD, technical_title, words
+from job_bot.company_sources.eligibility import EXCLUDED, INTERN, GRAD, career_track, technical_title, words
 from job_bot.company_sources.public_json import PublicJsonSource, strings, text, valid_date
 from job_bot.company_sources.records import skip_record
 from job_bot.github_feeds import JobObservation
@@ -32,9 +32,9 @@ class BAESystemsSource(PublicJsonSource):
     source_url = 'https://jobs.baesystems.com/global/en/early-career'
     api_url = 'https://jobs.baesystems.com/widgets'
     page_size = 500
-    max_pages = 10
+    max_pages = 1000
     max_rows = 5000
-    max_details = 400
+    max_details = 5000
 
     @cached_property
     def ssl_context(self):
@@ -55,7 +55,7 @@ class BAESystemsSource(PublicJsonSource):
         return dict(lang='en_global', country='global', deviceType='desktop', pageName='search-results',
                     ddoKey='refineSearch', size=cls.page_size, jobs=True, counts=True,
                     sort={'field': 'postedDate', 'order': 'desc'},
-                    selected_fields={'country': [US], 'careerLevel': list(STAGES)}, **{'from': offset})
+                    selected_fields={'country': [US]}, **{'from': offset})
 
     @staticmethod
     def application_url(value):
@@ -180,7 +180,7 @@ class BAESystemsSource(PublicJsonSource):
         if not self.candidate(row):
             return None
         if (not strings(d, 'description', 'requiredSkillsEducation', 'careerLevel')
-                or d['careerLevel'] not in STAGES or d.get('displayCareerSite') is not True
+                or d.get('displayCareerSite') is not True
                 or d.get('externalApply') is not True or d.get('siteType') != 'external'
                 or d.get('visibilityType') != 'External' or not isinstance(d.get('jobVisibility'), list)
                 or 'external' not in d['jobVisibility'] or d.get('refNum') != 'BAE1US'
@@ -198,16 +198,16 @@ class BAESystemsSource(PublicJsonSource):
         if not technical_title(title) and not (special and technical_duties):
             return None
         internship = bool(INTERN.search(words(title)))
-        if d['careerLevel'] == 'Internship':
+        if internship or d['careerLevel'] == 'Internship':
             student = re.search(r'\b(?:pursuing|enrolled|student|sophomore|junior year|undergraduate|college|university)\b', requirements, re.I)
             if not student or GRAD.search(words(title)):
                 return None
             track = 'internship'
-        elif internship:
-            return None
-        else:
+        elif d['careerLevel'] == 'Entry level' or career_track(title) == 'new_grad':
             # Employer's Entry level facet is evidence, subject to required-tenure exclusions above.
             track = 'new_grad'
+        else:
+            return None
         locations = []
         if not isinstance(d.get('multi_location'), list):
             skip_record(self.source_id, 'incomplete_detail_locations')
@@ -233,7 +233,7 @@ class BAESystemsSource(PublicJsonSource):
         incremental = inventory_scan(self, self.api_url, self.search_body(0))
         for page in range(self.max_pages + 1):
             data = await self.request_json('POST', self.api_url,
-                f'search page={page+1} offset={offset} size={self.page_size} country=US stages=Entry-level,Internship',
+                f'search page={page+1} offset={offset} size={self.page_size} country=US all career stages',
                 json=self.search_body(offset))
             envelope = data.get('refineSearch') if isinstance(data, dict) else None
             if not isinstance(envelope, dict) or envelope.get('status') != 200:

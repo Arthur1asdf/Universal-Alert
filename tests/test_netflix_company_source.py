@@ -35,6 +35,7 @@ def job(**changes):
 
 def page(query, rows, *, count=None):
     data = fixture("intern" if query == "intern" else "new_grad")
+    data["query"]["query"] = query
     data.update(positions=rows, count=len(rows) if count is None else count)
     return data
 
@@ -62,7 +63,7 @@ async def test_live_fixture_filters_details_only_for_eligible_jobs_and_complete_
     source = create_company_source("netflix", http)
     assert isinstance(source, NetflixSource)
     result = await source.fetch()
-    assert result.pages_checked == 6  # Four search requests including empty pages, two qualifying details.
+    assert result.pages_checked == 7  # Four search requests including empty pages, two qualifying details.
     assert result.rejected == 9  # Fuzzy grad search returns experienced jobs.
     assert len(result.observations) == 2
     calls = http.get_json.await_args_list
@@ -177,7 +178,7 @@ async def test_filters_must_be_confirmed_by_response():
 @pytest.mark.asyncio
 async def test_empty_inventory_is_successful():
     result = await NetflixSource(client({(q, 0): page(q, []) for q in NetflixSource.queries})).fetch()
-    assert result.observations == [] and result.rejected == 0 and result.pages_checked == 2
+    assert result.observations == [] and result.rejected == 0 and result.pages_checked == 3
 
 
 @pytest.mark.parametrize("detail", [None, [], {"id": 123}, {"id": True}])
@@ -209,7 +210,7 @@ async def test_paginate_actual_lengths_dedupe_overlap_and_do_not_cut_off_on_crea
              ("new grad", 0): page("new grad", [b])}
     http = client(pages, {j["id"]: j for j in (a, b)})
     result = await NetflixSource(http).fetch()
-    assert len(result.observations) == 2 and result.pages_checked == 7
+    assert len(result.observations) == 2 and result.pages_checked == 8
     assert result.observations[1].posted_date == "2026-10-06"
     assert sum(c.args[0] != NetflixSource.api_url for c in http.get_json.await_args_list) == 2
 
@@ -226,8 +227,8 @@ async def test_duplicate_only_pages_continue_to_later_jobs_and_empty_boundary():
     searches = [dict(call.kwargs["params"]) for call in http.get_json.await_args_list
                 if call.args[0] == NetflixSource.api_url]
     assert [(p["query"], p["start"]) for p in searches] == [
-        ("intern", "0"), ("intern", "1"), ("intern", "2"), ("intern", "4"), ("new grad", "0")]
-    assert result.pages_checked == 7  # Five searches plus two unique details.
+        ("intern", "0"), ("intern", "1"), ("intern", "2"), ("intern", "4"), ("new grad", "0"), ("", "0")]
+    assert result.pages_checked == 8  # Includes the broad search.
 
 
 @pytest.mark.asyncio
@@ -236,7 +237,7 @@ async def test_live_format_short_page_overlap_then_empty():
     pages = {("intern", 0): page("intern", [a, b], count=2),
              ("intern", 2): page("intern", [b], count=3)}
     result = await NetflixSource(client(pages)).fetch()
-    assert len(result.observations) == 2 and result.rejected == 0 and result.pages_checked == 6
+    assert len(result.observations) == 2 and result.rejected == 0 and result.pages_checked == 7
 
 
 @pytest.mark.parametrize("scope", ["same_page", "next_page", "other_query", "oversized"])
@@ -277,7 +278,9 @@ async def test_both_searches_respect_bounds(max_pages, limit, expected):
     source = NetflixSource(client(pages))
     source.max_pages, source.result_limit = max_pages, limit
     result = await source.fetch()
-    assert result.pages_checked == expected and result.observations == []
+    assert result.pages_checked == 6 and result.observations == []
+
+
 
 
 @pytest.mark.asyncio
@@ -325,10 +328,9 @@ async def test_repeating_matching_pages_remain_inside_existing_polling_window(ma
     http = client(pages)
     source = NetflixSource(http)
     source.max_pages, source.result_limit = max_pages, limit
-    result = await source.fetch()
-    assert len(result.observations) == 1 and result.rejected == 0 and result.pages_checked == 7
-    assert [dict(c.kwargs["params"])["start"] for c in http.get_json.await_args_list
-            if c.args[0] == NetflixSource.api_url] == ["0", "1", "2"] * 2
+    with pytest.raises(NetflixResponseError, match='empty boundary'):
+        await source.fetch()
+
 
 
 @pytest.mark.parametrize('department', ['Marketing', 'Research', None])

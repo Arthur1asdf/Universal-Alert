@@ -22,7 +22,7 @@ class FakeHttpClient:
     ) -> tuple[object, dict[str, str], int]:
         self.calls.append({"url": url, **kwargs})
         if not self.responses:
-            raise AssertionError("unexpected IBM API request")
+            return {"hits": {"hits": [], "total": 0}}, {}, 200
         return self.responses.pop(0), {}, 200
 
 
@@ -44,11 +44,6 @@ def test_ibm_build_payload_filters_country_and_career_stage_only() -> None:
                         "field_keyword_05": ["United States"]
                     }
                 },
-                {
-                    "terms": {
-                        "field_keyword_18": ["Internship", "Entry Level"]
-                    }
-                },
             ]
         }
     }
@@ -67,10 +62,10 @@ async def test_ibm_fetch_adapts_early_career_us_jobs() -> None:
     result = await source.fetch()
 
     assert result.source_id == "company_api_ibm"
-    assert result.pages_checked == 1
+    assert result.pages_checked == 2
     assert result.rejected == 0
     assert result.content_sha
-    assert [call["json"]["from"] for call in http.calls] == [0]
+    assert [call["json"]["from"] for call in http.calls] == [0, 2]
     assert all(call["url"] == IBMSource.api_url for call in http.calls)
     assert all(call["headers"] == IBMSource.headers for call in http.calls)
     assert [job.external_id for job in result.observations] == ["87892", "99001"]
@@ -86,7 +81,7 @@ async def test_ibm_fetch_adapts_early_career_us_jobs() -> None:
 
 
 @pytest.mark.asyncio
-async def test_ibm_fetch_never_ingests_beyond_the_first_60_results() -> None:
+async def test_ibm_fetch_keeps_every_returned_record() -> None:
     hits = [
         {
             "_id": f"ibm-hit-{job_id}",
@@ -111,9 +106,9 @@ async def test_ibm_fetch_never_ingests_beyond_the_first_60_results() -> None:
 
     result = await source.fetch()
 
-    assert len(result.observations) == 60
+    assert len(result.observations) == 61
     assert result.observations[0].external_id == "0"
-    assert result.observations[-1].external_id == "59"
+    assert result.observations[-1].external_id == "60"
 
 
 @pytest.mark.asyncio

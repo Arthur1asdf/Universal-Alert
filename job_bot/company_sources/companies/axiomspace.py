@@ -1,6 +1,8 @@
 """Axiom Space's public Workday inventory; complete bounded queries, local gates."""
 from __future__ import annotations
 
+from job_bot.company_sources.workday_urls import public_job_url, posting_path
+
 import hashlib
 import json
 import re
@@ -283,7 +285,7 @@ class AxiomSpaceSource:
         if (not re.fullmatch(r'[a-f0-9]{32}', d['id']) or d['jobReqId'] != row['bulletFields'][0]
                 or clean_feed_text(d['title']) != clean_feed_text(row['title'])
                 or d['jobPostingId'] != row['externalPath'].rsplit('/', 1)[-1]
-                or cls.application_url(d['externalUrl']) != BOARD + row['externalPath']):
+                or posting_path(cls.application_url(d['externalUrl'])) != row['externalPath']):
             raise AxiomSpaceResponseError('matching search/detail ID, title and official application URL', 'identity mismatch', evidence, context)
         country, location = d.get('country'), d.get('jobRequisitionLocation')
         if (not isinstance(country, Mapping) or not isinstance(location, Mapping)
@@ -308,19 +310,7 @@ class AxiomSpaceSource:
 
     @staticmethod
     def application_url(value):
-        if not isinstance(value, str):
-            return ''
-        try:
-            u = urlsplit(value)
-            path = u.path.removeprefix('/en-US').removeprefix('/External_Career_Site')
-            if (u.scheme != 'https' or u.hostname != 'axiomspace.wd5.myworkdayjobs.com'
-                    or u.username is not None or u.password is not None or u.port not in (None, 443)
-                    or u.query or u.fragment or not u.path.startswith(('/External_Career_Site/job/', '/en-US/External_Career_Site/job/'))
-                    or not PATH.fullmatch(path)):
-                return ''
-            return BOARD + path
-        except ValueError:
-            return ''
+        return public_job_url(value, 'axiomspace.wd5.myworkdayjobs.com', PATH)
 
     @staticmethod
     def incompatible(text: str) -> bool:

@@ -48,7 +48,7 @@ def adobe_client(rows=None):
         assert url == 'https://careers.adobe.com/widgets'
         if json['ddoKey'] == 'refineSearch':
             selected = json['selected_fields']
-            assert selected == {'country':['United States of America'], 'experienceLevel':['University Graduate','University Intern']}
+            assert selected == {'country':['United States of America']}
             page = rows[json['from']:json['from']+json['size']]
             result = {'refineSearch': {'status':200,'hits':len(page),'totalHits':len(rows),
                        'data':{'jobs':page,'ui_selections':selected}}}
@@ -98,7 +98,7 @@ def notion_client(data=None):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('key,factory,count,requests', [('adobe',adobe_client,2,4),('capitalone',capital_client,1,5),('notion',notion_client,5,1)])
+@pytest.mark.parametrize('key,factory,count,requests', [('adobe',adobe_client,2,4),('capitalone',capital_client,1,7),('notion',notion_client,5,1)])
 async def test_registered_fetches_are_deterministic_and_only_emit_us(key,factory,count,requests):
     result=await create_company_source(key,factory()).fetch()
     assert len(result.observations)==count and result.pages_checked==requests
@@ -122,8 +122,8 @@ def test_requirements_respect_ranges_optional_tenure_and_degree_alternatives(tex
 
 
 @pytest.mark.parametrize('change', [
-    {'title':'Senior Software Engineer'}, {'title':'Product Marketing Intern'}, {'experienceLevel':'Professional'},
-    {'experienceLevel':'University Graduate','title':'Software Intern'}, {'country':'Canada'},
+    {'title':'Senior Software Engineer'}, {'title':'Product Marketing Intern'},
+     {'country':'Canada'},
     {'multi_location':[{'country':'Canada','location':'Toronto, Canada'}]}, {'jobVisibility':['internal']},
     {'description':'Requires 5 years of industry experience.'}, {'description':'Not a new grad role.'},
     {'jobId':'123'}, {'applyUrl':'https://wrong.example/jobs/R172064'},

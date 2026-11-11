@@ -1,4 +1,4 @@
-"""Visa's two official Workday boards; complete U.S. inventories, local gates."""
+"""Visa public Workday inventories; board-independent URLs and local eligibility."""
 from __future__ import annotations
 
 import hashlib
@@ -24,7 +24,7 @@ from job_bot.utils.http import (
 
 HOST = 'https://visa.wd5.myworkdayjobs.com'
 API = HOST + '/wday/cxs/visa'
-BOARDS = ('Visa', 'Visa_Early_Careers')
+BOARDS = ('Visa', 'Visa_Early_Careers', 'Visa_Talent_Portal')
 BOARD = HOST + '/Visa'
 PATH = re.compile(r'/job/[A-Za-z0-9-]+/[A-Za-z0-9-]+_(REF\d+W(?:-\d+)?)')
 
@@ -54,7 +54,7 @@ class VisaSource:
     us_id = 'bc33aa3152ec42d4995f4791a106ed09'
     page_size = 20
     max_pages = 50
-    max_details = 160
+    max_details = 500
     detail_concurrency = 4
     defers_rate_limits = True
 
@@ -310,10 +310,12 @@ class VisaSource:
             detail = read_record(self.source_id, self.read_detail, data, row, evidence, context, error=VisaResponseError)
             if detail is None:
                 return detail, evidence, context
+            # Workday may serve an old board's posting with a new canonical board.
+            canonical_path = urlsplit(self.application_url(detail['externalUrl'])).path
             if (detail['jobReqId'] != row['bulletFields'][0]
                     or clean_feed_text(detail['title']) != clean_feed_text(row['title'])
                     or detail['jobPostingId'] != path.rsplit('/', 1)[-1]
-                    or self.application_url(detail['externalUrl']) != HOST + '/' + board + path):
+                    or canonical_path.split('/job/', 1)[-1] != path.removeprefix('/job/')):
                 raise VisaResponseError('matching search/detail ID, title and application URL', 'identity mismatch', evidence, context)
             return detail, evidence, context
 
@@ -382,7 +384,8 @@ class VisaSource:
             board, _, posting = path.lstrip('/').partition('/')
             if (u.scheme != 'https' or u.hostname != 'visa.wd5.myworkdayjobs.com'
                     or u.username is not None or u.password is not None or u.port not in (None, 443)
-                    or u.query or u.fragment or board not in BOARDS or not PATH.fullmatch('/' + posting)):
+                    or u.query or u.fragment or not re.fullmatch(r'[A-Za-z0-9_-]+', board)
+                    or not PATH.fullmatch('/' + posting)):
                 return ''
             return HOST + path
         except ValueError:

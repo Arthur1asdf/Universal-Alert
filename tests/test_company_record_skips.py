@@ -418,5 +418,5 @@ async def test_all_incomplete_first_page_does_not_hide_later_jobs():
         return data
 
     result = await create_company_source('blueorigin', module.client(jobs, mutate=missing)).fetch()
-    assert len(result.observations) == 1 and result.rejected == 20
+    assert len(result.observations) == 1 and result.rejected == 40
     assert result.observations[0].raw_data['jobReqId'] == 'R21'

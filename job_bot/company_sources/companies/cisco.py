@@ -16,7 +16,7 @@ from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import request_counts
-from job_bot.company_sources.eligibility import EXCLUDED, INTERN, GRAD, technical_title, incompatible_requirements, words
+from job_bot.company_sources.eligibility import EXCLUDED, INTERN, GRAD, career_track, technical_title, incompatible_requirements, words
 from job_bot.company_sources.records import has_fields
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -55,8 +55,8 @@ class CiscoSource:
     source_url = 'https://careers.cisco.com/global/en/entry-level-jobs'
     api_url = 'https://careers.cisco.com/widgets'
     page_size = 100
-    max_pages = 10
-    max_details = 200
+    max_pages = 1000
+    max_details = 5000
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient):
@@ -71,7 +71,7 @@ class CiscoSource:
         return {**cls.context(), 'pageName': 'search-results', 'ddoKey': 'refineSearch',
                 'from': offset, 'size': cls.page_size, 'jobs': True, 'counts': True,
                 'sort': {'field': 'postedDate', 'order': 'desc'},
-                'selected_fields': {'country': [US], 'raasJobRequisitionType': list(STAGES)}}
+                'selected_fields': {'country': [US]}}
 
     async def request_json(self, method: str, url: str, context: str, started: float, **kwargs):
         request_started = time.monotonic()
@@ -276,7 +276,7 @@ class CiscoSource:
             u = urlsplit(value)
             if (u.scheme != 'https' or u.hostname != 'cisco.wd5.myworkdayjobs.com'
                     or u.username is not None or u.password is not None or u.port not in (None, 443)
-                    or not re.fullmatch(r'/Cisco_Careers/job/[A-Za-z0-9-]+/[A-Za-z0-9-]+_' + re.escape(identifier)
+                    or not re.fullmatch(r'/[A-Za-z0-9_-]+/job/[A-Za-z0-9-]+/[A-Za-z0-9-]+_' + re.escape(identifier)
                                         + r'(?:-\d+)?(?:/apply)?', u.path)):
                 return ''
             return urlunsplit(('https', u.hostname, u.path.removesuffix('/apply'), '', ''))
@@ -337,7 +337,7 @@ class CiscoSource:
                 or ('isPrivate' in d and d['isPrivate'] is not False)
                 or d.get('confidentialJobReq') != '0' or d.get('siteType') != 'external'
                 or d.get('visibilityType') != 'External' or not isinstance(d.get('jobVisibility'), list)
-                or 'external' not in d['jobVisibility'] or d['raasJobRequisitionType'] not in STAGES):
+                or 'external' not in d['jobVisibility']):
             return None
         title = clean_feed_text(d['title'])
         description = cls.description_text(d['description'])
@@ -355,7 +355,7 @@ class CiscoSource:
             if not re.search(r'\b(?:enrolled|enrollment|pursuing|student)\b', role_text, re.I):
                 return None
             track = 'internship'
-        elif d['raasJobRequisitionType'] == 'Entry Level Talent':
+        elif d['raasJobRequisitionType'] == 'Entry Level Talent' or career_track(title) == 'new_grad':
             track = 'new_grad'
         else:
             return None

@@ -72,7 +72,7 @@ async def test_real_records_both_tracks_original_dates_and_broad_families():
     assert jobs['10581943'].posted_date == fixture()['details']['10581943']['posted_date_iso']
     assert jobs['3177934'].posted_date == '2026-02-10'  # Neither createdDate Feb 3 nor updatedDate Oct 10.
     assert all(o.locations and o.source_ref == 'amazon/' + o.external_id for o in jobs.values())
-    assert result.rejected == 3 and result.pages_checked == 15
+    assert result.rejected == 3 and result.pages_checked == 17
     assert result.content_sha == (await AmazonSource(client()).fetch()).content_sha
     for call in http.request.await_args_list:
         assert call.kwargs['read_body'] and call.kwargs['defer_rate_limits']
@@ -90,15 +90,15 @@ async def test_pagination_raw_rows_empty_and_invalid_rows(monkeypatch):
     broken = job(); broken[0]['icimsJobId'] = None
     http = client([broken, ({}, {}), job(), job('10581943'), clone(42)])
     result = await AmazonSource(http).fetch()
-    assert len(result.observations) == 3 and result.rejected == 6  # Invalid raw rows in each of three queries.
-    assert [c.kwargs['json']['start'] for c in http.request.await_args_list if c.args[0] == 'POST'] == [0, 2, 4, 5] * 3
-    assert result.pages_checked == 15
+    assert len(result.observations) == 3 and result.rejected == 8  # Invalid raw rows in each of three queries.
+    assert [c.kwargs['json']['start'] for c in http.request.await_args_list if c.args[0] == 'POST'] == [0, 2, 4, 5] * 4
+    assert result.pages_checked == 19
     for null in (False, True):
         def empty(data, method, kwargs):
             if null:
                 data.update(found=None, start=None, searchHits=None, facets=None)
         result = await AmazonSource(client([], mutate=empty)).fetch()
-        assert result.observations == [] and result.rejected == 0 and result.pages_checked == 3
+        assert result.observations == [] and result.rejected == 0 and result.pages_checked == 4
 
 
 @pytest.mark.asyncio
@@ -315,4 +315,4 @@ async def test_null_empty_content_does_not_depend_on_reported_total(reported):
         else:
             data['found'] = reported
     result = await AmazonSource(client([], mutate=empty)).fetch()
-    assert result.observations == [] and result.rejected == 0 and result.pages_checked == 3
+    assert result.observations == [] and result.rejected == 0 and result.pages_checked == 4

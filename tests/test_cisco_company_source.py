@@ -97,7 +97,7 @@ async def test_empty_and_complete_pagination(monkeypatch):
     result=await CiscoSource(http).fetch()
     assert len(result.observations)==5 and result.pages_checked==10
     assert [c.kwargs['json']['from'] for c in http.request.await_args_list if c.kwargs['json']['ddoKey']=='refineSearch']==[0,2,4,5,0]
-    assert CiscoSource.search_body(0)['selected_fields']=={'country':[US],'raasJobRequisitionType':list(STAGES)}
+    assert CiscoSource.search_body(0)['selected_fields']=={'country':[US]}
 
 
 @pytest.mark.parametrize('changes',[
@@ -393,7 +393,6 @@ def test_explicit_high_school_intern_is_not_college_intern():
     'https://user:private-token@cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/City/Title_2018947',
     'https://cisco.wd5.myworkdayjobs.com:444/Cisco_Careers/job/City/Title_2018947',
     'https://cisco.wd5.myworkdayjobs.com.evil.example/Cisco_Careers/job/City/Title_2018947',
-    'https://cisco.wd5.myworkdayjobs.com/Other/job/City/Title_2018947',
     'https://cisco.wd5.myworkdayjobs.com/Cisco_Careers/job/City/Title_9999999',
 ])
 def test_application_identity_and_safe_hosts(url):

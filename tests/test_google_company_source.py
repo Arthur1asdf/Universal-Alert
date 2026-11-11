@@ -84,7 +84,7 @@ def freeze_application_deadlines(monkeypatch):
 async def test_verified_inventory_tracks_scope_and_request():
     http = client()
     result = await create_company_source('google', http).fetch()
-    assert result.pages_checked == 14 and result.rejected == 5
+    assert result.pages_checked == 18 and result.rejected == 5
     assert [o.track for o in result.observations].count('internship') == 5
     assert [o.track for o in result.observations].count('new_grad') == 5
     assert {o.external_id for o in result.observations} == {
@@ -185,8 +185,8 @@ async def test_complete_pagination_and_final_page():
     rows = many_rows(23)
     http = client(pages=[payload(rows[:20], 23), payload(rows[20:], 23)])
     result = await GoogleSource(http).fetch()
-    assert result.pages_checked == 11 and len(result.observations) == 23
-    assert http.request.await_count == 11
+    assert result.pages_checked == 13 and len(result.observations) == 23
+    assert http.request.await_count == 13
 
 
 @pytest.mark.asyncio
@@ -215,7 +215,8 @@ async def test_mid_level_graduates_require_explicit_title_and_non_senior_duties(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure', ['shape', 'oversized', 'page_limit', 'bad_row', 'filter'])
-async def test_no_partial_snapshot_on_pagination_or_schema_failure(failure):
+async def test_no_partial_snapshot_on_pagination_or_schema_failure(failure, monkeypatch):
+    monkeypatch.setattr(GoogleSource, "max_pages", 25)
     rows = many_rows(21)
     pages = [payload(rows[:20], 21), payload(rows[20:], 21)]
     if failure == 'shape': pages[1] = {'secret': 'private-token'}
@@ -452,7 +453,7 @@ async def test_all_invalid_page_does_not_terminate_collection():
     http = client(pages=[payload(bad, 0), payload(rows, 0)])
     result = await GoogleSource(http).fetch()
     assert len(result.observations) == 1 and result.rejected == 20
-    assert result.pages_checked == 11
+    assert result.pages_checked == 13
 
 
 @pytest.mark.asyncio
@@ -519,7 +520,7 @@ async def test_returned_rows_prevent_empty_retry_and_state_resets_between_fetche
     assert caught.value.http_diagnostics['search_requests'] == 5
     assert recovery_sleep.await_args_list == [call(1), call(2), call(4)]
     result = await source.fetch()
-    assert not result.observations and result.pages_checked == 8
+    assert not result.observations and result.pages_checked == 10
 
 
 @pytest.mark.asyncio
@@ -586,7 +587,7 @@ async def test_cross_query_conflict_diagnostics_count_completed_verification_req
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure', ['conflict', 'page_limit', 'oversized', 'end_boundary'])
-async def test_pagination_failure_operator_attachment_and_no_partial_ingestion(failure, config_factory, recovery_sleep):
+async def test_pagination_failure_operator_attachment_and_no_partial_ingestion(failure, config_factory, recovery_sleep, monkeypatch):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
@@ -595,6 +596,7 @@ async def test_pagination_failure_operator_attachment_and_no_partial_ingestion(f
     rows = many_rows(21)
     rows[0][1] = 'private-token'
     if failure == 'page_limit':
+        monkeypatch.setattr(GoogleSource, 'max_pages', 25)
         http = client(pages=[payload(rows[:20], {'secret': 'private-token'})] * 26)
         specifics = ('empty boundary by page=26', 'nonempty page after 25 inventory pages',
                      'unique_ids=20', 'reported_total=unavailable')

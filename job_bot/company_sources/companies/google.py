@@ -63,11 +63,11 @@ class GoogleSource:
     source_url = SEARCH_URL
     api_url = API_URL
     page_size = 20
-    max_pages = 25
+    max_pages = 1000
     inventory_attempts = 4
     # Google labels several genuine PhD graduate positions as Mid. Keyword
     # searches deliberately omit the experience facet and retain every family.
-    graduate_queries = ('"early career"', 'graduate', '"entry level"')
+    graduate_queries = ('"early career"', 'graduate', '"entry level"', '')
     defers_rate_limits = True
     google_company = 'projects/gweb-careers-proto/tenants/60107626-8e00-0000-0000-0071646e0806/companies/ebbbf0d1-8121-483c-8f99-ee92597591fc'
 
@@ -99,7 +99,7 @@ class GoogleSource:
                         inventory_attempt=self._inventory_attempt, inventory_attempt_limit=self.inventory_attempts,
                         inventory_page_limit=self.max_pages,
                         search_requests=self._requests_made)
-        context = (f'page={page} query={keyword or "EARLY,INTERN_AND_APPRENTICE"} '
+        context = (f'page={page} query={("EARLY,INTERN_AND_APPRENTICE" if keyword is None else keyword or "all")} '
                    f'inventory_attempt={self._inventory_attempt}/{self.inventory_attempts}')
         try:
             response = await self.http_client.request(
@@ -345,7 +345,7 @@ class GoogleSource:
     async def _page(self, page: int, started: float, keyword: str | None,
                     collected: int, phase: str) -> tuple[list, dict, str]:
         data, evidence = await self._read(page, started, keyword)
-        context = (f'page={page} collected={collected} query={keyword or "EARLY,INTERN_AND_APPRENTICE"} '
+        context = (f'page={page} collected={collected} query={("EARLY,INTERN_AND_APPRENTICE" if keyword is None else keyword or "all")} '
                    f'inventory_attempt={self._inventory_attempt}/{self.inventory_attempts} scan={phase}')
         if (not isinstance(data, list) or len(data) != 4
                 or type(data[3]) is not int or data[3] != self.page_size

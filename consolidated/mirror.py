@@ -87,10 +87,14 @@ class ConsolidatedMirror:
                 thread = await self._category_thread(channel, category, track)
                 local_embed = await self._warnings.localize(embed, thread, self.client.user.id)
                 with logo_attachments([local_embed]) as uploads:
+                    card_content, mentions, remaining = content, discord.AllowedMentions.none(), None
+                    if job is not None and self.notifications is not None:
+                        card_content, mentions, remaining = await self.notifications.card_mentions(
+                            job=job, category=category.key, thread=thread, content=content)
                     copied = await thread.send(
-                        content=content,
+                        content=card_content,
                         embed=local_embed,
-                        allowed_mentions=discord.AllowedMentions.none(),
+                        allowed_mentions=mentions,
                         **uploads,
                     )
                 self._warnings.remember(thread.id, int(copied.id), local_embed)
@@ -110,14 +114,15 @@ class ConsolidatedMirror:
             )
             return None
 
+        if job is not None and self.notifications is not None:
+            await self.notifications.notify(job=job, category=category.key, thread=thread,
+                                            message_id=int(copied.id), remaining=remaining)
+
         await self.workday_links.copy_links(
             track=track, category=category.key, source_channel_id=destination_channel_id,
             source_thread_id=int(thread.id), source_message_id=int(copied.id),
             content=content, embed=local_embed,
         )
-
-        if job is not None and self.notifications is not None:
-            await self.notifications.notify(job=job, category=category.key, thread=thread, message_id=int(copied.id))
 
         self.logger.info(
             "consolidated_copy_sent track=%s source_channel=%s source_message=%s "

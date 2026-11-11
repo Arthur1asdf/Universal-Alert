@@ -27,6 +27,7 @@ class DirectScraperMirror(ConsolidatedMirror):
         self.logger = logging.getLogger(self.__class__.__name__)
         self._ready_destinations: set[int] = set()
         self._organized: set[int] = set()
+        self._migrated_messages: set[int] = set()
         self._all_threads: dict[int, int] = {}
 
     def _destinations(self) -> list[int]:
@@ -295,7 +296,7 @@ class DirectScraperMirror(ConsolidatedMirror):
                 for source in sources.values():
                     async for message in source.history(limit=None, oldest_first=True):
                         marker = self._marker(message)
-                        if marker and marker not in unresolved:
+                        if marker and marker not in unresolved and message.id not in self._migrated_messages:
                             candidates.append((message, marker))
                 candidates.sort(key=lambda item: item[0].id)
                 threads, existing = {}, {}
@@ -327,6 +328,7 @@ class DirectScraperMirror(ConsolidatedMirror):
                             pass
                     self.logger.info("direct_category_migrated destination=%s source=%s message=%s thread=%s copy=%s",
                                      destination_id, message.channel.id, message.id, thread.id, message_id)
+                    self._migrated_messages.add(message.id)
                 await self._sync_all_jobs(destination, all_jobs)
                 if not unresolved:
                     self._organized.add(destination_id)

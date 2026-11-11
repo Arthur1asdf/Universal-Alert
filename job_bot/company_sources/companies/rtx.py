@@ -1,6 +1,8 @@
 """RTX newest-first Phenom inventory with durable Workday detail batches."""
 from __future__ import annotations
 
+from job_bot.company_sources.workday_urls import public_job_url, posting_path
+
 import asyncio
 import hashlib
 import html
@@ -348,19 +350,7 @@ class RTXSource:
 
     @staticmethod
     def application_url(value):
-        if not isinstance(value, str):
-            return ''
-        try:
-            u = urlsplit(value)
-            path = u.path.removeprefix('/en-US').removeprefix('/REC_RTX_Ext_Gateway')
-            if (u.scheme != 'https' or u.hostname != 'globalhr.wd5.myworkdayjobs.com'
-                    or u.username is not None or u.password is not None or u.port not in (None, 443)
-                    or u.query or u.fragment or not u.path.startswith(('/REC_RTX_Ext_Gateway/job/', '/en-US/REC_RTX_Ext_Gateway/job/'))
-                    or not PATH.fullmatch(path)):
-                return ''
-            return BOARD + path
-        except ValueError:
-            return ''
+        return public_job_url(value, 'globalhr.wd5.myworkdayjobs.com', PATH)
 
     @classmethod
     def read_detail(cls, data, row, evidence, context):
@@ -380,7 +370,7 @@ class RTXSource:
         identity_matches = {
             'jobReqId': d['jobReqId'] == row['bulletFields'][0],
             'jobPostingId': d['jobPostingId'] == row['externalPath'].rsplit('/', 1)[-1],
-            'externalUrl': cls.application_url(d['externalUrl']) == BOARD + row['externalPath'],
+            'externalUrl': posting_path(cls.application_url(d['externalUrl'])) == row['externalPath'],
         }
         mismatches = [field for field, matches in identity_matches.items() if not matches]
         if mismatches:

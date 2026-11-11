@@ -1,6 +1,8 @@
 """Walmart's public Workday inventory; complete bounded queries, local gates."""
 from __future__ import annotations
 
+from job_bot.company_sources.workday_urls import public_job_url, posting_path
+
 import hashlib
 import json
 import logging
@@ -57,8 +59,8 @@ class WalmartSource:
     board_url = BOARD
     us_id = 'bc33aa3152ec42d4995f4791a106ed09'
     page_size = 20
-    max_pages = 99
-    max_details = 200
+    max_pages = 5000
+    max_details = 5000
     inventory_attempts = 2
     detail_concurrency = 4
     defers_rate_limits = True
@@ -72,7 +74,7 @@ class WalmartSource:
     # Global career-stage discovery across every department. Country eligibility
     # is local; removing the country facet does not establish newest-first order.
     internship_family = 'e83ebdbd2a0a017e7530ee5947e9e0c3'
-    queries = ('graduate', 'entry level', 'early career', 'new grad', 'intern')
+    queries = ('graduate', 'entry level', 'early career', 'new grad', 'intern', 'all')
 
     @classmethod
     def body(cls, offset: int = 0, query: str = 'graduate') -> dict:
@@ -80,7 +82,7 @@ class WalmartSource:
         if query == 'intern':
             facets['jobFamily'] = [cls.internship_family]
         return {'appliedFacets': facets, 'limit': cls.page_size, 'offset': offset,
-                'searchText': '' if query == 'intern' else query}
+                'searchText': '' if query in ('intern', 'all') else query}
 
     async def request_json(self, method: str, url: str, context: str, started: float, **kwargs):
         request_started = time.monotonic()
@@ -525,7 +527,7 @@ class WalmartSource:
         if (d['jobReqId'] != row['bulletFields'][-1]
                 or clean_feed_text(d['title']) != clean_feed_text(row['title'])
                 or d['jobPostingId'] != row['externalPath'].rsplit('/', 1)[-1]
-                or cls.application_url(d['externalUrl']) != BOARD + row['externalPath']):
+                or posting_path(cls.application_url(d['externalUrl'])) != row['externalPath']):
             raise WalmartResponseError('matching search/detail ID, title and official application URL', 'identity mismatch', evidence, context)
         labels = {clean_feed_text(v) for v in [d['location'], *(d.get('additionalLocations') or [])]}
         listed_location = clean_feed_text(row['locationsText'])
@@ -535,19 +537,7 @@ class WalmartSource:
 
     @staticmethod
     def application_url(value):
-        if not isinstance(value, str):
-            return ''
-        try:
-            u = urlsplit(value)
-            path = u.path.removeprefix('/en-US').removeprefix('/WalmartExternal')
-            if (u.scheme != 'https' or u.hostname != 'walmart.wd504.myworkdayjobs.com'
-                    or u.username is not None or u.password is not None or u.port not in (None, 443)
-                    or u.query or u.fragment or not u.path.startswith(('/WalmartExternal/job/', '/en-US/WalmartExternal/job/'))
-                    or not PATH.fullmatch(path)):
-                return ''
-            return BOARD + path
-        except ValueError:
-            return ''
+        return public_job_url(value, 'walmart.wd504.myworkdayjobs.com', PATH)
 
     @staticmethod
     def incompatible(text: str) -> bool:

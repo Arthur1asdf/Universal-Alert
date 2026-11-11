@@ -136,6 +136,51 @@ async def test_matching_workers_leave_event_loop_responsive(config_factory, monk
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('operation,args,kwargs', [
+    ('get_direct_card', ('jobbot:missing',), {}),
+    ('get_canonical_job_by_marker', ('jobbot:missing',), {}),
+    ('relocate_direct_copy', (), {'channel_id': 333, 'marker': 'jobbot:missing', 'message_id': 987}),
+    ('list_pending_direct_copies', (333,), {}),
+    ('replace_notification_preferences', (555, {(100, 'track', 'internship', 0)}), {}),
+    ('update_notification_preference', (555, 100, 'track', 'internship', 0), {'added': True}),
+    ('clear_notification_options', (555, [{'section': 'track', 'key': 'internship'}]), {}),
+    ('notification_recipients', (555, 'internship', 'swe', ['ibm']), {}),
+    ('enqueue_subscriber_notification', ('subscriber_notification:dev:555:888:987', {'remaining': None}), {}),
+    ('pending_subscriber_notifications', ('subscriber_notification:dev:555',), {}),
+    ('advance_subscriber_notification', ('subscriber_notification:dev:555:888:987', {}, None), {}),
+])
+async def test_maintenance_and_notification_database_work_yields_until_cancelled_worker_finishes(
+    config_factory, monkeypatch, operation, args, kwargs,
+):
+    db = Database(config_factory().sqlite_db_path)
+    await db.initialize()
+    loop = asyncio.get_running_loop()
+    started, release = asyncio.Event(), threading.Event()
+    original = getattr(db, '_' + operation + '_sync')
+
+    def blocked(*args, **kwargs):
+        loop.call_soon_threadsafe(started.set)
+        assert release.wait(5), 'Discord event loop did not run during database work'
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(db, '_' + operation + '_sync', blocked)
+    task = asyncio.create_task(getattr(db, operation)(*args, **kwargs))
+    closing = None
+    try:
+        await asyncio.wait_for(started.wait(), 2)
+        assert not task.done() and db._lock.locked()
+        task.cancel()
+        closing = asyncio.create_task(db.close())
+        await asyncio.sleep(0)
+        assert not task.done() and not closing.done() and db._lock.locked()
+    finally:
+        release.set()
+        await asyncio.gather(task, return_exceptions=True)
+        await (closing if closing else db.close())
+    assert task.cancelled()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('fail', [False, True])
 async def test_cancelled_ingestion_drains_commit_or_rollback_before_connection_close(config_factory, monkeypatch, fail):
     path = config_factory().sqlite_db_path
