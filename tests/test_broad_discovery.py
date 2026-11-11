@@ -30,7 +30,7 @@ async def test_amd_intern_outside_student_category_is_discovered():
     assert result.observations[0].track == 'internship'
 
 
-@pytest.mark.parametrize('key', ['axiomspace', 'blueorigin', 'boozallen'])
+@pytest.mark.parametrize('key', ['f5', 'axiomspace', 'blueorigin', 'boozallen'])
 def test_workday_canonical_board_migrations_keep_the_real_posting(key):
     tests = importlib.import_module('test_' + key + '_company_source')
     # The dedicated URL check uses each adapter's existing public posting shape.
