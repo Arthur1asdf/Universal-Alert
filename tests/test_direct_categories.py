@@ -205,6 +205,26 @@ async def test_unresolved_outbox_is_not_moved_until_receipt_committed(setup_cate
 
 
 @pytest.mark.asyncio
+async def test_pending_outbox_does_not_repeat_completed_historical_receipts(setup_categories):
+    build, intern, _, db = setup_categories
+    completed = intern.add(job_embed(1))
+    waiting = intern.add(job_embed(2))
+    db.list_pending_direct_copies.return_value = [{'marker': f'jobbot:{2:020x}'}]
+    mirror = build()
+    await mirror.organize_existing()
+    completed.delete.assert_awaited_once()
+    waiting.delete.assert_not_awaited()
+    # The first sweep adds an All Jobs copy; the next sweep registers that source once.
+    await mirror.organize_existing()
+    db.relocate_direct_copy.reset_mock()
+    await mirror.organize_existing()
+    db.relocate_direct_copy.assert_not_awaited()
+    db.list_pending_direct_copies.return_value = []
+    await mirror.organize_existing()
+    waiting.delete.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('failure', ['permissions', 'locked', 'primary_alias', 'consolidated_alias'])
 async def test_blocked_destination_preserves_original_and_other_track_runs(setup_categories, failure):
     build, intern, grad, _ = setup_categories
