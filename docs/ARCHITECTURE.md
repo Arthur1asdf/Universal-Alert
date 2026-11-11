@@ -475,6 +475,8 @@ Zipline validates one complete public board before returning observations throug
 
 ### Salesforce integration
 
+Full-feed record normalization, HTML extraction, summary/detail reconciliation and eligibility classification run in cancellation-safe workers. A per-source fetch lock prevents a new poll from resetting source state while a cancelled worker is still finishing. HTTP stays asynchronous, and obvious non-U.S./nontechnical rejections avoid description qualification scans. This prevents large Salesforce snapshots from delaying Discord heartbeats and subscriber notifications.
+
 Salesforce validates its public summary and full-description feeds before returning observations through `JobObservation -> FeedPipeline -> TrackChannelPublisher`. Unmatched/incomplete individual jobs skip until the next poll; conflicting valid records and whole-source failures emit no partial snapshot. The existing public-JSON request layer provides complete-body retries, measured operator diagnostics and durable 429 cooldowns. Source calendar dates retain historical suppression, deduplication, SWE-first ordering, bundled logos and primary/direct/category/All Jobs delivery. No schema, credentials or scheduler are added. The companies-4 / 🇶 notification choice uses startup/60-second synchronization after deployment; live verification is pending. [Provider scope](SOURCES.md#salesforce).
 
 ### LinkedIn integration
