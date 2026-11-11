@@ -40,7 +40,7 @@ Core application code.
 - `mvp_runtime.py` -- Discord client, poll loops, startup and server-activity callbacks; leaves application commands untouched
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
-- `reaction_notifications.py` -- reaction panels, preference reconciliation and durable subscriber pings with reconnect recovery
+- `reaction_notifications.py` -- reaction panels, live refresh reconciliation, immediate card mentions and durable overflow/reconnect recovery
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
 - `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
 - `server_activity.py` -- guild-scoped member events, persistent message capture and deletion content logs
@@ -502,6 +502,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_http.py`
 - `test_humana_company_source.py` -- Humana real internships, synthetic graduates, pagination, eligibility and operator/HTTP regressions
 - `test_ibm_company_source.py`
+- `test_immediate_notifications.py` -- immediate card mentions during refresh, opt-out races, overflow recovery and content limits
 - `test_incremental_company_inventory.py` -- registered incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery
 - `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions
 - `test_jobright_links.py`
