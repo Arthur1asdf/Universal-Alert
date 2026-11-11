@@ -8,7 +8,7 @@ from job_bot.company_sources.registry import create_company_source
 from job_bot.company_sources.workday_urls import public_job_url
 
 
-@pytest.mark.parametrize('key', ['amazon', 'blueorigin', 'boozallen'])
+@pytest.mark.parametrize('key', ['amazon', 'blueorigin', 'leidos', 'boozallen'])
 def test_every_keyword_collector_has_an_all_role_scope(key):
     source = create_company_source(key, None)
     assert 'all' in source.queries

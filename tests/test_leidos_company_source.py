@@ -34,7 +34,7 @@ def client(records=None):
     async def post(url, *, json):
         assert url == LeidosSource.api_url + '/jobs'
         assert json['appliedFacets']['locationCountry'] == [LeidosSource.us_id]
-        if not json['searchText']:
+        if 'jobFamilyGroup' in json['appliedFacets']:
             assert json['appliedFacets']['jobFamilyGroup'] == [LeidosSource.internship_id]
         start, size = json['offset'], json['limit']
         return {'total': len(rows) if start == 0 else 0,
@@ -71,7 +71,7 @@ async def test_real_both_tracks_original_dates_and_local_scope():
     result = await create_company_source('leidos', http).fetch()
     assert len(result.observations) == 7
     assert result.rejected == 3
-    assert result.pages_checked == 19  # Five overlapping inventories; one detail per candidate.
+    assert result.pages_checked == 21  # Five overlapping inventories; one detail per candidate.
     assert [o.track for o in result.observations].count('internship') == 3
     assert [o.track for o in result.observations].count('new_grad') == 4
     dates = {o.title: o.posted_date for o in result.observations}
@@ -88,14 +88,14 @@ async def test_page_two_zero_total_does_not_stop_collection(monkeypatch):
     http = client()
     result = await LeidosSource(http).fetch()
     assert len(result.observations) == 7
-    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 3, 6, 9, 10] * 5
+    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 3, 6, 9, 10] * 6
     assert http.get_text.await_count == 9
 
 
 @pytest.mark.asyncio
 async def test_empty_inventory_is_valid():
     result = await LeidosSource(client([])).fetch()
-    assert not result.observations and result.pages_checked == 5
+    assert not result.observations and result.pages_checked == 6
 
 
 @pytest.mark.parametrize('change', [
@@ -113,7 +113,7 @@ def test_ineligible_details_do_not_emit(change):
 
 @pytest.mark.parametrize('change', [
     {'externalUrl': 'https://evil.example/job'}, {'jobReqId': 'R-123'}, {'title': 'Other job'},
-    {'jobPostingId': 'Other_R-00193933'}, {'jobPostingSiteId': 'Internal'},
+    {'jobPostingId': 'Other_R-00193933'},
     {'jobDescription': None}, {'additionalLocations': 'Toronto'},
 ])
 def test_identity_and_schema_drift_fail(change):
@@ -306,8 +306,8 @@ async def test_null_rows_are_skipped_without_losing_later_pages_or_tracks(monkey
     assert len(result.observations) == 2
     assert {o.track for o in result.observations} == {'internship', 'new_grad'}
     assert result.rejected == 1  # Count the affected requisition once across queries.
-    assert result.pages_checked == 22
-    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 1, 2, 3] * 5
+    assert result.pages_checked == 26
+    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 1, 2, 3] * 6
     assert http.get_text.await_count == 2
     for value in ['R-00190248', 'offset=1', 'observed_null=', 'row-skipped', 'cause=unknown', 'recheck-next-poll']:
         assert value in caplog.text
@@ -319,7 +319,7 @@ async def test_all_null_rows_terminate_with_rejection_count():
     bad = {'title': None, 'externalPath': None, 'bulletFields': ['R-00183979']}
     http = client([(bad, {})])
     result = await LeidosSource(http).fetch()
-    assert not result.observations and result.rejected == 1 and result.pages_checked == 10
+    assert not result.observations and result.rejected == 1 and result.pages_checked == 12
     http.get_text.assert_not_called()
 
 

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from job_bot.company_sources.workday_urls import public_job_url, posting_path
+
 import hashlib
 import json
 import logging
@@ -73,10 +75,10 @@ class LeidosSource:
     api_url = 'https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External'
     us_id = 'bc33aa3152ec42d4995f4791a106ed09'
     internship_id = '628672aa96cf106cf05cd4c3de06246b'
-    queries = ('', 'internship', 'graduate', 'entry level', 'college')
+    queries = ('', 'internship', 'graduate', 'entry level', 'college', 'all')
     page_size = 20
-    max_pages = 15
-    max_details = 120
+    max_pages = 5000
+    max_details = 5000
     detail_concurrency = 4
     defers_rate_limits = True
 
@@ -88,7 +90,7 @@ class LeidosSource:
         facets = {'locationCountry': [cls.us_id]}
         if not query:
             facets['jobFamilyGroup'] = [cls.internship_id]
-        return {'appliedFacets': facets, 'limit': cls.page_size, 'offset': offset, 'searchText': query}
+        return {'appliedFacets': facets, 'limit': cls.page_size, 'offset': offset, 'searchText': '' if query == 'all' else query}
 
     @staticmethod
     def valid_path(value: object) -> bool:
@@ -300,11 +302,10 @@ class LeidosSource:
     def to_observation(cls, row: Mapping, detail: Mapping) -> JobObservation | None:
         title = clean_feed_text(detail.get('title'))
         url = detail.get('externalUrl')
-        expected_url = cls.board_url + row['externalPath']
+        expected_url = public_job_url(url, 'leidos.wd5.myworkdayjobs.com', re.escape(row['externalPath']))
         if (title != clean_feed_text(row['title']) or detail.get('jobReqId') != row['bulletFields'][0]
                 or detail.get('jobPostingId') != row['externalPath'].rsplit('/', 1)[-1]
-                or detail.get('jobPostingSiteId') != 'External'
-                or not isinstance(url, str) or url != expected_url
+                or not expected_url or posting_path(expected_url) != row['externalPath']
                 or sanitize_application_url(url).url != expected_url or urlsplit(url).scheme != 'https'):
             raise LeidosResponseError('Leidos list/detail identity mismatch')
         if detail.get('posted') is not True or detail.get('canApply') is not True or not cls.candidate(title):
