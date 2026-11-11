@@ -284,7 +284,7 @@ class AbbottSource:
             return ""
         parsed = urlsplit(safe.url)
         if (parsed.scheme != "https" or not re.fullmatch(
-            r"/(?:en-US/)?abbottcareers/job/[^/]+/[^/]+_" + re.escape(str(job.get("jobId"))) + r"(?:-\d+)?(?:/apply)?", parsed.path,
+            r"/(?:en-US/)?[A-Za-z0-9_-]+/job/[^/]+/[^/]+_" + re.escape(str(job.get("jobId"))) + r"(?:-\d+)?(?:/apply)?", parsed.path,
         )):
             return ""
         return urlunsplit((parsed.scheme, parsed.netloc, parsed.path.removesuffix("/apply"), "", ""))
