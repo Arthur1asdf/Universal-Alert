@@ -190,7 +190,7 @@ class EbaySource:
             u = urlsplit(job.get('applyUrl', ''))
             if (u.scheme != 'https' or u.hostname != 'ebay.wd5.myworkdayjobs.com'
                     or u.username is not None or u.password is not None or u.port not in (None, 443)
-                    or not re.fullmatch(r'/(?:en-US/)?apply/job/[^/]+/[^/]+_' + re.escape(job['jobId']) + r'(?:-\d+)?(?:/apply)?', u.path)):
+                    or not re.fullmatch(r'/(?:en-US/)?[A-Za-z0-9_-]+/job/[^/]+/[^/]+_' + re.escape(job['jobId']) + r'(?:-\d+)?(?:/apply)?', u.path)):
                 return ''
             return urlunsplit(('https', 'ebay.wd5.myworkdayjobs.com', u.path.removesuffix('/apply'), '', ''))
         except (ValueError, TypeError, KeyError):
