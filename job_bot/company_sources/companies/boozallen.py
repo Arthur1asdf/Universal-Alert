@@ -1,6 +1,8 @@
 """Booz Allen Hamilton's public Workday inventory; complete bounded queries, local gates."""
 from __future__ import annotations
 
+from job_bot.company_sources.workday_urls import public_job_url, posting_path
+
 import hashlib
 import json
 import re
@@ -51,8 +53,8 @@ class BoozAllenSource:
     board_url = BOARD
     us_id = 'bc33aa3152ec42d4995f4791a106ed09'
     page_size = 20
-    max_pages = 40
-    max_details = 300
+    max_pages = 5000
+    max_details = 5000
     detail_concurrency = 4
     defers_rate_limits = True
 
@@ -60,13 +62,13 @@ class BoozAllenSource:
         self.http_client = http_client
 
     # Internship keyword also matches "internal"; use the verified employment facet.
-    queries = ('paid-intern', 'university', 'graduate', 'entry level', 'junior', 'early career', 'new grad', 'scheduled to obtain')
+    queries = ('paid-intern', 'university', 'graduate', 'entry level', 'junior', 'early career', 'new grad', 'scheduled to obtain', 'all')
 
     @classmethod
     def body(cls, offset: int, query: str = 'paid-intern') -> dict:
         facets = {'workerSubType': ['12aea2bdfbdb10dbf53be9b8e38a2a1d']} if query == 'paid-intern' else {}
         return {'appliedFacets': facets, 'limit': cls.page_size, 'offset': offset,
-                'searchText': '' if query == 'paid-intern' else query}
+                'searchText': '' if query in ('paid-intern', 'all') else query}
 
     async def request_json(self, method: str, url: str, context: str, started: float, **kwargs):
         request_started = time.monotonic()
@@ -340,7 +342,7 @@ class BoozAllenSource:
         if (d['jobReqId'] != row['bulletFields'][-1]
                 or clean_feed_text(d['title']) != clean_feed_text(row['title'])
                 or d['jobPostingId'] != row['externalPath'].rsplit('/', 1)[-1]
-                or cls.application_url(d['externalUrl']) != BOARD + row['externalPath']):
+                or posting_path(cls.application_url(d['externalUrl'])) != row['externalPath']):
             raise BoozAllenResponseError('matching search/detail ID, title and official application URL', 'identity mismatch', evidence, context)
         labels = {clean_feed_text(v) for v in [d['location'], *(d.get('additionalLocations') or [])]}
         listed_location = clean_feed_text(row['locationsText'])
@@ -350,19 +352,7 @@ class BoozAllenSource:
 
     @staticmethod
     def application_url(value):
-        if not isinstance(value, str):
-            return ''
-        try:
-            u = urlsplit(value)
-            path = u.path.removeprefix('/en-US').removeprefix('/BAH_Jobs')
-            if (u.scheme != 'https' or u.hostname != 'bah.wd1.myworkdayjobs.com'
-                    or u.username is not None or u.password is not None or u.port not in (None, 443)
-                    or u.query or u.fragment or not u.path.startswith(('/BAH_Jobs/job/', '/en-US/BAH_Jobs/job/'))
-                    or not PATH.fullmatch(path)):
-                return ''
-            return BOARD + path
-        except ValueError:
-            return ''
+        return public_job_url(value, 'bah.wd1.myworkdayjobs.com', PATH)
 
     @classmethod
     def incompatible(cls, text: str) -> bool:
