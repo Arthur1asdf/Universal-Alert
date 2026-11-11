@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "tests/test_immediate_notifications.py": "immediate card mentions during refresh, opt-out races, overflow recovery and content limits",
     "job_bot/company_sources/companies/whatnot.py": "Whatnot API collection with cached detail checks",
     "job_bot/company_sources/companies/vanguard.py": "Vanguard API collection with cached detail checks and verified newest-first overlap",
     "job_bot/company_sources/companies/universalmusic.py": "Universal Music Group API collection with cached detail checks and verified newest-first overlap",
@@ -413,7 +414,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/meta_jobs.json": "Restored sanitized public Meta JobPosting samples for both career tracks",
     "job_bot/company_sources/logo_assets/meta.png": "Restored blue Meta infinity mark on a white 256px tile",
     "job_bot/company_sources/logo_assets/originals/meta.png": "Reviewed official Meta logo raster retained from the earlier adapter",
-    "job_bot/reaction_notifications.py": "reaction panels, preference reconciliation and durable subscriber pings with reconnect recovery",
+    "job_bot/reaction_notifications.py": "reaction panels, live refresh reconciliation, immediate card mentions and durable overflow/reconnect recovery",
     "job_bot/notification_mappings.json": "stable track/category slots, company letter assignments and explicitly removed company emojis",
     "tests/test_reaction_notifications.py": "reaction selections, durable ping recovery, batch deduplication, isolation and safe operator errors",
     "tests/test_notification_queue.py": "SQLite/Postgres subscriber intent persistence, batch claims, restart recovery and literal scope isolation",

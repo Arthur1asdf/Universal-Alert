@@ -580,6 +580,7 @@ async def test_interrupted_panel_send_recovers_without_duplicate_or_remapping(no
 async def test_mapping_loss_and_partial_snapshot_cannot_enable_stale_pings(notifications, monkeypatch, tmp_path):
     manager, database, channel = notifications
     await subscribe(manager)
+    channel.messages[-1].reactions[-1].members[0].add(999)
     channel.messages[-1].reactions[-1].error = RuntimeError("private-user-data")
     await manager.synchronize()
     assert not manager._ready
@@ -674,11 +675,13 @@ async def test_only_consolidated_matching_thread_gets_pings_after_real_publish(n
     assert await publisher.publish_pending() == (1, 0)
     thread = consolidated.messages[0].thread
     assert primary.contents == [None]
-    assert thread.contents[0] is None
-    assert thread.contents[1].startswith("<@100>")
-    assert thread.allowed_mentions[0].to_dict() == discord.AllowedMentions.none().to_dict()
+    assert thread.contents == ["<@100>"]
+    assert thread.sent[0].title == "Software Engineer Intern"
+    assert [user.id for user in thread.allowed_mentions[0].users] == [100]
+    assert not thread.allowed_mentions[0].everyone and not thread.allowed_mentions[0].roles
+    assert await database.pending_subscriber_notifications(manager._queue_scope) == []
     assert await publisher.publish_pending() == (0, 0)
-    assert len(thread.contents) == 2
+    assert len(thread.contents) == 1
 
 
 @pytest.mark.asyncio
@@ -851,7 +854,7 @@ async def test_notification_batch_claim_rejects_stale_worker(notifications):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("route", ["mapping", "sync", "event", "send", "queue", "queue_read", "checkpoint", "cleanup_permission", "cleanup_http", "seed_permission"])
+@pytest.mark.parametrize("route", ["mapping", "sync", "event", "card_selection", "send", "queue", "queue_read", "checkpoint", "cleanup_permission", "cleanup_http", "seed_permission"])
 async def test_real_failure_routes_render_safe_actionable_operator_reports(notifications, config_factory, route, monkeypatch, tmp_path):
     manager, database, channel = notifications
     await subscribe(manager)
@@ -865,6 +868,7 @@ async def test_real_failure_routes_render_safe_actionable_operator_reports(notif
             monkeypatch.setattr("job_bot.reaction_notifications.MAPPING_PATH", broken)
             await manager.synchronize()
         elif route == "sync":
+            channel.messages[-1].reactions[-1].members[0].add(999)
             channel.messages[-1].reactions[-1].error = RuntimeError("private-user-data token=private-secret")
             await manager.synchronize()
         elif route == "seed_permission":
@@ -883,6 +887,12 @@ async def test_real_failure_routes_render_safe_actionable_operator_reports(notif
         elif route == "event":
             database.update_notification_preference = AsyncMock(side_effect=RuntimeError("private-user-data"))
             await react(manager, "company", "ibm", added=False)
+        elif route == "card_selection":
+            database.notification_recipients = AsyncMock(side_effect=RuntimeError("private-user-data token=private-secret"))
+            content, mentions, remaining = await manager.card_mentions(
+                job=job(), category="swe", thread=notification_thread(manager), content=None)
+            assert content is None and remaining is None
+            assert mentions.to_dict() == discord.AllowedMentions.none().to_dict()
         elif route in {"queue", "queue_read", "checkpoint"}:
             method = {"queue": "enqueue_subscriber_notification", "queue_read": "pending_subscriber_notifications",
                       "checkpoint": "advance_subscriber_notification"}[route]
@@ -917,6 +927,8 @@ async def test_real_failure_routes_render_safe_actionable_operator_reports(notif
         assert "60-second sweep" in attachment and "job_message=" in attachment
     else:
         assert not manager._ready and "60 seconds" in attachment
+    if route == "card_selection":
+        assert "without mentions" in attachment and "queues its notification" in attachment
     if route == "mapping":
         assert "notification_mappings.json" in attachment and "validate JSON mappings" in attachment
         assert await database.notification_recipients(555, "internship", "swe", ["ibm"]) == {100}

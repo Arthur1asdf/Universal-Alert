@@ -105,12 +105,14 @@ class ReactionNotifications:
         self.client: discord.Client | None = None
         self.logger = logging.getLogger(self.__class__.__name__)
         self._lock = asyncio.Lock()
+        self._sync_lock = asyncio.Lock()
         self._delivery_lock = asyncio.Lock()
         self._wake = asyncio.Event()
         self._ready = False
         self._generation = 0
         self._guild_id: int | None = None
         self._messages: dict[int, list[dict]] = {}
+        self._sync_events: list[tuple] | None = None
 
     def invalidate(self) -> None:
         """Never use stale subscriptions after a gateway gap or deleted panel."""
@@ -173,9 +175,11 @@ class ReactionNotifications:
     async def synchronize(self) -> None:
         if not self.config.discord_notification_channel_id or not self.client or not self.client.user:
             return
-        async with self._lock:
-            self._ready = False
+        async with self._sync_lock:
+            # A healthy gateway keeps SQL preferences current while REST reads
+            # run. Only the final snapshot swap needs the preference lock.
             generation = self._generation
+            self._sync_events = []
             phase, completed, users_read = "validate JSON mappings", 0, 0
             removed_groups, removed_reactions = 0, 0
             missing_seeds = "unavailable"
@@ -229,12 +233,14 @@ class ReactionNotifications:
                     embed = self._embed(panel)
                     message = existing.get(panel["key"])
                     if message is None:
+                        self._ready = False  # A lost panel invalidates its old selections.
                         message = await channel.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
                     reactions = {str(reaction.emoji): reaction for reaction in message.reactions}
                     removed = {emoji.replace("\ufe0f", "") for emoji in panel.get("removed_emojis", [])}
                     for emoji, reaction in list(reactions.items()):
                         if emoji.replace("\ufe0f", "") not in removed:
                             continue
+                        self._ready = False
                         phase = f"remove retired company reaction on {panel['key']}"
                         count = reaction.normal_count + reaction.burst_count
                         removed_reactions += count
@@ -268,16 +274,23 @@ class ReactionNotifications:
                                             (discord.ReactionType.burst, reaction.burst_count)):
                             if not count:
                                 continue
+                            if kind == discord.ReactionType.normal and count == 1 and reaction.me:
+                                continue  # Fresh history proves this is only our seed.
                             async for user in reaction.users(limit=None, type=kind):
                                 users_read += 1
                                 if not user.bot:
                                     selections.add((user.id, option["section"], option["key"], kind.value))
                     completed += 1
                 phase = "commit complete reaction snapshot"
-                await self.database.replace_notification_preferences(channel_id, selections)
-                self._messages, self._guild_id = message_options, channel.guild.id
-                self._ready = generation == self._generation
+                async with self._lock:
+                    if generation == self._generation:
+                        self._apply_sync_events(selections, message_options)
+                        await self.database.replace_notification_preferences(channel_id, selections)
+                        self._messages, self._guild_id = message_options, channel.guild.id
+                        self._ready = generation == self._generation
+                    self._sync_events = None
             except Exception as error:
+                self._ready = False
                 self.logger.error(
                     "notification_sync_failed channel=%s phase=%s panels_completed=%s users_read=%s error_type=%s "
                     "detail=%s request_duration=unavailable sdk_retry_count=unavailable sdk_timeout=unavailable",
@@ -289,8 +302,25 @@ class ReactionNotifications:
                                              "removed_reactions_observed": removed_reactions,
                                              "missing_reaction_seeds": missing_seeds}},
                 )
+            finally:
+                self._sync_events = None
         # Never drain under the synchronization lock: delivery rechecks selections.
         await self.publish_pending()
+
+    def _apply_sync_events(self, selections: set[tuple], message_options: dict[int, list[dict]]) -> None:
+        """Apply gateway changes after REST reads so a refresh cannot undo opt-outs."""
+        for message_id, emoji, user_id, kind, added in self._sync_events or ():
+            options = message_options.get(message_id, [])
+            if emoji is not None:
+                options = [option for option in options if option["emoji"] == emoji]
+            for option in options:
+                section, key = option["section"], option["key"]
+                if added is None:
+                    selections.difference_update(row for row in tuple(selections) if row[1:3] == (section, key))
+                elif added:
+                    selections.add((user_id, section, key, kind))
+                else:
+                    selections.discard((user_id, section, key, kind))
 
     @monitor_operation("notifications.reaction_event")
     async def reaction_event(self, payload, *, added: bool | None = None) -> None:
@@ -301,6 +331,10 @@ class ReactionNotifications:
         if getattr(getattr(payload, "member", None), "bot", False):
             return
         async with self._lock:
+            if self._sync_events is not None:
+                self._sync_events.append((payload.message_id,
+                    str(payload.emoji) if hasattr(payload, "emoji") else None,
+                    getattr(payload, "user_id", None), int(bool(getattr(payload, "burst", False))), added))
             if not self._ready or payload.message_id not in self._messages:
                 return
             options = self._messages[payload.message_id]
@@ -350,13 +384,57 @@ class ReactionNotifications:
     def _queue_scope(self) -> str:
         return f"subscriber_notification:{self.config.bot_environment}:{self.config.discord_notification_channel_id}"
 
+    @monitor_operation("notifications.card_mentions")
+    async def card_mentions(self, *, job: CanonicalJob, category: str, thread,
+                            content: str | None) -> tuple[str | None, discord.AllowedMentions, list[int] | None]:
+        """Put the first audience batch on the card; return only unpinged recipients.
+
+        None means no valid audience was available and recovery must choose it.
+        An empty list is a valid, fully delivered (possibly empty) audience.
+        Call immediately before sending the card, with no intervening awaits.
+        """
+        silent = (content, discord.AllowedMentions.none(), None)
+        if not self.config.discord_notification_channel_id or not self._ready:
+            return silent
+        try:
+            async with self._lock:
+                generation = self._generation
+                if (not self._ready or thread.guild.id != self._guild_id
+                        or thread.parent_id != self.config.consolidated_channel_id_for_track(job.track)):
+                    return silent
+                recipients = sorted(await self.database.notification_recipients(
+                    self.config.discord_notification_channel_id, job.track, category, self._companies(job)))
+                if not self._ready or generation != self._generation:
+                    return silent
+        except Exception as error:
+            self.invalidate()
+            self.logger.error(
+                "subscriber_card_selection_failed channel=%s thread=%s error_type=%s "
+                "matched_users=unavailable request_duration=unavailable sdk_retry_count=unavailable",
+                self.config.discord_notification_channel_id, thread.id, type(error).__name__,
+                extra={"alert_metrics": {**_failure_metrics(error), "retry_delay_seconds": SYNC_INTERVAL}},
+            )
+            return silent
+        batch = recipients[:MENTION_BATCH_SIZE]
+        while batch:
+            mentions = " ".join(f"<@{user_id}>" for user_id in batch)
+            combined = mentions + (f"\n{content}" if content else "")
+            if len(combined) <= 2000:
+                return combined, discord.AllowedMentions(
+                    everyone=False, roles=False, replied_user=False,
+                    users=[discord.Object(id=user_id) for user_id in batch],
+                ), recipients[len(batch):]
+            batch.pop()
+        return content, discord.AllowedMentions.none(), recipients
+
     @monitor_operation("notifications.notify")
-    async def notify(self, *, job: CanonicalJob, category: str, thread, message_id: int) -> None:
+    async def notify(self, *, job: CanonicalJob, category: str, thread, message_id: int,
+                     remaining: list[int] | None = None) -> None:
         if not self.config.discord_notification_channel_id:
             return
         payload = dict(track=job.track, category=category, companies=self._companies(job),
                        guild_id=thread.guild.id, thread_id=thread.id, message_id=message_id,
-                       destination_id=self.config.consolidated_channel_id_for_track(job.track), remaining=None)
+                       destination_id=self.config.consolidated_channel_id_for_track(job.track), remaining=remaining)
         key = f"{self._queue_scope}:{thread.id}:{message_id}"
         try:
             await self.database.enqueue_subscriber_notification(key, payload)
