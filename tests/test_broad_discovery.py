@@ -39,7 +39,7 @@ async def test_netflix_job_absent_from_keyword_queries_is_discovered():
     assert [o.external_id for o in result.observations] == [str(record['id'])]
 
 
-@pytest.mark.parametrize('key', ['f5', 'axiomspace', 'blueorigin', 'boozallen'])
+@pytest.mark.parametrize('key', ['f5', 'axiomspace', 'blueorigin', 'boozallen', 'rtx'])
 def test_workday_canonical_board_migrations_keep_the_real_posting(key):
     tests = importlib.import_module('test_' + key + '_company_source')
     # The dedicated URL check uses each adapter's existing public posting shape.
