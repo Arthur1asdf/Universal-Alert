@@ -57,7 +57,7 @@ def row(d):
 
 
 def client(records=None, *, mutate=None, failure=None):
-    data = payload()['boards'] if records is None else {
+    data = {board: payload()['boards'].get(board, {'search': [], 'details': {}}) for board in BOARDS} if records is None else {
         board: {'search': [row(d) for d in records if '/' + board + '/job/' in d['externalUrl']],
                 'details': {row(d)['externalPath']: {'jobPostingInfo': d} for d in records
                             if '/' + board + '/job/' in d['externalUrl']}} for board in BOARDS}
@@ -89,7 +89,7 @@ async def test_live_scope_identity_dates_both_boards_and_complete_inventory():
     http = client()
     result = await create_company_source('visa', http).fetch()
     assert len(result.observations) == 7 and result.rejected == 270
-    assert result.pages_checked == 49  # 14 main pages + bookend + early board + 31 details.
+    assert result.pages_checked == 50  # Historical boards plus an empty talent portal and 31 details.
     assert {o.raw_data['jobReqId'] for o in result.observations} == {
         'REF089580W', 'REF082600W', 'REF087798W', 'REF087843W', 'REF087936W', 'REF088764W', 'REF088938W'}
     assert all(o.track == 'new_grad' for o in result.observations)
@@ -100,7 +100,7 @@ async def test_live_scope_identity_dates_both_boards_and_complete_inventory():
     calls = http.request.await_args_list
     assert calls[0].args == ('POST', VisaSource.api_url + '/Visa/jobs')
     assert calls[0].kwargs['json'] == {'appliedFacets': {'locationCountry': [VisaSource.us_id]}, 'limit': 20, 'offset': 0, 'searchText': ''}
-    assert [c.kwargs['json']['offset'] for c in calls if c.args[0] == 'POST'] == [*range(0, 273, 20), 273, 0, 0, 4]
+    assert [c.kwargs['json']['offset'] for c in calls if c.args[0] == 'POST'] == [*range(0, 273, 20), 273, 0, 0, 4, 0]
     assert all(c.kwargs['read_body'] and c.kwargs['defer_rate_limits'] for c in calls)
     assert all(c.kwargs['headers'] == {'Accept': 'application/json'} for c in calls)
     assert 'questionnaire' not in json.dumps([o.raw_data for o in result.observations]).lower()
@@ -109,7 +109,7 @@ async def test_live_scope_identity_dates_both_boards_and_complete_inventory():
 
 @pytest.mark.asyncio
 async def test_empty_both_tracks_and_cross_board_overlap():
-    assert (await VisaSource(client([])).fetch()).pages_checked == 2
+    assert (await VisaSource(client([])).fetch()).pages_checked == 3
     d = intern(); e = deepcopy(d); e['externalUrl'] = e['externalUrl'].replace('/Visa/job/', '/Visa_Early_Careers/job/')
     result = await VisaSource(client([d, e, job()])).fetch()
     assert len(result.observations) == 2 and {o.track for o in result.observations} == {'new_grad', 'internship'}
@@ -172,7 +172,6 @@ def test_foreign_alternatives_do_not_borrow_us_country():
     'https://visa.wd5.myworkdayjobs.com.evil.example/Visa/job/City/Title_REF1W',
     'https://visa.wd5.myworkdayjobs.com/Visa/job/City/Title_REF1W?token=private-token',
     'https://visa.wd5.myworkdayjobs.com/Visa/job/City/Title_REF1W#private-token',
-    'https://visa.wd5.myworkdayjobs.com/Unknown/job/City/Title_REF1W',
 ])
 def test_safe_urls(url):
     assert not VisaSource.application_url(url)
@@ -412,10 +411,10 @@ async def test_real_http_body_recovery_and_immediate_rate_limit(monkeypatch):
     monkeypatch.setattr('job_bot.utils.http.asyncio', SimpleNamespace(**(vars(asyncio) | {'sleep': sleep})))
     empty = json.dumps({'jobPostings': [], 'total': 0, 'facets': []})
     unavailable, partial, success, second = Response(status=503), Response(error=TimeoutError('private-token')), Response(empty), Response(empty)
-    http = http_client([unavailable, partial, success, second])
+    http = http_client([unavailable, partial, success, second, Response(empty)])
     result = await VisaSource(http).fetch()
-    assert result.observations == [] and result.pages_checked == 2
-    assert (http.request_count, http.request_attempts, http.retry_attempts) == (2, 4, 2)
+    assert result.observations == [] and result.pages_checked == 3
+    assert (http.request_count, http.request_attempts, http.retry_attempts) == (3, 5, 2)
     assert all(r.released for r in [unavailable, partial, success, second])
     assert [c.args[0] for c in sleep.await_args_list] == [1, 2]
     limited = Response('private-token', status=429)
@@ -491,7 +490,7 @@ async def test_rewind_uses_current_unordered_head_and_preserves_other_jobs(head_
 
     def mutate(method, url, kwargs, data):
         nonlocal boundary_reads, terminal
-        if method != 'POST' or '/Visa_Early_Careers/' in url:
+        if method != 'POST' or '/Visa/jobs' not in url:
             return data
         offset = kwargs['json']['offset']
         # Counters deliberately disagree with actual content throughout.
@@ -570,3 +569,36 @@ async def test_rewind_failures_retain_operator_evidence_and_never_ingest(failure
                               'raw_rows', 'unique_ids', 'rewind_checks', 'No adapter retry')
     finally:
         await database.close()
+
+
+@pytest.mark.parametrize('board', ['Visa_Talent_Portal', 'visa_talent_portal', 'Future_Public_Board'])
+@pytest.mark.asyncio
+async def test_canonical_board_name_does_not_reject_eligible_job(board):
+    d = intern()
+    def canonical_detail(method, url, kwargs, result):
+        if method == 'GET':
+            result['jobPostingInfo']['externalUrl'] = d['externalUrl'].replace('/Visa/', f'/{board}/')
+        return result
+    result = await VisaSource(client([d], mutate=canonical_detail)).fetch()
+    assert len(result.observations) == 1
+    assert result.observations[0].application_url == d['externalUrl'].replace('/Visa/', f'/{board}/')
+    assert result.observations[0].track == 'internship'
+
+
+@pytest.mark.asyncio
+async def test_talent_portal_only_job_is_discovered():
+    d = intern()
+    d['externalUrl'] = d['externalUrl'].replace('/Visa/', '/Visa_Talent_Portal/')
+    result = await VisaSource(client([d])).fetch()
+    assert len(result.observations) == 1
+    assert result.observations[0].external_id == d['id']
+
+
+@pytest.mark.asyncio
+async def test_expanded_inventory_exceeds_old_detail_cap_and_deduplicates_portal():
+    records = [clone(i) for i in range(1, 182)]
+    overlap = deepcopy(records[0])
+    overlap['externalUrl'] = overlap['externalUrl'].replace('/Visa/', '/Visa_Talent_Portal/')
+    result = await VisaSource(client([*records, overlap])).fetch()
+    assert len(result.observations) == 181
+    assert len({o.external_id for o in result.observations}) == 181
