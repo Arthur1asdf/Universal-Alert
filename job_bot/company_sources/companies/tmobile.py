@@ -23,7 +23,7 @@ from job_bot.utils.http import (
 
 SITE = 'https://careers.t-mobile.com/'
 DETAIL_PATH = re.compile(r'[a-z0-9-]+/job/[A-F0-9]{32}')
-APPLY_PATH = re.compile(r'/External/job/[A-Za-z0-9-]+/[A-Za-z0-9-]+_(REQ[0-9]+)(?:-[0-9]+)?/apply')
+APPLY_PATH = re.compile(r'/(?:en-US/)?[A-Za-z0-9_-]+/job/[A-Za-z0-9-]+/[A-Za-z0-9-]+_(REQ[0-9]+)(?:-[0-9]+)?/apply')
 
 class TMobileResponseError(ValueError):
     def __init__(self, expected: str, observed: str, evidence: Mapping, context: str):
@@ -109,8 +109,8 @@ class TMobileSource(SitemapSource):
                 locations.append(f'{city}, {state}')
         if not locations:
             return None
-        path = urlsplit(apply).path.removeprefix('/External').removesuffix('/apply')
-        data = await self.request_json('GET', 'https://tmobile.wd1.myworkdayjobs.com/wday/cxs/tmobile/External' + path,
+        path = urlsplit(apply).path.removeprefix('/en-US').removesuffix('/apply')
+        data = await self.request_json('GET', 'https://tmobile.wd1.myworkdayjobs.com/wday/cxs/tmobile' + path,
                                        f'original date job_id={job_id} requisition={req}', allow_redirects=False)
         info = data.get('jobPostingInfo') if isinstance(data, dict) else None
         if not isinstance(info, dict):

@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/companies/tmobile.py": "T-Mobile sitemap discovery, JobPosting eligibility and original Workday detail dates",
     "job_bot/company_sources/companies/citi.py": "Citi verified public careers inventory",
     "tests/test_baesystems_company_source.py": "BAE live tracks, malformed records, pagination, safe operator errors and HTTP/cooldown tests",
     "tests/test_discovery_limits.py": "shared inventory-limit diagnostics through the rendered operator report",
