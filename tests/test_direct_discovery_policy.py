@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.discovery_scope import DISCOVERY_SCOPE_REVISIONS, discovery_baseline_identity
 from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
 from job_bot.company_sources.runner import CompanySourceRunner
 from job_bot.database import Database
@@ -109,6 +110,88 @@ async def test_policy_upgrade_and_source_url_change_establish_date_baselines(con
         monkeypatch.setattr(MutableCompanySource, 'source_url', 'https://test.example.com/expanded-careers')
         monkeypatch.setattr(MutableCompanySource, 'observations', [_observation('expanded', posted_date='2020-01-01')])
         assert (await runner.run('test_corp', DummyHttpClient())).deliveries_suppressed == 1
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_expanded_scope_rebaselines_history_then_preserves_hourly_discoveries(config_factory, monkeypatch):
+    database, _, runner = await setup_runner(config_factory(), monkeypatch)
+    try:
+        monkeypatch.setattr(MutableCompanySource, 'observations', [])
+        await runner.run('test_corp', DummyHttpClient())
+        assert await database.get_company_discovery_baseline(MutableCompanySource.source_id) == MutableCompanySource.source_url
+        monkeypatch.setitem(DISCOVERY_SCOPE_REVISIONS, 'test_corp', 1)
+        monkeypatch.setattr(MutableCompanySource, 'observations', [
+            _observation('expanded-history', posted_date='2020-01-01'),
+            _observation('expanded-current'),
+        ])
+        expanded = await runner.run('test_corp', DummyHttpClient())
+        assert expanded.deliveries_suppressed == 1 and expanded.deliveries_queued == 1
+        assert await database.get_company_discovery_baseline(MutableCompanySource.source_id) == discovery_baseline_identity('test_corp', MutableCompanySource.source_url)
+        # A new hourly discovery remains eligible, even with an old source date.
+        monkeypatch.setattr(MutableCompanySource, 'observations', [_observation('later-discovery', posted_date='2020-01-01')])
+        assert (await runner.run('test_corp', DummyHttpClient())).deliveries_queued == 1
+        monkeypatch.setitem(DISCOVERY_SCOPE_REVISIONS, 'test_corp', 2)
+        monkeypatch.setattr(MutableCompanySource, 'observations', [_observation('second-expansion', posted_date='2020-01-01')])
+        assert (await runner.run('test_corp', DummyHttpClient())).deliveries_suppressed == 1
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_scope_expansion_clears_baseline_before_failed_fetch(config_factory, monkeypatch):
+    database, _, runner = await setup_runner(config_factory(), monkeypatch)
+    try:
+        monkeypatch.setattr(MutableCompanySource, 'observations', [])
+        await runner.run('test_corp', DummyHttpClient())
+        monkeypatch.setitem(DISCOVERY_SCOPE_REVISIONS, 'test_corp', 1)
+        monkeypatch.setattr(MutableCompanySource, 'error', RuntimeError('fixture failed expanded scan'))
+        with pytest.raises(RuntimeError, match='failed expanded scan'):
+            await runner.run('test_corp', DummyHttpClient())
+        assert not await database.get_company_discovery_baseline(MutableCompanySource.source_id)
+        monkeypatch.setattr(MutableCompanySource, 'error', None)
+        monkeypatch.setattr(MutableCompanySource, 'observations', [_observation('retry-history', posted_date='2020-01-01')])
+        assert (await runner.run('test_corp', DummyHttpClient())).deliveries_suppressed == 1
+    finally:
+        await database.close()
+
+
+@pytest.mark.parametrize('source_key', sorted(DISCOVERY_SCOPE_REVISIONS))
+def test_expanded_registered_sources_cannot_reuse_url_only_baselines(source_key):
+    source = COMPANY_SOURCE_REGISTRY[source_key](DummyHttpClient())
+    assert discovery_baseline_identity(source_key, source.source_url) != source.source_url
+
+
+@pytest.mark.asyncio
+async def test_scope_expansion_cannot_skip_history_using_warm_inventory_caches(config_factory, monkeypatch):
+    from job_bot.company_sources.incremental import IncrementalInventory
+    from job_bot.company_sources.detail_cache import DetailCache
+    inventory_inputs, detail_inputs = [], []
+
+    def inventory(state, **kwargs):
+        inventory_inputs.append((state, kwargs['force_full']))
+        return IncrementalInventory(state, **kwargs)
+
+    def details(state, **kwargs):
+        detail_inputs.append(state)
+        return DetailCache(state, **kwargs)
+
+    monkeypatch.setattr('job_bot.company_sources.runner.IncrementalInventory', inventory)
+    monkeypatch.setattr('job_bot.company_sources.runner.DetailCache', details)
+    monkeypatch.setattr(MutableCompanySource, 'supports_incremental_inventory', True, raising=False)
+    monkeypatch.setattr(MutableCompanySource, 'supports_detail_inventory', True, raising=False)
+    database, _, runner = await setup_runner(config_factory(), monkeypatch)
+    try:
+        monkeypatch.setattr(MutableCompanySource, 'observations', [])
+        await runner.run('test_corp', DummyHttpClient())
+        await runner.run('test_corp', DummyHttpClient())
+        assert inventory_inputs[-1][0] and not inventory_inputs[-1][1]
+        assert detail_inputs[-1]
+        monkeypatch.setitem(DISCOVERY_SCOPE_REVISIONS, 'test_corp', 1)
+        await runner.run('test_corp', DummyHttpClient())
+        assert inventory_inputs[-1] == (None, True)
+        assert detail_inputs[-1] is None
     finally:
         await database.close()
 

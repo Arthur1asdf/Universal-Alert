@@ -15,6 +15,7 @@ from consolidated.categories import classify_role
 from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_sources.incremental import IncrementalInventory
 from job_bot.company_sources.detail_cache import DetailCache, checking_details
+from job_bot.company_sources.discovery_scope import discovery_baseline_identity
 from job_bot.company_sources.registry import (
     COMPANY_SOURCE_REGISTRY,
     create_company_source,
@@ -201,10 +202,11 @@ class CompanySourceRunner:
                     and state["path"] == source_path
                 )
                 context.stage = "read discovery baseline"
+                discovery_identity = discovery_baseline_identity(source_key, source_path)
                 discovery_baselined = source_baselined and (
-                    await self.database.get_company_discovery_baseline(source.source_id) == source_path
+                    await self.database.get_company_discovery_baseline(source.source_id) == discovery_identity
                 )
-                if backfill or not source_baselined:
+                if backfill or not discovery_baselined:
                     context.stage = "reset discovery baseline"
                     await self.database.set_company_discovery_baseline(source.source_id, None)
                     discovery_baselined = False
@@ -334,7 +336,7 @@ class CompanySourceRunner:
                     restore_checkpoint(result.checkpoint)
                 if not discovery_baselined:
                     context.stage = "save discovery baseline"
-                    await self.database.set_company_discovery_baseline(source.source_id, source_path)
+                    await self.database.set_company_discovery_baseline(source.source_id, discovery_identity)
                 if inventory is not None:
                     context.stage = 'save incremental inventory'
                     await self.database.set_company_source_checkpoint(inventory_key, inventory.snapshot())
@@ -374,7 +376,7 @@ class CompanySourceRunner:
                     )
                     failure = replace(
                         ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage),
-                        expected="Durable publication baseline matching this company source URL.",
+                        expected="Durable publication baseline matching this company source URL and discovery scope.",
                         metrics={"operation_attempts": 1, "database_timeout": "unavailable", "http_status": "not applicable"},
                         impact=("The source inventory was ingested; existing deliveries remain."
                                 if context.stage == "save discovery baseline"
