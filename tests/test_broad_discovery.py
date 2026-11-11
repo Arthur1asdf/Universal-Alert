@@ -21,6 +21,15 @@ def test_every_keyword_collector_has_an_all_role_scope(key):
         assert set(body['appliedFacets']) <= {'locationCountry'}
 
 
+@pytest.mark.asyncio
+async def test_amd_intern_outside_student_category_is_discovered():
+    from test_amd_company_source import client, job
+    record = job(categories=[{'name': 'Engineering'}], tags1=['No'])
+    result = await create_company_source('amd', client([record])).fetch()
+    assert [o.external_id for o in result.observations] == [record['slug']]
+    assert result.observations[0].track == 'internship'
+
+
 @pytest.mark.parametrize('key', ['intel', 'chewy', 'fidelity', 'vanguard', 'wellsfargo', 'redhat'])
 @pytest.mark.asyncio
 async def test_shared_workday_migration_preserves_employer_tenant(key):

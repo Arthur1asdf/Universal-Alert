@@ -29,9 +29,9 @@ def client(rows=None, *, pages=None, body=None, status=200, headers=None):
     rows = [r['data'] for r in payload()['jobs']] if rows is None else rows
     async def request(method, url, **kwargs):
         p = kwargs['params']
-        query = 'student' if 'categories' in p else 'graduate'
+        query = 'student' if 'categories' in p else 'graduate' if 'tags1' in p else 'all'
         selected = [r for r in rows if ('Student / Intern / Temp' in [c['name'] for c in r['categories']]
-                    if query == 'student' else r['tags1'] == ['Yes'])]
+                    if query == 'student' else query == 'all' or r['tags1'] == ['Yes'])]
         start = (p['page'] - 1) * p['limit']
         data = pages.get((query, p['page']), board()) if pages is not None else board(*selected[start:start+p['limit']], total=len(selected))
         response = SimpleNamespace(status=status, headers=headers or {'Content-Type': 'application/json'},
@@ -55,7 +55,7 @@ async def test_real_tracks_locations_dates_and_registered_inventory():
     assert ids['92522'].locations == ['San Jose, California, United States','Santa Clara, California, United States']
     assert ids['90719'].application_url == 'https://careers.amd.com/careers-home/jobs/90719?lang=en-us'
     assert ids['90719'].source_ref == 'amd/90719'
-    assert result.rejected == 8 and result.pages_checked == 4
+    assert result.rejected == 8 and result.pages_checked == 7
     assert result.content_sha == (await AMDSource(client()).fetch()).content_sha
     for call in http.request.call_args_list:
         assert call.args == ('GET', AMDSource.api_url)
@@ -69,8 +69,8 @@ async def test_valid_empty_inventory_and_complete_pagination():
     rows = [job(),job('91767'),job('92522')]
     source = AMDSource(client(rows)); source.page_size = 2
     result = await source.fetch()
-    assert len(result.observations) == 3 and result.pages_checked == 4
-    assert [c.kwargs['params']['page'] for c in source.http_client.request.call_args_list] == [1,2,3,1]
+    assert len(result.observations) == 3 and result.pages_checked == 7
+    assert [c.kwargs['params']['page'] for c in source.http_client.request.call_args_list] == [1,2,3,1,1,2,3]
 
 
 @pytest.mark.parametrize('changes', [
@@ -85,7 +85,7 @@ async def test_valid_empty_inventory_and_complete_pagination():
     {'description':'Requires 5 years of professional experience.'},
     {'description':'<p>PREFERRED EXPERIENCE:</p><p>Must have 5 years of industry experience.</p>'},
     {'description':'<p>PREFERRED EXPERIENCE:</p><p>This is not an internship.</p>'},
-    {'categories':[{'name':'Engineering'}]}, {'posted_date':'invalid'},
+    {'posted_date':'invalid'},
     {'apply_url':'https://careers-amd.icims.com.evil.example/jobs/90719/login'},
     {'apply_url':'https://user:secret@campus-amd.icims.com/jobs/90719/login'},
     {'apply_url':'http://campus-amd.icims.com/jobs/90719/login'},
