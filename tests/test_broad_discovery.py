@@ -30,6 +30,19 @@ async def test_amd_intern_outside_student_category_is_discovered():
     assert result.observations[0].track == 'internship'
 
 
+@pytest.mark.parametrize('key', ['axiomspace'])
+def test_workday_canonical_board_migrations_keep_the_real_posting(key):
+    tests = importlib.import_module('test_' + key + '_company_source')
+    # The dedicated URL check uses each adapter's existing public posting shape.
+    if hasattr(tests, 'job'):
+        record = tests.job()
+    else:
+        record = tests.samples()[0]['detail']
+    raw = record['externalUrl']
+    canonical = re.sub(r'(?<=\.com)/[^/]+/job/', '/Future_Public_Board/job/', raw)
+    assert create_company_source(key, None).application_url(canonical) == canonical
+
+
 @pytest.mark.parametrize('key', ['intel', 'chewy', 'fidelity', 'vanguard', 'wellsfargo', 'redhat'])
 @pytest.mark.asyncio
 async def test_shared_workday_migration_preserves_employer_tenant(key):
