@@ -1282,3 +1282,5 @@ Workday session compatibility was verified on 2026-11-05. Reusing a response ses
 - Broad inventories fail before ingestion when the configured page boundary is exhausted without a verified end. The shared limit report includes source/API, observed rows/pages, page limit, elapsed source time, unavailable HTTP evidence, unknown cause, no-partial-snapshot impact and the actual next scheduled retry.
 
 - AT&T: Canonical Workday application boards may differ from the discovery board; exact employer host and posting/requisition identity remain mandatory.
+
+- Disney: Canonical Workday application boards may differ from the discovery board; exact employer host and posting/requisition identity remain mandatory.
