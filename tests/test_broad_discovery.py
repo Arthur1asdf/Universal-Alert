@@ -67,6 +67,30 @@ def test_board_relaxation_still_rejects_wrong_host_credentials_and_identity(valu
     assert not public_job_url(value, 'visa.wd5.myworkdayjobs.com', r'/job/City/Role_1')
 
 
+@pytest.mark.parametrize('key', ['ibm'])
+@pytest.mark.asyncio
+async def test_incomplete_broad_inventory_reaches_operator_without_partial_success(key, config_factory):
+    from test_stripe_company_source import operator_output
+    source = create_company_source(key, None)
+    if key == 'ibm':
+        from test_ibm_company_source import FakeHttpClient, _fixture
+        source.http_client = FakeHttpClient([_fixture('ibm_page_1.json')])
+    elif key == 'nvidia':
+        from test_nvidia_company_source import FakeHttpClient, _fixture
+        source.http_client = FakeHttpClient([_fixture()])
+    else:
+        from test_lockheed_company_source import client, fixture
+        source.http_client = client(fixture())
+    source.max_pages = 0
+    with pytest.raises(ValueError) as caught:
+        await source.fetch()
+    sent = await operator_output(config_factory(), caught.value)
+    for token in (source.source_id, 'rows=', 'pages=', 'elapsed_seconds=', 'page_limit=0',
+                  'no partial snapshot', 'next scheduled poll', 'unavailable'):
+        assert token in sent['attachment']
+    assert 'private-token' not in sent['attachment']
+
+
 @pytest.mark.parametrize('label', ['Professional', 'University Graduate', 'Unclassified'])
 def test_adobe_explicit_internship_overrides_vendor_career_label(label):
     from test_added_company_sources import adobe_job

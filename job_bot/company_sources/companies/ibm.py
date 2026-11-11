@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import time
+
+from job_bot.company_sources.discovery_limits import incomplete_inventory
+
 import hashlib
 import json
 from collections.abc import Mapping
@@ -8,7 +12,7 @@ from urllib.parse import parse_qsl, urlparse
 
 from job_bot.company_sources.records import job_rows
 from job_bot.company_sources.base import CompanySourceResult
-from job_bot.company_sources.eligibility import technical_title
+from job_bot.company_sources.eligibility import career_track, incompatible_requirements, technical_title
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import (
     clean_feed_text,
@@ -23,13 +27,14 @@ class IBMResponseError(ValueError):
 
 
 class IBMSource:
-    """Fetch selected early-career U.S. roles from IBM's careers API."""
+    """Collect IBM's U.S. inventory, then determine career stage locally."""
 
     source_id = "company_api_ibm"
     company_name = "IBM"
     source_url = "https://www.ibm.com/careers"
     api_url = "https://www-api.ibm.com/search/api/v2"
     result_limit = 60
+    max_pages = 150
     headers: ClassVar[dict[str, str]] = {
         "Accept": "application/json, text/plain, */*",
         "Content-Type": "application/json",
@@ -55,7 +60,7 @@ class IBMSource:
         self.http_client = http_client
 
     @classmethod
-    def build_payload(cls) -> dict[str, Any]:
+    def build_payload(cls, offset: int = 0) -> dict[str, Any]:
         return {
             "appId": "careers",
             "scopes": ["careers2"],
@@ -67,16 +72,11 @@ class IBMSource:
                                 "field_keyword_05": ["United States"]
                             }
                         },
-                        {
-                            "terms": {
-                                "field_keyword_18": ["Internship", "Entry Level"]
-                            }
-                        },
                     ]
                 }
             },
             "size": cls.result_limit,
-            "from": 0,
+            "from": offset,
             "sort": [{"dcdate": "desc"}, {"_score": "desc"}],
             "lang": "zz",
             "localeSelector": {},
@@ -87,19 +87,27 @@ class IBMSource:
     async def fetch(self) -> CompanySourceResult:
         observations: list[JobObservation] = []
         rejected = 0
-        data, _, _ = await self.http_client.post_json(
-            self.api_url,
-            headers=self.headers,
-            json=self.build_payload(),
-        )
-        raw_jobs, _ = self._read_page(data)
-
-        for raw_job in raw_jobs[: self.result_limit]:
+        started = time.monotonic()
+        raw_jobs, pages = [], 0
+        for page in range(self.max_pages + 1):
+            data, _, _ = await self.http_client.post_json(
+                self.api_url, headers=self.headers, json=self.build_payload(len(raw_jobs)))
+            rows, _ = self._read_page(data)
+            pages += 1
+            if not rows:
+                break
+            if page == self.max_pages:
+                raise incomplete_inventory(IBMResponseError, self, rows=len(raw_jobs) + len(rows),
+                                           pages=pages, started=started)
+            raw_jobs.extend(rows)
+        seen = set()
+        for raw_job in raw_jobs:
             observation = self.to_observation(raw_job)
             if observation is None:
                 rejected += 1
-            else:
+            elif observation.external_id not in seen:
                 observations.append(observation)
+                seen.add(observation.external_id)
 
         content = json.dumps(
             raw_jobs, sort_keys=True, separators=(",", ":"), default=str
@@ -107,7 +115,7 @@ class IBMSource:
         return CompanySourceResult(
             source_id=self.source_id,
             observations=observations,
-            pages_checked=1,
+            pages_checked=pages,
             rejected=rejected,
             content_sha=hashlib.sha256(content.encode("utf-8")).hexdigest(),
         )
@@ -149,13 +157,13 @@ class IBMSource:
         raw_location = clean_feed_text(source.get("field_keyword_19"))
         location = self._us_location(raw_location, country, application_url)
         experience = clean_feed_text(source.get("field_keyword_18"))
-        track = {
+        track = career_track(title) or {
             "entry level": "new_grad",
             "internship": "internship",
         }.get(experience.casefold())
         if not title or not application_url or not external_id or not location:
             return None
-        if not technical_title(title) or track is None:
+        if not technical_title(title) or track is None or incompatible_requirements(str(source.get('description') or '')):
             return None
 
         posted_date = self._posted_date(source.get("dcdate"))
