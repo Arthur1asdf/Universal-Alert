@@ -173,6 +173,8 @@ async def test_detail_body_retry_and_late_failure_are_atomic(backoff, config_fac
 
 @pytest.mark.asyncio
 async def test_batch_failure_never_ingests_or_commits_checkpoint(config_factory):
+    from job_bot.company_sources.companies.tmobile import TMobileSource
+    from job_bot.company_sources.discovery_scope import discovery_checkpoint_key
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
     from job_bot.company_sources.runner import CompanySourceRunner
@@ -190,7 +192,8 @@ async def test_batch_failure_never_ingests_or_commits_checkpoint(config_factory)
         with pytest.raises(PublicInventoryError):
             await runner.run('tmobile', client(records, mutate=mutate))
         assert await database.get_delivery_counts() == {}
-        assert await database.get_company_source_checkpoint('company_api_tmobile') is None
+        key = discovery_checkpoint_key('tmobile', TMobileSource.source_id, TMobileSource.source_url)
+        assert await database.get_company_source_checkpoint(key) is None
     finally:
         await database.close()
 

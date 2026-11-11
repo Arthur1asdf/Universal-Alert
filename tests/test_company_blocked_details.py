@@ -176,6 +176,7 @@ async def test_real_http_runner_commits_later_batches_and_retries_after_restart(
         config_factory, monkeypatch, caplog, all_blocked):
     from types import SimpleNamespace
     from job_bot.company_sources.companies.tmobile import TMobileSource
+    from job_bot.company_sources.discovery_scope import discovery_checkpoint_key
     from job_bot.scrape_status import ScrapeStatusReporter
     from test_company_http_recovery import Response, http_client
     from test_meta_company_source import meta_runner
@@ -208,10 +209,11 @@ async def test_real_http_runner_commits_later_batches_and_retries_after_restart(
     reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
         copy_error=AsyncMock(), thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
     reporter.client = object()
+    checkpoint_key = discovery_checkpoint_key('tmobile', TMobileSource.source_id, TMobileSource.source_url)
     async with meta_runner(config) as (database, _, runner):
         result = await runner.run('tmobile', http)
         assert result.observations == (0 if all_blocked else 2)
-        saved = json.loads(await database.get_company_source_checkpoint(TMobileSource.source_id))
+        saved = json.loads(await database.get_company_source_checkpoint(checkpoint_key))
         assert len(saved['entries']) == 3
         assert sum(len(e) == 3 for e in saved['entries'].values()) == (3 if all_blocked else 1)
         state = await database.get_feed_state(TMobileSource.source_id)
@@ -229,9 +231,9 @@ async def test_real_http_runner_commits_later_batches_and_retries_after_restart(
         for entry in saved['entries'].values():
             if len(entry) == 3:
                 entry[1] -= BLOCKED_RETRY_SECONDS + 1
-        await database.set_company_source_checkpoint(TMobileSource.source_id, json.dumps(saved))
+        await database.set_company_source_checkpoint(checkpoint_key, json.dumps(saved))
         assert (await runner.run('tmobile', client(records))).observations == (3 if all_blocked else 1)
-        final = json.loads(await database.get_company_source_checkpoint(TMobileSource.source_id))
+        final = json.loads(await database.get_company_source_checkpoint(checkpoint_key))
         assert all(len(e) == 2 for e in final['entries'].values())
 
 
