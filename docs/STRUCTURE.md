@@ -69,6 +69,7 @@ Core application code.
 - `sitemap.py` -- Allowlisted XML inventory, durable detail batches, weekly refresh and blocked-job deferral
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
 - `workday_board.py` -- Public Workday CXS collection with order-independent current-head rewind verification
+- `workday_urls.py` -- Employer-host and posting validation independent of public Workday board names
 - `certificates/sectigo_public_server_authentication_ca_dv_r36.pem` -- Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required
 - `companies/abbott.py` -- Abbott API collection with cached detail checks and verified newest-first overlap
 - `companies/adobe.py` -- Adobe API collection with cached detail checks and verified newest-first overlap
@@ -442,6 +443,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_boeing_company_source.py` -- Boeing API pagination, eligibility, operator reports, HTTP recovery and cooldowns
 - `test_boozallen_company_source.py` -- Booz Allen live SWE/FPGA interns and SWE/AI graduates, eligibility, pagination and operator regressions
 - `test_branding.py`
+- `test_broad_discovery.py` -- Broad-query, taxonomy-mismatch, Workday migration and inventory-limit regressions
 - `test_capitalone_api.py` -- Capital One HTML-card API pagination and safe operator failure regressions
 - `test_categories.py`
 - `test_category_mirror.py`
