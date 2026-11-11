@@ -121,7 +121,7 @@ First-party career site APIs poll hourly on the company timer, separately from c
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
 | Akuna Capital | `company_api_akunacapital` | `boards-api.greenhouse.io/v1/boards/akunacapital/jobs?content=true` | Full board; local U.S., structured student career stage, technical duties and qualification gates | both |
-| BAE Systems | `company_api_baesystems` | Phenom search plus public HTML hydration/JobPosting details | U.S. Entry level/Internship facets; local technical and qualification checks | internship, new_grad |
+| BAE Systems | `company_api_baesystems` | Phenom search plus public HTML hydration/JobPosting details | U.S. country-only inventory; local title/career-stage evidence, technical and qualification checks | internship, new_grad |
 | T-Mobile | `company_api_tmobile` | Official Paradox XML sitemap, JobPosting details and Workday original dates | Full inventory; local U.S., technical/student/graduate requirements and active Apply links | internship, new_grad |
 | Verizon | `company_api_verizon` | Public Workday `verizon/verizon-careers` search and details | Complete global board; local U.S., technical/student/graduate requirements and active applications | internship, new_grad |
 | Snowflake | `company_api_snowflake` | Complete public Ashby board | Local U.S. technical internship/new-grad gates; publication timestamps | both |
