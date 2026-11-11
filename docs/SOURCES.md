@@ -2,6 +2,8 @@
 
 The [November 11 discovery-scope audit](DISCOVERY_SCOPE_AUDIT.md) supersedes older career-facet-only and fixed Workday application-board restrictions below. Targeted searches now have broad coverage paths where supported; employer, U.S. and role eligibility remain local.
 
+The expanded November 11 sources, shared Workday consumers and Zoox commitment change have revised publication scopes. Their first complete pass date-checks historical inventory before ordinary discovery alerts resume; collection breadth and eligibility are unchanged.
+
 ## Blocked individual job details
 
 - Every company adapter that fetches individual details treats an HTTP 403 at that boundary as a quiet, counted job rejection. Other jobs and later detail batches continue; a refused detail is never published from incomplete data. This is the exception to the source-level transport failure rules below. Inventory/search/token/verification HTTP failures still fail the fetch; 401, 429, exhausted 5xx, timeouts, malformed envelopes and conflicting valid identities retain existing handling.

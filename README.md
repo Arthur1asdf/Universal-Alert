@@ -111,7 +111,9 @@ today, future, and undated jobs are eligible. After a direct source completes it
 baseline, hourly polls publish newly discovered eligible jobs regardless of posting
 age. This decision survives retries and restarts; previously suppressed jobs stay
 suppressed. The first complete pass after deploying this policy establishes a date-checked
-baseline before switching to discovery-based publication. Original dates remain visible.
+baseline before switching to discovery-based publication. Broader searches or expanded
+eligibility also require a new scope baseline: old inventory is recorded silently,
+then normal first-discovery alerts resume. Original dates remain visible.
 NVIDIA's midnight-UTC date encoding preserves its advertised calendar day, avoiding
 an accidental shift to the previous U.S. day; [source details](docs/SOURCES.md#nvidia-public-eightfold-search).
 Relative ages such as `3mo` are parsed as old dates. Truly missing/unreadable dates

@@ -74,3 +74,9 @@ Regression coverage includes category-mislabeled AMD internships, jobs absent fr
 - Release follow-up: the three historical fixture failures were caused by real application deadlines passing. Dell, JPMorgan and Salesforce acceptance tests now use October 25, 2026; separate fixed post-deadline tests verify rejection. Runtime deadline gates remain unchanged.
 
 - Final combined release validation: 14,281 tests passed with no skips against disposable PostgreSQL 14 (November 11, 2026), including notification delivery, migrations and concurrency. Generated-document checks, deployment shell syntax and unit rendering passed; GitHub CI validates PostgreSQL 16 and Linux systemd units before deployment.
+
+## Publication baseline correction
+
+The November 11 deployment reused URL-only discovery baselines after widening searches and eligibility. This incorrectly treated previously hidden old records as new hourly discoveries. The production audit identified 43 historical jobs (24 IBM, nine Zoox, four Visa, four BAE Systems and two Blue Origin), appearing in 172 job-card messages across their destinations.
+
+Explicit per-source scope revisions now reset date baselining for the affected adapters, including shared Workday consumers. Baseline identity is saved only after complete success; failed scans retain date checks, and warm listing/detail caches cannot skip the expanded baseline. Subsequent hourly first-discovery alerts retain the accepted age-independent policy. Existing sent receipts must be preserved during incident cleanup so removed cards cannot be reposted.

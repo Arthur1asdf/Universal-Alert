@@ -57,6 +57,7 @@ Core application code.
 - `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and daily refresh
 - `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
 - `discovery_limits.py` -- Operator-visible incomplete inventory bounds without partial success
+- `discovery_scope.py` -- Publication scope revisions prevent expanded searches from announcing historical inventory
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
 - `incremental.py` -- committed listing fingerprints, four unchanged-page hourly boundaries and daily query reconciliation
