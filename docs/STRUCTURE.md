@@ -26,7 +26,7 @@ Core application code.
 - `config.py` -- loads AppConfig with explicit, isolated notification and server-activity channel settings
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
 - `database.py` -- four-table persistence, ingestion/matching, delivery receipts and scoped activity snapshots
-- `direct_scraper_mirror.py` -- direct-observation-only category and All Jobs cards, durable recovery and legacy source cleanup
+- `direct_scraper_mirror.py` -- direct-observation-only category and All Jobs cards, durable recovery and once-per-process legacy receipt cleanup
 - `employer_metadata.py` -- conflict-only job-page employer verification with bounded public fetches and persistent cache
 - `environment.py` -- selects production/development destinations and prevents database fallback
 - `error_alerts.py` -- captures runtime errors, defers Gateway reconnect pings until unresolved, and retries queued Discord alerts
