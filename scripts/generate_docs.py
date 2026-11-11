@@ -40,6 +40,8 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "tests/test_discovery_limits.py": "shared inventory-limit diagnostics through the rendered operator report",
+    "job_bot/company_sources/discovery_limits.py": "Operator-visible incomplete inventory bounds without partial success",
     "tests/test_broad_discovery.py": "Broad-query, taxonomy-mismatch, Workday migration and inventory-limit regressions",
     "tests/test_added_workday_sources.py": "Added Workday employer and boundary/operator regression coverage",
     "job_bot/company_sources/workday_urls.py": "Employer-host and posting validation independent of public Workday board names",
