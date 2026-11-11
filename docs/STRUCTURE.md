@@ -56,6 +56,7 @@ Core application code.
 - `daily_refresh.py` -- 2 AM New York cache boundaries and company poll wakeups with daylight saving support
 - `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and daily refresh
 - `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
+- `discovery_limits.py` -- Operator-visible incomplete inventory bounds without partial success
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
 - `incremental.py` -- committed listing fingerprints, four unchanged-page hourly boundaries and daily query reconciliation
@@ -476,6 +477,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_direct_categories.py` -- direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle
 - `test_direct_discovery_policy.py` -- direct publication baselines, backfills, checkpoint resets, discovery retries and safe operator failures
 - `test_discord_company_source.py` -- Discord live exclusions, synthetic tracks, combined-board failures, HTTP recovery and cooldowns
+- `test_discovery_limits.py` -- shared inventory-limit diagnostics through the rendered operator report
 - `test_disney_company_source.py` -- Disney real tracks, synthetic hardware, pagination, record skips, operator and HTTP regressions
 - `test_disney_workflow.py` -- Disney two-pass SQLite and fake-Discord tracks, historical suppression and direct/All Jobs copies
 - `test_docs.py`

@@ -1276,3 +1276,7 @@ Workday session compatibility was verified on 2026-11-05. Reusing a response ses
 ## Canonical Workday application boards
 
 - Shared Workday adapters accept a different public board name from the discovery board while retaining HTTPS, the exact employer host, the employer tenant prefix where applicable, and matching posting identity. URL credentials, query strings and foreign hosts remain invalid. Board names and `jobPostingSiteId` do not determine internship or graduate eligibility.
+
+## Complete-inventory limits
+
+- Broad inventories fail before ingestion when the configured page boundary is exhausted without a verified end. The shared limit report includes source/API, observed rows/pages, page limit, elapsed source time, unavailable HTTP evidence, unknown cause, no-partial-snapshot impact and the actual next scheduled retry.
