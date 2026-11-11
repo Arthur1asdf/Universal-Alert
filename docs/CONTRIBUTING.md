@@ -125,6 +125,8 @@ For category changes, also cover ordered startup setup without listings, concurr
 setup and posting, interrupted creation, recovery of permanent cards and archived threads after
 restarts, disabled destinations, thread permissions, and unchanged pings. Error-copy tests must cover core/direct and background/Jobright routes, full attachments and continuations, environment isolation, silent copies, and copy failures without duplicate original alerts.
 
+- Maintain one description per path in `scripts/generate_docs.py`; update the existing entry instead of adding a second key that can silently override it.
+
 ## Pull requests and issues
 
 Every pull request must include both exact headings, `## Why` and `## What changed`,
