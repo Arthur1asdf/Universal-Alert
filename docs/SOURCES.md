@@ -122,7 +122,7 @@ First-party career site APIs poll hourly on the company timer, separately from c
 | Rippling | `company_api_rippling` | Public ATS v2 board pagination plus job-page hydration | Server U.S. country; local technical, internship/graduate and qualification gates | both |
 | Akuna Capital | `company_api_akunacapital` | `boards-api.greenhouse.io/v1/boards/akunacapital/jobs?content=true` | Full board; local U.S., structured student career stage, technical duties and qualification gates | both |
 | BAE Systems | `company_api_baesystems` | Phenom search plus public HTML hydration/JobPosting details | U.S. country-only inventory; local title/career-stage evidence, technical and qualification checks | internship, new_grad |
-| T-Mobile | `company_api_tmobile` | Official Paradox XML sitemap, JobPosting details and Workday original dates | Full inventory; local U.S., technical/student/graduate requirements and active Apply links | internship, new_grad |
+| T-Mobile | `company_api_tmobile` | Official Paradox XML sitemap, JobPosting details and Workday original dates | Full inventory; local U.S., technical/student/graduate requirements and active Apply links; canonical Workday board names accepted with employer/identity checks | internship, new_grad |
 | Verizon | `company_api_verizon` | Public Workday `verizon/verizon-careers` search and details | Complete global board; local U.S., technical/student/graduate requirements and active applications | internship, new_grad |
 | Snowflake | `company_api_snowflake` | Complete public Ashby board | Local U.S. technical internship/new-grad gates; publication timestamps | both |
 | DRW | `company_api_drw` | Complete public Greenhouse `drweng` board | Local U.S. offices, technical duties, explicit internship/graduate evidence and original dates | both |
@@ -1288,3 +1288,5 @@ Workday session compatibility was verified on 2026-11-05. Reusing a response ses
 - Humana: Canonical Workday application boards may differ from the discovery board; exact employer host and posting/requisition identity remain mandatory.
 
 - P&G: Canonical Workday application boards may differ from the discovery board; exact employer host and posting/requisition identity remain mandatory.
+
+- T-Mobile original-date lookup uses the board from its validated Workday application URL, retaining the employer tenant and posting path.
