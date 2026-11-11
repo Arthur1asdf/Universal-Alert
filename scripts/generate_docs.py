@@ -51,7 +51,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_immediate_notifications.py": "immediate card mentions during refresh, opt-out races, overflow recovery and content limits",
     "job_bot/company_sources/companies/whatnot.py": "Whatnot API collection with cached detail checks",
     "job_bot/company_sources/companies/vanguard.py": "Vanguard API collection with cached detail checks and verified newest-first overlap",
-    "job_bot/company_sources/companies/universalmusic.py": "Universal Music Group API collection with cached detail checks and verified newest-first overlap",
+    "job_bot/company_sources/companies/universalmusic.py": "Universal Music U.S. Workday inventory and candidate-detail eligibility checks",
     "job_bot/company_sources/companies/shopify.py": "Shopify API collection with cached detail checks",
     "job_bot/company_sources/companies/rippling.py": "Rippling API collection with cached detail checks",
     "job_bot/company_sources/companies/qualcomm.py": "Qualcomm API collection with cached detail checks and verified newest-first overlap",

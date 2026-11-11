@@ -35,10 +35,10 @@ class UniversalMusicSource(PublicJsonSource):
         return dict(id=match[1],title=raw['title'],externalPath=raw['externalPath'],locationsText=raw['locationsText'])
 
     def to_observation(self,row,d):
-        if not strings(d,'title','jobReqId','jobPostingId','jobPostingSiteId','jobDescription',
+        if not strings(d,'title','jobReqId','jobPostingId','jobDescription',
                        'location','externalUrl','startDate') or not valid_date(d['startDate']):return None
-        if d['jobPostingSiteId']!='UMGUS' or d.get('canApply') is not True or d.get('posted') is not True:return None
-        url=safe_url(d['externalUrl'],'umusic.wd5.myworkdayjobs.com','/UMGUS'+re.escape(row['externalPath']))
+        if d.get('canApply') is not True or d.get('posted') is not True:return None
+        url=safe_url(d['externalUrl'],'umusic.wd5.myworkdayjobs.com',r'/(?:en-US/)?[A-Za-z0-9_-]+'+re.escape(row['externalPath']))
         if not url:return None
         if d['jobReqId']!=row['id'] or d['jobPostingId']!=row['externalPath'].rsplit('/',1)[-1] \
                 or clean_feed_text(d['title'])!=clean_feed_text(row['title']):
