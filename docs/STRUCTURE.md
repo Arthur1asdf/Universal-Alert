@@ -435,7 +435,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_amazon_search_windows.py` -- Amazon offset-window recovery, complete tail coverage and operator-visible exclusion failures
 - `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
 - `test_anduril_company_source.py` -- Anduril eligibility, record skips, slow-body deadlines, bounded HTTP recovery and operator reports
-- `test_apple_company_source.py` -- Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation
+- `test_apple_company_source.py` -- Apple session recovery, unavailable-detail isolation, safe diagnostics and eligibility validation
 - `test_astrolab_company_source.py` -- Astrolab records, eligibility, detail conflicts and safe operator failures
 - `test_atlassian_company_source.py` -- Atlassian sitemap/detail eligibility, malformed records, atomic batch errors and HTTP cooldowns
 - `test_att_company_source.py` -- AT&T tracks, location IDs, pagination, bounded search HTML recovery, HTTP headers and operator regressions

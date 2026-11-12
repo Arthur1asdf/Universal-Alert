@@ -429,7 +429,7 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Live JSON-adapter verification on 2026-10-07 accepted 16 internships and three explicitly early-career U.S. roles from 58 unique candidates in 32 requests, rejecting 39 candidates. These are eligibility counts before shared date suppression. Tests verify both tracks, immediate pagination failures without retries or partial results, candidate identity/location checks, and two-pass database/publisher behavior without real Discord sends.
 - Live session-initialized adapter verification on 2026-10-08 accepted 16 internships and three new-grad roles, rejected 39 candidates, and completed in 42 requests with transport retries disabled and no publishing. The 45 Apple tests and Apple persistence/publishing workflow test passed, including real localhost token/cookie rotation for both tracks.
 - Existing runner, date suppression, primary/consolidated/direct-copy delivery, and archive behavior apply. Request reproduction and live observations are in the [Apple request reference](DIRECT_SCRAPER_CURLS.md#apple-investigation).
-- `apple`: Individual detail HTTP 403 skips only that job; retry on the next scheduled poll.
+- `apple`: Individual detail HTTP 403, 404 or 410 skips only that job; retry when encountered on the next scheduled poll. A missing detail does not abort other candidates or enter the completed-detail cache. Other HTTP failures remain fatal. Runner/report regressions cover quiet success with four valid jobs, next-poll recovery of the missing fifth job, and actionable 401/500 failures before ingestion.
 
 ### Capital One (TalentBrew)
 
