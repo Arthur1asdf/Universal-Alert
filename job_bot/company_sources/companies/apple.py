@@ -17,7 +17,7 @@ from job_bot.company_sources.eligibility import career_track, technical_title, w
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 from job_bot.utils.http import (
-    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, retry_after_seconds,
+    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpResponseError, RateLimitError, retry_after_seconds,
 )
 from job_bot.utils.posting_dates import parse_posting_date
 
@@ -308,14 +308,20 @@ class AppleSource:
             details += 1
             if details > self.max_details:
                 raise AppleResponseError("Apple detail request limit exceeded")
-            with blocked_detail(self.source_id) as attempt:
-                data, _, _ = await self.http_client.get_json(
-                    self.detail_url + job_id, headers=self.headers, params={"locale": "en-us"})
+            requests += 1
+            try:
+                with blocked_detail(self.source_id) as attempt:
+                    data, _, _ = await self.http_client.get_json(
+                        self.detail_url + job_id, headers=self.headers, params={"locale": "en-us"})
+            except HttpResponseError as error:
+                if error.status not in (404, 410):
+                    raise
+                rejected += 1
+                skip_record(self.source_id, f'detail_http_{error.status}')
+                continue
             if attempt.blocked:
-                requests += 1
                 rejected += 1
                 continue
-            requests += 1
             if not isinstance(data, Mapping) or not isinstance(data.get("res"), Mapping):
                 rejected += 1
                 skip_record(self.source_id, "detail.res")

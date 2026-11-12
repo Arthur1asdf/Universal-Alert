@@ -79,7 +79,7 @@ Core application code.
 - `companies/affirm.py` -- Affirm verified public Greenhouse board
 - `companies/airbnb.py` -- Airbnb verified public Greenhouse board
 - `companies/akunacapital.py` -- Akuna Capital full Greenhouse board with structured student-stage and local technical/U.S. gates
-- `companies/amazon.py` -- Amazon API collection with cached detail checks and verified newest-first overlap
+- `companies/amazon.py` -- Amazon newest-first collection across bounded ID-exclusion windows and original-date details
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
 - `companies/apple.py` -- Apple API collection with cached detail checks and verified newest-first overlap
@@ -94,7 +94,7 @@ Core application code.
 - `companies/boeing.py` -- Boeing HTML-card search API, concurrent JobPosting details and atomic failures
 - `companies/boozallen.py` -- Booz Allen Hamilton API collection with cached detail checks
 - `companies/brex.py` -- Brex verified Greenhouse tenant and corporate job URL contract
-- `companies/capitalone.py` -- Capital One paginated HTML-card API and original-date JobPosting details
+- `companies/capitalone.py` -- Capital One job-card pagination excluding navigation controls, with original-date details
 - `companies/chewy.py` -- Chewy verified public careers inventory
 - `companies/chime.py` -- Chime verified public Greenhouse board
 - `companies/cisco.py` -- Cisco API collection with cached detail checks and verified newest-first overlap
@@ -162,7 +162,7 @@ Core application code.
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
 - `companies/spotify.py` -- Spotify full Lever board, local technical early-career gates and safe public-JSON diagnostics
 - `companies/stripe.py` -- Stripe full Greenhouse board, local U.S. technical early-career gates and safe diagnostics
-- `companies/tmobile.py` -- T-Mobile sitemap discovery, JobPosting eligibility and original Workday detail dates
+- `companies/tmobile.py` -- Paced T-Mobile sitemap discovery, JobPosting eligibility and original Workday dates
 - `companies/twilio.py` -- Twilio API collection with cached detail checks and verified newest-first overlap
 - `companies/uber.py` -- Uber API collection with cached detail checks and verified newest-first overlap
 - `companies/universalmusic.py` -- Universal Music U.S. Workday inventory and candidate-detail eligibility checks
@@ -432,9 +432,10 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
 - `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
+- `test_amazon_search_windows.py` -- Amazon offset-window recovery, complete tail coverage and operator-visible exclusion failures
 - `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
 - `test_anduril_company_source.py` -- Anduril eligibility, record skips, slow-body deadlines, bounded HTTP recovery and operator reports
-- `test_apple_company_source.py` -- Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation
+- `test_apple_company_source.py` -- Apple session recovery, unavailable-detail isolation, safe diagnostics and eligibility validation
 - `test_astrolab_company_source.py` -- Astrolab records, eligibility, detail conflicts and safe operator failures
 - `test_atlassian_company_source.py` -- Atlassian sitemap/detail eligibility, malformed records, atomic batch errors and HTTP cooldowns
 - `test_att_company_source.py` -- AT&T tracks, location IDs, pagination, bounded search HTML recovery, HTTP headers and operator regressions
@@ -446,7 +447,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_boozallen_company_source.py` -- Booz Allen live SWE/FPGA interns and SWE/AI graduates, eligibility, pagination and operator regressions
 - `test_branding.py`
 - `test_broad_discovery.py` -- Broad-query, taxonomy-mismatch, Workday migration and inventory-limit regressions
-- `test_capitalone_api.py` -- Capital One HTML-card API pagination and safe operator failure regressions
+- `test_capitalone_api.py` -- Capital One card/navigation separation, pagination limits and safe operator regressions
 - `test_categories.py`
 - `test_category_mirror.py`
 - `test_cisco_company_source.py` -- Cisco real future-opportunity co-op/graduate fixtures, eligibility and transport regressions
@@ -568,7 +569,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_spotify_company_source.py` -- Spotify real exclusion controls, synthetic tracks, incomplete records, operator reports and cooldowns
 - `test_stress_micron_source.py` -- offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup
 - `test_stripe_company_source.py` -- Stripe live tracks, individual skips, duplicate records, original dates, HTTP recovery and cooldowns
-- `test_tmobile_company_source.py` -- T-Mobile eligibility, original dates, source deadlines, bounded retries and operator recovery
+- `test_tmobile_company_source.py` -- T-Mobile pacing across batches, eligibility, deadlines and operator recovery
 - `test_track_classification.py`
 - `test_twilio_company_source.py` -- Twilio live exclusions, synthetic eligible tracks, strict pagination, operator output and cooldowns
 - `test_uber_company_source.py` -- Uber U.S.-only API requests, local title-only eligibility, real internship, pagination and safe failure regressions

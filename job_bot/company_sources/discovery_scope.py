@@ -16,6 +16,8 @@ DISCOVERY_SCOPE_REVISIONS = dict.fromkeys((
     'universalmusic', 'verizon', 'visa', 'walmart', 'zoox',
     'intel', 'chewy', 'fidelity', 'vanguard', 'wellsfargo', 'redhat',
 ), 1)
+# Offset-window recovery reaches previously inaccessible all-role inventory.
+DISCOVERY_SCOPE_REVISIONS['amazon'] = 2
 
 
 def discovery_baseline_identity(source_key: str, source_url: str) -> str:

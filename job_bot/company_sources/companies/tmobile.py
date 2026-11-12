@@ -1,6 +1,7 @@
 """T-Mobile's public sitemap inventory and JobPosting details."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
@@ -50,9 +51,17 @@ class TMobileSource(SitemapSource):
     detail_concurrency = 4
     # Allow slow listing/detail responses without changing other sources' limits.
     request_timeout_seconds = 60
+    request_interval_seconds = 1.0
     defers_rate_limits = True
 
     sitemap_urls = (SITE + 'sitemap.xml',)
+
+    def __init__(self, http_client):
+        super().__init__(http_client)
+        self._last_request_started = None
+
+    def metrics(self):
+        return dict(super().metrics(), request_interval_seconds=self.request_interval_seconds)
 
     def sitemap_child(self, url):
         return bool(re.fullmatch(re.escape(SITE) + r'sitemap-[a-z0-9]+-en\.xml', url))
@@ -61,6 +70,10 @@ class TMobileSource(SitemapSource):
         return same_host_job(url, 'careers.t-mobile.com', r'/[a-z0-9-]+/job/([A-F0-9]{32})')
 
     async def request_text(self, method, url, context, **kwargs):
+        if self._last_request_started is not None:
+            await asyncio.sleep(max(0, self.request_interval_seconds -
+                                    (time.monotonic() - self._last_request_started)))
+        self._last_request_started = time.monotonic()
         configured = getattr(self.http_client, '_timeout_seconds', 0)
         kwargs['timeout'] = max(self.request_timeout_seconds, configured if type(configured) in (int, float) else 0)
         return await super().request_text(method, url, context, **kwargs)

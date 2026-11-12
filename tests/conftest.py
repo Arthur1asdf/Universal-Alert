@@ -7,6 +7,13 @@ from job_bot.models import AppConfig
 
 
 @pytest.fixture(autouse=True)
+def isolate_tmobile_request_pacing(monkeypatch):
+    # Mock HTTP tests do not wait in real time; dedicated tests use a fake clock.
+    from job_bot.company_sources.companies.tmobile import TMobileSource
+    monkeypatch.setattr(TMobileSource, 'request_interval_seconds', 0)
+
+
+@pytest.fixture(autouse=True)
 def isolate_jobright_credentials(monkeypatch):
     # Alembic loads .env during Postgres tests. Keep local credentials and webhook
     # destinations out of mocked HTTP tests, regardless of collection/test order.

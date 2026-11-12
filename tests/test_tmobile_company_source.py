@@ -17,6 +17,57 @@ from test_riot_company_source import operator_output
 from test_company_http_recovery import backoff
 
 
+@pytest.mark.asyncio
+async def test_pacing_spans_sitemaps_details_and_committed_batch_continuations(monkeypatch):
+    clock = [100.0]
+    sleeps, starts = [], []
+    monkeypatch.setattr(TMobileSource, 'request_interval_seconds', 1)
+    monkeypatch.setattr('job_bot.company_sources.companies.tmobile.time',
+                        SimpleNamespace(monotonic=lambda: clock[0]))
+
+    async def sleep(delay):
+        sleeps.append(delay)
+        clock[0] += delay
+
+    # Replace the module binding, preserving asyncio's own real event-loop clock.
+    monkeypatch.setattr('job_bot.company_sources.companies.tmobile.asyncio', SimpleNamespace(sleep=sleep))
+    http = client([job(1), job(2)])
+    original = http.request.side_effect
+
+    async def request(*args, **kwargs):
+        starts.append(clock[0])
+        result = await original(*args, **kwargs)
+        clock[0] += .1
+        return result
+
+    http.request.side_effect = request
+    source = TMobileSource(http)
+    source.batch_size = 1
+    first = await source.fetch()
+    assert first.continue_after_checkpoint
+    source.restore_checkpoint(first.checkpoint)
+    second = await source.fetch()
+    assert not second.continue_after_checkpoint
+    assert len(first.observations + second.observations) == 2
+    assert len(starts) == 8 and len(sleeps) == 7
+    assert all(b - a >= 1 for a, b in zip(starts, starts[1:]))
+    assert source.metrics()['request_interval_seconds'] == 1
+
+
+@pytest.mark.asyncio
+async def test_inventory_refusal_preserves_pacing_evidence_without_retry(config_factory):
+    from job_bot.utils.http import HttpResponseError
+    from test_company_http_recovery import Response, http_client
+    http = http_client([Response('private-token', status=403)])
+    with pytest.raises(HttpResponseError) as caught:
+        await TMobileSource(http).fetch()
+    output = await operator_output(config_factory(), caught.value)
+    assert http.request_count == 1
+    for fragment in ('HTTP 403', 'request_interval_seconds', 'No adapter retry', 'sitemap inventory'):
+        assert fragment in output['attachment']
+    assert 'private-token' not in str(output) and output['mention']
+
+
 def payload():
     return json.loads(Path('tests/fixtures/company_sources/tmobile_jobs.json').read_text())
 

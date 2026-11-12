@@ -25,7 +25,7 @@ Reviewed November 11, 2026 across all 107 registered adapters and their shared r
 
 Registry keys for the named multiword employers above: `baesystems`, `blueorigin`, `boozallen`, `capitalone`.
 
-Broader collection increases cold-scan and reconciliation requests. Detail caps were increased for the expanded inventories; they remain explicit failure boundaries. Amazon retains its public API's 10,000-record capacity guard. Returned totals, including Workday's reported 2,000, are advisory and never prove complete scope.
+Broader collection increases cold-scan and reconciliation requests. Detail caps were increased for the expanded inventories; they remain explicit failure boundaries. Amazon now continues below the API's 10,000-result offset boundary with validated query-local ID exclusions, retaining broad scope and explicit overall limits; see [current collection behavior](SOURCES.md#amazon-public-search-and-publication-dates). Returned totals, including Workday's reported 2,000, are advisory and never prove complete scope.
 
 ## Unchanged discovery paths
 
