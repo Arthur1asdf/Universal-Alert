@@ -10,8 +10,79 @@ import pytest
 
 from job_bot.company_sources.companies.apple import AppleAPIError, AppleResponseError, AppleSource
 from job_bot.company_sources.registry import create_company_source
+from job_bot.utils.http import HttpResponseError
 
 ROOT = Path('tests/fixtures/company_sources')
+
+
+def detail_error(url, status):
+    return HttpResponseError('GET', url, phase='HTTP response', observed=f'HTTP {status}',
+        elapsed=.1, attempts=1, timeout=20, status=status, body='private-token',
+        content_type='text/html', next_step='No immediate retry; next scheduled poll.')
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('status', [404, 410])
+async def test_unavailable_detail_keeps_other_jobs_and_recovers_without_operator_alert(status, config_factory):
+    from test_meta_company_source import meta_runner
+    from job_bot.scrape_status import ScrapeStatusReporter
+    http = client()
+    original = http.get_json.side_effect
+
+    async def get(url, **kwargs):
+        if '/200664785' in url:
+            raise detail_error(url, status)
+        return await original(url, **kwargs)
+
+    http.get_json.side_effect = get
+    config = config_factory()
+    config.discord_log_channel_id, config.discord_alert_user_id = 123, 456
+    sent = []
+
+    async def send(**kwargs):
+        sent.append(kwargs)
+        return SimpleNamespace(id=len(sent))
+
+    reporter = ScrapeStatusReporter(config, log_threads=SimpleNamespace(
+        copy_error=AsyncMock(), thread_for=AsyncMock(return_value=SimpleNamespace(id=123, send=send))))
+    reporter.client = object()
+    async with meta_runner(config) as (database, _, runner):
+        first = await runner.run('apple', http)
+        assert first.observations == 4 and first.rejected == 3
+        await reporter.report(feed_group='company_sources', elapsed_seconds=1, stats=first)
+        assert sent and all(not m.get('content') and m['allowed_mentions'].users is False for m in sent)
+        assert all('file' not in m for m in sent)
+        recovered = client()
+        second = await runner.run('apple', recovered)
+        assert second.observations == 1 and second.canonical_created == 1
+        assert recovered.get_json.await_count == 1  # Other successful details stay cached.
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('status', [401, 500])
+async def test_other_detail_http_failures_remain_fatal_and_actionable(status, config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from test_riot_company_source import operator_output
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    http = client()
+    async def fail(url, **kwargs):
+        raise detail_error(url, status)
+
+    http.get_json.side_effect = fail
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    try:
+        with pytest.raises(HttpResponseError) as caught:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('apple', http)
+        pipeline.ingest_observations.assert_not_awaited()
+        output = await operator_output(config, caught.value)
+        for token in (f'HTTP {status}', 'Expected:', 'Impact:', 'Next:', 'no partial', 'request_elapsed_seconds'):
+            assert token in output['attachment']
+        assert 'private-token' not in str(output)
+    finally:
+        await database.close()
 
 
 def jobs():
