@@ -41,8 +41,11 @@ def client(rows=None, *, mutate=None, body=None, fail_detail=None):
     async def request(method, url, **kwargs):
         if method == 'POST':
             start, size = kwargs['json']['start'], kwargs['json']['size']
-            data = {'found': len(rows), 'start': start, 'facets': [],
-                    'searchHits': [{'fields': deepcopy(r)} for r, _ in rows[start:start + size]]}
+            excluded = {v['name'] for f in kwargs['json']['excludeFacets'] if f['name'] == 'icimsJobId'
+                        for v in f['values']}
+            available = [(r, d) for r, d in rows if not (set(r.get('icimsJobId') or []) & excluded)]
+            data = {'found': len(available), 'start': start, 'facets': [],
+                    'searchHits': [{'fields': deepcopy(r)} for r, _ in available[start:start + size]]}
         else:
             key = kwargs['params']['base_query']
             detail = next((d for r, d in rows if r.get('icimsJobId') == [key]), {})

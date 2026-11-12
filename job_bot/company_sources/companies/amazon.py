@@ -52,7 +52,8 @@ class AmazonSource:
     company_name = 'Amazon'
     source_url = 'https://www.amazon.jobs/content/en/career-programs/university'
     page_size = 50
-    max_jobs = 10000  # Fail explicitly if the broad inventory exceeds public search capacity.
+    max_jobs = 50000
+    search_window_rows = 9500  # Stay below the API's 10,000-result offset boundary.
     queries = ('university', 'intern', 'campus', 'all')
     defers_rate_limits = True
 
@@ -131,16 +132,25 @@ class AmazonSource:
     async def fetch(self) -> CompanySourceResult:
         self._started = time.monotonic()
         self._metrics = dict(search_requests=0, detail_requests=0, raw_rows=0, unique_ids=0,
-                             inventory_total='unavailable', page_size=self.page_size, max_jobs=self.max_jobs)
+                             inventory_total='unavailable', page_size=self.page_size, max_jobs=self.max_jobs,
+                             search_window_rows=self.search_window_rows)
         merged, invalid = {}, 0
         for query in self.queries:
-            start, seen, page_number = 0, {}, 0
+            start, seen, page_number, query_rows = 0, {}, 0, 0
+            excluded = set()
+            window = 1
             incremental = inventory_scan(self, SEARCH_URL, self.search_body(query, 0))
             while True:
-                context = f'search/pagination query={query} country=US start={start} size={self.page_size}'
+                context = (f'search/pagination query={query} country=US start={start} size={self.page_size} '
+                           f'window={window} excluded_ids={len(excluded)}')
                 self._metrics['search_requests'] += 1
+                self._metrics.update(search_window=window, excluded_ids=len(excluded), query_rows=query_rows)
                 page_number += 1
-                data, evidence = await self._request('POST', SEARCH_URL, context, json=self.search_body(query, start))
+                body = self.search_body(query, start)
+                if excluded:
+                    body['excludeFacets'].append({'name': 'icimsJobId',
+                        'values': [{'name': value} for value in sorted(excluded)]})
+                data, evidence = await self._request('POST', SEARCH_URL, context, json=body)
                 # Preserve the official null-content empty envelope without trusting found.
                 if (set(data) - {'found'} == {'start', 'facets', 'searchHits'}
                         and all(data[key] is None for key in ('start', 'facets', 'searchHits'))):
@@ -155,9 +165,9 @@ class AmazonSource:
                         f'start={data.get("start") if type(data.get("start")) is int else type(data.get("start")).__name__}; page_rows={len(rows)}', evidence)
                 if not rows:
                     break
-                if start + len(rows) > self.max_jobs or page_number > (self.max_jobs + self.page_size - 1) // self.page_size:
+                if query_rows + len(rows) > self.max_jobs or page_number > (self.max_jobs + self.page_size - 1) // self.page_size:
                     raise self._error('POST', SEARCH_URL, context, f'empty boundary within {self.max_jobs} raw rows and bounded pages',
-                        f'rows_collected={start}; page_rows={len(rows)}; page={page_number}', evidence)
+                        f'rows_collected={query_rows}; page_rows={len(rows)}; page={page_number}', evidence)
                 for index, row in enumerate(rows):
                     record = self.public_record(row.get('fields') if isinstance(row, Mapping) else None)
                     job_id = record.get('icimsJobId')
@@ -165,6 +175,9 @@ class AmazonSource:
                         invalid += 1
                         skip_record(self.source_id, 'icimsJobId')
                         continue
+                    if job_id in excluded:
+                        raise self._error('POST', SEARCH_URL, context, 'previous-window IDs excluded by the API',
+                            f'exclusion ignored for ID={job_id}; no further windows or details requested', evidence)
                     if job_id in seen and seen[job_id][2] == record:
                         continue
                     if job_id in seen:
@@ -183,10 +196,20 @@ class AmazonSource:
                     merged[job_id] = record
                 self._metrics['raw_rows'] += len(rows)
                 self._metrics['unique_ids'] = len(merged)
+                query_rows += len(rows)
                 start += len(rows)
                 if incremental.page([self.public_record(row.get('fields') if isinstance(row, Mapping) else None)
                                      for row in rows], 'icimsJobId'):
                     break
+                if start >= self.search_window_rows:
+                    if not seen.keys() - excluded:
+                        raise self._error('POST', SEARCH_URL, context, 'new valid IDs to advance the search window',
+                            'window supplied no additional excludable IDs', evidence)
+                    # Exclude only IDs read in this run, including ineligible jobs.
+                    # Resetting the offset retains the same country/facet/date-sort scope.
+                    excluded = set(seen)
+                    start = 0
+                    window += 1
         observations = []
         # Details stay sequential; complete search coverage is validated first.
         for job_id, record in detail_candidates(self, merged.items()):
