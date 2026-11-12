@@ -94,7 +94,7 @@ Core application code.
 - `companies/boeing.py` -- Boeing HTML-card search API, concurrent JobPosting details and atomic failures
 - `companies/boozallen.py` -- Booz Allen Hamilton API collection with cached detail checks
 - `companies/brex.py` -- Brex verified Greenhouse tenant and corporate job URL contract
-- `companies/capitalone.py` -- Capital One paginated HTML-card API and original-date JobPosting details
+- `companies/capitalone.py` -- Capital One job-card pagination excluding navigation controls, with original-date details
 - `companies/chewy.py` -- Chewy verified public careers inventory
 - `companies/chime.py` -- Chime verified public Greenhouse board
 - `companies/cisco.py` -- Cisco API collection with cached detail checks and verified newest-first overlap
@@ -446,7 +446,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_boozallen_company_source.py` -- Booz Allen live SWE/FPGA interns and SWE/AI graduates, eligibility, pagination and operator regressions
 - `test_branding.py`
 - `test_broad_discovery.py` -- Broad-query, taxonomy-mismatch, Workday migration and inventory-limit regressions
-- `test_capitalone_api.py` -- Capital One HTML-card API pagination and safe operator failure regressions
+- `test_capitalone_api.py` -- Capital One card/navigation separation, pagination limits and safe operator regressions
 - `test_categories.py`
 - `test_category_mirror.py`
 - `test_cisco_company_source.py` -- Cisco real future-opportunity co-op/graduate fixtures, eligibility and transport regressions
