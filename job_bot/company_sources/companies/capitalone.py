@@ -75,6 +75,9 @@ class CapitalOneSource(PublicJsonSource):
         rows = []
         # A job anchor without its ID still occupies a raw inventory row.
         for link in section.select('#search-results-list a'):
+            # TalentBrew nests Previous/Next controls inside the results section.
+            if link.find_parent(class_='pagination-paging') is not None:
+                continue
             job_id = link.get('data-job-id', '')
             url = cls.safe_url(link.get('href'), job_id)
             title = link.select_one('h2')
