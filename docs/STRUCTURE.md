@@ -79,7 +79,7 @@ Core application code.
 - `companies/affirm.py` -- Affirm verified public Greenhouse board
 - `companies/airbnb.py` -- Airbnb verified public Greenhouse board
 - `companies/akunacapital.py` -- Akuna Capital full Greenhouse board with structured student-stage and local technical/U.S. gates
-- `companies/amazon.py` -- Amazon API collection with cached detail checks and verified newest-first overlap
+- `companies/amazon.py` -- Amazon newest-first collection across bounded ID-exclusion windows and original-date details
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
 - `companies/apple.py` -- Apple API collection with cached detail checks and verified newest-first overlap
@@ -432,6 +432,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
 - `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
+- `test_amazon_search_windows.py` -- Amazon offset-window recovery, complete tail coverage and operator-visible exclusion failures
 - `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
 - `test_anduril_company_source.py` -- Anduril eligibility, record skips, slow-body deadlines, bounded HTTP recovery and operator reports
 - `test_apple_company_source.py` -- Apple rotating sessions across restarts, false-empty confirmation, safe diagnostics, and eligibility validation
