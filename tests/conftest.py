@@ -7,10 +7,12 @@ from job_bot.models import AppConfig
 
 
 @pytest.fixture(autouse=True)
-def isolate_tmobile_request_pacing(monkeypatch):
+def isolate_company_request_pacing(monkeypatch):
     # Mock HTTP tests do not wait in real time; dedicated tests use a fake clock.
     from job_bot.company_sources.companies.tmobile import TMobileSource
+    from job_bot.company_sources.companies.northropgrumman import NorthropGrummanSource
     monkeypatch.setattr(TMobileSource, 'request_interval_seconds', 0)
+    monkeypatch.setattr(NorthropGrummanSource, 'request_interval_seconds', 0)
 
 
 @pytest.fixture(autouse=True)

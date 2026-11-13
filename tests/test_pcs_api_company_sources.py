@@ -13,6 +13,7 @@ from test_micron_company_source import response
 
 KEYS = ('microsoft', 'northropgrumman')
 NOW = 1_800_000_000
+PRODUCTION_INTERVALS = {key: create_company_source(key, None).request_interval_seconds for key in KEYS}
 
 
 def records(key):
@@ -44,6 +45,38 @@ def client(key, rows=None, alter=None):
 def no_pacing(monkeypatch):
     monkeypatch.setattr('job_bot.company_sources.pcs_api.PCSSearchSource.request_interval_seconds', 0)
     monkeypatch.setattr('job_bot.company_sources.companies.microsoft.MicrosoftSource.detail_interval_seconds', 0)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('key,interval', [('microsoft', 1.0), ('northropgrumman', 2.0)])
+async def test_pacing_covers_search_pages_and_candidate_details(key, interval, monkeypatch):
+    assert PRODUCTION_INTERVALS[key] == interval
+    clock, starts, operations = [100.0], [], []
+
+    async def sleep(delay):
+        clock[0] += delay
+
+    monkeypatch.setattr('job_bot.company_sources.pcs_api.time',
+                        SimpleNamespace(monotonic=lambda: clock[0]))
+    monkeypatch.setattr('job_bot.company_sources.pcs_api.asyncio', SimpleNamespace(sleep=sleep))
+    http = client(key)
+    original = http.request.side_effect
+
+    async def request(method, url, **kwargs):
+        starts.append(clock[0])
+        operations.append(url.rsplit('/', 1)[-1])
+        result = await original(method, url, **kwargs)
+        clock[0] += 0.25
+        return result
+
+    http.request.side_effect = request
+    source = create_company_source(key, http)
+    source.request_interval_seconds = PRODUCTION_INTERVALS[key]
+    result = await source.fetch()
+    assert result.observations and operations.count('search') >= 2
+    assert any(operation != 'search' for operation in operations)
+    assert all(b - a >= interval for a, b in zip(starts, starts[1:]))
+    assert source.metrics()['request_interval_seconds'] == interval
 
 
 @pytest.mark.asyncio
