@@ -16,7 +16,7 @@ from job_bot.scrape_status import ScrapeStatusReporter
 from test_company_record_skips import fixture_client
 from test_company_source_runner import DummyHttpClient, _observation
 
-FULL_SCAN_SECONDS = 24 * 60 * 60
+FULL_SCAN_SECONDS = 7 * 24 * 60 * 60
 NOW = 1_800_000_000
 URL = 'https://example.com/jobs'
 SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm', 'att', 'baesystems',
@@ -77,11 +77,11 @@ def test_duplicate_response_within_one_run_does_not_advance_the_counter():
     assert scan.unchanged == 0
 
 
-@pytest.mark.parametrize('mode', ['first', 'backfill', 'daily', 'filter', 'source', 'invalid', 'future'])
+@pytest.mark.parametrize('mode', ['first', 'backfill', 'weekly', 'filter', 'source', 'invalid', 'future'])
 def test_initial_backfill_due_or_changed_scope_scans_the_complete_inventory(mode):
     state, now, url, scope = baseline(), NOW + 3600, URL, {'country': 'US'}
     if mode == 'first': state = None
-    if mode == 'daily': now = NOW + FULL_SCAN_SECONDS
+    if mode == 'weekly': now = NOW + FULL_SCAN_SECONDS
     if mode == 'filter': scope['query'] = 'graduate'
     if mode == 'source': url += '/new'
     if mode == 'invalid': state = '{private-token'
@@ -214,7 +214,7 @@ async def runner_setup(config, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_runner_persists_only_successful_scans_and_daily_sweep_recovers_backdated_tail(config_factory, monkeypatch):
+async def test_runner_persists_only_successful_scans_and_weekly_sweep_recovers_backdated_tail(config_factory, monkeypatch):
     clock = [NOW]
     monkeypatch.setattr('job_bot.company_sources.incremental.time.time', lambda: clock[0])
     config = config_factory()
@@ -326,7 +326,7 @@ async def test_verified_default_order_stops_after_four_pages_and_resets_for_chan
     offsets.clear()
     await source(state, NOW+60).fetch()
     assert offsets == list(range(7))  # Changed page resets the four-page streak.
-    for now, force in [(NOW+60, True), (NOW+86400, False)]:
+    for now, force in [(NOW+60, True), (NOW+FULL_SCAN_SECONDS, False)]:
         offsets.clear()
         await source(state, now, force).fetch()
         assert offsets == list(range(9))

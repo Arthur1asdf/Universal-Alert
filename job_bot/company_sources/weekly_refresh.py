@@ -1,22 +1,27 @@
-"""Shared 2 AM New York refresh boundary, including daylight saving transitions."""
+"""Shared Sunday 2 AM New York refresh, including daylight saving transitions."""
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 REFRESH_TIMEZONE = 'America/New_York'
+REFRESH_WEEKDAY = 6  # datetime.weekday(): Monday=0, Sunday=6.
+REFRESH_WEEKDAY_NAME = 'Sunday'
+REFRESH_HOUR = 2
+REFRESH_INTERVAL_DAYS = 7
 _ZONE = ZoneInfo(REFRESH_TIMEZONE)
 
 
 def refresh_boundaries(now: float) -> tuple[int, int]:
     """Return latest/next boundary epochs; a missing spring 2 AM becomes 3 AM."""
     today = datetime.fromtimestamp(now, _ZONE).date()
+    sunday = today - timedelta(days=(today.weekday() - REFRESH_WEEKDAY) % REFRESH_INTERVAL_DAYS)
 
     def boundary(day):
-        return int(datetime.combine(day, time(2), tzinfo=_ZONE).timestamp())
+        return int(datetime.combine(day, time(REFRESH_HOUR), tzinfo=_ZONE).timestamp())
 
-    current = boundary(today)
+    current = boundary(sunday)
     if now < current:
-        return boundary(today - timedelta(days=1)), current
-    return current, boundary(today + timedelta(days=1))
+        return boundary(sunday - timedelta(days=REFRESH_INTERVAL_DAYS)), current
+    return current, boundary(sunday + timedelta(days=REFRESH_INTERVAL_DAYS))
 
 
 def company_poll_delay(interval: float, elapsed: float, started: float, now: float) -> float:
