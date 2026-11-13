@@ -533,7 +533,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_operator_alert_contract.py` -- audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence
 - `test_optiver_company_source.py` -- Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns
 - `test_palantir_company_source.py` -- Palantir live tracks, broad duties, record skips, duplicate conflicts, HTTP recovery and cooldowns
-- `test_pcs_api_company_sources.py` -- registered PCS API ordering, eligibility, advisory totals and paced-refusal operator contracts
+- `test_pcs_api_company_sources.py` -- registered PCS ordering, eligibility, advisory totals, per-company pacing and refusal diagnostics
 - `test_pinterest_company_source.py` -- Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion
 - `test_plaid_company_source.py` -- Plaid synthetic early-career coverage, real controls and operator-safe failures
 - `test_playstation_company_source.py` -- PlayStation real internships, synthetic graduate/hardware, atomic failures and safe HTTP/cooldown checks
