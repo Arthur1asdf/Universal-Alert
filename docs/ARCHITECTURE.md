@@ -237,6 +237,8 @@ Both loops feed into shared processing:
 - `LogNotifier` routes queued alerts and summary-send failures to the originating thread, retaining that destination across message splitting and 60-second retries. Thread and webhook continuations preserve full safe evidence and disable mentions after the first part. Alert-send failures reach the application log without recursive alerts or fallback to another thread or the parent channel.
 - Discord outages, missing permissions, startup failures before Discord login, and a stopped process cannot deliver immediate Discord pings. The memory queue does not survive a restart.
 
+- `discord_reads.py` supplies opt-in HTTP 503 recovery for read callers: up to three logical attempts, 1s/2s backoff, fresh iterators with partial results discarded, and cancellation propagation. Other statuses remain SDK-owned; writes must not use this helper. Exhausted reads attach safe logical-attempt/backoff/duration evidence without response text.
+
 ## Server activity logs
 
 - Member joins/departures, message capture/edits/deletion logs and channel/thread history workers are removed. The client disables member and message-content intents, member chunking/caching and SDK message caching. Raw panel-deletion events still invalidate notification subscriptions.

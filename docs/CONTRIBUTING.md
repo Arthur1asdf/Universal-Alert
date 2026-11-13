@@ -87,6 +87,7 @@ Personal X curation changes follow [X_CURATION.md](X_CURATION.md). Exercise `tes
 
 ## Verification
 
+- Changes to `discord_reads.py` must run `tests/test_discord_reads.py` for bounded 503 recovery, non-503 SDK ownership, partial-iterator discard and cancellation during backoff.
 - Runtime/configuration changes must keep member/message-content intents and message caching disabled, preserve notification-panel deletion callbacks and ignore legacy activity-channel settings. Exercise `tests/test_mvp_runtime.py` and `tests/test_config.py`.
 - Reaction-notification changes must cover the three-way selection intersection, no-selection silence, stable company emoji slots, normal/super reaction removal, clear/delete events, restart/offline reconciliation, environment isolation, bounded explicit mentions and primary-delivery preservation. Use `tests/test_reaction_notifications.py` and the runtime/publisher/operator-contract suites; never start another production bot for validation.
 - Immediate card tests (`tests/test_immediate_notifications.py`) must cover a slow healthy refresh with concurrent opt-outs, seed-only request avoidance, card/overflow audience separation, reconnect recovery and content/mention limits. Database worker tests in `tests/test_feed_cpu_work.py` must prove heartbeat responsiveness and connection-lock retention through cancellation for notification and historical maintenance operations.

@@ -25,6 +25,7 @@ Core application code.
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
 - `database.py` -- four-table persistence, ingestion/matching, delivery receipts and notification preferences
 - `direct_scraper_mirror.py` -- direct-observation-only category and All Jobs cards, durable recovery and once-per-process legacy receipt cleanup
+- `discord_reads.py` -- bounded Discord read HTTP 503 retries and atomic iterator collection
 - `employer_metadata.py` -- conflict-only job-page employer verification with bounded public fetches and persistent cache
 - `environment.py` -- selects production/development destinations and prevents database fallback
 - `error_alerts.py` -- captures runtime errors, defers Gateway reconnect pings until unresolved, and retries queued Discord alerts
@@ -474,6 +475,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_direct_categories.py` -- direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle
 - `test_direct_discovery_policy.py` -- direct publication baselines, backfills, checkpoint resets, discovery retries and safe operator failures
 - `test_discord_company_source.py` -- Discord live exclusions, synthetic tracks, combined-board failures, HTTP recovery and cooldowns
+- `test_discord_reads.py` -- Discord read retry bounds, SDK ownership, partial iterator discard and cancellation
 - `test_discovery_limits.py` -- shared inventory-limit diagnostics through the rendered operator report
 - `test_disney_company_source.py` -- Disney real tracks, synthetic hardware, pagination, record skips, operator and HTTP regressions
 - `test_disney_workflow.py` -- Disney two-pass SQLite and fake-Discord tracks, historical suppression and direct/All Jobs copies
