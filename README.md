@@ -130,7 +130,7 @@ The current schema has four application tables:
 | --- | --- |
 | `canonical_jobs` | Job details, application URLs, compact source metadata and direct-observation display snapshots, delivery status, and Discord receipts. |
 | `feed_state` | Each source's polling checkpoints, baseline, and latest retry/error state. |
-| `app_state` | Bot-wide checkpoints, delivery/notification receipts, and saved activity message snapshots. |
+| `app_state` | Bot-wide checkpoints and delivery/notification receipts. |
 | `notification_preferences` | User track/category/company reaction selections, scoped to the preference channel and reaction type. |
 
 PostgreSQL also has Alembic's `alembic_version` bookkeeping table, for five tables total.
@@ -177,7 +177,6 @@ The personal Workday destination below is an explicit shared exception.
 | `DISCORD_INTERNSHIP_CHANNEL_ID` | `DISCORD_INTERNSHIP_CHANNEL_ID_DEV` | Internship All Jobs thread ID inside the consolidated parent. |
 | `DISCORD_NEW_GRAD_CHANNEL_ID` | `DISCORD_NEW_GRAD_CHANNEL_ID_DEV` | New-grad All Jobs thread ID; must differ from internships. |
 | `DISCORD_LOG_CHANNEL_ID` | `DISCORD_LOG_CHANNEL_ID_DEV` | Core feeds, Direct scrapers, and errors log threads. |
-| `DISCORD_ACTIVITY_LOG_CHANNEL_ID` | `DISCORD_ACTIVITY_LOG_CHANNEL_ID_DEV` | Optional member joins/departures and message-deletion metadata in one server text channel. Missing/blank disables. |
 | `CONSOLIDATED_INTERNSHIP_CHANNEL_ID` | `CONSOLIDATED_INTERNSHIP_CHANNEL_ID_DEV` | Optional internship category threads. |
 | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID` | `CONSOLIDATED_NEW_GRAD_CHANNEL_ID_DEV` | Optional new-grad category threads. |
 | `DIRECT_NOTIFICATION_CHANNEL_ID` | `DIRECT_NOTIFICATION_CHANNEL_ID_DEV` | Reaction preference panels. Both require an explicit channel ID; missing or blank disables. No hardcoded default or cross-environment fallback. |
@@ -232,19 +231,10 @@ endpoint. Optional digest role pings require Mention Everyone; manage role membe
 outside this scraper.
 Individual job posts disable mentions. Message Content Intent is not required.
 
-For server activity logs, set `DISCORD_ACTIVITY_LOG_CHANNEL_ID=1565432401398599680`
-in the production service environment and enable **Server Members Intent** and
-**Message Content Intent** under Developer Portal → application → Bot → Privileged
-Gateway Intents before restarting. The destination needs View Channel, Send Messages
-and Attach Files; leave `_DEV` blank until a development channel exists. Deletion logs
-include saved text and author, with long text and attachment details in a text file.
-Snapshots survive restarts and follow live message edits. Background history scans
-have been removed; uncaptured text cannot be recovered after deletion. Original attachment files are
-not archived and their links may expire. All mentions are suppressed. Discord does
-not identify the deleting actor in its deletion event. See
-[coverage and limitations](docs/ARCHITECTURE.md#server-activity-logs).
-The example setting does not activate the running service; apply it to the service
-environment, deploy and restart, then verify readiness and event delivery.
+Member joins/departures and message-content/deletion logging have been removed.
+The runtime disables member/message-content intents and message caching, and ignores
+legacy `DISCORD_ACTIVITY_LOG_CHANNEL_ID` settings. The former activity channel
+`1565432401398599680` has no activity-log delivery path after deployment.
 
 ## Test and maintain
 
