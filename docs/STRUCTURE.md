@@ -53,14 +53,13 @@ Core application code.
 - `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
 - `concurrency.py` -- ordered detail batches, cancellation draining, longest observed cooldown and request-local counters
 - `coverage.py` -- Registry-derived company coverage and Jobright/GitHub exclusion policy
-- `daily_refresh.py` -- 2 AM New York cache boundaries and company poll wakeups with daylight saving support
-- `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and daily refresh
+- `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and weekly refresh
 - `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
 - `discovery_limits.py` -- Operator-visible incomplete inventory bounds without partial success
 - `discovery_scope.py` -- Publication scope revisions and checkpoint keys prevent historical backfills
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
-- `incremental.py` -- committed listing fingerprints, four unchanged-page hourly boundaries and daily query reconciliation
+- `incremental.py` -- committed listing fingerprints, four unchanged-page hourly boundaries and weekly query reconciliation
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `oracle_board.py` -- Verified Oracle public search, details, pagination and identity contracts
 - `pcs_api.py` -- paced newest-first PCS search inventory, shared caches and pacing diagnostics
@@ -70,6 +69,7 @@ Core application code.
 - `runner.py` -- company collection, date baselines, discovery eligibility, incremental cache commits and cooldowns
 - `sitemap.py` -- Allowlisted XML inventory, durable detail batches, weekly refresh and blocked-job deferral
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
+- `weekly_refresh.py` -- Sunday 2 AM New York cache boundaries and company poll wakeups with daylight saving support
 - `workday_board.py` -- Public Workday CXS collection with order-independent current-head rewind verification
 - `workday_urls.py` -- Employer-host and posting validation independent of public Workday board names
 - `certificates/sectigo_public_server_authentication_ca_dv_r36.pem` -- Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required
@@ -456,7 +456,6 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_advisory_totals.py` -- Advisory totals across adapters, Workday rewind verification and actual-row limit diagnostics
 - `test_company_batch_continuation.py` -- Shared batch commits, continuation ordering and preserved progress on failure
 - `test_company_blocked_details.py` -- all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions
-- `test_company_daily_refresh.py` -- calendar boundary, durable cache invalidation and daylight saving regression coverage
 - `test_company_detail_cache.py` -- registered API detail reuse, incomplete recovery, durable failure/restart and refresh checks
 - `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
 - `test_company_future_opportunities.py` -- shared and company future-opportunity acceptance with Greenhouse identity guards
@@ -468,6 +467,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_source_retries.py` -- deferred retry alerts, cooldown restoration across restarts, and recovery budgets
 - `test_company_source_runner.py`
 - `test_company_unknown_jobs.py` -- all-company unusable job records, nested metadata and malformed detail jobs preserving valid observations
+- `test_company_weekly_refresh.py` -- weekly boundaries, weekday cache reuse, durable invalidation and daylight saving regressions
 - `test_config.py`
 - `test_core_tables.py` -- core-schema conversion, delivery recovery, URL history, and checkpoint preservation
 - `test_cursor_company_source.py` -- Cursor graduate controls, synthetic interns/hardware, record skips, operator reports and HTTP recovery
