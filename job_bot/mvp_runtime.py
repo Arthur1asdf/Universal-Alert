@@ -20,7 +20,6 @@ from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure
 from job_bot.scrape_status import ScrapeStatusReporter
 from job_bot.server_activity import ServerActivityLogger
-from job_bot.activity_history import ActivityHistory
 
 
 # Bump this whenever a release changes what a source can see -- a wider query, a new
@@ -119,8 +118,6 @@ class FeedDiscordClient(discord.Client):
             interval_seconds=self.config.company_source_poll_interval_seconds,
         )
         await self.server_activity.validate_destination()
-        if self.config.discord_activity_log_channel_id:
-            self._ensure_activity_history_task()
 
     async def on_resumed(self) -> None:
         self.error_alerts.gateway_recovered()
@@ -163,14 +160,6 @@ class FeedDiscordClient(discord.Client):
 
     async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:
         await self.server_activity.message_edited(payload)
-
-    def _ensure_activity_history_task(self) -> None:
-        task = self._poll_tasks.get("activity_history")
-        if task is None or task.done():
-            task = asyncio.create_task(ActivityHistory(self.server_activity).run(), name="server-activity-history")
-            self._poll_tasks["activity_history"] = task
-            task.alert_started_at = time.monotonic()
-            task.add_done_callback(_log_background_failure)
 
     def _ensure_notification_task(self) -> None:
         task = self._poll_tasks.get("notifications")

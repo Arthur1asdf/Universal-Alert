@@ -619,8 +619,6 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/alert_details.py": "bounded operator evidence, secret redaction, measured operations and reviewed runtime recovery policies",
     "tests/test_operator_alert_contract.py": "audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence",
     "job_bot/mvp_runtime.py": "Discord client, poll loops, startup and server-activity callbacks; leaves application commands untouched",
-    "job_bot/activity_history.py": "independent channel/thread catch-up workers, human backlog priority and atomic page cursors",
-    "tests/test_activity_history.py": "history pagination, thread-scan isolation, human backlog priority, atomic failures and cancellation",
     "job_bot/activity_message.py": "message snapshots, length-bounded quoted deletion cards and full-text attachments",
     "job_bot/server_activity.py": "guild-scoped member events, persistent message capture and deletion content logs",
     "tests/test_activity_state.py": "SQLite/Postgres activity snapshots, atomic page commits, partial edits, scopes and deletion tombstones",
