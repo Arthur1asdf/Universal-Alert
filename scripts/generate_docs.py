@@ -420,6 +420,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/meta_jobs.json": "Restored sanitized public Meta JobPosting samples for both career tracks",
     "job_bot/company_sources/logo_assets/meta.png": "Restored blue Meta infinity mark on a white 256px tile",
     "job_bot/company_sources/logo_assets/originals/meta.png": "Reviewed official Meta logo raster retained from the earlier adapter",
+    "job_bot/discord_reads.py": "bounded Discord read HTTP 503 retries and atomic iterator collection",
+    "tests/test_discord_reads.py": "Discord read retry bounds, SDK ownership, partial iterator discard and cancellation",
     "job_bot/reaction_notifications.py": "reaction panels, live refresh reconciliation, immediate card mentions and durable overflow/reconnect recovery",
     "job_bot/notification_mappings.json": "stable track/category slots, company letter assignments and explicitly removed company emojis",
     "tests/test_reaction_notifications.py": "reaction selections, durable ping recovery, batch deduplication, isolation and safe operator errors",
