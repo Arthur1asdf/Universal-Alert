@@ -29,7 +29,8 @@ class PCSSearchSource(PublicJsonSource):
         self._last_detail_started = None
 
     def metrics(self):
-        return PublicJsonSource.metrics(self)
+        return dict(PublicJsonSource.metrics(self),
+                    request_interval_seconds=self.request_interval_seconds)
 
     async def request_text(self, *args, **kwargs):
         if self._last_request_started is not None:

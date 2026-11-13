@@ -95,3 +95,30 @@ async def test_api_error_reaches_operator_without_partial_snapshot(key,failure,c
     for token in ('Expected:','Received:','Impact:','Next:','status','body_chars','request_elapsed_seconds'):
         assert token in out['attachment']
     assert 'private-token' not in str(out)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('key', KEYS)
+async def test_later_page_refusal_reports_pacing_without_retry(key, config_factory):
+    from job_bot.utils.http import HttpResponseError
+    from test_company_http_recovery import Response, http_client
+    from test_riot_company_source import operator_output
+
+    rows = records(key)[:10]
+    page = {'status': 200, 'error': {'message': '', 'body': ''}, 'metadata': None,
+            'data': {'sortBy': 'timestamp', 'positions': rows}}
+    refusal = Response('<html>private-token</html>', status=405)
+    refusal.headers['Content-Type'] = 'text/html'
+    http = http_client([Response(json.dumps(page)), refusal])
+    source = create_company_source(key, http)
+    with pytest.raises(HttpResponseError) as caught:
+        await source.fetch()
+    output = await operator_output(config_factory(), caught.value)
+    assert http.request_count == 2  # No retry or candidate details after refusal.
+    assert caught.value.alert_metrics['raw_rows'] == len(rows)
+    assert caught.value.alert_metrics['request_interval_seconds'] == source.request_interval_seconds
+    for fragment in ('HTTP 405', 'search page=2', 'request_interval_seconds',
+                     'No adapter retry', 'no partial observations or deliveries',
+                     'body_chars', 'HTML', 'next scheduled source poll'):
+        assert fragment in output['attachment']
+    assert 'private-token' not in str(output) and output['mention']
