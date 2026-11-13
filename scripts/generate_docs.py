@@ -409,7 +409,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_company_blocked_details.py": "all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions",
     "job_bot/company_sources/concurrency.py": "ordered detail batches, cancellation draining, longest observed cooldown and request-local counters",
     "tests/test_company_detail_concurrency.py": "multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions",
-    "job_bot/company_sources/companies/northropgrumman.py": "Northrop Grumman API collection with cached detail checks and verified newest-first overlap",
+    "job_bot/company_sources/companies/northropgrumman.py": "Northrop Grumman API collection with two-second request spacing, cached details and newest-first overlap",
     "tests/test_northropgrumman_company_source.py": "inactive northropgrumman XML contract and historical publishing regressions",
     "tests/fixtures/company_sources/northropgrumman_jobs.json": "Selected sanitized Northrop Grumman public listing/detail records; not a complete inventory",
     "tests/fixtures/company_sources/northropgrumman_scope.json": "Real Northrop duty/tenure excerpts covering manufacturing, physical security, GNC and graduate alternatives",
@@ -742,7 +742,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "deploy/job-bot-auto-update.sh": "stops the bot before updates and verifies current-invocation polling",
     "tests/test_deploy.py": "deployment order, failure handling, readiness, and unit rendering",
     # tests
-    "tests/conftest.py": "shared fixtures; isolates Jobright credentials/webhooks and company proxy settings from the local environment",
+    "tests/conftest.py": "shared fixtures; isolates credentials, proxies and real T-Mobile/Northrop pacing in mocked tests",
     "tests/test_proxy_routing.py": "source routing isolation, sticky failover, rate limits, and multi-source poll coverage",
     "tests/test_greenhouse_body_recovery.py": "DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup",
     "tests/test_company_http_recovery.py": "Real-client retry budgets including HTTP 520, stalled bodies, operator reports, cleanup and cooldowns",
