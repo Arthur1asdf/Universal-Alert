@@ -6,7 +6,9 @@ import json
 import time
 from collections.abc import Mapping
 
-from job_bot.company_sources.daily_refresh import REFRESH_TIMEZONE, refresh_boundaries
+from job_bot.company_sources.weekly_refresh import (
+    REFRESH_HOUR, REFRESH_INTERVAL_DAYS, REFRESH_TIMEZONE, REFRESH_WEEKDAY_NAME, refresh_boundaries,
+)
 
 UNCHANGED_PAGES = 4
 MAX_RECORDS = 50_000
@@ -136,7 +138,9 @@ class IncrementalInventory:
                 'incremental_queries_stopped': sum(s.stopped for s in self.scans.values()),
                 'incremental_queries_completed': sum(not s.stopped for s in self.scans.values()),
                 'incremental_unchanged_page_limit': UNCHANGED_PAGES,
-                'incremental_full_scan_hour': 2,
+                'incremental_full_scan_hour': REFRESH_HOUR,
+                'incremental_full_scan_weekday': REFRESH_WEEKDAY_NAME,
+                'incremental_full_scan_interval_days': REFRESH_INTERVAL_DAYS,
                 'incremental_full_scan_timezone': REFRESH_TIMEZONE,
                 'incremental_cache_reset': self.reset_reason}
 

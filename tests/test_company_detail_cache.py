@@ -11,7 +11,7 @@ from job_bot.company_sources.records import skip_record
 from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY, create_company_source
 from test_company_record_skips import fixture_client
 
-REFRESH_SECONDS = 24 * 60 * 60
+REFRESH_SECONDS = 7 * 24 * 60 * 60
 NOW = 1_800_000_000
 URL = 'https://example.test/jobs'
 
@@ -124,7 +124,7 @@ async def checked_runner(config, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_durable_details_survive_restart_refresh_daily_and_backfill(config_factory, monkeypatch):
+async def test_durable_details_survive_restart_refresh_weekly_and_backfill(config_factory, monkeypatch):
     from test_company_source_runner import DummyHttpClient
     clock = [NOW]
     monkeypatch.setattr('job_bot.company_sources.detail_cache.time.time', lambda: clock[0])

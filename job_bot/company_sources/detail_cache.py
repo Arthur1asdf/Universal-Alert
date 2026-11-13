@@ -6,7 +6,9 @@ from contextvars import ContextVar
 import json
 import time
 
-from job_bot.company_sources.daily_refresh import REFRESH_TIMEZONE, refresh_boundaries
+from job_bot.company_sources.weekly_refresh import (
+    REFRESH_HOUR, REFRESH_INTERVAL_DAYS, REFRESH_TIMEZONE, REFRESH_WEEKDAY_NAME, refresh_boundaries,
+)
 from job_bot.company_sources.incremental import MAX_RECORDS, MAX_STATE_BYTES, _hash
 
 _active = ContextVar('company_detail_checks', default=())
@@ -61,7 +63,9 @@ class DetailCache:
 
     def metrics(self):
         return {'detail_cache_hits': self.hits, 'detail_candidates_checked': self.checked,
-                'detail_cache_reset': self.reset_reason, 'detail_refresh_hour': 2,
+                'detail_cache_reset': self.reset_reason, 'detail_refresh_hour': REFRESH_HOUR,
+                'detail_refresh_weekday': REFRESH_WEEKDAY_NAME,
+                'detail_refresh_interval_days': REFRESH_INTERVAL_DAYS,
                 'detail_refresh_timezone': REFRESH_TIMEZONE}
 
 

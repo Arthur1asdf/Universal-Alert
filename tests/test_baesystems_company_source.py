@@ -268,7 +268,7 @@ async def test_warm_poll_caches_completed_ineligible_details_but_recovers_incomp
     gets = [c.args[1] for c in http.request.await_args_list if c.args[0] == 'GET']
     assert gets == ['https://jobs.baesystems.com/global/en/job/' + records[1]['detail']['jobId']]
     assert len(result.observations) == 1
-    # Complete checks refresh at the daily boundary, including ineligible jobs.
+    # Complete checks refresh at the weekly boundary, including ineligible jobs.
     third = Source(client(recovered))
-    third._detail_cache = DetailCache(second._detail_cache.snapshot(), source_url=third.source_url, now=now+86400)
+    third._detail_cache = DetailCache(second._detail_cache.snapshot(), source_url=third.source_url, now=now+7*86400)
     assert (await third.fetch()).pages_checked == 5

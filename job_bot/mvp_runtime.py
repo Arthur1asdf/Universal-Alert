@@ -6,7 +6,7 @@ import time
 
 import discord
 
-from job_bot.company_sources.daily_refresh import company_poll_delay
+from job_bot.company_sources.weekly_refresh import company_poll_delay
 from job_bot.company_sources.runner import CompanySourcePipeline
 from job_bot.config import configure_logging, load_config
 from job_bot.database import Database

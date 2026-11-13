@@ -513,13 +513,13 @@ async def test_four_unchanged_pages_and_new_job_on_fourth_page_reset():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('full_reason', ['backfill', 'daily'])
-async def test_backfill_and_daily_scan_reach_changed_tail(full_reason):
+@pytest.mark.parametrize('full_reason', ['backfill', 'weekly'])
+async def test_backfill_and_weekly_scan_reach_changed_tail(full_reason):
     jobs = synthetic_jobs(300)
     full, state, _ = await incremental_fetch(jobs)
     jobs[-1] = samples()[1]
     result, _, http = await incremental_fetch(jobs, state=state, checkpoint=full.checkpoint,
-        now=1_800_000_000 + (86400 if full_reason == 'daily' else 60), force_full=full_reason == 'backfill')
+        now=1_800_000_000 + (7 * 86400 if full_reason == 'weekly' else 60), force_full=full_reason == 'backfill')
     assert len(result.observations) == 1
     assert len([c for c in http.request.await_args_list if c.args[0] == 'POST']) == 7
 

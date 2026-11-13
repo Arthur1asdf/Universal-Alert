@@ -360,10 +360,14 @@ def test_client_defaults_to_no_mentions_so_nothing_can_ping_everyone() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('group,expected', [('core', 3600), ('company_sources', 120)])
-async def test_company_poll_wakes_at_refresh_and_reports_matching_delay(monkeypatch, group, expected):
+@pytest.mark.parametrize('group,boundary,expected', [
+    ('core', '2026-11-01T02:00:00-05:00', 3600),
+    ('company_sources', '2026-11-01T02:00:00-05:00', 120),
+    ('company_sources', '2026-10-30T02:00:00-04:00', 3600),
+])
+async def test_company_poll_wakes_at_refresh_and_reports_matching_delay(monkeypatch, group, boundary, expected):
     from datetime import datetime
-    boundary = datetime.fromisoformat('2026-10-30T02:00:00-04:00').timestamp()
+    boundary = datetime.fromisoformat(boundary).timestamp()
     monkeypatch.setattr('job_bot.mvp_runtime.time.time', lambda: boundary - 120)
     shutdown = asyncio.Event()
     reporter = SimpleNamespace(report=AsyncMock())
