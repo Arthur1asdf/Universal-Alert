@@ -28,6 +28,8 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- Microsoft/Northrop PCS failures include configured request spacing alongside request counts and elapsed times. Rendered operator regressions cover a later search-page HTTP 405: collection stops without adapter retry or partial observations, response bodies stay private, and the next scheduled poll controls resumption. A 405 alone does not establish rate limiting.
+
 - Server-activity setup/send failures include environment, event/phase, destination/guild, elapsed operation time, planned/attempted/confirmed message counts, bounded author-cache usage and numeric Discord status/code when exposed. SDK request timings, timeout/retry counts and missing HTTP evidence are explicitly unavailable; raw bodies and user data are withheld. Rendered operator regressions cover fetch/type/permission failures and partial sends. No application retry or replay occurs; future events and READY validation try again while job publishing continues.
 - Micron regressions exercise the real shared HTTP client through the runner and rendered operator attachments for search/detail 429, 5xx, body timeout and malformed JSON. Reports preserve source/page/job, request/source/pacing durations, request-local attempts/retries, timeout and concurrency limits, body shape/size when read, impact and next behavior. Deferred 429 bodies are deliberately unread and labelled unavailable. Queued attempts stop on cooldown, cancelled pacing waits do not send, and earlier successful detail work cannot partially ingest.
 
