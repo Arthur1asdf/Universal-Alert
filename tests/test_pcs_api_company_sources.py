@@ -13,6 +13,7 @@ from test_micron_company_source import response
 
 KEYS = ('microsoft', 'northropgrumman')
 NOW = 1_800_000_000
+PRODUCTION_INTERVALS = {key: create_company_source(key, None).request_interval_seconds for key in KEYS}
 
 
 def records(key):
@@ -44,6 +45,38 @@ def client(key, rows=None, alter=None):
 def no_pacing(monkeypatch):
     monkeypatch.setattr('job_bot.company_sources.pcs_api.PCSSearchSource.request_interval_seconds', 0)
     monkeypatch.setattr('job_bot.company_sources.companies.microsoft.MicrosoftSource.detail_interval_seconds', 0)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('key,interval', [('microsoft', 1.0), ('northropgrumman', 2.0)])
+async def test_pacing_covers_search_pages_and_candidate_details(key, interval, monkeypatch):
+    assert PRODUCTION_INTERVALS[key] == interval
+    clock, starts, operations = [100.0], [], []
+
+    async def sleep(delay):
+        clock[0] += delay
+
+    monkeypatch.setattr('job_bot.company_sources.pcs_api.time',
+                        SimpleNamespace(monotonic=lambda: clock[0]))
+    monkeypatch.setattr('job_bot.company_sources.pcs_api.asyncio', SimpleNamespace(sleep=sleep))
+    http = client(key)
+    original = http.request.side_effect
+
+    async def request(method, url, **kwargs):
+        starts.append(clock[0])
+        operations.append(url.rsplit('/', 1)[-1])
+        result = await original(method, url, **kwargs)
+        clock[0] += 0.25
+        return result
+
+    http.request.side_effect = request
+    source = create_company_source(key, http)
+    source.request_interval_seconds = PRODUCTION_INTERVALS[key]
+    result = await source.fetch()
+    assert result.observations and operations.count('search') >= 2
+    assert any(operation != 'search' for operation in operations)
+    assert all(b - a >= interval for a, b in zip(starts, starts[1:]))
+    assert source.metrics()['request_interval_seconds'] == interval
 
 
 @pytest.mark.asyncio
@@ -95,3 +128,30 @@ async def test_api_error_reaches_operator_without_partial_snapshot(key,failure,c
     for token in ('Expected:','Received:','Impact:','Next:','status','body_chars','request_elapsed_seconds'):
         assert token in out['attachment']
     assert 'private-token' not in str(out)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('key', KEYS)
+async def test_later_page_refusal_reports_pacing_without_retry(key, config_factory):
+    from job_bot.utils.http import HttpResponseError
+    from test_company_http_recovery import Response, http_client
+    from test_riot_company_source import operator_output
+
+    rows = records(key)[:10]
+    page = {'status': 200, 'error': {'message': '', 'body': ''}, 'metadata': None,
+            'data': {'sortBy': 'timestamp', 'positions': rows}}
+    refusal = Response('<html>private-token</html>', status=405)
+    refusal.headers['Content-Type'] = 'text/html'
+    http = http_client([Response(json.dumps(page)), refusal])
+    source = create_company_source(key, http)
+    with pytest.raises(HttpResponseError) as caught:
+        await source.fetch()
+    output = await operator_output(config_factory(), caught.value)
+    assert http.request_count == 2  # No retry or candidate details after refusal.
+    assert caught.value.alert_metrics['raw_rows'] == len(rows)
+    assert caught.value.alert_metrics['request_interval_seconds'] == source.request_interval_seconds
+    for fragment in ('HTTP 405', 'search page=2', 'request_interval_seconds',
+                     'No adapter retry', 'no partial observations or deliveries',
+                     'body_chars', 'HTML', 'next scheduled source poll'):
+        assert fragment in output['attachment']
+    assert 'private-token' not in str(output) and output['mention']

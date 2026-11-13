@@ -63,7 +63,7 @@ Core application code.
 - `incremental.py` -- committed listing fingerprints, four unchanged-page hourly boundaries and daily query reconciliation
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `oracle_board.py` -- Verified Oracle public search, details, pagination and identity contracts
-- `pcs_api.py` -- paced newest-first PCS search inventory with shared listing and detail caches
+- `pcs_api.py` -- paced newest-first PCS search inventory, shared caches and pacing diagnostics
 - `public_json.py` -- Bounded public JSON/XML/HTML requests, safe diagnostics and early-career helpers
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
@@ -136,7 +136,7 @@ Core application code.
 - `companies/morganstanley.py` -- Morgan Stanley API collection with cached detail checks
 - `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
 - `companies/netflix.py` -- Netflix API collection with cached detail checks and verified newest-first overlap
-- `companies/northropgrumman.py` -- Northrop Grumman API collection with cached detail checks and verified newest-first overlap
+- `companies/northropgrumman.py` -- Northrop Grumman API collection with two-second request spacing, cached details and newest-first overlap
 - `companies/notion.py` -- Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks
 - `companies/nvidia.py` -- NVIDIA bounded U.S. discovery, calendar-date preservation, and ordering diagnostics
 - `companies/optiver.py` -- Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors
@@ -419,7 +419,7 @@ Optional category mirror system for routing jobs into themed threads.
 
 Test suite. Fixtures in `tests/fixtures/`.
 
-- `conftest.py` -- shared fixtures; isolates Jobright credentials/webhooks and company proxy settings from the local environment
+- `conftest.py` -- shared fixtures; isolates credentials, proxies and real T-Mobile/Northrop pacing in mocked tests
 - `sitemap_helpers.py` -- Minimal namespaced sitemap fixture encoding
 - `test_abbott_company_source.py` -- Abbott pagination/transport operator evidence, public visibility, eligibility and no-partial-ingestion regressions
 - `test_activity_history.py` -- history pagination, thread-scan isolation, human backlog priority, atomic failures and cancellation
@@ -533,7 +533,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_operator_alert_contract.py` -- audits all owned error events and verifies rendered timing, recovery, privacy and HTTP evidence
 - `test_optiver_company_source.py` -- Optiver real tracks, broader duties, incomplete records, operator reports, HTTP recovery and cooldowns
 - `test_palantir_company_source.py` -- Palantir live tracks, broad duties, record skips, duplicate conflicts, HTTP recovery and cooldowns
-- `test_pcs_api_company_sources.py` -- registered PCS API ordering, eligibility, advisory totals and operator-error contracts
+- `test_pcs_api_company_sources.py` -- registered PCS ordering, eligibility, advisory totals, per-company pacing and refusal diagnostics
 - `test_pinterest_company_source.py` -- Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion
 - `test_plaid_company_source.py` -- Plaid synthetic early-career coverage, real controls and operator-safe failures
 - `test_playstation_company_source.py` -- PlayStation real internships, synthetic graduate/hardware, atomic failures and safe HTTP/cooldown checks

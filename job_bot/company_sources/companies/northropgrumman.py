@@ -442,6 +442,9 @@ class NorthropGrummanSitemapSource:
 
 class NorthropGrummanSource(PCSSearchSource, NorthropGrummanSitemapSource):
     """Public API inventory with the existing validated eligibility parser."""
+    # Sustained one-second scans repeatedly received HTTP 405 after ~300 pages.
+    # Reduce request pressure without narrowing inventory or retrying refusals.
+    request_interval_seconds = 2.0
     root = 'https://jobs.northropgrumman.com'
     domain = 'ngc.com'
     max_rows = 6000
