@@ -39,7 +39,7 @@ Core application code.
 - `mvp_runtime.py` -- Discord client, poll loops, startup and reaction callbacks; member/message tracking disabled
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
-- `reaction_notifications.py` -- reaction panels, live refresh reconciliation, immediate card mentions and durable overflow/reconnect recovery
+- `reaction_notifications.py` -- reaction panels, bounded read recovery, grouped outage alerts and durable subscriber delivery
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
 - `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
 - `source_codes.py` -- stable DS-1 direct, DS-2+ GitHub and DSJ-17 Jobright footer attribution
@@ -475,6 +475,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_direct_categories.py` -- direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle
 - `test_direct_discovery_policy.py` -- direct publication baselines, backfills, checkpoint resets, discovery retries and safe operator failures
 - `test_discord_company_source.py` -- Discord live exclusions, synthetic tracks, combined-board failures, HTTP recovery and cooldowns
+- `test_discord_notification_recovery.py` -- notification 503 recovery, atomic preferences, opt-out races and grouped operator alerts
 - `test_discord_reads.py` -- Discord read retry bounds, SDK ownership, partial iterator discard and cancellation
 - `test_discovery_limits.py` -- shared inventory-limit diagnostics through the rendered operator report
 - `test_disney_company_source.py` -- Disney real tracks, synthetic hardware, pagination, record skips, operator and HTTP regressions

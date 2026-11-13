@@ -236,6 +236,9 @@ The runtime disables member/message-content intents and message caching, and ign
 legacy `DISCORD_ACTIVITY_LOG_CHANNEL_ID` settings. The former activity channel
 `1565432401398599680` has no activity-log delivery path after deployment.
 
+Notification synchronization retries transient Discord read HTTP 503s before alerting;
+repeated same-status outages are grouped. See [recovery behavior](docs/ARCHITECTURE.md#reaction-subscriptions).
+
 ## Test and maintain
 
 ```bash
