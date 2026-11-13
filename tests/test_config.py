@@ -177,29 +177,14 @@ def test_poll_interval_has_safe_minimum(monkeypatch, tmp_path) -> None:
     assert config.poll_interval_seconds == 30
 
 
-@pytest.mark.parametrize("environment, production, development, expected", [
-    ("prod", None, None, None), ("prod", "", "777", None),
-    ("prod", "1565432401398599680", "777", 1565432401398599680),
-    ("dev", "1565432401398599680", None, None),
-    ("dev", "1565432401398599680", "", None),
-    ("dev", "1565432401398599680", "777", 777),
-    ("preview", "1565432401398599680", None, None),
-])
-def test_activity_log_channel_is_environment_isolated(monkeypatch, tmp_path, environment, production, development, expected):
+@pytest.mark.parametrize("environment", ["prod", "dev", "preview"])
+@pytest.mark.parametrize("value", ["1565432401398599680", "invalid-retired-setting"])
+def test_retired_activity_settings_are_ignored(monkeypatch, tmp_path, environment, value):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("BOT_ENV", environment)
-    for key, value in (("DISCORD_ACTIVITY_LOG_CHANNEL_ID", production), ("DISCORD_ACTIVITY_LOG_CHANNEL_ID_DEV", development)):
-        if value is not None:
-            monkeypatch.setenv(key, value)
-    assert load_config().discord_activity_log_channel_id == expected
-
-
-@pytest.mark.parametrize("value", ["0", "-1", "abc", "１２３"])
-def test_activity_log_channel_rejects_invalid_ids_without_echoing_values(monkeypatch, tmp_path, value):
-    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("DISCORD_ACTIVITY_LOG_CHANNEL_ID", value)
-    with pytest.raises(ValueError, match="must be a positive Discord channel ID or blank"):
-        load_config()
+    monkeypatch.setenv("DISCORD_ACTIVITY_LOG_CHANNEL_ID_DEV", value)
+    assert not hasattr(load_config(), "discord_activity_log_channel_id")
 
 
 def test_digest_settings_support_role_pings_and_a_safe_minimum(monkeypatch, tmp_path) -> None:
