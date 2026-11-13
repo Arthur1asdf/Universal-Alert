@@ -281,6 +281,7 @@ Postgres in production, SQLite for tests. The current runtime creates 4 applicat
 | `app_state` | Global baseline/digest, company discovery baselines and source checkpoints, direct-copy records/receipts, subscriber notification intents/batch checkpoints, expiring employer-metadata cache |
 | `notification_preferences` | User track/category/company selections, scoped to the preference channel and normal/super reaction type |
 
+- The retired activity snapshot/page database APIs are removed. Existing activity records are inert legacy data; this cleanup changes neither tables nor stored rows.
 - Direct-card/marker lookups, legacy receipt relocation and pending-direct-copy reads run in worker threads under the database connection lock. Notification preference reads/writes and queue operations use the same cancellation-safe worker helper; slow SQL yields to Discord heartbeats, and cancellation drains a transaction before releasing the connection.
 - Subscriber notification storage supports insert-once intents, conditional batch claims and terminal receipts in `app_state`, with literal environment/panel prefixes. Pending and completed records survive database initialization on SQLite and PostgreSQL; no schema migration or additional table is needed.
 
