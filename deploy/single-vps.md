@@ -154,16 +154,15 @@ Discord permissions are listed in the [README](../README.md#configuration). Oper
 channels additionally need Attach Files and thread permissions. Category channels
 reuse permanent category threads after restarts.
 
-Server activity logging is optional: enable **Server Members Intent** in the Developer Portal before
-setting `DISCORD_ACTIVITY_LOG_CHANNEL_ID=1565432401398599680` in the production
-service environment and restarting. Leave `DISCORD_ACTIVITY_LOG_CHANNEL_ID_DEV`
-blank unless a separate development destination exists. The activity channel needs
-View Channel and Send Messages. Message Content Intent stays disabled. Verify a
-test account's join/departure and deletion of its own test message after
-deployment; these logs cannot identify the deleting actor or recover offline history.
-Local example edits do not change the VPS environment or activate logging.
+Server activity tracking has been removed. After deploying this revision and restarting,
+the bot no longer captures messages/history or sends member/deletion events to the
+former activity channel. Legacy activity-channel environment settings are ignored;
+member and message-content intents are disabled in the client. Existing stored
+snapshots and previously posted logs are not purged by this update. Verify the
+updated process has no activity-history worker; do not generate real user deletions
+as a deployment test.
 
-- PR #70 preflight: production was active and clean on `95a3188`; Discord application `1530701146904334346` already allowed the member intent. Channel `1565432401398599680` is the `server-logs` text channel in guild `1500245596437741589`, with View Channel, Send Messages and Read Message History confirmed for the bot. The production environment now includes the activity channel; its prior contents were backed up to `/var/backups/job-bot/before-server-activity-20261030T035749152378Z.env` with root-only access and original destination ownership/mode preserved. This preflight did not restart the runtime or claim delivered member/deletion events.
+- Historical PR #70 preflight (retired activity feature): production was active and clean on `95a3188`; Discord application `1530701146904334346` already allowed the member intent. Channel `1565432401398599680` is the `server-logs` text channel in guild `1500245596437741589`, with View Channel, Send Messages and Read Message History confirmed for the bot. The production environment now includes the activity channel; its prior contents were backed up to `/var/backups/job-bot/before-server-activity-20261030T035749152378Z.env` with root-only access and original destination ownership/mode preserved. This preflight did not restart the runtime or claim delivered member/deletion events.
 
 For a one-time SQLite import, stop the bot first, back up both databases, and run
 `sudo -H -u jobbot .venv/bin/python -m scripts.import_sqlite_to_postgres` from the

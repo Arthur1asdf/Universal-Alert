@@ -19,8 +19,6 @@ from job_bot.log_threads import CoreLogNotifier, LogThreads
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure
 from job_bot.scrape_status import ScrapeStatusReporter
-from job_bot.server_activity import ServerActivityLogger
-from job_bot.activity_history import ActivityHistory
 
 
 # Bump this whenever a release changes what a source can see -- a wider query, a new
@@ -51,23 +49,22 @@ class FeedDiscordClient(discord.Client):
         company_source_pipeline: CompanySourcePipeline,
         publisher: TrackChannelPublisher,
         log_threads: LogThreads | None = None,
-        database: Database | None = None,
     ) -> None:
         intents = discord.Intents.default()
-        intents.message_content = bool(config.discord_activity_log_channel_id)
-        intents.members = bool(config.discord_activity_log_channel_id)
+        intents.message_content = False
+        intents.members = False
         intents.reactions = True
         # Nothing pings by default. Every mention this bot sends is an explicit
         # allowlist at the send site (digest roles or matching subscribers).
         # Upstream job content cannot authorize mentions.
         super().__init__(
             intents=intents,
+            max_messages=None,
             member_cache_flags=discord.MemberCacheFlags.none(),
             chunk_guilds_at_startup=False,
             allowed_mentions=discord.AllowedMentions.none(),
         )
         self.config = config
-        self.server_activity = ServerActivityLogger(config, self, database)
         self.pipeline = pipeline
         self.company_source_pipeline = company_source_pipeline
         self.publisher = publisher
@@ -87,13 +84,12 @@ class FeedDiscordClient(discord.Client):
         posting_guild_id = await self.publisher.configured_guild_id()
         self.logger.info(
             "posting_runtime_ready user=%s guild=%s internship_channel=%s "
-            "new_grad_channel=%s poll_interval_seconds=%s activity_log_channel=%s",
+            "new_grad_channel=%s poll_interval_seconds=%s",
             self.user,
             posting_guild_id,
             self.config.discord_channel_id,
             self.config.discord_new_grad_channel_id,
             self.config.poll_interval_seconds,
-            self.config.discord_activity_log_channel_id,
         )
         await self.change_presence(
             status=discord.Status.online,
@@ -118,9 +114,6 @@ class FeedDiscordClient(discord.Client):
             pipeline=self.company_source_pipeline,
             interval_seconds=self.config.company_source_poll_interval_seconds,
         )
-        await self.server_activity.validate_destination()
-        if self.config.discord_activity_log_channel_id:
-            self._ensure_activity_history_task()
 
     async def on_resumed(self) -> None:
         self.error_alerts.gateway_recovered()
@@ -146,31 +139,9 @@ class FeedDiscordClient(discord.Client):
 
     async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent) -> None:
         self.publisher.notifications.deleted(payload.channel_id, {payload.message_id})
-        await self.server_activity.message_deleted(payload)
 
     async def on_raw_bulk_message_delete(self, payload: discord.RawBulkMessageDeleteEvent) -> None:
         self.publisher.notifications.deleted(payload.channel_id, payload.message_ids)
-        await self.server_activity.messages_deleted(payload)
-
-    async def on_member_join(self, member: discord.Member) -> None:
-        await self.server_activity.member_joined(member)
-
-    async def on_raw_member_remove(self, payload: discord.RawMemberRemoveEvent) -> None:
-        await self.server_activity.member_left(payload)
-
-    async def on_message(self, message: discord.Message) -> None:
-        await self.server_activity.remember_message(message)
-
-    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:
-        await self.server_activity.message_edited(payload)
-
-    def _ensure_activity_history_task(self) -> None:
-        task = self._poll_tasks.get("activity_history")
-        if task is None or task.done():
-            task = asyncio.create_task(ActivityHistory(self.server_activity).run(), name="server-activity-history")
-            self._poll_tasks["activity_history"] = task
-            task.alert_started_at = time.monotonic()
-            task.add_done_callback(_log_background_failure)
 
     def _ensure_notification_task(self) -> None:
         task = self._poll_tasks.get("notifications")
@@ -407,7 +378,6 @@ async def run_bot() -> None:
         company_source_pipeline=company_source_pipeline,
         publisher=publisher,
         log_threads=log_threads,
-        database=database,
     )
     publisher.bind_client(client)
     try:

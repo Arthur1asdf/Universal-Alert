@@ -5,6 +5,7 @@ import asyncio
 import json
 import logging
 import re
+import time
 from pathlib import Path
 
 import discord
@@ -12,6 +13,7 @@ import discord
 from consolidated.categories import CATEGORY_ORDER
 from job_bot.alert_details import monitor_operation
 from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
+from job_bot.discord_reads import collect_discord_read, retry_discord_read
 from job_bot.database import Database
 from job_bot.models import AppConfig, CanonicalJob
 from job_bot.utils.normalization import normalize_company_name
@@ -19,6 +21,7 @@ from job_bot.utils.normalization import normalize_company_name
 
 MAPPING_PATH = Path(__file__).with_name("notification_mappings.json")
 SYNC_INTERVAL = 60
+SYNC_ALERT_REPEAT_SECONDS = 900
 MENTION_BATCH_SIZE = 50
 COMPANY_EMOJIS = tuple(chr(code) for code in range(0x1F1E6, 0x1F200))
 
@@ -96,7 +99,8 @@ def _failure_metrics(error: Exception) -> dict:
     # SDK/database exception text can contain response bodies or query values.
     return {"error_type": type(error).__name__, "status": getattr(error, "status", "unavailable"),
             "discord_code": getattr(error, "code", None), "attempts": 1,
-            "sdk_attempts": "unavailable", "timeout_total_seconds": "unavailable"}
+            "sdk_attempts": "unavailable", "timeout_total_seconds": "unavailable",
+            **getattr(error, "discord_read_metrics", {})}
 
 
 class ReactionNotifications:
@@ -113,6 +117,37 @@ class ReactionNotifications:
         self._guild_id: int | None = None
         self._messages: dict[int, list[dict]] = {}
         self._sync_events: list[tuple] | None = None
+        self._sync_outage: dict | None = None
+
+    def _sync_failure(self, error: Exception) -> tuple[str, int, dict]:
+        metrics = _failure_metrics(error)
+        if not isinstance(error, discord.HTTPException) or not 500 <= error.status < 600:
+            return "notification_sync_failed", logging.ERROR, metrics
+        now = time.monotonic()
+        if self._sync_outage is None or self._sync_outage["status"] != error.status:
+            self._sync_outage = {"status": error.status, "started": now, "failures": 0, "alerted": None}
+        outage = self._sync_outage
+        outage["failures"] += 1
+        level = logging.WARNING
+        if outage["alerted"] is None or now - outage["alerted"] >= SYNC_ALERT_REPEAT_SECONDS:
+            level = logging.ERROR
+            outage["alerted"] = now
+        metrics.update(sync_outage_failures=outage["failures"],
+                       sync_outage_seconds=round(now - outage["started"], 3),
+                       alert_repeat_seconds=SYNC_ALERT_REPEAT_SECONDS)
+        return "notification_sync_discord_unavailable", level, metrics
+
+    async def _recover_panels(self, channel) -> dict:
+        # Only retain our panel messages, even if this channel has other history.
+        existing = {}
+        prefix = self._marker("")
+        async for message in channel.history(limit=None, oldest_first=True):
+            if message.author.id == self.client.user.id:
+                for embed in message.embeds:
+                    marker = embed.footer.text or ""
+                    if marker.startswith(prefix):
+                        existing.setdefault(marker[len(prefix):], message)
+        return existing
 
     def invalidate(self) -> None:
         """Never use stale subscriptions after a gateway gap or deleted panel."""
@@ -187,7 +222,8 @@ class ReactionNotifications:
                 panels = load_notification_panels()
                 phase = "resolve channel"
                 channel_id = self.config.discord_notification_channel_id
-                channel = self.client.get_channel(channel_id) or await self.client.fetch_channel(channel_id)
+                channel = self.client.get_channel(channel_id) or await retry_discord_read(
+                    lambda: self.client.fetch_channel(channel_id))
                 if not isinstance(channel, discord.TextChannel) and not hasattr(channel, "history"):
                     raise NotificationSetupError("notification destination is not a guild text channel")
                 phase = "check permissions"
@@ -197,14 +233,7 @@ class ReactionNotifications:
                 if missing:
                     raise NotificationSetupError("missing panel permissions: " + ", ".join(missing))
                 phase = "recover bot panels"
-                existing = {}
-                prefix = self._marker("")
-                async for message in channel.history(limit=None, oldest_first=True):
-                    if message.author.id == self.client.user.id:
-                        for embed in message.embeds:
-                            marker = embed.footer.text or ""
-                            if marker.startswith(prefix):
-                                existing.setdefault(marker[len(prefix):], message)
+                existing = await retry_discord_read(lambda: self._recover_panels(channel))
                 if existing.keys() - {panel["key"] for panel in panels}:
                     raise NotificationSetupError("existing bot panel is missing from JSON; restore its mapping before syncing")
                 # Discord requires Add Reactions only for an emoji absent from
@@ -276,7 +305,8 @@ class ReactionNotifications:
                                 continue
                             if kind == discord.ReactionType.normal and count == 1 and reaction.me:
                                 continue  # Fresh history proves this is only our seed.
-                            async for user in reaction.users(limit=None, type=kind):
+                            users = await collect_discord_read(lambda: reaction.users(limit=None, type=kind))
+                            for user in users:
                                 users_read += 1
                                 if not user.bot:
                                     selections.add((user.id, option["section"], option["key"], kind.value))
@@ -289,14 +319,19 @@ class ReactionNotifications:
                         self._messages, self._guild_id = message_options, channel.guild.id
                         self._ready = generation == self._generation
                     self._sync_events = None
+                if self._ready and self._sync_outage is not None:
+                    self.logger.info("notification_sync_discord_recovered channel=%s status=%s failed_sweeps=%s",
+                                     channel_id, self._sync_outage["status"], self._sync_outage["failures"])
+                    self._sync_outage = None
             except Exception as error:
                 self._ready = False
-                self.logger.error(
-                    "notification_sync_failed channel=%s phase=%s panels_completed=%s users_read=%s error_type=%s "
+                event, level, metrics = self._sync_failure(error)
+                self.logger.log(
+                    level, event + " channel=%s phase=%s panels_completed=%s users_read=%s error_type=%s "
                     "detail=%s request_duration=unavailable sdk_retry_count=unavailable sdk_timeout=unavailable",
                     self.config.discord_notification_channel_id, phase, completed, users_read, type(error).__name__,
                     str(error) if isinstance(error, NotificationSetupError) else "unavailable; exception text withheld",
-                    extra={"alert_metrics": {**_failure_metrics(error), "panels_completed": completed,
+                    extra={"alert_metrics": {**metrics, "panels_completed": completed,
                                              "reaction_users_read": users_read, "retry_delay_seconds": SYNC_INTERVAL,
                                              "removed_reaction_groups": removed_groups,
                                              "removed_reactions_observed": removed_reactions,
