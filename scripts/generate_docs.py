@@ -721,7 +721,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/epic_ux.html": "sanitized Epic UX internship requirements and application link",
     # utils
     "job_bot/utils/feed_normalization.py": "application URL validation without rewriting, advisory host matching, location validation, text cleaning",
-    "job_bot/utils/http.py": "HTTP clients with anonymous Workday sessions, per-attempt pacing, complete-body retries, safe diagnostics and cooldowns",
+    "job_bot/utils/http.py": "HTTP clients with anonymous Workday sessions/outage signals, paced retries, safe diagnostics and cooldowns",
     "job_bot/utils/proxy_routing.py": "independent company proxy selection, bounded failover, and rate-limit cooldowns",
     "job_bot/utils/html.py": "HTML tag stripping",
     "job_bot/utils/normalization.py": "preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection",
@@ -742,6 +742,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/conftest.py": "shared fixtures; isolates credentials, proxies and real T-Mobile/Northrop pacing in mocked tests",
     "tests/test_proxy_routing.py": "source routing isolation, sticky failover, rate limits, and multi-source poll coverage",
     "tests/test_greenhouse_body_recovery.py": "DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup",
+    "tests/test_workday_http_availability.py": "Workday outage evidence, privacy, status handling, redirect guards and cancellation",
     "tests/test_company_http_recovery.py": "Real-client retry budgets including HTTP 520, stalled bodies, operator reports, cleanup and cooldowns",
     "tests/test_company_source_retries.py": "deferred retry alerts, cooldown restoration across restarts, and recovery budgets",
 }
