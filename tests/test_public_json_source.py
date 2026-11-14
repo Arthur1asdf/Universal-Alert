@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from job_bot.company_sources.public_json import PublicInventoryError, PublicJsonSource
+from job_bot.company_sources.public_json import PublicInventoryError, PublicJsonSource, UnexpectedHtmlError
 from test_company_http_recovery import Response, backoff
 from test_riot_company_source import operator_output
 
@@ -73,3 +73,31 @@ async def test_text_transport_exhaustion_keeps_safe_operator_evidence(config_fac
         assert evidence in output['attachment']
     assert 'private-token' not in str(output)
     assert all(response.released for response in replies)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('body,is_html', [
+    ('<!DOCTYPE html><html>private-token</html>', True),
+    ('\ufeff\n<HTML><body>private-token</body></HTML>', True),
+    ('<body>private-token</body>', True),
+    ('<htmlish>private-token</htmlish>', False),
+    ('{"broken": "<html>private-token</html>', False),
+    ('<!DOCTYPE urlset [<!ENTITY x "private-token">]><urlset/>', False),
+    ('<urlset>', False), ('{private-token', False),
+])
+async def test_html_document_signal_does_not_guess_from_parse_failure(body, is_html):
+    source = Source(SimpleNamespace(request=AsyncMock(return_value=Response(body))))
+    with pytest.raises(PublicInventoryError) as caught:
+        await source.request_json('GET', 'https://careers.example/jobs', 'search page=2')
+    assert isinstance(caught.value, UnexpectedHtmlError) is is_html
+    assert caught.value.alert_metrics['status'] == 200
+    assert caught.value.alert_metrics['body_chars'] == len(body)
+    assert 'private-token' not in str(caught.value)
+
+
+@pytest.mark.asyncio
+async def test_html_mime_does_not_turn_valid_json_into_a_failure():
+    reply = Response('{"jobPostings": []}')
+    reply.headers['Content-Type'] = 'text/html'
+    source = Source(SimpleNamespace(request=AsyncMock(return_value=reply)))
+    assert await source.request_json('GET', 'https://careers.example/jobs', 'search') == {'jobPostings': []}

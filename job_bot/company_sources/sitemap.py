@@ -87,6 +87,7 @@ class SitemapSource(PublicJsonSource):
                                            headers={'Accept': 'application/xml, text/xml'})
             self.evidence.update(sitemap_documents=len(visited), max_sitemaps=self.max_sitemaps,
                                  max_xml_chars=self.max_xml_chars)
+            self.reject_html_response(body, 'sitemap XML')
             if len(body) > self.max_xml_chars or re.search(r'<!\s*(?:DOCTYPE|ENTITY)\b', body, re.I):
                 self.fail('bounded XML without DTD/entities', 'oversized or prohibited XML declarations')
             try:

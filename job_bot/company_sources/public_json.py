@@ -31,12 +31,17 @@ class PublicInventoryError(ValueError):
                          + json.dumps(self.alert_metrics, sort_keys=True))
 
 
+class UnexpectedHtmlError(PublicInventoryError):
+    """A complete HTTP 200 HTML document where JSON or sitemap XML was required."""
+
+
 class PublicJsonSource:
     """Request-local evidence; subclasses supply verified envelopes and pagination."""
     max_pages = 150
     max_rows = 10000
     max_details = 200
     defers_rate_limits = True
+    supports_html_warnings = True
 
     def __init__(self, http_client):
         self.http_client = http_client
@@ -55,6 +60,14 @@ class PublicJsonSource:
 
     def fail(self, expected, observed):
         raise PublicInventoryError(self, expected, observed)
+
+    def reject_html_response(self, body, expected):
+        # MIME alone is insufficient: some sites mislabel valid XML/JSON.
+        # Do not mistake an XML DTD or a broken JSON string containing HTML for
+        # an HTML document, and never retain the page contents in diagnostics.
+        if self.evidence.get('status') == 200 and re.match(
+                r'\s*(?:<!doctype\s+html\b|<(?:html|head|body)\b)', body.lstrip('\ufeff'), re.I):
+            raise UnexpectedHtmlError(self, expected, f'HTML webpage instead of {expected}')
 
     async def request_text(self, method, url, context, **kwargs):
         self.requests += 1
@@ -110,6 +123,7 @@ class PublicJsonSource:
         try:
             result = json.loads(body)
         except (ValueError, RecursionError):
+            self.reject_html_response(body, 'valid JSON')
             self.fail('valid JSON', f'{self.evidence["body_kind"]} body could not be decoded')
         self.evidence['body_kind'] = 'JSON'
         return result

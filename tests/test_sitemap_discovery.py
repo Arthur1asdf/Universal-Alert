@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from job_bot.company_sources.public_json import PublicInventoryError
+from job_bot.company_sources.public_json import PublicInventoryError, UnexpectedHtmlError
 from job_bot.company_sources.registry import create_company_source
 from job_bot.company_sources.sitemap import SitemapSource, same_host_job
 from job_bot.github_feeds import JobObservation
@@ -88,6 +88,7 @@ async def test_xml_failures_reach_operator_with_safe_evidence(key, body, config_
                   'no partial', 'status', 'body_chars', 'request_elapsed_seconds', 'max_xml_chars'):
         assert token in output['attachment']
     assert output['mention'] and 'private-token' not in str(output)
+    assert isinstance(caught.value, UnexpectedHtmlError) is body.startswith('<html>')
     assert source._checkpoint == {}
 
 
