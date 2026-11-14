@@ -399,7 +399,7 @@ Core application code.
 - `async_work.py` -- context-preserving synchronous workers drained before cancellation releases caller locks
 - `feed_normalization.py` -- application URL validation without rewriting, advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
-- `http.py` -- HTTP clients with anonymous Workday sessions, per-attempt pacing, complete-body retries, safe diagnostics and cooldowns
+- `http.py` -- HTTP clients with anonymous Workday sessions/outage signals, paced retries, safe diagnostics and cooldowns
 - `normalization.py` -- preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
@@ -580,6 +580,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_wellsfargo_recovery.py` -- Wells Fargo search recovery, cancellation, cooldown and operator evidence regressions
 - `test_whatnot_company_source.py` -- Whatnot real tracks, malformed records, atomic operator errors and durable HTTP/cooldown checks
 - `test_workday_board_rewinds.py` -- Workday reordered/moving heads, duplicate continuation, atomic failure and operator regressions
+- `test_workday_http_availability.py` -- Workday outage evidence, privacy, status handling, redirect guards and cancellation
 - `test_workday_link_mirror.py` -- Workday host and track/thread selection, delivery isolation and operator-facing failure coverage
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns
 - `test_zipline_company_source.py` -- Zipline eligibility, malformed-record isolation, operator errors, HTTP recovery and cooldowns
