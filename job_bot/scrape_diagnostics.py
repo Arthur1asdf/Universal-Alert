@@ -16,7 +16,7 @@ from job_bot.alert_details import render_operator_details, safe_alert_text
 class ScrapeSourceResult:
     source_id: str
     label: str
-    status: Literal["fetched", "degraded", "unchanged", "skipped", "failed", "retry_pending", "unavailable", "not_run"] = "not_run"
+    status: Literal["fetched", "degraded", "unchanged", "skipped", "failed", "retry_pending", "unavailable", "html_warning", "not_run"] = "not_run"
     observations: int = 0
     skip_reason: str = "not due"
     # Earliest eligible check; the reporter aligns it to the polling loop.

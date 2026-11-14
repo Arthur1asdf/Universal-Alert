@@ -49,6 +49,11 @@ async def test_search_recovery_preserves_progress_and_failure_evidence(
     config.request_retries = 1
     database = Database(config.sqlite_db_path)
     await database.initialize()
+    if final == 'html':
+        # Exercise persistent-failure diagnostics after the two quiet polls.
+        await database.record_source_run(source_name=WellsFargoSource.source_id, track='company_api',
+            status='html_warning', jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata={'consecutive_html_failures': 2, 'html_failure_scope': WellsFargoSource.source_url})
     pipeline = SimpleNamespace(ingest_observations=AsyncMock())
     try:
         if final == 'success':

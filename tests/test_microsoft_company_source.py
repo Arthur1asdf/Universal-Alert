@@ -108,7 +108,7 @@ async def test_incomplete_individual_details_skip_without_losing_other_jobs(fiel
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure', ['schema', 'provider', 'conflict', 'decode', 'row_limit'])
-async def test_failure_reaches_operator_without_partial_ingestion_or_private_data(failure, config_factory, monkeypatch):
+async def test_failure_reaches_operator_without_partial_ingestion_or_private_data(failure, config_factory, monkeypatch, seed_html_failures):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     def alter(body, url, kwargs):
@@ -123,6 +123,8 @@ async def test_failure_reaches_operator_without_partial_ingestion_or_private_dat
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
+    if failure == 'decode':
+        await seed_html_failures(database, 'microsoft')
     pipeline = SimpleNamespace(ingest_observations=AsyncMock())
     try:
         with pytest.raises(PublicInventoryError) as caught:

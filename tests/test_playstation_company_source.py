@@ -183,7 +183,7 @@ async def test_duplicate_identity_and_board_scoping():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('kind', ['envelope','json','http','transport','conflict','cap'])
-async def test_late_failure_reaches_operator_without_partial_ingestion(config_factory, kind):
+async def test_late_failure_reaches_operator_without_partial_ingestion(config_factory, kind, seed_html_failures):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
@@ -203,6 +203,8 @@ async def test_late_failure_reaches_operator_without_partial_ingestion(config_fa
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
+    if kind == 'json':
+        await seed_html_failures(database, 'playstation')
     pipeline = FeedPipeline(config=config,database=database,feeds=(),
         publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0,0))))
     pipeline.ingest_observations = AsyncMock(wraps=pipeline.ingest_observations)

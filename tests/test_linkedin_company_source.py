@@ -189,10 +189,12 @@ async def test_location_lifecycle_identity_and_enum_gates(problem):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure', ['decode', 'envelope', 'page_cap', 'row_cap', 'detail_cap', 'oversize', 'conflict', 'late_detail', 'late_html', 'late_error'])
-async def test_failures_reach_operator_without_partial_ingestion(failure, config_factory):
+async def test_failures_reach_operator_without_partial_ingestion(failure, config_factory, seed_html_failures):
     config = config_factory()
     database = Database(config.sqlite_db_path)
     await database.initialize()
+    if failure in {'decode', 'late_html'}:
+        await seed_html_failures(database, 'linkedin')
     pipeline = SimpleNamespace(ingest_observations=AsyncMock())
     records = [job(), job(42, title='Hardware Engineer New Grad')]
     rows = [r['listing'] for r in records]
