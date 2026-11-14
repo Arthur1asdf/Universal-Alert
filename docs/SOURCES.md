@@ -10,6 +10,8 @@ The expanded November 11 sources, shared Workday consumers and Zoox commitment c
 - The shared aiohttp client recognizes an HTTPS Workday CXS endpoint returning HTTP 521, Cloudflare's server header, HTML content type and the visible Workday Support / web-server-down / connection-failure / error-521 markers. Redirects outside Workday, unrecognized bodies, challenges, unreadable responses and other statuses retain normal error handling. Raw HTML, IP addresses, cookies and support IDs are never retained in diagnostics.
 - [Cloudflare's 521 definition](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-521/) describes an origin connection refusal. [Workday's status guidance](https://blog.workday.com/en-us/workday-data-center-outage-updates-on-status.html) directs users to Workday Community with login; the bot does not rely on unofficial outage trackers or scrape that authenticated status service.
 
+- Leidos propagates the shared `WorkdayUnavailableError` before its custom search-envelope checks, retaining status, request timing and body-size evidence instead of converting a verified outage into an unreadable-JSON error.
+
 ## Blocked individual job details
 
 - Every company adapter that fetches individual details treats an HTTP 403 at that boundary as a quiet, counted job rejection. Other jobs and later detail batches continue; a refused detail is never published from incomplete data. This is the exception to the source-level transport failure rules below. Inventory/search/token/verification HTTP failures still fail the fetch; 401, 429, exhausted 5xx, timeouts, malformed envelopes and conflicting valid identities retain existing handling.
