@@ -5,7 +5,7 @@ import asyncio
 from collections.abc import AsyncIterator, Callable, Coroutine, Sequence
 from typing import Any, TypeVar
 
-from job_bot.utils.http import RateLimitError
+from job_bot.utils.http import RateLimitError, workday_unavailability
 from job_bot.company_sources.detail_policy import read_detail
 from job_bot.company_sources.detail_cache import checking_details
 
@@ -46,7 +46,10 @@ async def detail_batches(
             if isinstance(error, asyncio.CancelledError):
                 raise
             limits = [result for result in outcomes if isinstance(result, RateLimitError)]
-            failure = max(limits, key=lambda result: result.retry_after_seconds) if limits else error
+            actionable = [result for result in outcomes
+                          if isinstance(result, Exception) and workday_unavailability(result) is None]
+            failure = (max(limits, key=lambda result: result.retry_after_seconds) if limits else
+                       actionable[0] if workday_unavailability(error) is not None and actionable else error)
             failure.alert_metrics = {
                 **getattr(failure, "alert_metrics", {}),
                 "detail_concurrency": limit, "detail_batch": offset // limit + 1,
@@ -56,7 +59,9 @@ async def detail_batches(
                 "batch_failed": sum(isinstance(result, Exception) for result in outcomes),
                 "batch_next_step": "remaining tasks drained; no later detail batch or partial snapshot",
             }
-            raise failure
+            # The selected failure owns its evidence. A simultaneous outage
+            # must not become the implicit cause of a different fatal error.
+            raise failure from None
         with checking_details(checks):
             yield list(zip([item for item, _ in batch], results))
         for check in checks:

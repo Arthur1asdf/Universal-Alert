@@ -41,7 +41,7 @@ Core application code.
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
 - `reaction_notifications.py` -- reaction panels, bounded read recovery, grouped outage alerts and durable subscriber delivery
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
-- `scrape_status.py` -- three-section direct-scraper reports, paginated company results/totals, full attachments, and initial failure pings
+- `scrape_status.py` -- paginated source reports, full error/warning attachments, quiet outage results and initial failure pings
 - `source_codes.py` -- stable DS-1 direct, DS-2+ GitHub and DSJ-17 Jobright footer attribution
 - `track_classification.py` -- internship/new-grad classification from title and employment type
 - `workday_link_mirror.py` -- personal Workday URL copies from one selected consolidated track/thread with safe failure reporting
@@ -49,7 +49,7 @@ Core application code.
 ### job_bot/company_sources/
 
 - `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
-- `concurrency.py` -- ordered detail batches, cancellation draining, longest observed cooldown and request-local counters
+- `concurrency.py` -- bounded detail batches, cancellation, cooldowns and actionable-error priority during Workday outages
 - `coverage.py` -- Registry-derived company coverage and Jobright/GitHub exclusion policy
 - `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and weekly refresh
 - `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
@@ -64,7 +64,7 @@ Core application code.
 - `public_json.py` -- Bounded public JSON/XML/HTML requests, safe diagnostics and early-career helpers
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
-- `runner.py` -- company collection, date baselines, discovery eligibility, incremental cache commits and cooldowns
+- `runner.py` -- company collection, baselines, cache commits, cooldowns and verified upstream-outage warnings
 - `sitemap.py` -- Allowlisted XML inventory, durable detail batches, weekly refresh and blocked-job deferral
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
 - `weekly_refresh.py` -- Sunday 2 AM New York cache boundaries and company poll wakeups with daylight saving support
@@ -399,7 +399,7 @@ Core application code.
 - `async_work.py` -- context-preserving synchronous workers drained before cancellation releases caller locks
 - `feed_normalization.py` -- application URL validation without rewriting, advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
-- `http.py` -- HTTP clients with anonymous Workday sessions, per-attempt pacing, complete-body retries, safe diagnostics and cooldowns
+- `http.py` -- HTTP clients with anonymous Workday sessions/outage signals, paced retries, safe diagnostics and cooldowns
 - `normalization.py` -- preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
@@ -579,7 +579,9 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
 - `test_wellsfargo_recovery.py` -- Wells Fargo search recovery, cancellation, cooldown and operator evidence regressions
 - `test_whatnot_company_source.py` -- Whatnot real tracks, malformed records, atomic operator errors and durable HTTP/cooldown checks
+- `test_workday_availability.py` -- verified Workday outages, quiet operator reports, mixed failures, saved progress, privacy and recovery
 - `test_workday_board_rewinds.py` -- Workday reordered/moving heads, duplicate continuation, atomic failure and operator regressions
+- `test_workday_http_availability.py` -- Workday outage evidence, privacy, status handling, redirect guards and cancellation
 - `test_workday_link_mirror.py` -- Workday host and track/thread selection, delivery isolation and operator-facing failure coverage
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns
 - `test_zipline_company_source.py` -- Zipline eligibility, malformed-record isolation, operator errors, HTTP recovery and cooldowns

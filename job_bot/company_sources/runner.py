@@ -24,7 +24,7 @@ from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline, ObservationIngestStats
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult, scrape_context
-from job_bot.utils.http import AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, extract_http_status
+from job_bot.utils.http import AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, extract_http_status, workday_unavailability
 from job_bot.utils.proxy_routing import SourceProxyRoute
 from job_bot.utils.posting_dates import is_publishable_date
 
@@ -56,6 +56,7 @@ class CompanySourceRunStats:
     skipped: bool = False
     skip_reason: str = "already running"
     retry_pending: bool = False
+    unavailable: bool = False
     next_due_at: datetime | None = None
     warning_details: list[ScrapeFailure] = field(default_factory=list)
     failure_details: list[ScrapeFailure] = field(default_factory=list)
@@ -366,6 +367,11 @@ class CompanySourceRunner:
             except Exception as exc:
                 stats.elapsed_seconds = time.monotonic() - started
                 failure = ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage)
+                outage = workday_unavailability(exc) if context.stage == "fetch company source" else None
+                if outage is not None:
+                    # Wrapped adapters must not lose the original HTTP evidence.
+                    failure = ScrapeFailure.from_exception(outage, source=context.source, stage=context.stage)
+                    stats.unavailable = True
                 discovery_state_failure = context.stage in {
                     "read discovery baseline", "reset discovery baseline", "save discovery baseline",
                 }
@@ -457,6 +463,17 @@ class CompanySourceRunner:
                 metadata = {"source_key": source_key, "pages_checked": stats.pages_checked,
                             "elapsed_seconds": stats.elapsed_seconds,
                             **stats.timing_metadata()}
+                if stats.unavailable:
+                    warning = replace(
+                        exc.scrape_failure, stage="upstream unavailable", error_type="WARNING",
+                        message=f"{source.company_name}: Workday reports its web server is down (HTTP 521). "
+                                "This fetch is incomplete; retry at the next scheduled poll.",
+                        expected="A complete HTTP 200 Workday CXS JSON response for this source request.",
+                        next_step="No immediate retry or operator ping; the source scheduler tries again when next due. "
+                                  "Service-wide scope, underlying cause and restoration time are unknown.",
+                    )
+                    stats.warning_details.append(warning)
+                    metadata["availability_signal"] = "workday_cloudflare_origin_down"
                 if isinstance(exc, RateLimitError) and deferred_rate_limits:
                     rate_limit_attempts += 1
                     stats.next_due_at = datetime.now(UTC) + timedelta(seconds=exc.retry_after_seconds)
@@ -469,7 +486,9 @@ class CompanySourceRunner:
                             exc.scrape_failure,
                             message=f"{exc}; retry allowance exhausted ({retry_limit} retries, {rate_limit_attempts} failed attempts).",
                         )
-                if stats.retry_pending:
+                if stats.unavailable:
+                    self.logger.warning("company_source_unavailable %s", warning.describe())
+                elif stats.retry_pending:
                     self.logger.warning(
                         "company_source_retry_pending source=%s attempt=%s retries=%s retry_at=%s",
                         source.source_id, rate_limit_attempts, retry_limit, stats.next_due_at.isoformat(),
@@ -481,31 +500,33 @@ class CompanySourceRunner:
                         exc_info=(type(exc), exc, exc.__traceback__),
                     )
                 # A closed database must not hide the scraper's original error.
+                recorded_error = warning.describe() if stats.unavailable else f"{exc}\n{timing}"
                 try:
                     await self.database.record_feed_error(
                         source_id=source.source_id,
                         repository=source_repository,
                         path=source_path,
-                        error=f"{exc}\n{timing}",
+                        error=recorded_error,
                     )
                     await self.database.record_source_run(
                         source_name=source.source_id,
                         track="company_api",
-                        status="retry_pending" if stats.retry_pending else "error",
+                        status="unavailable" if stats.unavailable else "retry_pending" if stats.retry_pending else "error",
                         jobs_fetched=stats.observations,
                         jobs_filtered=stats.rejected,
                         jobs_new=stats.canonical_created,
                         jobs_duplicates=stats.duplicates,
                         metadata=metadata,
-                        error=f"{exc}\n{timing}",
+                        error=recorded_error,
                     )
                 except Exception as record_error:
                     stats.retry_pending = False
+                    stats.unavailable = False
                     stats.failure_details.append(ScrapeFailure.from_exception(
                         record_error, source=context.source, stage="record source error"
                     ))
                     self.logger.exception("company_source_error_record_failed source=%s", source.source_id)
-                if stats.retry_pending:
+                if stats.retry_pending or stats.unavailable:
                     return stats
                 if checkpoint_failure or discovery_state_failure or inventory_state_failure:
                     raise exc from None
@@ -669,7 +690,8 @@ class CompanySourcePipeline:
             label=getattr(source_class, "company_name", source_key),
             status=(
                 "not_run" if result is None else "failed" if isinstance(result, BaseException)
-                else "retry_pending" if result.retry_pending else "skipped" if result.skipped else "fetched"
+                else "unavailable" if result.unavailable else "retry_pending" if result.retry_pending
+                else "skipped" if result.skipped else "fetched"
             ),
             observations=getattr(partial, "observations", 0),
             new_jobs=getattr(partial, "canonical_created", 0),

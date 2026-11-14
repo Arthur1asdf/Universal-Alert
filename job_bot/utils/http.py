@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Awaitable, Callable, Dict, Mapping, Optio
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 import aiohttp
+from bs4 import BeautifulSoup
 from yarl import URL
 from curl_cffi import CurlError
 from curl_cffi.requests import AsyncSession, Response
@@ -144,6 +145,45 @@ class HttpResponseError(RuntimeError):
         super().__init__(f"HTTP request failed for {_diagnostic_url(url)}: {method}{status_text}\n"
                          + self.scrape_explanation + "\nHTTP/body evidence: "
                          + json.dumps(self.http_diagnostics, sort_keys=True))
+
+
+class WorkdayUnavailableError(HttpResponseError):
+    """Workday's explicit origin-unavailable page, never an inferred outage."""
+
+
+def _workday_cxs_url(url: str) -> bool:
+    parsed = urlsplit(url)
+    host = (parsed.hostname or "").lower()
+    return (parsed.scheme == "https"
+            and any(host.endswith("." + domain) for domain in ("myworkdayjobs.com", "myworkdaysite.com"))
+            and parsed.path.startswith("/wday/cxs/"))
+
+
+def _workday_origin_down(body: str) -> bool:
+    # Challenge scripts can contain unrelated error text. Only inspect visible
+    # page text, and retain none of the body (which includes IP/support IDs).
+    page = BeautifulSoup(body, "html.parser")
+    for element in page(["script", "style", "template"]):
+        element.decompose()
+    visible = " ".join(page.get_text(" ", strip=True).lower().split())
+    return all(marker in visible for marker in (
+        "please contact workday support", "web server is down",
+        "the web server is not returning a connection", "error reference number: 521",
+    )) and not any(marker in visible for marker in ("access denied", "verify you are human", "captcha"))
+
+
+def workday_unavailability(error: BaseException) -> WorkdayUnavailableError | None:
+    """Retain the verified signal through adapters that wrap HTTP failures."""
+    for item in _exception_chain(error):
+        if isinstance(item, WorkdayUnavailableError):
+            return item
+        # A distinct HTTP failure or explicitly suppressed context must not be
+        # downgraded because an outage happened earlier in the same task.
+        if isinstance(item, (HttpResponseError, HttpTimeoutError, RateLimitError)):
+            break
+        if item.__suppress_context__ and item.__cause__ is None:
+            break
+    return None
 
 
 class DiagnosticClientResponse(aiohttp.ClientResponse):
@@ -549,6 +589,28 @@ class AsyncHttpClient:
                 self.retry_attempts += int(attempt > 0)
                 timing.retries += int(attempt > 0)
                 response = await self.session.request(method, url, **kwargs)
+                if (response.status == 521 and _workday_cxs_url(url)
+                        and _workday_cxs_url(str(getattr(response, "url", url)))
+                        and response.headers.get("Server", "").lower() == "cloudflare"
+                        and response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() == "text/html"):
+                    # Classify before expected_status: some adapters inspect all
+                    # HTTP statuses themselves. Unrecognized pages keep that path.
+                    try:
+                        outage_body = await response.text()
+                    except BaseException:
+                        response.release()
+                        raise
+                    if _workday_origin_down(outage_body):
+                        response.release()
+                        raise WorkdayUnavailableError(
+                            method, url, phase="HTTP response",
+                            observed="Workday reports its upstream web server is down (Cloudflare HTTP 521)",
+                            elapsed=time.monotonic() - started, attempts=attempt + 1,
+                            timeout=self._timeout_settings(kwargs).total, status=521,
+                            content_type="text/html", body=outage_body,
+                            next_step="No immediate retry; the source scheduler tries again when next due. "
+                                      "Service-wide scope and restoration time are unknown.",
+                        )
                 if response.status in expected_status:
                     if read_body:
                         # Buffer once within this attempt's existing deadline.

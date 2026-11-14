@@ -273,3 +273,29 @@ async def test_candidate_bound_failure_reports_counts_before_any_details(name, c
     output = rendered['attachment'] + rendered['embed']
     for value in (cls.source_id, 'candidates=9', 'detail_requests', 'search_requests', 'unavailable', 'no partial', 'Next:'):
         assert value.casefold() in output.casefold()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('sibling', ['outage', 'schema', 'authentication'])
+async def test_verified_outage_does_not_mask_a_concurrent_actionable_error(sibling):
+    from job_bot.utils.http import WorkdayUnavailableError, workday_unavailability
+    from test_workday_http_availability import URL, outage_response, http_client
+    responses = [outage_response(), outage_response(status=401 if sibling == 'authentication' else 521)]
+    http = http_client(responses, retries=0)
+
+    async def fetch(index):
+        if index == 1 and sibling == 'schema':
+            raise ValueError('Invalid jobPostingInfo schema')
+        return await http.request('GET', URL)
+
+    with pytest.raises(Exception) as caught:
+        async for batch in detail_batches([0, 1], fetch, limit=2):
+            raise AssertionError('Expected failed batch')
+    failure = caught.value
+    assert failure.alert_metrics['batch_failed'] == 2
+    if sibling == 'outage':
+        assert isinstance(failure, WorkdayUnavailableError)
+        assert workday_unavailability(failure) is failure
+    else:
+        assert workday_unavailability(failure) is None
+        assert ('Invalid jobPostingInfo schema' if sibling == 'schema' else 'HTTP 401') in str(failure)

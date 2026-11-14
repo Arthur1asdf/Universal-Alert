@@ -19,7 +19,7 @@ from job_bot.company_sources.eligibility import EXCLUDED, career_track, incompat
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
 from job_bot.utils.http import (
-    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, retry_after_seconds,
+    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, WorkdayUnavailableError, retry_after_seconds,
 )
 
 
@@ -158,7 +158,7 @@ class LeidosSource:
                     error.args = (f'company_api_leidos POST {self.api_url}/jobs {context} '
                                   + error.scrape_explanation + ' HTTP/body evidence: ' + json.dumps(evidence),)
                     raise error
-        except RateLimitError:
+        except (RateLimitError, WorkdayUnavailableError):
             raise
         except Exception as exc:
             raise LeidosSearchResponseError('HTTP 200 readable JSON inventory',
