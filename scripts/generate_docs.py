@@ -407,7 +407,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/originals/morganstanley.png": "reviewed corporate careers-header raster wordmark",
     "job_bot/company_sources/detail_policy.py": "quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral",
     "tests/test_company_blocked_details.py": "all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions",
-    "job_bot/company_sources/concurrency.py": "bounded detail batches, cancellation, cooldowns and actionable-error priority during Workday outages",
+    "job_bot/company_sources/concurrency.py": "bounded detail batches, cancellation, cooldowns and actionable-error priority over HTML/outage warnings",
     "tests/test_company_detail_concurrency.py": "multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions",
     "job_bot/company_sources/companies/northropgrumman.py": "Northrop Grumman API collection with two-second request spacing, cached details and newest-first overlap",
     "tests/test_northropgrumman_company_source.py": "inactive northropgrumman XML contract and historical publishing regressions",
