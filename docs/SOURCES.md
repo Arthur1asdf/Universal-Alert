@@ -8,6 +8,8 @@ The expanded November 11 sources, shared Workday consumers and Zoox commitment c
 
 - Shared public JSON and sitemap readers distinguish a complete HTTP 200 HTML document from malformed JSON/XML. The typed failure retains safe request/body/timing evidence and stops before partial ingestion; HTML sitemap pages no longer get a misleading XML-size/declaration diagnosis. MIME alone does not reject valid JSON/XML, and an XML DTD or HTML embedded in broken JSON remains an ordinary validation failure.
 
+- Concurrent detail failures retain an independent authentication/schema error over HTML. Mixed HTML and verified Workday outages preserve the HTML signal; no partial batch is returned.
+
 ## Workday availability
 
 - Public Workday CXS requests remain anonymous; response cookies are discarded. On November 13, 2026, fresh Red Hat and Vanguard requests from both the local computer and production host returned HTTP 521, including anonymous careers-page checks locally. This establishes those endpoints' failure, not a service-wide outage or its underlying cause.
