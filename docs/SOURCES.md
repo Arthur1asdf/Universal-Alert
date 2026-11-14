@@ -9,6 +9,8 @@ The expanded November 11 sources, shared Workday consumers and Zoox commitment c
 - Shared public JSON and sitemap readers distinguish a complete HTTP 200 HTML document from malformed JSON/XML. The typed failure retains safe request/body/timing evidence and stops before partial ingestion; HTML sitemap pages no longer get a misleading XML-size/declaration diagnosis. MIME alone does not reject valid JSON/XML, and an XML DTD or HTML embedded in broken JSON remains an ordinary validation failure.
 
 - Concurrent detail failures retain an independent authentication/schema error over HTML. Mixed HTML and verified Workday outages preserve the HTML signal; no partial batch is returned.
+- The shared runner warns without pinging on the first two consecutive HTML-failed source polls and alerts from the third onward. This covers shared JSON reads, including Wells Fargo/Fidelity/Intel, and sitemap inventory reads such as T-Mobile. Existing in-poll HTML recovery runs first; exhaustion counts once per source poll. The next normal poll retries without new transport retries, cookies or credentials.
+- Counts survive restarts and reset after a complete successful poll, a non-HTML failure or a changed source URL. Earlier successful batches retain their jobs/checkpoints but do not reset the count for a later failed batch. HTTP 200 HTML does not establish an outage, expired session or other cause; diagnostics retain that uncertainty. Malformed non-HTML JSON/XML, authentication and schema failures keep immediate alerts. See [operator delivery](ALERTS.md) and [state handling](ARCHITECTURE.md#operational-logs).
 
 ## Workday availability
 
