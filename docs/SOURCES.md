@@ -8,11 +8,8 @@ The expanded November 11 sources, shared Workday consumers and Zoox commitment c
 
 - Public Workday CXS requests remain anonymous; response cookies are discarded. On November 13, 2026, fresh Red Hat and Vanguard requests from both the local computer and production host returned HTTP 521, including anonymous careers-page checks locally. This establishes those endpoints' failure, not a service-wide outage or its underlying cause.
 - The shared aiohttp client recognizes an HTTPS Workday CXS endpoint returning HTTP 521, Cloudflare's server header, HTML content type and the visible Workday Support / web-server-down / connection-failure / error-521 markers. Redirects outside Workday, unrecognized bodies, challenges, unreadable responses and other statuses retain normal error handling. Raw HTML, IP addresses, cookies and support IDs are never retained in diagnostics.
+- Recognized outages stop the current fetch with an unavailable warning; no immediate retry, partial batch ingestion or successful-inventory replacement occurs. The next scheduled source poll retries normally. Leidos preserves this signal before its custom search-envelope handling. See [report delivery](ARCHITECTURE.md#operational-logs).
 - [Cloudflare's 521 definition](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-521/) describes an origin connection refusal. [Workday's status guidance](https://blog.workday.com/en-us/workday-data-center-outage-updates-on-status.html) directs users to Workday Community with login; the bot does not rely on unofficial outage trackers or scrape that authenticated status service.
-
-- Leidos propagates the shared `WorkdayUnavailableError` before its custom search-envelope checks, retaining status, request timing and body-size evidence instead of converting a verified outage into an unreadable-JSON error.
-
-- A concurrent Workday outage never masks another completed detail failure; the batch retains the actionable error and existing rate-limit priority.
 
 ## Blocked individual job details
 
