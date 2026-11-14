@@ -61,7 +61,7 @@ Core application code.
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `oracle_board.py` -- Verified Oracle public search, details, pagination and identity contracts
 - `pcs_api.py` -- paced newest-first PCS search inventory, shared caches and pacing diagnostics
-- `public_json.py` -- Bounded public JSON/XML/HTML requests, safe diagnostics and early-career helpers
+- `public_json.py` -- Bounded public requests, typed unexpected HTML responses, safe diagnostics and early-career helpers
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
 - `runner.py` -- company collection, baselines, cache commits, cooldowns and verified upstream-outage warnings
@@ -542,7 +542,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_posting_warnings.py` -- metadata-conflict warnings, local message links, deleted targets, and unavailable history
 - `test_proctergamble_company_source.py` -- P&G real both-track fixtures, quiet record skips, pagination, safe operator failures and cooldowns
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
-- `test_public_json_source.py` -- Shared public JSON/HTML recovery, operator diagnostics, body privacy and collection bounds
+- `test_public_json_source.py` -- Shared public JSON/HTML classification, recovery, operator diagnostics, privacy and collection bounds
 - `test_publix_company_source.py` -- Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns
 - `test_qualcomm_company_source.py` -- Qualcomm collection, eligibility and failure regression coverage
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow

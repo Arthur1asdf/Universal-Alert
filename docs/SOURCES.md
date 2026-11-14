@@ -4,6 +4,10 @@ The [November 11 discovery-scope audit](DISCOVERY_SCOPE_AUDIT.md) supersedes old
 
 The expanded November 11 sources, shared Workday consumers and Zoox commitment change have revised publication scopes. Their first complete pass date-checks historical inventory before ordinary discovery alerts resume; collection breadth and eligibility are unchanged.
 
+## Unexpected HTML responses
+
+- Shared public JSON and sitemap readers distinguish a complete HTTP 200 HTML document from malformed JSON/XML. The typed failure retains safe request/body/timing evidence and stops before partial ingestion; HTML sitemap pages no longer get a misleading XML-size/declaration diagnosis. MIME alone does not reject valid JSON/XML, and an XML DTD or HTML embedded in broken JSON remains an ordinary validation failure.
+
 ## Workday availability
 
 - Public Workday CXS requests remain anonymous; response cookies are discarded. On November 13, 2026, fresh Red Hat and Vanguard requests from both the local computer and production host returned HTTP 521, including anonymous careers-page checks locally. This establishes those endpoints' failure, not a service-wide outage or its underlying cause.

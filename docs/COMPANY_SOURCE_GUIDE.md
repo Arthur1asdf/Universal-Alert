@@ -207,6 +207,8 @@ Adapters that raise `RateLimitError` without a proxy must set `defers_rate_limit
 
 ### Mandatory actionable API errors
 
+- Preserve `UnexpectedHtmlError` from shared JSON/sitemap reads. It identifies an actual HTTP 200 HTML document, not every decoder failure; never convert it into empty inventory, an individual rejected job or a generic parser exception. Raw HTML and cookies must remain excluded from diagnostics.
+
 - For source-wide pacing across concurrent calls and shared retries, pass a source-local async `before_attempt` callback to the shared aiohttp client. It must honor cancellation and check any observed cooldown before permitting a network start. The hook is consumed by the client, never sent as an HTTP option. Micron tests cover request spacing, queued cooldowns, cancellation and real-client operator evidence.
 
 Every new adapter and every modified API/error path must follow this contract. A bare parser exception or messages such as “API failed,” “contract changed,” or “invalid response” are insufficient without the evidence below. Existing adapters must meet it when their affected paths are changed; this rule does not claim all historical errors have already been migrated.
