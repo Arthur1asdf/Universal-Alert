@@ -213,6 +213,8 @@ Both loops feed into shared processing:
 
 ## Operational Logs
 
+- Concurrent detail batches preserve an independent actionable failure when the first failure is a verified Workday outage. Existing longest-rate-limit selection, sibling cancellation and no-partial-snapshot behavior remain intact.
+
 - `LogThreads` creates or recovers three permanent bot-authored starter cards and threads in `DISCORD_LOG_CHANNEL_ID` at startup.
 - `ScrapeStatusReporter` routes core summaries to **Core feeds** and company-source summaries to **Direct scrapers**.
 - Each direct-scraper report sends three separate sections in order: overall success/warning/error, company results, then run summary. Company results and provider totals continue in numbered messages instead of omitting sources; pages use at most ten fields and approximately 3,500 characters, within Discord limits. Sections share the run timestamp and instance footer, and concurrent reports from the reporter send without interleaving. Core reports retain their single-message layout.

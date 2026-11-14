@@ -12,6 +12,8 @@ The expanded November 11 sources, shared Workday consumers and Zoox commitment c
 
 - Leidos propagates the shared `WorkdayUnavailableError` before its custom search-envelope checks, retaining status, request timing and body-size evidence instead of converting a verified outage into an unreadable-JSON error.
 
+- A concurrent Workday outage never masks another completed detail failure; the batch retains the actionable error and existing rate-limit priority.
+
 ## Blocked individual job details
 
 - Every company adapter that fetches individual details treats an HTTP 403 at that boundary as a quiet, counted job rejection. Other jobs and later detail batches continue; a refused detail is never published from incomplete data. This is the exception to the source-level transport failure rules below. Inventory/search/token/verification HTTP failures still fail the fetch; 401, 429, exhausted 5xx, timeouts, malformed envelopes and conflicting valid identities retain existing handling.

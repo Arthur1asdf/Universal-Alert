@@ -49,7 +49,7 @@ Core application code.
 ### job_bot/company_sources/
 
 - `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
-- `concurrency.py` -- ordered detail batches, cancellation draining, longest observed cooldown and request-local counters
+- `concurrency.py` -- bounded detail batches, cancellation, cooldowns and actionable-error priority during Workday outages
 - `coverage.py` -- Registry-derived company coverage and Jobright/GitHub exclusion policy
 - `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and weekly refresh
 - `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
