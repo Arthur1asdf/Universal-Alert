@@ -402,3 +402,16 @@ def test_future_opportunity_posts_remain_eligible(change):
     row, detail = record()
     detail['jobDescription'] += '\n' + change['jobDescription']
     assert LeidosSource.to_observation(row, detail) is not None
+
+
+@pytest.mark.asyncio
+async def test_explicit_workday_outage_preserves_shared_http_signal():
+    from job_bot.utils.http import WorkdayUnavailableError
+    from test_workday_http_availability import outage_response, http_client
+    response = outage_response(url=LeidosSource.api_url + '/jobs')
+    http = http_client([response])
+    with pytest.raises(WorkdayUnavailableError) as caught:
+        await LeidosSource(http).fetch()
+    assert caught.value.http_diagnostics['status'] == 521
+    assert caught.value.http_diagnostics['attempts'] == 1
+    assert response.released and http.request_attempts == 1
