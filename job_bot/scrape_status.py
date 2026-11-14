@@ -108,7 +108,7 @@ def _next_run_in(
 def _source_counts(sources: list[ScrapeSourceResult]) -> list[tuple[str, tuple[int, int]]]:
     counts: dict[str, tuple[int, int]] = {}
     for source in sources:
-        if source.status in {"fetched", "degraded", "failed", "unavailable"} or source.new_jobs > 0 or source.duplicates > 0:
+        if source.status in {"fetched", "degraded", "failed", "unavailable", "html_warning"} or source.new_jobs > 0 or source.duplicates > 0:
             provider = source.provider_label or source.label
             new, dupes = counts.get(provider, (0, 0))
             counts[provider] = (new + source.new_jobs, dupes + source.duplicates)
@@ -166,7 +166,7 @@ def _source_fields(
     # Match the emoji plus its following space in Discord's proportional font.
     # Non-breaking spaces keep that hanging indent visible when rendered.
     detail_indent = "\u00a0" * 7
-    order = {"failed": 0, "degraded": 1, "unavailable": 2, "retry_pending": 2, "fetched": 3, "unchanged": 4, "skipped": 5, "not_run": 6}
+    order = {"failed": 0, "degraded": 1, "unavailable": 2, "html_warning": 2, "retry_pending": 2, "fetched": 3, "unchanged": 4, "skipped": 5, "not_run": 6}
     for source in sources:
         # A successful fetch can still fail later during ingestion or recording.
         status = "failed" if source.source_id in failed_ids and source.status != "degraded" else source.status
@@ -175,6 +175,7 @@ def _source_fields(
             "degraded": ("⚠️", f"fallback only · {source.observations} jobs read · see error details"),
             "retry_pending": ("⏳", "rate limited · retry pending"),
             "unavailable": ("⚠️", "Workday unavailable (HTTP 521) · fetch incomplete"),
+            "html_warning": ("⚠️", "unexpected HTML · fetch incomplete · retry next poll"),
             "fetched": ("✅", f"fetched · {source.observations} jobs read"),
             "unchanged": ("↔️", "checked, unchanged"),
             "skipped": ("⏭️", f"skipped: {_truncate(source.skip_reason, 40)}"),
@@ -357,7 +358,7 @@ class ScrapeStatusReporter:
         ]
         files = [error_file] if error_file else []
         warnings = list(getattr(stats, "warning_details", []))
-        has_outage_warnings = any(warning.stage == "upstream unavailable" for warning in warnings)
+        has_outage_warnings = any(warning.stage in {"upstream unavailable", "unexpected HTML response"} for warning in warnings)
         if has_outage_warnings:
             files.append(discord.File(
                 io.BytesIO("\n\n".join(warning.describe() for warning in warnings).encode("utf-8")),
@@ -506,6 +507,8 @@ class ScrapeStatusReporter:
         warnings = list(getattr(stats, "warning_details", []))
         retry_pending = any(source.status == "retry_pending" for source in getattr(stats, "source_results", []))
         unavailable = any(warning.stage == "upstream unavailable" for warning in warnings)
+        html_warning = any(warning.stage == "unexpected HTML response" for warning in warnings)
+        source_warnings = unavailable or html_warning
         shown = failures[:5]
         if failures:
             labels = [_source_label(failure, group_label) for failure in shown]
@@ -529,6 +532,9 @@ class ScrapeStatusReporter:
         elif warnings or retry_pending:
             title = f"⚠️ [{environment}] {group_label} — Warning"
             description = (
+                "Some sources returned unexpected HTML instead of job data. Affected fetches are incomplete; "
+                "the next scheduled poll retries. See source warnings for counts and escalation."
+                if html_warning else
                 "Workday reports its upstream web server is down (HTTP 521). Affected fetches are incomplete; "
                 "saved progress is retained and the next scheduled poll tries again. Restoration time is unknown."
                 if unavailable else "Some sources are waiting for a retry after a rate-limit cooldown."
@@ -565,8 +571,8 @@ class ScrapeStatusReporter:
         if warnings:
             shown_warnings = warnings[:3]
             omitted = (
-                f"+ {len(warnings) - 3} more {'source warnings' if unavailable else 'retry warnings' if retry_pending else 'recovered requests'}; "
-                + ("see scrape-warnings.txt." if unavailable else "see application logs.")
+                f"+ {len(warnings) - 3} more {'source warnings' if source_warnings else 'retry warnings' if retry_pending else 'recovered requests'}; "
+                + ("see scrape-warnings.txt." if source_warnings else "see application logs.")
                 if len(warnings) > 3 else ""
             )
             # Leave space for counts, the footer, and the source roster even when
@@ -576,7 +582,7 @@ class ScrapeStatusReporter:
             details = [_code(warning.message, detail_limit) for warning in shown_warnings]
             if omitted:
                 details.append(omitted)
-            embed.add_field(name="Source warnings" if unavailable else "Retry warnings" if retry_pending else "Recovered HTTP retries",
+            embed.add_field(name="Source warnings" if source_warnings else "Retry warnings" if retry_pending else "Recovered HTTP retries",
                             value="\n".join(details), inline=False)
         embed.set_footer(text=f"{group_label} • {_truncate(self.instance, 160)}")
         if feed_group == "company_sources":

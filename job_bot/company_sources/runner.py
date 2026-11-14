@@ -15,6 +15,7 @@ from consolidated.categories import classify_role
 from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_sources.incremental import IncrementalInventory
 from job_bot.company_sources.detail_cache import DetailCache, checking_details
+from job_bot.company_sources.public_json import UnexpectedHtmlError
 from job_bot.company_sources.discovery_scope import discovery_baseline_identity, discovery_checkpoint_key
 from job_bot.company_sources.registry import (
     COMPANY_SOURCE_REGISTRY,
@@ -29,6 +30,7 @@ from job_bot.utils.proxy_routing import SourceProxyRoute
 from job_bot.utils.posting_dates import is_publishable_date
 
 HttpClientFactory = Callable[..., AsyncHttpClient]
+HTML_FAILURE_ALERT_THRESHOLD = 3
 
 
 @contextmanager
@@ -57,6 +59,7 @@ class CompanySourceRunStats:
     skip_reason: str = "already running"
     retry_pending: bool = False
     unavailable: bool = False
+    html_warning: bool = False
     next_due_at: datetime | None = None
     warning_details: list[ScrapeFailure] = field(default_factory=list)
     failure_details: list[ScrapeFailure] = field(default_factory=list)
@@ -170,6 +173,8 @@ class CompanySourceRunner:
             )
             started = time.monotonic()
             rate_limit_attempts = 0
+            html_failures = 0
+            previous = None
             committed_batches = 0
             inventory = None
             detail_cache = None
@@ -194,6 +199,11 @@ class CompanySourceRunner:
                                 source_key, rate_limit_attempts, retry_limit,
                             ))
                         return stats
+                if getattr(source, "supports_html_warnings", False):
+                    context.stage = "read HTML failure state"
+                    if not deferred_rate_limits:
+                        previous = await self.database.get_latest_source_run(source.source_id)
+                    html_failures = self._html_failure_count(previous, source_path)
                 context.stage = "read feed state"
                 state = await self.database.get_feed_state(source.source_id)
                 source_baselined = bool(
@@ -372,6 +382,22 @@ class CompanySourceRunner:
                     # Wrapped adapters must not lose the original HTTP evidence.
                     failure = ScrapeFailure.from_exception(outage, source=context.source, stage=context.stage)
                     stats.unavailable = True
+                html_error = isinstance(exc, UnexpectedHtmlError) and context.stage == "fetch company source"
+                html_state_failure = (getattr(source, "supports_html_warnings", False)
+                                      and context.stage in {"read HTML failure state", "read rate-limit retry state"})
+                if html_state_failure:
+                    exc = RuntimeError(
+                        f"{source.source_id}: saved source retry state could not be read ({type(exc).__name__}). "
+                        "Cause: unknown; raw state/database evidence omitted."
+                    )
+                    failure = replace(
+                        ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage),
+                        expected="Readable source-run metadata with a nonnegative consecutive HTML failure count.",
+                        metrics={"state_reads": 1, "database_timeout": "unavailable", "http_status": "not applicable"},
+                        impact="This source stopped before HTTP requests or ingestion; saved progress is unchanged.",
+                        next_step="Check database access and saved source-run metadata. No immediate retry; "
+                                  "the next scheduled poll reads the state again.",
+                    )
                 discovery_state_failure = context.stage in {
                     "read discovery baseline", "reset discovery baseline", "save discovery baseline",
                 }
@@ -474,6 +500,30 @@ class CompanySourceRunner:
                     )
                     stats.warning_details.append(warning)
                     metadata["availability_signal"] = "workday_cloudflare_origin_down"
+                if html_error:
+                    html_failures += 1
+                    stats.html_warning = html_failures < HTML_FAILURE_ALERT_THRESHOLD
+                    count = f"Consecutive HTML failures: {html_failures}; alert threshold: {HTML_FAILURE_ALERT_THRESHOLD} source polls."
+                    next_step = (
+                        "No additional immediate retry; the next scheduled source poll tries again. "
+                        + (f"Warn without a ping until {HTML_FAILURE_ALERT_THRESHOLD} consecutive HTML failures. "
+                           if stats.html_warning else "Persistent HTML now alerts; inspect the public endpoint and expected data format. ")
+                        + "A complete successful poll resets the count; restart does not. The underlying cause is unknown."
+                    )
+                    exc.scrape_failure = replace(
+                        exc.scrape_failure, summary=f"{source.company_name} returned unexpected HTML. {count}",
+                        message=f"{exc.scrape_failure.message}\n{count}", next_step=next_step,
+                        metrics={**exc.scrape_failure.metrics, "consecutive_html_failures": html_failures,
+                                 "html_failure_alert_threshold": HTML_FAILURE_ALERT_THRESHOLD},
+                    )
+                    metadata.update(consecutive_html_failures=html_failures, html_failure_scope=source_path)
+                    if stats.html_warning:
+                        warning = replace(
+                            exc.scrape_failure, stage="unexpected HTML response", error_type="WARNING",
+                            message=f"{source.company_name}: unexpected HTML; fetch incomplete. {count} "
+                                    "Retry next scheduled poll; complete success resets the count.",
+                        )
+                        stats.warning_details.append(warning)
                 if isinstance(exc, RateLimitError) and deferred_rate_limits:
                     rate_limit_attempts += 1
                     stats.next_due_at = datetime.now(UTC) + timedelta(seconds=exc.retry_after_seconds)
@@ -486,7 +536,11 @@ class CompanySourceRunner:
                             exc.scrape_failure,
                             message=f"{exc}; retry allowance exhausted ({retry_limit} retries, {rate_limit_attempts} failed attempts).",
                         )
-                if stats.unavailable:
+                recorded_error = (warning.describe() if stats.unavailable or stats.html_warning else
+                                  exc.scrape_failure.describe() if html_error else f"{exc}\n{timing}")
+                if stats.html_warning:
+                    self.logger.warning("company_source_html_warning %s", recorded_error)
+                elif stats.unavailable:
                     self.logger.warning("company_source_unavailable %s", warning.describe())
                 elif stats.retry_pending:
                     self.logger.warning(
@@ -496,11 +550,10 @@ class CompanySourceRunner:
                 else:
                     self.logger.exception(
                         "company_source_failed source=%s stage=%s error_type=%s error=%s",
-                        source.source_id, context.stage, type(exc).__name__, f"{exc}\n{timing}",
+                        source.source_id, context.stage, type(exc).__name__, recorded_error,
                         exc_info=(type(exc), exc, exc.__traceback__),
                     )
                 # A closed database must not hide the scraper's original error.
-                recorded_error = warning.describe() if stats.unavailable else f"{exc}\n{timing}"
                 try:
                     await self.database.record_feed_error(
                         source_id=source.source_id,
@@ -511,7 +564,8 @@ class CompanySourceRunner:
                     await self.database.record_source_run(
                         source_name=source.source_id,
                         track="company_api",
-                        status="unavailable" if stats.unavailable else "retry_pending" if stats.retry_pending else "error",
+                        status="html_warning" if stats.html_warning else "unavailable" if stats.unavailable
+                               else "retry_pending" if stats.retry_pending else "error",
                         jobs_fetched=stats.observations,
                         jobs_filtered=stats.rejected,
                         jobs_new=stats.canonical_created,
@@ -522,13 +576,29 @@ class CompanySourceRunner:
                 except Exception as record_error:
                     stats.retry_pending = False
                     stats.unavailable = False
+                    stats.html_warning = False
+                    if html_error or html_state_failure:
+                        # A failed persistence write must alert immediately, but
+                        # driver exceptions can contain private SQL/state values.
+                        safe_error = RuntimeError(f"Source error-state database write failed ({type(record_error).__name__}); raw evidence omitted.")
+                        safe_error.scrape_failure = ScrapeFailure(
+                            source=context.source, stage="record source error", error_type=type(record_error).__name__,
+                            message=str(safe_error), expected="Durable source status and consecutive HTML failure count.",
+                            metrics={"database_timeout": "unavailable", "state_write_elapsed_seconds": "unavailable",
+                                     "consecutive_html_failures": html_failures},
+                            impact="The fetch stopped; retry-state persistence is unconfirmed. Earlier saved jobs remain.",
+                            next_step="Check database access. No immediate retry; the next scheduled poll reads the last saved count. "
+                                      "The count may repeat until persistence recovers. Cause: unknown.",
+                        )
+                        record_error = safe_error
                     stats.failure_details.append(ScrapeFailure.from_exception(
                         record_error, source=context.source, stage="record source error"
                     ))
-                    self.logger.exception("company_source_error_record_failed source=%s", source.source_id)
-                if stats.retry_pending or stats.unavailable:
+                    self.logger.exception("company_source_error_record_failed source=%s", source.source_id,
+                                          exc_info=(type(record_error), record_error, record_error.__traceback__))
+                if stats.retry_pending or stats.unavailable or stats.html_warning:
                     return stats
-                if checkpoint_failure or discovery_state_failure or inventory_state_failure:
+                if checkpoint_failure or discovery_state_failure or inventory_state_failure or html_state_failure:
                     raise exc from None
                 raise
             finally:
@@ -538,6 +608,20 @@ class CompanySourceRunner:
                     source.source_id, stats.elapsed_seconds,
                     json.dumps(stats.timing_metadata(), sort_keys=True),
                 )
+
+    @staticmethod
+    def _html_failure_count(previous, source_path: str) -> int:
+        if previous is None or previous["status"] == "success":
+            return 0
+        metadata = json.loads(previous["metadata"])
+        if not isinstance(metadata, dict):
+            raise ValueError("Invalid source-run metadata")
+        if metadata.get("html_failure_scope") != source_path:
+            return 0
+        count = metadata.get("consecutive_html_failures", 0)
+        if type(count) is not int or count < 0:
+            raise ValueError("Invalid HTML failure count")
+        return count
 
     @staticmethod
     def _rate_limit_state(previous) -> tuple[int, datetime | None]:
@@ -690,7 +774,7 @@ class CompanySourcePipeline:
             label=getattr(source_class, "company_name", source_key),
             status=(
                 "not_run" if result is None else "failed" if isinstance(result, BaseException)
-                else "unavailable" if result.unavailable else "retry_pending" if result.retry_pending
+                else "html_warning" if result.html_warning else "unavailable" if result.unavailable else "retry_pending" if result.retry_pending
                 else "skipped" if result.skipped else "fetched"
             ),
             observations=getattr(partial, "observations", 0),

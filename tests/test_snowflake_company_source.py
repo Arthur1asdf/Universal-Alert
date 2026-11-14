@@ -152,8 +152,10 @@ async def test_whole_invalid_records_keep_good_job(bad):
     (None,''), (None,'<html>private-token</html>'), (None,'{"token":"private-token",'),
     (board(job(),job(title='Software Engineer New Grad')),None),
     (board(job(),job(isListed=False)),None)])
-async def test_safe_operator_failure_without_partial_ingestion(config_factory,data,body):
+async def test_safe_operator_failure_without_partial_ingestion(config_factory,data,body, seed_html_failures):
     config=config_factory();db=Database(config.sqlite_db_path);await db.initialize()
+    if body is not None and body.startswith('<html>'):
+        await seed_html_failures(db, 'snowflake')
     pipeline=SimpleNamespace(ingest_observations=AsyncMock())
     try:
         with pytest.raises(PublicInventoryError) as caught:

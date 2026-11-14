@@ -8,6 +8,7 @@ from typing import Any, TypeVar
 from job_bot.utils.http import RateLimitError, workday_unavailability
 from job_bot.company_sources.detail_policy import read_detail
 from job_bot.company_sources.detail_cache import checking_details
+from job_bot.company_sources.public_json import UnexpectedHtmlError
 
 Item = TypeVar("Item")
 Result = TypeVar("Result")
@@ -46,10 +47,14 @@ async def detail_batches(
             if isinstance(error, asyncio.CancelledError):
                 raise
             limits = [result for result in outcomes if isinstance(result, RateLimitError)]
+            html_failures = [result for result in outcomes if isinstance(result, UnexpectedHtmlError)]
             actionable = [result for result in outcomes
-                          if isinstance(result, Exception) and workday_unavailability(result) is None]
+                          if isinstance(result, Exception) and not isinstance(result, UnexpectedHtmlError)
+                          and workday_unavailability(result) is None]
+            may_warn = isinstance(error, UnexpectedHtmlError) or workday_unavailability(error) is not None
             failure = (max(limits, key=lambda result: result.retry_after_seconds) if limits else
-                       actionable[0] if workday_unavailability(error) is not None and actionable else error)
+                       actionable[0] if may_warn and actionable else
+                       html_failures[0] if may_warn and html_failures else error)
             failure.alert_metrics = {
                 **getattr(failure, "alert_metrics", {}),
                 "detail_concurrency": limit, "detail_batch": offset // limit + 1,

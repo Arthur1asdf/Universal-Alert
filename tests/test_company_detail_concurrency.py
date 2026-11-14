@@ -299,3 +299,29 @@ async def test_verified_outage_does_not_mask_a_concurrent_actionable_error(sibli
     else:
         assert workday_unavailability(failure) is None
         assert ('Invalid jobPostingInfo schema' if sibling == 'schema' else 'HTTP 401') in str(failure)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('kinds', [('html', 'json'), ('html', '401'), ('html', 'outage'), ('outage', 'html')])
+async def test_html_deferral_preserves_actionable_siblings_and_its_own_streak(kinds):
+    from job_bot.company_sources.public_json import PublicInventoryError, UnexpectedHtmlError
+    from job_bot.utils.http import HttpResponseError
+    from test_company_http_recovery import Response
+    from test_public_json_source import Source
+    from test_workday_http_availability import URL, outage_response, http_client
+
+    async def fetch(kind):
+        reply = (outage_response() if kind == 'outage' else
+                 Response('<html>private-token</html>' if kind == 'html' else '{private-token',
+                          status=401 if kind == '401' else 200))
+        source = Source(http_client([reply], retries=0))
+        return await source.request_json('GET', URL, 'detail')
+
+    with pytest.raises((PublicInventoryError, HttpResponseError)) as caught:
+        async for batch in detail_batches(kinds, fetch, limit=2):
+            raise AssertionError('Expected failed batch')
+    assert caught.value.alert_metrics['batch_failed'] == 2
+    assert isinstance(caught.value, UnexpectedHtmlError) is ('outage' in kinds)
+    if '401' in kinds:
+        assert caught.value.status == 401
+    assert 'private-token' not in str(caught.value)

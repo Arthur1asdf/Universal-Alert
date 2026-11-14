@@ -155,7 +155,7 @@ def test_unsafe_or_wrong_tenant_application(url):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure',['json','envelope','html','hydration','identity','page_cap','row_cap','detail_cap'])
-async def test_operator_failure_no_partial_ingestion(failure,config_factory):
+async def test_operator_failure_no_partial_ingestion(failure,config_factory, seed_html_failures):
     def mutate(method,body,result):
         if method=='POST' and failure=='json':return '<html>private-token</html>'
         if method=='POST' and failure=='envelope':return {'error':'private-token'}
@@ -169,6 +169,8 @@ async def test_operator_failure_no_partial_ingestion(failure,config_factory):
     if failure=='row_cap':source.max_rows=1
     if failure=='detail_cap':source.max_details=1
     config=config_factory();database=Database(config.sqlite_db_path);await database.initialize()
+    if failure == 'json':
+        await seed_html_failures(database, 'baesystems')
     pipeline=SimpleNamespace(ingest_observations=AsyncMock())
     try:
         with patch('job_bot.company_sources.runner.create_company_source',return_value=source):

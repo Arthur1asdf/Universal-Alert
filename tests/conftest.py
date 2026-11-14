@@ -6,6 +6,22 @@ import pytest
 from job_bot.models import AppConfig
 
 
+@pytest.fixture
+def seed_html_failures():
+    """Exercise adapter diagnostics after the two quiet HTML-failed polls."""
+    from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
+
+    async def seed(database, source_key):
+        source = COMPANY_SOURCE_REGISTRY[source_key]
+        await database.record_source_run(
+            source_name=source.source_id, track="company_api", status="html_warning",
+            jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata={"consecutive_html_failures": 2, "html_failure_scope": source.source_url},
+        )
+
+    return seed
+
+
 @pytest.fixture(autouse=True)
 def isolate_company_request_pacing(monkeypatch):
     # Mock HTTP tests do not wait in real time; dedicated tests use a fake clock.

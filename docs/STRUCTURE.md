@@ -41,7 +41,7 @@ Core application code.
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
 - `reaction_notifications.py` -- reaction panels, bounded read recovery, grouped outage alerts and durable subscriber delivery
 - `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
-- `scrape_status.py` -- paginated source reports, full error/warning attachments, quiet outage results and initial failure pings
+- `scrape_status.py` -- paginated source reports, HTML/outage warnings, full diagnostic attachments and persistent-failure pings
 - `source_codes.py` -- stable DS-1 direct, DS-2+ GitHub and DSJ-17 Jobright footer attribution
 - `track_classification.py` -- internship/new-grad classification from title and employment type
 - `workday_link_mirror.py` -- personal Workday URL copies from one selected consolidated track/thread with safe failure reporting
@@ -49,7 +49,7 @@ Core application code.
 ### job_bot/company_sources/
 
 - `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
-- `concurrency.py` -- bounded detail batches, cancellation, cooldowns and actionable-error priority during Workday outages
+- `concurrency.py` -- bounded detail batches, cancellation, cooldowns and actionable-error priority over HTML/outage warnings
 - `coverage.py` -- Registry-derived company coverage and Jobright/GitHub exclusion policy
 - `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and weekly refresh
 - `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
@@ -61,10 +61,10 @@ Core application code.
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `oracle_board.py` -- Verified Oracle public search, details, pagination and identity contracts
 - `pcs_api.py` -- paced newest-first PCS search inventory, shared caches and pacing diagnostics
-- `public_json.py` -- Bounded public JSON/XML/HTML requests, safe diagnostics and early-career helpers
+- `public_json.py` -- Bounded public requests, typed unexpected HTML responses, safe diagnostics and early-career helpers
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
-- `runner.py` -- company collection, baselines, cache commits, cooldowns and verified upstream-outage warnings
+- `runner.py` -- company collection, baselines, cache commits, cooldowns, durable HTML escalation and outage warnings
 - `sitemap.py` -- Allowlisted XML inventory, durable detail batches, weekly refresh and blocked-job deferral
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
 - `weekly_refresh.py` -- Sunday 2 AM New York cache boundaries and company poll wakeups with daylight saving support
@@ -542,7 +542,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_posting_warnings.py` -- metadata-conflict warnings, local message links, deleted targets, and unavailable history
 - `test_proctergamble_company_source.py` -- P&G real both-track fixtures, quiet record skips, pagination, safe operator failures and cooldowns
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
-- `test_public_json_source.py` -- Shared public JSON/HTML recovery, operator diagnostics, body privacy and collection bounds
+- `test_public_json_source.py` -- Shared public JSON/HTML classification, recovery, operator diagnostics, privacy and collection bounds
 - `test_publix_company_source.py` -- Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns
 - `test_qualcomm_company_source.py` -- Qualcomm collection, eligibility and failure regression coverage
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
@@ -566,6 +566,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_spotify_company_source.py` -- Spotify real exclusion controls, synthetic tracks, incomplete records, operator reports and cooldowns
 - `test_stress_micron_source.py` -- offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup
 - `test_stripe_company_source.py` -- Stripe live tracks, individual skips, duplicate records, original dates, HTTP recovery and cooldowns
+- `test_temporary_html_warnings.py` -- HTML warnings and escalation across restarts, recovery, source isolation, checkpoints and private-state failures
 - `test_tmobile_company_source.py` -- T-Mobile pacing across batches, eligibility, deadlines and operator recovery
 - `test_track_classification.py`
 - `test_twilio_company_source.py` -- Twilio live exclusions, synthetic eligible tracks, strict pagination, operator output and cooldowns

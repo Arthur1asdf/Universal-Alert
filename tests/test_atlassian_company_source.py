@@ -125,7 +125,7 @@ async def test_hardware_other_teams_remote_dates_and_application():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('kind', ['hydration','json','envelope','http','transport','conflict','late','cap'])
-async def test_failures_reach_operator_without_partial_ingestion(config_factory, kind):
+async def test_failures_reach_operator_without_partial_ingestion(config_factory, kind, seed_html_failures):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
@@ -139,6 +139,8 @@ async def test_failures_reach_operator_without_partial_ingestion(config_factory,
         data=details();data['25813']['url']=data['25813']['url'].replace('/25813/', '/99999/');http=client(detail_data=data)
     if kind == 'late': http=client(late_body='<html>private-token</html>')
     config=config_factory();database=Database(config.sqlite_db_path);await database.initialize()
+    if kind == 'hydration':
+        await seed_html_failures(database, 'atlassian')
     pipeline=FeedPipeline(config=config,database=database,feeds=(),
         publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0,0))))
     pipeline.ingest_observations=AsyncMock(wraps=pipeline.ingest_observations)

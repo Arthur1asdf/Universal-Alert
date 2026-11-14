@@ -173,7 +173,7 @@ async def test_totals_short_and_duplicate_pages(total):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('kind',['json','envelope','http','transport','late_detail','identity','location','pages','rows','details','board'])
-async def test_failure_reaches_operator_without_ingestion(config_factory,kind):
+async def test_failure_reaches_operator_without_ingestion(config_factory,kind, seed_html_failures):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
@@ -194,6 +194,8 @@ async def test_failure_reaches_operator_without_ingestion(config_factory,kind):
     if kind=='board':
         row=job();row['detail']['jobBoard']['slug']='other';http=client([row])
     config=config_factory();database=Database(config.sqlite_db_path);await database.initialize()
+    if kind == 'json':
+        await seed_html_failures(database, 'rippling')
     pipeline=FeedPipeline(config=config,database=database,feeds=(),publisher=SimpleNamespace(publish_pending=AsyncMock()))
     runner=CompanySourceRunner(config=config,database=database,pipeline=pipeline)
     try:

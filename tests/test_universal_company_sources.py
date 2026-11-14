@@ -232,8 +232,10 @@ async def test_foreign_generic_remote_inactive_unsafe_and_expired_records(key):
 @pytest.mark.asyncio
 @pytest.mark.parametrize('key',SOURCES)
 @pytest.mark.parametrize('failure',['decode','envelope','page_cap','row_cap','detail_cap','conflict'])
-async def test_failures_reach_operator_without_partial_ingestion(key,failure,config_factory):
+async def test_failures_reach_operator_without_partial_ingestion(key,failure,config_factory, seed_html_failures):
     config=config_factory();database=Database(config.sqlite_db_path);await database.initialize()
+    if failure == 'decode':
+        await seed_html_failures(database, key)
     pipeline=SimpleNamespace(ingest_observations=AsyncMock())
     records=[synthetic(key),synthetic(key,2,title='Hardware Engineer New Grad')]
     rows=records if key=='universalparks' else [r['listing'] for r in records]
@@ -367,7 +369,7 @@ async def test_missing_and_changing_totals_are_irrelevant(key):
 @pytest.mark.asyncio
 @pytest.mark.parametrize('key',['nbcuniversal','universalmusic'])
 @pytest.mark.parametrize('problem',['identity','envelope','decode'])
-async def test_late_detail_failure_discards_previously_accepted_job(key,problem,config_factory):
+async def test_late_detail_failure_discards_previously_accepted_job(key,problem,config_factory, seed_html_failures):
     records=[synthetic(key),synthetic(key,2,title='Hardware Engineer New Grad')]
     http=client(key,records);original=http.request.side_effect;details=0
     async def broken(method,url,**kw):
@@ -386,6 +388,8 @@ async def test_late_detail_failure_discards_previously_accepted_job(key,problem,
         return response
     http.request.side_effect=broken
     config=config_factory();database=Database(config.sqlite_db_path);await database.initialize()
+    if problem == 'decode':
+        await seed_html_failures(database, key)
     pipeline=SimpleNamespace(ingest_observations=AsyncMock())
     try:
         with pytest.raises(PublicInventoryError) as caught:

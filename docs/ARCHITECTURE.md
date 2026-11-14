@@ -213,6 +213,10 @@ Both loops feed into shared processing:
 
 ## Operational Logs
 
+- Concurrent detail batches prioritize independent actionable errors over unexpected HTML and verified outage signals. If HTML and a known Workday outage occur together, retain the HTML failure so persistence tracking can assess it; rate-limit precedence and cancellation remain unchanged.
+- The company runner records unexpected-HTML streaks per source and source URL in existing `feed_state.last_run` metadata. The first two failed polls return `html_warning`; the third and later failures alert. Read the previous count before ingestion so successful intermediate batches cannot reset it. A completed successful poll, another failure type or a changed source URL starts a new streak; a restart after a recorded failure preserves it. Skipped/cooldown polls do not increment it. No schema or configuration change is required.
+- HTML warnings mark the fetch incomplete, retain earlier committed batches/checkpoints and retry on the normal source schedule. Existing adapter recovery requests count together as one failed poll; no new immediate HTTP retries are added. Retry-state read/write failures remain actionable errors with private database evidence withheld; an unconfirmed write may cause the last saved count to repeat.
+
 - `LogThreads` creates or recovers three permanent bot-authored starter cards and threads in `DISCORD_LOG_CHANNEL_ID` at startup.
 - `ScrapeStatusReporter` routes core summaries to **Core feeds** and company-source summaries to **Direct scrapers**.
 - Each direct-scraper report sends three separate sections in order: overall success/warning/error, company results, then run summary. Company results and provider totals continue in numbered messages instead of omitting sources; pages use at most ten fields and approximately 3,500 characters, within Discord limits. Sections share the run timestamp and instance footer, and concurrent reports from the reporter send without interleaving. Core reports retain their single-message layout.

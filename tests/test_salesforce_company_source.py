@@ -181,7 +181,7 @@ async def test_duplicates_unmatched_jobs_and_next_poll():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('kind',['envelope','json','http','transport','duplicate','conflict','cap','late'])
-async def test_atomic_failure_reaches_operator(config_factory,kind):
+async def test_atomic_failure_reaches_operator(config_factory,kind, seed_html_failures):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
@@ -194,6 +194,8 @@ async def test_atomic_failure_reaches_operator(config_factory,kind):
     if kind=='conflict': http=client(board(job()),summary=board(job(Job_Posting_Title='Hardware Engineer Intern')))
     if kind=='late': http=client({'Report_Entry':None},summary=board(job()))
     config=config_factory(); database=Database(config.sqlite_db_path); await database.initialize()
+    if kind == 'json':
+        await seed_html_failures(database, 'salesforce')
     pipeline=FeedPipeline(config=config,database=database,feeds=(),
         publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0,0))))
     pipeline.ingest_observations=AsyncMock(wraps=pipeline.ingest_observations)
