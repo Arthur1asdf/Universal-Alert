@@ -31,6 +31,8 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- Paced Workday requests report configured spacing, detail concurrency and measured pacing wait alongside transport attempts and timeouts. `tests/test_workday_request_pacing.py` exercises Verizon's real HTTP path, including shared retries, a sibling 429 stopping a queued request and rendered private-data-free evidence.
+
 - Refusal reports distinguish consecutive rate-limited polls from the deferred-retry alert threshold. They include the effective backoff, cap and earliest retry timestamp; CAPTCHA/challenge responses remain immediate errors with verification instructions. Runner/report tests cover repeated failures, restart skips without new requests or deadline extension, longer server delays, the 24-hour cap, complete-success reset, ambiguous signals and no partial ingestion.
 
 - Lockheed runner/operator regressions cover conflicting eligible records, repeated-page limit exhaustion, raw-row limits, malformed envelopes and late HTTP failures after a valid page. Alerts carry page/start/sort, counts, limits, timings, unavailable body evidence where applicable, impact and actual next-poll behavior; failed snapshots leave jobs and deliveries empty and exclude provider values.

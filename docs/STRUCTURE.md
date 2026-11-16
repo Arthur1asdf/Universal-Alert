@@ -169,7 +169,7 @@ Core application code.
 - `companies/universalparks.py` -- Universal parks and Creative public JSON inventory with local technical early-career gates
 - `companies/vanguard.py` -- Vanguard verified public careers inventory
 - `companies/vercel.py` -- Vercel full Greenhouse board with advertised U.S. locations and local technical early-career gates
-- `companies/verizon.py` -- Verizon API collection with cached detail checks
+- `companies/verizon.py` -- Verizon paced Workday collection with two detail workers and cached checks
 - `companies/visa.py` -- Visa public-board discovery with board-independent canonical URLs and local eligibility
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
 - `companies/walmart.py` -- Walmart global API discovery, local U.S. eligibility and cached details
@@ -419,7 +419,7 @@ Optional category mirror system for routing jobs into themed threads.
 
 Test suite. Fixtures in `tests/fixtures/`.
 
-- `conftest.py` -- shared fixtures; isolates credentials, proxies and real T-Mobile/Northrop pacing in mocked tests
+- `conftest.py` -- shared fixtures; isolates credentials, proxies and real T-Mobile/Northrop/Verizon pacing in mocked tests
 - `sitemap_helpers.py` -- Minimal namespaced sitemap fixture encoding
 - `test_abbott_company_source.py` -- Abbott pagination/transport operator evidence, public visibility, eligibility and no-partial-ingestion regressions
 - `test_added_company_sources.py` -- Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions
@@ -589,6 +589,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_workday_board_rewinds.py` -- Workday reordered/moving heads, duplicate continuation, atomic failure and operator regressions
 - `test_workday_http_availability.py` -- Workday outage evidence, privacy, status handling, redirect guards and cancellation
 - `test_workday_link_mirror.py` -- Workday host and track/thread selection, delivery isolation and operator-facing failure coverage
+- `test_workday_request_pacing.py` -- registered Workday request/retry spacing, queued cooldowns and operator pacing evidence
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns
 - `test_zipline_company_source.py` -- Zipline eligibility, malformed-record isolation, operator errors, HTTP recovery and cooldowns
 - `test_ziprecruiter_company_source.py` -- ZipRecruiter real tracks, local eligibility, atomic operator failures and HTTP/cooldown checks

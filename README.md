@@ -75,6 +75,8 @@ See [the generated file map](docs/STRUCTURE.md) for individual modules.
 
 ## How it works
 
+Verizon spaces search, detail and retry requests two seconds apart and uses two detail workers. Rate-limited requests stop queued starts and defer through the scheduler.
+
 Company sources persist cooldowns for explicit verification responses and repeated rate limits. Repeated refusals increase backoff up to 24 hours, honoring longer supported server delays. Failed fetches remain incomplete; successful collection resets the backoff. See the [refusal policy and current evidence](docs/SOURCES.md#http-refusals).
 
 The shared company HTTP client retries HTTP 520 within its configured retry budget, allowing RTX to resume the failing page. AT&T and Wells Fargo retry a search page returning HTTP 200 HTML once after one second; persistent failures stop ingestion and report safe evidence from both responses. Citi accepts literal whitespace in public JSON-LD descriptions while retaining schema and eligibility checks. Micron spaces request starts by one second, limits detail concurrency to two, excludes senior staff titles before fetching details, and defers rate limits through the existing scheduler.
