@@ -166,10 +166,75 @@ async def test_empty_inventory():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('next_rows', [[job()]])
-async def test_pagination_empty_or_repeated_page_fails(next_rows):
-    with pytest.raises(LockheedResponseError):
-        await LockheedSource(client(page([job()], 2), page(next_rows, 2))).fetch()
+async def test_duplicate_only_page_advances_until_real_empty_boundary():
+    first = job()
+    later = job(id=123, positionUrl='/careers/job/123')
+    http = client(page([first], 800), page([{**first, 'private': 'private-token'}], 799),
+                  page([later], 1), page([], 900))
+    result = await LockheedSource(http).fetch()
+    assert result.pages_checked == 4 and len(result.observations) == 2
+    assert [dict(call.kwargs['params'])['start'] for call in http.get_json.await_args_list] == ['0', '1', '2', '3']
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('invalid_first', [True, False])
+async def test_unusable_repeat_does_not_conflict_or_hide_valid_job(invalid_first):
+    valid, invalid = job(), job(name=None)
+    rows = [invalid, valid] if invalid_first else [valid, invalid]
+    result = await LockheedSource(client(*(page([row]) for row in rows))).fetch()
+    assert len(result.observations) == 1 and result.rejected == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['conflict', 'loop', 'rows', 'schema', 'http'])
+async def test_pagination_failures_reach_operator_without_partial_ingestion(config_factory, failure):
+    from job_bot.utils.http import HttpResponseError
+    from test_company_http_recovery import Response, http_client
+    from test_riot_company_source import operator_output
+
+    first = job()
+    second = page([first])
+    if failure == 'conflict':
+        second = page([job(name='Software Engineer - Early Career private-token')])
+    elif failure == 'schema':
+        second = {'private': 'private-token'}
+    replies = [Response(json.dumps(page([first]))), Response(json.dumps(second))]
+    if failure == 'http':
+        replies[1] = Response('<html>private-token</html>', status=405)
+    http = http_client(replies)
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+                            publisher=SimpleNamespace(publish_pending=AsyncMock()), feeds=())
+    runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
+    source = LockheedSource(http)
+    if failure == 'loop':
+        source.max_pages = 1
+    elif failure == 'rows':
+        source.result_limit = 1
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr('job_bot.company_sources.runner.create_company_source', lambda *args: source)
+            with pytest.raises((LockheedResponseError, HttpResponseError)) as caught:
+                await runner.run('lockheed', http)
+        assert (await database.get_stats())['total_canonical_jobs'] == 0
+        assert await database.get_delivery_counts() == {}
+        output = await operator_output(config, caught.value)
+        for evidence in ('company_api_lockheed', 'page=2', 'start=1', 'sort=timestamp',
+                         'request_elapsed_seconds', 'source_elapsed_seconds', 'unique_ids',
+                         'page_limit', 'row_limit', 'Impact:', 'Next:', 'no partial'):
+            assert evidence in output['attachment']
+        if failure != 'http':
+            assert 'Decoded-client body length is unavailable' in output['attachment']
+        assert 'private-token' not in str(output)
+        assert http.request_count == 2
+        if failure == 'conflict':
+            assert 'changed_fields=name' in output['attachment']
+        elif failure == 'http':
+            assert 'HTTP 405' in output['attachment']
+    finally:
+        await database.close()
 
 
 @pytest.mark.asyncio
