@@ -101,7 +101,6 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'tests/fixtures/company_sources/intel_jobs.json': 'Sanitized Intel public qualification and exclusion records',
     'job_bot/company_sources/logo_assets/originals/intel.png': 'Reviewed official Intel raster mark',
     'job_bot/company_sources/logo_assets/intel.png': 'Intel mark centered on a white tile',
-    'job_bot/company_sources/companies/qualcomm.py': 'paced Qualcomm public careers inventory with deferred rate limits',
     'tests/fixtures/company_sources/qualcomm_jobs.json': 'Sanitized Qualcomm public qualification and exclusion records',
     'tests/test_qualcomm_company_source.py': 'Qualcomm collection, eligibility, request/retry pacing and operator refusal regressions',
     'job_bot/company_sources/logo_assets/originals/qualcomm.png': 'Reviewed official Qualcomm raster mark',
