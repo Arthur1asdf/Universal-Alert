@@ -42,13 +42,14 @@ def case(name, count=9):
 
 class ControlledDetails:
     """Hold response bodies open, making overlap and cancellation observable."""
-    def __init__(self, name, http, count, *, fail=None):
+    def __init__(self, name, http, count, *, fail=None, fail_at=7):
         self.started = [asyncio.Event() for _ in range(count)]
         self.release = [asyncio.Event() for _ in range(count)]
         self.finished = [asyncio.Event() for _ in range(count)]
         self.active, self.closed, self.completed = set(), set(), []
         self.peak = self.calls = 0
         self.fail = fail
+        self.fail_at = fail_at
         http.request_count = http.request_attempts = http.retry_attempts = 0
         request = http.request.side_effect
 
@@ -108,7 +109,7 @@ class ControlledDetails:
         self.started[index].set()
         try:
             await self.release[index].wait()
-            if self.fail and index == 7:
+            if self.fail and index == self.fail_at:
                 if self.fail == 'rate_limit':
                     raise RateLimitError(endpoint, 7200)
                 if self.fail == 'json':
@@ -125,6 +126,7 @@ class ControlledDetails:
 @pytest.mark.parametrize('name', SOURCES)
 async def test_overlapping_details_keep_serial_observations_hash_and_request_counts(name):
     cls, factory = case(name)
+    width = cls.detail_concurrency
     serial = cls(factory())
     serial.detail_concurrency = 1
     expected = await serial.fetch()
@@ -133,11 +135,11 @@ async def test_overlapping_details_keep_serial_observations_hash_and_request_cou
     control = ControlledDetails(name, http, 9)
     task = asyncio.create_task(cls(http).fetch())
     try:
-        for start in (0, 4, 8):
-            batch = list(range(start, min(start+4, 9)))
+        for start in range(0, 9, width):
+            batch = list(range(start, min(start+width, 9)))
             await asyncio.wait_for(asyncio.gather(*(control.started[i].wait() for i in batch)), 3)
             assert control.active == set(batch)
-            assert not any(event.is_set() for event in control.started[start+4:])
+            assert not any(event.is_set() for event in control.started[start+width:])
             for i in reversed(batch):
                 control.release[i].set()
                 await asyncio.wait_for(control.finished[i].wait(), 3)
@@ -145,8 +147,8 @@ async def test_overlapping_details_keep_serial_observations_hash_and_request_cou
     finally:
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
-    assert control.peak == 4 and not control.active
-    assert control.completed == [3, 2, 1, 0, 7, 6, 5, 4, 8]
+    assert control.peak == width and not control.active
+    assert control.completed == [i for start in range(0, 9, width) for i in reversed(range(start, min(start+width, 9)))]
     assert control.closed == set(range(9))
     assert asdict(actual) == asdict(expected)
     assert actual.pages_checked == http.request_attempts
@@ -156,10 +158,11 @@ async def test_overlapping_details_keep_serial_observations_hash_and_request_cou
 @pytest.mark.parametrize('name', SOURCES)
 @pytest.mark.parametrize('failure', ['json', 'rate_limit', 'cancel'])
 async def test_failed_second_batch_drains_bodies_without_ingesting_partial_snapshot(name, failure, config_factory):
-    cls, factory = case(name)
+    width = COMPANY_SOURCE_REGISTRY[name].detail_concurrency
+    cls, factory = case(name, count=2*width+1)
     http = factory()
-    control = ControlledDetails(name, http, 9, fail=failure)
-    for event in control.release[:4]:
+    control = ControlledDetails(name, http, 2*width+1, fail=failure, fail_at=2*width-1)
+    for event in control.release[:width]:
         event.set()
     config = config_factory()
     config.request_retries = 0
@@ -170,16 +173,16 @@ async def test_failed_second_batch_drains_bodies_without_ingesting_partial_snaps
     runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
     task = asyncio.create_task(runner.run(name, http))
     try:
-        await asyncio.wait_for(asyncio.gather(*(control.started[i].wait() for i in range(4, 8))), 3)
+        await asyncio.wait_for(asyncio.gather(*(control.started[i].wait() for i in range(width, 2*width))), 3)
         if failure == 'cancel':
             task.cancel()
         else:
-            control.release[7].set()
+            control.release[2*width-1].set()
         expected = asyncio.CancelledError if failure == 'cancel' else RateLimitError if failure == 'rate_limit' else ValueError
         with pytest.raises(expected) as caught:
             await asyncio.wait_for(task, 3)
-        assert control.calls == 8 and not control.started[8].is_set()
-        assert not control.active and control.closed == set(range(8))
+        assert control.calls == 2*width and not control.started[2*width].is_set()
+        assert not control.active and control.closed == set(range(2*width))
         assert await database.get_delivery_counts() == {}
         state = await database.get_feed_state(cls.source_id)
         assert not state or not state['baseline_complete']
@@ -189,8 +192,8 @@ async def test_failed_second_batch_drains_bodies_without_ingesting_partial_snaps
         assert caught.value.scrape_stats.observations == caught.value.scrape_stats.canonical_created == 0
         rendered = await operator_output(config, caught.value)
         output = rendered['attachment'] + rendered['embed']
-        for value in (cls.source_id, 'detail_concurrency=4', 'detail_batch=2', 'batch_requests=4',
-                      'batch_cancelled=3', 'batch_failed=1', 'no later detail batch or partial snapshot', 'Next:', 'observations=0'):
+        for value in (cls.source_id, f'detail_concurrency={width}', 'detail_batch=2', f'batch_requests={width}',
+                      f'batch_cancelled={width-1}', 'batch_failed=1', 'no later detail batch or partial snapshot', 'Next:', 'observations=0'):
             assert value in output
         assert 'private-token' not in output
         if failure == 'rate_limit':
