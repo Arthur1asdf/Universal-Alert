@@ -505,6 +505,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_greenhouse_body_recovery.py` -- DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup
 - `test_hrt_company_source.py` -- HRT metadata, technical programs, date and location validation, and two-pass SQLite workflow
 - `test_http.py`
+- `test_http_refusal_evidence.py` -- safe HTTP refusal headers, explicit WAF signals, both clients and rendered PCS alerts
 - `test_humana_company_source.py` -- Humana real internships, synthetic graduates, pagination, eligibility and operator/HTTP regressions
 - `test_ibm_company_source.py`
 - `test_immediate_notifications.py` -- immediate card mentions during refresh, opt-out races, overflow recovery and content limits

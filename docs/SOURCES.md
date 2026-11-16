@@ -12,6 +12,11 @@ The expanded November 11 sources, shared Workday consumers and Zoox commitment c
 - The shared runner warns without pinging on the first two consecutive HTML-failed source polls and alerts from the third onward. This covers shared JSON reads, including Wells Fargo/Fidelity/Intel, and sitemap inventory reads such as T-Mobile. Existing in-poll HTML recovery runs first; exhaustion counts once per source poll. The next normal poll retries without new transport retries, cookies or credentials.
 - Counts survive restarts and reset after a complete successful poll, a non-HTML failure or a changed source URL. Earlier successful batches retain their jobs/checkpoints but do not reset the count for a later failed batch. HTTP 200 HTML does not establish an outage, expired session or other cause; diagnostics retain that uncertainty. Malformed non-HTML JSON/XML, authentication and schema failures keep immediate alerts. See [operator delivery](ALERTS.md) and [state handling](ARCHITECTURE.md#operational-logs).
 
+## HTTP refusals
+
+- Northrop search at `start=1190` and Micron detail `42229210` returned HTTP 200 JSON in bounded local rechecks of the reported HTTP 405 failures. This does not reproduce a sustained production scan or establish the earlier refusal's cause.
+- HTTP 405 remains an immediate failed fetch with no adapter retry or partial ingestion; the next scheduled poll controls resumption. New [safe protocol evidence](ALERTS.md#validation) can distinguish explicit verification responses from unexplained refusals without retaining HTML or tokens. These diagnostic changes require deployment before appearing in live alerts.
+
 ## Workday availability
 
 - Public Workday CXS requests remain anonymous; response cookies are discarded. On November 13, 2026, fresh Red Hat and Vanguard requests from both the local computer and production host returned HTTP 521, including anonymous careers-page checks locally. This establishes those endpoints' failure, not a service-wide outage or its underlying cause.
