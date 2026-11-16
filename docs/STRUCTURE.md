@@ -144,7 +144,7 @@ Core application code.
 - `companies/plaid.py` -- Plaid full Ashby feed with structured office and early-career validation
 - `companies/playstation.py` -- PlayStation twelve-board Greenhouse inventory with local U.S. technical early-career gates
 - `companies/proctergamble.py` -- P&G public Phenom pagination and local technical early-career qualification checks
-- `companies/publix.py` -- Publix full WordPress inventory, header identity validation, local eligibility and safe diagnostics
+- `companies/publix.py` -- Publix WordPress inventory, header validation, local eligibility and safe conflict-field diagnostics
 - `companies/qualcomm.py` -- paced Qualcomm API collection with cached detail checks and verified newest-first overlap
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
 - `companies/reddit.py` -- Reddit full Greenhouse board with local U.S. technical early-career gates and shared safe diagnostics
@@ -546,7 +546,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_proctergamble_company_source.py` -- P&G real both-track fixtures, quiet record skips, pagination, safe operator failures and cooldowns
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
 - `test_public_json_source.py` -- Shared public JSON/HTML classification, recovery, operator diagnostics, privacy and collection bounds
-- `test_publix_company_source.py` -- Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns
+- `test_publix_company_source.py` -- Publix pagination, safe field-level conflicts, atomic ingestion and durable cooldowns
 - `test_qualcomm_company_source.py` -- Qualcomm collection, eligibility, request/retry pacing and operator refusal regressions
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
 - `test_reaction_notifications.py` -- reaction selections, durable ping recovery, batch deduplication, isolation and safe operator errors
