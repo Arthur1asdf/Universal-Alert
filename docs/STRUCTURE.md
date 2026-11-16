@@ -61,6 +61,7 @@ Core application code.
 - `incremental.py` -- committed listing fingerprints, four unchanged-page hourly boundaries and weekly query reconciliation
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `oracle_board.py` -- Verified Oracle public search, details, pagination and identity contracts
+- `pacing.py` -- source-wide request-start spacing and cancellation-safe cooldown checks
 - `pcs_api.py` -- paced newest-first PCS search inventory, shared caches and pacing diagnostics
 - `public_json.py` -- Bounded public requests, typed unexpected HTML responses, safe diagnostics and early-career helpers
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
@@ -565,6 +566,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_sitemap_discovery.py` -- Migrated source checkpoint parity, XML safety, membership changes and atomic operator failures
 - `test_skydio_company_source.py` -- Skydio real tracks, record skips, advisory totals, operator reports, HTTP retries and cooldowns
 - `test_snowflake_company_source.py` -- Snowflake real graduate, synthetic internships, quiet skips, operator errors and HTTP/cooldown regressions
+- `test_source_pacing.py` -- concurrent request spacing and cancelled/deferred waiter regressions
 - `test_spacex_company_source.py` -- SpaceX live tracks, duty/location/qualification gates, full inventory failures, operator reports and cooldowns
 - `test_spotify_company_source.py` -- Spotify real exclusion controls, synthetic tracks, incomplete records, operator reports and cooldowns
 - `test_stress_micron_source.py` -- offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup
