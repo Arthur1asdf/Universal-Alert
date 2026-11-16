@@ -770,7 +770,7 @@ Utility and smoke-test scripts.
 - `build_company_logo_tiles.py` -- offline generation of centered opaque white logo tiles from reviewed originals
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging
 - `import_sqlite_to_postgres.py`
-- `post_x_digest.py` -- X preview links followed by one-sentence bulletins with resumable REST delivery
+- `post_x_digest.py` -- X hiring, tech recap and reading bulletins with resumable link-first REST delivery
 - `repair_direct_logos.py` -- audited Discord thumbnail repair across configured channels and primary All Jobs threads; dry-run by default
 - `repair_source_footers.py` -- audited historical job footer migration with ownership, cutoff and edit verification
 - `smoke_company_logos.py` -- read-only bounded HTTP and image-signature checks for the company logo catalog
@@ -860,7 +860,7 @@ Maintained project guides; only STRUCTURE.md is generated.
 - `SOURCE_CODES.md` -- Discord footer codes mapped to feeds
 - `SOURCES.md` -- active feed inventory, parsing rules, and provider behavior
 - `STRUCTURE.md` -- generated file map; descriptions come from this script
-- `X_CURATION.md` -- Personal X feed review, follow criteria, schedule and Discord delivery workflow
+- `X_CURATION.md` -- Personal X hiring links, tech recaps, reading selection and Discord delivery workflow
 
 ## .github/
 
