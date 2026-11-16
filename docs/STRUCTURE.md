@@ -87,7 +87,7 @@ Core application code.
 - `companies/astrolab.py` -- Astrolab Pinpoint full feed and candidate JobPosting date/country validation
 - `companies/atlassian.py` -- Atlassian six-portal iCIMS sitemaps and validated early-career JobPosting details
 - `companies/att.py` -- AT&T API collection with cached detail checks and verified newest-first overlap
-- `companies/axiomspace.py` -- Axiom Space API collection with cached detail checks and verified newest-first overlap
+- `companies/axiomspace.py` -- paced Axiom Space API collection, deferred 429s and cached newest-first checks
 - `companies/baesystems.py` -- BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates
 - `companies/block.py` -- Block verified Greenhouse board and canonical HTTPS job URLs
 - `companies/blueorigin.py` -- Blue Origin API collection with cached detail checks
@@ -554,6 +554,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_reddit_company_source.py` -- Reddit real rejection controls, synthetic tracks, record skips, totals, operator errors and HTTP recovery
 - `test_repair_direct_logos.py` -- historical logo repair scope, preservation, idempotence and verification tests
 - `test_repair_source_footers.py` -- footer-only migration, ownership, idempotence, archive restoration and edit verification
+- `test_reported_source_rate_limits.py` -- reported source 429s through real HTTP, durable cooldowns and private-data-free operator reports
 - `test_riot_company_source.py` -- Riot live internship and synthetic graduate eligibility, full inventories, operator errors and cooldowns
 - `test_rippling_company_source.py` -- Rippling location-row merging, real internships, synthetic graduates, safe failures and HTTP cooldowns
 - `test_rivian_company_source.py` -- Rivian real both-track fixtures, advisory totals, quiet skips, atomic failures and HTTP cooldowns
