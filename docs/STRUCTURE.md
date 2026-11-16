@@ -129,7 +129,7 @@ Core application code.
 - `companies/lockheed.py` -- Lockheed broad U.S. Eightfold inventory, matching page overlap and safe pagination failures
 - `companies/mastercard.py` -- Mastercard verified public careers inventory
 - `companies/mercury.py` -- Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence
-- `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
+- `companies/meta.py` -- Meta URL-only sitemap checkpoints with change-driven paced details and quiet invalid-record skips
 - `companies/micron.py` -- Micron API collection with cached detail checks and verified newest-first overlap
 - `companies/microsoft.py` -- Microsoft API collection with cached detail checks and verified newest-first overlap
 - `companies/morganstanley.py` -- Morgan Stanley API collection with cached detail checks
