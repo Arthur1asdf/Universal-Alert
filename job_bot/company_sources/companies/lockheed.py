@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-import time
-
-from job_bot.company_sources.discovery_limits import incomplete_inventory
-
 import hashlib
 import json
 import re
+import time
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any, ClassVar
@@ -20,7 +17,7 @@ from job_bot.utils.feed_normalization import (
     is_us_location,
     sanitize_application_url,
 )
-from job_bot.utils.http import AsyncHttpClient
+from job_bot.utils.http import AsyncHttpClient, HttpResponseError, HttpTimeoutError, RateLimitError
 
 
 class LockheedResponseError(ValueError):
@@ -87,37 +84,85 @@ class LockheedSource:
         rejected = 0
         pages: list[object] = []
         seen_ids: set[str] = set()
+        seen_records: dict[str, dict[str, Any]] = {}
+        duplicate_rows = 0
         start = 0
         for page in range(self.max_pages + 1):
-            data, _, _ = await self.http_client.get_json(
-                self.api_url, params=self.build_params(start=start), headers=self.headers
-            )
-            positions, total = self._read_page(data)
-            pages.append(positions)
-            if positions and page == self.max_pages:
-                raise incomplete_inventory(LockheedResponseError, self, rows=start + len(positions),
-                                           pages=len(pages), started=started)
+            request_started = time.monotonic()
+            evidence = dict(page=page + 1, start=start, raw_rows=start, unique_ids=len(seen_ids),
+                            duplicate_rows=duplicate_rows, page_limit=self.max_pages, row_limit=self.result_limit,
+                            status='unavailable', body_kind='unavailable', body_chars='unavailable',
+                            content_type='unavailable', request_attempts='unavailable', retry_attempts='unavailable',
+                            timeout_total_seconds=getattr(self.http_client, '_timeout_seconds', 'unavailable'))
+            before = {key: getattr(self.http_client, key, None) for key in ('request_attempts', 'retry_attempts')}
 
-            new_ids = {
-                clean_feed_text(position.get("id")) for position in positions
-                if clean_feed_text(position.get("id"))
-            } - seen_ids
-            if positions and not new_ids and any(p.get("id") for p in positions):
-                raise LockheedResponseError("Lockheed Martin pagination did not advance")
+            def timing() -> None:
+                evidence.update(source_elapsed_seconds=round(time.monotonic() - started, 3),
+                                request_elapsed_seconds=round(time.monotonic() - request_started, 3))
+                for key, value in before.items():
+                    current = getattr(self.http_client, key, None)
+                    if type(value) is int and type(current) is int:
+                        evidence[key] = current - value
+
+            try:
+                data, headers, status = await self.http_client.get_json(
+                    self.api_url, params=self.build_params(start=start), headers=self.headers
+                )
+                timing()
+                mime = headers.get('Content-Type', '').split(';', 1)[0].lower()
+                evidence.update(status=status, body_kind='JSON',
+                                content_type=mime if mime in {'application/json', 'text/html'} else 'other/missing')
+                positions, total = self._read_page(data)
+            except (HttpResponseError, HttpTimeoutError, RateLimitError) as error:
+                timing()
+                error.alert_metrics = {**evidence, **error.http_diagnostics}
+                error.scrape_explanation = (
+                    f'Lockheed Martin search page={page + 1} start={start} sort=timestamp. '
+                    + error.scrape_explanation + ' Impact: no partial observations or deliveries. '
+                    'No adapter retry; the source scheduler controls the next attempt.')
+                error.args = (f'{self.source_id} GET {self.api_url}\n{error.scrape_explanation}\n'
+                              + json.dumps(error.alert_metrics, sort_keys=True),)
+                raise
+            except Exception as error:
+                timing()
+                observed = str(error) if isinstance(error, LockheedResponseError) else type(error).__name__
+                raise self._inventory_error('successful timestamp-sorted JSON inventory', observed, evidence) from None
+            pages.append(positions)
+            evidence.update(page_rows=len(positions), raw_rows=start + len(positions))
+            if total is not None:
+                evidence['reported_total'] = total  # Diagnostic only, never an ending condition.
+            if positions and (page == self.max_pages or start + len(positions) > self.result_limit):
+                raise self._inventory_error('empty terminal page within actual row/page limits',
+                                            'nonempty page exceeds collection limit', evidence)
 
             for position in positions:
-                position_id = clean_feed_text(position.get("id"))
-                if position_id and position_id in seen_ids:
-                    continue
+                evidence.update(unique_ids=len(seen_ids), duplicate_rows=duplicate_rows)
+                identity = position.get('id')
+                position_id = str(identity) if type(identity) is int and identity > 0 else ''
                 if position_id:
+                    duplicate_rows += int(position_id in seen_ids)
                     seen_ids.add(position_id)
                 observation = self.to_observation(position)
                 if observation is None:
                     rejected += 1
-                else:
-                    observations.append(observation)
+                    continue
+                # Unknown/ineligible rows must not poison a later usable record
+                # with the same ID or turn a single-job rejection into an alert.
+                record = {key: position.get(key) for key in (
+                    'id', 'name', 'atsJobId', 'displayJobId', 'positionUrl',
+                    'standardizedLocations', 'efcustomTextLevelofexperience', 'postedTs')}
+                if position_id in seen_records:
+                    if seen_records[position_id] != record:
+                        fields = ','.join(key for key in record if seen_records[position_id][key] != record[key])
+                        raise self._inventory_error('matching eligible public records for repeated IDs',
+                            f'conflicting job_id={position_id}; changed_fields={fields}', evidence)
+                    continue
+                seen_records[position_id] = record
+                observations.append(observation)
 
             # Use the actual returned length: Lockheed Martin currently returns 10/page.
+            # A whole overlapping page can repeat known IDs as the live inventory
+            # moves. Only the verified empty boundary ends a complete scan.
             start += len(positions)
             if not positions:
                 break
@@ -133,8 +178,20 @@ class LockheedSource:
             content_sha=hashlib.sha256(content.encode("utf-8")).hexdigest(),
         )
 
+    def _inventory_error(self, expected: str, observed: str, evidence: dict) -> LockheedResponseError:
+        detail = (f'Lockheed Martin search page={evidence["page"]} start={evidence["start"]} sort=timestamp. '
+                  f'Expected: {expected}. Received: {observed}. '
+                  'Cause: unknown beyond recorded evidence. Impact: no partial snapshot or deliveries. '
+                  'Next: no adapter retry; the next scheduled poll retries. Inspect the public inventory, '
+                  'changed fields and actual pagination limits. Decoded-client body length is unavailable.')
+        error = LockheedResponseError(f'{self.source_id} GET {self.api_url}\n{detail}\n'
+                                      + json.dumps(evidence, sort_keys=True))
+        error.scrape_summary = 'Lockheed Martin public inventory could not be validated.'
+        error.scrape_explanation, error.alert_metrics = detail, dict(evidence)
+        return error
+
     @classmethod
-    def _read_page(cls, data: object) -> tuple[list[Mapping[str, Any]], int]:
+    def _read_page(cls, data: object) -> tuple[list[Mapping[str, Any]], int | None]:
         if not isinstance(data, Mapping) or data.get("status") != 200:
             raise LockheedResponseError("Lockheed Martin response must be a successful JSON object")
         # Successful responses include an error object with empty message/body.

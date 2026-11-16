@@ -126,7 +126,7 @@ Core application code.
 - `companies/jpmorgan.py` -- JPMorganChase verified public careers inventory
 - `companies/leidos.py` -- Leidos API collection with cached detail checks
 - `companies/linkedin.py` -- LinkedIn country-scoped SmartRecruiters pagination, public details and local technical early-career gates
-- `companies/lockheed.py` -- Lockheed Martin Eightfold experience filters with U.S. technical early-career validation and bounded pagination
+- `companies/lockheed.py` -- Lockheed broad U.S. Eightfold inventory, matching page overlap and safe pagination failures
 - `companies/mastercard.py` -- Mastercard verified public careers inventory
 - `companies/mercury.py` -- Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence
 - `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
@@ -505,6 +505,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_greenhouse_body_recovery.py` -- DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup
 - `test_hrt_company_source.py` -- HRT metadata, technical programs, date and location validation, and two-pass SQLite workflow
 - `test_http.py`
+- `test_http_refusal_evidence.py` -- safe HTTP refusal headers, explicit WAF signals, both clients and rendered PCS alerts
 - `test_humana_company_source.py` -- Humana real internships, synthetic graduates, pagination, eligibility and operator/HTTP regressions
 - `test_ibm_company_source.py`
 - `test_immediate_notifications.py` -- immediate card mentions during refresh, opt-out races, overflow recovery and content limits
@@ -515,7 +516,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_jpmorgan_company_source.py` -- JPMorganChase collection, eligibility and failure regression coverage
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_linkedin_company_source.py` -- LinkedIn real internship, synthetic graduate controls, atomic operator failures and durable cooldowns
-- `test_lockheed_company_source.py` -- Lockheed filters, seniority and country checks, pagination failures, dates, and two-pass SQLite workflow
+- `test_lockheed_company_source.py` -- Lockheed eligibility, duplicate-only pages, atomic operator failures and two-pass SQLite workflow
 - `test_log_threads.py`
 - `test_mastercard_company_source.py` -- Mastercard collection, eligibility and failure regression coverage
 - `test_mercury_company_source.py` -- Mercury real graduate sample, synthetic internships, safe errors, record skips and HTTP cooldowns

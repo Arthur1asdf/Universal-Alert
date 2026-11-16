@@ -31,6 +31,10 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- Lockheed runner/operator regressions cover conflicting eligible records, repeated-page limit exhaustion, raw-row limits, malformed envelopes and late HTTP failures after a valid page. Alerts carry page/start/sort, counts, limits, timings, unavailable body evidence where applicable, impact and actual next-poll behavior; failed snapshots leave jobs and deliveries empty and exclude provider values.
+
+- Nonretryable HTTP refusals retain only normalized `Allow` methods, numeric `Retry-After` seconds and recognized `x-amzn-waf-action` values. Missing/unknown values are explicit; cookies, verification tokens and raw headers are excluded. Only matching HTTP 405 + `captcha` or HTTP 202 + `challenge` identifies an [AWS WAF verification response](https://docs.aws.amazon.com/waf/latest/developerguide/waf-captcha-and-challenge-actions.html). Header evidence does not change retries, cooldowns or alert severity. `tests/test_http_refusal_evidence.py` covers both clients, mismatched signals and rendered Northrop/Micron refusals.
+
 - `tests/test_temporary_html_warnings.py` exercises the real HTTP client, SQLite restarts, runner and Discord report for Wells Fargo, Fidelity, Intel and T-Mobile. It verifies warnings/escalation/recovery, per-source counts, in-poll retry accounting, saved earlier batches, independent errors and private-state redaction. Existing adapter diagnostics are also checked at the third HTML failure.
 
 - Microsoft/Northrop PCS failures include configured request spacing alongside request counts and elapsed times. Rendered operator regressions cover a later search-page HTTP 405: collection stops without adapter retry or partial observations, response bodies stay private, and the next scheduled poll controls resumption. A 405 alone does not establish rate limiting.

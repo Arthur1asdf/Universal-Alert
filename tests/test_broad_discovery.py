@@ -94,7 +94,9 @@ async def test_incomplete_broad_inventory_reaches_operator_without_partial_succe
     with pytest.raises(ValueError) as caught:
         await source.fetch()
     sent = await operator_output(config_factory(), caught.value)
-    for token in (source.source_id, 'rows=', 'pages=', 'elapsed_seconds=', 'page_limit=0',
+    metrics = ('page=1', '"raw_rows": 10', '"source_elapsed_seconds":', '"page_limit": 0') if key == 'lockheed' else (
+        'rows=', 'pages=', 'elapsed_seconds=', 'page_limit=0')
+    for token in (source.source_id, *metrics,
                   'no partial snapshot', 'next scheduled poll', 'unavailable'):
         assert token in sent['attachment']
     assert 'private-token' not in sent['attachment']
