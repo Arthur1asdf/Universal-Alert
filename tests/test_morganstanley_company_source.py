@@ -1,7 +1,6 @@
 """Real campus intern/graduate samples; failure, hardware and date mutations are synthetic."""
 import copy
 import json
-from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -81,13 +80,19 @@ def client(rows=None, *, mutate=None):
     return http
 
 
-@pytest.fixture(autouse=True)
-def verification_date(monkeypatch):
-    class CheckedDate(datetime):
-        @classmethod
-        def now(cls, tz=None):
-            return cls(2026, 10, 16, 12, tzinfo=tz)
-    monkeypatch.setattr('job_bot.company_sources.companies.morganstanley.datetime', CheckedDate)
+pytestmark = pytest.mark.usefixtures('morganstanley_verification_date')
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('day,eligible', [((2026, 10, 25), True), ((2026, 10, 26), False), ((2030, 1, 1), False)])
+async def test_captured_deadline_includes_last_day_and_excludes_later_dates(morganstanley_verification_date, day, eligible):
+    morganstanley_verification_date(*day)
+    row = job()
+    assert row['applicationDate'] == 'Oct 25, 2026'
+    http = client([row])
+    result = await MorganStanleySource(http).fetch()
+    assert bool(result.observations) is eligible
+    assert http.request.await_count == (2 if eligible else 1)
 
 
 @pytest.mark.asyncio

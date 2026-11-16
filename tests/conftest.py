@@ -7,6 +7,21 @@ from job_bot.models import AppConfig
 
 
 @pytest.fixture
+def morganstanley_verification_date(monkeypatch):
+    """Replay captured campus deadlines; individual tests can move the clock."""
+    from datetime import datetime
+
+    def set_date(year, month, day):
+        class CheckedDate(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls(year, month, day, 12, tzinfo=tz)
+        monkeypatch.setattr('job_bot.company_sources.companies.morganstanley.datetime', CheckedDate)
+
+    set_date(2026, 10, 16)
+    return set_date
+
+@pytest.fixture
 def seed_html_failures():
     """Exercise adapter diagnostics after the two quiet HTML-failed polls."""
     from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
