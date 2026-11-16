@@ -217,6 +217,7 @@ Every new adapter and every modified API/error path must follow this contract. A
 Every operator ping also follows the project-wide [Operator Alert Contract](ALERTS.md), including runtime and publishing failures outside adapters.
 
 - Preserve normalized shared HTTP refusal evidence through adapter wrappers. Do not diagnose verification, rate limiting or an IP ban from HTTP 405 alone, and do not copy arbitrary headers or bodies into alerts. Use `tests/test_http_refusal_evidence.py` for both-client sanitization and rendered Northrop/Micron examples.
+- Lockheed pagination tests require an entirely overlapping page followed by new records and a verified empty boundary, with changing advisory totals. Also exercise conflicting eligible records, unknown repeated rows and actual row/page limits through the runner and rendered operator report; a failure after earlier valid pages must leave ingestion empty.
 
 - Preserve `WorkdayUnavailableError` from the shared HTTP client; do not convert it into empty inventory, a rejected job or an untyped parser failure. Only the runner downgrades this verified upstream signal to an unavailable warning. Test both quiet rendered reports and mixed actionable failures with [the availability regressions](../tests/test_workday_availability.py), including response cleanup, last-success/checkpoint preservation and recovery on a later poll.
 
