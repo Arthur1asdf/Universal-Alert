@@ -158,6 +158,28 @@ def test_resource_is_not_mislabeled_as_hiring():
 
 
 @pytest.mark.asyncio
+async def test_recap_delivery_and_recovery():
+    explanation = 'Builder released a database profiler. ' + 'It explains query costs and bottlenecks. ' * 7
+    bulletin = make_card({**item('recap'), 'reason': explanation})
+    assert bulletin.card.title == 'Today in tech'
+    assert bulletin.card.description == explanation.strip()
+    assert not bulletin.card.fields and not bulletin.card.footer.text
+    destination = channel([message(content=bulletin.url)])
+    await publish(destination, 7, [bulletin], apply=True, counts=counts())
+    assert destination.send.call_count == 1
+    assert destination.send.call_args.kwargs['embed'].title == 'Today in tech'
+    destination.send.reset_mock()
+    await publish(destination, 7, [bulletin], apply=True, counts=counts())
+    destination.send.assert_not_called()
+
+
+@pytest.mark.parametrize('reason', ['x'*601, 'two\nlines', 'Visit https://x.com', ''])
+def test_recap_bounds(reason):
+    with pytest.raises(ValueError):
+        make_card({**item('recap'), 'reason': reason})
+
+
+@pytest.mark.asyncio
 async def test_legacy_card_first_pair_is_not_duplicated():
     bulletin = make_card(item())
     card = message(bulletin.card)
