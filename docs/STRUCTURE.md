@@ -67,7 +67,7 @@ Core application code.
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
 - `runner.py` -- company collection, cache commits, structured cooldown restoration, refusal backoff and warning policies
-- `sitemap.py` -- Allowlisted XML inventory, durable detail batches, weekly refresh and blocked-job deferral
+- `sitemap.py` -- Allowlisted XML inventory, durable change-driven detail batches and blocked-job deferral
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
 - `workday_board.py` -- Public Workday CXS collection with order-independent current-head rewind verification
 - `workday_urls.py` -- Employer-host and posting validation independent of public Workday board names
