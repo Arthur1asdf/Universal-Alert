@@ -415,6 +415,8 @@ Environment settings are loaded at startup. Pending and suppressed deliveries fo
 
 ### Leidos incomplete search rows
 
+- Search wrappers preserve shared HTTP response/timeout exceptions before generic envelope handling. The runner therefore sees explicit verification and persists its cooldown rather than retrying it as an unclassified source failure. No schema or saved-state reset is required; existing failure history without verification metadata is not assigned an invented count.
+
 - Leidos excludes identifiable search rows with null/missing titles or external URLs and logs a bounded diagnostic for each occurrence. Rejected totals count affected requisitions once per fetch; skips contribute only requisition/null-field evidence to the content hash. Overlapping queries can still recover a valid version.
 - Page termination uses the offset plus raw response row count, including exclusions. Remaining records proceed through the normal eligibility, ingestion and publishing pipeline. Unusable identities and other incomplete search/detail jobs are also rejected. Malformed response envelopes, truncated pagination and HTTP/JSON detail failures other than HTTP 403 retain source-failure behavior; job skips do not introduce retries or additional Discord alerts.
 

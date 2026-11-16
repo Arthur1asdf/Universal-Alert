@@ -124,7 +124,7 @@ Core application code.
 - `companies/intel.py` -- Intel verified public careers inventory
 - `companies/janestreet.py` -- Jane Street complete JSON feeds, quiet unmatched-job rejection, local eligibility and safe diagnostics
 - `companies/jpmorgan.py` -- JPMorganChase verified public careers inventory
-- `companies/leidos.py` -- Leidos API collection with cached detail checks
+- `companies/leidos.py` -- Leidos API collection with cached details and preserved transport/challenge signals
 - `companies/linkedin.py` -- LinkedIn country-scoped SmartRecruiters pagination, public details and local technical early-career gates
 - `companies/lockheed.py` -- Lockheed broad U.S. Eightfold inventory, matching page overlap and safe pagination failures
 - `companies/mastercard.py` -- Mastercard verified public careers inventory
@@ -585,7 +585,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
 - `test_wellsfargo_recovery.py` -- Wells Fargo search recovery, cancellation, cooldown and operator evidence regressions
 - `test_whatnot_company_source.py` -- Whatnot real tracks, malformed records, atomic operator errors and durable HTTP/cooldown checks
-- `test_workday_access_challenges.py` -- Cloudflare challenge detection, Workday atomic failures, durable deferral, recovery and operator privacy
+- `test_workday_access_challenges.py` -- Cloudflare challenges through Axiom, Blue Origin, Leidos, Verizon and Walmart with durable deferral and operator privacy
 - `test_workday_availability.py` -- verified Workday outages, quiet operator reports, mixed failures, saved progress, privacy and recovery
 - `test_workday_board_rewinds.py` -- Workday reordered/moving heads, duplicate continuation, atomic failure and operator regressions
 - `test_workday_http_availability.py` -- Workday outage evidence, privacy, status handling, redirect guards and cancellation
