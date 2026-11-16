@@ -75,7 +75,11 @@ async def retry_bot(config_factory, monkeypatch):
             source_keys=("microsoft",), http_client_factory=Client,
         )
 
-    channel = SimpleNamespace(id=333, send=AsyncMock(return_value=SimpleNamespace(id=1)))
+    attachments = []
+    async def send(**kwargs):
+        attachments.append(kwargs['file'].fp.getvalue().decode() if 'file' in kwargs else '')
+        return SimpleNamespace(id=1)
+    channel = SimpleNamespace(id=333, send=AsyncMock(side_effect=send))
     threads = SimpleNamespace(copy_error=AsyncMock(), config=config, thread_for=AsyncMock(return_value=channel), invalidate=AsyncMock())
     reporter = ScrapeStatusReporter(config, log_threads=threads)
     reporter.client = object()
@@ -91,7 +95,8 @@ async def retry_bot(config_factory, monkeypatch):
         messages = [call.kwargs for call in channel.send.call_args_list[first:]]
         assert len(messages) == 3
         assert all(message['content'] is None and message['allowed_mentions'].users is False for message in messages[1:])
-        return stats, {**messages[0], 'companies': messages[1]['embed'], 'summary': messages[2]['embed']}
+        return stats, {**messages[0], 'attachment': attachments[first],
+                       'companies': messages[1]['embed'], 'summary': messages[2]['embed']}
 
     try:
         yield SimpleNamespace(
@@ -193,6 +198,78 @@ async def test_no_retry_budget_pings_immediately(retry_bot):
     stats, sent = await bot.run(bot.pipeline())
     assert stats.source_results[0].status == "failed"
     assert sent["content"] == "<@123>"
+
+
+@pytest.mark.asyncio
+async def test_repeated_rate_limits_back_off_after_alert_budget(retry_bot):
+    bot = retry_bot
+    for attempt, delay in enumerate((3600, 3600, 3600, 7200, 14400, 172800), 1):
+        bot.responses.append(Response(429, {"Retry-After": str(172800 if attempt == 6 else 3600)}))
+        stats, sent = await bot.run(bot.pipeline())
+        row = await bot.database.get_latest_source_run(bot.source.source_id)
+        metadata = json.loads(row['metadata'])
+        assert metadata['rate_limit_attempts'] == attempt
+        assert metadata['refusal_backoff_seconds'] == delay
+        assert stats.source_results[0].next_due_at.timestamp() == bot.now[0] + delay
+        if attempt > 2:
+            attachment = sent['attachment']
+            assert f'{attempt} consecutive rate-limited polls' in attachment
+            assert 'Later polls remain scheduled' in attachment
+            assert 'refusal_backoff_seconds' in attachment and str(delay) in attachment
+            assert 'no earlier than' in attachment and sent['content'] == '<@123>'
+        bot.now[0] += delay - 1
+        skipped, _ = await bot.run(bot.pipeline())
+        assert skipped.sources_skipped == 1 and len(bot.calls) == attempt
+        assert await bot.database.get_latest_source_run(bot.source.source_id) == row
+        bot.now[0] += 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('status,action', [(405, 'captcha'), (202, 'challenge')])
+async def test_explicit_verification_persists_backoff_and_recovers(retry_bot, status, action):
+    bot = retry_bot
+    for attempt, delay in enumerate((3600, 7200, 14400, 28800, 57600, 86400, 86400), 1):
+        bot.responses.append(Response(status, {'X-Amzn-Waf-Action': action, 'Set-Cookie': 'private-token'}))
+        stats, sent = await bot.run(bot.pipeline())
+        row = await bot.database.get_latest_source_run(bot.source.source_id)
+        metadata = json.loads(row['metadata'])
+        assert row['status'] == 'error' and sent['content'] == '<@123>'
+        assert metadata['verification_attempts'] == attempt
+        assert metadata['refusal_backoff_seconds'] == delay
+        assert stats.source_results[0].next_due_at.timestamp() == bot.now[0] + delay
+        attachment = sent['attachment']
+        for text in ('Verification is required', 'verification_attempts', 'refusal_backoff_seconds',
+                     'no partial observations', 'no earlier than', 'does not solve challenges'):
+            assert text in attachment
+        assert 'private-token' not in attachment
+        assert (await bot.database.get_stats())['total_canonical_jobs'] == 0
+        assert await bot.database.get_delivery_counts() == {}
+        bot.now[0] += delay - 1
+        skipped, quiet = await bot.run(bot.pipeline())
+        assert skipped.sources_skipped == 1 and len(bot.calls) == attempt
+        assert skipped.source_results[0].skip_reason == 'verification cooldown'
+        assert quiet['content'] is None
+        assert await bot.database.get_latest_source_run(bot.source.source_id) == row
+        bot.now[0] += 2
+    bot.responses.append(Response())
+    recovered, _ = await bot.run(bot.pipeline())
+    assert recovered.source_results[0].status == 'fetched'
+    bot.responses.append(Response(status, {'x-amzn-waf-action': action, 'Retry-After': '172800'}))
+    await bot.run(bot.pipeline())
+    metadata = json.loads((await bot.database.get_latest_source_run(bot.source.source_id))['metadata'])
+    assert metadata['verification_attempts'] == 1 and metadata['refusal_backoff_seconds'] == 172800
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('status,headers', [(405, {}), (405, {'x-amzn-waf-action': 'challenge'}),
+                                         (403, {'x-amzn-waf-action': 'captcha'})])
+async def test_ambiguous_refusal_does_not_create_verification_state(retry_bot, status, headers):
+    bot = retry_bot
+    bot.responses.append(Response(status, headers))
+    stats, sent = await bot.run(bot.pipeline())
+    metadata = json.loads((await bot.database.get_latest_source_run(bot.source.source_id))['metadata'])
+    assert 'verification_attempts' not in metadata
+    assert stats.source_results[0].next_due_at is None and sent['content'] == '<@123>'
 
 
 @pytest.mark.asyncio

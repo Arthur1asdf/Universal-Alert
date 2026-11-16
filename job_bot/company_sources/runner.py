@@ -25,12 +25,13 @@ from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline, ObservationIngestStats
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult, scrape_context
-from job_bot.utils.http import AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, extract_http_status, workday_unavailability
+from job_bot.utils.http import AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpResponseError, RateLimitError, extract_http_status, workday_unavailability
 from job_bot.utils.proxy_routing import SourceProxyRoute
 from job_bot.utils.posting_dates import is_publishable_date
 
 HttpClientFactory = Callable[..., AsyncHttpClient]
 HTML_FAILURE_ALERT_THRESHOLD = 3
+MAX_REFUSAL_BACKOFF_SECONDS = 24 * 3600
 
 
 @contextmanager
@@ -173,6 +174,7 @@ class CompanySourceRunner:
             )
             started = time.monotonic()
             rate_limit_attempts = 0
+            verification_attempts = 0
             html_failures = 0
             previous = None
             committed_batches = 0
@@ -185,6 +187,9 @@ class CompanySourceRunner:
                     context.stage = "read rate-limit retry state"
                     previous = await self.database.get_latest_source_run(source.source_id)
                     rate_limit_attempts, deadline = self._rate_limit_state(previous)
+                    verification_attempts, verification_deadline = self._verification_state(previous, source_path)
+                    if verification_deadline is not None:
+                        deadline = verification_deadline
                     remaining = max(0, (deadline - datetime.now(UTC)).total_seconds()) if deadline else 0
                     if proxy_route is not None:
                         proxy_route.defer_for(remaining)
@@ -193,7 +198,7 @@ class CompanySourceRunner:
                         stats.skipped = True
                         stats.next_due_at = datetime.now(UTC) + timedelta(seconds=remaining)
                         stats.retry_pending = 0 < rate_limit_attempts <= retry_limit
-                        stats.skip_reason = "rate-limit cooldown"
+                        stats.skip_reason = "verification cooldown" if verification_attempts else "rate-limit cooldown"
                         if stats.retry_pending:
                             stats.warning_details.append(self._retry_warning(
                                 source_key, rate_limit_attempts, retry_limit,
@@ -383,8 +388,8 @@ class CompanySourceRunner:
                     failure = ScrapeFailure.from_exception(outage, source=context.source, stage=context.stage)
                     stats.unavailable = True
                 html_error = isinstance(exc, UnexpectedHtmlError) and context.stage == "fetch company source"
-                html_state_failure = (getattr(source, "supports_html_warnings", False)
-                                      and context.stage in {"read HTML failure state", "read rate-limit retry state"})
+                html_state_failure = (context.stage == "read HTML failure state" or
+                                      deferred_rate_limits and context.stage == "read rate-limit retry state")
                 if html_state_failure:
                     exc = RuntimeError(
                         f"{source.source_id}: saved source retry state could not be read ({type(exc).__name__}). "
@@ -392,7 +397,7 @@ class CompanySourceRunner:
                     )
                     failure = replace(
                         ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage),
-                        expected="Readable source-run metadata with a nonnegative consecutive HTML failure count.",
+                        expected="Readable source-run metadata with valid failure counts and retry deadlines.",
                         metrics={"state_reads": 1, "database_timeout": "unavailable", "http_status": "not applicable"},
                         impact="This source stopped before HTTP requests or ingestion; saved progress is unchanged.",
                         next_step="Check database access and saved source-run metadata. No immediate retry; "
@@ -526,18 +531,49 @@ class CompanySourceRunner:
                         stats.warning_details.append(warning)
                 if isinstance(exc, RateLimitError) and deferred_rate_limits:
                     rate_limit_attempts += 1
-                    stats.next_due_at = datetime.now(UTC) + timedelta(seconds=exc.retry_after_seconds)
-                    metadata.update(rate_limit_attempts=rate_limit_attempts, retry_at=stats.next_due_at.isoformat())
+                    delay = max(exc.retry_after_seconds, self._refusal_delay(rate_limit_attempts, retry_limit))
+                    stats.next_due_at = datetime.now(UTC) + timedelta(seconds=delay)
+                    metadata.update(rate_limit_attempts=rate_limit_attempts, retry_at=stats.next_due_at.isoformat(),
+                                    refusal_backoff_seconds=delay)
                     stats.retry_pending = rate_limit_attempts <= retry_limit
                     if stats.retry_pending:
                         stats.warning_details.append(self._retry_warning(source_key, rate_limit_attempts, retry_limit))
                     else:
                         exc.scrape_failure = replace(
                             exc.scrape_failure,
-                            message=f"{exc}; retry allowance exhausted ({retry_limit} retries, {rate_limit_attempts} failed attempts).",
+                            message=f"{exc}; retry allowance exhausted: alerts begin after {retry_limit} deferred retries; "
+                                    f"{rate_limit_attempts} consecutive rate-limited polls. Later polls remain scheduled.",
                         )
+                    exc.scrape_failure = replace(
+                        exc.scrape_failure,
+                        metrics={**exc.scrape_failure.metrics, "rate_limit_attempts": rate_limit_attempts,
+                                 "refusal_backoff_seconds": delay, "refusal_backoff_cap_seconds": MAX_REFUSAL_BACKOFF_SECONDS},
+                        next_step=f"No immediate retry; the next source attempt is no earlier than {stats.next_due_at.isoformat()}. "
+                                  "Repeated failures after the alert threshold increase backoff up to 24 hours; "
+                                  "a longer upstream Retry-After is still honored. Check the public endpoint's rate limits.",
+                    )
+                elif (deferred_rate_limits and isinstance(exc, HttpResponseError)
+                      and (exc.status, exc.http_diagnostics.get("waf_action")) in {(405, "captcha"), (202, "challenge")}):
+                    verification_attempts += 1
+                    delay = self._refusal_delay(verification_attempts)
+                    header_delay = exc.http_diagnostics.get("retry_after_seconds")
+                    if type(header_delay) is int:
+                        delay = max(delay, header_delay)
+                    stats.next_due_at = datetime.now(UTC) + timedelta(seconds=delay)
+                    metadata.update(verification_attempts=verification_attempts, verification_scope=source_path,
+                                    retry_at=stats.next_due_at.isoformat(), refusal_backoff_seconds=delay)
+                    exc.scrape_failure = replace(
+                        exc.scrape_failure,
+                        metrics={**exc.scrape_failure.metrics, "verification_attempts": verification_attempts,
+                                 "refusal_backoff_seconds": delay, "refusal_backoff_cap_seconds": MAX_REFUSAL_BACKOFF_SECONDS},
+                        next_step=f"Verification is required by the service. No immediate retry; the next source attempt is "
+                                  f"no earlier than {stats.next_due_at.isoformat()}. Repeated verification responses double "
+                                  "backoff up to 24 hours. Inspect the site's verification requirements or approved API access; "
+                                  "this client does not solve challenges.",
+                    )
                 recorded_error = (warning.describe() if stats.unavailable or stats.html_warning else
-                                  exc.scrape_failure.describe() if html_error else f"{exc}\n{timing}")
+                                  exc.scrape_failure.describe() if html_error or "refusal_backoff_seconds" in metadata
+                                  else f"{exc}\n{timing}")
                 if stats.html_warning:
                     self.logger.warning("company_source_html_warning %s", recorded_error)
                 elif stats.unavailable:
@@ -622,6 +658,26 @@ class CompanySourceRunner:
         if type(count) is not int or count < 0:
             raise ValueError("Invalid HTML failure count")
         return count
+
+    @staticmethod
+    def _refusal_delay(attempts: int, quiet_retries: int = 0) -> int:
+        exponent = min(5, max(0, attempts - quiet_retries - 1))
+        return min(MAX_REFUSAL_BACKOFF_SECONDS, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS * 2 ** exponent)
+
+    @staticmethod
+    def _verification_state(previous, scope: str) -> tuple[int, datetime | None]:
+        if previous is None or previous["status"] == "success":
+            return 0, None
+        metadata = json.loads(previous["metadata"])
+        if not isinstance(metadata, dict):
+            raise ValueError("Invalid source-run metadata")
+        if metadata.get("verification_scope") != scope:
+            return 0, None
+        attempts = metadata.get("verification_attempts")
+        if type(attempts) is not int or attempts < 1:
+            raise ValueError("Invalid verification failure count")
+        deadline = datetime.fromisoformat(metadata["retry_at"])
+        return attempts, deadline if deadline.tzinfo else deadline.replace(tzinfo=UTC)
 
     @staticmethod
     def _rate_limit_state(previous) -> tuple[int, datetime | None]:
