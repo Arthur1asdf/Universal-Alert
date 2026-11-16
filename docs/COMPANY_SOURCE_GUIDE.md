@@ -205,6 +205,8 @@ delivery state, and Discord publishing.
 
 Adapters that raise `RateLimitError` without a proxy must set `defers_rate_limits = True` to use the existing durable company cooldown/retry handling. Test cooldown skips across a fresh runner, retry-budget exhaustion, and successful reset; merely raising the exception does not opt in.
 
+- The retry budget is an alert threshold; later rate-limited polls back off progressively. Opted-in sources also defer explicit shared HTTP verification responses. Preserve their typed errors and normalized evidence. Extend `tests/test_company_source_retries.py` when changing deadlines, including rendered output, restart, server-delay precedence and recovery checks.
+
 ### Mandatory actionable API errors
 
 - Preserve `UnexpectedHtmlError` from shared JSON/sitemap reads. It identifies an actual HTTP 200 HTML document, not every decoder failure; never convert it into empty inventory, an individual rejected job or a generic parser exception. Raw HTML and cookies must remain excluded from diagnostics.

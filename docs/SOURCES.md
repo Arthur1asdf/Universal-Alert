@@ -14,8 +14,8 @@ The expanded November 11 sources, shared Workday consumers and Zoox commitment c
 
 ## HTTP refusals
 
-- Northrop search at `start=1190` and Micron detail `42229210` returned HTTP 200 JSON in bounded local rechecks of the reported HTTP 405 failures. This does not reproduce a sustained production scan or establish the earlier refusal's cause.
-- HTTP 405 remains an immediate failed fetch with no adapter retry or partial ingestion; the next scheduled poll controls resumption. New [safe protocol evidence](ALERTS.md#validation) can distinguish explicit verification responses from unexplained refusals without retaining HTML or tokens. These diagnostic changes require deployment before appearing in live alerts.
+- Earlier bounded local checks returned valid JSON at Northrop `start=1190` and Micron detail `42229210`. Later production reports explicitly identify AWS WAF CAPTCHA at Northrop `start=1390` and Micron detail `44700563`; successful short checks did not establish sustained access. Verizon and Walmart separately report HTTP 429, without evidence establishing a CAPTCHA or its cause.
+- Refused fetches stop without adapter retry or partial ingestion. Explicit verification and persistent 429 failures now use [durable scheduler backoff](ARCHITECTURE.md); this reduces repeated requests but does not establish restored access. The backoff change requires deployment and successful production collection remains unverified.
 
 ## Workday availability
 
