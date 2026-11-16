@@ -83,7 +83,7 @@ The shared company HTTP client retries HTTP 520 within its configured retry budg
 
 Company APIs request verified newest-first ordering wherever supported, including Micron's Latest sort and Boeing/Capital One's Date Posted setting. Changing advertised job totals never stop or restart collection; actual records and end markers control pagination. The [107-source ordering audit](docs/DIRECT_SOURCE_ORDERING.md) separates explicit sorts, unsupported/unverified controls, full feeds and sitemaps; selecting Date Posted does not guarantee strictly descending original dates.
 
-For 38 opted-in sources, hourly queries stop after four consecutive advancing listing pages contain only previously seen, unchanged records. New/changed records reset the counter. Initial scans, explicit backfills and each query's weekly Sunday 2 AM New York reconciliation cover the complete configured inventory; unknown or changed request scopes also scan fully. Listing fingerprints include rejected roles and persist only after successful ingestion. Backdated or changed jobs beyond the scanned prefix may wait until reconciliation. Fidelity has an explicitly accepted exception for its observed four older leading records; other sources with unverified or observed unreliable ordering retain their existing collection policy. See [coverage and exceptions](docs/DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
+For 38 opted-in sources, hourly queries stop after four consecutive advancing listing pages contain only previously seen, unchanged records. New/changed records reset the counter. First-time initialization and missing/changed scopes still validate the complete configured inventory. Manual backfill mode and scheduled full rescans are removed; completed listing/detail checkpoints do not expire by age. Older-tail jobs and edits visible only inside unchanged details may therefore remain undiscovered. See [coverage and tradeoffs](docs/DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
 
 RTX now discovers jobs through its Phenom Most recent search in 50-row pages, while retaining Workday details, canonical identities and original description dates. Listing/detail title differences are accepted when the application URL and posting/requisition IDs agree; Workday titles control final eligibility and publication. Its durable detail backlog survives an hourly listing stop; the first run of the new listing scope scans fully. Production deployment and the four-page warm-listing cutoff were verified October 31.
 
@@ -117,7 +117,7 @@ Wells Fargo and the other shared Workday boards verify repeated pages against a 
    Briefs summarize deliveries in the primary channels and may mention an opt-in role.
 
 The initial core-feed inventory is recorded silently. Core feeds and direct-source
-initial inventories/backfills suppress known dates before today in `SCHEDULE_TIMEZONE`;
+initial inventories suppress known dates before today in `SCHEDULE_TIMEZONE`;
 today, future, and undated jobs are eligible. After a direct source completes its
 baseline, hourly polls publish newly discovered eligible jobs regardless of posting
 age. This decision survives retries and restarts; previously suppressed jobs stay
@@ -131,7 +131,7 @@ Relative ages such as `3mo` are parsed as old dates. Truly missing/unreadable da
 produce a **No time** label and an INFO log after publication. All jobs must
 pass U.S. location checks. Otherwise eligible internships and new-grad postings may
 advertise future opportunities or talent pools; those descriptions alone do not
-exclude a role. The baseline/backfill date rules still apply.
+exclude a role. The baseline date rules still apply.
 
 ## Database tables
 

@@ -31,7 +31,7 @@ needed for each company.
 - The skill discovers official careers and early-career pages, verifies public collection paths, applies this guide's eligibility/publishing contracts, implements and registers the adapter, tests it, and saves cURLs and documentation. Research-only and curl-only requests stop at that narrower scope.
 - The final handoff includes copyable, tested curl requests for Postman directly in the response, including separate search/detail requests when used and pagination instructions; the saved curl reference supplements those requests.
 - Before claiming complete coverage, follow the [website/API parity checks](JOB_API_DISCOVERY.md#3-prove-filters-work): reconcile complete job-ID sets under equivalent filters, verify actual pagination limits and distinguish ordering differences from missing jobs. Explicitly report any unverified coverage.
-- Audit every inventory endpoint for a supported newest/date-descending control, including existing adapters under repair. Verify tenant-specific values, dates across pages and all track queries; test the setting through terminal pages and changing totals. Update the [ordering matrix](DIRECT_SOURCE_ORDERING.md), identifying unverified/default-only controls, full feeds and sitemaps explicitly. Date sorting never permits an old-date or single-known-ID cutoff; only explicitly opted-in sources may use the shared four-unchanged-page policy with weekly reconciliation.
+- Audit every inventory endpoint for a supported newest/date-descending control, including existing adapters under repair. Verify tenant-specific values, dates across pages and all track queries; test the setting through terminal pages and changing totals. Update the [ordering matrix](DIRECT_SOURCE_ORDERING.md), identifying unverified/default-only controls, full feeds and sitemaps explicitly. Date sorting never permits an old-date or single-known-ID cutoff; only explicitly opted-in sources may use the shared four-unchanged-page policy without scheduled reconciliation.
 - The maintained source is `skills/add-direct-scraper/`; this local installation links `~/.codex/skills/add-direct-scraper` to that folder. Other developers must install/link the skill into their supported Codex skills location. Moving the checkout requires updating the local link. The skill resolves project guides against the active checkout, not a hardcoded checkout path.
 - Blocked endpoints remain documented and unregistered unless a verified alternative works. Genuine employer-name ambiguity may require clarification; users do not need to supply careers URLs or API details. No skill can guarantee access to every employer.
 - Integration does not imply runtime restart, deployment, commit/push, `.env` changes, or real Discord messages. Those actions require separate user scope and applicable repository authorization.
@@ -280,7 +280,7 @@ Use verified U.S./career-stage filters and newest-first sorting when supported, 
 local validation. Do not restrict recurring discovery to today's jobs or stop at an
 old posting date: a newly visible job may carry an older provider date. Continue to
 verified end markers within the documented scope; retain schema, ordering and actual
-row/page limits. Original dates remain display evidence and control baseline/backfill
+row/page limits. Original dates remain display evidence and control baseline
 eligibility in the shared runner. IBM's newest-60 window and other explicitly bounded
 sources retain their documented scope; do not claim full-inventory coverage for them.
 
@@ -470,12 +470,12 @@ company JSON
 
 Each company source has feed progress plus a separate durable publication baseline:
 
-- Initial inventories and explicit backfills queue current-day, future and undated jobs, recording known historical jobs as suppressed. The first complete pass after rollout uses this same policy.
+- Initial inventories queue current-day, future and undated jobs, recording known historical jobs as suppressed. The first complete pass after rollout uses this same policy.
 - After that baseline, regular hourly runs queue newly discovered eligible jobs regardless of posting age. Preserve original dates; never substitute discovery time. Existing suppressed or sent jobs remain deduplicated.
 - Call `CompanySourceRunner.run(..., backfill=True)` when deliberately importing expanded/historical scope. This selects date-based publication and ignores the shared API detail cache; it does not itself clear an adapter-specific checkpoint. Reset adapter checkpoints must expose `requires_baseline` after restoration; Meta, RTX and the shared sitemap collector implement this signal. A changed source URL also establishes a new baseline.
 - Baseline completion follows successful ingestion of every continuation batch and checkpoint save. A failed or interrupted initial/backfill run keeps date checks enabled across restart. Individual rejected jobs keep their documented retry/refresh cadence.
 - Persist the delivery decision through shared ingestion. The publisher must honor it for primary sends, midnight/restart retries, direct copies and daily briefs; aggregator observations cannot bypass date checks.
-- Run `tests/test_direct_discovery_policy.py` with runner/publisher/checkpoint tests. It covers rollout, both tracks, old-date discoveries, repeat suppression, explicit backfill, checkpoint resets, interrupted batches, restart/midnight delivery, direct copies, briefs and safe operator diagnostics for publication-state failures.
+- Run `tests/test_direct_discovery_policy.py` with runner/publisher/checkpoint tests. It covers rollout, both tracks, old-date discoveries, repeat suppression, scope changes, checkpoint resets, interrupted batches, restart/midnight delivery, direct copies, briefs and safe operator diagnostics for publication-state failures.
 
 `RECENT_CATCHUP_HOURS=0` is recommended for local/dev testing when old suppressed
 deliveries should not be promoted. It is separate from normal future delivery.
@@ -502,9 +502,9 @@ the configured channels. Never commit or screenshot `.env` or a bot token.
 ### API inventory and detail reuse
 
 - Prefer a working verified API over XML. For a missing sort control, compare default job IDs and dates with the official site under equivalent filters; an unsorted or undated match does not establish newest-first ordering.
-- Only verified newest-first sources opt into the shared four-consecutive-unchanged-page rule. Preserve complete initial/backfill scans, weekly per-query reconciliation, independent queries and existing verification reads.
+- Only verified newest-first sources opt into the shared four-consecutive-unchanged-page rule. Preserve complete initial/new-scope scans, independent queries and existing verification reads. Do not add manual backfill modes or scheduled full rescans.
 - Detail-reading API adapters opt into `supports_detail_inventory`; wrap the complete sequential detail/eligibility loop with `detail_candidates`, or pass `source=self` to `detail_batches`. Validate listing envelopes and identities before skipping known fingerprints. Hash stable public rows, not loop positions. Never pre-materialize the sequential iterator.
-- Completed accepted and ineligible checks can skip HTTP until a listing changes or the next Sunday 2 AM New York refresh boundary arrives. Missing/blocked details stay due through the shared skip/defer hooks. Commit through the runner only after successful ingestion, and test failure/restart/backfill behavior. Existing checkpointed sources retain their own documented schedules.
+- Completed accepted and ineligible checks can skip HTTP until a listing changes; elapsed time alone must not expire completed checks. Missing/blocked details stay due through the shared skip/defer hooks. Commit through the runner only after successful ingestion, and test failure/restart/calendar-boundary behavior. Existing checkpointed sources retain their own documented schedules.
 
 ## 9. Scheduling, concurrency, and failure behavior
 
@@ -829,7 +829,7 @@ Copy this checklist into the pull request:
 [ ] Documented method, endpoint, filters, sort, fields, and pagination
 [ ] Confirmed stable job ID and direct company application URL
 [ ] Confirmed posting-date and U.S.-location fields
-[ ] Kept recurring discovery independent of posting age; verified baseline/backfill date checks
+[ ] Kept recurring discovery independent of posting age; verified baseline date checks
 [ ] Added job_bot/company_sources/companies/<company>.py
 [ ] Used AsyncHttpClient and bounded pages/results
 [ ] Mapped records to the complete JobObservation contract
@@ -897,7 +897,7 @@ strategies merge into the rest of the application.
 
 Northrop registration retains the companies-3 / 🇫 choice. Current PCS API tests cover search ordering, advisory totals, eligibility and cached detail avoidance; legacy XML tests explicitly target the inactive implementation.
 
-The historical Northrop XML checkpoint used accepted/rejected fingerprints and a seven-day refresh. The registered API now uses the shared weekly caches and leaves old XML state unused. Existing canonical jobs do not replace the first complete API inventory.
+The historical Northrop XML checkpoint used accepted/rejected fingerprints and a seven-day refresh. The registered API now uses the shared persistent caches and leaves old XML state unused. Existing canonical jobs do not replace the first complete API inventory.
 
 Batch continuation requires a checkpoint and restore hook. Request it only while an initial scan remains unfinished; never advance state before shared ingestion and success recording complete. Preserve pacing across batch boundaries and test restart, write failure and partial ingestion.
 
