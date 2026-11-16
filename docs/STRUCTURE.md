@@ -153,7 +153,7 @@ Core application code.
 - `companies/rippling.py` -- Rippling country-scoped ATS pagination and public detail hydration with local early-career gates
 - `companies/rivian.py` -- Rivian bounded U.S. Jibe inventory with technical early-career gates including eligible application pools
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
-- `companies/rtx.py` -- RTX newest-first Phenom listing, incremental polling and durable Workday detail backlog
+- `companies/rtx.py` -- RTX newest-first Phenom polling and durable change-driven Workday detail backlog
 - `companies/salesforce.py` -- Salesforce worker-parsed summary/description feeds with local U.S. technical early-career gates
 - `companies/shopify.py` -- Shopify current/legacy data inventories, detail location validation and local eligibility
 - `companies/skydio.py` -- Skydio complete Ashby board, local technical early-career gates and safe failures
