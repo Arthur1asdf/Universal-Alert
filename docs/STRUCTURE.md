@@ -90,7 +90,7 @@ Core application code.
 - `companies/axiomspace.py` -- paced Axiom Space API collection, deferred 429s and cached newest-first checks
 - `companies/baesystems.py` -- BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates
 - `companies/block.py` -- Block verified Greenhouse board and canonical HTTPS job URLs
-- `companies/blueorigin.py` -- Blue Origin API collection with cached detail checks
+- `companies/blueorigin.py` -- paced Blue Origin API collection, deferred 429s and cached detail checks
 - `companies/boeing.py` -- Boeing HTML-card search API, concurrent JobPosting details and atomic failures
 - `companies/boozallen.py` -- Booz Allen Hamilton API collection with cached detail checks
 - `companies/brex.py` -- Brex verified Greenhouse tenant and corporate job URL contract
