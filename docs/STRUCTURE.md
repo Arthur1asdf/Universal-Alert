@@ -419,7 +419,7 @@ Optional category mirror system for routing jobs into themed threads.
 
 Test suite. Fixtures in `tests/fixtures/`.
 
-- `conftest.py` -- shared fixtures; isolates credentials, proxies and real T-Mobile/Northrop/Verizon/Walmart pacing in mocked tests
+- `conftest.py` -- shared credentials/proxy/pacing isolation and Morgan Stanley capture-date clock
 - `sitemap_helpers.py` -- Minimal namespaced sitemap fixture encoding
 - `test_abbott_company_source.py` -- Abbott pagination/transport operator evidence, public visibility, eligibility and no-partial-ingestion regressions
 - `test_added_company_sources.py` -- Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions
