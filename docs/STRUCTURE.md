@@ -146,7 +146,7 @@ Core application code.
 - `companies/playstation.py` -- PlayStation twelve-board Greenhouse inventory with local U.S. technical early-career gates
 - `companies/proctergamble.py` -- P&G public Phenom pagination and local technical early-career qualification checks
 - `companies/publix.py` -- Publix full WordPress inventory, header identity validation, local eligibility and safe diagnostics
-- `companies/qualcomm.py` -- paced Qualcomm public careers inventory with deferred rate limits
+- `companies/qualcomm.py` -- paced Qualcomm API collection with cached detail checks and verified newest-first overlap
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
 - `companies/reddit.py` -- Reddit full Greenhouse board with local U.S. technical early-career gates and shared safe diagnostics
 - `companies/redhat.py` -- Red Hat verified public careers inventory
