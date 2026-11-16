@@ -67,6 +67,8 @@ class SourceProxyRoute:
         connection_failure = False
         while current is not None and id(current) not in seen:
             seen.add(id(current))
+            if getattr(current, "verification_required", False):
+                return False
             status = getattr(current, "status", None) or extract_http_status(current)
             if status is not None:
                 # Auth/quota failures (407), 429, and server errors are not fixed
