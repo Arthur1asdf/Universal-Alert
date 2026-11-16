@@ -401,7 +401,7 @@ Core application code.
 - `async_work.py` -- context-preserving synchronous workers drained before cancellation releases caller locks
 - `feed_normalization.py` -- application URL validation without rewriting, advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
-- `http.py` -- HTTP clients with anonymous Workday sessions/outage signals, paced retries, safe diagnostics and cooldowns
+- `http.py` -- HTTP clients with anonymous Workday sessions/outage signals, explicit challenge detection, paced retries and safe diagnostics
 - `normalization.py` -- preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
@@ -586,6 +586,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
 - `test_wellsfargo_recovery.py` -- Wells Fargo search recovery, cancellation, cooldown and operator evidence regressions
 - `test_whatnot_company_source.py` -- Whatnot real tracks, malformed records, atomic operator errors and durable HTTP/cooldown checks
+- `test_workday_access_challenges.py` -- Cloudflare challenge detection, Workday atomic failures, durable deferral, recovery and operator privacy
 - `test_workday_availability.py` -- verified Workday outages, quiet operator reports, mixed failures, saved progress, privacy and recovery
 - `test_workday_board_rewinds.py` -- Workday reordered/moving heads, duplicate continuation, atomic failure and operator regressions
 - `test_workday_http_availability.py` -- Workday outage evidence, privacy, status handling, redirect guards and cancellation

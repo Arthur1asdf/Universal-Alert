@@ -727,7 +727,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/epic_ux.html": "sanitized Epic UX internship requirements and application link",
     # utils
     "job_bot/utils/feed_normalization.py": "application URL validation without rewriting, advisory host matching, location validation, text cleaning",
-    "job_bot/utils/http.py": "HTTP clients with anonymous Workday sessions/outage signals, paced retries, safe diagnostics and cooldowns",
+    "job_bot/utils/http.py": "HTTP clients with anonymous Workday sessions/outage signals, explicit challenge detection, paced retries and safe diagnostics",
     "job_bot/utils/proxy_routing.py": "independent company proxy selection, bounded failover, and rate-limit cooldowns",
     "job_bot/utils/html.py": "HTML tag stripping",
     "job_bot/utils/normalization.py": "preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection",
@@ -751,6 +751,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_workday_availability.py": "verified Workday outages, quiet operator reports, mixed failures, saved progress, privacy and recovery",
     "tests/test_temporary_html_warnings.py": "HTML warnings and escalation across restarts, recovery, source isolation, checkpoints and private-state failures",
     "tests/test_workday_http_availability.py": "Workday outage evidence, privacy, status handling, redirect guards and cancellation",
+    "tests/test_workday_access_challenges.py": "Cloudflare challenge detection, Workday atomic failures, durable deferral, recovery and operator privacy",
     "tests/test_company_http_recovery.py": "Real-client retry budgets including HTTP 520, stalled bodies, operator reports, cleanup and cooldowns",
     "tests/test_company_source_retries.py": "deferred alerts, structured Leidos cooldown restoration, persistent backoff and recovery budgets",
 }

@@ -67,6 +67,11 @@ def _diagnostic_url(url: str) -> str:
     return urlunsplit((parsed.scheme, parsed.netloc.rsplit("@", 1)[-1], parsed.path, "", ""))
 
 
+def _cloudflare_challenge(headers: Mapping[str, str]) -> bool:
+    return any(key.lower() == 'cf-mitigated' and value.strip().lower() == 'challenge'
+               for key, value in headers.items())
+
+
 class HttpTimeoutError(RuntimeError):
     """A local deadline, with safe timing evidence rather than exception text."""
 
@@ -122,6 +127,8 @@ class HttpResponseError(RuntimeError):
                  next_step: str, egress_retryable: bool = False, failure_reason: str = "",
                  body_incomplete: bool = False, response_headers: Mapping[str, str] | None = None) -> None:
         self.status, self.egress_retryable, self.failure_reason = status, egress_retryable, failure_reason
+        self.verification_required = False
+        self.verification_retry_after_seconds = 0.0
         self.next_step = next_step
         mime = content_type.split(";", 1)[0].strip().lower()
         self.http_diagnostics = {
@@ -150,7 +157,14 @@ class HttpResponseError(RuntimeError):
                                     else 'present/non-numeric' if retry else 'absent',
             )
             if (status, action) in {(405, 'captcha'), (202, 'challenge')}:
+                self.verification_required = True
                 observed += f'; response header identifies AWS WAF {action.upper()}'
+            if _cloudflare_challenge(response_headers):
+                self.verification_required = True
+                self.http_diagnostics['cf_mitigated'] = 'challenge'
+                observed += '; response header identifies a Cloudflare verification challenge'
+            if self.verification_required:
+                self.verification_retry_after_seconds = retry_after_seconds(retry)
                 next_step += ' The service requires verification; this client does not solve its challenge.'
                 self.next_step = next_step
         self.scrape_summary = observed
@@ -609,6 +623,17 @@ class AsyncHttpClient:
                 self.retry_attempts += int(attempt > 0)
                 timing.retries += int(attempt > 0)
                 response = await self.session.request(method, url, **kwargs)
+                if _cloudflare_challenge(getattr(response, 'headers', {})):
+                    response.release()
+                    error = HttpResponseError(
+                        method, url, phase="HTTP response", observed=f"HTTP {response.status}",
+                        elapsed=time.monotonic() - started, attempts=timing.attempts,
+                        timeout=self._timeout_settings(kwargs).total, status=response.status,
+                        content_type=response.headers.get("Content-Type", ""), response_headers=response.headers,
+                        next_step="No immediate retry; inspect the site's verification requirements or approved API access.",
+                    )
+                    error.http_diagnostics['body_read'] = 'skipped: explicit verification challenge'
+                    raise error
                 if (response.status == 521 and _workday_cxs_url(url)
                         and _workday_cxs_url(str(getattr(response, "url", url)))
                         and response.headers.get("Server", "").lower() == "cloudflare"
@@ -906,6 +931,14 @@ class ImpersonatingHttpClient:
                 response = await session.request(
                     method, url, timeout=self._timeout_seconds, **kwargs
                 )
+                if _cloudflare_challenge(getattr(response, 'headers', {})):
+                    raise HttpResponseError(
+                        method, url, phase="HTTP response", observed=f"HTTP {response.status_code}",
+                        elapsed=time.monotonic() - started, attempts=attempt + 1,
+                        timeout=self._timeout_seconds, status=response.status_code,
+                        content_type=response.headers.get("Content-Type", ""), response_headers=response.headers,
+                        next_step="No immediate retry; inspect the site's verification requirements or approved API access.",
+                    )
                 if response.status_code in expected_status:
                     response._job_bot_elapsed = time.monotonic() - started
                     response._job_bot_attempts = attempt + 1

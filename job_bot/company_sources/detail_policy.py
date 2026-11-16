@@ -39,7 +39,7 @@ def blocked_detail(source_id, *, checkpointed=False):
     try:
         yield attempt
     except HttpResponseError as error:
-        if error.status != 403:
+        if error.status != 403 or error.verification_required:
             raise
         attempt.blocked = True
         log_blocked_detail(source_id, error.http_diagnostics, checkpointed=checkpointed)

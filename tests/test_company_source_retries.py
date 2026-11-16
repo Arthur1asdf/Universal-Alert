@@ -283,11 +283,13 @@ async def test_repeated_rate_limits_back_off_after_alert_budget(retry_bot):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('status,action', [(405, 'captcha'), (202, 'challenge')])
-async def test_explicit_verification_persists_backoff_and_recovers(retry_bot, status, action):
+@pytest.mark.parametrize('header,status,action', [('X-Amzn-Waf-Action', 405, 'captcha'),
+    ('X-Amzn-Waf-Action', 202, 'challenge'), ('cf-mitigated', 429, 'challenge'),
+    ('cf-mitigated', 403, 'challenge'), ('cf-mitigated', 200, 'challenge')])
+async def test_explicit_verification_persists_backoff_and_recovers(retry_bot, header, status, action):
     bot = retry_bot
     for attempt, delay in enumerate((3600, 7200, 14400, 28800, 57600, 86400, 86400), 1):
-        bot.responses.append(Response(status, {'X-Amzn-Waf-Action': action, 'Set-Cookie': 'private-token'}))
+        bot.responses.append(Response(status, {header: action, 'Set-Cookie': 'private-token'}))
         stats, sent = await bot.run(bot.pipeline())
         row = await bot.database.get_latest_source_run(bot.source.source_id)
         metadata = json.loads(row['metadata'])
@@ -312,7 +314,7 @@ async def test_explicit_verification_persists_backoff_and_recovers(retry_bot, st
     bot.responses.append(Response())
     recovered, _ = await bot.run(bot.pipeline())
     assert recovered.source_results[0].status == 'fetched'
-    bot.responses.append(Response(status, {'x-amzn-waf-action': action, 'Retry-After': '172800'}))
+    bot.responses.append(Response(status, {header: action, 'Retry-After': '172800'}))
     await bot.run(bot.pipeline())
     metadata = json.loads((await bot.database.get_latest_source_run(bot.source.source_id))['metadata'])
     assert metadata['verification_attempts'] == 1 and metadata['refusal_backoff_seconds'] == 172800

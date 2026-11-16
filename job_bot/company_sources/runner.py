@@ -553,12 +553,11 @@ class CompanySourceRunner:
                                   "a longer upstream Retry-After is still honored. Check the public endpoint's rate limits.",
                     )
                 elif (deferred_rate_limits and isinstance(exc, HttpResponseError)
-                      and (exc.status, exc.http_diagnostics.get("waf_action")) in {(405, "captcha"), (202, "challenge")}):
-                    verification_attempts += 1
-                    delay = self._refusal_delay(verification_attempts)
-                    header_delay = exc.http_diagnostics.get("retry_after_seconds")
-                    if type(header_delay) is int:
-                        delay = max(delay, header_delay)
+                      and exc.verification_required):
+                    # Continue the effective backoff if an earlier 429 lacked
+                    # challenge evidence, excluding its quiet retry allowance.
+                    verification_attempts = max(verification_attempts, rate_limit_attempts - retry_limit) + 1
+                    delay = max(self._refusal_delay(verification_attempts), exc.verification_retry_after_seconds)
                     stats.next_due_at = datetime.now(UTC) + timedelta(seconds=delay)
                     metadata.update(verification_attempts=verification_attempts, verification_scope=source_path,
                                     retry_at=stats.next_due_at.isoformat(), refusal_backoff_seconds=delay)
@@ -684,6 +683,9 @@ class CompanySourceRunner:
         if previous is None or previous["status"] not in {"error", "retry_pending"}:
             return 0, None
         metadata = json.loads(previous["metadata"])
+        if metadata.get("verification_attempts") and metadata.get("verification_scope"):
+            # A challenged HTTP 429 is owned by the verification state reader.
+            return 0, None
         # The typed 429 handler owns these fields. Adapter wording is presentation
         # and may omit the literal "returned 429" recognized by the legacy reader.
         attempts = metadata.get("rate_limit_attempts")
