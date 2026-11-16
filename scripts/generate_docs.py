@@ -745,7 +745,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "deploy/job-bot-auto-update.sh": "stops the bot before updates and verifies current-invocation polling",
     "tests/test_deploy.py": "deployment order, failure handling, readiness, and unit rendering",
     # tests
-    "tests/conftest.py": "shared fixtures; isolates credentials, proxies and real T-Mobile/Northrop/Verizon/Walmart pacing in mocked tests",
+    "tests/conftest.py": "shared credentials/proxy/pacing isolation and Morgan Stanley capture-date clock",
     "tests/test_proxy_routing.py": "source routing isolation, sticky failover, rate limits, and multi-source poll coverage",
     "tests/test_greenhouse_body_recovery.py": "DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup",
     "tests/test_workday_availability.py": "verified Workday outages, quiet operator reports, mixed failures, saved progress, privacy and recovery",

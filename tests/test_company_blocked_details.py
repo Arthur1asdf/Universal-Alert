@@ -104,7 +104,7 @@ class BlockOneDetail:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('key', DETAIL_SOURCES)
-async def test_blocked_detail_continues_and_next_poll_recovers(key, monkeypatch, caplog):
+async def test_blocked_detail_continues_and_next_poll_recovers(key, monkeypatch, caplog, morganstanley_verification_date):
     monkeypatch.setattr('asyncio.sleep', AsyncMock())
     caplog.set_level(logging.INFO)
     baseline = await create_company_source(key, fixture_client(key)).fetch()
@@ -115,6 +115,8 @@ async def test_blocked_detail_continues_and_next_poll_recovers(key, monkeypatch,
     assert fault.calls > 1, key
     expected = {o.application_url for o in baseline.observations}
     actual = {o.application_url for o in result.observations}
+    if key == 'morganstanley':
+        assert len(expected) > 1 and actual  # Exercise an eligible sibling, not just an ineligible detail.
     assert actual <= expected
     assert len(actual) >= len(expected) - 1
     assert result.rejected >= baseline.rejected

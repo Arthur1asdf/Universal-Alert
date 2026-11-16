@@ -302,7 +302,7 @@ def test_skip_policy_covers_every_registered_company():
 @pytest.mark.asyncio
 @pytest.mark.parametrize('key', SOURCES)
 @pytest.mark.parametrize('mode', ['missing', 'null', 'blank', 'wrong_type'])
-async def test_incomplete_job_does_not_abort_other_jobs(key, mode, caplog, monkeypatch):
+async def test_incomplete_job_does_not_abort_other_jobs(key, mode, caplog, monkeypatch, morganstanley_verification_date):
     if key in {"northropgrumman", "meta", "rtx"}:
         monkeypatch.setattr(COMPANY_SOURCE_REGISTRY[key], "detail_interval_seconds", 0)
     if key == "rtx":
