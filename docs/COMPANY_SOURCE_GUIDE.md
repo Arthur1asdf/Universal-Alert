@@ -31,7 +31,7 @@ needed for each company.
 - The skill discovers official careers and early-career pages, verifies public collection paths, applies this guide's eligibility/publishing contracts, implements and registers the adapter, tests it, and saves cURLs and documentation. Research-only and curl-only requests stop at that narrower scope.
 - The final handoff includes copyable, tested curl requests for Postman directly in the response, including separate search/detail requests when used and pagination instructions; the saved curl reference supplements those requests.
 - Before claiming complete coverage, follow the [website/API parity checks](JOB_API_DISCOVERY.md#3-prove-filters-work): reconcile complete job-ID sets under equivalent filters, verify actual pagination limits and distinguish ordering differences from missing jobs. Explicitly report any unverified coverage.
-- Audit every inventory endpoint for a supported newest/date-descending control, including existing adapters under repair. Verify tenant-specific values, dates across pages and all track queries; test the setting through terminal pages and changing totals. Update the [ordering matrix](DIRECT_SOURCE_ORDERING.md), identifying unverified/default-only controls, full feeds and sitemaps explicitly. Date sorting never permits an old-date or single-known-ID cutoff; only explicitly opted-in sources may use the shared four-unchanged-page policy with weekly reconciliation.
+- Audit every inventory endpoint for a supported newest/date-descending control, including existing adapters under repair. Verify tenant-specific values, dates across pages and all track queries; test the setting through terminal pages and changing totals. Update the [ordering matrix](DIRECT_SOURCE_ORDERING.md), identifying unverified/default-only controls, full feeds and sitemaps explicitly. Date sorting never permits an old-date or single-known-ID cutoff; only explicitly opted-in sources may use the shared four-unchanged-page policy without scheduled reconciliation.
 - The maintained source is `skills/add-direct-scraper/`; this local installation links `~/.codex/skills/add-direct-scraper` to that folder. Other developers must install/link the skill into their supported Codex skills location. Moving the checkout requires updating the local link. The skill resolves project guides against the active checkout, not a hardcoded checkout path.
 - Blocked endpoints remain documented and unregistered unless a verified alternative works. Genuine employer-name ambiguity may require clarification; users do not need to supply careers URLs or API details. No skill can guarantee access to every employer.
 - Integration does not imply runtime restart, deployment, commit/push, `.env` changes, or real Discord messages. Those actions require separate user scope and applicable repository authorization.
@@ -280,7 +280,7 @@ Use verified U.S./career-stage filters and newest-first sorting when supported, 
 local validation. Do not restrict recurring discovery to today's jobs or stop at an
 old posting date: a newly visible job may carry an older provider date. Continue to
 verified end markers within the documented scope; retain schema, ordering and actual
-row/page limits. Original dates remain display evidence and control baseline/backfill
+row/page limits. Original dates remain display evidence and control baseline
 eligibility in the shared runner. IBM's newest-60 window and other explicitly bounded
 sources retain their documented scope; do not claim full-inventory coverage for them.
 
@@ -470,15 +470,15 @@ company JSON
 
 Each company source has feed progress plus a separate durable publication baseline:
 
-- Initial inventories and explicit backfills queue current-day, future and undated jobs, recording known historical jobs as suppressed. The first complete pass after rollout uses this same policy.
+- Initial inventories queue current-day, future and undated jobs, recording known historical jobs as suppressed. The first complete pass after rollout uses this same policy.
 - After that baseline, regular hourly runs queue newly discovered eligible jobs regardless of posting age. Preserve original dates; never substitute discovery time. Existing suppressed or sent jobs remain deduplicated.
-- Call `CompanySourceRunner.run(..., backfill=True)` when deliberately importing expanded/historical scope. This selects date-based publication and ignores the shared API detail cache; it does not itself clear an adapter-specific checkpoint. Reset adapter checkpoints must expose `requires_baseline` after restoration; Meta, RTX and the shared sitemap collector implement this signal. A changed source URL also establishes a new baseline.
-- Baseline completion follows successful ingestion of every continuation batch and checkpoint save. A failed or interrupted initial/backfill run keeps date checks enabled across restart. Individual rejected jobs keep their documented retry/refresh cadence.
+- The manual backfill argument is removed. An actual source URL or discovery-scope change establishes a new date-checked baseline; checkpoint restoration must expose `requires_baseline` when initialization is incomplete. Preserve existing checkpoints on deployment instead of clearing them to trigger a historical sweep.
+- Baseline completion follows successful ingestion of every continuation batch and checkpoint save. A failed or interrupted initial run keeps date checks enabled across restart. Individual rejected jobs keep their documented retry/refresh cadence.
 - Persist the delivery decision through shared ingestion. The publisher must honor it for primary sends, midnight/restart retries, direct copies and daily briefs; aggregator observations cannot bypass date checks.
-- Run `tests/test_direct_discovery_policy.py` with runner/publisher/checkpoint tests. It covers rollout, both tracks, old-date discoveries, repeat suppression, explicit backfill, checkpoint resets, interrupted batches, restart/midnight delivery, direct copies, briefs and safe operator diagnostics for publication-state failures.
+- Run `tests/test_direct_discovery_policy.py` with runner/publisher/checkpoint tests. It covers rollout, both tracks, old-date discoveries, repeat suppression, scope changes, checkpoint resets, interrupted batches, restart/midnight delivery, direct copies, briefs and safe operator diagnostics for publication-state failures.
 
-`RECENT_CATCHUP_HOURS=0` is recommended for local/dev testing when old suppressed
-deliveries should not be promoted. It is separate from normal future delivery.
+Suppressed core-feed deliveries are never promoted through startup catch-up.
+The retired `RECENT_CATCHUP_HOURS` setting is ignored in every environment.
 
 ### Discord routing
 
@@ -502,9 +502,9 @@ the configured channels. Never commit or screenshot `.env` or a bot token.
 ### API inventory and detail reuse
 
 - Prefer a working verified API over XML. For a missing sort control, compare default job IDs and dates with the official site under equivalent filters; an unsorted or undated match does not establish newest-first ordering.
-- Only verified newest-first sources opt into the shared four-consecutive-unchanged-page rule. Preserve complete initial/backfill scans, weekly per-query reconciliation, independent queries and existing verification reads.
+- Only verified newest-first sources opt into the shared four-consecutive-unchanged-page rule. Preserve complete initial/new-scope scans, independent queries and existing verification reads. Do not add manual backfill modes or scheduled full rescans.
 - Detail-reading API adapters opt into `supports_detail_inventory`; wrap the complete sequential detail/eligibility loop with `detail_candidates`, or pass `source=self` to `detail_batches`. Validate listing envelopes and identities before skipping known fingerprints. Hash stable public rows, not loop positions. Never pre-materialize the sequential iterator.
-- Completed accepted and ineligible checks can skip HTTP until a listing changes or the next Sunday 2 AM New York refresh boundary arrives. Missing/blocked details stay due through the shared skip/defer hooks. Commit through the runner only after successful ingestion, and test failure/restart/backfill behavior. Existing checkpointed sources retain their own documented schedules.
+- Completed accepted and ineligible checks can skip HTTP until a listing changes; elapsed time alone must not expire completed checks. Missing/blocked details stay due through the shared skip/defer hooks. Commit through the runner only after successful ingestion, and test failure/restart/calendar-boundary behavior. Checkpointed sources retain their persisted progress and individual failure retries without periodic completed-detail refresh.
 
 ## 9. Scheduling, concurrency, and failure behavior
 
@@ -599,8 +599,6 @@ REQUEST_TIMEOUT_SECONDS=20
 REQUEST_RETRIES=2
 USER_AGENT=...
 
-# Dev delivery behavior
-RECENT_CATCHUP_HOURS=0
 ```
 
 IBM's public endpoint needs no IBM-specific environment value. New public adapters
@@ -829,7 +827,7 @@ Copy this checklist into the pull request:
 [ ] Documented method, endpoint, filters, sort, fields, and pagination
 [ ] Confirmed stable job ID and direct company application URL
 [ ] Confirmed posting-date and U.S.-location fields
-[ ] Kept recurring discovery independent of posting age; verified baseline/backfill date checks
+[ ] Kept recurring discovery independent of posting age; verified baseline date checks
 [ ] Added job_bot/company_sources/companies/<company>.py
 [ ] Used AsyncHttpClient and bounded pages/results
 [ ] Mapped records to the complete JobObservation contract
@@ -897,13 +895,13 @@ strategies merge into the rest of the application.
 
 Northrop registration retains the companies-3 / 🇫 choice. Current PCS API tests cover search ordering, advisory totals, eligibility and cached detail avoidance; legacy XML tests explicitly target the inactive implementation.
 
-The historical Northrop XML checkpoint used accepted/rejected fingerprints and a seven-day refresh. The registered API now uses the shared weekly caches and leaves old XML state unused. Existing canonical jobs do not replace the first complete API inventory.
+The historical Northrop XML checkpoint used accepted/rejected fingerprints and a seven-day refresh; the retained reader now removes that age-based refresh while keeping the checkpoint format. The registered API now uses the shared persistent caches and leaves old XML state unused. Existing canonical jobs do not replace the first complete API inventory.
 
 Batch continuation requires a checkpoint and restore hook. Request it only while an initial scan remains unfinished; never advance state before shared ingestion and success recording complete. Preserve pacing across batch boundaries and test restart, write failure and partial ingestion.
 
 Meta public JSON-LD fixtures retain only job fields and exclude session configuration. Do not treat sitemap generation times as posting dates or professional experience as an academic requirement.
 
-Meta version 5 fingerprints canonical job URLs and ignores all sitemap generation hints, including mixed, missing and singleton timestamps. Version-3/4 checkpoints migrate validated IDs while preserving check times; version 4 retains its initial-completion flag and version 3 resumes initial coverage. Older seen-ID-only state rebuilds the baseline. Existing details refresh weekly. Regression coverage must distinguish timestamp churn from real URL additions/removals and verify safe operator diagnostics without partial ingestion. Parser fixtures exclude session fields; original JobPosting dates, U.S. alternatives and technical early-career gates remain required.
+Meta version 5 fingerprints canonical job URLs and ignores all sitemap generation hints, including mixed, missing and singleton timestamps. Version-3/4 checkpoints migrate validated IDs while preserving check times; version 4 retains its initial-completion flag and version 3 resumes initial coverage. Older seen-ID-only state rebuilds the baseline. Existing completed details do not expire by age; test reuse after long downtime and rechecks for new/reappearing IDs. Regression coverage must distinguish timestamp churn from real URL additions/removals and verify safe operator diagnostics without partial ingestion. Parser fixtures exclude session fields; original JobPosting dates, U.S. alternatives and technical early-career gates remain required.
 
 Meta is registered with companies-3 / 🇬. Initial collection drains batches under the shared runner; later polls are limited to one batch. HTTP/schema errors and rate limits preserve earlier commits. The initial 1,215-URL scan is approximately 40 minutes at two-second pacing; the full initial orchestration was verified with isolated tests, not a live full-board run.
 
@@ -914,9 +912,9 @@ Final combined release validation against current main: **5,541 tests passed, 28
 ### RTX verification
 
 - Run the shared source/logo smokes with `rtx`. One source smoke checks a complete listing and one paced detail batch; it does not drain initial continuation or establish full eligible totals. Six real software/electrical/avionics excerpts support both tracks and multiple U.S. locations; date boundaries, additional role variants and failures in tests are explicitly synthetic.
-- Cover raw-offset pagination, advisory totals, quiet incomplete records, safe detail identities, original description dates, required versus preferred/academic experience, batch restart and weekly refreshes. Keep checkpoints behind successful shared ingestion. Exercise late 429 cooldowns, body recovery, operator evidence, both-track SQLite/fake-Discord delivery and notification registry coverage. Production activation and panel verification require deployment.
+- Cover raw-offset pagination, advisory totals, quiet incomplete records, safe detail identities, original description dates, required versus preferred/academic experience, batch restart and reuse across calendar boundaries. Keep checkpoints behind successful shared ingestion. Exercise late 429 cooldowns, body recovery, operator evidence, both-track SQLite/fake-Discord delivery and notification registry coverage. Production activation and panel verification require deployment.
 - Title-drift regressions must accept matching canonical links (including the supported locale prefix), use Workday titles for publication/eligibility, and checkpoint both accepted and ineligible details. Requisition, posting-ID and application-path conflicts must reach rendered operator reports with the field name, safe response/timing evidence and no partial ingestion or checkpoint save.
-- For an authorized manual RTX catch-up, pause the existing runtime before backing up its checkpoint, incremental inventory, discovery baseline and feed state. Clear only the adapter checkpoint's `initial_complete` flag, retaining entries and pending rows, then restart the normal runtime. It re-enters the date baseline and drains consecutive checkpointed batches at the existing pacing; historical jobs remain suppressed. Preserve HTTP 403 deferrals and 429 cooldowns. Verify saved completion, the incremental cache and restored discovery baseline; any remaining pending rows must be explained by individual deferred details. Do not start a competing collector against the same checkpoint.
+- Manual RTX catch-up is retired. Preserve completed checkpoints and discovery baselines during deployment; do not clear `initial_complete` to replay an existing inventory. Initial collection and changed-scope validation still use the normal runtime at existing pacing, with HTTP 403 deferrals and 429 cooldowns retained.
 
 RTX release validation on 2026-10-19: the full suite passed 6,240 tests with 28 environment-dependent skips using localhost socket access. The final required-experience refinement passed all 127 RTX tests. Notification registry coverage, source/logo smokes, generated documentation, local Markdown file links and whitespace checks passed; deployment and live panel verification remain pending.
 
@@ -1105,7 +1103,7 @@ Whatnot validation on 2026-10-23: 193 focused adapter/unknown-record/two-pass ch
 ### Atlassian verification
 
 - Use the shared source/logo smoke commands with `atlassian`. The seven-row real-format gallery fixture and five sanitized detail excerpts cover real internship/graduate, research/AI, foreign, senior and marketing cases; hardware and delivery-date mutations are synthetic.
-- Preserve all six officially linked iCIMS sitemap portals and validated individual details. Shared malformed-record tests cover nested country/city fields; unknown individual jobs skip, while XML/envelope and public identity conflicts discard the current batch. Test checkpoint restart, weekly refresh and cross-portal ID deduplication.
+- Preserve all six officially linked iCIMS sitemap portals and validated individual details. Shared malformed-record tests cover nested country/city fields; unknown individual jobs skip, while XML/envelope and public identity conflicts discard the current batch. Test checkpoint restart, persistent cache reuse and cross-portal ID deduplication.
 - October 23 validation: targeted Atlassian tests, notification/logo/runner checks and both live smoke commands passed. The full suite initially passed 10,744 tests with 30 skips; all 11 localhost-server failures/errors passed when rerun with loopback binding permitted. No production database or Discord messages were used.
 - Run the Atlassian adapter tests, shared record/unknown-job tests, notification/logo suites and full repository suite. Two-pass SQLite/fake-Discord tests verify both tracks, historical suppression and primary/direct/All Jobs copies; HTTP recovery, operator attachments and durable cooldown exhaustion/reset have dedicated regressions. [Discovery evidence](DIRECT_SCRAPER_CURLS.md#atlassian).
 
@@ -1150,8 +1148,8 @@ The eleven-record public fixture retains the duties, career segmentation and qua
 - Follow [the discovery policy](JOB_API_DISCOVERY.md): use a verified public API first, then an official XML sitemap if no usable API exists. Verified public search APIs may supply HTML cards directly or inside JSON. Test their page/filter/termination contract just as for structured JSON; continue to exclude crawling full HTML listings or listing hydration. Individual HTML details and necessary public API bootstrap remain permitted. If both routes are unavailable/incomplete, report the blocked source rather than silently reverting to HTML collection.
 - Choose by equivalent inventory coverage and measured total discovery/detail cost, comparing cold scans and cached polls separately. Do not sacrifice eligible families, tracks, original dates or freshness for fewer requests.
 - Sitemaps usually supply URLs, not job titles, locations or original dates. Validate those from API/individual detail data; never infer eligibility from ambiguous slugs or publication dates from `lastmod`. Compare complete ID inventories when possible and clearly bound sample-only evidence.
-- For the shared collector, test XML namespace/limits/allowlists, no slug-based exclusions, duplicate/conflicting identities, additions/removals, durable checkpoint restart, weekly refresh, full-versus-batched output, late transport failure and operator-safe diagnostics. Run `tests/test_sitemap_discovery.py` with each changed adapter's tests and shared record/workflow/reaction suites.
-- Checkpoints include accepted and rejected jobs. Version bumps force reevaluation after policy changes; ordinary unchanged details refresh weekly. A failed batch must not advance the checkpoint or ingest its observations; successful earlier batches remain durable. Benchmark cold and warm work separately.
+- For the shared collector, test XML namespace/limits/allowlists, no slug-based exclusions, duplicate/conflicting identities, additions/removals, durable checkpoint restart, reuse across calendar boundaries, full-versus-batched output, late transport failure and operator-safe diagnostics. Run `tests/test_sitemap_discovery.py` with each changed adapter's tests and shared record/workflow/reaction suites.
+- Checkpoints include accepted and rejected jobs. Version bumps force reevaluation after policy changes; ordinary unchanged details do not expire by age. Silent description-only edits may remain unseen. A failed batch must not advance the checkpoint or ingest its observations; successful earlier batches remain durable. Benchmark cold and warm work separately.
 - October 25 migration verification: full suite 11,221 passed / 30 skipped, including Capital One PropertyValue compatibility and notification coverage. A subsequent Cole diagnostic-context fix has an additional operator regression and focused verification. All live checks were read-only. See the curl reference for current IDs, bounded timings and coverage limitations. Registration/source codes/notification choices were unchanged; deployment and live synchronization remain pending.
 
 Commit preparation verified all ten implementation snapshots independently, with a documentation commit immediately after each. The largest implementation changes 454 lines. Final notification checks passed 61 tests with one environment-dependent skip; compilation, skill validation, generated documentation and local-link checks passed. The subsequent route review restores the working Capital One and Boeing HTML-card APIs, with scope parity, complete-adapter timings and limitations in the curl reference. HTML response format alone no longer disqualifies a public API.

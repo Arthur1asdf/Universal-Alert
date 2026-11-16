@@ -30,7 +30,7 @@ Core application code.
 - `environment.py` -- selects production/development destinations and prevents database fallback
 - `error_alerts.py` -- captures runtime errors, defers Gateway reconnect pings until unresolved, and retries queued Discord alerts
 - `feed_health.py` -- feed recovery announcements and operator pings for every failed attempt
-- `feed_pipeline.py` -- bounded unchanged-observation ingestion, ordered fallback, poll stage metrics and degraded source errors
+- `feed_pipeline.py` -- bounded feed ingestion without suppressed-job replay, ordered fallback, stage metrics and safe errors
 - `feed_publisher.py` -- TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies
 - `github_feeds.py` -- feed definitions, bounded worker parsing/hashing, README application columns and per-snapshot posting dates
 - `job_card_actions.py` -- Persistent Copy link button with private exact-URL responses and safe failure diagnostics
@@ -52,13 +52,13 @@ Core application code.
 - `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
 - `concurrency.py` -- bounded detail batches, cancellation, cooldowns and actionable-error priority over HTML/outage warnings
 - `coverage.py` -- Registry-derived company coverage and Jobright/GitHub exclusion policy
-- `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and weekly refresh
+- `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and change-driven rechecks
 - `detail_policy.py` -- quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral
 - `discovery_limits.py` -- Operator-visible incomplete inventory bounds without partial success
 - `discovery_scope.py` -- Publication scope revisions and checkpoint keys prevent historical backfills
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
-- `incremental.py` -- committed listing fingerprints, four unchanged-page hourly boundaries and weekly query reconciliation
+- `incremental.py` -- committed listing fingerprints and four unchanged-page hourly boundaries without scheduled rescans
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `oracle_board.py` -- Verified Oracle public search, details, pagination and identity contracts
 - `pacing.py` -- source-wide request-start spacing and cancellation-safe cooldown checks
@@ -67,9 +67,8 @@ Core application code.
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
 - `runner.py` -- company collection, cache commits, structured cooldown restoration, refusal backoff and warning policies
-- `sitemap.py` -- Allowlisted XML inventory, durable detail batches, weekly refresh and blocked-job deferral
+- `sitemap.py` -- Allowlisted XML inventory, durable change-driven detail batches and blocked-job deferral
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
-- `weekly_refresh.py` -- Sunday 2 AM New York cache boundaries and company poll wakeups with daylight saving support
 - `workday_board.py` -- Public Workday CXS collection with order-independent current-head rewind verification
 - `workday_urls.py` -- Employer-host and posting validation independent of public Workday board names
 - `certificates/sectigo_public_server_authentication_ca_dv_r36.pem` -- Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required
@@ -117,7 +116,7 @@ Core application code.
 - `companies/epic.py` -- Epic public ID API, durable batches and canonical Avature details
 - `companies/epicgames.py` -- Epic Games verified public Greenhouse board
 - `companies/f5.py` -- F5 API collection with cached detail checks and verified newest-first overlap
-- `companies/fidelity.py` -- Fidelity Workday inventory with accepted four-page incremental polling
+- `companies/fidelity.py` -- Fidelity Workday inventory with accepted four-page polling and persistent checkpoints
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/humana.py` -- Humana public Phenom pagination, local technical early-career gates and safe diagnostics
@@ -130,13 +129,13 @@ Core application code.
 - `companies/lockheed.py` -- Lockheed broad U.S. Eightfold inventory, matching page overlap and safe pagination failures
 - `companies/mastercard.py` -- Mastercard verified public careers inventory
 - `companies/mercury.py` -- Mercury full Greenhouse board with U.S. alternatives and role-specific early-career evidence
-- `companies/meta.py` -- Meta URL-only sitemap checkpoints with quiet invalid-link/detail skips and paced refreshes
+- `companies/meta.py` -- Meta URL-only sitemap checkpoints with change-driven paced details and quiet invalid-record skips
 - `companies/micron.py` -- Micron API collection with cached detail checks and verified newest-first overlap
 - `companies/microsoft.py` -- Microsoft API collection with cached detail checks and verified newest-first overlap
 - `companies/morganstanley.py` -- Morgan Stanley API collection with cached detail checks
 - `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
 - `companies/netflix.py` -- Netflix API collection with cached detail checks and verified newest-first overlap
-- `companies/northropgrumman.py` -- Northrop Grumman API collection with two-second request spacing, cached details and newest-first overlap
+- `companies/northropgrumman.py` -- Northrop Grumman API collection with paced requests, persistent detail checks and newest-first overlap
 - `companies/notion.py` -- Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks
 - `companies/nvidia.py` -- NVIDIA bounded U.S. discovery, calendar-date preservation, and ordering diagnostics
 - `companies/optiver.py` -- Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors
@@ -154,7 +153,7 @@ Core application code.
 - `companies/rippling.py` -- Rippling country-scoped ATS pagination and public detail hydration with local early-career gates
 - `companies/rivian.py` -- Rivian bounded U.S. Jibe inventory with technical early-career gates including eligible application pools
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
-- `companies/rtx.py` -- RTX newest-first Phenom listing, incremental polling and durable Workday detail backlog
+- `companies/rtx.py` -- RTX newest-first Phenom polling and durable change-driven Workday detail backlog
 - `companies/salesforce.py` -- Salesforce worker-parsed summary/description feeds with local U.S. technical early-career gates
 - `companies/shopify.py` -- Shopify current/legacy data inventories, detail location validation and local eligibility
 - `companies/skydio.py` -- Skydio complete Ashby board, local technical early-career gates and safe failures
@@ -454,6 +453,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_advisory_totals.py` -- Advisory totals across adapters, Workday rewind verification and actual-row limit diagnostics
 - `test_company_batch_continuation.py` -- Shared batch commits, continuation ordering and preserved progress on failure
 - `test_company_blocked_details.py` -- all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions
+- `test_company_cache_lifetime.py` -- existing checkpoints survive Sunday, DST, weekly and yearly boundaries without backfill
 - `test_company_detail_cache.py` -- registered API detail reuse, incomplete recovery, durable failure/restart and refresh checks
 - `test_company_detail_concurrency.py` -- multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions
 - `test_company_future_opportunities.py` -- shared and company future-opportunity acceptance with Greenhouse identity guards
@@ -465,7 +465,6 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_source_retries.py` -- deferred alerts, structured Leidos cooldown restoration, persistent backoff and recovery budgets
 - `test_company_source_runner.py`
 - `test_company_unknown_jobs.py` -- all-company unusable job records, nested metadata and malformed detail jobs preserving valid observations
-- `test_company_weekly_refresh.py` -- weekly boundaries, weekday cache reuse, durable invalidation and daylight saving regressions
 - `test_config.py`
 - `test_core_tables.py` -- core-schema conversion, delivery recovery, URL history, and checkpoint preservation
 - `test_cursor_company_source.py` -- Cursor graduate controls, synthetic interns/hardware, record skips, operator reports and HTTP recovery
@@ -475,7 +474,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_deshaw_company_source.py` -- D. E. Shaw live tracks, record rejection, safe failures, HTTP recovery and cooldown regressions
 - `test_dev_smoke.py`
 - `test_direct_categories.py` -- direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle
-- `test_direct_discovery_policy.py` -- direct publication baselines, backfills, checkpoint resets, discovery retries and safe operator failures
+- `test_direct_discovery_policy.py` -- direct publication baselines, scope changes, checkpoint resets, discovery retries and safe operator failures
 - `test_discord_company_source.py` -- Discord live exclusions, synthetic tracks, combined-board failures, HTTP recovery and cooldowns
 - `test_discord_notification_recovery.py` -- notification 503 recovery, atomic preferences, opt-out races and grouped operator alerts
 - `test_discord_reads.py` -- Discord read retry bounds, SDK ownership, partial iterator discard and cancellation

@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from job_bot.database import Database, RECENT_FEED_CATCHUP_STATE_KEY
+from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.github_feeds import (
     FeedDefinition,
@@ -703,9 +703,9 @@ async def test_optional_direct_ats_failure_does_not_block_required_baseline(conf
 
 
 @pytest.mark.asyncio
-async def test_upgrade_promotes_only_recent_suppressed_jobs_once(config_factory) -> None:
+@pytest.mark.parametrize("legacy_marker", [None, "pending", "complete"])
+async def test_upgrade_and_restart_never_replay_suppressed_jobs(config_factory, legacy_marker) -> None:
     config = config_factory()
-    config.recent_catchup_hours = 48
     database = Database(config.sqlite_db_path)
     await database.initialize()
     feed = _feed("one")
@@ -739,21 +739,22 @@ async def test_upgrade_promotes_only_recent_suppressed_jobs_once(config_factory)
         assert await database.search_text("old") != []
         assert await database.get_delivery_counts() == {"suppressed": 3}
 
-        # Simulate a database created by the pre-catch-up deployment: its feed
-        # baseline exists, but the new one-time migration marker does not.
-        database._connection.execute(  # noqa: SLF001 - upgrade-state fixture
-            "DELETE FROM app_state WHERE key = ?",
-            (RECENT_FEED_CATCHUP_STATE_KEY,),
-        )
-        database._connection.commit()  # noqa: SLF001 - upgrade-state fixture
-
-        upgraded = await pipeline.run()
-        assert upgraded.deliveries_promoted == 1
-        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 2}
-
-        repeated = await pipeline.run()
-        assert repeated.deliveries_promoted == 0
-        assert await database.get_delivery_counts() == {"pending": 1, "suppressed": 2}
+        # Legacy migration markers must not revive intentionally suppressed jobs.
+        if legacy_marker is not None:
+            database._connection.execute(
+                "INSERT INTO app_state(key,value,updated_at) VALUES (?,?,?)",
+                ("readme_recent_catchup_v1", legacy_marker, datetime.now(UTC).isoformat()),
+            )
+            database._connection.commit()
+        assert (await pipeline.run()).deliveries_queued == 0
+        assert await database.get_delivery_counts() == {"suppressed": 3}
+        await database.close()
+        database = Database(config.sqlite_db_path)
+        await database.initialize()
+        pipeline = FeedPipeline(config=config, database=database, publisher=StubPublisher(),
+                                feeds=(feed,), fetcher=fetcher)
+        assert (await pipeline.run()).deliveries_queued == 0
+        assert await database.get_delivery_counts() == {"suppressed": 3}
     finally:
         await database.close()
 
@@ -784,7 +785,7 @@ async def test_fresh_baseline_never_replays_recent_inventory(config_factory) -> 
     )
     try:
         assert (await pipeline.run()).baseline_completed
-        assert (await pipeline.run()).deliveries_promoted == 0
+        assert (await pipeline.run()).deliveries_queued == 0
         assert await database.get_delivery_counts() == {"suppressed": 1}
     finally:
         await database.close()

@@ -13,7 +13,7 @@ from xml.etree import ElementTree
 
 from bs4 import BeautifulSoup
 
-from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, refresh_interval
+from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, checkpoint_due
 from job_bot.company_sources.records import skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.pcs_api import PCSSearchSource
@@ -55,7 +55,6 @@ class NorthropGrummanSitemapSource:
     max_details = 1500
     defers_rate_limits = True
     checkpoint_version = 2
-    refresh_seconds = 7 * 24 * 60 * 60
     max_checkpoint_chars = 2_000_000
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
@@ -233,7 +232,7 @@ class NorthropGrummanSitemapSource:
         self._started = time.monotonic()
         self._metrics = dict(sitemap_requests=0, detail_requests=0, sitemap_entries=0, unique_ids=0,
                              max_jobs=self.max_jobs, max_details=self.max_details, max_sitemap_chars=self.max_sitemap_chars,
-                             detail_interval_seconds=self.detail_interval_seconds, cached_jobs=0, refresh_seconds=self.refresh_seconds)
+                             detail_interval_seconds=self.detail_interval_seconds, cached_jobs=0)
         inventory, invalid, evidence = await self._sitemap('initial')
         self._metrics['unique_ids'] = len(inventory)
         records, observations = [], []
@@ -243,12 +242,12 @@ class NorthropGrummanSitemapSource:
         for job_id, (slug, fingerprint) in inventory.items():
             identity = str(job_id)
             cached = self._checkpoint.get(identity)
-            if cached and cached[0] == fingerprint and 0 <= now - cached[1] < refresh_interval(cached, self.refresh_seconds):
+            if not checkpoint_due(cached, fingerprint, now):
                 proposed[identity] = cached
                 self._metrics['cached_jobs'] += 1
                 continue
             # This proposal is persisted only after the complete run is ingested.
-            # Remember filtered/incomplete records too; changes or expiry recheck them.
+            # Remember filtered/incomplete records too; changed fingerprints recheck them.
             proposed[identity] = [fingerprint, now]
             # Slugs are discovery hints only. Never infer country/date/eligibility from them.
             # ID-only links must reach detail validation too.

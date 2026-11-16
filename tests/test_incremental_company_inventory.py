@@ -16,7 +16,7 @@ from job_bot.scrape_status import ScrapeStatusReporter
 from test_company_record_skips import fixture_client
 from test_company_source_runner import DummyHttpClient, _observation
 
-FULL_SCAN_SECONDS = 7 * 24 * 60 * 60
+AGE_GAP_SECONDS = 7 * 24 * 60 * 60
 NOW = 1_800_000_000
 URL = 'https://example.com/jobs'
 SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm', 'att', 'baesystems',
@@ -77,27 +77,26 @@ def test_duplicate_response_within_one_run_does_not_advance_the_counter():
     assert scan.unchanged == 0
 
 
-@pytest.mark.parametrize('mode', ['first', 'backfill', 'weekly', 'filter', 'source', 'invalid', 'future'])
-def test_initial_backfill_due_or_changed_scope_scans_the_complete_inventory(mode):
+@pytest.mark.parametrize('mode', ['first', 'filter', 'source', 'invalid', 'future'])
+def test_initial_or_changed_scope_scans_the_complete_inventory(mode):
     state, now, url, scope = baseline(), NOW + 3600, URL, {'country': 'US'}
     if mode == 'first': state = None
-    if mode == 'weekly': now = NOW + FULL_SCAN_SECONDS
     if mode == 'filter': scope['query'] = 'graduate'
     if mode == 'source': url += '/new'
     if mode == 'invalid': state = '{private-token'
     if mode == 'future': now = NOW - 1
-    tracker = IncrementalInventory(state, source_url=url, now=now, force_full=mode == 'backfill')
+    tracker = IncrementalInventory(state, source_url=url, now=now)
     scan = tracker.start(url, scope)
     assert all(not scan.page([row]) for row in rows())
     assert not scan.stopped
 
 
 def test_complete_scan_prunes_withdrawn_ids_and_empty_queries_and_advances_full_timestamp():
-    tracker = IncrementalInventory(baseline(), source_url=URL, now=NOW + FULL_SCAN_SECONDS)
+    tracker = IncrementalInventory(baseline(), source_url=URL, now=NOW + AGE_GAP_SECONDS)
     tracker.start(URL, {'country': 'US'}).page(rows(2))
     saved = next(iter(json.loads(tracker.snapshot())['queries'].values()))
-    assert len(saved['records']) == 2 and saved['last_full'] == NOW + FULL_SCAN_SECONDS
-    empty = IncrementalInventory(tracker.snapshot(), source_url=URL, now=NOW + FULL_SCAN_SECONDS + 1)
+    assert len(saved['records']) == 2 and saved['last_full'] == NOW + AGE_GAP_SECONDS
+    empty = IncrementalInventory(tracker.snapshot(), source_url=URL, now=NOW + AGE_GAP_SECONDS + 1)
     empty.start(URL, {'country': 'US'})
     assert next(iter(json.loads(empty.snapshot())['queries'].values()))['records'] == {}
 
@@ -214,7 +213,7 @@ async def runner_setup(config, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_runner_persists_only_successful_scans_and_weekly_sweep_recovers_backdated_tail(config_factory, monkeypatch):
+async def test_runner_preserves_cache_without_scheduled_backdated_tail_sweeps(config_factory, monkeypatch):
     clock = [NOW]
     monkeypatch.setattr('job_bot.company_sources.incremental.time.time', lambda: clock[0])
     config = config_factory()
@@ -241,12 +240,10 @@ async def test_runner_persists_only_successful_scans_and_weekly_sweep_recovers_b
         db, pipeline, runner = await runner_setup(config, monkeypatch)
         assert (await runner.run('test_corp', DummyHttpClient())).pages_checked == 4
         assert await db.get_delivery_counts() == {'pending': 2}
-        clock[0] = NOW + FULL_SCAN_SECONDS
-        swept = await runner.run('test_corp', DummyHttpClient())
-        assert swept.pages_checked == 63 and swept.deliveries_queued == 1
-        assert await db.get_delivery_counts() == {'pending': 3}
-        # Explicit backfill stays complete despite a fresh cache.
-        assert (await runner.run('test_corp', DummyHttpClient(), backfill=True)).pages_checked == 63
+        clock[0] = NOW + AGE_GAP_SECONDS
+        unchanged = await runner.run('test_corp', DummyHttpClient())
+        assert unchanged.pages_checked == 4 and unchanged.deliveries_queued == 0
+        assert await db.get_delivery_counts() == {'pending': 2}
     finally:
         await db.close()
 
@@ -306,12 +303,12 @@ async def test_verified_default_order_stops_after_four_pages_and_resets_for_chan
         return Response(json.dumps({'content' if key == 'linkedin' else 'jobPostings': rows,
                                     'totalFound' if key == 'linkedin' else 'total': 800-offset}))
 
-    def source(state, now=NOW, force=False):
+    def source(state, now=NOW):
         result = create_company_source(key, SimpleNamespace(request=AsyncMock(side_effect=request)))
         result.page_size = 1
         result.candidate = lambda row: False  # Retain rejected listings in the inventory ledger.
         result._incremental_inventory = IncrementalInventory(state, source_url=result.source_url,
-                                                             now=now, force_full=force)
+                                                             now=now)
         return result
 
     first = source(None)
@@ -326,10 +323,10 @@ async def test_verified_default_order_stops_after_four_pages_and_resets_for_chan
     offsets.clear()
     await source(state, NOW+60).fetch()
     assert offsets == list(range(7))  # Changed page resets the four-page streak.
-    for now, force in [(NOW+60, True), (NOW+FULL_SCAN_SECONDS, False)]:
+    for now in (NOW+AGE_GAP_SECONDS, NOW+365*86400):
         offsets.clear()
-        await source(state, now, force).fetch()
-        assert offsets == list(range(9))
+        await source(state, now).fetch()
+        assert offsets == list(range(7))
 
 
 @pytest.mark.asyncio

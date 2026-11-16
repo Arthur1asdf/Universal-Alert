@@ -43,13 +43,15 @@ async def test_migrated_source_only_discovers_xml_and_reuses_durable_checkpoint(
     assert second.observations == [] and not second.continue_after_checkpoint
     assert all(c.args[1].endswith('.xml') for c in http.request.await_args_list[start:])
     assert second.checkpoint == first.checkpoint
-    # Weekly refresh is independent of potentially stale/churning lastmod hints.
+    # Old completed entries remain reusable; age alone cannot trigger a backfill.
     state = json.loads(first.checkpoint)
     for entry in state['entries'].values():
-        entry[1] -= source.refresh_seconds + 1
+        entry[1] -= 365 * 86400
     fresh.restore_checkpoint(json.dumps(state))
-    refreshed = await fresh.fetch()
-    assert {o.external_id for o in refreshed.observations} == {o.external_id for o in first.observations}
+    start = http.request.await_count
+    unchanged = await fresh.fetch()
+    assert unchanged.observations == [] and not unchanged.continue_after_checkpoint
+    assert all(c.args[1].endswith('.xml') for c in http.request.await_args_list[start:])
 
 
 @pytest.mark.asyncio

@@ -1,5 +1,7 @@
 # Direct Scraper curl Reference
 
+**Runtime policy update, November 16:** manual backfill, scheduled full rescans and age-based completed-detail refreshes are removed. References to those behaviors in dated investigations below are historical. Current polling and its discovery limits are documented in [the ordering policy](DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
+
 For the November 11 broad-query changes and current verification limits, see the [discovery-scope audit](DISCOVERY_SCOPE_AUDIT.md). Older filter-specific requests below remain historical evidence or supplemental queries, not proof of complete current coverage.
 
 Eligibility policy updated 2026-10-25: future-opportunity/talent-pool wording, expressions of interest and Greenhouse null internal requisition IDs no longer disqualify an otherwise eligible public posting. Historical exclusion statements and acceptance counts below describe their original discovery date; see [current eligibility policy](SOURCES.md#future-opportunity-eligibility). Request bodies and board scopes are unchanged. Cisco `2029701` was checked through the documented search/detail requests: it appears in the U.S. early-career inventory, has an October 23 posting date, and now produces an internship observation with its future-opportunity disclaimer preserved. The read-only live adapter run returned 17 internships and 5 new grads, rejecting 41 of 63 candidates in 46 requests; `2029701` is among the observations. No live ingestion, Discord delivery or deployment was performed for this change.

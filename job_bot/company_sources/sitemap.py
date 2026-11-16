@@ -1,4 +1,4 @@
-"""Bounded public XML discovery with durable, periodically refreshed detail batches."""
+"""Bounded public XML discovery with durable, change-driven detail batches."""
 from __future__ import annotations
 
 import hashlib
@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import replace
 from urllib.parse import urlsplit
 
-from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, refresh_interval
+from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, checkpoint_due
 from job_bot.company_sources.public_json import PublicJsonSource
 from job_bot.utils.http import HttpResponseError
 
@@ -27,7 +27,6 @@ class SitemapSource(PublicJsonSource):
     max_rows = 20000
     max_xml_chars = 10_000_000
     batch_size = 100
-    refresh_seconds = 7 * 86400
     checkpoint_version = 2
 
     def __init__(self, http_client):
@@ -141,8 +140,8 @@ class SitemapSource(PublicJsonSource):
             key, fingerprint = self.fingerprint(jid), self.fingerprint(url)
             previous = proposed.get(key)
             # Sitemap lastmod can be a generation timestamp; never use it as a
-            # date or sole refresh trigger. Periodic rereads detect silent edits.
-            if previous is None or previous[0] != fingerprint or now - previous[1] >= refresh_interval(previous, self.refresh_seconds):
+            # date or sole refresh trigger. Unchanged completed details stay cached.
+            if checkpoint_due(previous, fingerprint, now):
                 pending.append((jid, url, key, fingerprint))
         pending.sort(key=lambda entry: (proposed.get(entry[2], ['', 0])[1], entry[0]))
         observed, rejected = [], invalid

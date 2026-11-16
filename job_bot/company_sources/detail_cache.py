@@ -6,9 +6,6 @@ from contextvars import ContextVar
 import json
 import time
 
-from job_bot.company_sources.weekly_refresh import (
-    REFRESH_HOUR, REFRESH_INTERVAL_DAYS, REFRESH_TIMEZONE, REFRESH_WEEKDAY_NAME, refresh_boundaries,
-)
 from job_bot.company_sources.incremental import MAX_RECORDS, MAX_STATE_BYTES, _hash
 
 _active = ContextVar('company_detail_checks', default=())
@@ -37,8 +34,7 @@ class DetailCache:
                 if (len(key) != 64 or any(c not in '0123456789abcdef' for c in key)
                         or type(stamp) is not int or not 0 < stamp <= self.now):
                     raise ValueError
-            boundary = refresh_boundaries(self.now)[0]
-            self.records = {k: v for k, v in records.items() if v >= boundary}
+            self.records = records
             self.reset_reason = ''
         except (ValueError, KeyError, TypeError, RecursionError):
             self.reset_reason = 'invalid_or_changed_source'
@@ -63,10 +59,7 @@ class DetailCache:
 
     def metrics(self):
         return {'detail_cache_hits': self.hits, 'detail_candidates_checked': self.checked,
-                'detail_cache_reset': self.reset_reason, 'detail_refresh_hour': REFRESH_HOUR,
-                'detail_refresh_weekday': REFRESH_WEEKDAY_NAME,
-                'detail_refresh_interval_days': REFRESH_INTERVAL_DAYS,
-                'detail_refresh_timezone': REFRESH_TIMEZONE}
+                'detail_cache_reset': self.reset_reason}
 
 
 class DetailCheck:

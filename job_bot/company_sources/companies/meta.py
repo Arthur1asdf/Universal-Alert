@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
-from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, refresh_interval
+from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, checkpoint_due
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.records import skip_record
 from job_bot.company_sources.eligibility import career_track, technical_title
@@ -93,7 +93,6 @@ class MetaSource:
     max_details = 100
     detail_interval_seconds = 2.0
     checkpoint_version = 6
-    refresh_seconds = 7 * 24 * 60 * 60
     max_checkpoint_chars = 1_000_000
     max_response_chars = 2_000_000
     defers_rate_limits = True
@@ -254,7 +253,7 @@ class MetaSource:
         # Live lastmod values track sitemap generation, not individual edits.
         # Ignore them consistently, including mixed/missing hints and one-row
         # inventories. Inferring meaning from equal hints changes every hash
-        # when even one row differs. Weekly detail refreshes detect job edits.
+        # when even one row differs. Description-only edits remain undetected.
         ids = {}
         evidence['invalid_sitemap_rows'] = 0
         for index, row in enumerate(root):
@@ -339,9 +338,8 @@ class MetaSource:
         # across process restarts. Old fingerprints are never advanced without details.
         proposed = {jid: entry for jid, entry in self._checkpoint.items() if jid in inventory}
         pending = [jid for jid, fingerprint in inventory.items()
-                   if jid not in proposed or proposed[jid][0] != fingerprint
-                   or not 0 <= now - proposed[jid][1] < refresh_interval(proposed[jid], self.refresh_seconds)]
-        # New IDs first, then stale fingerprints, then oldest periodic refreshes.
+                   if checkpoint_due(proposed.get(jid), fingerprint, now)]
+        # New IDs first, then changed fingerprints, then deferred failures.
         pending.sort(key=lambda jid: (0 if jid not in proposed else
                      1 if proposed[jid][0] != inventory[jid] else 2,
                      proposed.get(jid, ['', 0])[1]))
@@ -368,7 +366,7 @@ class MetaSource:
                     observations.append(observation)
             else:
                 # Individual unknown or unusable fields do not block other jobs.
-                LOGGER.info('meta_detail_incomplete job_id=%s reason=%s next=weekly-refresh', jid, reason)
+                LOGGER.info('meta_detail_incomplete job_id=%s reason=%s next=identity-change-or-reappearance', jid, reason)
             proposed[jid] = [inventory[jid], now]
         body, evidence = await self._read(SITEMAP, 'sitemap/verification', started)
         current = self.read_sitemap(body, evidence)

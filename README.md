@@ -83,11 +83,11 @@ The shared company HTTP client retries HTTP 520 within its configured retry budg
 
 Company APIs request verified newest-first ordering wherever supported, including Micron's Latest sort and Boeing/Capital One's Date Posted setting. Changing advertised job totals never stop or restart collection; actual records and end markers control pagination. The [107-source ordering audit](docs/DIRECT_SOURCE_ORDERING.md) separates explicit sorts, unsupported/unverified controls, full feeds and sitemaps; selecting Date Posted does not guarantee strictly descending original dates.
 
-For 38 opted-in sources, hourly queries stop after four consecutive advancing listing pages contain only previously seen, unchanged records. New/changed records reset the counter. Initial scans, explicit backfills and each query's weekly Sunday 2 AM New York reconciliation cover the complete configured inventory; unknown or changed request scopes also scan fully. Listing fingerprints include rejected roles and persist only after successful ingestion. Backdated or changed jobs beyond the scanned prefix may wait until reconciliation. Fidelity has an explicitly accepted exception for its observed four older leading records; other sources with unverified or observed unreliable ordering retain their existing collection policy. See [coverage and exceptions](docs/DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
+For 38 opted-in sources, hourly queries stop after four consecutive advancing listing pages contain only previously seen, unchanged records. New/changed records reset the counter. First-time initialization and missing/changed scopes still validate the complete configured inventory. The 48-hour startup catch-up of suppressed core-feed jobs is removed. Manual backfill mode and scheduled full rescans are removed; completed listing/detail checkpoints do not expire by age. Older-tail jobs and edits visible only inside unchanged details may therefore remain undiscovered. See [coverage and tradeoffs](docs/DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
 
 RTX now discovers jobs through its Phenom Most recent search in 50-row pages, while retaining Workday details, canonical identities and original description dates. Listing/detail title differences are accepted when the application URL and posting/requisition IDs agree; Workday titles control final eligibility and publication. Its durable detail backlog survives an hourly listing stop; the first run of the new listing scope scans fully. Production deployment and the four-page warm-listing cutoff were verified October 31.
 
-Company scrapers treat API totals as optional diagnostics. Outside the opted-in incremental boundary, pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Blue Origin continues beyond 20 pages while new valid job IDs arrive and stops unverified loops after three consecutive pages without progress. Existing bounded polling windows retain their documented scope. Microsoft and Northrop Grumman use their public search APIs with Latest ordering and shared listing/detail caches. Request starts are spaced one second apart for Microsoft and two seconds apart for Northrop Grumman. Unchanged API detail checks are reused until the next Sunday 2 AM New York boundary; new or changed listings receive details before eligibility evaluation. U.S., technical and early-career checks remain local.
+Company scrapers treat API totals as optional diagnostics. Outside the opted-in incremental boundary, pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Blue Origin continues beyond 20 pages while new valid job IDs arrive and stops unverified loops after three consecutive pages without progress. Existing bounded polling windows retain their documented scope. Microsoft and Northrop Grumman use their public search APIs with Latest ordering and shared listing/detail caches. Request starts are spaced one second apart for Microsoft and two seconds apart for Northrop Grumman. Unchanged completed API detail checks are reused without age expiry; new or changed listings receive details before eligibility evaluation. U.S., technical and early-career checks remain local.
 
 Every company scraper skips unknown or malformed individual jobs while continuing valid jobs. Unmatched IDs between otherwise valid inventories are skipped too; broken HTTP responses, envelopes and pagination still fail the source. Walmart scans its keyword/facet queries separately, verifies rewinds against a fresh first page, skips unmatched jobs during those checks, and retries conflicting valid records or false-empty verification once before fetching details. See the [source contracts](docs/SOURCES.md#company-api-sources).
 
@@ -117,7 +117,7 @@ Wells Fargo and the other shared Workday boards verify repeated pages against a 
    Briefs summarize deliveries in the primary channels and may mention an opt-in role.
 
 The initial core-feed inventory is recorded silently. Core feeds and direct-source
-initial inventories/backfills suppress known dates before today in `SCHEDULE_TIMEZONE`;
+initial inventories suppress known dates before today in `SCHEDULE_TIMEZONE`;
 today, future, and undated jobs are eligible. After a direct source completes its
 baseline, hourly polls publish newly discovered eligible jobs regardless of posting
 age. This decision survives retries and restarts; previously suppressed jobs stay
@@ -131,7 +131,7 @@ Relative ages such as `3mo` are parsed as old dates. Truly missing/unreadable da
 produce a **No time** label and an INFO log after publication. All jobs must
 pass U.S. location checks. Otherwise eligible internships and new-grad postings may
 advertise future opportunities or talent pools; those descriptions alone do not
-exclude a role. The baseline/backfill date rules still apply.
+exclude a role. The baseline date rules still apply.
 
 ## Database tables
 
@@ -295,9 +295,9 @@ Northrop Grumman now uses its public newest-first search API and paced details; 
 
 API listing and detail fingerprints use the existing database checkpoint store. The four-page rule counts consecutive unchanged listing pages per query, not total HTTP attempts; details, verification reads and retries can add requests.
 
-Meta performs one full initial scan with durable 100-job batch commits, then checks at most 100 new or refresh-due jobs per poll. Sitemap generation timestamps are ignored; existing jobs receive a weekly detail refresh. See [Meta coverage and limits](docs/SOURCES.md#meta); deployment remains pending.
+Meta performs one full initial scan with durable 100-job batch commits, then checks at most 100 new/changed jobs or deferred failures per poll. Sitemap generation timestamps are ignored; completed details remain cached without periodic refresh. See [Meta coverage and limits](docs/SOURCES.md#meta); deployment remains pending.
 
-RTX runs paced, checkpointed Workday detail collection for U.S. technical internships and new grads. Initial collection resumes across 40-detail batches; later polls check new/changed jobs and weekly refreshes. [Coverage and deployment status](docs/SOURCES.md#rtx) include the earlier discovery rate limit and October 31 production verification.
+RTX runs paced, checkpointed Workday detail collection for U.S. technical internships and new grads. Initial collection resumes across 40-detail batches; later polls check new/changed jobs and deferred failures. [Coverage and deployment status](docs/SOURCES.md#rtx) include the earlier discovery rate limit and October 31 production verification.
 
 The eBay RippleMatch adapter bundles its missing issuer intermediate and uses certifi roots alongside system roots, retaining hostname and full-chain TLS verification. See [certificate maintenance](docs/SOURCES.md#ebay-public-phenom-and-ripplematch-inventories); activation requires updated dependencies and a bot restart.
 
@@ -331,7 +331,7 @@ LinkedIn is registered locally using its verified SmartRecruiters employer board
 
 Procter & Gamble (P&G) is registered locally through its public careers API, with U.S. technical internship/new-grad checks that preserve eligible technical Manager/Leader roles. [Verified requests and pagination limits](docs/DIRECT_SCRAPER_CURLS.md#procter--gamble-pg). Runtime activation and the companies-5 🇧 notification choice await deployment and live synchronization.
 
-Direct company discovery now requires a public API or official XML sitemap; individual HTML details remain supported. The remaining sitemap sources save durable detail batches in the existing checkpoint store. Cold scans fetch every new URL; warm polls skip unchanged details until a seven-day refresh. This reduces repeat requests but does not guarantee a faster first scan. See [current migration evidence and limitations](docs/DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
+Direct company discovery now requires a public API or official XML sitemap; individual HTML details remain supported. The remaining sitemap sources save durable detail batches in the existing checkpoint store. Cold scans fetch every new URL; warm polls skip completed unchanged details without age expiry. This reduces repeat requests but does not guarantee a faster first scan. See [current migration evidence and limitations](docs/DIRECT_SCRAPER_CURLS.md#api-and-sitemap-migration-2026-10-25).
 
 A blocked individual company job detail (HTTP 403) now skips only that job while the rest continue. Full snapshots retry it next scheduled poll; checkpointed sources preserve a one-hour deferral across batches and restarts. Inventory failures and rate limits retain their existing handling. See [retry behavior and validation](docs/SOURCES.md#blocked-individual-job-details). This change awaits deployment.
 
