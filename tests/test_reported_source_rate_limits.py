@@ -16,12 +16,13 @@ from test_riot_company_source import operator_output
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['axiomspace', 'blueorigin'])
+@pytest.mark.parametrize('source_key', ['axiomspace', 'blueorigin', 'qualcomm'])
 @pytest.mark.parametrize('phase', ['search', 'second_detail'])
 async def test_real_429_defers_without_partial_ingestion_and_survives_restart(
         source_key, phase, config_factory, backoff):
     module = importlib.import_module(f'test_{source_key}_company_source')
-    normal = module.client([module.job(), module.clone(2)]).request.side_effect
+    second = module.job(2) if source_key == 'qualcomm' else module.clone(2)
+    normal = module.client([module.job(), second]).request.side_effect
     config = config_factory()
     config.request_retries = 2
     database = Database(config.sqlite_db_path)
@@ -38,7 +39,7 @@ async def test_real_429_defers_without_partial_ingestion_and_survives_restart(
             replies, details = [], []
 
             async def send(method, url, **kwargs):
-                if method == 'GET':
+                if url.endswith('/position_details') or '/job/' in url:
                     details.append(url)
                 if phase == 'search' or len(details) >= 2:
                     reply = Response('private-token', status=429)
