@@ -31,7 +31,7 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
-- Paced Workday requests report configured spacing, detail concurrency and measured pacing wait alongside transport attempts and timeouts. `tests/test_workday_request_pacing.py` exercises Verizon's real HTTP path, including shared retries, a sibling 429 stopping a queued request and rendered private-data-free evidence.
+- Paced Workday requests report configured spacing, detail concurrency and measured pacing wait alongside transport attempts and timeouts. `tests/test_workday_request_pacing.py` exercises Verizon and Walmart's real HTTP paths, including shared retries, a sibling 429 stopping a queued request and rendered private-data-free evidence.
 
 - Refusal reports distinguish consecutive rate-limited polls from the deferred-retry alert threshold. They include the effective backoff, cap and earliest retry timestamp; CAPTCHA/challenge responses remain immediate errors with verification instructions. Runner/report tests cover repeated failures, restart skips without new requests or deadline extension, longer server delays, the 24-hour cap, complete-success reset, ambiguous signals and no partial ingestion.
 

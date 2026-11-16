@@ -172,7 +172,7 @@ Core application code.
 - `companies/verizon.py` -- Verizon paced Workday collection with two detail workers and cached checks
 - `companies/visa.py` -- Visa public-board discovery with board-independent canonical URLs and local eligibility
 - `companies/voloridge.py` -- Voloridge complete Greenhouse inventory, local internship/graduate gates and safe failure diagnostics
-- `companies/walmart.py` -- Walmart global API discovery, local U.S. eligibility and cached details
+- `companies/walmart.py` -- Walmart paced global Workday discovery, two detail workers and cached checks
 - `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
 - `companies/wellsfargo.py` -- Wells Fargo public Workday inventory with bounded search HTML recovery
 - `companies/whatnot.py` -- Whatnot anonymous Ashby GraphQL inventory and early-career JobPosting details
@@ -419,7 +419,7 @@ Optional category mirror system for routing jobs into themed threads.
 
 Test suite. Fixtures in `tests/fixtures/`.
 
-- `conftest.py` -- shared fixtures; isolates credentials, proxies and real T-Mobile/Northrop/Verizon pacing in mocked tests
+- `conftest.py` -- shared fixtures; isolates credentials, proxies and real T-Mobile/Northrop/Verizon/Walmart pacing in mocked tests
 - `sitemap_helpers.py` -- Minimal namespaced sitemap fixture encoding
 - `test_abbott_company_source.py` -- Abbott pagination/transport operator evidence, public visibility, eligibility and no-partial-ingestion regressions
 - `test_added_company_sources.py` -- Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions
