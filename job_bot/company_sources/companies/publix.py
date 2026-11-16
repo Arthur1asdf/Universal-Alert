@@ -149,8 +149,13 @@ class PublixSource:
                         previous, first_page, first_row = seen[identity]
                         if previous == record:
                             continue
+                        changed = ','.join(key for key in fields if previous[key] != record[key])
                         raise PublixResponseError('matching records for repeated post IDs',
-                            f'conflicting_id={identity}; first_page={first_page}; first_row={first_row}; row={index}', evidence)
+                            f'conflicting_id={identity}; first_page={first_page}; first_row={first_row}; '
+                            f'row={index}; conflicting_fields={changed}',
+                            {**evidence, 'request': f'GET {API}', 'conflicting_id': identity,
+                             'first_page': first_page, 'first_row': first_row, 'row': index,
+                             'conflicting_fields': changed})
                     seen[identity] = (record, page, index)
                 rows.append(row)
                 row_evidence.append(dict(evidence, row=index))

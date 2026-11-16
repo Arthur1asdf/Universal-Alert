@@ -19,7 +19,8 @@ from job_bot.company_sources.eligibility import EXCLUDED, career_track, incompat
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
 from job_bot.utils.http import (
-    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, RateLimitError, WorkdayUnavailableError, retry_after_seconds,
+    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpResponseError, HttpTimeoutError,
+    RateLimitError, WorkdayUnavailableError, retry_after_seconds,
 )
 
 
@@ -159,6 +160,16 @@ class LeidosSource:
                                   + error.scrape_explanation + ' HTTP/body evidence: ' + json.dumps(evidence),)
                     raise error
         except (RateLimitError, WorkdayUnavailableError):
+            raise
+        except (HttpResponseError, HttpTimeoutError) as exc:
+            # Preserve transport identity so verification reaches durable backoff.
+            exc.alert_metrics = {**evidence, **exc.http_diagnostics}
+            exc.scrape_explanation = (
+                f'Leidos search {context}. {exc.scrape_explanation} '
+                'Impact: no partial observations or deliveries emitted. No adapter retry.')
+            exc.args = (f'company_api_leidos search POST {self.api_url}/jobs\n'
+                        + exc.scrape_explanation + '\nHTTP/body evidence: '
+                        + json.dumps(exc.alert_metrics, sort_keys=True),)
             raise
         except Exception as exc:
             raise LeidosSearchResponseError('HTTP 200 readable JSON inventory',

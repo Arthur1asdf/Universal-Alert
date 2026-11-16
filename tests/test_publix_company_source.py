@@ -190,6 +190,41 @@ async def test_failure_after_valid_page_never_ingests(config_factory):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('changes', [
+    {'title': {'rendered': 'private-token'}},
+    {'content': {'rendered': 'private-token'}},
+    {'job_id': 'private-token', 'apply_url': 'https://example.com/private-token'},
+])
+async def test_conflicting_boundary_record_reports_field_names_without_values(
+        changes, config_factory, monkeypatch):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+
+    monkeypatch.setattr(PublixSource, 'page_size', 2)
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database,
+        publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=())
+    http = client([job(), job(2), {**job(2), **changes}], page_size=2)
+    try:
+        with pytest.raises(PublixResponseError) as caught:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('publix', http)
+        sent = await operator_output(config, caught.value)
+        for value in ('conflicting_fields', *changes, 'conflicting_id=2', 'first_page=1',
+                      'first_row=1', 'row=0', 'page=2', 'GET ' + API,
+                      'request_elapsed_seconds', 'no partial', 'next scheduled poll'):
+            assert value in sent['attachment']
+        assert 'private-token' not in str(sent)
+        assert http.request.await_count == 2
+        assert await database.get_delivery_counts() == {}
+        assert not (await database.get_feed_state(PublixSource.source_id))['baseline_complete']
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
 async def test_runner_defers_anonymous_rate_limits_across_restart_then_resets(config_factory):
     from datetime import UTC, datetime, timedelta
     from job_bot.company_sources.runner import CompanySourceRunner

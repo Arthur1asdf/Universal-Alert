@@ -71,13 +71,24 @@ async def test_unrecognized_header_remains_an_ordinary_rate_limit(value):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['axiomspace', 'blueorigin'])
+@pytest.mark.parametrize('source_key', ['axiomspace', 'blueorigin', 'leidos', 'verizon', 'walmart'])
 @pytest.mark.parametrize('phase', ['search', 'second_detail'])
 @pytest.mark.parametrize('status', [200, 403, 429])
 async def test_workday_challenge_preserves_cooldown_and_emits_no_partial_jobs(
-        source_key, phase, status, config_factory, backoff):
+        source_key, phase, status, config_factory, backoff, monkeypatch):
     module = importlib.import_module(f'test_{source_key}_company_source')
-    normal = module.client([module.job(), module.clone(2)]).request.side_effect
+    if source_key == 'leidos':
+        # Exercise a later detail failure after successful inventory/detail work.
+        monkeypatch.setattr(module.LeidosSource, 'detail_concurrency', 1)
+        fixture_http = module.client()
+
+        async def normal(method, url, **kwargs):
+            if method == 'GET':
+                body, _, _ = await fixture_http.get_text(url, headers=kwargs['headers'])
+                return Response(body)
+            return await fixture_http.request(method, url, **kwargs)
+    else:
+        normal = module.client([module.job(), module.clone(2)]).request.side_effect
     config = config_factory()
     config.request_retries = 2
     database = Database(config.sqlite_db_path)
