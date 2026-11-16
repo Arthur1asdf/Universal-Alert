@@ -7,7 +7,7 @@ import logging
 from job_bot.utils.http import HttpResponseError
 
 # A deferred checkpoint is reconsidered on the first poll after this interval,
-# rather than on every continuation batch or after the normal weekly refresh.
+# rather than on every continuation batch. Completed checks do not expire.
 BLOCKED_RETRY_SECONDS = 3600
 
 
@@ -60,3 +60,9 @@ def valid_checkpoint_entry(entry):
 
 def refresh_interval(entry, normal_seconds):
     return BLOCKED_RETRY_SECONDS if len(entry) == 3 else normal_seconds
+
+
+def checkpoint_due(entry, fingerprint, now):
+    """Check new/changed jobs and deferred failures, never age out completed work."""
+    return (entry is None or entry[0] != fingerprint or entry[1] > now
+            or (len(entry) == 3 and now - entry[1] >= BLOCKED_RETRY_SECONDS))

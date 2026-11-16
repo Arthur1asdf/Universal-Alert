@@ -437,7 +437,7 @@ class CompanySourceRunner:
                         impact=('Inventory was ingested; deliveries remain, but this scan was not cached.'
                                 if saving else 'This source stopped before HTTP requests or ingestion.'),
                         next_step='Check database access. No immediate retry; the next scheduled poll reads '
-                                  'the previous cache again, or fully scans if it is missing or due for refresh.',
+                                  'the previous cache again, or fully scans if it is missing, invalid or for a changed scope.',
                     )
                 checkpoint_failure = context.stage in {"read company source checkpoint", "save company source checkpoint"}
                 if checkpoint_failure:

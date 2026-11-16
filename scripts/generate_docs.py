@@ -300,7 +300,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/originals/att.jpg": "Reviewed official AT&T blue globe and black wordmark JPEG",
     "job_bot/company_sources/logo_assets/att.png": "Centered AT&T globe and wordmark on an opaque white tile",
     'job_bot/company_sources/public_json.py': 'Bounded public requests, typed unexpected HTML responses, safe diagnostics and early-career helpers',
-    'job_bot/company_sources/sitemap.py': 'Allowlisted XML inventory, durable detail batches, weekly refresh and blocked-job deferral',
+    'job_bot/company_sources/sitemap.py': 'Allowlisted XML inventory, durable change-driven detail batches and blocked-job deferral',
     'tests/sitemap_helpers.py': 'Minimal namespaced sitemap fixture encoding',
     'tests/test_sitemap_discovery.py': 'Migrated source checkpoint parity, XML safety, membership changes and atomic operator failures',
     'job_bot/company_sources/companies/universalparks.py': 'Universal parks and Creative public JSON inventory with local technical early-career gates',
