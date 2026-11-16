@@ -116,7 +116,7 @@ Core application code.
 - `companies/epic.py` -- Epic public ID API, durable batches and canonical Avature details
 - `companies/epicgames.py` -- Epic Games verified public Greenhouse board
 - `companies/f5.py` -- F5 API collection with cached detail checks and verified newest-first overlap
-- `companies/fidelity.py` -- Fidelity Workday inventory with accepted four-page incremental polling
+- `companies/fidelity.py` -- Fidelity Workday inventory with accepted four-page polling and persistent checkpoints
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/humana.py` -- Humana public Phenom pagination, local technical early-career gates and safe diagnostics
