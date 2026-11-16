@@ -593,7 +593,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/waymo.py": "Waymo Greenhouse board with safe metadata-name selection and local career/date checks",
     "tests/test_waymo_company_source.py": "Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts",
     "tests/fixtures/company_sources/waymo_jobs.json": "sanitized Waymo public Greenhouse jobs and eligibility metadata",
-    "job_bot/company_sources/companies/leidos.py": "Leidos API collection with cached detail checks",
+    "job_bot/company_sources/companies/leidos.py": "Leidos API collection with cached details and preserved transport/challenge signals",
     "tests/test_leidos_company_source.py": "Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures",
     "tests/fixtures/company_sources/leidos_jobs.json": "sanitized Leidos public Workday search rows and candidate details",
     "skills/add-direct-scraper/SKILL.md": "Codex company-name discovery, public API verification, adapter integration, and validation workflow",
@@ -750,7 +750,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_workday_availability.py": "verified Workday outages, quiet operator reports, mixed failures, saved progress, privacy and recovery",
     "tests/test_temporary_html_warnings.py": "HTML warnings and escalation across restarts, recovery, source isolation, checkpoints and private-state failures",
     "tests/test_workday_http_availability.py": "Workday outage evidence, privacy, status handling, redirect guards and cancellation",
-    "tests/test_workday_access_challenges.py": "Cloudflare challenge detection, Workday atomic failures, durable deferral, recovery and operator privacy",
+    "tests/test_workday_access_challenges.py": "Cloudflare challenges through Axiom, Blue Origin, Leidos, Verizon and Walmart with durable deferral and operator privacy",
     "tests/test_company_http_recovery.py": "Real-client retry budgets including HTTP 520, stalled bodies, operator reports, cleanup and cooldowns",
     "tests/test_company_source_retries.py": "deferred alerts, structured Leidos cooldown restoration, persistent backoff and recovery budgets",
 }

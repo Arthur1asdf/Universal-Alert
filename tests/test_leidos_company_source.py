@@ -415,3 +415,25 @@ async def test_explicit_workday_outage_preserves_shared_http_signal():
     assert caught.value.http_diagnostics['status'] == 521
     assert caught.value.http_diagnostics['attempts'] == 1
     assert response.released and http.request_attempts == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['timeout', 'connection'])
+async def test_search_preserves_exhausted_transport_evidence(failure, config_factory):
+    import aiohttp
+    from job_bot.utils.http import HttpResponseError, HttpTimeoutError
+    from test_company_http_recovery import http_client
+    from test_riot_company_source import operator_output
+
+    cause = TimeoutError if failure == 'timeout' else aiohttp.ClientConnectionError
+    http = http_client([cause('private-token')], retries=0)
+    expected = HttpTimeoutError if failure == 'timeout' else HttpResponseError
+    with pytest.raises(expected) as caught:
+        await LeidosSource(http).fetch()
+    sent = await operator_output(config_factory(), caught.value)
+    for value in ('Leidos search', 'offset=0', 'limit=20', 'attempts=1',
+                  'request_elapsed_seconds', 'timeout_total_seconds',
+                  'Expected:', 'Impact:', 'Next:', 'Cause:', 'No adapter retry'):
+        assert value in sent['attachment']
+    assert 'private-token' not in str(sent)
+    assert http.request_attempts == 1 and http.retry_attempts == 0
