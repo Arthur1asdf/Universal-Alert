@@ -1,4 +1,4 @@
-"""Publish reviewed X leads/follows using the existing bot, without a gateway."""
+"""Publish reviewed X hiring leads, tech recaps and reading picks without a gateway."""
 from __future__ import annotations
 
 import argparse
@@ -33,8 +33,8 @@ class Bulletin:
 
 def make_card(item: dict) -> Bulletin:
     kind = item.get('kind')
-    if kind not in {'hiring', 'follow', 'resource'}:
-        raise ValueError('kind must be hiring, follow or resource')
+    if kind not in {'hiring', 'follow', 'resource', 'recap'}:
+        raise ValueError('kind must be hiring, follow, resource or recap')
     parsed = urlsplit(item.get('url', ''))
     pattern = r'/([A-Za-z0-9_]{1,15})/status/([0-9]+)' if kind != 'follow' else r'/([A-Za-z0-9_]{1,15})'
     match = re.fullmatch(pattern, parsed.path.rstrip('/'))
@@ -45,10 +45,12 @@ def make_card(item: dict) -> Bulletin:
     if kind == 'follow' and item.get('follow_confirmed') is not True:
         raise ValueError('A follow requires visible confirmation on X')
     reason = item.get('reason', '')
-    if (not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 240
+    limit = 600 if kind == 'recap' else 240
+    if (not isinstance(reason, str) or not 1 <= len(reason.strip()) <= limit
             or '\n' in reason or re.search(r'https?://', reason)):
-        raise ValueError('reason must be one short sentence, at most 240 characters, without links or newlines')
-    label = {'hiring': 'Why apply', 'follow': 'Why followed', 'resource': 'Why useful'}[kind]
+        raise ValueError(f'reason must be 1–{limit} characters, without links or newlines')
+    label = {'hiring': 'Why apply', 'follow': 'Why followed',
+             'resource': 'Why useful', 'recap': 'Today in tech'}[kind]
     card = discord.Embed(title=label, description=reason.strip(), colour=0x5865F2)
     return Bulletin(card, url, f'x-digest:v1:{kind}:{identity}')
 
@@ -104,7 +106,7 @@ async def publish(channel, bot_id: int, cards: list[Bulletin], *, apply: bool, c
                         or link.reference):
                     raise RuntimeError('Link receipt did not match expected URL and author')
                 history.append(link)
-        # Two ordinary messages: native X preview first, then the short reason.
+        # Two ordinary messages: native X preview first, then the short explanation.
         # No reply references, which create an extra quoted-message header in Discord.
         if existing is None:
             counts['would_send'] += 1
@@ -126,7 +128,7 @@ def failure_report(error, args, counts, started, operation):
     return {
         'source': 'x_digest', 'environment': args.environment, 'channel_id': args.channel_id,
         'operation': operation, 'observed': type(error).__name__,
-        'expected': 'complete history reconciliation and verified separate URL followed by one-sentence card delivery',
+        'expected': 'complete history reconciliation and verified separate URL followed by compact explanation card delivery',
         'elapsed_seconds': round(time.monotonic() - started, 3),
         'deadline_seconds': TIMEOUT_SECONDS, 'counts': counts,
         'http_status': getattr(error, 'status', 'unavailable'),

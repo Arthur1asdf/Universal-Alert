@@ -6,6 +6,13 @@ deduplicates using available company, title, location, and application-link evid
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.
 
+New job cards include **Copy link** beneath the embed. It privately shows the
+application URL in a code block for copying; Discord bot buttons cannot write
+directly to your clipboard. Long links are supplied in a text attachment.
+Deploy the shared website's matching interaction handler and restart the scraper
+to enable it for new posts; older cards are not bulk updated. Keep the existing
+Discord Interactions Endpoint URL.
+
 Universal parks/Creative, NBCUniversal and Universal Music Group have separate registered direct sources and notification choices; see [coverage, current eligibility and deployment status](docs/SOURCES.md#universal-careers-sources).
 
 The latest direct-source expansion adds 24 verified boards, including Astrolab, Plaid, JPMorganChase, Intel, Qualcomm, Epic Games, Dell and Red Hat. Both hiring tracks retain local U.S. and technical-role checks. EA accepts otherwise eligible undated jobs with the existing visible date warning; Valve remains unregistered because it explicitly excludes junior hiring and internships; see [source details](docs/SOURCES.md#astrolab). Notification choices are configured and await deployment and live panel verification.
@@ -18,7 +25,7 @@ GitHub parsing and database matching run in bounded worker threads so long CPU o
 database operations can yield to downloads and Discord heartbeats. Duplicate checks
 reject unrelated posting identities before normalizing candidate metadata.
 
-Personal X feed curation uses the signed-in Google Chrome session through a local Codex heartbeat and posts X links followed by one-sentence hiring/follow reasons through the existing bot to a dedicated channel. See [X curation](docs/X_CURATION.md) for setup, quality criteria and delivery recovery.
+Personal X feed curation uses the signed-in Google Chrome session through a local Codex heartbeat and posts hiring links, short tech recaps and worthwhile reading picks with each X link followed by its explanation through the existing bot to a dedicated channel. It does not follow or like accounts/posts. See [X curation](docs/X_CURATION.md) for setup, quality criteria and delivery recovery.
 
 ## Which folders matter?
 

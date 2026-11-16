@@ -15,6 +15,7 @@ from job_bot.error_alerts import DiscordErrorAlerts, capture_error_logs, include
 from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
 from job_bot.github_feeds import FEEDS, GitHubFeedFetcher
+from job_bot.job_card_actions import JobCardActions
 from job_bot.log_threads import CoreLogNotifier, LogThreads
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure
@@ -77,6 +78,7 @@ class FeedDiscordClient(discord.Client):
         self._shutdown = asyncio.Event()
 
     async def setup_hook(self) -> None:
+        self.add_view(JobCardActions())
         self.error_alerts.start()
 
     async def on_ready(self) -> None:

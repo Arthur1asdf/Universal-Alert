@@ -15,6 +15,7 @@ Every operational message that can mention the configured operator must follow t
 
 ## Delivery and privacy
 
+- Copy-link response failures report channel/message IDs, exception class, measured callback duration, response attempts, message-size limit and numeric Discord status/code. SDK request timing, timeout and retries remain explicitly unavailable; raw errors, interaction tokens and application URLs are excluded. Published cards and receipts remain unchanged, the private response may already exist, and no automatic replay occurs; a new user click retries. Regression coverage checks the rendered operator message and attachment.
 - Cover scrape summaries, background ERROR/CRITICAL forwarding, Jobright feed health/egress changes, and Jobright authentication/employer-link failures. Every ping must carry an understandable summary plus metrics, impact and next action; put full technical evidence in an attachment or continuation when necessary.
 - Preserve required fields within Discord limits by bounding individual sections. Never clip the end of an unstructured message or ping on a continuation that has lost its context.
 - Mention only `DISCORD_ALERT_USER_ID` (legacy fallback is documented in the runtime configuration). Disable other user, role, `@here` and `@everyone` mentions. Recovery, success and cooldown skips remain quiet.

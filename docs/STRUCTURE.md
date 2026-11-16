@@ -33,10 +33,11 @@ Core application code.
 - `feed_pipeline.py` -- bounded unchanged-observation ingestion, ordered fallback, poll stage metrics and degraded source errors
 - `feed_publisher.py` -- TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies
 - `github_feeds.py` -- feed definitions, bounded worker parsing/hashing, README application columns and per-snapshot posting dates
+- `job_card_actions.py` -- Persistent Copy link button with private exact-URL responses and safe failure diagnostics
 - `jobright_links.py` -- resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions
 - `log_threads.py` -- permanent Core feeds, Direct scrapers and errors threads, isolated silent error copies, and Jobright notifications
 - `models.py` -- shared data models (AppConfig, JobPosting)
-- `mvp_runtime.py` -- Discord client, poll loops, startup and reaction callbacks; member/message tracking disabled
+- `mvp_runtime.py` -- Discord client, poll loops, persistent card actions and reaction callbacks; member/message tracking disabled
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
 - `reaction_notifications.py` -- reaction panels, bounded read recovery, grouped outage alerts and durable subscriber delivery
@@ -509,6 +510,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_immediate_notifications.py` -- immediate card mentions during refresh, opt-out races, overflow recovery and content limits
 - `test_incremental_company_inventory.py` -- registered incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery
 - `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions
+- `test_job_card_actions.py` -- Copy-link privacy, URL fidelity, restart dispatch, card destinations and operator diagnostics
 - `test_jobright_links.py`
 - `test_jpmorgan_company_source.py` -- JPMorganChase collection, eligibility and failure regression coverage
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
@@ -768,7 +770,7 @@ Utility and smoke-test scripts.
 - `build_company_logo_tiles.py` -- offline generation of centered opaque white logo tiles from reviewed originals
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging
 - `import_sqlite_to_postgres.py`
-- `post_x_digest.py` -- X preview links followed by one-sentence bulletins with resumable REST delivery
+- `post_x_digest.py` -- X hiring, tech recap and reading bulletins with resumable link-first REST delivery
 - `repair_direct_logos.py` -- audited Discord thumbnail repair across configured channels and primary All Jobs threads; dry-run by default
 - `repair_source_footers.py` -- audited historical job footer migration with ownership, cutoff and edit verification
 - `smoke_company_logos.py` -- read-only bounded HTTP and image-signature checks for the company logo catalog
@@ -858,7 +860,7 @@ Maintained project guides; only STRUCTURE.md is generated.
 - `SOURCE_CODES.md` -- Discord footer codes mapped to feeds
 - `SOURCES.md` -- active feed inventory, parsing rules, and provider behavior
 - `STRUCTURE.md` -- generated file map; descriptions come from this script
-- `X_CURATION.md` -- Personal X feed review, follow criteria, schedule and Discord delivery workflow
+- `X_CURATION.md` -- Personal X hiring links, tech recaps, reading selection and Discord delivery workflow
 
 ## .github/
 

@@ -34,6 +34,12 @@ def monitor_operation(name: str):
 # Explicit recovery facts for caught runtime errors; never infer these from an
 # arbitrary exception string. Values match the owning call site's behavior.
 RUNTIME_ALERT_POLICIES = {
+    "job_card_copy_link_failed": (
+        "respond to Copy link button",
+        "Discord confirms a private response containing the clicked card's application URL.",
+        "The private response is unconfirmed and may already exist. Job cards, delivery receipts and subscriber notifications remain unchanged.",
+        "There is no automatic replay. The user can click Copy link again. Check Discord connectivity and the numeric HTTP/code evidence; an expired interaction needs a new click. SDK request timing, timeout and retry counts are unavailable; upstream cause unknown.",
+    ),
     "notification_sync_discord_unavailable": (
         "synchronize reaction subscriptions",
         "Discord reads complete and a complete reaction snapshot is saved atomically.",

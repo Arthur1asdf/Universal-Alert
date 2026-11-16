@@ -20,6 +20,7 @@ from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_logo_cards import logo_attachments
 from job_bot.database import Database, DbRow
 from job_bot.direct_scraper_mirror import DirectScraperMirror
+from job_bot.job_card_actions import job_card_view
 from job_bot.models import AppConfig, CanonicalJob
 from job_bot.posting_warnings import warning_reason
 from job_bot.source_codes import source_codes
@@ -474,6 +475,7 @@ class TrackChannelPublisher:
                     message = await channel.send(
                         content=None,
                         embed=embed,
+                        view=job_card_view([embed]),
                         allowed_mentions=discord.AllowedMentions.none(),
                         **uploads,
                     )
