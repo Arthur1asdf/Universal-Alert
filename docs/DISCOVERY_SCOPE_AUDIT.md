@@ -7,7 +7,7 @@ Reviewed November 11, 2026 across all 107 registered adapters and their shared r
 - Career-stage, department, job-family and keyword queries must not be the only discovery path. Keep useful existing queries, but include an all-role query without those restrictions. Apply U.S., technical-family and internship/new-grad eligibility locally.
 - Retain established public/external visibility and employer identity constraints. Country-only discovery remains where already supported; local country checks remain mandatory. Website language, board names and echoed taxonomy labels do not establish eligibility.
 - Workday application board names may differ from the discovery board. Accept syntactically valid board segments on the established employer host, with the same posting/requisition identity. Shared `myworkdaysite.com` URLs retain their employer tenant prefix. This does not discover unknown boards automatically or allow another employer's host.
-- Continue through actual records to an empty page or existing verified end marker. A safety limit is a failure before ingestion, not a successful partial inventory. Existing verified incremental stopping and weekly reconciliation remain in effect; query changes establish separate inventory scopes.
+- Continue through actual records to an empty page or existing verified end marker. A safety limit is a failure before ingestion, not a successful partial inventory. Verified incremental stopping remains in effect; query changes establish separate inventory scopes. Scheduled reconciliation was removed on November 16; valid checkpoints no longer expire.
 
 ## Changes
 
