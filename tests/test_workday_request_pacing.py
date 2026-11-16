@@ -11,7 +11,7 @@ from test_company_http_recovery import Response, backoff, http_client
 from test_riot_company_source import operator_output
 
 
-@pytest.fixture(params=['verizon', 'walmart'])
+@pytest.fixture(params=['verizon', 'walmart', 'axiomspace', 'blueorigin'])
 def source(request, monkeypatch):
     adapter = create_company_source(request.param, None)
     monkeypatch.setattr(type(adapter), 'request_interval_seconds', 2.0)
@@ -32,7 +32,8 @@ def clock(source, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_search_details_and_retries_share_request_spacing(source, clock, backoff):
+@pytest.mark.parametrize('failure', ['503', 'body_timeout'])
+async def test_search_details_and_retries_share_request_spacing(source, clock, backoff, failure):
     now, sleep = clock
     starts = []
     backoff.side_effect = sleep
@@ -40,7 +41,8 @@ async def test_search_details_and_retries_share_request_spacing(source, clock, b
         assert 'before_attempt' not in kwargs
         starts.append(now[0])
         await asyncio.sleep(0)
-        return Response('{}', status=503 if len(starts) == 1 else 200)
+        return Response('{}', status=503 if len(starts) == 1 and failure == '503' else 200,
+                        error=TimeoutError() if len(starts) == 1 and failure == 'body_timeout' else None)
     source.http_client = http_client(send, retries=1)
     await source.request_json('POST', source.api_url + '/jobs', 'search page=1', 100, json={})
     await asyncio.gather(*(source.request_json('GET', source.api_url + '/job/example', f'detail job={i}', 100)

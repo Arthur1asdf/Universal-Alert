@@ -16,6 +16,7 @@ from bs4 import BeautifulSoup
 from job_bot.company_sources.records import read_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import detail_batches, request_counts
+from job_bot.company_sources.pacing import SourcePacer
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, incompatible_requirements, technical_title, words
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -57,11 +58,13 @@ class BlueOriginSource:
     page_size = 20
     max_stagnant_pages = 3
     max_details = 5000
-    detail_concurrency = 4
+    detail_concurrency = 2
+    request_interval_seconds = 2.0
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient):
         self.http_client = http_client
+        self._pacer = SourcePacer(self.request_interval_seconds)
 
     @classmethod
     def body(cls, query: str, offset: int) -> dict:
@@ -96,12 +99,23 @@ class BlueOriginSource:
     async def _request_json(self, method: str, url: str, context: str, started: float, **kwargs):
         request_started = time.monotonic()
         response = None
+        pacing_seconds = 0.0
         counters = {k: getattr(self.http_client, k, None) for k in ('request_attempts', 'retry_attempts')}
         evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
-                        body_chars='unavailable', max_stagnant_pages=self.max_stagnant_pages, max_details=self.max_details)
+                        body_chars='unavailable', max_stagnant_pages=self.max_stagnant_pages, max_details=self.max_details,
+                        request_interval_seconds=self.request_interval_seconds, detail_concurrency=self.detail_concurrency)
         context = f'{context} {method} {url}'
 
+        async def before_attempt():
+            nonlocal pacing_seconds
+            waiting = time.monotonic()
+            try:
+                await self._pacer.wait(method, url)
+            finally:
+                pacing_seconds += time.monotonic() - waiting
+
         def timing():
+            evidence['pacing_wait_seconds'] = round(pacing_seconds, 3)
             evidence['source_elapsed_seconds'] = round(time.monotonic() - started, 3)
             evidence['request_elapsed_seconds'] = round(time.monotonic() - request_started, 3)
             limit = getattr(self.http_client, '_timeout_seconds', None)
@@ -111,7 +125,8 @@ class BlueOriginSource:
 
         try:
             response = await self.http_client.request(method, url, headers={'Accept': 'application/json'},
-                                                      expected_status=(200,), **kwargs)
+                                                      expected_status=(200,), defer_rate_limits=True, read_body=True,
+                                                      before_attempt=before_attempt, **kwargs)
             async with response:
                 evidence['status'] = response.status
                 mime = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
@@ -123,8 +138,10 @@ class BlueOriginSource:
                     raise RateLimitError(url, max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS,
                                                   retry_after_seconds(response.headers.get('Retry-After'))))
         except (HttpTimeoutError, HttpResponseError, RateLimitError) as error:
+            if isinstance(error, RateLimitError):
+                self._pacer.defer_for(error.retry_after_seconds)
             timing()
-            error.alert_metrics = {**evidence, **error.http_diagnostics}
+            error.alert_metrics = {**evidence, **{k: v for k, v in error.http_diagnostics.items() if v is not None}}
             next_step = ('The scheduler honors the cooldown and configured deferred retry limit.'
                          if isinstance(error, RateLimitError) else 'The next scheduled source poll controls resumption.')
             error.scrape_explanation = (f'Blue Origin {context}. ' + error.scrape_explanation

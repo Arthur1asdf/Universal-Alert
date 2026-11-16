@@ -2,12 +2,15 @@
 from job_bot.company_sources.detail_cache import detail_candidates
 from datetime import UTC, datetime
 import re
+import time
 from job_bot.company_sources.incremental import inventory_scan
+from job_bot.company_sources.pacing import SourcePacer
 from job_bot.company_sources.eligibility import career_track, technical_title, EXCLUDED, words
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import is_us_location
+from job_bot.utils.http import RateLimitError
 
 
 class QualcommSource(PublicJsonSource):
@@ -19,6 +22,32 @@ class QualcommSource(PublicJsonSource):
     root='https://careers.qualcomm.com'
     max_pages=500
     max_details=1000
+    request_interval_seconds = 2.0
+
+    def __init__(self, http_client):
+        self._pacer = SourcePacer(self.request_interval_seconds)
+        self._pacing_seconds = 0.0
+        super().__init__(http_client)
+
+    def metrics(self):
+        return dict(super().metrics(), request_interval_seconds=self.request_interval_seconds,
+                    pacing_wait_seconds=round(self._pacing_seconds, 3))
+
+    async def request_text(self, method, url, context, **kwargs):
+        self._pacing_seconds = 0.0
+
+        async def before_attempt():
+            waiting = time.monotonic()
+            try:
+                await self._pacer.wait(method, url)
+            finally:
+                self._pacing_seconds += time.monotonic() - waiting
+
+        try:
+            return await super().request_text(method, url, context, before_attempt=before_attempt, **kwargs)
+        except RateLimitError as error:
+            self._pacer.defer_for(error.retry_after_seconds)
+            raise
 
     @staticmethod
     def params(offset):

@@ -87,10 +87,10 @@ Core application code.
 - `companies/astrolab.py` -- Astrolab Pinpoint full feed and candidate JobPosting date/country validation
 - `companies/atlassian.py` -- Atlassian six-portal iCIMS sitemaps and validated early-career JobPosting details
 - `companies/att.py` -- AT&T API collection with cached detail checks and verified newest-first overlap
-- `companies/axiomspace.py` -- Axiom Space API collection with cached detail checks and verified newest-first overlap
+- `companies/axiomspace.py` -- paced Axiom Space API collection, deferred 429s and cached newest-first checks
 - `companies/baesystems.py` -- BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates
 - `companies/block.py` -- Block verified Greenhouse board and canonical HTTPS job URLs
-- `companies/blueorigin.py` -- Blue Origin API collection with cached detail checks
+- `companies/blueorigin.py` -- paced Blue Origin API collection, deferred 429s and cached detail checks
 - `companies/boeing.py` -- Boeing HTML-card search API, concurrent JobPosting details and atomic failures
 - `companies/boozallen.py` -- Booz Allen Hamilton API collection with cached detail checks
 - `companies/brex.py` -- Brex verified Greenhouse tenant and corporate job URL contract
@@ -146,7 +146,7 @@ Core application code.
 - `companies/playstation.py` -- PlayStation twelve-board Greenhouse inventory with local U.S. technical early-career gates
 - `companies/proctergamble.py` -- P&G public Phenom pagination and local technical early-career qualification checks
 - `companies/publix.py` -- Publix full WordPress inventory, header identity validation, local eligibility and safe diagnostics
-- `companies/qualcomm.py` -- Qualcomm verified public careers inventory
+- `companies/qualcomm.py` -- paced Qualcomm API collection with cached detail checks and verified newest-first overlap
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
 - `companies/reddit.py` -- Reddit full Greenhouse board with local U.S. technical early-career gates and shared safe diagnostics
 - `companies/redhat.py` -- Red Hat verified public careers inventory
@@ -548,12 +548,13 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
 - `test_public_json_source.py` -- Shared public JSON/HTML classification, recovery, operator diagnostics, privacy and collection bounds
 - `test_publix_company_source.py` -- Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns
-- `test_qualcomm_company_source.py` -- Qualcomm collection, eligibility and failure regression coverage
+- `test_qualcomm_company_source.py` -- Qualcomm collection, eligibility, request/retry pacing and operator refusal regressions
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
 - `test_reaction_notifications.py` -- reaction selections, durable ping recovery, batch deduplication, isolation and safe operator errors
 - `test_reddit_company_source.py` -- Reddit real rejection controls, synthetic tracks, record skips, totals, operator errors and HTTP recovery
 - `test_repair_direct_logos.py` -- historical logo repair scope, preservation, idempotence and verification tests
 - `test_repair_source_footers.py` -- footer-only migration, ownership, idempotence, archive restoration and edit verification
+- `test_reported_source_rate_limits.py` -- reported source 429s through real HTTP, durable cooldowns and private-data-free operator reports
 - `test_riot_company_source.py` -- Riot live internship and synthetic graduate eligibility, full inventories, operator errors and cooldowns
 - `test_rippling_company_source.py` -- Rippling location-row merging, real internships, synthetic graduates, safe failures and HTTP cooldowns
 - `test_rivian_company_source.py` -- Rivian real both-track fixtures, advisory totals, quiet skips, atomic failures and HTTP cooldowns

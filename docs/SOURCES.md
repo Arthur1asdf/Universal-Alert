@@ -275,6 +275,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Axiom Space (public Workday inventory)
 
+- Search, verification, detail and shared retry starts are spaced two seconds apart, with two detail workers. HTTP 429 now defers on the first response instead of exhausting three immediate attempts; its body remains unread, queued starts stop and the runner persists the cooldown across restarts. Complete-body transport retries retain their configured budget. This reduces bursts without establishing a provider-approved request rate or recovered live access.
+
 - Registered as `axiomspace` / `company_api_axiomspace`; the [official careers page](https://www.axiomspace.com/careers) links the `External_Career_Site` tenant. The complete board preserves technical roles across departments and both tracks without relying on keyword matches.
 - POST pages contain at most 20 rows; advance by raw rows until empty or a confirmed first-page rewind, ignoring all totals. Deduplicate matching paths, recheck first-page records after pagination, and bound collection at 50 data pages plus an empty boundary and 160 candidate details. Conflicting records, invalid envelopes or nonempty limits fail before ingestion.
 - Candidate GET details must agree with list title/requisition/path, carry a unique Workday posting ID, `posted=true`, `canApply=true`, structured U.S. country evidence and a valid original `startDate`. Keep original date-only values; relative `postedOn` labels are not authoritative. Houston normalizes to Houston, TX; foreign/ambiguous alternatives do not borrow the primary country.
@@ -489,6 +491,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Code-matched requests, exact filter values, coverage limits, and live counts are maintained in the [curl reference](DIRECT_SCRAPER_CURLS.md#investigated-sources--capital-one-apple-adobe-tesla-notion).
 
 ### Blue Origin public Workday searches and details
+
+- Search, verification, detail, HTML recovery and shared retry starts are spaced two seconds apart across two detail workers. HTTP 429 now stops at the first response, leaves its body unread and defers through the saved scheduler deadline; queued starts stop on the observed cooldown. Body-download retries share the existing transport budget. Pacing reduces bursts; the reported refusal cause and live recovery remain unverified.
 
 - Reported totals never terminate pagination: a reported total of 66 does not prevent collecting a 67th job or requesting later pages. There is no fixed data-page cap: each page adding a new valid job ID resets a three-consecutive-page no-progress budget. Duplicate-only or malformed-only pages consume that budget; exhaustion stops before ingestion rather than accepting an unverified ending. Empty pages and confirmed first-page rewinds still finish normally.
 - A detail GET returning HTTP 200 HTML is retried once at the same URL after closing the response. Successful recovery is quiet and counted in requests; persistent HTML or a failed recovery stops the snapshot before ingestion. Search HTML, empty bodies and other malformed JSON do not trigger this recovery. The reported R72238 endpoint returned valid JSON on recheck; the earlier HTML's upstream cause remains unknown.
@@ -1184,6 +1188,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 - Structured primary country and explicit U.S. secondary locations; application availability, exact list/detail title/ID, employer identity and original `startDate` required. Graduate in an intern title is degree level. Posting suffixes remain distinct. Full rendered-site inventory parity remains unverified; the official site is the same Workday tenant.
 
 ### Qualcomm — verified 2026-10-27
+
+- Search, detail and shared retry starts are spaced two seconds apart. The November 16 first-page 429 already entered the durable cooldown correctly; pacing reduces later scan bursts without resetting that deadline. Complete snapshots, newest-first overlap and detail caching retain their existing scope. No live recovery or provider-approved request rate is claimed.
 
 - `company_api_qualcomm`: public Eightfold PCS-X search and position_details APIs linked by Qualcomm’s official careers site. Location=United States yields789 unique IDs, exactly equal to locally U.S.-validated IDs from the global2029-row/2027-unique scan. No family or stage server filters. Ten-row offsets through empty page;244 U.S. candidate details yield nine internships/five graduates.
 - Standardized US codes and explicit U.S. labels must agree. Detail identity/date/title/location must match listing; public anonymous applyAction=log_in confirms the available application flow. Use postedTs, which matches public JobPosting datePosted; creationTs is not substituted for publication. No browser/full rendered-site ID comparison claimed.
