@@ -1189,6 +1189,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Qualcomm — verified 2026-10-27
 
+- Search, detail and shared retry starts are spaced two seconds apart. The November 16 first-page 429 already entered the durable cooldown correctly; pacing reduces later scan bursts without resetting that deadline. Complete snapshots, newest-first overlap and detail caching retain their existing scope. No live recovery or provider-approved request rate is claimed.
+
 - `company_api_qualcomm`: public Eightfold PCS-X search and position_details APIs linked by Qualcomm’s official careers site. Location=United States yields789 unique IDs, exactly equal to locally U.S.-validated IDs from the global2029-row/2027-unique scan. No family or stage server filters. Ten-row offsets through empty page;244 U.S. candidate details yield nine internships/five graduates.
 - Standardized US codes and explicit U.S. labels must agree. Detail identity/date/title/location must match listing; public anonymous applyAction=log_in confirms the available application flow. Use postedTs, which matches public JobPosting datePosted; creationTs is not substituted for publication. No browser/full rendered-site ID comparison claimed.
 

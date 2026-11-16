@@ -75,7 +75,7 @@ See [the generated file map](docs/STRUCTURE.md) for individual modules.
 
 ## How it works
 
-Verizon, Walmart, Axiom Space and Blue Origin space search, detail and retry requests two seconds apart and use two detail workers each. Rate-limited requests stop queued starts and defer through the scheduler.
+Verizon, Walmart, Axiom Space and Blue Origin space search, detail and retry requests two seconds apart and use two detail workers each. Qualcomm spaces its sequential search, detail and retry starts two seconds apart. Rate-limited requests stop queued starts and defer through the scheduler.
 
 Company sources persist cooldowns for explicit verification responses and repeated rate limits. Repeated refusals increase backoff up to 24 hours, honoring longer supported server delays. Failed fetches remain incomplete; successful collection resets the backoff. See the [refusal policy and current evidence](docs/SOURCES.md#http-refusals).
 

@@ -146,7 +146,7 @@ Core application code.
 - `companies/playstation.py` -- PlayStation twelve-board Greenhouse inventory with local U.S. technical early-career gates
 - `companies/proctergamble.py` -- P&G public Phenom pagination and local technical early-career qualification checks
 - `companies/publix.py` -- Publix full WordPress inventory, header identity validation, local eligibility and safe diagnostics
-- `companies/qualcomm.py` -- Qualcomm verified public careers inventory
+- `companies/qualcomm.py` -- paced Qualcomm public careers inventory with deferred rate limits
 - `companies/ramp.py` -- Ramp public Ashby adapter with U.S., technical-role, and explicit intern/new-grad eligibility checks
 - `companies/reddit.py` -- Reddit full Greenhouse board with local U.S. technical early-career gates and shared safe diagnostics
 - `companies/redhat.py` -- Red Hat verified public careers inventory
@@ -548,7 +548,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
 - `test_public_json_source.py` -- Shared public JSON/HTML classification, recovery, operator diagnostics, privacy and collection bounds
 - `test_publix_company_source.py` -- Publix real controls, synthetic tracks, pagination, operator diagnostics and durable cooldowns
-- `test_qualcomm_company_source.py` -- Qualcomm collection, eligibility and failure regression coverage
+- `test_qualcomm_company_source.py` -- Qualcomm collection, eligibility, request/retry pacing and operator refusal regressions
 - `test_ramp_company_source.py` -- Ramp fixtures, eligibility boundaries, date handling, and two-pass SQLite workflow
 - `test_reaction_notifications.py` -- reaction selections, durable ping recovery, batch deduplication, isolation and safe operator errors
 - `test_reddit_company_source.py` -- Reddit real rejection controls, synthetic tracks, record skips, totals, operator errors and HTTP recovery
