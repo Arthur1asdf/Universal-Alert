@@ -897,7 +897,7 @@ strategies merge into the rest of the application.
 
 Northrop registration retains the companies-3 / 🇫 choice. Current PCS API tests cover search ordering, advisory totals, eligibility and cached detail avoidance; legacy XML tests explicitly target the inactive implementation.
 
-The historical Northrop XML checkpoint used accepted/rejected fingerprints and a seven-day refresh. The registered API now uses the shared persistent caches and leaves old XML state unused. Existing canonical jobs do not replace the first complete API inventory.
+The historical Northrop XML checkpoint used accepted/rejected fingerprints and a seven-day refresh; the retained reader now removes that age-based refresh while keeping the checkpoint format. The registered API now uses the shared persistent caches and leaves old XML state unused. Existing canonical jobs do not replace the first complete API inventory.
 
 Batch continuation requires a checkpoint and restore hook. Request it only while an initial scan remains unfinished; never advance state before shared ingestion and success recording complete. Preserve pacing across batch boundaries and test restart, write failure and partial ingestion.
 

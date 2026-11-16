@@ -135,7 +135,7 @@ Core application code.
 - `companies/morganstanley.py` -- Morgan Stanley API collection with cached detail checks
 - `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
 - `companies/netflix.py` -- Netflix API collection with cached detail checks and verified newest-first overlap
-- `companies/northropgrumman.py` -- Northrop Grumman API collection with two-second request spacing, cached details and newest-first overlap
+- `companies/northropgrumman.py` -- Northrop Grumman API collection with paced requests, persistent detail checks and newest-first overlap
 - `companies/notion.py` -- Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks
 - `companies/nvidia.py` -- NVIDIA bounded U.S. discovery, calendar-date preservation, and ordering diagnostics
 - `companies/optiver.py` -- Optiver complete Greenhouse board with structured stages, advertised U.S. scope, original dates and safe errors
