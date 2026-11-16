@@ -120,7 +120,7 @@ class HttpResponseError(RuntimeError):
                  elapsed: float, attempts: int | None, timeout: float | None,
                  status: int | None = None, content_type: str = "", body: str | None = None,
                  next_step: str, egress_retryable: bool = False, failure_reason: str = "",
-                 body_incomplete: bool = False) -> None:
+                 body_incomplete: bool = False, response_headers: Mapping[str, str] | None = None) -> None:
         self.status, self.egress_retryable, self.failure_reason = status, egress_retryable, failure_reason
         self.next_step = next_step
         mime = content_type.split(";", 1)[0].strip().lower()
@@ -133,6 +133,26 @@ class HttpResponseError(RuntimeError):
             "body_kind": ("incomplete" if body_incomplete else "unavailable" if body is None else "empty" if not body.strip() else
                           "HTML" if body.lstrip().startswith("<") else "non-HTML"),
         }
+        if response_headers is not None:
+            # Keep only normalized public protocol signals, never arbitrary
+            # response headers such as cookies, verification tokens or IDs.
+            headers = {key.lower(): value for key, value in response_headers.items()
+                       if key.lower() in {'allow', 'retry-after', 'x-amzn-waf-action'}}
+            action = headers.get('x-amzn-waf-action', '').strip().lower()
+            methods = [value.strip().upper() for value in headers.get('allow', '').split(',') if value.strip()]
+            known_methods = {'GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'TRACE', 'CONNECT'}
+            retry = headers.get('retry-after', '').strip()
+            self.http_diagnostics.update(
+                waf_action=action if action in {'captcha', 'challenge'} else 'unrecognized' if action else 'absent',
+                allow_methods=','.join(dict.fromkeys(methods)) if methods and set(methods) <= known_methods
+                              else 'unrecognized' if methods else 'absent',
+                retry_after_seconds=int(retry) if re.fullmatch(r'[0-9]{1,10}', retry)
+                                    else 'present/non-numeric' if retry else 'absent',
+            )
+            if (status, action) in {(405, 'captcha'), (202, 'challenge')}:
+                observed += f'; response header identifies AWS WAF {action.upper()}'
+                next_step += ' The service requires verification; this client does not solve its challenge.'
+                self.next_step = next_step
         self.scrape_summary = observed
         origin = (f"Service returned HTTP {status}" if status is not None and status >= 400 else
                   "Response payload could not be validated" if status is not None else "Client transport failed")
@@ -669,6 +689,7 @@ class AsyncHttpClient:
                     method, url, phase="HTTP response", observed=f"HTTP {response.status}",
                     elapsed=time.monotonic() - started, attempts=attempt + 1, timeout=self._timeout_settings(kwargs).total,
                     status=response.status, content_type=getattr(response, "headers", {}).get("Content-Type", ""), body=text,
+                    response_headers=getattr(response, "headers", None),
                     next_step="No shared HTTP retry for this status; inspect the public endpoint and response contract.",
                 )
             except asyncio.CancelledError:
@@ -925,6 +946,7 @@ class ImpersonatingHttpClient:
                     elapsed=time.monotonic() - started, attempts=attempt + 1, timeout=self._timeout_seconds,
                     status=response.status_code, content_type=getattr(response, "headers", {}).get("Content-Type", ""),
                     body=getattr(response, "text", None) if include_error_body else None,
+                    response_headers=getattr(response, "headers", None),
                     next_step="No shared HTTP retry for this status; the caller decides fallback, authentication recovery or cooldown.",
                 )
             except (CurlError, asyncio.TimeoutError) as exc:

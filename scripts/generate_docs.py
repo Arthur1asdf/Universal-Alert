@@ -612,6 +612,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/pcs_api.py": "paced newest-first PCS search inventory, shared caches and pacing diagnostics",
     "tests/test_company_detail_cache.py": "registered API detail reuse, incomplete recovery, durable failure/restart and refresh checks",
     "tests/test_pcs_api_company_sources.py": "registered PCS ordering, eligibility, advisory totals, per-company pacing and refusal diagnostics",
+    "tests/test_http_refusal_evidence.py": "safe HTTP refusal headers, explicit WAF signals, both clients and rendered PCS alerts",
     "job_bot/company_sources/incremental.py": "committed listing fingerprints, four unchanged-page hourly boundaries and weekly query reconciliation",
     "tests/test_incremental_company_inventory.py": "registered incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery",
     "docs/SOURCE_CODES.md": "Discord footer codes mapped to feeds",
