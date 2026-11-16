@@ -14,8 +14,8 @@ The expanded November 11 sources, shared Workday consumers and Zoox commitment c
 
 ## HTTP refusals
 
-- Northrop search at `start=1190` and Micron detail `42229210` returned HTTP 200 JSON in bounded local rechecks of the reported HTTP 405 failures. This does not reproduce a sustained production scan or establish the earlier refusal's cause.
-- HTTP 405 remains an immediate failed fetch with no adapter retry or partial ingestion; the next scheduled poll controls resumption. New [safe protocol evidence](ALERTS.md#validation) can distinguish explicit verification responses from unexplained refusals without retaining HTML or tokens. These diagnostic changes require deployment before appearing in live alerts.
+- Earlier bounded local checks returned valid JSON at Northrop `start=1190` and Micron detail `42229210`. Later production reports explicitly identify AWS WAF CAPTCHA at Northrop `start=1390` and Micron detail `44700563`; successful short checks did not establish sustained access. Verizon and Walmart separately report HTTP 429, without evidence establishing a CAPTCHA or its cause.
+- Refused fetches stop without adapter retry or partial ingestion. Explicit verification and persistent 429 failures now use [durable scheduler backoff](ARCHITECTURE.md); this reduces repeated requests but does not establish restored access. The backoff change requires deployment and successful production collection remains unverified.
 
 ## Workday availability
 
@@ -792,6 +792,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ## Walmart
 
+- Every search, verification read, detail and shared HTTP retry starts at least two seconds after the previous start; two detail workers share one pacer. A 429 stops queued attempts and preserves the failed-snapshot boundary. Queries and completeness checks remain unchanged; slower request pacing reduces bursts without claiming an upstream rate threshold or restored production access.
+
 - October 30: country filtering moved locally, pending deployment. Empty-keyword U.S. and global queries both place Today jobs after a 30+ day prefix (Chrome pages 6 and 11 respectively) and rewind at offset 2,000. They cannot replace the existing discovery scopes with a four-page duplicate stop. Walmart retains full configured keyword/facet collection; see [global ordering and local-filter evidence](DIRECT_SOURCE_ORDERING.md#walmart-global-discovery-and-local-us-filtering-october-30).
 - Global-query smoke completed in 203.93 seconds with 171 logical requests/HTTP attempts, zero retries, 157 listing/verification requests and 14 details. Local gates retained seven internships and one graduate role, rejecting 2,431 records. The Walmart, detail-cache and shared malformed/unknown-record suites passed 2,413 tests. No database ingestion, Discord publishing or deployment ran.
 - The alternate careers GraphQL API supports `newest`; a full Intern-filter check stayed date-descending through 57 requests/196.16 seconds and an empty terminal page. All eight previously accepted jobs had matching titles/dates in its details, but pagination omitted a separately searchable U.S. internship. Canonical IDs differ, and complete graduate coverage remains unverified. The alternate API has not replaced the adapter; see [migration validation](DIRECT_SOURCE_ORDERING.md#walmart-alternate-api-migration-validation-october-30-evening).
@@ -884,6 +886,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 
 ## Verizon
+
+- Search, details and shared HTTP retries start at least two seconds apart through a source-local pacer; detail concurrency is two. An observed 429 stops waiting requests before network activity. This reduces request bursts but does not establish why Verizon refused the first request or prove restored access; inventory scope and validation are unchanged.
 
 - Registered as `verizon` / `company_api_verizon`. The officially linked Workday board supplies complete unfiltered pages of 20; offsets advance by raw returned rows through an empty array, bounded at 100 data pages and 300 candidate details. Totals are advisory; short and duplicate-only pages continue, matching paths deduplicate, and conflicting valid records fail before ingestion. This tenant returned empty boundaries, so it does not use other tenants' rewind exception.
 - All departments and countries are collected. Local structured country/location checks retain U.S. alternatives, followed by technical duties/titles, explicit college internship or graduate evidence and required-qualification checks. Foreign graduate roles, sales, experienced jobs and recruiting-event-only postings are excluded. Optional unknown location alternatives cannot establish U.S. eligibility. Both tracks are supported; the verified inventory had three internships and no eligible U.S. graduates.

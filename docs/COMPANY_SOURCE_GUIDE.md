@@ -205,12 +205,17 @@ delivery state, and Discord publishing.
 
 Adapters that raise `RateLimitError` without a proxy must set `defers_rate_limits = True` to use the existing durable company cooldown/retry handling. Test cooldown skips across a fresh runner, retry-budget exhaustion, and successful reset; merely raising the exception does not opt in.
 
+- The retry budget is an alert threshold; later rate-limited polls back off progressively. Opted-in sources also defer explicit shared HTTP verification responses. Preserve their typed errors and normalized evidence. Extend `tests/test_company_source_retries.py` when changing deadlines, including rendered output, restart, server-delay precedence and recovery checks.
+
 ### Mandatory actionable API errors
 
 - Preserve `UnexpectedHtmlError` from shared JSON/sitemap reads. It identifies an actual HTTP 200 HTML document, not every decoder failure; never convert it into empty inventory, an individual rejected job or a generic parser exception. Raw HTML and cookies must remain excluded from diagnostics.
 - `PublicJsonSource` opts into the runner's durable HTML warning policy. Keep classification in the reader and severity/counting in the runner; individual request retries are not separate failed polls. Use [the HTML report regressions](../tests/test_temporary_html_warnings.py) to verify quiet first/second failures, third-failure pings, restart/recovery, preserved partial progress and independent errors. Adapter-specific operator tests can use `seed_html_failures` to exercise the third failure without bypassing severity handling.
 
 - For source-wide pacing across concurrent calls and shared retries, pass a source-local async `before_attempt` callback to the shared aiohttp client. It must honor cancellation and check any observed cooldown before permitting a network start. The hook is consumed by the client, never sent as an HTTP option. Micron tests cover request spacing, queued cooldowns, cancellation and real-client operator evidence.
+- `SourcePacer` provides an opt-in lock, request-start interval and observed-cooldown check before/after waiting. Callers own the interval and report local timing; use a fresh instance per source collection and pass its wait through `before_attempt`. Tests must verify real-client retries as well as the helper's concurrent and cancelled waiters.
+- Verizon and Walmart's ordinary mocked tests disable real pacing in `tests/conftest.py`; `tests/test_workday_request_pacing.py` restores production intervals with a fake clock and real HTTP-client attempt handling.
+- Shared detail-concurrency regressions use each adapter's configured batch width. They release bodies out of order and fail the second batch to verify deterministic results, sibling cancellation and no partial ingestion for both two-worker and four-worker sources.
 
 Every new adapter and every modified API/error path must follow this contract. A bare parser exception or messages such as “API failed,” “contract changed,” or “invalid response” are insufficient without the evidence below. Existing adapters must meet it when their affected paths are changed; this rule does not claim all historical errors have already been migrated.
 
