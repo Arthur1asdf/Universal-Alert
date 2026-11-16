@@ -206,6 +206,7 @@ delivery state, and Discord publishing.
 Adapters that raise `RateLimitError` without a proxy must set `defers_rate_limits = True` to use the existing durable company cooldown/retry handling. Test cooldown skips across a fresh runner, retry-budget exhaustion, and successful reset; merely raising the exception does not opt in. The HTTP request must also pass `defer_rate_limits=True`; otherwise the shared client can exhaust immediate retries before the adapter receives the response. Exercise the real HTTP client with a mocked transport, not only adapter-level response mocks.
 
 - The retry budget is an alert threshold; later rate-limited polls back off progressively. Opted-in sources also defer explicit shared HTTP verification responses. Preserve their typed errors and normalized evidence. Extend `tests/test_company_source_retries.py` when changing deadlines, including rendered output, restart, server-delay precedence and recovery checks.
+- Exercise adapter-specific 429 wording across fresh runners. Positive saved failure counts and deadlines are the restoration evidence; the rendered exception text is not an API. Cover zero-request cooldown skips, warning-to-error escalation, increasing delays and reset after a complete success, using Leidos's real response path as a regression.
 
 ### Mandatory actionable API errors
 

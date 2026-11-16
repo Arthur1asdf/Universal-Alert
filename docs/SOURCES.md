@@ -16,6 +16,8 @@ The expanded November 11 sources, shared Workday consumers and Zoox commitment c
 
 - Earlier bounded local checks returned valid JSON at Northrop `start=1190` and Micron detail `42229210`. Later production reports explicitly identify AWS WAF CAPTCHA at Northrop `start=1390` and Micron detail `44700563`; successful short checks did not establish sustained access. Verizon and Walmart separately report HTTP 429, without evidence establishing a CAPTCHA or its cause.
 - Refused fetches stop without adapter retry or partial ingestion. Explicit verification and persistent 429 failures now use [durable scheduler backoff](ARCHITECTURE.md); this reduces repeated requests but does not establish restored access. The backoff change requires deployment and successful production collection remains unverified.
+- November 16 production audit: Axiom Space and Blue Origin last succeeded around 06:09 UTC, then repeatedly received first-page 429s. Their 19:02 UTC attempts each made one request with zero immediate retries and saved a two-hour backoff. Qualcomm's scheduled 19:01 UTC poll succeeded. These are ordinary hourly polls; the refusal cause and provider quota scope remain unknown.
+- The same audit found Leidos repeating retry 1 for hours: its custom error wording prevented the runner from restoring otherwise valid saved counts/deadlines. The runner now restores structured retry metadata independently of wording, preserving existing saved state without inventing a historical count. This fixes cooldown/escalation behavior; it does not demonstrate recovered Workday access.
 
 ## Workday availability
 

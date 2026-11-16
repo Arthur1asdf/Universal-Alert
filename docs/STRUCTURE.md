@@ -66,7 +66,7 @@ Core application code.
 - `public_json.py` -- Bounded public requests, typed unexpected HTML responses, safe diagnostics and early-career helpers
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
-- `runner.py` -- company collection, cache commits, durable refusal backoff, HTML escalation and outage warnings
+- `runner.py` -- company collection, cache commits, structured cooldown restoration, refusal backoff and warning policies
 - `sitemap.py` -- Allowlisted XML inventory, durable detail batches, weekly refresh and blocked-job deferral
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
 - `weekly_refresh.py` -- Sunday 2 AM New York cache boundaries and company poll wakeups with daylight saving support
@@ -462,7 +462,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_logos.py` -- mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests
 - `test_company_newest_order.py` -- cross-provider newest-first pagination and unchanged job-content coverage under 800-to-799 total drift
 - `test_company_record_skips.py` -- all-company missing-field and detail rejection, pagination, next-poll correction and quiet runner/reporting regressions
-- `test_company_source_retries.py` -- deferred retry alerts, persistent verification/rate-limit backoff, restart and recovery budgets
+- `test_company_source_retries.py` -- deferred alerts, structured Leidos cooldown restoration, persistent backoff and recovery budgets
 - `test_company_source_runner.py`
 - `test_company_unknown_jobs.py` -- all-company unusable job records, nested metadata and malformed detail jobs preserving valid observations
 - `test_company_weekly_refresh.py` -- weekly boundaries, weekday cache reuse, durable invalidation and daylight saving regressions
