@@ -707,7 +707,7 @@ async def test_checkpoint_skips_unchanged_and_finds_new_ids_anywhere():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('change', ['lastmod', 'slug', 'expiry', 'future_clock', 'version', 'removed'])
-async def test_checkpoint_refreshes_changes_expiry_and_reappearing_jobs(change):
+async def test_checkpoint_rechecks_changes_and_reappearing_jobs_without_age_expiry(change):
     row = job(id=1)
     first = await NorthropGrummanSource(client([row])).fetch()
     checkpoint = first.checkpoint
@@ -717,7 +717,7 @@ async def test_checkpoint_refreshes_changes_expiry_and_reappearing_jobs(change):
     if change in {'expiry', 'future_clock', 'version'}:
         state = json.loads(checkpoint)
         if change == 'version': state['version'] = 0
-        else: state['entries']['1'][1] += -NorthropGrummanSource.refresh_seconds if change == 'expiry' else 3600
+        else: state['entries']['1'][1] += -365 * 86400 if change == 'expiry' else 3600
         checkpoint = json.dumps(state)
     if change == 'removed':
         source, _ = restored_client([], checkpoint)
@@ -725,6 +725,9 @@ async def test_checkpoint_refreshes_changes_expiry_and_reappearing_jobs(change):
         assert json.loads(checkpoint)['entries'] == {}
     source, _ = restored_client([row], checkpoint, **kwargs)
     refreshed = await source.fetch()
+    if change == 'expiry':
+        assert refreshed.pages_checked == 2 and not refreshed.observations
+        return
     assert refreshed.pages_checked == 3 and len(refreshed.observations) == 1
     assert refreshed.observations[0].posted_date == '2026-10-16T00:00:00+00:00'
 

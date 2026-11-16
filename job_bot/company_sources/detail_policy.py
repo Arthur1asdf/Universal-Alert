@@ -58,10 +58,6 @@ def valid_checkpoint_entry(entry):
             or (len(entry) == 3 and entry[2] == 'blocked')))
 
 
-def refresh_interval(entry, normal_seconds):
-    return BLOCKED_RETRY_SECONDS if len(entry) == 3 else normal_seconds
-
-
 def checkpoint_due(entry, fingerprint, now):
     """Check new/changed jobs and deferred failures, never age out completed work."""
     return (entry is None or entry[0] != fingerprint or entry[1] > now

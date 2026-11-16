@@ -410,7 +410,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_company_blocked_details.py": "all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions",
     "job_bot/company_sources/concurrency.py": "bounded detail batches, cancellation, cooldowns and actionable-error priority over HTML/outage warnings",
     "tests/test_company_detail_concurrency.py": "multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions",
-    "job_bot/company_sources/companies/northropgrumman.py": "Northrop Grumman API collection with two-second request spacing, cached details and newest-first overlap",
+    "job_bot/company_sources/companies/northropgrumman.py": "Northrop Grumman API collection with paced requests, persistent detail checks and newest-first overlap",
     "tests/test_northropgrumman_company_source.py": "inactive northropgrumman XML contract and historical publishing regressions",
     "tests/fixtures/company_sources/northropgrumman_jobs.json": "Selected sanitized Northrop Grumman public listing/detail records; not a complete inventory",
     "tests/fixtures/company_sources/northropgrumman_scope.json": "Real Northrop duty/tenure excerpts covering manufacturing, physical security, GNC and graduate alternatives",
