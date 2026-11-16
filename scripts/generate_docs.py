@@ -657,6 +657,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/registry.py": "COMPANY_SOURCE_REGISTRY mapping",
     "job_bot/company_sources/coverage.py": "Registry-derived company coverage and Jobright/GitHub exclusion policy",
     "job_bot/company_sources/runner.py": "company collection, cache commits, durable refusal backoff, HTML escalation and outage warnings",
+    "job_bot/company_sources/pacing.py": "source-wide request-start spacing and cancellation-safe cooldown checks",
+    "tests/test_source_pacing.py": "concurrent request spacing and cancelled/deferred waiter regressions",
     "job_bot/company_sources/companies/ibm.py": "IBM U.S. early-career API discovery with local technical-title eligibility",
     "job_bot/company_sources/companies/microsoft.py": "Microsoft API collection with cached detail checks and verified newest-first overlap",
     "tests/fixtures/company_sources/microsoft_detail.json": "Sanitized real Tulsa PCS detail preserving requisition identity, original date and public application state",
