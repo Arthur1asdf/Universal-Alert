@@ -19,6 +19,10 @@ localhost. No web server, Redis, or Celery worker is required.
 
 The duplicate `job-bot.env.example` has been removed. Use `prod.env.example`.
 
+Backfill has no deployment setting or schedule. The retired `RECENT_CATCHUP_HOURS`
+setting is absent from both templates; any existing value is ignored. Keep saved
+source checkpoints and discovery baselines intact when upgrading.
+
 ## 1. Install a clean checkout
 
 Use the Git remote you actually intend to deploy. `git remote get-url origin` in your
