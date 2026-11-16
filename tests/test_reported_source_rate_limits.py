@@ -16,7 +16,7 @@ from test_riot_company_source import operator_output
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('source_key', ['axiomspace'])
+@pytest.mark.parametrize('source_key', ['axiomspace', 'blueorigin'])
 @pytest.mark.parametrize('phase', ['search', 'second_detail'])
 async def test_real_429_defers_without_partial_ingestion_and_survives_restart(
         source_key, phase, config_factory, backoff):
