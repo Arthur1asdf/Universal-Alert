@@ -175,7 +175,7 @@ async def test_checkpoint_refresh_rules(change):
     rows = {INTERN: job()}
     first = await MetaSource(client(rows)).fetch()
     state = json.loads(first.checkpoint)
-    if change == 'expire': state['entries'][INTERN][1] -= MetaSource.refresh_seconds
+    if change == 'expire': state['entries'][INTERN][1] -= 365 * 86400
     if change == 'clock': state['entries'][INTERN][1] += 1000
     if change.startswith('legacy'):
         state = {'version': int(change[-1]), 'seen_ids': [INTERN]}
@@ -184,12 +184,15 @@ async def test_checkpoint_refresh_rules(change):
         assert json.loads(empty.checkpoint)['entries'] == {}
         state = json.loads(empty.checkpoint)
     result = await restored(rows, json.dumps(state)).fetch()
+    if change == 'expire':
+        assert result.pages_checked == 2 and not result.observations
+        return
     assert result.pages_checked == 3 and len(result.observations) == 1
     assert result.observations[0].posted_date == datetime.fromisoformat(job()['datePosted']).isoformat()
 
 
 @pytest.mark.asyncio
-async def test_incomplete_and_rejected_jobs_recheck_when_due_not_on_hint_churn():
+async def test_cached_rejections_ignore_age_and_hint_churn_but_recheck_reappearing_ids():
     rows = {INTERN: None, GRAD: job(GRAD, title='Senior Software Engineer')}
     first = await MetaSource(client(rows)).fetch()
     assert first.rejected == 2
@@ -199,8 +202,11 @@ async def test_incomplete_and_rejected_jobs_recheck_when_due_not_on_hint_churn()
     assert (await restored(corrected, first.checkpoint, xml=churned).fetch()).pages_checked == 2
     state = json.loads(first.checkpoint)
     for entry in state['entries'].values():
-        entry[1] -= MetaSource.refresh_seconds
+        entry[1] -= 365 * 86400
     result = await restored(corrected, json.dumps(state), xml=churned).fetch()
+    assert not result.observations and result.pages_checked == 2
+    removed = await restored({}, result.checkpoint).fetch()
+    result = await restored(corrected, removed.checkpoint).fetch()
     assert len(result.observations) == 2
 
 
