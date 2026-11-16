@@ -14,6 +14,7 @@ from consolidated.mirror import ConsolidatedMirror
 from job_bot.alert_details import monitor_operation
 from job_bot.database import Database
 from job_bot.company_logo_cards import logo_attachments
+from job_bot.job_card_actions import job_card_view
 from job_bot.models import AppConfig
 
 
@@ -174,7 +175,7 @@ class DirectScraperMirror(ConsolidatedMirror):
                 placeholder = discord.Embed(description="Waiting for refreshed direct-scraper data.")
                 placeholder.set_footer(text=f"Job Bot • {marker}")
                 if message.embeds[0].to_dict() != placeholder.to_dict() or message.content:
-                    await message.edit(content=None, embeds=[placeholder], attachments=[],
+                    await message.edit(content=None, embeds=[placeholder], attachments=[], view=None,
                                        allowed_mentions=discord.AllowedMentions.none())
                 continue
             if self.config.direct_scraper_channel_id_for_track(original.job.track) != (
@@ -184,12 +185,14 @@ class DirectScraperMirror(ConsolidatedMirror):
             with logo_attachments(original.embeds, direct_destination=True) as uploads:
                 files = uploads.get("files", []) or ([uploads["file"]] if "file" in uploads else [])
                 await message.edit(content=None, embeds=original.embeds, attachments=files,
+                                   view=job_card_view(original.embeds),
                                    allowed_mentions=discord.AllowedMentions.none())
 
     async def _send_copy(self, original, thread) -> int:
         embeds = [await self._warnings.localize(embed, thread, self.client.user.id, generate=True) for embed in original.embeds]
         with logo_attachments(embeds, direct_destination=True) as uploads:
             copied = await thread.send(content=original.content or None, embeds=embeds,
+                                       view=job_card_view(embeds),
                                        allowed_mentions=discord.AllowedMentions.none(), **uploads)
         for embed in embeds:
             self._warnings.remember(thread.id, int(copied.id), embed)

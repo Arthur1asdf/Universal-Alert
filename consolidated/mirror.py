@@ -9,6 +9,7 @@ import discord
 from job_bot.models import AppConfig, CanonicalJob
 from job_bot.alert_details import monitor_operation
 from job_bot.company_logo_cards import logo_attachments
+from job_bot.job_card_actions import job_card_view
 from job_bot.posting_warnings import LocalPostingWarnings
 from job_bot.workday_link_mirror import WorkdayLinkMirror
 from consolidated.categories import CATEGORIES, CATEGORY_ORDER, Category, classify_role
@@ -94,6 +95,7 @@ class ConsolidatedMirror:
                     copied = await thread.send(
                         content=card_content,
                         embed=local_embed,
+                        view=job_card_view([local_embed]),
                         allowed_mentions=mentions,
                         **uploads,
                     )

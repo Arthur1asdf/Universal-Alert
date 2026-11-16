@@ -28,6 +28,7 @@ class FakeChannel:
         self.contents = []
         self.allowed_mentions = []
         self.files = []
+        self.views = []
         self.id = channel_id
         self.extra_threads = []
         self.archived = False
@@ -70,7 +71,7 @@ class FakeChannel:
     def permissions_for(self, _member):
         return self.permissions
 
-    async def send(self, *, embed=None, embeds=None, content=None, allowed_mentions=None, file=None):
+    async def send(self, *, embed=None, embeds=None, content=None, allowed_mentions=None, file=None, view=None):
         if self.send_error is not None:
             raise self.send_error
         if embeds:
@@ -79,6 +80,7 @@ class FakeChannel:
         self.contents.append(content)
         self.allowed_mentions.append(allowed_mentions)
         self.files.append(file.fp.read() if file else None)
+        self.views.append(view)
         message = FakeMessage(self, embed, 999 + len(self.sent))
         message.content = content or ""
         self.messages.append(message)
