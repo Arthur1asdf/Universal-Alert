@@ -44,10 +44,12 @@ def isolate_company_request_pacing(monkeypatch):
     from job_bot.company_sources.companies.northropgrumman import NorthropGrummanSource
     from job_bot.company_sources.companies.verizon import VerizonSource
     from job_bot.company_sources.companies.walmart import WalmartSource
+    from job_bot.company_sources.companies.axiomspace import AxiomSpaceSource
     monkeypatch.setattr(TMobileSource, 'request_interval_seconds', 0)
     monkeypatch.setattr(NorthropGrummanSource, 'request_interval_seconds', 0)
     monkeypatch.setattr(VerizonSource, 'request_interval_seconds', 0)
     monkeypatch.setattr(WalmartSource, 'request_interval_seconds', 0)
+    monkeypatch.setattr(AxiomSpaceSource, 'request_interval_seconds', 0)
 
 
 @pytest.fixture(autouse=True)
