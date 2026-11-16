@@ -6,6 +6,13 @@ deduplicates using available company, title, location, and application-link evid
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.
 
+New job cards include **Copy link** beneath the embed. It privately shows the
+application URL in a code block for copying; Discord bot buttons cannot write
+directly to your clipboard. Long links are supplied in a text attachment.
+Deploy the shared website's matching interaction handler and restart the scraper
+to enable it for new posts; older cards are not bulk updated. Keep the existing
+Discord Interactions Endpoint URL.
+
 Universal parks/Creative, NBCUniversal and Universal Music Group have separate registered direct sources and notification choices; see [coverage, current eligibility and deployment status](docs/SOURCES.md#universal-careers-sources).
 
 The latest direct-source expansion adds 24 verified boards, including Astrolab, Plaid, JPMorganChase, Intel, Qualcomm, Epic Games, Dell and Red Hat. Both hiring tracks retain local U.S. and technical-role checks. EA accepts otherwise eligible undated jobs with the existing visible date warning; Valve remains unregistered because it explicitly excludes junior hiring and internships; see [source details](docs/SOURCES.md#astrolab). Notification choices are configured and await deployment and live panel verification.
