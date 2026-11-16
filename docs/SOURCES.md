@@ -12,6 +12,8 @@ The expanded November 11 sources, shared Workday consumers and Zoox commitment c
 - The shared runner warns without pinging on the first two consecutive HTML-failed source polls and alerts from the third onward. This covers shared JSON reads, including Wells Fargo/Fidelity/Intel, and sitemap inventory reads such as T-Mobile. Existing in-poll HTML recovery runs first; exhaustion counts once per source poll. The next normal poll retries without new transport retries, cookies or credentials.
 - Counts survive restarts and reset after a complete successful poll, a non-HTML failure or a changed source URL. Earlier successful batches retain their jobs/checkpoints but do not reset the count for a later failed batch. HTTP 200 HTML does not establish an outage, expired session or other cause; diagnostics retain that uncertainty. Malformed non-HTML JSON/XML, authentication and schema failures keep immediate alerts. See [operator delivery](ALERTS.md) and [state handling](ARCHITECTURE.md#operational-logs).
 
+Core-feed startup catch-up is removed: previously suppressed observations stay suppressed, regardless of age or legacy migration markers. The retired `RECENT_CATCHUP_HOURS` environment setting is ignored; it cannot enable replay.
+
 ## HTTP refusals
 
 - Earlier bounded local checks returned valid JSON at Northrop `start=1190` and Micron detail `42229210`. Later production reports explicitly identify AWS WAF CAPTCHA at Northrop `start=1390` and Micron detail `44700563`; successful short checks did not establish sustained access. Verizon and Walmart separately report HTTP 429, without evidence establishing a CAPTCHA or its cause.

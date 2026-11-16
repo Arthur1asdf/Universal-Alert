@@ -477,8 +477,8 @@ Each company source has feed progress plus a separate durable publication baseli
 - Persist the delivery decision through shared ingestion. The publisher must honor it for primary sends, midnight/restart retries, direct copies and daily briefs; aggregator observations cannot bypass date checks.
 - Run `tests/test_direct_discovery_policy.py` with runner/publisher/checkpoint tests. It covers rollout, both tracks, old-date discoveries, repeat suppression, scope changes, checkpoint resets, interrupted batches, restart/midnight delivery, direct copies, briefs and safe operator diagnostics for publication-state failures.
 
-`RECENT_CATCHUP_HOURS=0` is recommended for local/dev testing when old suppressed
-deliveries should not be promoted. It is separate from normal future delivery.
+Suppressed core-feed deliveries are never promoted through startup catch-up.
+The retired `RECENT_CATCHUP_HOURS` setting is ignored in every environment.
 
 ### Discord routing
 
@@ -599,8 +599,6 @@ REQUEST_TIMEOUT_SECONDS=20
 REQUEST_RETRIES=2
 USER_AGENT=...
 
-# Dev delivery behavior
-RECENT_CATCHUP_HOURS=0
 ```
 
 IBM's public endpoint needs no IBM-specific environment value. New public adapters

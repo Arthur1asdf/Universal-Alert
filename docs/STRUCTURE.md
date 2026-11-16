@@ -30,7 +30,7 @@ Core application code.
 - `environment.py` -- selects production/development destinations and prevents database fallback
 - `error_alerts.py` -- captures runtime errors, defers Gateway reconnect pings until unresolved, and retries queued Discord alerts
 - `feed_health.py` -- feed recovery announcements and operator pings for every failed attempt
-- `feed_pipeline.py` -- bounded unchanged-observation ingestion, ordered fallback, poll stage metrics and degraded source errors
+- `feed_pipeline.py` -- bounded feed ingestion without suppressed-job replay, ordered fallback, stage metrics and safe errors
 - `feed_publisher.py` -- TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies
 - `github_feeds.py` -- feed definitions, bounded worker parsing/hashing, README application columns and per-snapshot posting dates
 - `job_card_actions.py` -- Persistent Copy link button with private exact-URL responses and safe failure diagnostics
