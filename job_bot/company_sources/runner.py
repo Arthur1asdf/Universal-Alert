@@ -681,9 +681,15 @@ class CompanySourceRunner:
 
     @staticmethod
     def _rate_limit_state(previous) -> tuple[int, datetime | None]:
-        if previous is None or extract_http_status(previous["error"] or "") != 429:
+        if previous is None or previous["status"] not in {"error", "retry_pending"}:
             return 0, None
         metadata = json.loads(previous["metadata"])
+        # The typed 429 handler owns these fields. Adapter wording is presentation
+        # and may omit the literal "returned 429" recognized by the legacy reader.
+        attempts = metadata.get("rate_limit_attempts")
+        saved_rate_limit = type(attempts) is int and attempts > 0 and bool(metadata.get("retry_at"))
+        if not saved_rate_limit and extract_http_status(previous["error"] or "") != 429:
+            return 0, None
         if metadata.get("retry_at"):
             deadline = datetime.fromisoformat(metadata["retry_at"])
         else:

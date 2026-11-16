@@ -69,10 +69,10 @@ async def retry_bot(config_factory, monkeypatch):
     await database.initialize()
     publisher = SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0)))
 
-    def pipeline():
+    def pipeline(source_key="microsoft"):
         return CompanySourcePipeline(
             config=config, database=database, feed_pipeline=SimpleNamespace(publisher=publisher),
-            source_keys=("microsoft",), http_client_factory=Client,
+            source_keys=(source_key,), http_client_factory=Client,
         )
 
     attachments = []
@@ -188,6 +188,64 @@ async def test_upgrade_honors_already_recorded_429_cooldown(retry_bot):
     assert bot.calls == []
     assert sent["content"] is None
     assert stats.source_results[0].next_due_at == datetime.fromtimestamp(bot.now[0] + 2700, UTC)
+
+
+@pytest.mark.asyncio
+async def test_leidos_adapter_wording_preserves_saved_cooldown_and_escalation(retry_bot):
+    from job_bot.company_sources.companies.leidos import LeidosSource
+    from job_bot.utils.http import extract_http_status
+    from test_company_http_recovery import Response as HttpResponse
+
+    bot = retry_bot
+    for attempt, delay in enumerate((3600, 3600, 3600, 7200), 1):
+        refusal = HttpResponse('private-token', status=429)
+        refusal.headers['Retry-After'] = '3600'
+        bot.responses.append(refusal)
+        stats, sent = await bot.run(bot.pipeline('leidos'))
+        row = await bot.database.get_latest_source_run(LeidosSource.source_id)
+        metadata = json.loads(row['metadata'])
+        # This is the real adapter's wording, which the old text parser misses.
+        assert extract_http_status(row['error']) is None
+        assert metadata['rate_limit_attempts'] == attempt
+        assert metadata['refusal_backoff_seconds'] == delay
+        assert stats.source_results[0].next_due_at.timestamp() == bot.now[0] + delay
+        assert len(bot.calls) == attempt and refusal.released
+        if attempt <= 2:
+            assert sent['content'] is None
+            assert f'retry {attempt} of 2' in stats.warning_details[0].message
+        else:
+            assert sent['content'] == '<@123>'
+            for text in ('company_api_leidos', 'HTTP 429', f'{attempt} consecutive rate-limited polls',
+                         'refusal_backoff_seconds', str(delay), 'no earlier than',
+                         'network_attempts=1', 'transport_retries=0', 'no partial observations'):
+                assert text in sent['attachment']
+        assert 'private-token' not in row['error'] + str(sent.get('attachment', ''))
+        bot.now[0] += delay - 1
+        skipped, _ = await bot.run(bot.pipeline('leidos'))
+        assert skipped.sources_skipped == 1 and len(bot.calls) == attempt
+        assert await bot.database.get_latest_source_run(LeidosSource.source_id) == row
+        assert await bot.database.get_delivery_counts() == {}
+        bot.now[0] += 2
+
+    bot.responses.extend(HttpResponse('{"jobPostings":[],"total":0,"facets":[]}') for _ in LeidosSource.queries)
+    recovered, _ = await bot.run(bot.pipeline('leidos'))
+    assert recovered.source_results[0].status == 'fetched'
+    assert (await bot.database.get_latest_source_run(LeidosSource.source_id))['status'] == 'success'
+    refusal = HttpResponse(status=429)
+    refusal.headers['Retry-After'] = '3600'
+    bot.responses.append(refusal)
+    await bot.run(bot.pipeline('leidos'))
+    row = await bot.database.get_latest_source_run(LeidosSource.source_id)
+    assert json.loads(row['metadata'])['rate_limit_attempts'] == 1
+
+
+@pytest.mark.parametrize('status', ['success', 'unavailable', 'html_warning'])
+def test_other_run_statuses_do_not_restore_stale_rate_limit_fields(status):
+    from job_bot.company_sources.runner import CompanySourceRunner
+
+    previous = dict(status=status, error='returned 429', metadata=json.dumps({
+        'rate_limit_attempts': 4, 'retry_at': '2026-11-16T21:00:00+00:00'}))
+    assert CompanySourceRunner._rate_limit_state(previous) == (0, None)
 
 
 @pytest.mark.asyncio

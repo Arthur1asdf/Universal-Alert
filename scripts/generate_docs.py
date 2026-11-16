@@ -657,7 +657,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/base.py": "CompanySource protocol and results with optional post-ingestion checkpoints",
     "job_bot/company_sources/registry.py": "COMPANY_SOURCE_REGISTRY mapping",
     "job_bot/company_sources/coverage.py": "Registry-derived company coverage and Jobright/GitHub exclusion policy",
-    "job_bot/company_sources/runner.py": "company collection, cache commits, durable refusal backoff, HTML escalation and outage warnings",
+    "job_bot/company_sources/runner.py": "company collection, cache commits, structured cooldown restoration, refusal backoff and warning policies",
     "job_bot/company_sources/pacing.py": "source-wide request-start spacing and cancellation-safe cooldown checks",
     "tests/test_source_pacing.py": "concurrent request spacing and cancelled/deferred waiter regressions",
     "job_bot/company_sources/companies/ibm.py": "IBM U.S. early-career API discovery with local technical-title eligibility",
@@ -752,7 +752,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_temporary_html_warnings.py": "HTML warnings and escalation across restarts, recovery, source isolation, checkpoints and private-state failures",
     "tests/test_workday_http_availability.py": "Workday outage evidence, privacy, status handling, redirect guards and cancellation",
     "tests/test_company_http_recovery.py": "Real-client retry budgets including HTTP 520, stalled bodies, operator reports, cleanup and cooldowns",
-    "tests/test_company_source_retries.py": "deferred retry alerts, persistent verification/rate-limit backoff, restart and recovery budgets",
+    "tests/test_company_source_retries.py": "deferred alerts, structured Leidos cooldown restoration, persistent backoff and recovery budgets",
 }
 
 # Files that indicate ARCHITECTURE.md may need updating
