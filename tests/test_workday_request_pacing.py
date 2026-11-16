@@ -11,7 +11,7 @@ from test_company_http_recovery import Response, backoff, http_client
 from test_riot_company_source import operator_output
 
 
-@pytest.fixture(params=['verizon'])
+@pytest.fixture(params=['verizon', 'walmart'])
 def source(request, monkeypatch):
     adapter = create_company_source(request.param, None)
     monkeypatch.setattr(type(adapter), 'request_interval_seconds', 2.0)
