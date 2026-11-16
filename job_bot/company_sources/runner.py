@@ -154,7 +154,6 @@ class CompanySourceRunner:
         *,
         proxy_route: SourceProxyRoute | None = None,
         queue_wait_seconds: float = 0.0,
-        backfill: bool = False,
     ) -> CompanySourceRunStats:
         lock = self._source_locks.setdefault(source_key, asyncio.Lock())
         if lock.locked():
@@ -223,7 +222,7 @@ class CompanySourceRunner:
                 discovery_baselined = source_baselined and (
                     await self.database.get_company_discovery_baseline(source.source_id) == discovery_identity
                 )
-                if backfill or not discovery_baselined:
+                if not discovery_baselined:
                     context.stage = "reset discovery baseline"
                     await self.database.set_company_discovery_baseline(source.source_id, None)
                     discovery_baselined = False
@@ -239,15 +238,14 @@ class CompanySourceRunner:
                     inventory_key = f'incremental/{source.source_id}'
                     context.stage = 'read incremental inventory'
                     inventory_state = (await self.database.get_company_source_checkpoint(inventory_key)
-                                       if discovery_baselined and not backfill else None)
-                    inventory = IncrementalInventory(inventory_state, source_url=source_path,
-                                                     force_full=backfill or not discovery_baselined)
+                                       if discovery_baselined else None)
+                    inventory = IncrementalInventory(inventory_state, source_url=source_path)
                     source._incremental_inventory = inventory
                 if getattr(source, 'supports_detail_inventory', False):
                     detail_key = f'details/{source.source_id}'
                     context.stage = 'read detail inventory'
                     detail_state = (await self.database.get_company_source_checkpoint(detail_key)
-                                    if discovery_baselined and not backfill else None)
+                                    if discovery_baselined else None)
                     detail_cache = DetailCache(detail_state, source_url=source_path)
                     source._detail_cache = detail_cache
                 while True:

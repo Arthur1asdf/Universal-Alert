@@ -28,7 +28,7 @@ async def setup_runner(config, monkeypatch, source=MutableCompanySource):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('track', ['internship', 'new_grad'])
-async def test_hourly_discoveries_survive_backfill_restart_midnight_and_all_delivery_paths(
+async def test_hourly_discoveries_survive_scope_change_restart_and_all_delivery_paths(
     config_factory, monkeypatch, track,
 ):
     config = replace(config_factory(), direct_scraper_intern_channel=333, direct_scraper_new_grad_channel=444,
@@ -37,7 +37,7 @@ async def test_hourly_discoveries_survive_backfill_restart_midnight_and_all_deli
     database, pipeline, runner = await setup_runner(config, monkeypatch)
     old = replace(_observation('baseline', posted_date='2020-01-01'), track=track)
     fresh = replace(old, external_id='discovered', application_url='https://test.example.com/jobs/discovered')
-    backfilled = replace(old, external_id='backfill', application_url='https://test.example.com/jobs/backfill')
+    expanded = replace(old, external_id='expanded', application_url='https://test.example.com/jobs/expanded')
     monkeypatch.setattr(MutableCompanySource, 'observations', [old])
     try:
         first = await runner.run('test_corp', DummyHttpClient())
@@ -46,10 +46,11 @@ async def test_hourly_discoveries_survive_backfill_restart_midnight_and_all_deli
         monkeypatch.setattr(MutableCompanySource, 'observations', [old, fresh])
         hourly = await runner.run('test_corp', DummyHttpClient())
         assert hourly.deliveries_queued == 1 and hourly.duplicates == 1
-        # A backfill must not grant permission to older new IDs or revoke a
+        # A scope change must not grant permission to older new IDs or revoke a
         # previously queued hourly discovery when the observation is refreshed.
-        monkeypatch.setattr(MutableCompanySource, 'observations', [old, replace(fresh, title='Software Developer Intern'), backfilled])
-        await runner.run('test_corp', DummyHttpClient(), backfill=True)
+        monkeypatch.setitem(DISCOVERY_SCOPE_REVISIONS, 'test_corp', 1)
+        monkeypatch.setattr(MutableCompanySource, 'observations', [old, replace(fresh, title='Software Developer Intern'), expanded])
+        await runner.run('test_corp', DummyHttpClient())
         assert await database.get_delivery_counts() == {'pending': 1, 'suppressed': 2}
         pending = (await database.list_deliveries_for_send(channel_id))[0]
         metadata = await database.get_feed_observation_metadata(pending['id'])
@@ -170,7 +171,7 @@ async def test_scope_expansion_cannot_skip_history_using_warm_inventory_caches(c
     inventory_inputs, detail_inputs = [], []
 
     def inventory(state, **kwargs):
-        inventory_inputs.append((state, kwargs['force_full']))
+        inventory_inputs.append(state)
         return IncrementalInventory(state, **kwargs)
 
     def details(state, **kwargs):
@@ -186,11 +187,11 @@ async def test_scope_expansion_cannot_skip_history_using_warm_inventory_caches(c
         monkeypatch.setattr(MutableCompanySource, 'observations', [])
         await runner.run('test_corp', DummyHttpClient())
         await runner.run('test_corp', DummyHttpClient())
-        assert inventory_inputs[-1][0] and not inventory_inputs[-1][1]
+        assert inventory_inputs[-1]
         assert detail_inputs[-1]
         monkeypatch.setitem(DISCOVERY_SCOPE_REVISIONS, 'test_corp', 1)
         await runner.run('test_corp', DummyHttpClient())
-        assert inventory_inputs[-1] == (None, True)
+        assert inventory_inputs[-1] is None
         assert detail_inputs[-1] is None
     finally:
         await database.close()
@@ -312,9 +313,10 @@ async def test_discovery_state_failure_has_safe_operator_diagnostics(config_fact
         if stage == 'read':
             monkeypatch.setattr(database, 'get_company_discovery_baseline', AsyncMock(side_effect=RuntimeError('private-db-password')))
         else:
+            monkeypatch.setitem(DISCOVERY_SCOPE_REVISIONS, 'test_corp', 1)
             monkeypatch.setattr(database, 'set_company_discovery_baseline', failing_write)
         with pytest.raises(RuntimeError, match='publication baseline persistence') as error:
-            await runner.run('test_corp', DummyHttpClient(), backfill=stage != 'read')
+            await runner.run('test_corp', DummyHttpClient())
         failure = error.value.scrape_failure
         embed = ScrapeStatusReporter(config)._build_embed(
             feed_group='company_sources', elapsed_seconds=1, stats=None, failures=[failure], failed=True,

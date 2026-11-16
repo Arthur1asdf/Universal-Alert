@@ -1,4 +1,4 @@
-"""Request avoidance, durable success, rejection retry and periodic recovery."""
+"""Request avoidance, durable success, rejection retry and persistent checkpoints."""
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 import json
@@ -11,19 +11,19 @@ from job_bot.company_sources.records import skip_record
 from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY, create_company_source
 from test_company_record_skips import fixture_client
 
-REFRESH_SECONDS = 7 * 24 * 60 * 60
+AGE_GAP_SECONDS = 365 * 24 * 60 * 60
 NOW = 1_800_000_000
 URL = 'https://example.test/jobs'
 
 
-def test_unchanged_accepted_and_rejected_checks_skip_but_changes_expiry_and_invalid_state_recheck():
+def test_unchanged_accepted_and_rejected_checks_skip_but_changes_and_invalid_state_recheck():
     source = SimpleNamespace(_detail_cache=DetailCache(None, source_url=URL, now=NOW))
     rows = [{'id': 1, 'name': 'Software Intern'}, {'id': 2, 'name': 'Engineer', 'seniority': 'experienced'}]
     assert list(detail_candidates(source, rows)) == rows
     state = source._detail_cache.snapshot()
     assert 'Software' not in state and 'experienced' not in state
     for raw, now, url, expected in [(state, NOW+60, URL, []),
-            (state, NOW+REFRESH_SECONDS, URL, rows), ('{private-token', NOW+60, URL, rows),
+            (state, NOW+AGE_GAP_SECONDS, URL, []), ('{private-token', NOW+60, URL, rows),
             (state, NOW+60, URL+'/new', rows), (state, NOW-1, URL, rows)]:
         source._detail_cache = DetailCache(raw, source_url=url, now=now)
         assert list(detail_candidates(source, rows)) == expected
@@ -124,7 +124,7 @@ async def checked_runner(config, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_durable_details_survive_restart_refresh_weekly_and_backfill(config_factory, monkeypatch):
+async def test_durable_details_survive_restart_and_age_without_refetching(config_factory, monkeypatch):
     from test_company_source_runner import DummyHttpClient
     clock = [NOW]
     monkeypatch.setattr('job_bot.company_sources.detail_cache.time.time', lambda: clock[0])
@@ -140,9 +140,8 @@ async def test_durable_details_survive_restart_refresh_weekly_and_backfill(confi
         monkeypatch.setattr(CheckedSource, 'rows', CheckedSource.rows + [{'id': 'new', 'eligible': True}])
         new = await runner.run('test_corp', DummyHttpClient())
         assert new.pages_checked == 2 and new.deliveries_queued == 1
-        clock[0] = NOW + REFRESH_SECONDS
-        assert (await runner.run('test_corp', DummyHttpClient())).pages_checked == 4
-        assert (await runner.run('test_corp', DummyHttpClient(), backfill=True)).pages_checked == 4
+        clock[0] = NOW + AGE_GAP_SECONDS
+        assert (await runner.run('test_corp', DummyHttpClient())).pages_checked == 1
     finally:
         await db.close()
 

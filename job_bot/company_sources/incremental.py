@@ -6,10 +6,6 @@ import json
 import time
 from collections.abc import Mapping
 
-from job_bot.company_sources.weekly_refresh import (
-    REFRESH_HOUR, REFRESH_INTERVAL_DAYS, REFRESH_TIMEZONE, REFRESH_WEEKDAY_NAME, refresh_boundaries,
-)
-
 UNCHANGED_PAGES = 4
 MAX_RECORDS = 50_000
 MAX_STATE_BYTES = 8_000_000
@@ -21,11 +17,10 @@ def _hash(value):
 
 
 class InventoryScan:
-    def __init__(self, previous, *, now, force_full):
+    def __init__(self, previous, *, now):
         self.previous = previous.get('records', {})
         self.last_full = previous.get('last_full', 0)
-        self.can_stop = (not force_full and 0 < self.last_full <= now
-                         and self.last_full >= refresh_boundaries(now)[0])
+        self.can_stop = 0 < self.last_full <= now
         self.now = now
         self.records = {}
         self.pages = self.unchanged = 0
@@ -75,10 +70,9 @@ class FullInventoryScan:
 
 
 class IncrementalInventory:
-    def __init__(self, state, *, source_url, force_full=False, now=None):
+    def __init__(self, state, *, source_url, now=None):
         self.now = int(time.time() if now is None else now)
         self.source_url = source_url
-        self.force_full = force_full
         self.scans = {}
         self.previous = {}
         self.reset_reason = 'missing'
@@ -118,7 +112,7 @@ class IncrementalInventory:
 
     def start(self, endpoint, request):
         key = _hash([endpoint, request])
-        scan = InventoryScan(self.previous.get(key, {}), now=self.now, force_full=self.force_full)
+        scan = InventoryScan(self.previous.get(key, {}), now=self.now)
         # Restarting an adapter inventory attempt replaces all uncommitted page progress.
         self.scans[key] = scan
         return scan
@@ -138,10 +132,6 @@ class IncrementalInventory:
                 'incremental_queries_stopped': sum(s.stopped for s in self.scans.values()),
                 'incremental_queries_completed': sum(not s.stopped for s in self.scans.values()),
                 'incremental_unchanged_page_limit': UNCHANGED_PAGES,
-                'incremental_full_scan_hour': REFRESH_HOUR,
-                'incremental_full_scan_weekday': REFRESH_WEEKDAY_NAME,
-                'incremental_full_scan_interval_days': REFRESH_INTERVAL_DAYS,
-                'incremental_full_scan_timezone': REFRESH_TIMEZONE,
                 'incremental_cache_reset': self.reset_reason}
 
 

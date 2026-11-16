@@ -911,7 +911,7 @@ class Database:
         return str(row["value"]) if row else None
 
     async def set_company_discovery_baseline(self, source_id: str, source_url: str | None) -> None:
-        """Complete after all batches, or clear before an explicit backfill."""
+        """Complete after all batches, or clear when a discovery scope changes."""
         async with self._lock:
             try:
                 self._connection.execute(

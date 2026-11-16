@@ -482,12 +482,12 @@ def synthetic_jobs(count, *, technical=False):
     return jobs
 
 
-async def incremental_fetch(jobs, *, state=None, checkpoint=None, now=1_800_000_000, force_full=False, http=None):
+async def incremental_fetch(jobs, *, state=None, checkpoint=None, now=1_800_000_000, http=None):
     from job_bot.company_sources.incremental import IncrementalInventory
     http = http or client(jobs)
     source = RTXSource(http)
     source.restore_checkpoint(checkpoint)
-    tracker = IncrementalInventory(state, source_url=source.source_url, now=now, force_full=force_full)
+    tracker = IncrementalInventory(state, source_url=source.source_url, now=now)
     source._incremental_inventory = tracker
     result = await source.fetch()
     return result, tracker.snapshot(), http
@@ -513,15 +513,14 @@ async def test_four_unchanged_pages_and_new_job_on_fourth_page_reset():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('full_reason', ['backfill', 'weekly'])
-async def test_backfill_and_weekly_scan_reach_changed_tail(full_reason):
+async def test_old_inventory_does_not_trigger_a_changed_tail_rescan():
     jobs = synthetic_jobs(300)
     full, state, _ = await incremental_fetch(jobs)
     jobs[-1] = samples()[1]
     result, _, http = await incremental_fetch(jobs, state=state, checkpoint=full.checkpoint,
-        now=1_800_000_000 + (7 * 86400 if full_reason == 'weekly' else 60), force_full=full_reason == 'backfill')
-    assert len(result.observations) == 1
-    assert len([c for c in http.request.await_args_list if c.args[0] == 'POST']) == 7
+        now=1_800_000_000 + 365 * 86400)
+    assert not result.observations
+    assert len([c for c in http.request.await_args_list if c.args[0] == 'POST']) == 4
 
 
 @pytest.mark.asyncio
