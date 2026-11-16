@@ -86,7 +86,6 @@ class AppConfig:
     user_agent: str
     company_seed_path: str
     poll_interval_seconds: int = 300
-    recent_catchup_hours: int = 48
     digest_interval_seconds: int = 14_400
     digest_hour_local: int = 16
     digest_timezone: str = "America/New_York"

@@ -628,7 +628,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/error_alerts.py": "captures runtime errors, defers Gateway reconnect pings until unresolved, and retries queued Discord alerts",
     "job_bot/models.py": "shared data models (AppConfig, JobPosting)",
     "job_bot/github_feeds.py": "feed definitions, bounded worker parsing/hashing, README application columns and per-snapshot posting dates",
-    "job_bot/feed_pipeline.py": "bounded unchanged-observation ingestion, ordered fallback, poll stage metrics and degraded source errors",
+    "job_bot/feed_pipeline.py": "bounded feed ingestion without suppressed-job replay, ordered fallback, stage metrics and safe errors",
     "job_bot/feed_health.py": "feed recovery announcements and operator pings for every failed attempt",
     "job_bot/feed_publisher.py": "TrackChannelPublisher: date eligibility, embeds, similar-post warnings, outbox, digests, and direct copies",
     "job_bot/job_card_actions.py": "Persistent Copy link button with private exact-URL responses and safe failure diagnostics",

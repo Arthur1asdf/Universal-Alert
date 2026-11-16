@@ -34,7 +34,6 @@ except ImportError:  # pragma: no cover - SQLite tests do not install postgres d
 
 DbRow = Mapping[str, Any]
 POSTGRES_PRIMARY_RUNTIME_LOCK_ID = 5_942_248_014_240_001_17
-RECENT_FEED_CATCHUP_STATE_KEY = "readme_recent_catchup_v1"
 FEED_BASELINE_EPOCH_STATE_KEY = "feed_baseline_epoch"
 
 
@@ -1225,61 +1224,6 @@ class Database:
                 "SELECT state, COUNT(*) AS count FROM canonical_jobs WHERE state IS NOT NULL GROUP BY state"
             ).fetchall()
         return {str(row["state"]): int(row["count"]) for row in rows}
-
-    async def promote_recent_suppressed_deliveries_once(
-        self, cutoff_date: str, eligible_sources: Iterable[tuple[str, str]],
-    ) -> int:
-        source_pairs = set(eligible_sources)
-        async with self._lock:
-            try:
-                state = self._connection.execute(
-                    "SELECT value FROM app_state WHERE key=?", (RECENT_FEED_CATCHUP_STATE_KEY,),
-                ).fetchone()
-                if state and state["value"] == "complete":
-                    return 0
-                rows = self._connection.execute(
-                    "SELECT id, observations FROM canonical_jobs WHERE state='suppressed'"
-                ).fetchall()
-                promoted = 0
-                now = _utc_now()
-                for row in rows:
-                    if any(o.get("posted_date") and o["posted_date"] >= cutoff_date and
-                           (o["source_id"], o.get("source_ref", "")) in source_pairs
-                           for o in json.loads(row["observations"])):
-                        promoted += self._connection.execute(
-                            "UPDATE canonical_jobs SET state='pending', updated_at=? WHERE id=? AND state='suppressed'",
-                            (now, row["id"]),
-                        ).rowcount
-                self._connection.execute(
-                    "INSERT INTO app_state (key,value,updated_at) VALUES (?, 'complete', ?) "
-                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
-                    (RECENT_FEED_CATCHUP_STATE_KEY, now),
-                )
-                self._connection.commit()
-                return promoted
-            except Exception:
-                self._connection.rollback()
-                raise
-
-    async def mark_recent_suppressed_catchup_complete(self) -> None:
-        """Prevent a fresh installation from replaying its intentionally silent baseline."""
-        async with self._lock:
-            try:
-                now = _utc_now()
-                self._connection.execute(
-                    """
-                    INSERT INTO app_state (key, value, updated_at)
-                    VALUES (?, 'complete', ?)
-                    ON CONFLICT(key) DO UPDATE SET
-                        value = excluded.value,
-                        updated_at = excluded.updated_at
-                    """,
-                    (RECENT_FEED_CATCHUP_STATE_KEY, now),
-                )
-                self._connection.commit()
-            except Exception:
-                self._connection.rollback()
-                raise
 
     async def mark_delivery_sending(self, delivery_id: int) -> None:
         async with self._lock:
