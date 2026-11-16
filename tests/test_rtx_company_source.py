@@ -135,7 +135,7 @@ async def test_short_duplicate_and_invalid_pages_advance_raw_offsets():
 
 
 @pytest.mark.asyncio
-async def test_batch_restart_initial_completion_and_weekly_refresh(monkeypatch):
+async def test_batch_restart_and_initial_completion_without_age_expiry(monkeypatch):
     monkeypatch.setattr(RTXSource, 'max_details', 1)
     source = RTXSource(client())
     first = await source.fetch()
@@ -148,10 +148,11 @@ async def test_batch_restart_initial_completion_and_weekly_refresh(monkeypatch):
     third = await restarted.fetch()
     assert third.observations == [] and third.pages_checked == 2
     state = json.loads(third.checkpoint)
-    for entry in state['entries'].values(): entry[1] -= RTXSource.refresh_seconds
+    for entry in state['entries'].values(): entry[1] -= 365 * 86400
     restarted.restore_checkpoint(json.dumps(state))
-    refreshed = await restarted.fetch()
-    assert len(refreshed.observations) == 1 and not refreshed.continue_after_checkpoint
+    unchanged = await restarted.fetch()
+    assert not unchanged.observations and not unchanged.continue_after_checkpoint
+    assert unchanged.pages_checked == 2
 
 
 @pytest.mark.asyncio

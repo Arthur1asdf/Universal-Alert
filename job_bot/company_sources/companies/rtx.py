@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
-from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, refresh_interval
+from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, checkpoint_due
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.concurrency import request_counts
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, technical_title
@@ -60,7 +60,6 @@ class RTXSource:
     detail_concurrency = 1
     detail_interval_seconds = 2.0
     search_interval_seconds = 0.5
-    refresh_seconds = 7 * 24 * 60 * 60
     checkpoint_version = 3
     defers_rate_limits = True
 
@@ -290,10 +289,8 @@ class RTXSource:
         fingerprints = {self.digest(path): self.digest(row) for path, row in inventory.items()}
         proposed = {key: entry for key, entry in self._checkpoint.items() if partial or key in fingerprints}
         pending = [row for path, row in inventory.items() if self.candidate(row['title'])
-                   and (self.digest(path) not in proposed
-                        or proposed[self.digest(path)][0] != fingerprints[self.digest(path)]
-                        or not 0 <= now - proposed[self.digest(path)][1] < refresh_interval(proposed[self.digest(path)], self.refresh_seconds))]
-        # Preserve website order among new/changed candidates; refresh old checks last.
+                   and checkpoint_due(proposed.get(self.digest(path)), fingerprints[self.digest(path)], now)]
+        # Preserve website order among new/changed candidates; retry deferred checks last.
         pending.sort(key=lambda row: (self.digest(row['externalPath']) in proposed
                                      and proposed[self.digest(row['externalPath'])][0] == self.digest(row),
                                      proposed.get(self.digest(row['externalPath']), ['', 0])[1]))
