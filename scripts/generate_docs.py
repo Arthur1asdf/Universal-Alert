@@ -131,7 +131,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'tests/test_dell_company_source.py': 'Dell collection, eligibility and failure regression coverage',
     'job_bot/company_sources/logo_assets/originals/dell.png': 'Reviewed official Dell raster mark',
     'job_bot/company_sources/logo_assets/dell.png': 'Dell mark centered on a white tile',
-    'job_bot/company_sources/companies/fidelity.py': 'Fidelity Workday inventory with accepted four-page incremental polling',
+    'job_bot/company_sources/companies/fidelity.py': 'Fidelity Workday inventory with accepted four-page polling and persistent checkpoints',
     'tests/fixtures/company_sources/fidelity_jobs.json': 'Sanitized Fidelity Investments public qualification and exclusion records',
     'job_bot/company_sources/logo_assets/originals/fidelity.png': 'Reviewed official Fidelity Investments raster mark',
     'job_bot/company_sources/logo_assets/fidelity.png': 'Fidelity Investments mark centered on a white tile',
