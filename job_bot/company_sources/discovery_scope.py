@@ -18,6 +18,8 @@ DISCOVERY_SCOPE_REVISIONS = dict.fromkeys((
 ), 1)
 # Offset-window recovery reaches previously inaccessible all-role inventory.
 DISCOVERY_SCOPE_REVISIONS['amazon'] = 2
+# The direct SmartRecruiters inventory reaches jobs absent from the website feed.
+DISCOVERY_SCOPE_REVISIONS['nbcuniversal'] = 1
 
 
 def discovery_baseline_identity(source_key: str, source_url: str) -> str:

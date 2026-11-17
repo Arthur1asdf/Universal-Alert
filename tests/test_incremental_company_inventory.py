@@ -23,7 +23,7 @@ SOURCES = ('abbott', 'adobe', 'amazon', 'amd', 'apple', 'arm', 'att', 'baesystem
            'capitalone', 'cisco', 'citi', 'dell', 'disney', 'docusign', 'ebay', 'humana',
            'jpmorgan', 'mastercard', 'micron', 'netflix', 'nvidia', 'proctergamble',
            'qualcomm', 'rivian', 'twilio', 'uber', 'universalparks', 'microsoft', 'northropgrumman', 'axiomspace',
-           'vanguard', 'universalmusic', 'f5', 'wellsfargo', 'verizon', 'linkedin', 'fidelity', 'rtx')
+           'vanguard', 'universalmusic', 'f5', 'wellsfargo', 'verizon', 'linkedin', 'fidelity', 'rtx', 'nbcuniversal')
 
 
 def rows(n=60):

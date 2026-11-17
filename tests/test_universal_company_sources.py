@@ -60,7 +60,19 @@ def synthetic(key, number=1, *, title='Software Engineer Intern', posted='2026-1
 
 def envelope(key, rows, total=100):
     if key=='universalparks':return {'queryResult':rows,'totalHits':total}
-    if key=='nbcuniversal':return [{'rows':rows,'pager':{'total_items':total,'total_pages':total}}]
+    if key=='nbcuniversal':
+        # Retained website excerpts are translated into the public postings API
+        # shape; detail records and the existing eligibility controls stay intact.
+        def posting(r):
+            if not isinstance(r,dict) or 'field_location' not in r:return r
+            country,region,city=r['field_location'].split(',',2)
+            return dict(id=r['field_brassringcode'],name=r.get('title'),
+                releasedDate=r.get('releasedDate','2026-10-22T12:00:00Z'),visibility='PUBLIC',
+                company={'identifier':'NBCUniversal3'},
+                location=dict(country='us' if country=='United States' else country,region=region,city=city),
+                experienceLevel={'label':r['field_job_level']},
+                ref=NBCUniversalSource.detail_url+r['field_brassringcode'])
+        return {'content':[posting(r) for r in rows],'totalFound':total}
     return {'jobPostings':rows,'total':total}
 
 
@@ -88,9 +100,7 @@ def client(key, records=None, *, pages=None, total=100, failure=None):
             override=failure(method,url,kw)
             if override is not None:return override
         if search:
-            if key=='nbcuniversal':
-                index=params.get('page',0);page=pages[index] if index<len(pages) else []
-            else:page=positions.get(body.get('offset',params.get('offset',0)),[])
+            page=positions.get(body.get('offset',params.get('offset',0)),[])
             data=envelope(key,page,total)
         else:
             id=url.rsplit('/',1)[-1] if key=='nbcuniversal' else url.removeprefix(SOURCES[key].api_url)
@@ -98,6 +108,63 @@ def client(key, records=None, *, pages=None, total=100, failure=None):
             if key=='universalmusic':data={'jobPostingInfo':data}
         return Response(json.dumps(data))
     return SimpleNamespace(request=AsyncMock(side_effect=request),Response=Response)
+
+
+def test_nbc_native_posting_fields_and_untrusted_metadata():
+    # Selected fields from the November 17 public postings response; customField,
+    # UUIDs and tracking metadata are deliberately excluded from the contract.
+    row = dict(id='744000162151209', name='Manager, Strategic Partnerships',
+        releasedDate='2026-11-17T18:51:47.695Z', visibility='PUBLIC',
+        company={'identifier':'NBCUniversal3','name':'NBCUniversal'},
+        location={'city':'New York','region':'NEW YORK','country':'us'},
+        experienceLevel={'id':'mid_senior_level','label':'Mid-Senior Level'},
+        ref=NBCUniversalSource.detail_url+'744000162151209')
+    parsed = NBCUniversalSource.public_record(row)
+    assert parsed['id'] == row['id'] and parsed['releasedDate'] == row['releasedDate']
+    assert parsed['field_detailurl'] == 'https://jobs.smartrecruiters.com/NBCUniversal3/744000162151209'
+    for changes in ({'company':{'identifier':'Other'}}, {'ref':'https://evil.test/private-token'},
+                    {'releasedDate':'unknown'}, {'visibility':'PRIVATE'},
+                    {'location':dict(row['location'],region={'private':'private-token'})}):
+        assert NBCUniversalSource.public_record(dict(row,**changes)) is None
+
+
+@pytest.mark.asyncio
+async def test_nbc_release_date_change_invalidates_completed_detail_check():
+    from job_bot.company_sources.detail_cache import DetailCache
+    records = [synthetic('nbcuniversal')]
+    first = NBCUniversalSource(client('nbcuniversal', records))
+    first._detail_cache = DetailCache(None, source_url=first.source_url)
+    assert len((await first.fetch()).observations) == 1
+    state = first._detail_cache.snapshot()
+    for changed in (False, True):
+        if changed: records[0]['listing']['releasedDate'] = '2026-10-23T12:00:00Z'
+        source = NBCUniversalSource(client('nbcuniversal', records))
+        source._detail_cache = DetailCache(state, source_url=source.source_url)
+        result = await source.fetch()
+        assert len(result.observations) == int(changed)
+        assert result.pages_checked == 2 + int(changed)
+
+
+@pytest.mark.asyncio
+async def test_nbc_four_unchanged_pages_require_full_baseline_and_advancing_ids():
+    from job_bot.company_sources.incremental import IncrementalInventory
+    records = [synthetic('nbcuniversal', n, title='Accountant') for n in range(1, 7)]
+    pages = [[r['listing']] for r in records] + [[]]
+    async def collect(state=None, changed_pages=None):
+        source = NBCUniversalSource(client('nbcuniversal', records, pages=changed_pages or pages))
+        source._incremental_inventory = IncrementalInventory(state, source_url=source.source_url)
+        result = await source.fetch()
+        return result, source._incremental_inventory.snapshot()
+    initial, state = await collect()
+    assert initial.pages_checked == 7
+    warm, _ = await collect(state)
+    assert warm.pages_checked == 4
+    repeated, _ = await collect(state, [pages[0], pages[0], *pages[1:]])
+    assert repeated.pages_checked == 6
+    changed = deepcopy(pages)
+    changed[2][0]['releasedDate'] = '2026-10-23T12:00:00Z'
+    result, _ = await collect(state, changed)
+    assert result.pages_checked == 7
 
 
 @pytest.mark.asyncio
@@ -138,6 +205,9 @@ async def test_raw_offsets_short_duplicate_only_pages_and_conflicts(key):
     assert len(searches)==4
     if key=='universalparks':assert [c.kwargs['params']['offset'] for c in searches]==[1,2,3,5]
     if key=='universalmusic':assert [c.kwargs['json']['offset'] for c in searches]==[0,1,2,4]
+    if key=='nbcuniversal':
+        assert [c.kwargs['params']['offset'] for c in searches]==[0,1,2,4]
+        assert all(c.kwargs['params']['limit']==100 for c in searches)
     conflict=deepcopy(rows[0]);conflict['title']='Changed public title'
     with pytest.raises(PublicInventoryError,match='conflicting job_id'):
         await SOURCES[key](client(key,records,pages=[[rows[0]],[conflict],[]])).fetch()
