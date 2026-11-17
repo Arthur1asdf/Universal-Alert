@@ -161,7 +161,7 @@ Core application code.
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
 - `companies/spotify.py` -- Spotify full Lever board, local technical early-career gates and safe public-JSON diagnostics
 - `companies/stripe.py` -- Stripe full Greenhouse board, local U.S. technical early-career gates and safe diagnostics
-- `companies/tmobile.py` -- Paced T-Mobile sitemap discovery, JobPosting eligibility and original Workday dates
+- `companies/tmobile.py` -- Paced T-Mobile sitemap discovery with public summary dates and no Workday reads
 - `companies/twilio.py` -- Twilio API collection with cached detail checks and verified newest-first overlap
 - `companies/uber.py` -- Uber API collection with cached detail checks and verified newest-first overlap
 - `companies/universalmusic.py` -- Universal Music U.S. Workday inventory and candidate-detail eligibility checks
@@ -572,7 +572,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_stress_micron_source.py` -- offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup
 - `test_stripe_company_source.py` -- Stripe live tracks, individual skips, duplicate records, original dates, HTTP recovery and cooldowns
 - `test_temporary_html_warnings.py` -- HTML warnings and escalation across restarts, recovery, source isolation, checkpoints and private-state failures
-- `test_tmobile_company_source.py` -- T-Mobile pacing across batches, eligibility, deadlines and operator recovery
+- `test_tmobile_company_source.py` -- T-Mobile public date identity, no Workday dependency, pacing, checkpoint and operator recovery
 - `test_track_classification.py`
 - `test_twilio_company_source.py` -- Twilio live exclusions, synthetic eligible tracks, strict pagination, operator output and cooldowns
 - `test_uber_company_source.py` -- Uber U.S.-only API requests, local title-only eligibility, real internship, pagination and safe failure regressions
