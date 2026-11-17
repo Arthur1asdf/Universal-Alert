@@ -81,7 +81,7 @@ Core application code.
 - `companies/amazon.py` -- Amazon newest-first collection across bounded ID-exclusion windows and original-date details
 - `companies/amd.py` -- AMD Jibe/iCIMS student and graduate pagination, local eligibility, original dates and safe diagnostics
 - `companies/anduril.py` -- Anduril complete Greenhouse inventory with request-local timeout, early-career gates, original dates and safe diagnostics
-- `companies/apple.py` -- Apple API collection with cached detail checks and verified newest-first overlap
+- `companies/apple.py` -- Apple session-aware API collection with bounded HTTP recovery and cached discovery
 - `companies/arm.py` -- Arm verified public careers inventory
 - `companies/astrolab.py` -- Astrolab Pinpoint full feed and candidate JobPosting date/country validation
 - `companies/atlassian.py` -- Atlassian six-portal iCIMS sitemaps and validated early-career JobPosting details
@@ -433,7 +433,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_amd_company_source.py` -- AMD real-record eligibility, complete pagination, privacy and operator failure regressions
 - `test_anduril_company_source.py` -- Anduril eligibility, record skips, slow-body deadlines, bounded HTTP recovery and operator reports
 - `test_apple_company_source.py` -- Apple session recovery, unavailable-detail isolation, safe diagnostics and eligibility validation
-- `test_apple_http_recovery.py` -- Apple typed HTTP failures, durable verification deadlines and rendered operator evidence
+- `test_apple_http_recovery.py` -- Apple HTTP/body retries, session continuity, atomic failures and durable refusal diagnostics
 - `test_astrolab_company_source.py` -- Astrolab records, eligibility, detail conflicts and safe operator failures
 - `test_atlassian_company_source.py` -- Atlassian sitemap/detail eligibility, malformed records, atomic batch errors and HTTP cooldowns
 - `test_att_company_source.py` -- AT&T tracks, location IDs, pagination, bounded search HTML recovery, HTTP headers and operator regressions
