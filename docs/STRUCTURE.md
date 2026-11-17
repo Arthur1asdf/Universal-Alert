@@ -120,7 +120,7 @@ Core application code.
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/humana.py` -- Humana public Phenom pagination, local technical early-career gates and safe diagnostics
-- `companies/ibm.py` -- IBM U.S. early-career API discovery with local technical-title eligibility
+- `companies/ibm.py` -- IBM country-only API with verified 100-row date-ordered pages
 - `companies/intel.py` -- Intel verified public careers inventory
 - `companies/janestreet.py` -- Jane Street complete JSON feeds, quiet unmatched-job rejection, local eligibility and safe diagnostics
 - `companies/jpmorgan.py` -- JPMorganChase verified public careers inventory

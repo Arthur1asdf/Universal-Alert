@@ -317,74 +317,10 @@ curl --get 'https://boards-api.greenhouse.io/v1/boards/wehrtyou/jobs' \
 
 [Careers](https://www.ibm.com/careers) · [Adapter](../job_bot/company_sources/companies/ibm.py)
 
-```bash
-curl --request POST 'https://www-api.ibm.com/search/api/v2' \
-  --header 'Accept: application/json, text/plain, */*' \
-  --header 'Content-Type: application/json' \
-  --header 'Origin: https://www.ibm.com' \
-  --header 'Referer: https://www.ibm.com/' \
-  --data-raw '{
-  "appId": "careers",
-  "scopes": [
-    "careers2"
-  ],
-  "query": {
-    "bool": {
-      "must": [
-        {
-          "terms": {
-            "field_keyword_05": ["United States"]
-          }
-        },
-        {
-          "terms": {
-            "field_keyword_18": [
-              "Internship",
-              "Entry Level"
-            ]
-          }
-        }
-      ]
-    }
-  },
-  "size": 60,
-  "from": 0,
-  "sort": [
-    {
-      "dcdate": "desc"
-    },
-    {
-      "_score": "desc"
-    }
-  ],
-  "lang": "zz",
-  "localeSelector": {},
-  "sm": {
-    "query": "",
-    "lang": "zz"
-  },
-  "_source": [
-    "_id",
-    "title",
-    "url",
-    "description",
-    "language",
-    "entitled",
-    "field_keyword_05",
-    "field_keyword_08",
-    "field_keyword_17",
-    "field_keyword_18",
-    "field_keyword_19",
-    "dcdate"
-  ]
-}'
-```
-
-- Current adapter examines only the newest 60 hits. For manual paging, increase JSON `from` by `size`; changing the request alone does not expand the adapter's 60-result limit.
-- Country filtering is local in `_us_location`, using `field_keyword_05` and `field_keyword_19`. This request does not include a server-side country restriction.
-- **For experienced roles later:** edit/remove the `field_keyword_18` terms clause after checking the API's current experience values. Also change `to_observation`'s experience-to-track mapping; removing API terms alone will still cause the adapter to reject other experience levels. Keep the country filter and local technical-title checks; no career-area filter is used.
-
-- Verified 2026-10-20 with country/stage terms only: 338 reported matches; the newest-60 polling window accepted 32 and rejected 28. Career areas include Consulting, Design & UX, Research and Security; titles determine technical relevance.
+- Current request: `curl --fail --silent --show-error --max-time 30 --request POST https://www-api.ibm.com/search/api/v2 --header 'Accept: application/json, text/plain, */*' --header 'Content-Type: application/json' --header 'Origin: https://www.ibm.com' --header 'Referer: https://www.ibm.com/' --data-raw '{"appId":"careers","scopes":["careers2"],"query":{"bool":{"must":[{"terms":{"field_keyword_05":["United States"]}}]}},"size":100,"from":0,"sort":[{"dcdate":"desc"},{"_score":"desc"}],"lang":"zz","localeSelector":{},"sm":{"query":"","lang":"zz"},"_source":["_id","title","url","description","language","entitled","field_keyword_05","field_keyword_08","field_keyword_17","field_keyword_18","field_keyword_19","dcdate"]}'`
+- U.S. country-only discovery; no career-area, department or stage filter. All pages retain dcdate descending and 100-row requests. Advance from by actual hits through an empty page, independently of totals, within the 150-page bound.
+- November 17 complete comparison: 483 identical IDs/public records, ten requests at 60 rows versus six at 100. A 1,000-row request returned HTTP 400. Local technical/early-career/experience gates and identities are unchanged.
+- Historical October 20 evidence used a newest-60, country/stage-filtered window; it does not describe current collection.
 
 ## Lockheed Martin
 
