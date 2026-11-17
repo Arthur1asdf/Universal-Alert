@@ -660,7 +660,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/runner.py": "company collection, cache commits, structured cooldown restoration, refusal backoff and warning policies",
     "job_bot/company_sources/pacing.py": "source-wide request-start spacing and cancellation-safe cooldown checks",
     "tests/test_source_pacing.py": "concurrent request spacing and cancelled/deferred waiter regressions",
-    "job_bot/company_sources/companies/ibm.py": "IBM U.S. early-career API discovery with local technical-title eligibility",
+    "job_bot/company_sources/companies/ibm.py": "IBM country-only API with verified 100-row date-ordered pages",
     "job_bot/company_sources/companies/microsoft.py": "Microsoft API collection with cached detail checks and verified newest-first overlap",
     "tests/fixtures/company_sources/microsoft_detail.json": "Sanitized real Tulsa PCS detail preserving requisition identity, original date and public application state",
     "tests/test_microsoft_company_source.py": "inactive microsoft XML contract and historical publishing regressions",

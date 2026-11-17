@@ -33,7 +33,7 @@ class IBMSource:
     company_name = "IBM"
     source_url = "https://www.ibm.com/careers"
     api_url = "https://www-api.ibm.com/search/api/v2"
-    result_limit = 60
+    result_limit = 100
     max_pages = 150
     headers: ClassVar[dict[str, str]] = {
         "Accept": "application/json, text/plain, */*",
