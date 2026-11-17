@@ -78,6 +78,37 @@ class TMobileSource(SitemapSource):
         kwargs['timeout'] = max(self.request_timeout_seconds, configured if type(configured) in (int, float) else 0)
         return await super().request_text(method, url, context, **kwargs)
 
+    def public_posted_date(self, soup, requisition):
+        """Read the site's labeled posting date, tied to the same public job ID."""
+        fields = {'Date Posted': [], 'Job ID': []}
+        for item in soup.select('.summary-list-item'):
+            labels = item.select('dt.summary-label')
+            if len(labels) != 1:
+                continue
+            label = labels[0].get_text(' ', strip=True)
+            if label not in fields:
+                continue
+            values = item.select('dd.summary-value')
+            if len(values) != 1:
+                return None
+            fields[label].append(values[0].get_text(' ', strip=True))
+        if any(len(values) > 1 for values in fields.values()):
+            self.fail('one Date Posted and Job ID in the public job summary',
+                      f'date_fields={len(fields["Date Posted"])}; requisition_fields={len(fields["Job ID"])}')
+        if not all(fields.values()):
+            return None
+        public_req = fields['Job ID'][0]
+        if not re.fullmatch('REQ[0-9]+', public_req):
+            return None
+        if public_req != requisition:
+            self.fail('public summary Job ID matching JobPosting and Apply identity',
+                      'conflicting public-summary requisition; values omitted')
+        posted = fields['Date Posted'][0]
+        try:
+            return posted if date.fromisoformat(posted).isoformat() == posted else None
+        except ValueError:
+            return None
+
     async def read_job(self, url, job_id):
         body = await self.request_text('GET', url, f'detail job_id={job_id}', allow_redirects=False)
         soup = BeautifulSoup(body, 'html.parser')

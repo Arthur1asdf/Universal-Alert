@@ -351,3 +351,21 @@ def test_wireless_employer_boilerplate_does_not_admit_unrelated_graduate():
 ])
 def test_degree_alternatives_and_required_vs_preferred(text,expected):
     assert TMobileSource.track('Software Engineer',text)==expected
+
+
+@pytest.mark.parametrize('sample', json.loads(Path('tests/fixtures/company_sources/tmobile_public_dates.json').read_text()))
+def test_public_summary_dates_use_labeled_dates_and_matching_requisitions(sample):
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(sample['summary_markup'], 'html.parser')
+    expected = sample['public_date']
+    assert TMobileSource(client()).public_posted_date(soup, sample['requisition']) == expected
+
+
+@pytest.mark.parametrize('posted', ['', 'today', '2026-02-30', '20261116', '2026-11-16T12:00:00Z'])
+def test_public_summary_rejects_unusable_dates(posted):
+    from bs4 import BeautifulSoup
+    markup = ('<div class="summary-list-item"><dt class="summary-label">Date Posted</dt>'
+              f'<dd class="summary-value">{posted}</dd></div>'
+              '<div class="summary-list-item"><dt class="summary-label">Job ID</dt>'
+              '<dd class="summary-value">REQ1</dd></div>')
+    assert TMobileSource(client()).public_posted_date(BeautifulSoup(markup, 'html.parser'), 'REQ1') is None

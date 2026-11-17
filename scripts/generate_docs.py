@@ -336,6 +336,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/originals/verizon.png": "reviewed official Verizon Workday PNG wordmark",
     'job_bot/company_sources/companies/tmobile.py': 'Paced T-Mobile sitemap discovery, JobPosting eligibility and original Workday dates',
     'tests/test_tmobile_company_source.py': 'T-Mobile pacing across batches, eligibility, deadlines and operator recovery',
+    "tests/fixtures/company_sources/tmobile_public_dates.json": "minimal public T-Mobile Date Posted and requisition markup, checked November 17",
     "tests/fixtures/company_sources/tmobile_jobs.json": "selected sanitized T-Mobile internships, HR and experienced control records",
     "job_bot/company_sources/logo_assets/tmobile.png": "centered official T-Mobile magenta T on an opaque white tile",
     "job_bot/company_sources/logo_assets/originals/tmobile.png": "reviewed official T-Mobile JobPosting PNG logo",
