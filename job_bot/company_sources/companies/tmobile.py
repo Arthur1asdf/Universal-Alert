@@ -153,21 +153,8 @@ class TMobileSource(SitemapSource):
                 locations.append(f'{city}, {state}')
         if not locations:
             return None
-        path = urlsplit(apply).path.removeprefix('/en-US').removesuffix('/apply')
-        data = await self.request_json('GET', 'https://tmobile.wd1.myworkdayjobs.com/wday/cxs/tmobile' + path,
-                                       f'original date job_id={job_id} requisition={req}', allow_redirects=False)
-        info = data.get('jobPostingInfo') if isinstance(data, dict) else None
-        if not isinstance(info, dict):
-            self.fail('Workday jobPostingInfo object', 'missing original-date envelope')
-        if not isinstance(info.get('jobReqId'), str) or not re.fullmatch('REQ[0-9]+', info['jobReqId']):
-            return None
-        if info['jobReqId'] != req:
-            self.fail('matching Workday requisition', f'conflicting job_id={job_id}')
-        original = info.get('startDate')
-        try:
-            if not isinstance(original, str) or date.fromisoformat(original).isoformat() != original:
-                return None
-        except ValueError:
+        original = self.public_posted_date(soup, req)
+        if original is None:
             return None
         row = dict(id=job_id, requisition=req, title=clean_feed_text(d['title']), path=url[len(SITE):],
                    application_url=apply, locations=locations, posted_date=original)

@@ -1,4 +1,5 @@
 """Selected real T-Mobile records; graduate/hardware/date variants are synthetic."""
+import html
 import json
 from copy import deepcopy
 from pathlib import Path
@@ -49,7 +50,7 @@ async def test_pacing_spans_sitemaps_details_and_committed_batch_continuations(m
     second = await source.fetch()
     assert not second.continue_after_checkpoint
     assert len(first.observations + second.observations) == 2
-    assert len(starts) == 8 and len(sleeps) == 7
+    assert len(starts) == 6 and len(sleeps) == 5
     assert all(b - a >= 1 for a, b in zip(starts, starts[1:]))
     assert source.metrics()['request_interval_seconds'] == 1
 
@@ -97,7 +98,12 @@ def search_html(rows, total=100):
 
 
 def detail_html(pair):
-    return '<script type="application/ld+json">' + json.dumps(pair['detail']) + '</script><a href="' + pair['row']['applyURL'] + '">Apply now</a>'
+    summary = ''.join('<div class="summary-list-item"><dt class="summary-label">'
+        + label + '</dt><dd class="summary-value">' + html.escape(str(value)) + '</dd></div>'
+        for label, value in [('Date Posted', pair['row']['customFields'][0]['value']),
+                             ('Job ID', pair['row']['requisitionID'])])
+    return ('<script type="application/ld+json">' + json.dumps(pair['detail'])
+            + '</script><a href="' + pair['row']['applyURL'] + '">Apply now</a>' + summary)
 
 
 def client(records=None, *, mutate=None, pages=None, total=100, failure=None):
@@ -111,9 +117,7 @@ def client(records=None, *, mutate=None, pages=None, total=100, failure=None):
         if url.endswith('/sitemap.xml') or 'sitemap-' in url:
             body = sitemap([SITE + p['row']['originalURL'] for p in records if isinstance(p['row'].get('originalURL'), str)])
         elif '/wday/cxs/' in url:
-            pair = next(p for p in records if p['row']['requisitionID'] in url)
-            body = json.dumps({'jobPostingInfo': {'jobReqId': pair['row']['requisitionID'],
-                'startDate': pair['row']['customFields'][0]['value']}})
+            raise AssertionError('T-Mobile discovery must not request Workday dates')
         else:
             pair = next(p for p in records if isinstance(p['row'].get('originalURL'), str)
                         and SITE + p['row']['originalURL'] == url)
@@ -135,7 +139,7 @@ async def test_live_sample_dates_identity_scope_and_empty():
     result = await create_company_source('tmobile', client()).fetch()
     assert [(o.raw_data['requisition'], o.track, o.posted_date) for o in result.observations] == [
         ('REQ379190', 'internship', '2026-10-20'), ('REQ368322', 'internship', '2026-10-15')]
-    assert result.rejected == 2 and result.pages_checked == 8
+    assert result.rejected == 2 and result.pages_checked == 6
     assert all(o.company == 'T-Mobile' and o.application_url.endswith('/apply') for o in result.observations)
     assert len(result.observations[0].locations) == 2
     empty = await TMobileSource(client([])).fetch()
@@ -369,3 +373,74 @@ def test_public_summary_rejects_unusable_dates(posted):
               '<div class="summary-list-item"><dt class="summary-label">Job ID</dt>'
               '<dd class="summary-value">REQ1</dd></div>')
     assert TMobileSource(client()).public_posted_date(BeautifulSoup(markup, 'html.parser'), 'REQ1') is None
+
+
+@pytest.mark.asyncio
+async def test_public_date_overrides_later_jsonld_without_workday_and_preserves_checkpoint():
+    row = job(1, posted='2026-10-20')
+    row['detail']['datePosted'] = '2026-11-16T16:59:07+00:00'
+    http = client([row])
+    source = TMobileSource(http)
+    first = await source.fetch()
+    assert [o.posted_date for o in first.observations] == ['2026-10-20']
+    assert first.pages_checked == 3
+    assert all(call.args[1].startswith(SITE) for call in http.request.await_args_list)
+    source.restore_checkpoint(first.checkpoint)
+    second = await source.fetch()
+    assert not second.observations and second.pages_checked == 2
+    assert second.checkpoint == first.checkpoint
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('value', [None, '', 'today', '2026-02-30'])
+async def test_missing_or_invalid_public_date_skips_without_workday_fallback(value):
+    bad, good = job(1), job(2)
+    bad['row']['customFields'][0]['value'] = value
+    http = client([bad, good])
+    result = await TMobileSource(http).fetch()
+    assert len(result.observations) == 1 and result.rejected == 1
+    assert all(call.args[1].startswith(SITE) for call in http.request.await_args_list)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['conflicting_id', 'duplicate_date', 'duplicate_id', 'missing_id'])
+async def test_public_summary_failure_after_valid_detail_is_safe_and_atomic(failure, config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.company_sources.discovery_scope import discovery_checkpoint_key
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+
+    rows = [job(1), job(2)]
+    def mutate(url, kwargs, status, body, headers):
+        if url.endswith(rows[1]['row']['uniqueID']):
+            if failure == 'conflicting_id':
+                body = body.replace('>REQ2</dd>', '>REQ999</dd>')
+            elif failure == 'missing_id':
+                body = body.replace('>Job ID</dt>', '>Unrecognized</dt>')
+            else:
+                label, value = ('Date Posted', 'private-token') if failure == 'duplicate_date' else ('Job ID', 'private-token')
+                body += f'<div class="summary-list-item"><dt class="summary-label">{label}</dt><dd class="summary-value">{value}</dd></div>'
+        return status, body, headers
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    http = client(rows, mutate=mutate)
+    try:
+        runner = CompanySourceRunner(config=config, database=database, pipeline=FeedPipeline(
+            config=config, database=database, publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0))), feeds=()))
+        if failure == 'missing_id':
+            result = await runner.run('tmobile', http)
+            assert result.observations == 1 and result.rejected == 1
+        else:
+            with pytest.raises(PublicInventoryError) as caught:
+                await runner.run('tmobile', http)
+            sent = await operator_output(config, caught.value)
+            for text in ('job_id=', 'Expected:', 'Impact:', 'Next:', 'Cause:', 'request_elapsed_seconds', 'no partial'):
+                assert text in sent['attachment']
+            assert 'private-token' not in str(sent)
+            assert await database.get_delivery_counts() == {}
+            key = discovery_checkpoint_key('tmobile', TMobileSource.source_id, SITE)
+            assert await database.get_company_source_checkpoint(key) is None
+        assert all(call.args[1].startswith(SITE) for call in http.request.await_args_list)
+    finally:
+        await database.close()
