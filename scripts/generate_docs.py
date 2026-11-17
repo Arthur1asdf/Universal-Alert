@@ -708,6 +708,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/notion_jobs.json": "Notion internship, graduate, and explicitly ineligible Early Career public rows",
     "job_bot/company_sources/companies/apple.py": "Apple API collection with cached detail checks and verified newest-first overlap",
     "tests/test_apple_company_source.py": "Apple session recovery, unavailable-detail isolation, safe diagnostics and eligibility validation",
+    "tests/test_apple_http_recovery.py": "Apple typed HTTP failures, durable verification deadlines and rendered operator evidence",
     "tests/fixtures/company_sources/apple_jobs.json": "sanitized Apple technical early-career search rows and rejection examples",
     "tests/fixtures/company_sources/apple_details.json": "allowlisted Apple internship and early-career qualifications, locations, and source dates",
     "job_bot/company_sources/companies/abbott.py": "Abbott API collection with cached detail checks and verified newest-first overlap",

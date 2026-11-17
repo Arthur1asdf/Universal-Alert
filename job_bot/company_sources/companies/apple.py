@@ -17,7 +17,8 @@ from job_bot.company_sources.eligibility import career_track, technical_title, w
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 from job_bot.utils.http import (
-    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpResponseError, RateLimitError, retry_after_seconds,
+    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpResponseError, HttpTimeoutError,
+    RateLimitError, retry_after_seconds,
 )
 from job_bot.utils.posting_dates import parse_posting_date
 
@@ -145,6 +146,16 @@ class AppleSource:
                                   + json.dumps(evidence),)
                     raise error
         except RateLimitError:
+            raise
+        except (HttpResponseError, HttpTimeoutError) as exc:
+            # Keep measured HTTP evidence and verification identity available to
+            # the runner; wrapping these as validation errors loses cooldowns.
+            exc.scrape_explanation = (
+                f'Apple search {context}. {exc.scrape_explanation} '
+                'Impact: no partial Apple observations or deliveries emitted. No adapter retry.')
+            exc.args = (f'company_api_apple search/pagination {method} {url} {context}\n'
+                        + exc.scrape_explanation + '\nHTTP/timing evidence: '
+                        + json.dumps(exc.http_diagnostics, sort_keys=True),)
             raise
         except Exception as exc:
             raise AppleAPIError("HTTP 200 readable response",
