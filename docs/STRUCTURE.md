@@ -90,7 +90,7 @@ Core application code.
 - `companies/baesystems.py` -- BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates
 - `companies/block.py` -- Block verified Greenhouse board and canonical HTTPS job URLs
 - `companies/blueorigin.py` -- paced Blue Origin API collection, deferred 429s and cached detail checks
-- `companies/boeing.py` -- Boeing HTML-card search API, concurrent JobPosting details and atomic failures
+- `companies/boeing.py` -- Boeing sitemap discovery, paced JobPosting details and durable batches
 - `companies/boozallen.py` -- Booz Allen Hamilton API collection with cached detail checks
 - `companies/brex.py` -- Brex verified Greenhouse tenant and corporate job URL contract
 - `companies/capitalone.py` -- Capital One job-card pagination excluding navigation controls, with original-date details
@@ -441,7 +441,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_baesystems_company_source.py` -- BAE live tracks, malformed records, pagination, safe operator errors and HTTP/cooldown tests
 - `test_baesystems_workflow.py` -- BAE two-pass SQLite and fake-Discord publishing, historical suppression and both tracks
 - `test_blueorigin_company_source.py` -- Blue Origin tracks, pagination/identity reports, HTML recovery and exhaustion, local scope and cooldown tests
-- `test_boeing_company_source.py` -- Boeing API pagination, eligibility, operator reports, HTTP recovery and cooldowns
+- `test_boeing_company_source.py` -- Boeing sitemap checkpoints, eligibility, pacing, operator reports and retry coverage
 - `test_boozallen_company_source.py` -- Booz Allen live SWE/FPGA interns and SWE/AI graduates, eligibility, pagination and operator regressions
 - `test_branding.py`
 - `test_broad_discovery.py` -- Broad-query, taxonomy-mismatch, Workday migration and inventory-limit regressions
@@ -862,6 +862,7 @@ Maintained project guides; only STRUCTURE.md is generated.
 - `CUSTOM_CAREERS_SITEMAP_AUDIT.md` -- historical custom careers discovery costs and superseding API-first decisions
 - `DIRECT_SCRAPER_CURLS.md` -- Postman-ready direct company requests, filter boundaries, and future career-level changes
 - `DIRECT_SOURCE_ORDERING.md` -- all registered company collection paths, verified newest-first controls and ordering limitations
+- `DISCOVERY_EFFICIENCY.md` -- Verified efficient discovery routes, request savings and remaining coverage gaps
 - `DISCOVERY_SCOPE_AUDIT.md` -- Registry-wide broad discovery policy, changes and live verification limits
 - `JOB_API_DISCOVERY.md` -- official-site/API investigation, filter evidence, field mapping, and research handoff
 - `SOURCE_CODES.md` -- Discord footer codes mapped to feeds

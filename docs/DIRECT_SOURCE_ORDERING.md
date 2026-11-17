@@ -2,18 +2,18 @@
 
 The [November 11 scope audit](DISCOVERY_SCOPE_AUDIT.md) expands discovery without changing supported sort settings. Historic facet-only scope descriptions below no longer describe the entire query union. New broad scopes require their own initial inventory; unverified-order sources gain no early stop.
 
-Checked **2026-10-30**, against all **107 registered company sources** and their shared request builders. This is a registry-wide code audit plus targeted public API/script checks, not a fresh live run of every employer. The [October 29 probes](DIRECT_SCRAPER_CURLS.md#newest-first-ordering-audit-2026-10-29) support existing sort settings; new live verification below covers Boeing, Capital One, Workday and Rippling. Registration and local fixes do not imply deployment.
+Registry audit started **2026-10-30**, updated for the [November 17 route migrations](DISCOVERY_EFFICIENCY.md), against all **107 registered company sources** and their shared request builders. This is a registry-wide code audit plus targeted public API/script checks, not a fresh live run of every employer. The [October 29 probes](DIRECT_SCRAPER_CURLS.md#newest-first-ordering-audit-2026-10-29) support existing sort settings; new live verification below covers Boeing, Capital One, Workday and Rippling. Registration and local fixes do not imply deployment.
 
 | Collection mode | Companies | Meaning |
 | --- | ---: | --- |
-| Explicit date/latest request | 35 | Request the site's supported ordering; original posting dates are not necessarily strictly descending |
+| Explicit date/latest request | 34 | Request the site's supported ordering; original posting dates are not necessarily strictly descending |
 | Verified newest-first default | 8 | Axiom, F5, Universal Music, Vanguard, Wells Fargo, Verizon, LinkedIn and NBCUniversal have sampled default date ordering |
 | Accepted older-prefix exception | 1 | Fidelity uses four unchanged pages despite four older leading records; see its explicit exception below |
 | Paginated API without verified newest-first order | 9 | Continue through actual records/end markers using the existing bounded coverage policy |
 | Complete feed | 49 | Read every returned record; no verified remote publication-sort control to add |
-| Sitemap | 5 | Enumerate inventory and process durable detail checkpoints; XML order/lastmod is not publication order |
+| Sitemap | 6 | Enumerate inventory and process durable detail checkpoints; XML order/lastmod is not publication order |
 
-Counts assign each company once. eBay additionally reads a complete RippleMatch student feed; its Workday application URLs are not a separate discovery feed. Epic uses a complete ID API with checkpointed details. All modes keep existing country, career-stage and technical-family scope. Only the explicit incremental policy below permits a known-inventory stopping boundary; no posting-age cutoff is introduced. Initial inventories use date eligibility; subsequent hourly discoveries use the [shared discovery policy](ARCHITECTURE.md). The separate [custom careers audit](CUSTOM_CAREERS_SITEMAP_AUDIT.md) preserves historical discovery costs; its migration proposals are superseded by the current API-first policy.
+Counts assign each company once. eBay additionally reads a complete RippleMatch student feed; its Workday application URLs are not a separate discovery feed. Epic uses a complete ID API with checkpointed details. All modes keep existing country, career-stage and technical-family scope. Only the explicit incremental policy below permits a known-inventory stopping boundary; no posting-age cutoff is introduced. Initial inventories use date eligibility; subsequent hourly discoveries use the [shared discovery policy](ARCHITECTURE.md). The separate [custom careers audit](CUSTOM_CAREERS_SITEMAP_AUDIT.md) preserves historical discovery costs; use the current efficiency policy and dated route verification before adopting a proposal.
 
 ## Explicit date/latest requests
 
@@ -26,7 +26,7 @@ Every key below selects the setting for each search page/query through its own o
 | Phenom: `abbott`, `adobe`, `baesystems`, `cisco`, `disney`, `ebay`, `humana`, `mastercard`, `proctergamble`, `rtx` | JSON sort field `postedDate`, order `desc` | eBay's secondary RippleMatch inventory is a complete feed |
 | Jibe: `amd`, `docusign`, `rivian` | `sortBy=posted_date`, `descending=true` | Public request builder and two-page dates checked October 29 |
 | Oracle: `dell`, `jpmorgan`, `uber` | Finder `sortBy=POSTING_DATES_DESC` | Preserve the complete finder and existing U.S. scope |
-| TalentBrew: `arm`, `att`, `boeing`, `capitalone` | `SortCriteria=1`, `SortDirection=1` | Boeing and Capital One corrected October 30; see live evidence below |
+| TalentBrew: `arm`, `att`, `capitalone` | `SortCriteria=1`, `SortDirection=1` | Capital One corrected October 30; Boeing migrated to XML November 17 |
 | TalentBrew: `citi` | `SortCriteria=5`, `SortDirection=1` | Tenant-specific Date Posted criterion; do not replace with another employer's value |
 | Amazon: `amazon` | Sort type `CREATED_DATE`, order `DESCENDING` | Existing API sort; keep original source-date interpretation separate |
 | Apple: `apple` | JSON `sort=newest` | Official builder maps Newest to descending postingDate |
@@ -42,9 +42,9 @@ Every key below selects the setting for each search page/query through its own o
 - Stop each hourly query after **four consecutive advancing listing pages** match previously committed IDs and listing fingerprints. Any new/changed row, missing identity or duplicate-only response resets the counter. Eligibility rejections with usable IDs remain in the hashed inventory cache; they do not become canonical jobs. Detail requests, HTTP retries and verification rereads do not advance this counter.
 - First runs and missing/invalid/changed query scopes complete the configured coverage. Existing checkpoints do not expire, and there is no manual backfill mode or weekly/monthly reconciliation schedule. Page/row bounds and NVIDIA/Netflix windows remain unchanged. Recurring discovery still uses the existing publication policy.
 - Keep every track query independent. First-page/boundary validations remain active: Micron, Docusign and Rivian recheck the last scanned page on an incremental stop instead of requiring an unvisited terminal page to be empty. Inventory retries discard uncommitted progress; failed HTTP, validation or ingestion never promotes a partial cache.
-- Boeing, Publix and Lockheed retain full configured collection because observed results are out of order; Lockheed's adapter already records this limitation. Google retains its existing coverage because original-date ordering remains unverified. IBM reads complete country-only coverage with 100-row requests and no early stop. Other APIs without verified newest-first defaults, full feeds and sitemaps retain their existing collection paths.
+- Publix and Lockheed retain full configured collection because observed results are out of order; Lockheed's adapter already records this limitation. Google retains its existing coverage because original-date ordering remains unverified. IBM reads complete country-only coverage with 100-row requests and no early stop. Other APIs without verified newest-first defaults, full feeds and sitemaps retain their existing collection paths.
 - Deterministic tests exercise all 38 incremental integrations, scopes, per-query counters, restart persistence, both tracks, failed state/ingestion, old-date tail recovery and retained verification. A 600-row Micron fixture takes 63 search/verification requests initially and six on a warm poll (four listing pages plus two checks).
-- **Details are separate:** 48 API adapters use a durable completed-check cache before detail HTTP. New/changed listings trigger checks; valid previously checked jobs do not need fetching merely to deduplicate them. Completed ineligible checks can be reused too; parsers with ambiguous rejection reasons conservatively defer them. Incomplete/refused checks remain retryable. Initial runs ignore detail history, and only successful ingestion saves it. Existing sitemap/Epic/RTX checkpoint contracts remain separate.
+- **Details are separate:** 47 API adapters use a durable completed-check cache before detail HTTP. New/changed listings trigger checks; valid previously checked jobs do not need fetching merely to deduplicate them. Completed ineligible checks can be reused too; parsers with ambiguous rejection reasons conservatively defer them. Incomplete/refused checks remain retryable. Initial runs ignore detail history, and only successful ingestion saves it. Existing sitemap/Epic/RTX checkpoint contracts remain separate.
 - Live inventory-only probes: Microsoft **131 requests / 130.69 s → four / 3.38 s**; Northrop **373 / 372.89 s → four / 3.32 s**. These exclude details and ingestion; they are not full-adapter eligibility benchmarks. Four is not a total HTTP cap. See [requests and evidence](DIRECT_SCRAPER_CURLS.md#api-first-four-page-polling-2026-10-30). Deployment remains pending.
 
 The company loop retains its configured hourly cadence. It has no Sunday wakeup or periodic catch-up scan; existing caches survive restarts and calendar changes. Failed requests retain their source cooldowns and failure-safe checkpoint handling.
@@ -99,9 +99,10 @@ References: [Greenhouse public Job Board API](https://docs.greenhouse.io/job-boa
 - Regression coverage in `tests/test_company_newest_order.py` checks each search page, both Capital One queries, terminal pages and unchanged observations/hashes as reported totals drift. Existing scope, content validation, safety bounds and retry behavior remain unchanged.
 - Exact current requests and read-only smoke results are maintained in the [curl audit](DIRECT_SCRAPER_CURLS.md#newest-first-registry-audit-2026-10-30). Code and skill changes await deployment; no production data or Discord messages were changed.
 
-## API-first exceptions
+## API and sitemap route decisions
 
 - Microsoft and Northrop return to their working public APIs with the existing keys and notification choices. Their old XML implementations remain inactive and tested; they are not automatic runtime fallbacks.
+- Boeing uses its complete official XML inventory after November 17 ID parity verification. The warm-poll savings justify the more expensive initial detail scan under the revised [route policy](JOB_API_DISCOVERY.md#sitemap-fallback).
 - T-Mobile retains XML: the anonymous `POST /api/get-jobs` recheck returned HTTP 403. Tesla remains excluded/unregistered after its documented API access denial; no bypass was attempted.
 - Atlassian and Cole retain iCIMS XML because no complete usable anonymous inventory API has been verified. Atlassian's current public gallery is HTML hydration; using that as runtime inventory would violate the project's API/XML rule.
 - EA retains XML: its verified RSS repeats the same limited 20 records despite pagination parameters, so it cannot replace complete discovery. A fresh website read returned HTTP 406 through the web reader.

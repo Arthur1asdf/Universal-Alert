@@ -2535,7 +2535,7 @@ curl --fail-with-body --silent --show-error --max-time 35 'https://careers.walma
 
 ## Boeing
 
-**Historical investigation:** the collection instructions and counts below predate the October 25 migration. Use [the current API/sitemap requests](#api-and-sitemap-migration-2026-10-25) for runtime discovery; old HTML listing requests are research evidence only.
+**Historical investigation:** the collection instructions and counts below predate the October 25 migration. Use [the November 17 requests](#discovery-efficiency-2026-11-17) for current Boeing discovery; old listing requests are historical research evidence.
 
 Checked **2026-10-22**. Official [careers](https://jobs.boeing.com/), [internships](https://jobs.boeing.com/internships), and [entry-level](https://jobs.boeing.com/entry-level) pages use TalentBrew search. The main Workday board is not the whole website inventory: public site Apply links also identify Spirit iCIMS, Insitu Workday and Boeing Intelligence & Analytics Taleo inventories. The adapter covers jobs actually listed on Boeing's public site; separately indexed, unlisted Workday `INTERN` jobs are not inferred to be current website listings.
 
@@ -3023,7 +3023,7 @@ curl --max-time 30 --fail-with-body -sS 'https://jobsapi-internal.m-cloud.io/api
 
 ### NBCUniversal
 
-- Official [careers](https://www.nbcunicareers.com/find-a-job) links SmartRecruiters tenant NBCUniversal3. The November 17 adapter uses its complete public postings API after verifying every website ID and all technical candidates. List GET https://api.smartrecruiters.com/v1/companies/NBCUniversal3/postings?limit=100&offset=0; details append the matching public posting ID to that path.
+- Official [careers](https://www.nbcunicareers.com/find-a-job) links SmartRecruiters tenant NBCUniversal3. The November 17 adapter uses its complete public postings API after verifying every website ID and all technical candidates. [Exact tested list/detail requests](#discovery-efficiency-2026-11-17).
 - Response content contains public posting IDs, names, release dates, tenant, country/city/region, experience level, visibility and detail references. Request limit=100; advance offset by actual raw rows through an empty page during initialization. Totals remain advisory. Default descending releasedDate was verified over all 537 IDs; successful warm history permits four advancing unchanged pages.
 - Retain all functions/stages in discovery. Local country/technical/title gates precede cached details; details establish active PUBLIC state, matching ID/title, qualifications, application identity and original release date. The existing 150-page, 10,000-row and 200-candidate-detail caps remain.
 - Live complete adapter: nine internships, zero graduates, 44 requests; warm persisted-format in-memory histories reduced this to four requests without details. Scope revision 1 date-checks historical jobs newly covered by the direct inventory. There was no database write or Discord publication.
@@ -4530,6 +4530,19 @@ curl --silent --show-error --max-time 30 'https://www.nbcunicareers.com/api/open
 
 Retain the existing NBCUniversal collector until the scope comparison and canonical identity/eligibility/cache regression checks are resolved. Separate site research found RTX challenges, Fidelity/Leidos public script 403 responses, and an empty Booz Allen linked RSS response; none established an alternate runtime API. README and shared runtime contracts were reviewed and remain unchanged by this research.
 
-## Zoox complete-feed verification — November 17
+## Discovery efficiency 2026-11-17
 
-- GET https://api.lever.co/v0/postings/zoox?mode=json returned all 238 IDs and normalized records from the four-request paginated scan. One complete response includes descriptions; no separate detail calls or offset traversal is required. The live adapter accepted ten internships and zero graduate roles. Existing identities and eligibility are unchanged; deployment remains pending.
+- All six requests below executed successfully as standalone curl commands on November 17, without credentials, cookies or browser initialization. These commands are Postman-importable; the Postman UI was not exercised. [Coverage and remaining alternatives](DISCOVERY_EFFICIENCY.md) distinguish complete comparisons from unverified candidates.
+- Zoox response is the complete postings array, including descriptions; no pagination or separate detail call is needed.
+- NBCUniversal response is content; request limit=100 and advance offset by actual records through an empty array. Its default release ordering supports the existing four-page rule only after a successful complete baseline. Read candidate details from the same tenant and matching public posting ID.
+- IBM response is hits.hits; keep the U.S. filter and date ordering while advancing from by actual rows through an empty page. Do not use totals or an unverified date cutoff to stop. The exact current POST body and public headers are also saved in [IBM](#ibm).
+- Boeing XML response is the sitemap namespace urlset/loc inventory. Validate each matching job URL, preserve numeric identities, and process details in persisted batches with a final sitemap read. JobPosting JSON-LD and visible Apply links supply dates, U.S. evidence and qualifications; XML timestamps and slugs do not.
+
+| Request | Exact tested command |
+| --- | --- |
+| Zoox complete feed | `curl --fail --silent --show-error --max-time 30 'https://api.lever.co/v0/postings/zoox?mode=json'` |
+| NBCUniversal first page | `curl --fail --silent --show-error --max-time 30 'https://api.smartrecruiters.com/v1/companies/NBCUniversal3/postings?limit=100&offset=0'` |
+| NBCUniversal detail | `curl --fail --silent --show-error --max-time 30 https://api.smartrecruiters.com/v1/companies/NBCUniversal3/postings/744000161876175` |
+| Boeing sitemap | `curl --fail --silent --show-error --max-time 30 https://jobs.boeing.com/sitemap.xml` |
+| Boeing detail | `curl --fail --silent --show-error --max-time 30 https://jobs.boeing.com/job/hazelwood/entry-level-electrical-design-engineer/185/101149300560` |
+| IBM first page | `curl --fail --silent --show-error --max-time 30 --request POST https://www-api.ibm.com/search/api/v2 --header 'Accept: application/json, text/plain, */*' --header 'Content-Type: application/json' --header 'Origin: https://www.ibm.com' --header 'Referer: https://www.ibm.com/' --data-raw '{"appId":"careers","scopes":["careers2"],"query":{"bool":{"must":[{"terms":{"field_keyword_05":["United States"]}}]}},"size":100,"from":0,"sort":[{"dcdate":"desc"},{"_score":"desc"}],"lang":"zz","localeSelector":{},"sm":{"query":"","lang":"zz"},"_source":["_id","title","url","description","language","entitled","field_keyword_05","field_keyword_08","field_keyword_17","field_keyword_18","field_keyword_19","dcdate"]}'` |
