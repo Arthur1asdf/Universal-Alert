@@ -146,7 +146,7 @@ First-party career site APIs poll hourly on the company timer, separately from c
 | Fidelity Investments | `company_api_fidelity` | Workday `fmr/FidelityCareers` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Vanguard | `company_api_vanguard` | Workday `vanguard/vanguard_external` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Wells Fargo | `company_api_wellsfargo` | Workday `wf/WellsFargoJobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
-| Zoox | `company_api_zoox` | Lever offset API | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
+| Zoox | `company_api_zoox` | Complete Lever postings feed | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Red Hat | `company_api_redhat` | Workday `redhat/Jobs` search/details | Local U.S., technical internship/graduate, qualifications, publication and application checks | both |
 | Rivian | `company_api_rivian` | `careers.rivian.com/api/jobs`; newest-first | Country-scoped complete board; local technical/student/graduate, qualification, active-application and original-date gates | both |
 | Salesforce | `company_api_salesforce` | Public CDN summary and full-description feeds | Local U.S., structured/title early-career, technical-duty and qualification gates | both |
@@ -1269,7 +1269,7 @@ Mastercard follow-up (October28 UTC): verified Workday posting suffixes such as 
 
 ### Zoox — verified 2026-10-27
 
-- Official careers JavaScript calls Lever zoox API.229unique postings exactly match the paginated100/100/29/empty scan; no eligible U.S. internships/graduates. All functions discovered; locally validate country, location, commitment, qualifications and safe application URLs. Missing commitment skips individual rows. Zoox maps both `Internship` and `Internship/Co-op` to the internship track before applying technical-role and qualification checks.
+- The adapter reads the complete Lever zoox feed in one request. November 17 comparison matched all 238 IDs and normalized records from four paginated requests; the live adapter accepted ten internships. The historical October 27 check had 229 unique postings and no eligible U.S. internships/graduates. All functions discovered; locally validate country, location, commitment, qualifications and safe application URLs. Missing commitment skips individual rows. Zoox maps both `Internship` and `Internship/Co-op` to the internship track before applying technical-role and qualification checks.
 
 ### Red Hat — verified 2026-10-27
 

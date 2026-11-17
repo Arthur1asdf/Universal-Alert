@@ -178,7 +178,7 @@ Core application code.
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
 - `companies/zipline.py` -- Zipline full Greenhouse inventory, U.S. technical early-career and robotics-duty gates
 - `companies/ziprecruiter.py` -- ZipRecruiter full Greenhouse board with local U.S. technical early-career eligibility
-- `companies/zoox.py` -- Zoox verified public careers inventory
+- `companies/zoox.py` -- Zoox complete public Lever feed with local eligibility checks
 - `logo_assets/abbott.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/adobe.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/adyen.png` -- bundled 256px centered logo on opaque white

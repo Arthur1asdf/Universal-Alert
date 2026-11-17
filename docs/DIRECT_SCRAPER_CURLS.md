@@ -4602,3 +4602,7 @@ curl --silent --show-error --max-time 30 'https://www.nbcunicareers.com/api/open
 ```
 
 Retain the existing NBCUniversal collector until the scope comparison and canonical identity/eligibility/cache regression checks are resolved. Separate site research found RTX challenges, Fidelity/Leidos public script 403 responses, and an empty Booz Allen linked RSS response; none established an alternate runtime API. README and shared runtime contracts were reviewed and remain unchanged by this research.
+
+## Zoox complete-feed verification — November 17
+
+- GET https://api.lever.co/v0/postings/zoox?mode=json returned all 238 IDs and normalized records from the four-request paginated scan. One complete response includes descriptions; no separate detail calls or offset traversal is required. The live adapter accepted ten internships and zero graduate roles. Existing identities and eligibility are unchanged; deployment remains pending.
