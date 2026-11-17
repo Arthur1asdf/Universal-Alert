@@ -143,7 +143,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'tests/fixtures/company_sources/wellsfargo_jobs.json': 'Sanitized Wells Fargo public qualification and exclusion records',
     'job_bot/company_sources/logo_assets/originals/wellsfargo.png': 'Reviewed official Wells Fargo raster mark',
     'job_bot/company_sources/logo_assets/wellsfargo.png': 'Wells Fargo mark centered on a white tile',
-    'job_bot/company_sources/companies/zoox.py': 'Zoox verified public careers inventory',
+    "job_bot/company_sources/companies/zoox.py": "Zoox complete public Lever feed with local eligibility checks",
     'tests/fixtures/company_sources/zoox_jobs.json': 'Sanitized Zoox public qualification and exclusion records',
     'tests/test_zoox_company_source.py': 'Zoox collection, eligibility and failure regression coverage',
     'job_bot/company_sources/logo_assets/originals/zoox.png': 'Reviewed official Zoox raster mark',

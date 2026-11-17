@@ -1,4 +1,4 @@
-"""Zoox's verified public Lever inventory with bounded offset pagination."""
+"""Zoox's complete public Lever feed, including descriptions in one request."""
 from __future__ import annotations
 import re
 from datetime import UTC, datetime
@@ -14,18 +14,14 @@ class ZooxSource(PublicJsonSource):
     company_name='Zoox'
     source_url='https://zoox.com/careers'
     api_url='https://api.lever.co/v0/postings/zoox'
-    page_size=100
-    max_pages=100
+    max_pages=1
     max_details=0
 
     async def fetch(self):
-        self.begin();seen={};offset=0;rejected=0;observations=[]
-        for page in range(self.max_pages+1):
-            rows=await self.request_json('GET',self.api_url,f'search page={page+1} offset={offset} limit={self.page_size}',params={'limit':self.page_size,'skip':offset})
-            if not isinstance(rows,list):self.fail('public postings array',f'envelope type={type(rows).__name__}')
-            if not rows:break
-            if page==self.max_pages or len(rows)>self.page_size:self.fail('bounded pages followed by empty page',f'page={page+1} rows={len(rows)}')
-            rejected+=self.add_page(rows,seen,self.public_record);offset+=len(rows)
+        self.begin();seen={};observations=[]
+        rows=await self.request_json('GET',self.api_url,'complete public postings feed',params={'mode':'json'})
+        if not isinstance(rows,list):self.fail('public postings array',f'envelope type={type(rows).__name__}')
+        rejected=self.add_page(rows,seen,self.public_record)
         for row in seen.values():
             o=self.to_observation(row)
             if o:observations.append(o)
