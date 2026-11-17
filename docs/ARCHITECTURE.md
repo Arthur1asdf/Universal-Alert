@@ -409,6 +409,7 @@ Environment settings are loaded at startup. Pending and suppressed deliveries fo
 
 ### Apple inventory recovery
 
+- Apple preserves shared HTTP response/timeout types with safe operation/page context. Explicit verification therefore persists through the existing source cooldown rather than becoming a generic validation failure; measured request evidence remains available to operator reports. No checkpoint or baseline reset is needed.
 - Apple search consistency recovery is bounded per query: at most four complete attempts with 1/2/4-second delays, fresh tokens before every page, and no reuse of rows from failed attempts. All queries must validate before any Apple observations reach ingestion.
 - A zero on page one is corroborated against the public search page's JSON hydration and exact query/filter scope. Previously observed positive API or HTML results prevent an empty success for that query during the same fetch. This corroboration reduces false-empty risk; it cannot prove correctness if both public paths return the same incorrect zero.
 - Search, token and confirmation requests capture allowlisted HTTP/body metadata before parsing. HTTP 429 uses the existing source cooldown and deferred retry budget; other HTTP/parse/schema failures terminate the source. Configured shared transport retries still apply. Recovery requires no new environment variables or database changes.
