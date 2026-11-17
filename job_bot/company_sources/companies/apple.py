@@ -34,14 +34,17 @@ class AppleAPIError(AppleResponseError):
                  *, retryable: bool = False) -> None:
         self.retryable = retryable
         self.scrape_summary = "Apple search could not produce a verified complete inventory."
+        recovery = (
+            "Inconsistent inventories restart from page one with fresh per-page tokens, "
+            "up to four total attempts with 1/2/4-second delays; exhaustion waits for the next scheduled poll."
+            if retryable else "No adapter retry for this failure; the source waits for its next scheduled poll."
+        )
         self.scrape_explanation = (
             f"Expected: {expected}. Received: {observed}. "
             "Impact: No partial Apple observations or deliveries emitted. "
-            "Cause: Unknown; an HTTP 200 empty result does not establish an empty inventory. "
-            "Next: Inconsistent inventories restart from page one with fresh per-page tokens, "
-            "up to four total attempts with 1/2/4-second delays. Exhaustion or other validation/HTTP "
-            "errors stop this source until its next scheduled poll; transport failures use the shared "
-            "client retry setting. Compare the same query on Apple's public search page."
+            f"Cause: Unknown beyond the observed evidence. Next: {recovery} "
+            "HTTP/transport/body retries use the shared client setting. "
+            "Compare the same query on Apple's public search page."
         )
         super().__init__(f"company_api_apple search/pagination {context}\n"
                          + self.scrape_explanation + "\nHTTP/body evidence: "
@@ -118,10 +121,10 @@ class AppleSource:
                         body_kind="unavailable", body_chars="unavailable")
         self._requests_made += 1
         try:
-            # Read the body before decoding, including non-200 responses. Do not
-            # let the shared client's generic HTTP error include body previews.
+            # The shared client owns bounded status/body retries and safe error
+            # evidence. Accepting every status bypasses its 5xx recovery.
             response = await self.http_client.request(
-                method, url, expected_status=tuple(range(100, 600)), **kwargs)
+                method, url, expected_status=(200,), read_body=True, defer_rate_limits=True, **kwargs)
             async with response:
                 evidence["status"] = response.status
                 headers = dict(response.headers)
@@ -145,9 +148,7 @@ class AppleSource:
                                   + error.scrape_explanation + " HTTP/body evidence: "
                                   + json.dumps(evidence),)
                     raise error
-        except RateLimitError:
-            raise
-        except (HttpResponseError, HttpTimeoutError) as exc:
+        except (HttpResponseError, HttpTimeoutError, RateLimitError) as exc:
             # Keep measured HTTP evidence and verification identity available to
             # the runner; wrapping these as validation errors loses cooldowns.
             exc.scrape_explanation = (
