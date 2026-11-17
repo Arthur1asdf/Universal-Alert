@@ -14,6 +14,7 @@ BLOCKED_RETRY_SECONDS = 3600
 @dataclass
 class DetailAttempt:
     blocked: bool = False
+    valid: bool = True
 
 
 def log_blocked_detail(source_id, evidence, *, checkpointed=False):

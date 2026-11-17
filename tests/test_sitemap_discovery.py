@@ -16,7 +16,7 @@ from test_company_http_recovery import Response, http_client, backoff
 from test_coleengineering_company_source import response
 from test_stripe_company_source import operator_output
 
-KEYS = ('tmobile', 'coleengineering', 'atlassian', 'ea')
+KEYS = ('tmobile', 'coleengineering', 'atlassian', 'ea', 'boeing')
 
 
 def fixture_client(key):
@@ -46,7 +46,8 @@ async def test_migrated_source_only_discovers_xml_and_reuses_durable_checkpoint(
     # Old completed entries remain reusable; age alone cannot trigger a backfill.
     state = json.loads(first.checkpoint)
     for entry in state['entries'].values():
-        entry[1] -= 365 * 86400
+        if len(entry) == 2:  # Deferred failures have a separate retry contract.
+            entry[1] -= 365 * 86400
     fresh.restore_checkpoint(json.dumps(state))
     start = http.request.await_count
     unchanged = await fresh.fetch()
@@ -212,3 +213,37 @@ def test_capital_one_live_property_value_identifier(identifier, accepted):
     from job_bot.company_sources.companies.capitalone import CapitalOneSource
     detail = capital_detail(identifier=identifier)
     assert bool(CapitalOneSource.to_observation(capital_row(detail), detail)) == accepted
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['incomplete', 404, 410])
+async def test_incomplete_details_retry_after_restart_without_refreshing_completed(failure, monkeypatch):
+    from job_bot.company_sources.records import skip_record
+    import time
+    now = time.time()
+    monkeypatch.setattr('job_bot.company_sources.sitemap.time.time', lambda: now)
+    jobs = sitemap(['https://jobs.example.test/jobs/1', 'https://jobs.example.test/jobs/2'])
+    class CheckedSource(DemoSource):
+        async def read_job(self, url, job_id):
+            if job_id == '1' and failure == 'incomplete' and not getattr(self, 'recovered', False):
+                skip_record(self.source_id, 'incomplete_detail_contract')
+                return None
+            return await super().read_job(url, job_id)
+    replies = [Response(jobs)]
+    if failure != 'incomplete': replies.append(Response('{}', status=failure))
+    replies += [Response('{}'), Response(jobs)]
+    source = CheckedSource(http_client(replies, retries=0))
+    initial = await source.fetch()
+    assert [o.external_id for o in initial.observations] == ['2']
+    state = json.loads(initial.checkpoint)['entries']
+    assert len(state[source.fingerprint('1')]) == 3
+    assert len(state[source.fingerprint('2')]) == 2
+    restart = CheckedSource(demo_client([jobs, jobs]))
+    restart.restore_checkpoint(initial.checkpoint)
+    assert not (await restart.fetch()).observations
+    now += 3601
+    restart.recovered = True
+    restart.http_client = demo_client([jobs, '{}', jobs])
+    recovered = await restart.fetch()
+    assert [o.external_id for o in recovered.observations] == ['1']
+    assert all(len(entry) == 2 for entry in json.loads(recovered.checkpoint)['entries'].values())

@@ -33,7 +33,7 @@ def _fixture(name: str) -> object:
 def test_ibm_build_payload_filters_country_and_career_stage_only() -> None:
     payload = IBMSource.build_payload()
 
-    assert payload["size"] == 60
+    assert payload["size"] == 100
     assert payload["from"] == 0
     assert payload["sort"] == [{"dcdate": "desc"}, {"_score": "desc"}]
     assert payload["query"] == {
@@ -68,6 +68,9 @@ async def test_ibm_fetch_adapts_early_career_us_jobs() -> None:
     assert [call["json"]["from"] for call in http.calls] == [0, 2]
     assert all(call["url"] == IBMSource.api_url for call in http.calls)
     assert all(call["headers"] == IBMSource.headers for call in http.calls)
+    assert all(call["json"]["size"] == 100 for call in http.calls)
+    assert all(call["json"]["sort"] == [{"dcdate": "desc"}, {"_score": "desc"}]
+               for call in http.calls)
     assert [job.external_id for job in result.observations] == ["87892", "99001"]
     assert [job.track for job in result.observations] == ["internship", "new_grad"]
     assert result.observations[0].application_url == (

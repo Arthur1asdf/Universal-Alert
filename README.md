@@ -290,7 +290,7 @@ has started. See the [deployment guide](deploy/single-vps.md) before enabling th
 - [Company adapter guide](docs/COMPANY_SOURCE_GUIDE.md): adding a first-party source, including mandatory company-logo coverage.
 - [Company logos](docs/COMPANY_LOGOS.md): verified direct-scraper image URLs, provenance and read-only checks.
 - [Direct scraper curl reference](docs/DIRECT_SCRAPER_CURLS.md): Postman-ready requests and filters to change for future career levels.
-- [Custom careers sitemap audit](docs/CUSTOM_CAREERS_SITEMAP_AUDIT.md): historical discovery costs and the current API-first decisions and exceptions.
+- [Custom careers sitemap audit](docs/CUSTOM_CAREERS_SITEMAP_AUDIT.md): historical discovery costs; current route decisions are in the [efficiency audit](docs/DISCOVERY_EFFICIENCY.md).
 - [Source codes](docs/SOURCE_CODES.md): Discord footer attribution — `DS-1` for direct scrapers, `DS-2` and above for GitHub, and `DSJ-17` for Jobright.
 
 Northrop Grumman now uses its public newest-first search API and paced details; see [coverage and deployment status](docs/SOURCES.md#northrop-grumman).
@@ -303,7 +303,7 @@ RTX runs paced, checkpointed Workday detail collection for U.S. technical intern
 
 The eBay RippleMatch adapter bundles its missing issuer intermediate and uses certifi roots alongside system roots, retaining hostname and full-chain TLS verification. See [certificate maintenance](docs/SOURCES.md#ebay-public-phenom-and-ripplematch-inventories); activation requires updated dependencies and a bot restart.
 
-Boeing is registered locally through its public TalentBrew API (HTML cards inside JSON) and candidate job details, with U.S. technical internship/new-grad checks and normal historical suppression. Unavailable detail pages (HTTP 404/410) skip only the affected job and are rechecked next poll. [Coverage and verified requests](docs/DIRECT_SCRAPER_CURLS.md#boeing) include listed subsidiaries and incomplete-location limitations. Its logo and 🇮 notification choice are prepared; runtime activation and live channel synchronization remain pending deployment.
+The November 17 discovery changes use a complete Lever feed for Zoox, larger IBM API pages, NBCUniversal’s direct newest-first SmartRecruiters feed, and Boeing’s verified sitemap. Boeing completes its initial inventory in durable 100-job batches, then checks new/changed URLs and deferred failures; completed details never expire by age. Source identities, U.S. technical eligibility and notification choices remain intact. [Coverage, request savings and remaining alternatives](docs/DISCOVERY_EFFICIENCY.md) record local verification; releases use the normal tested deployment workflow.
 
 Booz Allen Hamilton is registered locally using its public Workday internship and graduate/qualification searches, with local U.S. and technical-role checks. [Verified scope and requests](docs/DIRECT_SCRAPER_CURLS.md#booz-allen-hamilton) include all 74 checked university requisitions; the broader experienced-hire board is outside the verified scope. Its logo and 🇰 notification choice are ready; activation and live panel verification remain pending deployment.
 

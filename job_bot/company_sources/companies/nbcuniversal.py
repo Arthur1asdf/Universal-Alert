@@ -1,9 +1,9 @@
-"""NBCUniversal's own website inventory, with public SmartRecruiters details."""
+"""NBCUniversal's complete public SmartRecruiters inventory and cached details."""
 from __future__ import annotations
 
 from job_bot.company_sources.detail_cache import detail_candidates
+from job_bot.company_sources.incremental import inventory_scan
 import re
-from datetime import datetime
 
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.public_json import PublicJsonSource, eligible_track, safe_url, strings, valid_date
@@ -13,21 +13,30 @@ from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 
 
 class NBCUniversalSource(PublicJsonSource):
+    supports_incremental_inventory = True
     supports_detail_inventory = True
     source_id='company_api_nbcuniversal'
     company_name='NBCUniversal'
     source_url='https://www.nbcunicareers.com/find-a-job'
-    api_url='https://www.nbcunicareers.com/api/opensearch/brjobs'
+    api_url='https://api.smartrecruiters.com/v1/companies/NBCUniversal3/postings'
     detail_url='https://api.smartrecruiters.com/v1/companies/NBCUniversal3/postings/'
+    page_size=100
 
     @staticmethod
     def public_record(raw):
-        fields=('title','field_brassringcode','field_detailurl','field_location','field_job_level')
-        if not strings(raw,*fields) or not re.fullmatch(r'\d+',raw['field_brassringcode']):return None
-        key=raw['field_brassringcode']
-        url=safe_url(raw['field_detailurl'],'jobs.smartrecruiters.com',rf'/NBCUniversal3/{key}(?:-[a-zA-Z0-9-]+)?/?')
-        if not url:return None
-        return {**{k:raw[k] for k in fields},'id':key,'field_detailurl':url}
+        if not strings(raw,'id','name','releasedDate') or not re.fullmatch(r'\d+',raw['id']):return None
+        if not valid_date(raw['releasedDate']) or raw.get('visibility')!='PUBLIC':return None
+        company=raw.get('company');loc=raw.get('location');level=raw.get('experienceLevel')
+        if not isinstance(company,dict) or company.get('identifier')!='NBCUniversal3':return None
+        if not strings(loc,'country','city') or not strings(level,'label'):return None
+        if loc.get('region') is not None and not isinstance(loc['region'],str):return None
+        key=raw['id']
+        if raw.get('ref')!=NBCUniversalSource.detail_url+key:return None
+        country='United States' if loc['country']=='us' else loc['country']
+        return dict(id=key,title=raw['name'],field_brassringcode=key,
+            field_detailurl=f'https://jobs.smartrecruiters.com/NBCUniversal3/{key}',
+            field_location=','.join((country,loc.get('region') or '',loc['city'])),
+            field_job_level=level['label'],releasedDate=raw['releasedDate'])
 
     @staticmethod
     def candidate(row):
@@ -62,13 +71,20 @@ class NBCUniversalSource(PublicJsonSource):
 
     async def fetch(self):
         self.begin();seen={};rejected=0
-        stamp=datetime.now().strftime('%m/%d/%Y, %I:%M %p')
+        offset=0
+        scan=inventory_scan(self,self.api_url,{'limit':self.page_size})
         for page in range(self.max_pages):
-            data=await self.request_json('GET',self.api_url,f'search page={page}',
-                params={'_format':'json','page':page,'time':stamp})
-            if not isinstance(data,list) or len(data)!=1:self.fail('one search envelope',f'type={type(data).__name__}; invalid envelope')
-            rows=self.array(data[0],'rows');rejected+=self.add_page(rows,seen,self.public_record)
+            data=await self.request_json('GET',self.api_url,f'search offset={offset} limit={self.page_size}',
+                params={'limit':self.page_size,'offset':offset})
+            rows=self.array(data,'content');rejected+=self.add_page(rows,seen,self.public_record)
+            if any(k in data for k in ('error','errors','errorCode')):
+                self.fail('public postings envelope','error envelope')
+            if len(rows)>self.page_size:self.fail(f'at most {self.page_size} rows per page',f'{len(rows)} rows')
             if not rows:break
+            # Complete November 17 inventory verified the direct API's release
+            # order. Only a committed prior inventory permits the shared stop.
+            offset+=len(rows)
+            if scan.page(rows):break
         else:self.fail('empty page before actual page cap',f'{self.max_pages} nonempty pages')
         candidates=[row for row in seen.values() if self.candidate(row)]
         rejected+=len(seen)-len(candidates)

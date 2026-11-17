@@ -10,11 +10,13 @@ from unittest.mock import AsyncMock
 import pytest
 import aiohttp
 
-from job_bot.company_sources.companies.boeing import API, ROOT, BoeingSource, BoeingResponseError
+from job_bot.company_sources.companies.boeing import SITEMAP, ROOT, BoeingSource, BoeingResponseError
 from job_bot.company_sources.registry import create_company_source
 from job_bot.utils.http import HttpResponseError, RateLimitError
 from test_riot_company_source import operator_output
 from test_company_http_recovery import Response, backoff, http_client
+from sitemap_helpers import sitemap
+from job_bot.company_sources.public_json import PublicInventoryError
 
 
 def payload():
@@ -29,13 +31,6 @@ def job(job_id='100364523072', **changes):
     return record
 
 
-def page(rows, number, total=999):
-    entries = ''.join('<li>' + (f'<a class="search-results__job-link" data-job-id="{html.escape(r["id"])}" '
-        f'href="{html.escape(r["url"].removeprefix(ROOT))}">{html.escape(r["title"])}</a>' if r else '') + '</li>' for r in rows)
-    return {'results': f'<section id="search-results" data-current-page="{number}" data-total-results="{total}">'
-            f'<div id="search-results-list"><ul>{entries}</ul></div></section>', 'hasJobs': True}
-
-
 def detail(record):
     return '<html><script type="application/ld+json">' + json.dumps(record['post']) + '</script>' + ''.join(
         f'<a href="{html.escape(a)}">Apply Now</a>' for a in record['apply']) + '</html>'
@@ -46,10 +41,9 @@ def client(records=None, *, pages=None, mutate=None, failure=None):
     async def request(method, url, **kwargs):
         if failure:
             raise failure
-        if url == API:
-            n = kwargs['params']['CurrentPage']; size = kwargs['params']['RecordsPerPage']
-            rows = pages[n-1] if pages is not None and n <= len(pages) else [] if pages is not None else [r['row'] for r in records][(n-1)*size:n*size]
-            body, mime = json.dumps(page(rows, n)), 'application/json'
+        if url == SITEMAP:
+            rows = [row for batch in pages for row in batch] if pages is not None else [r['row'] for r in records]
+            body, mime = sitemap([r['url'] if r else 'https://jobs.boeing.com/careers' for r in rows]), 'application/xml'
         else:
             record = next(r for r in records if r['row']['url'] == url)
             body, mime = detail(record), 'text/html'
@@ -77,34 +71,68 @@ async def test_live_records_both_tracks_hardware_and_country_controls():
     assert intern.raw_data['requisition_id'] == 'JR2026523687'
     assert intern.application_url == job()['row']['url']
     calls = http.request.await_args_list
-    assert calls[0].args == ('GET', API)
-    assert calls[0].kwargs['params'] == BoeingSource.params(1)
+    assert calls[0].args == ('GET', SITEMAP)
+    assert not any('params' in c.kwargs for c in calls)
+    assert calls[-1].args == ('GET', SITEMAP)
     assert all(c.kwargs['read_body'] and c.kwargs['defer_rate_limits'] and c.kwargs['expected_status'] == (200,) for c in calls)
     assert result.content_sha == (await BoeingSource(client()).fetch()).content_sha
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('total', [None, 'private-token', 0, -1, 1, 999999, 'missing', 'changing'])
-async def test_short_duplicate_only_pages_and_advisory_totals(total):
+async def test_sitemap_duplicate_links_and_unrecognized_urls():
     a, b = job(), job('101919452784')
-    pages = [[a['row']], [a['row']], [b['row']], []]
-    expected = await BoeingSource(client([a, b], pages=pages)).fetch()
-    def mutate(url, kw, body):
-        if url != API: return body
-        data = json.loads(body)
-        data['results'] = data['results'].replace('data-total-results="999"', '' if total == 'missing' else
-            f'data-total-results="{kw["params"]["CurrentPage"] if total == "changing" else total}"')
-        return json.dumps(data)
-    actual = await BoeingSource(client([a, b], pages=pages, mutate=mutate)).fetch()
-    assert actual == expected
-    assert actual.pages_checked == 6 and actual.rejected == 0
+    result = await BoeingSource(client([a, b], pages=[[a['row']], [a['row']], [None, b['row']]])).fetch()
+    assert len(result.observations) == 2 and result.rejected == 1 and result.pages_checked == 4
+    empty = await BoeingSource(client([])).fetch()
+    assert not empty.observations and empty.pages_checked == 2
 
 
 @pytest.mark.asyncio
-async def test_empty_and_all_invalid_page_then_valid_job():
-    assert not (await BoeingSource(client([])).fetch()).observations
-    result = await BoeingSource(client([job()], pages=[[None, None], [job()['row']], []])).fetch()
-    assert len(result.observations) == 1 and result.rejected == 2 and result.pages_checked == 4
+async def test_warm_checkpoint_does_not_recheck_completed_details():
+    source = BoeingSource(client([job()]))
+    initial = await source.fetch()
+    warm = BoeingSource(client([job()]))
+    warm.restore_checkpoint(initial.checkpoint)
+    result = await warm.fetch()
+    assert result.pages_checked == 2 and not result.observations
+    assert all(c.args[1] == SITEMAP for c in warm.http_client.request.await_args_list)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('country,title,retry', [
+    ('', 'Software Engineer Intern', True), ('Unknown', 'Software Engineer Intern', True),
+    ('Canada', 'Software Engineer Intern', False), ('', 'Senior Software Engineer', False),
+])
+async def test_unknown_country_remains_retryable_but_clear_exclusions_are_completed(country,title,retry):
+    record = job(title=title)
+    record['post']['jobLocation'][0]['address']['addressCountry'] = country
+    source = BoeingSource(client([record]))
+    result = await source.fetch()
+    assert not result.observations
+    entry = json.loads(result.checkpoint)['entries'][source.fingerprint(record['row']['id'])]
+    assert (len(entry) == 3) == retry
+
+
+@pytest.mark.asyncio
+async def test_request_pacing_persists_across_checkpoint_batches(monkeypatch):
+    import job_bot.company_sources.companies.boeing as module
+    now = 0.0
+    starts = []
+    async def sleep(seconds):
+        nonlocal now
+        now += seconds
+    monkeypatch.setattr(module, 'time', SimpleNamespace(monotonic=lambda: now))
+    monkeypatch.setattr(module, 'asyncio', SimpleNamespace(sleep=sleep))
+    http = client([job()]); normal = http.request.side_effect
+    async def request(*args, **kwargs):
+        starts.append(now)
+        return await normal(*args, **kwargs)
+    http.request.side_effect = request
+    source = BoeingSource(http); source.request_interval_seconds = 1
+    result = await source.fetch()
+    source.restore_checkpoint(result.checkpoint)
+    await source.fetch()
+    assert starts == [0, 1, 2, 3, 4]
 
 
 @pytest.mark.parametrize('changes', [
@@ -134,6 +162,13 @@ def test_optional_or_academic_experience(text):
     assert BoeingSource.to_observation(r['row'],r['post'],r['apply']) is not None
 
 
+def test_jsonld_description_with_literal_control_characters():
+    record = job(description='Software engineering internship.\tCurrently enrolled in CS.\nBuild software.')
+    body = detail(record).replace('\\t', '\t').replace('\\n', '\n')
+    post, apply = BoeingSource.detail(body, {}, 'public detail')
+    assert BoeingSource.to_observation(record['row'], post, apply) is not None
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize('field', ['title','description','datePosted','url','identifier','jobLocation','hiringOrganization'])
 @pytest.mark.parametrize('value', [None, '', {'private':'private-token'}, []])
@@ -157,50 +192,49 @@ async def test_whole_detail_record_and_nested_metadata_unknown():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('failure', ['json','html','envelope','page','conflict','detail_json','detail_envelope','detail_conflict','cap'])
-async def test_failure_reaches_operator_without_partial_ingestion(failure,config_factory):
+@pytest.mark.parametrize('failure', ['xml', 'html', 'envelope', 'conflict', 'detail_json', 'detail_envelope', 'detail_conflict', 'cap'])
+async def test_failure_reaches_operator_without_partial_ingestion(failure, config_factory, seed_html_failures):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
-    a,b=job(),job('101919452784')
-    def mutate(url,kw,body):
-        if url==API:
-            n=kw['params']['CurrentPage']
-            if failure=='json':return '{private-token'
-            if failure=='html':return '<html>private-token challenge</html>'
-            if failure=='envelope':return '{}'
-            if failure=='page':return json.dumps(page([],99))
-            if failure=='cap':return json.dumps(page([a['row']],n))
-            if failure=='conflict' and n==2:return json.dumps(page([dict(a['row'],title='Software Engineer Changed')],n))
-        elif url==b['row']['url']:
-            if failure=='detail_json':return '<script type="application/ld+json">{private-token</script>'
-            if failure=='detail_envelope':return '<html>private-token</html>'
-            if failure=='detail_conflict':return body.replace(b['post']['title'],'Hardware Engineer New Grad')
+    a, b = job(), job('101919452784')
+    def mutate(url, kw, body):
+        if url == SITEMAP:
+            if failure == 'xml': return '<urlset>private-token'
+            if failure == 'html': return '<html>private-token challenge</html>'
+            if failure == 'envelope': return '<wrong>private-token</wrong>'
+            if failure == 'conflict':
+                return sitemap([a['row']['url'], a['row']['url'].replace('/job/', '/job/changed-')])
+        elif url == b['row']['url']:
+            if failure == 'detail_json': return '<script type="application/ld+json">{private-token</script>'
+            if failure == 'detail_envelope': return '<html>private-token</html>'
+            if failure == 'detail_conflict': return body.replace(b['post']['url'], a['post']['url'])
         return body
-    http=client([a,b],mutate=mutate)
-    config=config_factory();db=Database(config.sqlite_db_path);await db.initialize()
-    pipeline=SimpleNamespace(ingest_observations=AsyncMock())
-    runner=CompanySourceRunner(config=config,database=db,pipeline=pipeline)
-    # Serial details prove failure after a valid job still emits no partial snapshot.
+    source = BoeingSource(client([a, b], mutate=mutate))
+    if failure == 'cap': source.max_rows = 1
+    config = config_factory(); db = Database(config.sqlite_db_path); await db.initialize()
+    if failure == 'html': await seed_html_failures(db, 'boeing')
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
     from unittest.mock import patch
     try:
-        with patch.object(BoeingSource,'max_pages',2),patch.object(BoeingSource,'detail_concurrency',1):
-            with pytest.raises(BoeingResponseError) as error:await runner.run('boeing',http)
+        with patch('job_bot.company_sources.runner.create_company_source', return_value=source):
+            with pytest.raises((BoeingResponseError, PublicInventoryError)) as error:
+                await CompanySourceRunner(config=config, database=db, pipeline=pipeline).run('boeing', source.http_client)
         pipeline.ingest_observations.assert_not_awaited()
-        sent=await operator_output(config,error.value)
-        for fragment in ['company_api_boeing','GET','Expected:','Received:','no partial','Unknown','Next:',
-                         'source_elapsed_seconds','request_elapsed_seconds','timeout_total_seconds','status','body_chars']:
+        sent = await operator_output(config, error.value)
+        for fragment in ['company_api_boeing', 'GET', 'Expected:', 'Received:', 'no partial', 'Unknown', 'Next:',
+                         'source_elapsed_seconds', 'request_elapsed_seconds', 'timeout_total_seconds', 'status', 'body_chars']:
             assert fragment in sent['attachment']
-        assert 'private-token' not in sent['attachment']+sent['embed']
-    finally:await db.close()
+        assert 'private-token' not in sent['attachment'] + sent['embed']
+    finally: await db.close()
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('stage',['search','detail'])
+@pytest.mark.parametrize('stage',['sitemap','detail'])
 async def test_real_http_recovery(stage,backoff,caplog):
     normal=client([job()]).request.side_effect
     failures=[Response(status=503),Response(error=TimeoutError('private-token'))]
     async def send(method,url,**kwargs):
-        if (url==API)==(stage=='search') and failures:return failures.pop(0)
+        if (url==SITEMAP)==(stage=='sitemap') and failures:return failures.pop(0)
         reply=await normal(method,url,**kwargs)
         return Response(await reply.text())
     http=http_client(send);result=await BoeingSource(http).fetch()
@@ -210,7 +244,7 @@ async def test_real_http_recovery(stage,backoff,caplog):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('status', [404, 410])
-async def test_missing_detail_skips_job_and_rechecks_next_poll(status, config_factory, caplog):
+async def test_missing_detail_skips_job_and_rechecks_after_defer(status, config_factory, caplog, monkeypatch):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
@@ -248,6 +282,9 @@ async def test_missing_detail_skips_job_and_rechecks_next_poll(status, config_fa
         assert not any(record.levelno >= logging.WARNING for record in caplog.records)
         assert 'private-token' not in caplog.text
 
+        import time
+        now = time.time()
+        monkeypatch.setattr('job_bot.company_sources.sitemap.time.time', lambda: now + 3601)
         second = await runner.run('boeing', client([a, b]))
         assert second.canonical_created == 1 and second.duplicates == 0
         assert second.rejected == 0 and second.deliveries_queued == 1
@@ -258,7 +295,7 @@ async def test_missing_detail_skips_job_and_rechecks_next_poll(status, config_fa
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(('stage', 'status'), [('search', 404), ('search', 410), ('detail', 401), ('detail', 503)])
+@pytest.mark.parametrize(('stage', 'status'), [('sitemap', 404), ('sitemap', 410), ('detail', 401), ('detail', 503)])
 async def test_other_http_failures_still_reach_operator(stage, status, config_factory):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
@@ -268,7 +305,7 @@ async def test_other_http_failures_still_reach_operator(stage, status, config_fa
     replies = []
 
     async def send(method, url, **kwargs):
-        if url == (API if stage == 'search' else b['row']['url']):
+        if url == (SITEMAP if stage == 'sitemap' else b['row']['url']):
             reply = Response('<html>private-token</html>', status=status)
             reply.headers['Content-Type'] = 'text/html'
         else:
@@ -293,7 +330,7 @@ async def test_other_http_failures_still_reach_operator(stage, status, config_fa
             assert fragment in sent['attachment']
         if stage == 'detail':
             assert b['row']['id'] in sent['attachment']
-            assert 'batch_failed' in sent['attachment']
+            assert 'Next:' in sent['attachment']
         assert 'private-token' not in sent['attachment'] + sent['embed']
     finally:
         await db.close()
@@ -302,8 +339,8 @@ async def test_other_http_failures_still_reach_operator(stage, status, config_fa
 @pytest.mark.asyncio
 async def test_timeout_and_rate_limit_evidence(config_factory):
     from job_bot.utils.http import HttpTimeoutError
-    for error in [TimeoutError('private-token'),RateLimitError(API,7200,method='GET',elapsed=1,attempts=1,timeout=30),
-                  HttpTimeoutError('GET',API,phase='response body',elapsed=30,attempt_elapsed=15,attempts=2,timeout=aiohttp.ClientTimeout(total=15),status=200)]:
+    for error in [TimeoutError('private-token'),RateLimitError(SITEMAP,7200,method='GET',elapsed=1,attempts=1,timeout=30),
+                  HttpTimeoutError('GET',SITEMAP,phase='response body',elapsed=30,attempt_elapsed=15,attempts=2,timeout=aiohttp.ClientTimeout(total=15),status=200)]:
         with pytest.raises(Exception) as caught:await BoeingSource(client(failure=error)).fetch()
         sent=await operator_output(config_factory(),caught.value)
         assert 'private-token' not in sent['attachment']
@@ -320,7 +357,7 @@ async def test_durable_cooldown_restart_exhaustion_and_recovery(config_factory):
     db=Database(config.sqlite_db_path);await db.initialize()
     pipeline=FeedPipeline(config=config,database=db,feeds=(),publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0,0))))
     def runner():return CompanySourceRunner(config=config,database=db,pipeline=pipeline)
-    http=client(failure=RateLimitError(API,7200))
+    http=client(failure=RateLimitError(SITEMAP,7200))
     async def expire(status):
         row=await db.get_latest_source_run(BoeingSource.source_id);metadata=json.loads(row['metadata'])
         metadata['retry_at']=(datetime.now(UTC)-timedelta(seconds=1)).isoformat()
@@ -343,8 +380,8 @@ async def test_durable_cooldown_restart_exhaustion_and_recovery(config_factory):
 @pytest.mark.asyncio
 async def test_detail_cap_and_unsafe_apply_and_optional_metadata(monkeypatch):
     monkeypatch.setattr(BoeingSource,'max_details',1)
-    with pytest.raises(BoeingResponseError,match='candidates=2'):
-        await BoeingSource(client([job(),job('101919452784')])).fetch()
+    batch = await BoeingSource(client([job(),job('101919452784')])).fetch()
+    assert len(batch.observations) == 1 and batch.continue_after_checkpoint
     r=job();r['apply']=['https://boeing.wd1.myworkdayjobs.com.evil.example/private-token']
     assert not (await BoeingSource(client([r])).fetch()).observations
     r=job();r['post']['unrelated_private']={'token':'private-token'};r['post']['employmentType']={'private':'private-token'}
@@ -353,7 +390,7 @@ async def test_detail_cap_and_unsafe_apply_and_optional_metadata(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_corrected_record_rechecked_next_poll_without_reposting_existing(config_factory):
+async def test_corrected_record_rechecked_after_defer_without_reposting_existing(config_factory, monkeypatch):
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     from job_bot.feed_pipeline import FeedPipeline
@@ -363,6 +400,9 @@ async def test_corrected_record_rechecked_next_poll_without_reposting_existing(c
     try:
         first=await runner.run('boeing',client([job(description=None),job('101919452784')]))
         assert first.canonical_created==1 and first.rejected==1 and not first.failure_details
+        import time
+        now = time.time()
+        monkeypatch.setattr('job_bot.company_sources.sitemap.time.time', lambda: now + 3601)
         second=await runner.run('boeing',client([job(),job('101919452784')]))
         assert second.canonical_created==1 and second.duplicates==0 and second.deliveries_queued==1
         third=await runner.run('boeing',client([job(),job('101919452784')]))
@@ -371,18 +411,21 @@ async def test_corrected_record_rechecked_next_poll_without_reposting_existing(c
 
 
 @pytest.mark.asyncio
-async def test_warm_inventory_reuses_ineligible_details_and_retries_incomplete():
-    from job_bot.company_sources.detail_cache import DetailCache
+async def test_warm_inventory_reuses_ineligible_details_and_retries_incomplete(monkeypatch):
     now = 1793376000  # October 30, 2026, noon New York.
+    monkeypatch.setattr('job_bot.company_sources.sitemap.time.time', lambda: now)
     rejected = job(description='<p>Software internship duties.</p><p>Requires 4 years of professional experience.</p>')
     damaged = job('100364523056', description=None)
     first = BoeingSource(client([rejected, damaged]))
-    first._detail_cache = DetailCache(None, source_url=first.source_url, now=now)
-    assert not (await first.fetch()).observations
+    initial = await first.fetch()
+    assert not initial.observations
     http = client([rejected, job('100364523056')])
     second = BoeingSource(http)
-    second._detail_cache = DetailCache(first._detail_cache.snapshot(), source_url=second.source_url, now=now+60)
+    second.restore_checkpoint(initial.checkpoint)
+    assert not (await second.fetch()).observations
+    now += 3601
+    http.request.reset_mock()
     result = await second.fetch()
-    details = [c.args[1] for c in http.request.await_args_list if c.args[1] != API]
+    details = [c.args[1] for c in http.request.await_args_list if c.args[1] != SITEMAP]
     assert details == [damaged['row']['url']]
     assert len(result.observations) == 1

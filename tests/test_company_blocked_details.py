@@ -129,7 +129,9 @@ async def test_blocked_detail_continues_and_next_poll_recovers(key, monkeypatch,
     if result.checkpoint:
         state = json.loads(result.checkpoint)
         deferred = [entry for entry in state['entries'].values() if len(entry) == 3]
-        assert len(deferred) == 1
+        baseline_entries = json.loads(baseline.checkpoint)['entries']
+        existing_failures = sum(len(entry) == 3 for entry in baseline_entries.values())
+        assert len(deferred) == existing_failures + 1
         # Restarts preserve the short defer instead of retrying during continuation.
         recovered.restore_checkpoint(result.checkpoint)
         immediate = await recovered.fetch()

@@ -10,6 +10,8 @@ from dataclasses import replace
 from urllib.parse import urlsplit
 
 from job_bot.company_sources.detail_policy import blocked_detail, valid_checkpoint_entry, checkpoint_due
+from job_bot.company_sources.detail_cache import checking_details
+from job_bot.company_sources.records import skip_record
 from job_bot.company_sources.public_json import PublicJsonSource
 from job_bot.utils.http import HttpResponseError
 
@@ -152,7 +154,8 @@ class SitemapSource(PublicJsonSource):
             self.context = f'detail job_id={jid} GET {url}'
             try:
                 with blocked_detail(self.source_id, checkpointed=True) as attempt:
-                    observation = await self.read_job(url, jid)
+                    with checking_details([attempt]):
+                        observation = await self.read_job(url, jid)
                 if attempt.blocked:
                     proposed[key] = [fingerprint, now, 'blocked']
                     rejected += 1
@@ -161,11 +164,13 @@ class SitemapSource(PublicJsonSource):
                 if error.status not in (404, 410):
                     raise
                 observation = None
+                attempt.valid = False
+                skip_record(self.source_id, f'detail_http_{error.status}')
             if observation is not None:
                 observed.append((jid, observation))
             else:
                 rejected += 1
-            proposed[key] = [fingerprint, now]
+            proposed[key] = [fingerprint, now] + ([] if attempt.valid else ['blocked'])
         final, _ = await self.inventory()
         conflicting = [jid for jid in jobs.keys() & final.keys() if jobs[jid] != final[jid]]
         if conflicting:

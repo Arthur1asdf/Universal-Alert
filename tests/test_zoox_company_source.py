@@ -18,11 +18,8 @@ def fixture():return json.loads(Path('tests/fixtures/company_sources/zoox_jobs.j
 def job(job_id=INTERN,**changes):
     r=fixture()[0];r.update(id=job_id,text='Software Engineer Intern',descriptionPlain='Currently enrolled in computer science.',lists=[],country='US',categories={'location':'Foster City, CA','allLocations':['Foster City, CA'],'commitment':'Full-time'},hostedUrl=f'https://jobs.lever.co/zoox/{job_id}',applyUrl=f'https://jobs.lever.co/zoox/{job_id}/apply');r.update(changes);return r
 
-def client(rows=None,pages=None):
-    rows=rows if rows is not None else [job()];pages=pages if pages is not None else [rows,[]];offsets={};offset=0
-    for p in pages:offsets[offset]=p;offset+=len(p)
-    async def request(method,url,**kwargs):return static_client(offsets[kwargs['params']['skip']]).request.return_value
-    return SimpleNamespace(request=AsyncMock(side_effect=request))
+def client(rows=None):
+    return static_client(rows if rows is not None else [job()])
 
 @pytest.mark.asyncio
 async def test_real_controls_both_synthetic_tracks():
@@ -54,16 +51,20 @@ async def test_invalid_individual_record(field,value,caplog):
 async def test_exclusions(change):assert not (await ZooxSource(client([job(**change)])).fetch()).observations
 
 @pytest.mark.asyncio
-async def test_short_duplicate_pages_advance_raw_offsets():
-    a,b=job(),job(GRAD);http=client([a,b],[[a],[a],[b],[]]);result=await ZooxSource(http).fetch()
-    assert len(result.observations)==2
-    assert [c.kwargs['params']['skip'] for c in http.request.call_args_list]==[0,1,2,3]
+async def test_complete_feed_keeps_duplicate_and_later_records_in_one_request():
+    from uuid import UUID
+    rows=[job(str(UUID(int=n))) for n in range(1,152)]
+    http=client([rows[0],*rows]);result=await ZooxSource(http).fetch()
+    assert len(result.observations)==151
+    assert result.pages_checked==1
+    assert http.request.call_count==1
+    assert http.request.call_args.kwargs['params']=={'mode':'json'}
 
 @pytest.mark.parametrize('case',['conflict','cap','envelope','json'])
 @pytest.mark.asyncio
 async def test_operator_failure(case,config_factory):
-    source=ZooxSource(client(pages=[[job()],[job(text='Other Software Engineer Intern')],[]]))
-    if case=='cap':source.max_pages=1
+    source=ZooxSource(client([job(),job(text='Other Software Engineer Intern')]))
+    if case=='cap':source.max_rows=1
     if case in {'envelope','json'}:source.http_client=static_client({} if case=='envelope' else None,body='private-token' if case=='json' else None)
     with pytest.raises(PublicInventoryError) as err:await source.fetch()
     output=json.dumps(await operator_output(config_factory(),err.value))

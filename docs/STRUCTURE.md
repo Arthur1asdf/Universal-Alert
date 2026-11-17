@@ -67,7 +67,7 @@ Core application code.
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
 - `runner.py` -- company collection, cache commits, structured cooldown restoration, refusal backoff and warning policies
-- `sitemap.py` -- Allowlisted XML inventory, durable change-driven detail batches and blocked-job deferral
+- `sitemap.py` -- Bounded XML discovery with durable batches and retryable incomplete details
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
 - `workday_board.py` -- Public Workday CXS collection with order-independent current-head rewind verification
 - `workday_urls.py` -- Employer-host and posting validation independent of public Workday board names
@@ -90,7 +90,7 @@ Core application code.
 - `companies/baesystems.py` -- BAE Systems U.S. Phenom early-career search, HTML original dates and qualification gates
 - `companies/block.py` -- Block verified Greenhouse board and canonical HTTPS job URLs
 - `companies/blueorigin.py` -- paced Blue Origin API collection, deferred 429s and cached detail checks
-- `companies/boeing.py` -- Boeing HTML-card search API, concurrent JobPosting details and atomic failures
+- `companies/boeing.py` -- Boeing sitemap discovery, paced JobPosting details and durable batches
 - `companies/boozallen.py` -- Booz Allen Hamilton API collection with cached detail checks
 - `companies/brex.py` -- Brex verified Greenhouse tenant and corporate job URL contract
 - `companies/capitalone.py` -- Capital One job-card pagination excluding navigation controls, with original-date details
@@ -120,7 +120,7 @@ Core application code.
 - `companies/google.py` -- Google public RPC with bounded empty-page pagination, ID deduplication, eligibility and safe diagnostics
 - `companies/hrt.py` -- HRT public Greenhouse inventory with structured early-career tags, technical role checks, and U.S. locations
 - `companies/humana.py` -- Humana public Phenom pagination, local technical early-career gates and safe diagnostics
-- `companies/ibm.py` -- IBM U.S. early-career API discovery with local technical-title eligibility
+- `companies/ibm.py` -- IBM country-only API with verified 100-row date-ordered pages
 - `companies/intel.py` -- Intel verified public careers inventory
 - `companies/janestreet.py` -- Jane Street complete JSON feeds, quiet unmatched-job rejection, local eligibility and safe diagnostics
 - `companies/jpmorgan.py` -- JPMorganChase verified public careers inventory
@@ -133,7 +133,7 @@ Core application code.
 - `companies/micron.py` -- Micron API collection with cached detail checks and verified newest-first overlap
 - `companies/microsoft.py` -- Microsoft API collection with cached detail checks and verified newest-first overlap
 - `companies/morganstanley.py` -- Morgan Stanley API collection with cached detail checks
-- `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
+- `companies/nbcuniversal.py` -- NBCUniversal direct SmartRecruiters inventory with incremental collection and cached details
 - `companies/netflix.py` -- Netflix API collection with cached detail checks and verified newest-first overlap
 - `companies/northropgrumman.py` -- Northrop Grumman API collection with paced requests, persistent detail checks and newest-first overlap
 - `companies/notion.py` -- Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks
@@ -178,7 +178,7 @@ Core application code.
 - `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
 - `companies/zipline.py` -- Zipline full Greenhouse inventory, U.S. technical early-career and robotics-duty gates
 - `companies/ziprecruiter.py` -- ZipRecruiter full Greenhouse board with local U.S. technical early-career eligibility
-- `companies/zoox.py` -- Zoox verified public careers inventory
+- `companies/zoox.py` -- Zoox complete public Lever feed with local eligibility checks
 - `logo_assets/abbott.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/adobe.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/adyen.png` -- bundled 256px centered logo on opaque white
@@ -441,7 +441,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_baesystems_company_source.py` -- BAE live tracks, malformed records, pagination, safe operator errors and HTTP/cooldown tests
 - `test_baesystems_workflow.py` -- BAE two-pass SQLite and fake-Discord publishing, historical suppression and both tracks
 - `test_blueorigin_company_source.py` -- Blue Origin tracks, pagination/identity reports, HTML recovery and exhaustion, local scope and cooldown tests
-- `test_boeing_company_source.py` -- Boeing API pagination, eligibility, operator reports, HTTP recovery and cooldowns
+- `test_boeing_company_source.py` -- Boeing sitemap checkpoints, eligibility, pacing, operator reports and retry coverage
 - `test_boozallen_company_source.py` -- Booz Allen live SWE/FPGA interns and SWE/AI graduates, eligibility, pagination and operator regressions
 - `test_branding.py`
 - `test_broad_discovery.py` -- Broad-query, taxonomy-mismatch, Workday migration and inventory-limit regressions
@@ -862,6 +862,7 @@ Maintained project guides; only STRUCTURE.md is generated.
 - `CUSTOM_CAREERS_SITEMAP_AUDIT.md` -- historical custom careers discovery costs and superseding API-first decisions
 - `DIRECT_SCRAPER_CURLS.md` -- Postman-ready direct company requests, filter boundaries, and future career-level changes
 - `DIRECT_SOURCE_ORDERING.md` -- all registered company collection paths, verified newest-first controls and ordering limitations
+- `DISCOVERY_EFFICIENCY.md` -- Verified efficient discovery routes, request savings and remaining coverage gaps
 - `DISCOVERY_SCOPE_AUDIT.md` -- Registry-wide broad discovery policy, changes and live verification limits
 - `JOB_API_DISCOVERY.md` -- official-site/API investigation, filter evidence, field mapping, and research handoff
 - `SOURCE_CODES.md` -- Discord footer codes mapped to feeds

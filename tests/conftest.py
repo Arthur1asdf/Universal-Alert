@@ -47,6 +47,7 @@ def isolate_company_request_pacing(monkeypatch):
     from job_bot.company_sources.companies.axiomspace import AxiomSpaceSource
     from job_bot.company_sources.companies.blueorigin import BlueOriginSource
     from job_bot.company_sources.companies.qualcomm import QualcommSource
+    from job_bot.company_sources.companies.boeing import BoeingSource
     monkeypatch.setattr(TMobileSource, 'request_interval_seconds', 0)
     monkeypatch.setattr(NorthropGrummanSource, 'request_interval_seconds', 0)
     monkeypatch.setattr(VerizonSource, 'request_interval_seconds', 0)
@@ -54,6 +55,7 @@ def isolate_company_request_pacing(monkeypatch):
     monkeypatch.setattr(AxiomSpaceSource, 'request_interval_seconds', 0)
     monkeypatch.setattr(BlueOriginSource, 'request_interval_seconds', 0)
     monkeypatch.setattr(QualcommSource, 'request_interval_seconds', 0)
+    monkeypatch.setattr(BoeingSource, 'request_interval_seconds', 0)
 
 
 @pytest.fixture(autouse=True)
