@@ -741,6 +741,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/stripe_detail.json` -- Sanitized Stripe SWE internship detail for list identity and original publication-date parity
 - `company_sources/stripe_jobs.json` -- Eleven sanitized Stripe posts: six eligible roles plus foreign, high-school and experienced controls
 - `company_sources/tmobile_jobs.json` -- selected sanitized T-Mobile internships, HR and experienced control records
+- `company_sources/tmobile_public_dates.json` -- minimal public T-Mobile Date Posted and requisition markup, checked November 17
 - `company_sources/twilio_jobs.json` -- sanitized Twilio U.S. inventory and technical candidate details; no live eligible roles
 - `company_sources/uber_intern_303922.json`
 - `company_sources/uber_jobs.json` -- sanitized Uber graduate, experienced, foreign and unrelated sample records

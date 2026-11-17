@@ -921,6 +921,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### T-Mobile
 
+- November 17 date-reader prerequisite: the official detail summary publishes one labeled Date Posted and Job ID. The parser requires a strict calendar date and matching requisition, rejecting ambiguous summaries without exposing values. Minimal live snippets cover REQ382110 (November 16), REQ371763 (October 16, matching the older fixture), and REQ375880 (now October 27 versus historical October 19). The displayed date is not claimed to be immutable first-publication history. This helper alone does not yet replace runtime Workday reads.
+
 - `tmobile` follows the official sitemap index to its allowlisted job sitemap. The restricted Paradox API is not retried through an HTML inventory fallback. Every new URL receives JobPosting details in durable batches of at most 100; no keyword, department or SWE-only discovery filter drops supported roles.
 - Sitemap/detail requests allow `max(60, REQUEST_TIMEOUT_SECONDS)` seconds per attempt. Shared retries and durable 429 cooldowns apply. Exhaustion discards the current batch; previously committed batches remain saved.
 - Request starts are spaced at least one second apart across sitemap, detail, original-date and batch-continuation requests. This reduces cold-scan bursts after the November 11 intermittent sitemap 403s; their upstream cause remains unconfirmed. Pacing does not bypass refusals, retry a 403, change eligibility or reset committed fingerprints. A later scheduled poll resumes saved progress.

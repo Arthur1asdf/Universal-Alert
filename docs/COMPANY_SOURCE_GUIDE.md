@@ -1191,3 +1191,8 @@ Microsoft API reversion regressions retain the real Tulsa requisition and origin
 - Verify an established old scope, an expanded old-dated job that is suppressed, a current-dated job that still queues, and a later hourly discovery that still queues regardless of its date. Test failed expansion recovery, cold listing/detail caches, and multi-batch checkpoint isolation/restart recovery; do not clear existing delivery receipts.
 - Include a broad public query when keyword, career-stage or family queries could omit eligible roles; verify empty-query semantics rather than assuming removed parameters widen results. Document constrained exceptions in the [scope audit](DISCOVERY_SCOPE_AUDIT.md).
 - Test an eligible job present only in the broad query, a misleading vendor career label, canonical Workday board migration, unchanged employer/posting protections and a nonempty page at the safety bound. Assert operator-facing failures rather than successful partial snapshots.
+
+### T-Mobile public date validation
+
+- Preserve the official detail summary labels and bind Date Posted to the same Job ID as JSON-LD and the Apply link. Require one strict ISO calendar date; missing or unusable fields skip the job, while conflicting valid identities or duplicate summary fields fail with safe counts. Never substitute JSON-LD timestamps, sitemap lastmod or discovery time.
+- Live summary snippets are minimal fixtures, not whole-page captures. Date labels can change on an existing posting; document the observed provider date without promising immutable history or rewriting stored jobs.
