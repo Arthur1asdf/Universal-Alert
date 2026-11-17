@@ -133,7 +133,7 @@ Core application code.
 - `companies/micron.py` -- Micron API collection with cached detail checks and verified newest-first overlap
 - `companies/microsoft.py` -- Microsoft API collection with cached detail checks and verified newest-first overlap
 - `companies/morganstanley.py` -- Morgan Stanley API collection with cached detail checks
-- `companies/nbcuniversal.py` -- NBCUniversal website inventory with verified public SmartRecruiters details
+- `companies/nbcuniversal.py` -- NBCUniversal direct SmartRecruiters inventory with incremental collection and cached details
 - `companies/netflix.py` -- Netflix API collection with cached detail checks and verified newest-first overlap
 - `companies/northropgrumman.py` -- Northrop Grumman API collection with paced requests, persistent detail checks and newest-first overlap
 - `companies/notion.py` -- Notion Ashby board with safe employment-type and URL gates for U.S. technical tracks

@@ -7,9 +7,9 @@ Checked **2026-10-30**, against all **107 registered company sources** and their
 | Collection mode | Companies | Meaning |
 | --- | ---: | --- |
 | Explicit date/latest request | 35 | Request the site's supported ordering; original posting dates are not necessarily strictly descending |
-| Verified newest-first default | 7 | Axiom, F5, Universal Music, Vanguard, Wells Fargo, Verizon and LinkedIn have sampled default date ordering |
+| Verified newest-first default | 8 | Axiom, F5, Universal Music, Vanguard, Wells Fargo, Verizon, LinkedIn and NBCUniversal have sampled default date ordering |
 | Accepted older-prefix exception | 1 | Fidelity uses four unchanged pages despite four older leading records; see its explicit exception below |
-| Paginated API without verified newest-first order | 10 | Continue through actual records/end markers using the existing bounded coverage policy |
+| Paginated API without verified newest-first order | 9 | Continue through actual records/end markers using the existing bounded coverage policy |
 | Complete feed | 49 | Read every returned record; no verified remote publication-sort control to add |
 | Sitemap | 5 | Enumerate inventory and process durable detail checkpoints; XML order/lastmod is not publication order |
 
@@ -74,9 +74,10 @@ Website checks also reproduced the Chewy, Fidelity, Intel, Red Hat and Walmart d
 | --- | --- |
 | Workday CXS: `blueorigin`, `boozallen`, `chewy`, `intel`, `leidos`, `redhat`, `visa`, `walmart` | Offset/limit requests with existing facets. October 30 public Workday client builds `/jobs` bodies from appliedFacets, limit, offset and searchText, with no sorting field. Fresh two-page API samples found inversions for Chewy, Fidelity, Intel, Red Hat and Walmart. Deeper RTX results and the configured Booz Allen/Leidos keyword queries contain reversals. Blue Origin/Visa remain incompletely verified. Visa also scans `Visa_Talent_Portal` from November 11; ordering is unverified and full pagination remains required. Wells Fargo and Verizon now opt in based on the deeper samples below. Full configured collection remains enabled. |
 | Rippling: `rippling` | Page/pageSize inventory. October 30 public board builder exposes grouping, searchQuery, country/state/city, workplaceType, departments and pagination; no date-sort field. Fresh two-page rows omit publication dates; the public site/builder has no verified date order. |
-| NBCUniversal: `nbcuniversal` | Custom OpenSearch page API plus SmartRecruiters details; no sort parameter sent. October 30 public API/detail checks found a release-date inversion within the second page, so default order is not strictly newest-first by release date. A supported publication-sort control remains unverified; see the [30-request source follow-up](CUSTOM_CAREERS_SITEMAP_AUDIT.md#newest-first-status-for-sources-exceeding-30-discovery-requests). Earlier careers-page inspection returned HTTP 403. |
 
 Provider evidence: [Workday public client](https://www.myworkdaycdn.com/wday/asset/candidate-experience-jobs/cx-jobs.min.js), [Rippling public board builder](https://ats.us1.rippling.com/_next/static/chunks/7387-5690a0f62ce3232b.js), [SmartRecruiters public postings endpoints](https://developers.smartrecruiters.com/docs/endpoints), [Lever public postings parameters](https://github.com/lever/postings-api#get-a-list-of-job-postings). Scripts were read as text, never executed. Public asset URLs can change between deployments.
+
+NBCUniversal's direct SmartRecruiters feed defaults to descending releasedDate: the complete November 17 537-ID scan was ordered, consistent with the earlier 436-ID API sample. All website IDs and technical candidates were present. It now opts into four advancing unchanged pages after complete initialization, using 100-row pages; no invented sort field or first-duplicate stop is used. The older custom website API inversions below describe the retired endpoint.
 
 ## Complete feeds and sitemap inventories
 

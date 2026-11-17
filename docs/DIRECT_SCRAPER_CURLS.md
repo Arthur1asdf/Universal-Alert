@@ -3023,20 +3023,11 @@ curl --max-time 30 --fail-with-body -sS 'https://jobsapi-internal.m-cloud.io/api
 
 ### NBCUniversal
 
-- Official search: [NBCUniversal careers](https://www.nbcunicareers.com/find-a-job). Use the site's own `brjobs` inventory and public SmartRecruiters details, rather than substituting the wider SmartRecruiters company feed.
-- Search response: `[0].rows[]`; `page=0`, 1, 2, etc., ten rows per page, through an empty page. The website also supplies a public minute-valued `time` parameter; fresh probes with and without it returned the same inventory. Runtime follows that website context. Caps: 150 pages, 10,000 raw rows and 200 candidate details.
-- Filter controls: unfiltered discovery returned 429 rows, U.S. 307, internships 58, entry-level 32; combined `location=1090&jlevel=19,2133` returned 35 across all pages, matching the equivalent local ID set. Multiple stage values were OR. A nonexistent keyword returned a valid empty result. Runtime collects all stages/departments and filters locally, including broad technical titles before detail qualification checks.
-- Coverage comparison: 427 unique website IDs were all present in the 458-ID SmartRecruiters company feed. Its 31 extras included 26 without a default job ad and five with one; their exact exclusion cause is unknown. These extras were foreign or outside eligible early-career scope from their public metadata. The adapter deliberately follows the actual website inventory; broader SmartRecruiters completeness is not claimed.
-- Detail response: public posting object with `id`, `active`, `visibility`, `company`, `location`, `experienceLevel`, `jobAd.sections` and original `releasedDate`. Job-specific duties and qualifications exclude company boilerplate. Public detail HTML independently matched `releasedDate` to `datePosted`.
-- Latest registered live smoke: 60 requests, zero eligible internships/new grads, 426 rejected; the live inventory changed between discovery and smoke. The detail example below is a foreign internship exclusion control, not a U.S. eligible job.
-
-```bash
-curl --max-time 30 --fail-with-body -sS 'https://www.nbcunicareers.com/api/opensearch/brjobs?_format=json&page=0'
-```
-
-```bash
-curl --max-time 30 --fail-with-body -sS 'https://api.smartrecruiters.com/v1/companies/NBCUniversal3/postings/744000153459110'
-```
+- Official [careers](https://www.nbcunicareers.com/find-a-job) links SmartRecruiters tenant NBCUniversal3. The November 17 adapter uses its complete public postings API after verifying every website ID and all technical candidates. List GET https://api.smartrecruiters.com/v1/companies/NBCUniversal3/postings?limit=100&offset=0; details append the matching public posting ID to that path.
+- Response content contains public posting IDs, names, release dates, tenant, country/city/region, experience level, visibility and detail references. Request limit=100; advance offset by actual raw rows through an empty page during initialization. Totals remain advisory. Default descending releasedDate was verified over all 537 IDs; successful warm history permits four advancing unchanged pages.
+- Retain all functions/stages in discovery. Local country/technical/title gates precede cached details; details establish active PUBLIC state, matching ID/title, qualifications, application identity and original release date. The existing 150-page, 10,000-row and 200-candidate-detail caps remain.
+- Live complete adapter: nine internships, zero graduates, 44 requests; warm persisted-format in-memory histories reduced this to four requests without details. Scope revision 1 date-checks historical jobs newly covered by the direct inventory. There was no database write or Discord publication.
+- The October 22 website inventory and zero-eligible smoke are historical. The wider direct feed now includes two eligible internships absent from the website cache; defaultJobAd is not an eligibility filter.
 
 ### Universal Music Group
 
