@@ -1,9 +1,9 @@
-"""Boeing's public TalentBrew search and JobPosting details, including listed subsidiaries."""
+"""Boeing's public sitemap inventory and change-driven JobPosting details."""
 from __future__ import annotations
 
-import hashlib
 import json
 import re
+import asyncio
 import time
 from collections.abc import Mapping
 from datetime import date
@@ -11,16 +11,14 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
-from job_bot.company_sources.base import CompanySourceResult
-from job_bot.company_sources.concurrency import detail_batches, request_counts
+from job_bot.company_sources.sitemap import SitemapSource, same_host_job
 from job_bot.company_sources.eligibility import EXCLUDED, GRAD, INTERN, TECHNICAL, career_track, words
 from job_bot.company_sources.records import skip_record
 from job_bot.github_feeds import JobObservation
-from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
-from job_bot.utils.http import AsyncHttpClient, HttpResponseError, HttpTimeoutError, RateLimitError
+from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, has_explicit_foreign_role_location
 
 ROOT = 'https://jobs.boeing.com'
-API = ROOT + '/search-jobs/results'
+SITEMAP = ROOT + '/sitemap.xml'
 PATH = re.compile(r'/job/[a-z0-9-]+/[a-z0-9-]+/(185|18469)/(\d+)')
 LATER = re.compile(r'\b(?:experienced|mid level|mid career|expert|chief|architect|manager|iii|iv)\b')
 EXTRA_TECH = re.compile(r'\b(?:microelectronics|information digital technology|database engineer|electronic systems|elect)\b')
@@ -44,74 +42,28 @@ class BoeingResponseError(ValueError):
                          + json.dumps(self.alert_metrics, sort_keys=True))
 
 
-class BoeingSource:
-    supports_detail_inventory = True
+class BoeingSource(SitemapSource):
     source_id = 'company_api_boeing'
     company_name = 'Boeing'
     source_url = ROOT
-    api_url = API
-    page_size = 100
-    max_pages = 50
-    max_details = 250
-    detail_concurrency = 4
-    defers_rate_limits = True
+    sitemap_urls = (SITEMAP,)
+    max_details = 100
+    request_interval_seconds = 1.0
 
-    def __init__(self, http_client: AsyncHttpClient):
-        self.http_client = http_client
+    def __init__(self, http_client):
+        super().__init__(http_client)
+        self._last_request_started = None
 
-    @classmethod
-    def params(cls, page):
-        return {'CurrentPage': page, 'RecordsPerPage': cls.page_size,
-                'SearchResultsModuleName': 'Search Results', 'SearchFiltersModuleName': 'Search Filters',
-                'SearchType': 5, 'SortCriteria': 1, 'SortDirection': 1,
-                'FacetFilters[0].ID': '6252001', 'FacetFilters[0].FacetType': 2,
-                'FacetFilters[0].IsApplied': 'true'}
+    async def request_text(self, method, url, context, **kwargs):
+        if self._last_request_started is not None:
+            await asyncio.sleep(max(0, self.request_interval_seconds -
+                                    (time.monotonic() - self._last_request_started)))
+        self._last_request_started = time.monotonic()
+        return await super().request_text(method, url, context, **kwargs)
 
-    async def request(self, url, stage, started, **kwargs):
-        response = None
-        request_started = time.monotonic()
-        counters = {k: getattr(self.http_client, k, None) for k in ('request_attempts', 'retry_attempts')}
-        evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
-                        body_chars='unavailable', max_pages=self.max_pages, max_details=self.max_details,
-                        page_size=self.page_size)
-        context = f'{stage} GET {url}'
-
-        def timing():
-            evidence['source_elapsed_seconds'] = round(time.monotonic() - started, 3)
-            evidence['request_elapsed_seconds'] = round(time.monotonic() - request_started, 3)
-            evidence['timeout_total_seconds'] = getattr(self.http_client, '_timeout_seconds', 'unavailable')
-            evidence.update(request_counts(self.http_client, counters, response,
-                                           concurrent=url != API and self.detail_concurrency > 1))
-
-        try:
-            response = await self.http_client.request('GET', url, expected_status=(200,),
-                read_body=True, defer_rate_limits=True, **kwargs)
-            async with response:
-                evidence['status'] = response.status
-                mime = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
-                evidence['content_type'] = mime if mime in {'text/html', 'application/json', 'text/plain'} else 'other/missing'
-                body = await response.text()
-                evidence['body_chars'] = len(body)
-                evidence['body_kind'] = 'empty' if not body.strip() else 'HTML' if body.lstrip().startswith('<') else 'non-HTML'
-        except (HttpTimeoutError, HttpResponseError, RateLimitError) as error:
-            timing()
-            error.alert_metrics = {**evidence, **error.http_diagnostics}
-            next_step = ('The scheduler honors the cooldown and configured deferred retry limit.'
-                         if isinstance(error, RateLimitError) else 'The next scheduled source poll controls resumption.')
-            error.scrape_explanation = (f'Boeing {context}. ' + error.scrape_explanation
-                + ' Impact: no partial observations or deliveries emitted. No adapter retry. ' + next_step)
-            error.args = (f'company_api_boeing {context}\n{error}\n{error.scrape_explanation}\n'
-                          + json.dumps(error.alert_metrics, sort_keys=True),)
-            raise
-        except Exception as error:
-            timing()
-            raise BoeingResponseError('complete HTTP 200 response',
-                f'{type(error).__name__}; phase/last-attempt duration unavailable', evidence, context) from None
-        timing()
-        if evidence['status'] != 200 or not body.strip() or len(body) > 8_000_000:
-            raise BoeingResponseError('nonempty HTTP 200 body <= 8000000 characters',
-                f'status={evidence["status"]}; chars={len(body)}', evidence, context)
-        return body, evidence, context
+    def job_identity(self, url):
+        return same_host_job(url, 'jobs.boeing.com',
+            r'/job/[a-z0-9-]+/[a-z0-9-]+/(?:185|18469)/(\d+)')
 
     @staticmethod
     def valid_url(value):
@@ -123,39 +75,6 @@ class BoeingSource:
             return False
         return (parts.scheme == 'https' and parts.netloc == 'jobs.boeing.com'
                 and not parts.query and not parts.fragment and bool(PATH.fullmatch(parts.path)))
-
-    @classmethod
-    def read_page(cls, body, page, evidence, context):
-        try:
-            data = json.loads(body)
-        except (ValueError, RecursionError):
-            raise BoeingResponseError('JSON object containing results HTML', 'malformed JSON', evidence, context) from None
-        if not isinstance(data, Mapping) or not isinstance(data.get('results'), str):
-            raise BoeingResponseError('results HTML string', 'missing/invalid results envelope', evidence, context)
-        soup = BeautifulSoup(data['results'], 'html.parser')
-        sections = soup.select('#search-results')
-        listing = soup.select_one('#search-results-list > ul')
-        if len(sections) != 1 or listing is None:
-            raise BoeingResponseError('one search-results section and direct job list', 'missing/invalid HTML envelope', evidence, context)
-        if sections[0].get('data-current-page') != str(page):
-            raise BoeingResponseError(f'current page {page}', 'nonadvancing/missing page identity', evidence, context)
-        entries = listing.find_all('li', recursive=False)
-        evidence['raw_rows'] = len(entries)
-        if len(entries) > cls.page_size:
-            raise BoeingResponseError(f'<= {cls.page_size} rows per page', f'rows={len(entries)}', evidence, context)
-        rows = []
-        for entry in entries:
-            link = entry.select_one('a.search-results__job-link')
-            row = None
-            if link is not None:
-                job_id, href = link.get('data-job-id'), link.get('href')
-                url = ROOT + href if isinstance(href, str) and href.startswith('/job/') else href
-                title = clean_feed_text(link.get_text(' ', strip=True))
-                if (isinstance(job_id, str) and re.fullmatch(r'\d{1,20}', job_id) and title and len(title) <= 1000
-                        and cls.valid_url(url) and PATH.fullmatch(urlsplit(url).path)[2] == job_id):
-                    row = dict(id=job_id, title=title, url=url)
-            rows.append(row)
-        return rows
 
     @staticmethod
     def candidate(row):
@@ -175,7 +94,9 @@ class BoeingSource:
         posts = []
         for script in scripts:
             try:
-                data = json.loads(script.get_text())
+                # TalentBrew can embed literal tabs/newlines inside description
+                # strings. Permit those controls, retaining JSON structure checks.
+                data = json.loads(script.get_text(), strict=False)
             except (ValueError, RecursionError):
                 raise BoeingResponseError('valid JSON-LD', 'malformed structured-data JSON', evidence, context) from None
             if isinstance(data, Mapping) and data.get('@type') == 'JobPosting':
@@ -235,6 +156,8 @@ class BoeingSource:
         except ValueError:
             skip_record(cls.source_id, 'incomplete_detail_contract')
             return None
+        if not cls.candidate({'title': title}):
+            return None
         places = post.get('jobLocation')
         if not isinstance(places, list):
             skip_record(cls.source_id, 'incomplete_detail_contract')
@@ -249,9 +172,12 @@ class BoeingSource:
                     and is_us_location(f'{city}, {state}', trusted_us=False)):
                 locations.append(f'{clean_feed_text(city)}, {clean_feed_text(state)}')
         if not locations:
-            skip_record(cls.source_id, 'incomplete_detail_contract')
-            return None
-        if not cls.candidate({'title': title}):
+            # Explicit foreign jobs are completed exclusions; missing location
+            # evidence remains an individual retry rather than a cached rejection.
+            if not places or any(not isinstance(p, Mapping) or not isinstance(p.get('address'), Mapping)
+                    or not isinstance(p['address'].get('addressCountry'), str)
+                    or not has_explicit_foreign_role_location(p['address']['addressCountry']) for p in places):
+                skip_record(cls.source_id, 'incomplete_detail_contract')
             return None
         text = BeautifulSoup(description, 'html.parser').get_text('\n', strip=True)
         if re.search(r'\b(?:not (?:(?:open|eligible|intended|suitable|available) )?(?:to |for )?(?:a |an )?(?:(?:new|recent)[ -]grad(?:uate)?s?|internship)|'
@@ -289,63 +215,9 @@ class BoeingSource:
             raw_data={'job_id': row['id'], 'requisition_id': req, 'description': text,
                       'employment_type': post.get('employmentType') if isinstance(post.get('employmentType'), str) else None})
 
-    async def fetch(self):
-        started = time.monotonic()
-        unique, invalid, requests = {}, 0, 0
-        for page in range(1, self.max_pages + 2):
-            body, evidence, context = await self.request(API, f'search country=US page={page} limit={self.page_size}',
-                                                         started, params=self.params(page))
-            requests += 1
-            rows = self.read_page(body, page, evidence, context)
-            evidence.update(unique_ids=len(unique), rejected_rows=invalid, pages_checked=requests)
-            if not rows:
-                break
-            if page > self.max_pages:
-                raise BoeingResponseError(f'empty page after <= {self.max_pages} pages',
-                                          f'nonempty page={page}', evidence, context)
-            for row in rows:
-                if row is None:
-                    invalid += 1
-                    skip_record(self.source_id, 'search_job')
-                    continue
-                old = unique.get(row['id'])
-                if old is not None and old != row:
-                    raise BoeingResponseError('matching public records for repeated ID',
-                                              f'conflicting job_id={row["id"]}', evidence, context)
-                unique[row['id']] = row
-        candidates = [row for row in unique.values() if self.candidate(row)]
-        if len(candidates) > self.max_details:
-            raise BoeingResponseError(f'<= {self.max_details} candidate details',
-                                      f'candidates={len(candidates)}', evidence, context)
-
-        async def one(row):
-            try:
-                body, ev, ctx = await self.request(row['url'], f'detail job_id={row["id"]}', started)
-            except HttpResponseError as error:
-                # Search can still list a detail URL that is no longer available.
-                # Keep this exception local to one job; inventory failures must propagate.
-                if error.status not in (404, 410):
-                    raise
-                skip_record(self.source_id, f'detail_http_{error.status}')
-                return None
-            ev.update(unique_ids=len(unique), candidates=len(candidates), search_requests=requests)
-            post, apply = self.detail(body, ev, ctx)
-            observation = self.to_observation(row, post, apply)
-            if observation is not None and (observation.title != row['title'] or post['url'] != row['url']):
-                raise BoeingResponseError('matching list/detail title and posting URL',
-                                          f'conflicting job_id={row["id"]}', ev, ctx)
-            # Structural failures defer inside the parser; completed eligibility
-            # rejections use False because the batch helper reserves None for
-            # incomplete/refused requests. Parser skips still invalidate the ticket.
-            return observation if observation is not None else False
-
-        observations, checked_details = [], 0
-        async for batch in detail_batches(candidates, one, limit=self.detail_concurrency, source_id=self.source_id, source=self):
-            requests += len(batch)
-            checked_details += len(batch)
-            observations.extend(o for _, o in batch if o)
-        content = [(o.external_id, o.title, o.locations, o.application_url, o.track, o.posted_date, o.raw_data)
-                   for o in sorted(observations, key=lambda o: o.external_id)]
-        return CompanySourceResult(source_id=self.source_id, observations=observations, pages_checked=requests,
-            rejected=invalid + len(unique) - len(candidates) + checked_details - len(observations),
-            content_sha=hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest())
+    async def read_job(self, url, job_id):
+        body = await self.request_text('GET', url, f'detail job_id={job_id}', allow_redirects=False)
+        post, apply = self.detail(body, self.metrics(), self.context)
+        if isinstance(post, Mapping) and self.valid_url(post.get('url')) and post['url'] != url:
+            self.fail('detail URL matching sitemap identity', f'conflicting job_id={job_id}')
+        return self.to_observation({'id': job_id, 'url': url}, post, apply)

@@ -40,6 +40,7 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "docs/DISCOVERY_EFFICIENCY.md": "Verified efficient discovery routes, request savings and remaining coverage gaps",
     "job_bot/company_sources/discovery_scope.py": "Publication scope revisions and checkpoint keys prevent historical backfills",
     "tests/test_discovery_limits.py": "shared inventory-limit diagnostics through the rendered operator report",
     "docs/DISCOVERY_SCOPE_AUDIT.md": "Registry-wide broad discovery policy, changes and live verification limits",
@@ -58,7 +59,6 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/companies/humana.py": "Humana API collection with cached detail checks and verified newest-first overlap",
     "job_bot/company_sources/companies/deshaw.py": "D. E. Shaw & Co. API collection with cached detail checks",
     "job_bot/company_sources/companies/capitalone.py": "Capital One API collection with cached detail checks and verified newest-first overlap",
-    "job_bot/company_sources/companies/boeing.py": "Boeing API collection with cached detail checks",
     "job_bot/company_sources/companies/baesystems.py": "BAE Systems API collection with cached detail checks and verified newest-first overlap",
     "job_bot/company_sources/companies/astrolab.py": "Astrolab API collection with cached detail checks",
     "job_bot/company_sources/workday_board.py": "Workday collection with pre-request detail fingerprints and existing validation",
@@ -361,8 +361,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/skydio_jobs.json": "Seventeen selected Skydio public records with real duties and qualification excerpts",
     "job_bot/company_sources/logo_assets/originals/skydio.png": "Reviewed official Skydio white mark on black raster",
     "job_bot/company_sources/logo_assets/skydio.png": "Centered Skydio mark on an opaque white 256px tile",
-    'job_bot/company_sources/companies/boeing.py': 'Boeing HTML-card search API, concurrent JobPosting details and atomic failures',
-    'tests/test_boeing_company_source.py': 'Boeing API pagination, eligibility, operator reports, HTTP recovery and cooldowns',
+    "job_bot/company_sources/companies/boeing.py": "Boeing sitemap discovery, paced JobPosting details and durable batches",
+    "tests/test_boeing_company_source.py": "Boeing sitemap checkpoints, eligibility, pacing, operator reports and retry coverage",
     "tests/fixtures/company_sources/boeing_jobs.json": "Twelve selected Boeing public identities and qualification excerpts; not a complete inventory",
     "job_bot/company_sources/logo_assets/originals/boeing.png": "Reviewed official Boeing blue symbol and wordmark raster",
     "job_bot/company_sources/logo_assets/boeing.png": "Centered Boeing mark on an opaque white 256px tile",
