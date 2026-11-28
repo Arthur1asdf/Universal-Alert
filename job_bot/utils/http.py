@@ -5,10 +5,12 @@ import json
 import logging
 import os
 import re
+import ssl
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Awaitable, Callable, Dict, Mapping, Optional, Sequence
 from urllib.parse import unquote, urlsplit, urlunsplit
@@ -191,6 +193,21 @@ def _workday_cxs_url(url: str) -> bool:
     return (parsed.scheme == "https"
             and any(host.endswith("." + domain) for domain in ("myworkdayjobs.com", "myworkdaysite.com"))
             and parsed.path.startswith("/wday/cxs/"))
+
+
+@lru_cache(maxsize=1)
+def _workday_ssl_context() -> ssl.SSLContext:
+    """Use standard-library HTTPS TLS settings for public Workday APIs.
+
+    November 2026 server A/B tests isolated post-handshake-auth advertisement:
+    disabling it received a Cloudflare challenge; enabling it returned job JSON.
+    This matches http.client/urllib, without changing identity or verification.
+    Construct off the event loop because loading CA certificates can block.
+    """
+    context = ssl.create_default_context()
+    context.set_alpn_protocols(["http/1.1"])
+    context.post_handshake_auth = True
+    return context
 
 
 def _workday_origin_down(body: str) -> bool:
@@ -600,6 +617,8 @@ class AsyncHttpClient:
         before_attempt: Callable[[], Awaitable[None]] | None = None,
         **kwargs: Any,
     ) -> aiohttp.ClientResponse:
+        if _workday_cxs_url(url) and kwargs.get("ssl", True) is True:
+            kwargs["ssl"] = await asyncio.to_thread(_workday_ssl_context)
         attempt = 0
         last_error: Optional[Exception] = None
         started = time.monotonic()
