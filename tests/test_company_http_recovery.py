@@ -2,6 +2,7 @@
 import asyncio
 import json
 import logging
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -118,7 +119,11 @@ async def test_riot_body_and_http_failures_share_one_budget(source, failure, bac
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('status', [500, 502, 503, 504, 520])
-async def test_google_retries_same_page_without_restarting_prior_queries(status, backoff):
+async def test_google_retries_same_page_without_restarting_prior_queries(status, backoff, monkeypatch):
+    # Match the Google fixture's reference date; a later application deadline
+    # must not change the inventory while this test is exercising HTTP retries.
+    monkeypatch.setattr('job_bot.company_sources.companies.google.date',
+                        SimpleNamespace(today=lambda: date(2026, 10, 15)))
     normal = google_client().request.side_effect
     failures = []
 

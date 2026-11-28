@@ -128,6 +128,8 @@ restarts, disabled destinations, thread permissions, and unchanged pings. Error-
 
 - Maintain one description per path in `scripts/generate_docs.py`; update the existing entry instead of adding a second key that can silently override it.
 
+Google HTTP-recovery tests use the same October 15, 2026 reference date as the saved Google inventory, so application deadlines do not change the expected records during transport tests. Production deadline filtering remains based on the actual date.
+
 Mock HTTP tests disable T-Mobile’s real-time request pacing through the shared fixture. Pacing regressions explicitly restore the interval and advance a fake clock across inventory, detail and continuation requests.
 
 Mocked T-Mobile and Northrop requests disable real pacing in the shared test fixture. Dedicated fake-clock tests restore production intervals and verify spacing across collection phases.
