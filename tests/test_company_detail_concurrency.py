@@ -285,11 +285,16 @@ async def test_verified_outage_does_not_mask_a_concurrent_actionable_error(sibli
     from test_workday_http_availability import URL, outage_response, http_client
     responses = [outage_response(), outage_response(status=401 if sibling == 'authentication' else 521)]
     http = http_client(responses, retries=0)
+    completed = asyncio.Barrier(2)
 
     async def fetch(index):
-        if index == 1 and sibling == 'schema':
-            raise ValueError('Invalid jobPostingInfo schema')
-        return await http.request('GET', URL)
+        try:
+            if index == 1 and sibling == 'schema':
+                raise ValueError('Invalid jobPostingInfo schema')
+            return await http.request('GET', URL)
+        finally:
+            # Exercise two completed failures, regardless of TLS worker timing.
+            await completed.wait()
 
     with pytest.raises(Exception) as caught:
         async for batch in detail_batches([0, 1], fetch, limit=2):
@@ -312,13 +317,17 @@ async def test_html_deferral_preserves_actionable_siblings_and_its_own_streak(ki
     from test_company_http_recovery import Response
     from test_public_json_source import Source
     from test_workday_http_availability import URL, outage_response, http_client
+    completed = asyncio.Barrier(2)
 
     async def fetch(kind):
         reply = (outage_response() if kind == 'outage' else
                  Response('<html>private-token</html>' if kind == 'html' else '{private-token',
                           status=401 if kind == '401' else 200))
         source = Source(http_client([reply], retries=0))
-        return await source.request_json('GET', URL, 'detail')
+        try:
+            return await source.request_json('GET', URL, 'detail')
+        finally:
+            await completed.wait()
 
     with pytest.raises((PublicInventoryError, HttpResponseError)) as caught:
         async for batch in detail_batches(kinds, fetch, limit=2):

@@ -130,6 +130,8 @@ restarts, disabled destinations, thread permissions, and unchanged pings. Error-
 
 Google HTTP-recovery tests use the same October 15, 2026 reference date as the saved Google inventory, so application deadlines do not change the expected records during transport tests. Production deadline filtering remains based on the actual date.
 
+Concurrent failure-priority tests synchronize completed mock requests with an asyncio barrier before raising them to the batch collector. This exercises simultaneous outage/authentication/schema/HTML failures independently of TLS worker scheduling; cancellation tests separately cover requests that are still pending. Do not weaken the actionable-error or operator-mention assertions to accommodate scheduling differences.
+
 Mock HTTP tests disable T-Mobile’s real-time request pacing through the shared fixture. Pacing regressions explicitly restore the interval and advance a fake clock across inventory, detail and continuation requests.
 
 Mocked T-Mobile and Northrop requests disable real pacing in the shared test fixture. Dedicated fake-clock tests restore production intervals and verify spacing across collection phases.

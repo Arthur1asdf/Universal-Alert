@@ -1,4 +1,5 @@
 """Explicit Workday outages stay quiet without hiding incomplete scans or errors."""
+import asyncio
 from contextlib import asynccontextmanager
 import json
 import logging
@@ -206,6 +207,7 @@ async def test_outage_after_committed_batch_keeps_checkpoint_and_saved_jobs(conf
 @pytest.mark.parametrize('other_failure', [None, 'schema', 'authentication'])
 async def test_concurrent_outage_does_not_hide_sibling_failure(config_factory, monkeypatch, other_failure):
     original = COMPANY_SOURCE_REGISTRY['redhat']
+    completed = asyncio.Barrier(2)
 
     class ConcurrentSource:
         source_id, source_url, company_name = original.source_id, original.source_url, 'Red Hat'
@@ -214,9 +216,13 @@ async def test_concurrent_outage_does_not_hide_sibling_failure(config_factory, m
             self.http = http
 
         async def detail(self, index):
-            if index == 1 and other_failure == 'schema':
-                raise ValueError('Invalid jobPostingInfo schema')
-            return await self.http.request('GET', URL + f'/job/{index}')
+            try:
+                if index == 1 and other_failure == 'schema':
+                    raise ValueError('Invalid jobPostingInfo schema')
+                return await self.http.request('GET', URL + f'/job/{index}')
+            finally:
+                # Both failures must reach the batch selector before cancellation.
+                await completed.wait()
 
         async def fetch(self):
             async for batch in detail_batches([0, 1], self.detail, limit=2):
