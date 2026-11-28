@@ -923,6 +923,47 @@ confirming this alternative public inventory. Workday's public JavaScript establ
 the POST body below; full browser network request capture was unavailable. Requests
 were reproduced without session cookies, authentication headers, or CSRF tokens.
 
+### Workday TLS recovery (2026-11-28)
+
+- Follow-up supersedes the earlier conclusion that no compatibility fix was available. Production state identified 13 challenge-affected sources: Leidos, Intel, Red Hat, Vanguard, Blue Origin, Booz Allen, Walmart, Verizon, Universal Music, F5, Axiom Space, Visa and RTX (Workday details). Their last successful collections clustered around November 15–16. This identifies observed failures, not every potentially affected endpoint.
+- A server A/B test used the same aiohttp client, bot User-Agent, JSON body, certificate-verifying default context and HTTP/1.1 ALPN. Changing only `SSLContext.post_handshake_auth` from false to true changed Leidos's first search response from HTTP 429 plus `cf-mitigated: challenge` to HTTP 200 with the 19 expected records. Python's [standard HTTPS client](https://docs.python.org/3/library/http.client.html#http.client.HTTPSConnection) enables this setting by default. The controlled observation establishes a working compatibility change; Cloudflare's private classification rule and the original regression trigger remain unknown.
+- The implementation remains asynchronous aiohttp and scopes the TLS context to public Workday CXS URLs. It keeps configured identity, trust roots, hostname/certificate verification and all request, retry, pacing and scheduler contracts. No proxy, browser identity, CAPTCHA service, copied token or session cookie is required.
+- Live server diagnostics execute the patched client in a separate process, in memory only. They do not modify the deployed checkout, production database, service or saved cooldowns. Two listing pages and one detail per affected board test access, not full eligibility or inventory parity; RTX's two Workday listing pages are diagnostic controls, not a replacement for its Phenom inventory.
+- Ordering remains as documented in [the source audit](DIRECT_SOURCE_ORDERING.md): transport compatibility adds no sort parameter, date cutoff or early-stop permission. The existing Leidos full-pagination contract and all other source-specific collection boundaries are retained.
+
+**Recovery validation:**
+
+- Server probes passed two listing pages and one public job detail for all 13 affected sources. Verizon initially returned an ordinary HTTP 500 on page two and passed the follow-up; Visa's initial diagnostic omitted the board path and returned HTTP 400, then all three correctly addressed boards passed. Neither response was a verification challenge. Leidos and Visa Early Careers repeated page one at offset 20, consistent with the existing verified boundary-wrap contract; these were not counted as distinct pages of inventory.
+- Walmart graduate offset 160, F5 U.S. offset 80, both additional Visa boards (offsets 0/20 and a detail), and RTX detail `01891376` all returned HTTP 200 and job JSON. These checks include the later request positions cited in production errors. They do not establish full inventories for those companies or future immunity from challenges.
+- The shared local Leidos smoke script completed all configured collection paths: 539 requests, 15 adapted jobs (10 internships, five new grads), and 1,989 rejected candidates. `R-00197526` was present with its November 23 original date. This used a fresh client without production caches or credentials and performed no ingestion/publication. Complete marketing-site/Workday parity was not re-established.
+- Focused HTTP/Leidos/runner/workflow regression tests: 485 passed. Full suite: 14,544 passed, 32 skipped, five Google fixture-count assertions failed (expected 10, received nine). All five reproduced with the original HEAD HTTP module loaded in memory; they were unrelated to Workday TLS. Deployment preparation pinned that recovery test to the Google fixture’s existing October 15 reference date, preserving production deadline filtering; the subsequent full suite passed 14,549 tests with 32 skipped. Documentation generation/check and whitespace validation passed.
+- Production deployment and scheduled recovery remain pending. Source registration and notification assignments are unchanged. Normal upgrades preserve challenge deadlines. This explicitly authorized recovery may back up and expire only the 13 verified client-failure cooldowns that had no provider Retry-After, retaining attempt history, jobs and checkpoints. Successful diagnostics do not mark production collection successful.
+
+**Rechecked curl controls:** Both requests below returned HTTP 200 locally with the normal bot identity; the search contained 19 rows including the reported job, and the detail returned `R-00197526`. curl's TLS implementation is independent of the patched aiohttp context, so these are reproducible public API controls, not proof of the Python TLS fix. Advance by the actual raw row count, preserving filters; verify repeated-first-page boundaries using the adapter contract rather than relying on totals.
+
+```bash
+curl --silent --show-error --max-time 30 \
+  --user-agent 'cs-job-poster/2.0' \
+  --header 'Accept: application/json' --header 'Content-Type: application/json' \
+  --data-raw '{"appliedFacets":{"locationCountry":["bc33aa3152ec42d4995f4791a106ed09"],"jobFamilyGroup":["628672aa96cf106cf05cd4c3de06246b"]},"limit":20,"offset":0,"searchText":""}' \
+  'https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/jobs'
+
+curl --silent --show-error --max-time 30 \
+  --user-agent 'cs-job-poster/2.0' --header 'Accept: application/json' \
+  'https://leidos.wd5.myworkdayjobs.com/wday/cxs/leidos/External/job/Arlington-VA/Software-Engineering-Intern_R-00197526'
+```
+
+### Leidos client/challenge investigation (2026-11-28)
+
+- Reported missing requisition: `R-00197526`, Software Engineering Intern, Arlington, VA. The public detail reports November 23, 2026 as its Original Posting date; the existing adapter accepts it as an internship. The production canonical-job URL/known-URL lookup returned no match.
+- Production revision `60d3c90` was active. The persisted last successful Leidos collection was November 16 at 06:11:53 UTC; the November 27 08:41:43 UTC attempt failed on the first internship-category search. Saved state contained 15 verification failures, a capped 86,400-second cooldown, and a retry deadline of November 28 08:41:43 UTC (03:41:43 America/New_York). This is a point-in-time observation, not a current service-health guarantee.
+- The search used the existing U.S. and Internship facets, limit 20, offset 0 and empty searchText. Matching standalone urllib probes on the Mac and production host returned HTTP 200, identical 19 requisition IDs, and the reported job. These first-page samples do not establish full inventory coverage or eligible-track totals.
+- A server comparison retained `cs-job-poster/2.0`, identical JSON serialization and explicit JSON Content-Type/Accept. urllib returned the same 19 records; the deployed shared aiohttp client returned HTTP 429 with `cf-mitigated: challenge`. Thus the bot User-Agent alone and compact versus spaced JSON do not explain the difference.
+- A local loopback HTTP capture, without contacting Leidos, showed urllib sending `Accept-Encoding: identity` and `Connection: close`, whereas aiohttp advertised gzip/deflate and persistent connections. Separate bounded aiohttp probes adding identity encoding, then connection-close, still received explicit challenges. Adding JSON Accept alone also failed. Each probe disabled retries; challenge bodies were not consumed, and no challenge tokens or browser cookies were copied.
+- Production used Python 3.12.3, aiohttp 3.14.3 and OpenSSL 3.0.13. urllib reported no environment proxy configuration. The inspected aiohttp TLS context uses certificate verification and HTTP/1.1 ALPN. Transport characteristics, header ordering and upstream classification remain possible explanations, not established causes; no TLS impersonation, proxy rotation or challenge-solving was attempted.
+- The official careers robots endpoint returned HTTP 403 with an explicit challenge to the shared client; the Workday robots endpoint returned HTTP 429 with a challenge. No accessible complete sitemap or alternate API was verified. Existing ordering findings remain unchanged: no verified remote sort control, known query/date inversions, and no early stopping.
+- Outcome: access remains blocked for the deployed client. No scraper patch, transport replacement, production-state write, cooldown reset, deployment or Discord publication was performed. The current evidence does not justify claiming that a header change fixes collection. Provider-approved API access or a verified accessible official inventory is needed before implementing an access recovery path.
+
 **Null-row follow-up (2026-10-09):**
 
 - The previously observed null-title/null-path record `R-00183979` is absent from the current public inventory. Three repeated checks of `entry level` offsets 0 and 20 returned HTTP 200 with complete row identities; a separate complete scan returned 91 rows with no malformed identities or matching requisition. Exact searches for `R-00183979` and `00183979` returned zero. The broader `ICAM Federation` search returned 24 complete rows, also without this requisition.

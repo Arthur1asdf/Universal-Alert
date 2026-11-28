@@ -561,6 +561,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Leidos (public Workday board)
 
+- November 28 recovery: an isolated server test found that enabling standard-library TLS post-handshake authentication changes the same aiohttp search from a Cloudflare challenge to valid job JSON, including `R-00197526`. The shared Workday-only TLS fix retains all collection/eligibility and cooldown behavior; deployment remains pending. See [recovery evidence](DIRECT_SCRAPER_CURLS.md#workday-tls-recovery-2026-11-28) and the [earlier header comparisons](DIRECT_SCRAPER_CURLS.md#leidos-clientchallenge-investigation-2026-11-28). Registration still excludes aggregator fallback under the existing coverage policy.
+
 - Shared HTTP response and timeout errors retain their types, safe request evidence and query/offset context through search. Explicit verification reaches durable scheduler backoff, including across restarts; recognized Workday outages and ordinary rate limits keep their existing policies.
 
 - Skip incomplete search and detail records under the shared per-job policy. The earlier null-title/URL path retains its safe diagnostics for identifiable records. Log safe query/offset/requisition/HTTP evidence; count affected requisitions once in rejected totals across overlapping queries. A later valid version remains eligible for normal processing. No title or URL is invented.

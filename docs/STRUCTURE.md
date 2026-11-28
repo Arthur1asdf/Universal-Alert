@@ -400,7 +400,7 @@ Core application code.
 - `async_work.py` -- context-preserving synchronous workers drained before cancellation releases caller locks
 - `feed_normalization.py` -- application URL validation without rewriting, advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
-- `http.py` -- HTTP clients with anonymous Workday sessions/outage signals, explicit challenge detection, paced retries and safe diagnostics
+- `http.py` -- HTTP clients with verified Workday TLS compatibility, anonymous sessions, outage/challenge signals and paced retries
 - `normalization.py` -- preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
@@ -592,6 +592,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_workday_http_availability.py` -- Workday outage evidence, privacy, status handling, redirect guards and cancellation
 - `test_workday_link_mirror.py` -- Workday host and track/thread selection, delivery isolation and operator-facing failure coverage
 - `test_workday_request_pacing.py` -- registered Workday request/retry spacing, queued cooldowns and operator pacing evidence
+- `test_workday_tls.py` -- Workday TLS scope, certificate verification, pagination/detail retries and preserved challenge backoff
 - `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns
 - `test_zipline_company_source.py` -- Zipline eligibility, malformed-record isolation, operator errors, HTTP recovery and cooldowns
 - `test_ziprecruiter_company_source.py` -- ZipRecruiter real tracks, local eligibility, atomic operator failures and HTTP/cooldown checks

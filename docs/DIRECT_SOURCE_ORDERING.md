@@ -1,5 +1,7 @@
 # Direct-source ordering audit
 
+November 28 TLS recovery changes transport compatibility only. Existing Workday sort findings, query scopes, full-pagination requirements, wrapped-boundary verification and explicit incremental opt-ins remain unchanged. See [live validation and limits](DIRECT_SCRAPER_CURLS.md#workday-tls-recovery-2026-11-28).
+
 The [November 11 scope audit](DISCOVERY_SCOPE_AUDIT.md) expands discovery without changing supported sort settings. Historic facet-only scope descriptions below no longer describe the entire query union. New broad scopes require their own initial inventory; unverified-order sources gain no early stop.
 
 Registry audit started **2026-10-30**, updated for the [November 17 route migrations](DISCOVERY_EFFICIENCY.md), against all **107 registered company sources** and their shared request builders. This is a registry-wide code audit plus targeted public API/script checks, not a fresh live run of every employer. The [October 29 probes](DIRECT_SCRAPER_CURLS.md#newest-first-ordering-audit-2026-10-29) support existing sort settings; new live verification below covers Boeing, Capital One, Workday and Rippling. Registration and local fixes do not imply deployment.
