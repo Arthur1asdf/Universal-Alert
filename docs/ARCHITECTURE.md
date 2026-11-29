@@ -550,3 +550,5 @@ The shared aiohttp client discards response cookies from myworkdayjobs.com and m
 
 - A source may opt into `suppress_baseline_delivery`. Until its persisted discovery baseline completes, the runner suppresses every observation regardless of date across primary and mirrored destinations; scope resets receive the same protection. Other sources retain date-based baselines.
 - Only complete successful ingestion commits the discovery baseline. Failed initial scans and restarts cannot enable publication. Later new discoveries use existing discovery eligibility, receipts and deduplication. Source-run metadata distinguishes `silent_baseline`, `date_baseline` and `discovery`; no schema or schedule is added.
+
+TikTok opts into the silent company baseline policy. Its first inventory cannot queue jobs, including undated postings; later new discoveries use existing delivery and mirrors. Company page 6 appends 🇭 TikTok, pending deployment and live panel verification.

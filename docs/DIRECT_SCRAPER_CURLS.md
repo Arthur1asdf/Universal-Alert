@@ -4589,3 +4589,19 @@ Retain the existing NBCUniversal collector until the scope comparison and canoni
 | Boeing sitemap | `curl --fail --silent --show-error --max-time 30 https://jobs.boeing.com/sitemap.xml` |
 | Boeing detail | `curl --fail --silent --show-error --max-time 30 https://jobs.boeing.com/job/hazelwood/entry-level-electrical-design-engineer/185/101149300560` |
 | IBM first page | `curl --fail --silent --show-error --max-time 30 --request POST https://www-api.ibm.com/search/api/v2 --header 'Accept: application/json, text/plain, */*' --header 'Content-Type: application/json' --header 'Origin: https://www.ibm.com' --header 'Referer: https://www.ibm.com/' --data-raw '{"appId":"careers","scopes":["careers2"],"query":{"bool":{"must":[{"terms":{"field_keyword_05":["United States"]}}]}},"size":100,"from":0,"sort":[{"dcdate":"desc"},{"_score":"desc"}],"lang":"zz","localeSelector":{},"sm":{"query":"","lang":"zz"},"_source":["_id","title","url","description","language","entitled","field_keyword_05","field_keyword_08","field_keyword_17","field_keyword_18","field_keyword_19","dcdate"]}'` |
+
+## TikTok
+
+Verified 2026-11-29 against the [official search](https://lifeattiktok.com/search) and its published client builder; locally registered, deployment pending. Exact standalone request:
+
+```bash
+curl 'https://api.lifeattiktok.com/api/v1/public/supplier/search/job/posts' \
+  -H 'Content-Type: application/json' -H 'accept-language: en-US' \
+  -H 'website-path: tiktok' -H 'Origin: https://lifeattiktok.com' \
+  --data '{"keyword":"","limit":100,"offset":0,"job_category_id_list":[],"location_code_list":[],"recruitment_id_list":[],"subject_id_list":[],"tag_id_list":[]}'
+```
+
+- Success is `code=0` plus `data.job_post_list`; advance offset by raw row count until the array is empty. The 4,082 distinct jobs required 42 requests/about 173 seconds; 1,803 were U.S., with 189 eligible internships and 152 graduates. The final page contained 82 rows. Counts are advisory; no detail calls are needed.
+- Country `CN_6` filtering returned zero despite U.S. records. Recruitment 202/201 filters returned Intern/Regular graduate-program rows and combined with OR semantics in the checked counts; production stays unfiltered to avoid losing tracks or technical families. Americas student pages reuse this endpoint. Website-sized offset 12 advances distinctly.
+- No verified date-sort or original dates were exposed. Individual internship page `7668725183121000757` matched its title/ID and linked to the public application. The initial inventory is deliberately silent; later new undated jobs may post with No time. No backfill or scheduled reconciliation is added.
+- Full rendered-UI ID-set parity remains unverified. The separate USDS position page returned an empty application shell and its published search POST returned HTTP 405; robots/sitemap returned 404. USDS is excluded rather than registering a failing source. Source-scope changes must preserve silent initialization.

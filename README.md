@@ -346,3 +346,5 @@ Public Workday collectors use anonymous requests to avoid invalid upstream sessi
 Company discovery includes broad searches alongside vendor career-stage filters, with U.S. and role eligibility checked locally. Workday application board names may migrate without excluding a job. See the [scope audit and verification limits](docs/DISCOVERY_SCOPE_AUDIT.md); these changes await deployment.
 
 Company sources can opt into a silent initial inventory: all baseline observations are recorded without posting, and only subsequent discoveries can queue. See [company baseline behavior](docs/ARCHITECTURE.md#opt-in-silent-company-baselines).
+
+TikTok is registered with a silent initial inventory and subsequent No time delivery for new undated discoveries. The separate TikTok USDS board remains excluded; see [request evidence](docs/DIRECT_SCRAPER_CURLS.md#tiktok).

@@ -1206,3 +1206,8 @@ Microsoft API reversion regressions retain the real Tulsa requisition and origin
 
 - `tests/test_supplier_company_sources.py` covers synthetic supplier-format pagination, local eligibility, malformed records, operator diagnostics, transport retries and persistent cooldowns. Its SQLite/fake-Discord workflow verifies silent initialization, failure recovery, restart-safe new discoveries, both tracks and configured copies, and no reposts.
 - Sources opting into `suppress_baseline_delivery` must suppress current, future and undated initial observations as well as old jobs. Shared logo tests establish an empty baseline before checking new-job branding; shared priority tests preserve all role families while honoring each source's baseline policy.
+
+### TikTok integration verification
+
+- The five-record sanitized fixture covers live graduate/internship jobs and business/senior/foreign controls. Supplier tests now exercise the registered TikTok endpoint, and shared malformed-record coverage includes TikTok. Current integration checks: 415 passed / one skipped, including notification choices, logos and SQLite/fake-Discord delivery.
+- The read-only live source check returned 189 internships and 152 graduates; baseline suppression is verified offline. The official logo GET and reviewed centered tile passed. Deployment and companies-6 🇭 label/reaction read-back remain pending.

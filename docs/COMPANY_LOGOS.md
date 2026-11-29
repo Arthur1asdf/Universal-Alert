@@ -282,3 +282,7 @@ Disney (`company_api_disney`) uses the black Disney Careers wordmark referenced 
 ### Electronic Arts (EA)
 
 - Official electronicarts GitHub organization is verified for ea.com. Reviewed its 188×188 PNG avatar: white EA mark on a dark circular badge. The exact raster original and centered white 256px tile are stored; public URL https://avatars.githubusercontent.com/u/1637638?s=200&v=4. The corporate 60px PNG was inspected but replaced with this sharper official asset.
+
+### TikTok — 2026-11-29
+
+- The black wordmark comes from the [official careers header](https://lifeattiktok.com/search): [PNG asset](https://cdn.sanity.io/images/sq5fussn/production/4d4d3af55ae6c50e0d12cae05cb581c72f14cf06-5538x2225.png), 5538×2225. Anonymous HTTP 200/image-PNG, original identity and the centered opaque 256px tile passed inspection; both assets are bundled under `tiktok`.

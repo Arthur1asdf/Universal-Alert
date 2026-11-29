@@ -1358,3 +1358,8 @@ Workday session compatibility was verified on 2026-11-05. Reusing a response ses
 
 - The shared supplier collector validates anonymous JSON success envelopes, advances by raw rows to an empty page and treats totals as advisory. Invalid jobs skip quietly; conflicting public IDs, malformed envelopes and actual bounds fail before ingestion with shared safe operator evidence and durable cooldowns.
 - U.S. eligibility comes from country ancestry plus local technical/career evidence. The collector supplies no invented publication dates or incremental stopping and opts into silent baselines. Employer registration, endpoint verification and notification choices remain separate integration steps.
+
+### TikTok public supplier API
+
+- `tiktok` / `company_api_tiktok` collects the complete global public supplier API with local structured U.S., technical-family and early-career checks. Country-code filtering returned a false empty inventory and is not used. Details are already included; no runtime detail calls or verified date sort exists.
+- Original dates remain unset under the user-approved No time policy; the initial inventory is silent. The separate officially linked TikTok USDS API returned HTTP 405 and has no discovered sitemap fallback, so it remains excluded. Full rendered-UI ID parity was not captured. [Evidence](DIRECT_SCRAPER_CURLS.md#tiktok).

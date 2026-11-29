@@ -162,6 +162,7 @@ Core application code.
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
 - `companies/spotify.py` -- Spotify full Lever board, local technical early-career gates and safe public-JSON diagnostics
 - `companies/stripe.py` -- Stripe full Greenhouse board, local U.S. technical early-career gates and safe diagnostics
+- `companies/tiktok.py` -- TikTok global public careers supplier endpoint and anonymous headers
 - `companies/tmobile.py` -- Paced T-Mobile sitemap discovery with public summary dates and no Workday reads
 - `companies/twilio.py` -- Twilio API collection with cached detail checks and verified newest-first overlap
 - `companies/uber.py` -- Uber API collection with cached detail checks and verified newest-first overlap
@@ -269,6 +270,7 @@ Core application code.
 - `logo_assets/spacex.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/spotify.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/stripe.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/tiktok.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/tmobile.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/twilio.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/uber.png` -- bundled 256px centered logo on opaque white
@@ -377,6 +379,7 @@ Core application code.
 - `logo_assets/originals/spacex.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/spotify.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/stripe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/tiktok.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/tmobile.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/twilio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/uber.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -744,6 +747,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/spotify_jobs.json` -- Four sanitized Spotify public sales, security, research and foreign engineering excerpts
 - `company_sources/stripe_detail.json` -- Sanitized Stripe SWE internship detail for list identity and original publication-date parity
 - `company_sources/stripe_jobs.json` -- Eleven sanitized Stripe posts: six eligible roles plus foreign, high-school and experienced controls
+- `company_sources/tiktok_jobs.json` -- sanitized real TikTok graduate, internship, business, senior and foreign postings
 - `company_sources/tmobile_jobs.json` -- selected sanitized T-Mobile internships, HR and experienced control records
 - `company_sources/tmobile_public_dates.json` -- minimal public T-Mobile Date Posted and requisition markup, checked November 17
 - `company_sources/twilio_jobs.json` -- sanitized Twilio U.S. inventory and technical candidate details; no live eligible roles
