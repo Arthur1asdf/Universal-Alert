@@ -1353,3 +1353,8 @@ Workday session compatibility was verified on 2026-11-05. Reusing a response ses
 - P&G: Canonical Workday application boards may differ from the discovery board; exact employer host and posting/requisition identity remain mandatory.
 
 - T-Mobile retains canonical board names in validated Workday application links, with employer/requisition checks; publication dates now come from the public careers detail summary without contacting Workday.
+
+### Public supplier collector
+
+- The shared supplier collector validates anonymous JSON success envelopes, advances by raw rows to an empty page and treats totals as advisory. Invalid jobs skip quietly; conflicting public IDs, malformed envelopes and actual bounds fail before ingestion with shared safe operator evidence and durable cooldowns.
+- U.S. eligibility comes from country ancestry plus local technical/career evidence. The collector supplies no invented publication dates or incremental stopping and opts into silent baselines. Employer registration, endpoint verification and notification choices remain separate integration steps.

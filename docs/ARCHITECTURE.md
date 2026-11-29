@@ -545,3 +545,8 @@ The shared aiohttp client discards response cookies from myworkdayjobs.com and m
 - IBM, NVIDIA, Lockheed and Netflix do not return successful fixed-size prefixes. Actual terminal records control completion; exceeded scan bounds raise operator-visible errors before ingestion. Broader scans can take more requests, with existing throttling/cooldowns unchanged.
 - Lockheed continues across matching duplicate-only pages using raw offsets until an empty response. Validation and actual scan limits still gate the complete snapshot; malformed individual rows remain local rejections. Pagination failures preserve request/source evidence in operator reports without committing partial jobs or deliveries.
 - Workday application URLs preserve their actual public board names while validating employer hosts, tenant prefixes where shared, and posting identities. Board names do not select hiring tracks. No schema, notification registry or destination changes accompany this policy.
+
+### Opt-in silent company baselines
+
+- A source may opt into `suppress_baseline_delivery`. Until its persisted discovery baseline completes, the runner suppresses every observation regardless of date across primary and mirrored destinations; scope resets receive the same protection. Other sources retain date-based baselines.
+- Only complete successful ingestion commits the discovery baseline. Failed initial scans and restarts cannot enable publication. Later new discoveries use existing discovery eligibility, receipts and deduplication. Source-run metadata distinguishes `silent_baseline`, `date_baseline` and `discovery`; no schema or schedule is added.

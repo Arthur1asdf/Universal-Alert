@@ -344,3 +344,5 @@ Mercury is registered with a complete public Greenhouse board and local U.S. tec
 Public Workday collectors use anonymous requests to avoid invalid upstream session cookies. See [HTTP runtime behavior](docs/ARCHITECTURE.md).
 
 Company discovery includes broad searches alongside vendor career-stage filters, with U.S. and role eligibility checked locally. Workday application board names may migrate without excluding a job. See the [scope audit and verification limits](docs/DISCOVERY_SCOPE_AUDIT.md); these changes await deployment.
+
+Company sources can opt into a silent initial inventory: all baseline observations are recorded without posting, and only subsequent discoveries can queue. See [company baseline behavior](docs/ARCHITECTURE.md#opt-in-silent-company-baselines).

@@ -1201,3 +1201,8 @@ Microsoft API reversion regressions retain the real Tulsa requisition and origin
 - Live summary snippets are minimal fixtures, not whole-page captures. Date labels can change on an existing posting; document the observed provider date without promising immutable history or rewriting stored jobs.
 
 - Deploy with existing checkpoints and discovery baselines intact. If a saved T-Mobile verification deadline was caused specifically by the retired Workday date GET, back it up and release only that obsolete deadline after verifying the public-only path in production. Preserve cooldowns for the careers host and all other sources; never reset checkpoints or start a competing ingestion process.
+
+### Supplier collector and silent-baseline verification
+
+- `tests/test_supplier_company_sources.py` covers synthetic supplier-format pagination, local eligibility, malformed records, operator diagnostics, transport retries and persistent cooldowns. Its SQLite/fake-Discord workflow verifies silent initialization, failure recovery, restart-safe new discoveries, both tracks and configured copies, and no reposts.
+- Sources opting into `suppress_baseline_delivery` must suppress current, future and undated initial observations as well as old jobs. Shared logo tests establish an empty baseline before checking new-job branding; shared priority tests preserve all role families while honoring each source's baseline policy.

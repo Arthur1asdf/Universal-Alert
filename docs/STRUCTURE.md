@@ -68,6 +68,7 @@ Core application code.
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
 - `runner.py` -- company collection, cache commits, structured cooldown restoration, refusal backoff and warning policies
 - `sitemap.py` -- Bounded XML discovery with durable batches and retryable incomplete details
+- `supplier_api.py` -- complete public supplier pagination, local U.S. eligibility and silent initial inventories
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
 - `workday_board.py` -- Public Workday CXS collection with order-independent current-head rewind verification
 - `workday_urls.py` -- Employer-host and posting validation independent of public Workday board names
@@ -572,6 +573,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_spotify_company_source.py` -- Spotify real exclusion controls, synthetic tracks, incomplete records, operator reports and cooldowns
 - `test_stress_micron_source.py` -- offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup
 - `test_stripe_company_source.py` -- Stripe live tracks, individual skips, duplicate records, original dates, HTTP recovery and cooldowns
+- `test_supplier_company_sources.py` -- supplier pagination, eligibility, operator errors and silent-baseline publishing regressions
 - `test_temporary_html_warnings.py` -- HTML warnings and escalation across restarts, recovery, source isolation, checkpoints and private-state failures
 - `test_tmobile_company_source.py` -- T-Mobile public date identity, no Workday dependency, pacing, checkpoint and operator recovery
 - `test_track_classification.py`
