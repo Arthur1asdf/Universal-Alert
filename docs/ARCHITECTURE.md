@@ -546,9 +546,8 @@ The shared aiohttp client discards response cookies from myworkdayjobs.com and m
 - Lockheed continues across matching duplicate-only pages using raw offsets until an empty response. Validation and actual scan limits still gate the complete snapshot; malformed individual rows remain local rejections. Pagination failures preserve request/source evidence in operator reports without committing partial jobs or deliveries.
 - Workday application URLs preserve their actual public board names while validating employer hosts, tenant prefixes where shared, and posting identities. Board names do not select hiring tracks. No schema, notification registry or destination changes accompany this policy.
 
-### Opt-in silent company baselines
+### Silent baselines for TikTok and ByteDance
 
-- A source may opt into `suppress_baseline_delivery`. Until its persisted discovery baseline completes, the runner suppresses every observation regardless of date across primary and mirrored destinations; scope resets receive the same protection. Other sources retain date-based baselines.
-- Only complete successful ingestion commits the discovery baseline. Failed initial scans and restarts cannot enable publication. Later new discoveries use existing discovery eligibility, receipts and deduplication. Source-run metadata distinguishes `silent_baseline`, `date_baseline` and `discovery`; no schema or schedule is added.
-
-TikTok opts into the silent company baseline policy. Its first inventory cannot queue jobs, including undated postings; later new discoveries use existing delivery and mirrors. Company page 6 appends 🇭 TikTok, pending deployment and live panel verification.
+- Sources may opt into `suppress_baseline_delivery`; TikTok and ByteDance do so at the user's request. Until the persisted discovery baseline completes, the runner suppresses every observation regardless of date, across primary and mirrored destinations. Source-scope resets receive the same protection. Existing sources retain their date-based baseline policy.
+- Only complete successful ingestion commits the discovery baseline. Restarted or failed initial scans cannot enable publication; later new discoveries use the existing discovery policy, receipts and deduplication. Source-run metadata distinguishes `silent_baseline`, `date_baseline` and `discovery`.
+- These two supplier APIs expose no verified publication dates. After baseline, eligible new undated jobs use existing No time cards. No database schema, scheduler, credential or destination changes are required. Company page 6 adds 🇭 TikTok and 🇮 ByteDance; live synchronization remains pending deployment.

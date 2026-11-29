@@ -1354,12 +1354,9 @@ Workday session compatibility was verified on 2026-11-05. Reusing a response ses
 
 - T-Mobile retains canonical board names in validated Workday application links, with employer/requisition checks; publication dates now come from the public careers detail summary without contacting Workday.
 
-### Public supplier collector
+### TikTok and ByteDance public supplier APIs
 
-- The shared supplier collector validates anonymous JSON success envelopes, advances by raw rows to an empty page and treats totals as advisory. Invalid jobs skip quietly; conflicting public IDs, malformed envelopes and actual bounds fail before ingestion with shared safe operator evidence and durable cooldowns.
-- U.S. eligibility comes from country ancestry plus local technical/career evidence. The collector supplies no invented publication dates or incremental stopping and opts into silent baselines. Employer registration, endpoint verification and notification choices remain separate integration steps.
-
-### TikTok public supplier API
-
-- `tiktok` / `company_api_tiktok` collects the complete global public supplier API with local structured U.S., technical-family and early-career checks. Country-code filtering returned a false empty inventory and is not used. Details are already included; no runtime detail calls or verified date sort exists.
-- Original dates remain unset under the user-approved No time policy; the initial inventory is silent. The separate officially linked TikTok USDS API returned HTTP 405 and has no discovered sitemap fallback, so it remains excluded. Full rendered-UI ID parity was not captured. [Evidence](DIRECT_SCRAPER_CURLS.md#tiktok).
+- Registered keys `tiktok` and `bytedance` use the global careers sites' anonymous supplier POST APIs. Complete unfiltered inventories preserve both tracks and every supported technical family; country-code filters returned false empties, so country/career/technical checks run locally. Country evidence comes from the structured location ancestry, not the site language.
+- Search records include descriptions and qualifications. Page size 100 advances by raw rows through an empty array, including short/duplicate-only pages; totals are advisory. Invalid individual records skip quietly; envelope failures, conflicting public IDs and actual bounds fail atomically with shared operator evidence and durable cooldowns. No detail requests or incremental stopping are used.
+- User-authorized undated observations retain `posted_date=None`. Both sources opt into a silent initial/scope-reset baseline: existing jobs never queue, including undated/current/future jobs. Later new discoveries use normal deduplicated delivery. No backfill mode or periodic rescan is introduced.
+- TikTok USDS is a separate officially linked inventory and is **not covered**: the inspected site returned an empty application shell and its anonymous search POST returned HTTP 405. No restriction cause is inferred, and no failing USDS scraper is scheduled. Full rendered-website/API ID parity remains unverified; see [requests and measured coverage](DIRECT_SCRAPER_CURLS.md#tiktok-and-bytedance).

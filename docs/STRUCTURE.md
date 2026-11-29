@@ -94,6 +94,7 @@ Core application code.
 - `companies/boeing.py` -- Boeing sitemap discovery, paced JobPosting details and durable batches
 - `companies/boozallen.py` -- Booz Allen Hamilton API collection with cached detail checks
 - `companies/brex.py` -- Brex verified Greenhouse tenant and corporate job URL contract
+- `companies/bytedance.py` -- ByteDance global public careers supplier endpoint and anonymous headers
 - `companies/capitalone.py` -- Capital One job-card pagination excluding navigation controls, with original-date details
 - `companies/chewy.py` -- Chewy verified public careers inventory
 - `companies/chime.py` -- Chime verified public Greenhouse board
@@ -202,6 +203,7 @@ Core application code.
 - `logo_assets/boeing.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/boozallen.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/brex.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/bytedance.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/capitalone.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/chewy.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/chime.png` -- bundled 256px centered logo on opaque white
@@ -310,6 +312,7 @@ Core application code.
 - `logo_assets/originals/boeing.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/boozallen.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/brex.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/bytedance.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/capitalone.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/chewy.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/chime.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -642,6 +645,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/boeing_jobs.json` -- Twelve selected Boeing public identities and qualification excerpts; not a complete inventory
 - `company_sources/boozallen_jobs.json` -- selected sanitized Booz Allen internships, graduates and junior control; not the complete inventory
 - `company_sources/brex_jobs.json` -- Three sanitized Brex experienced, foreign and business records
+- `company_sources/bytedance_jobs.json` -- sanitized real ByteDance graduate, internship, business, senior and foreign postings
 - `company_sources/capitalone_campus.json` -- minimal Capital One U.S. campus result HTML with overlapping candidates
 - `company_sources/capitalone_detail.html` -- Capital One internship JobPosting JSON-LD and original date
 - `company_sources/capitalone_intern.json` -- minimal Capital One U.S. internship result HTML and applied facets

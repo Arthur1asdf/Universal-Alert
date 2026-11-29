@@ -75,4 +75,4 @@ The October 27 additions (`astrolab`, `plaid`, `brex`, `block`, `adyen`, `chime`
 
 EA (`ea` / `company_api_ea`) uses the existing `DS-1` direct-source code, including undated observations; no new footer code is assigned.
 
-TikTok (`tiktok` / `company_api_tiktok`) uses the existing `DS-1` footer code. Its initial inventory is silent; later undated discoveries retain No time warnings.
+TikTok (`tiktok` / `company_api_tiktok`) and ByteDance (`bytedance` / `company_api_bytedance`) use the existing `DS-1` footer code. Their initial inventories are silent; later undated discoveries retain No time warnings.
