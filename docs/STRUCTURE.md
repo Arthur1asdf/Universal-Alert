@@ -68,6 +68,7 @@ Core application code.
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
 - `runner.py` -- company collection, cache commits, structured cooldown restoration, refusal backoff and warning policies
 - `sitemap.py` -- Bounded XML discovery with durable batches and retryable incomplete details
+- `supplier_api.py` -- complete public supplier pagination, local U.S. eligibility and silent initial inventories
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
 - `workday_board.py` -- Public Workday CXS collection with order-independent current-head rewind verification
 - `workday_urls.py` -- Employer-host and posting validation independent of public Workday board names
@@ -93,6 +94,7 @@ Core application code.
 - `companies/boeing.py` -- Boeing sitemap discovery, paced JobPosting details and durable batches
 - `companies/boozallen.py` -- Booz Allen Hamilton API collection with cached detail checks
 - `companies/brex.py` -- Brex verified Greenhouse tenant and corporate job URL contract
+- `companies/bytedance.py` -- ByteDance global public careers supplier endpoint and anonymous headers
 - `companies/capitalone.py` -- Capital One job-card pagination excluding navigation controls, with original-date details
 - `companies/chewy.py` -- Chewy verified public careers inventory
 - `companies/chime.py` -- Chime verified public Greenhouse board
@@ -161,6 +163,7 @@ Core application code.
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
 - `companies/spotify.py` -- Spotify full Lever board, local technical early-career gates and safe public-JSON diagnostics
 - `companies/stripe.py` -- Stripe full Greenhouse board, local U.S. technical early-career gates and safe diagnostics
+- `companies/tiktok.py` -- TikTok global public careers supplier endpoint and anonymous headers
 - `companies/tmobile.py` -- Paced T-Mobile sitemap discovery with public summary dates and no Workday reads
 - `companies/twilio.py` -- Twilio API collection with cached detail checks and verified newest-first overlap
 - `companies/uber.py` -- Uber API collection with cached detail checks and verified newest-first overlap
@@ -200,6 +203,7 @@ Core application code.
 - `logo_assets/boeing.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/boozallen.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/brex.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/bytedance.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/capitalone.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/chewy.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/chime.png` -- bundled 256px centered logo on opaque white
@@ -268,6 +272,7 @@ Core application code.
 - `logo_assets/spacex.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/spotify.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/stripe.png` -- bundled 256px centered logo on opaque white
+- `logo_assets/tiktok.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/tmobile.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/twilio.png` -- bundled 256px centered logo on opaque white
 - `logo_assets/uber.png` -- bundled 256px centered logo on opaque white
@@ -307,6 +312,7 @@ Core application code.
 - `logo_assets/originals/boeing.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/boozallen.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/brex.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/bytedance.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/capitalone.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/chewy.jpg` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/chime.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -376,6 +382,7 @@ Core application code.
 - `logo_assets/originals/spacex.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/spotify.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/stripe.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
+- `logo_assets/originals/tiktok.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/tmobile.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/twilio.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
 - `logo_assets/originals/uber.png` -- reviewed source artwork; provenance in COMPANY_LOGOS.md
@@ -572,6 +579,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_spotify_company_source.py` -- Spotify real exclusion controls, synthetic tracks, incomplete records, operator reports and cooldowns
 - `test_stress_micron_source.py` -- offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup
 - `test_stripe_company_source.py` -- Stripe live tracks, individual skips, duplicate records, original dates, HTTP recovery and cooldowns
+- `test_supplier_company_sources.py` -- supplier pagination, eligibility, operator errors and silent-baseline publishing regressions
 - `test_temporary_html_warnings.py` -- HTML warnings and escalation across restarts, recovery, source isolation, checkpoints and private-state failures
 - `test_tmobile_company_source.py` -- T-Mobile public date identity, no Workday dependency, pacing, checkpoint and operator recovery
 - `test_track_classification.py`
@@ -637,6 +645,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/boeing_jobs.json` -- Twelve selected Boeing public identities and qualification excerpts; not a complete inventory
 - `company_sources/boozallen_jobs.json` -- selected sanitized Booz Allen internships, graduates and junior control; not the complete inventory
 - `company_sources/brex_jobs.json` -- Three sanitized Brex experienced, foreign and business records
+- `company_sources/bytedance_jobs.json` -- sanitized real ByteDance graduate, internship, business, senior and foreign postings
 - `company_sources/capitalone_campus.json` -- minimal Capital One U.S. campus result HTML with overlapping candidates
 - `company_sources/capitalone_detail.html` -- Capital One internship JobPosting JSON-LD and original date
 - `company_sources/capitalone_intern.json` -- minimal Capital One U.S. internship result HTML and applied facets
@@ -742,6 +751,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `company_sources/spotify_jobs.json` -- Four sanitized Spotify public sales, security, research and foreign engineering excerpts
 - `company_sources/stripe_detail.json` -- Sanitized Stripe SWE internship detail for list identity and original publication-date parity
 - `company_sources/stripe_jobs.json` -- Eleven sanitized Stripe posts: six eligible roles plus foreign, high-school and experienced controls
+- `company_sources/tiktok_jobs.json` -- sanitized real TikTok graduate, internship, business, senior and foreign postings
 - `company_sources/tmobile_jobs.json` -- selected sanitized T-Mobile internships, HR and experienced control records
 - `company_sources/tmobile_public_dates.json` -- minimal public T-Mobile Date Posted and requisition markup, checked November 17
 - `company_sources/twilio_jobs.json` -- sanitized Twilio U.S. inventory and technical candidate details; no live eligible roles

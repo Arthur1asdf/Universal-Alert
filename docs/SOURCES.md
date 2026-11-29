@@ -1353,3 +1353,10 @@ Workday session compatibility was verified on 2026-11-05. Reusing a response ses
 - P&G: Canonical Workday application boards may differ from the discovery board; exact employer host and posting/requisition identity remain mandatory.
 
 - T-Mobile retains canonical board names in validated Workday application links, with employer/requisition checks; publication dates now come from the public careers detail summary without contacting Workday.
+
+### TikTok and ByteDance public supplier APIs
+
+- Registered keys `tiktok` and `bytedance` use the global careers sites' anonymous supplier POST APIs. Complete unfiltered inventories preserve both tracks and every supported technical family; country-code filters returned false empties, so country/career/technical checks run locally. Country evidence comes from the structured location ancestry, not the site language.
+- Search records include descriptions and qualifications. Page size 100 advances by raw rows through an empty array, including short/duplicate-only pages; totals are advisory. Invalid individual records skip quietly; envelope failures, conflicting public IDs and actual bounds fail atomically with shared operator evidence and durable cooldowns. No detail requests or incremental stopping are used.
+- User-authorized undated observations retain `posted_date=None`. Both sources opt into a silent initial/scope-reset baseline: existing jobs never queue, including undated/current/future jobs. Later new discoveries use normal deduplicated delivery. No backfill mode or periodic rescan is introduced.
+- TikTok USDS is a separate officially linked inventory and is **not covered**: the inspected site returned an empty application shell and its anonymous search POST returned HTTP 405. No restriction cause is inferred, and no failing USDS scraper is scheduled. Full rendered-website/API ID parity remains unverified; see [requests and measured coverage](DIRECT_SCRAPER_CURLS.md#tiktok-and-bytedance).

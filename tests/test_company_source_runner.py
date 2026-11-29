@@ -418,12 +418,14 @@ async def test_every_company_prioritizes_swe_without_losing_other_families(
     try:
         first = await runner.run(source_key, DummyHttpClient())
         assert first.canonical_created == 20
-        assert first.deliveries_queued == first.deliveries_suppressed == 10
+        silent = getattr(source, 'suppress_baseline_delivery', False)
+        assert first.deliveries_queued == (0 if silent else 10)
+        assert first.deliveries_suppressed == (20 if silent else 10)
         calls = pipeline.ingest_observations.call_args_list
         assert len(calls) == 2
         expected = [titles[i] for i in [1, 3, 0, 2, 4, 5, 6, 7, 8, 9]]
         for call, historical in zip(calls, [False, True]):
-            assert call.kwargs['suppress_delivery'] is historical
+            assert call.kwargs['suppress_delivery'] is (historical or silent)
             assert [o.title for o in call.args[0]] == expected
             assert len({o.external_id for o in call.args[0]}) == 10
         # Sorting copies into the ingestion batches must not mutate source snapshots.

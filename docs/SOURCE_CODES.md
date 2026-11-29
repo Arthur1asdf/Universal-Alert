@@ -74,3 +74,5 @@ Atlassian (`company_api_atlassian`) uses the existing `DS-1` direct-source code.
 The October 27 additions (`astrolab`, `plaid`, `brex`, `block`, `adyen`, `chime`, `affirm`, `mastercard`, `jpmorgan`, `citi`, `intel`, `qualcomm`, `arm`, `chewy`, `epicgames`, `airbnb`, `cloudflare`, `dell`, `fidelity`, `vanguard`, `wellsfargo`, `zoox`, `redhat`) all use `company_api_<key>` and the existing `DS-1` code; no footer code is added or renumbered.
 
 EA (`ea` / `company_api_ea`) uses the existing `DS-1` direct-source code, including undated observations; no new footer code is assigned.
+
+TikTok (`tiktok` / `company_api_tiktok`) and ByteDance (`bytedance` / `company_api_bytedance`) use the existing `DS-1` footer code. Their initial inventories are silent; later undated discoveries retain No time warnings.

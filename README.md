@@ -344,3 +344,5 @@ Mercury is registered with a complete public Greenhouse board and local U.S. tec
 Public Workday collectors use anonymous requests to avoid invalid upstream session cookies. See [HTTP runtime behavior](docs/ARCHITECTURE.md).
 
 Company discovery includes broad searches alongside vendor career-stage filters, with U.S. and role eligibility checked locally. Workday application board names may migrate without excluding a job. See the [scope audit and verification limits](docs/DISCOVERY_SCOPE_AUDIT.md); these changes await deployment.
+
+TikTok and ByteDance direct sources collect their public global careers APIs and filter U.S. technical internships/new grads locally. Their first successful inventories are silent to prevent channel flooding; only subsequent new discoveries can post, with **No time** when dates are unavailable. The separately linked TikTok USDS board is not included. See [source coverage](docs/SOURCES.md#tiktok-and-bytedance-public-supplier-apis).

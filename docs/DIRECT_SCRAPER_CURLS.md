@@ -4589,3 +4589,42 @@ Retain the existing NBCUniversal collector until the scope comparison and canoni
 | Boeing sitemap | `curl --fail --silent --show-error --max-time 30 https://jobs.boeing.com/sitemap.xml` |
 | Boeing detail | `curl --fail --silent --show-error --max-time 30 https://jobs.boeing.com/job/hazelwood/entry-level-electrical-design-engineer/185/101149300560` |
 | IBM first page | `curl --fail --silent --show-error --max-time 30 --request POST https://www-api.ibm.com/search/api/v2 --header 'Accept: application/json, text/plain, */*' --header 'Content-Type: application/json' --header 'Origin: https://www.ibm.com' --header 'Referer: https://www.ibm.com/' --data-raw '{"appId":"careers","scopes":["careers2"],"query":{"bool":{"must":[{"terms":{"field_keyword_05":["United States"]}}]}},"size":100,"from":0,"sort":[{"dcdate":"desc"},{"_score":"desc"}],"lang":"zz","localeSelector":{},"sm":{"query":"","lang":"zz"},"_source":["_id","title","url","description","language","entitled","field_keyword_05","field_keyword_08","field_keyword_17","field_keyword_18","field_keyword_19","dcdate"]}'` |
+
+## TikTok and ByteDance
+
+Checked **2026-11-29**. Implemented and locally registered as `tiktok` and `bytedance`; deployment is pending. Official sites: [TikTok](https://lifeattiktok.com/search), [ByteDance](https://joinbytedance.com/search). Their Americas early-career pages link back to these search inventories with recruitment/program/city facets. Public JavaScript request builders establish the POST method, JSON body and site headers; no browser network capture or Postman application import was performed. The following standalone requests are Postman-importable without cookies or credentials.
+
+### TikTok search
+
+```bash
+curl 'https://api.lifeattiktok.com/api/v1/public/supplier/search/job/posts' \
+  -H 'Content-Type: application/json' \
+  -H 'accept-language: en-US' \
+  -H 'website-path: tiktok' \
+  -H 'Origin: https://lifeattiktok.com' \
+  --data '{"keyword":"","limit":100,"offset":0,"job_category_id_list":[],"location_code_list":[],"recruitment_id_list":[],"subject_id_list":[],"tag_id_list":[]}'
+```
+
+### ByteDance search
+
+```bash
+curl 'https://jobs.bytedance.com/api/v1/public/supplier/search/job/posts' \
+  -H 'Content-Type: application/json' \
+  -H 'accept-language: en-US' \
+  -H 'website-path: en' \
+  -H 'Origin: https://joinbytedance.com' \
+  -H 'x-tt-env: boe_epam_api' \
+  --data '{"keyword":"","limit":100,"offset":0,"job_category_id_list":[],"location_code_list":[],"recruitment_id_list":[],"subject_id_list":[],"tag_id_list":[]}'
+```
+
+### Pagination, filters and evidence
+
+- Require integer `code=0` and array `data.job_post_list`. `data.count` is advisory. Increase `offset` by actual returned rows (normally 100), continue short or duplicate-only pages, stop only at an empty array. TikTok: offsets 0–4000 return 100-row pages then 82 rows; 4082 is empty. ByteDance: offsets 0–1400 return 100-row pages then 2 rows; 1402 is empty. Bounds are 150 pages/15,000 raw rows; violations fail rather than return partial inventories.
+- Initial complete anonymous probes: TikTok **4,082 unique jobs**, **1,803 U.S.**, **189 eligible internships / 152 eligible graduates**, 42 requests in about 173 seconds; ByteDance **1,402 unique jobs**, **601 U.S.**, **89 eligible internships / 80 eligible graduates**, 16 requests in about 370 seconds. Timings cover broad listing discovery, not a universal fastest-route benchmark. No detail requests are needed in production; full role descriptions/requirements are present in search.
+- The website-sized TikTok offset-12 page advances distinctly. Recruitment `202` returns Intern records, `201` returns Regular graduate-program records, and the combined request returns both (reported counts 1,246, 504, 1,750). Regular alone is not graduate evidence. A Los Angeles `CT_94` query returned 326 TikTok / 18 ByteDance roles; combining Los Angeles with `CT_114` expanded TikTok's result to 524. These are diagnostic filters, not adapter scope restrictions.
+- **Do not filter country with `CN_6`: both APIs returned zero despite explicit U.S. jobs in the full inventory.** Country ancestry uses `location_type=1`, `code=CN_6`, `en_name=United States of America`; retain local validation. Adding `CT_243` to Los Angeles did not expand the tested results, so that historical city code is not assumed active. Broad discovery avoids stale city/program lists and SWE-only filters.
+- Original publication dates and a date-sort control were absent from inspected search builders/records and sampled details. Do not derive dates from numeric IDs, program years or sitemap hints. No incremental stopping is enabled. The user authorized undated jobs but explicitly prohibited baseline posting: all existing observations are persisted silently; only later newly discovered eligible jobs may publish with No time.
+- Individual HTML detail research confirmed matching titles/IDs and public Apply links for TikTok internship `7668725183121000757` and ByteDance graduate `7686732729746950405`; neither supplied `datePosted` or `publish_time`. These pages are not crawled for runtime discovery. Supplier detail diagnostics (GET `/job/posts/<id>` and POST with `{}`) failed with HTTP 400 or provider `code=-9000002`; they are not production requests.
+- Coverage proof is bounded: the full standalone inventories have unique IDs, actual empty terminal pages, and the same endpoint/body contract as the official website. Representative detail identities and site program links were checked. A separate complete rendered-UI ID-set comparison was not captured; exact UI parity is **unverified**, and offset pagination cannot recover jobs never returned during upstream movement. No undocumented sort parameter is sent.
+- TikTok's official USDS team page separately links [USDS positions](https://careers.tiktokusds.com/usds/position). That page returned a 23,776-byte template with empty website configuration; its published `/api/v1/search/job/posts` POST returned HTTP 405 with an empty body. Public `/robots.txt` and `/sitemap.xml` both returned HTTP 404, so no usable sitemap fallback was discovered. **USDS is excluded**, with no inference about the refusal's underlying cause and no known-failing scheduled adapter.
+- Future scope changes must recheck recruitment/program semantics, country coverage, source identity and the discovery-scope revision contract. Adding USDS requires its own verified public collection path and must preserve the silent baseline for newly added scope. Notification choices are companies-6 🇭 TikTok / 🇮 ByteDance, pending deployment and live channel verification.

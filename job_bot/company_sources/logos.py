@@ -20,6 +20,12 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_bytedance": CompanyLogo("ByteDance",
+        "https://sf16-sg.tiktokcdn.com/obj/eden-sg/0eh7lpquhpanuhf/overseaCMSAssets/images/25e7bd32b6e8b3db70fce5c555b187a5dc9d809a-580x100.png",
+        "https://joinbytedance.com/search", "2026-11-29"),
+    "company_api_tiktok": CompanyLogo("TikTok",
+        "https://cdn.sanity.io/images/sq5fussn/production/4d4d3af55ae6c50e0d12cae05cb581c72f14cf06-5538x2225.png",
+        "https://lifeattiktok.com/search", "2026-11-29"),
     "company_api_ea": CompanyLogo("Electronic Arts",
         "https://avatars.githubusercontent.com/u/1637638?s=200&v=4",
         "https://github.com/electronicarts", "2026-10-28"),
