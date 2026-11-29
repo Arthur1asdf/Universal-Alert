@@ -75,6 +75,11 @@ async def test_all_company_logos_persist_and_reach_both_tracks_and_direct_copies
     pipeline = FeedPipeline(config=config, database=database, publisher=publisher, feeds=())
     runner = CompanySourceRunner(config=config, database=database, pipeline=pipeline)
     try:
+        if getattr(source, 'suppress_baseline_delivery', False):
+            # Establish an empty inventory before exercising new-job branding.
+            source.fetch.return_value = CompanySourceResult(source_id=source.source_id, observations=[], pages_checked=1)
+            assert (await runner.run(source_key, SimpleNamespace())).deliveries_queued == 0
+            source.fetch.return_value = CompanySourceResult(source_id=source.source_id, observations=observations, pages_checked=1)
         result = await runner.run(source_key, SimpleNamespace())
         assert result.deliveries_queued == 2
         # The source snapshot stays immutable; enrichment belongs to the shared runner.

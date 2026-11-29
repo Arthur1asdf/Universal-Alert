@@ -40,6 +40,8 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/supplier_api.py": "complete public supplier pagination, local U.S. eligibility and silent initial inventories",
+    "tests/test_supplier_company_sources.py": "supplier pagination, eligibility, operator errors and silent-baseline publishing regressions",
     "docs/DISCOVERY_EFFICIENCY.md": "Verified efficient discovery routes, request savings and remaining coverage gaps",
     "job_bot/company_sources/discovery_scope.py": "Publication scope revisions and checkpoint keys prevent historical backfills",
     "tests/test_discovery_limits.py": "shared inventory-limit diagnostics through the rendered operator report",

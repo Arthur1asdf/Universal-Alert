@@ -290,8 +290,11 @@ class CompanySourceRunner:
 
                     context.stage = "ingest observations"
                     ingest_errors: list[str] = []
+                    silent_baseline = not discovery_baselined and getattr(
+                        source, "suppress_baseline_delivery", False,
+                    )
                     for observations, suppress_delivery in (
-                        (eligible_observations, False),
+                        (eligible_observations, silent_baseline),
                         (historical_observations, True),
                     ):
                         if not observations:
@@ -335,7 +338,8 @@ class CompanySourceRunner:
                             "canonicals_merged": stats.canonicals_merged,
                             "deliveries_queued": stats.deliveries_queued,
                             "deliveries_suppressed": stats.deliveries_suppressed,
-                            "publication_policy": "discovery" if discovery_baselined else "date_baseline",
+                            "publication_policy": ("discovery" if discovery_baselined else
+                                                   "silent_baseline" if silent_baseline else "date_baseline"),
                             **(inventory.metrics() if inventory is not None else {}),
                             **(detail_cache.metrics() if detail_cache is not None else {}),
                         },
