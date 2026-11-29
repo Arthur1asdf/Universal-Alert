@@ -8,12 +8,13 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from job_bot.company_sources.companies.bytedance import ByteDanceSource
 from job_bot.company_sources.companies.tiktok import TikTokSource
 from job_bot.company_sources.public_json import PublicInventoryError
 from test_company_http_recovery import Response, backoff
 from test_riot_company_source import operator_output
 
-SOURCES = [TikTokSource]
+SOURCES = [TikTokSource, ByteDanceSource]
 
 
 def fixture(key='tiktok'):

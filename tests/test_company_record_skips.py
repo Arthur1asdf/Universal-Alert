@@ -12,7 +12,7 @@ from job_bot.utils.feed_normalization import clean_feed_text
 
 
 SOURCES = (
-    'tiktok',
+    'tiktok', 'bytedance',
     "ea",
     'astrolab', 'plaid', 'brex', 'block', 'adyen', 'chime', 'affirm', 'mastercard',
     'jpmorgan', 'citi', 'intel', 'qualcomm', 'arm', 'chewy', 'epicgames', 'airbnb',
@@ -69,7 +69,7 @@ SOURCES = (
 
 
 def fixture_client(key):
-    if key in {'tiktok'}:
+    if key in {'tiktok', 'bytedance'}:
         from test_supplier_company_sources import client, board, fixture
         return client(board(*fixture(key)), board())
     if key in {"microsoft", "northropgrumman"}:
