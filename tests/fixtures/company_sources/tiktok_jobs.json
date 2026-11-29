@@ -1,0 +1,207 @@
+[
+  {
+    "id": "7663028952600807733",
+    "code": "A164945",
+    "title": "Backend Software Engineer Graduate (Feed Safety) - 2027 Start",
+    "description": "The Trust and Safety(TnS) engineering team is responsible for protecting our users from harmful content and abusive behaviors. With the continuous efforts of our trust and safety engineering team, TikTok can provide the best user experience and bring joy to everyone in the world. Our team is responsible for achieving goals by building content moderation process systems, rule engine, strategy systems, feature engine, moderation platforms, data platforms, risk insight systems and all kinds of supportive platforms across TnS organization.\n\nWe are looking for talented individuals to join our team. As a graduate, you will get opportunities to pursue bold ideas, tackle complex challenges, and unlock limitless growth.\nSuccessful candidates must be able to commit to an onboarding date by the end of the year. Please state your availability and graduation date clearly in your resume.\nCandidates can apply to a maximum of two positions and will be considered for jobs in the order you apply. The application limit is applicable to our Company and its affiliates' jobs globally. Applications will be reviewed on a rolling basis - we encourage you to apply early.\n\nResponsibilities - What You'II Do\n- Participate in the overall architecture design and implementation of the data application platforms of the TnS, formulating data application architecture specifications and leading the team to implement them;\n- Participate in optimizing the data application architecture, continuously improving the stability and efficiency of the system, and continuously reducing the complexity and cost of storage, calculation, and service architecture;\n- Design and implement systematic support for data integration, offline development, real-time development, data governance, and BI analysis;\n- Establish good technical influence inside and outside the department, cultivate talents, effectively coach the team, and improve R&D capabilities;",
+    "requirement": "Minimum Qualifications:\n- Individuals who are completing or have recently completed a Bachelor's or above degree in computer science or a related discipline. \n- Experience with software development in at least one of the following programming languages: C++, Python, Java;\n- Be proficient in the technology stack of the server(rpc, message queue, link tracking and service governance, etc.) in distributed / high concurrency scenarios;\n- Experience with big data systems and related technologies (Spark, Flink, ClickHouse, HBase etc.);\n- Great communication and teamwork skills;\n- Experience with data insight and related technologies (machine learning, statistical analysis etc.) is preferred.",
+    "recruit_type": {
+      "id": "201",
+      "name": null,
+      "en_name": "Regular",
+      "i18n_name": "Regular"
+    },
+    "job_subject": {
+      "id": "7602165694713678133",
+      "name": null,
+      "en_name": "Bachelor/Master Graduate - 2027 Start",
+      "i18n_name": "Bachelor/Master Graduate - 2027 Start"
+    },
+    "city_info": {
+      "code": "CT_157",
+      "location_type": 3,
+      "name": null,
+      "en_name": "Seattle",
+      "i18n_name": "Seattle",
+      "parent": {
+        "code": "ST_54",
+        "location_type": 2,
+        "name": null,
+        "en_name": "Washington",
+        "i18n_name": "Washington",
+        "parent": {
+          "code": "CN_6",
+          "location_type": 1,
+          "name": null,
+          "en_name": "United States of America",
+          "i18n_name": "United States of America",
+          "parent": null
+        }
+      }
+    },
+    "channel_online_status": null
+  },
+  {
+    "id": "7668725183121000757",
+    "code": "A197798",
+    "title": "Software Engineer Intern (TikTok - Effects Performance) - 2027 Summer",
+    "description": "About the Team \nCreative Effects are a big part of the TikTok experience. From beauty filters to AI Effect, effects make content creation easy, fun, and dynamic \u2014 but only when they run flawlessly on the phone in your hand. We are the TikTok Effects Performance Team, powering the system behind every filter, AR effect, and visual effect used by hundreds of millions of creators every day. Our mission is to make effects feel smooth, instant, and power-efficient on every device our users hold, from the latest flagship to the most entry-level phone. If you are passionate about real-time rendering and squeezing the most out of mobile hardware, you came to the right place.\n\nYou will be working in the business architecture layer of our self-developed rendering engine \u2014 the system that turns effect assets into a fluid, low-power camera experience. Partnering closely with rendering, algorithm, and camera pipeline teams, you'll help profile and optimize frame rate, first-frame latency, memory footprint, and power consumption, and help build the tooling that makes this work scale. Every millisecond and every milliwatt saved is felt by hundreds of millions of TikTok creators around the world.\n\nWe are looking for talented individuals to join us for an internship. Our internship program offers students hands-on experience, industry exposure, and opportunities to apply their knowledge to real-world challenges while building a strong foundation for personal and professional growth.\nInterns will gain practical experience, explore potential career paths, and participate in social events, learning programs, and development workshops alongside industry professionals.\nCandidates may apply to a maximum of two positions across Our Company and its affiliates globally. Applications will be considered in the order they are submitted.\nApplications are reviewed on a rolling basis, so we encourage you to apply early. Please clearly state your availability in your resume, including your start and end dates.\n\nResponsibilities:\n- Participate in the research and development of the effect performance architecture behind TikTok Camera, the system that delivers smooth, low-power effect experiences to hundreds of millions of creators.\n- Contribute to the design and implementation of new effect capabilities in the business architecture layer of our self-developed rendering engine, to provide a richer and smoother creation experience for users\n- Assist in the design and implementation of automated performance analysis pipelines, such as automatic trace capture, agent-assisted bottleneck analysis, and regression detection, to assess effect performance at various stages\n- Using profiling and optimization techniques such as frame-time analysis, rendering pipeline tuning, and graceful degradation to improve effect experience across a massive range of mobile devices",
+    "requirement": "Minimum Qualifications\n- Currently pursuing an Undergraduate/Graduate in Software Development, Computer Science, Computer Engineering, Computer Graphics, or a related technical discipline.\n- Able to commit to working for 12 weeks during the Summer of\u00a02027. \n- Strong knowledge of data structures and algorithms, proficient in at least one coding language, including but not limited to C++, Python, Javascript.\n- Curiosity towards graphics, real-time rendering, and mobile performance, and outstanding ability to analyze and solve problems.\n- Good grasp of software engineering and how to build a system in a scalable and extensive manner.\n\nPreferred Qualifications \n- Passion about performance and solving challenging problems on real devices.\n- Understanding of real-time rendering and graphics APIs such as OpenGL ES, Metal, or Vulkan.\n- Experience in GPU and rendering performance analysis tools such as RenderDoc, Xcode GPU Debugger, Perfetto, or Snapdragon Profiler.\n- Interest in AI Agent development, and in exploring how LLM-powered tools can improve engineering workflows.",
+    "recruit_type": {
+      "id": "202",
+      "name": null,
+      "en_name": "Intern",
+      "i18n_name": "Intern"
+    },
+    "job_subject": {
+      "id": "7602165701485299973",
+      "name": null,
+      "en_name": "Undergraduate/Master Intern - 2027 Start",
+      "i18n_name": "Undergraduate/Master Intern - 2027 Start"
+    },
+    "city_info": {
+      "code": "CT_1103355",
+      "location_type": 3,
+      "name": null,
+      "en_name": "San Jose",
+      "i18n_name": "San Jose",
+      "parent": {
+        "code": "ST_31",
+        "location_type": 2,
+        "name": null,
+        "en_name": "California",
+        "i18n_name": "California",
+        "parent": {
+          "code": "CN_6",
+          "location_type": 1,
+          "name": null,
+          "en_name": "United States of America",
+          "i18n_name": "United States of America",
+          "parent": null
+        }
+      }
+    },
+    "channel_online_status": null
+  },
+  {
+    "id": "7704516821500037429",
+    "code": "A136226A",
+    "title": "Business Development Project Intern (TikTok Shop - US Operation) - 2026 Start",
+    "description": "The US Operations team onboards sellers, drives business growth, improves user experience, and provides operations and sales support in the US market. We are organized into Category Management teams that acquire new brands and incubate and accelerate them on TikTok Shop, alongside Central teams covering creator operations, campaign operations, projects, and agency partnerships, working with cross-functional and category teams to grow GMV across merchants of every size.\n\nAs the business grows, we take on complex challenges across seller growth and creator and agency ecosystem development.\n\nYou will shape merchant success, user experience, and the next phase of e-commerce growth in the US.\n\nThe commerce industry has seen tremendous growth in recent years and has become a hotly contested space amongst leading Internet companies, and its future growth cannot be underestimated. We aim to bring discovery, inspiration, and joy back to shopping by making TikTok the commerce channel of choice for merchants, creators, and affiliates.\n\nYou've seen the virality and impact of #TikTokMadeMeBuyIt. Come join the team that is helping scale that phenomenon, and pioneer Content & Creator commerce in the US. We aim to bring discovery, inspiration, and joy back to shopping by making TikTok the leading, on-trend commerce platform of choice for brands, creators, and shoppers. We are an entrepreneurial team, passionate about shaping the future of shopping.\n\nWith more than 1 billion loyal users globally, TikTok is the ideal platform to deliver a brand new and exciting shopping experience to our users. TikTok is already the place where trends first surface, and where brands, creators, and consumers are already connected in meaningful ways. We are looking for passionate and talented people to join our commercial team in the US, to help build an e-commerce ecosystem that is innovative, secure, and intuitive for our users and partners alike. \n\nAs a Project Intern, you will contribute to impactful short-term projects and gain hands-on experience in a fast-paced, professional environment. This internship offers the opportunity to develop practical skills, apply your knowledge to real-world challenges, and explore your career interests.\nApplications are reviewed on a rolling basis, so we encourage you to apply early.\n\nResponsibilities:\n- Merchant research and lead generation: Research prospective brands, retailers, and sellers; assess their business profiles and category fit; identify relevant decision-makers; and build prioritized outreach lists.\n- Sales outreach and follow-up: Support merchant outreach through email, LinkedIn, and other channels. Prepare communication materials, coordinate meetings, and follow up with prospects to advance recruitment opportunities.\n- Merchant onboarding: Track onboarding progress, collect required information, coordinate with merchants and internal teams, and flag blockers to help sellers complete registration and launch.\n- Partnership and event support: Support collaboration with commerce agencies and internal sales and marketing teams on merchant referrals, recruitment campaigns, and events. Assist with prospect research, invitations, event coordination, and post-event follow-up.\n- Data analysis and reporting: Maintain accurate merchant and project trackers, validate lead data, and prepare regular reports on outreach, pipeline progress, and onboarding conversion. Identify gaps and recommend follow-up actions.\n- Project coordination: Take ownership of assigned tasks and workstreams, track milestones and deadlines, communicate progress, and follow through on outstanding action items.",
+    "requirement": "Minimum Qualifications:\n- Currently pursuing a Bachelor\u2019s degree with strong interest in Marketing, Business, Data Analytics, Economics, or a related field.\n- Prior internship, work, or hands-on project experience in at least one of the following areas: sales or business development, project management, or data analysis.\n- Proficiency in Excel or Google Sheets, with the ability to organize and validate data, use lookup functions and pivot tables, and translate findings into clear observations.\n- Strong written and verbal communication skills in English, with the ability to prepare professional outreach messages and communicate effectively with merchants, partners, and internal teams.\n- Strong organizational skills and attention to detail, particularly when handling contact information, tracking project status, and preparing reports.\n- A proactive approach and strong ownership: comfortable asking questions, identifying blockers early, following up independently, and completing tasks within agreed timelines.\n- Ability to manage multiple priorities and adapt to changing business needs. \n\nPreferred Qualifications:\n- Experience with e-commerce, merchant outreach, agency partnerships, or event coordination.\n- Experience analyzing large datasets and creating business insights.\n- Experience working with sellers, merchants, brands, creators, or external partners.\n- Familiarity with TikTok Shop, social commerce, or other marketplace platforms.\n- Strong business judgment and ability to prioritize in a rapidly changing environment.\n- Experience or interest in e-commerce, social commerce, merchant operations, or agency partnerships is a plus.",
+    "recruit_type": {
+      "id": "202",
+      "name": null,
+      "en_name": "Intern",
+      "i18n_name": "Intern"
+    },
+    "job_subject": {
+      "id": "7391494724038953254",
+      "name": null,
+      "en_name": "Project Intern",
+      "i18n_name": "Project Intern"
+    },
+    "city_info": {
+      "code": "CT_94",
+      "location_type": 3,
+      "name": null,
+      "en_name": "Los Angeles",
+      "i18n_name": "Los Angeles",
+      "parent": {
+        "code": "ST_31",
+        "location_type": 2,
+        "name": null,
+        "en_name": "California",
+        "i18n_name": "California",
+        "parent": {
+          "code": "CN_6",
+          "location_type": 1,
+          "name": null,
+          "en_name": "United States of America",
+          "i18n_name": "United States of America",
+          "parent": null
+        }
+      }
+    },
+    "channel_online_status": null
+  },
+  {
+    "id": "7670251811510487301",
+    "code": "A49645",
+    "title": "Senior Software Engineering Manager, Global E-commerce - Global E-Commerce Core Shopping & Experience",
+    "description": "Global E-commerce is a discovery-driven e-commerce business, working to become a destination for users to discover and buy good products at affordable prices. We build a shopping experience that feels tailored to each user, and a platform merchants can rely on across live and short-video commerce.\n\nThe Core Shopping and Experience team owns the core shopping experience: product details, shopping cart, transaction experience, and after-sales support. We drive a smooth journey for millions of users from product discovery through after-sales, building trust between users, sellers, and the platform.\n\nYou will build and improve the core shopping systems every buyer and seller depends on, shaping every transaction and interaction from discovery through after-sales.\n\nWe're looking for an experienced Senior Manager to lead a backend, frontend, and full-stack engineering team responsible for building critical commerce capabilities that support customer trust, transaction reliability, and post-purchase experiences. This leader will help define the technical vision, drive execution across cross-functional teams, and build highly available distributed systems that operate at global scale.\n\nResponsibilities:\n- As a senior leader, you will own a major line of business within the Global E-commerce team, collaborating closely with cross-functional partners to define strategy and shape the product and technology roadmap.\n- You will oversee system architecture and ensure engineering excellence across the core shopping business domain, driving technical decisions and maintaining high-quality standards.\n- You will coach and develop engineers and tech leads, fostering a culture of growth, innovation, and high performance.\n- Own the architecture and delivery of large-scale backend services supporting critical customer-facing shopping experiences.\n- Design and build highly available distributed systems that power high-volume online transactions and post-purchase customer journeys.\n- Drive technical direction for systems that prioritize reliability, performance, scalability, and customer trust.",
+    "requirement": "Minimum Qualifications: \n- A minimum of 5 years of software engineering management experience leading backend teams responsible for mission-critical online services with high availability and low latency.\n- Around 5 years or more of e-commerce experience developing customer-facing commerce payments and logistics experiences such as checkout, order management, payments, returns, refunds, customer accounts, notifications, or post-purchase services.\n- Data-driven mindset and comfort working with business and operational metrics.\n- Excellent communication skills, with the ability to influence and collaborate across diverse, global teams..\n  \nPreferred Qualification:\n- High emotional intelligence, with the ability to handle conflicts, foster collaboration, and influence outcomes in ambiguous situations.\n- Prior experience working with distributed teams across multiple time zones.\n- Passion for building products that directly impact millions of end users.",
+    "recruit_type": {
+      "id": "101",
+      "name": null,
+      "en_name": "Regular",
+      "i18n_name": "Regular"
+    },
+    "job_subject": null,
+    "city_info": {
+      "code": "CT_1103355",
+      "location_type": 3,
+      "name": null,
+      "en_name": "San Jose",
+      "i18n_name": "San Jose",
+      "parent": {
+        "code": "ST_31",
+        "location_type": 2,
+        "name": null,
+        "en_name": "California",
+        "i18n_name": "California",
+        "parent": {
+          "code": "CN_6",
+          "location_type": 1,
+          "name": null,
+          "en_name": "United States of America",
+          "i18n_name": "United States of America",
+          "parent": null
+        }
+      }
+    },
+    "channel_online_status": null
+  },
+  {
+    "id": "7670049572916267317",
+    "code": "A141466A",
+    "title": "AI Security Analysis Intern (TikTok Shop-Security)- 2027 Start",
+    "description": "About the team\nTikTok Shop is a content e-Commerce business with international short video product as the carrier. It is committed to becoming the first choice for users to discover and purchase good products with affordable prices. TikTok Shop business team hopes to provide users with more tailored and efficient consumption experience, enabling merchants to receive reliable platform services in different scenarios such as live e-commerce, short video content e-commerce, thereby making more affordable and high-quality products easily accessible and improving lives.\n\nAs a Singapore team, we are responsible for security threat analysis in the non-China region and producing technical solutions. Our key areas include, but are not limited to, information leakage analysis, anti-scraping detection, device & account security analysis, traffic security analysis, data profiling, and building general awareness capabilities. We collaborate with business partners, engineers, and blue team members to provide a trusted shopping environment for e-commerce platform participants.\n\nResponsibilities\n- Adopt AI technologies to identify abnormal traffic, detect anomalous user behavior patterns, and empower intelligent attack traceability to dispose of complex and variant security incidents efficiently.\n- Build machine traffic identification models using machine learning algorithms to effectively identify crawler traffic in e-commerce business scenarios and implement corresponding disposal and interception strategies.\n- Conduct traceability analysis on e-commerce security incident cases based on system logs, traffic data, and intelligence data, and summarise mainstream attack methods and threat characteristics.\n- Conduct incident response and traceability analysis for traffic security incidents in the e-commerce field, sort out attack paths and defense vulnerabilities, and output standardized incident analysis reports and optimization suggestions.\n\nWe are looking for talented individuals to join us for an internship. Our internship program offers students hands-on experience, industry exposure, and opportunities to apply their knowledge to real-world challenges while building a strong foundation for personal and professional growth.\nInterns will gain practical experience, explore potential career paths, and participate in social events, learning programs, and development workshops alongside industry professionals.\nCandidates may apply to a maximum of two positions across Our Company and its affiliates globally. Applications will be considered in the order they are submitted.\nApplications are reviewed on a rolling basis, so we encourage you to apply early. Please clearly state your availability in your resume, including your start and end dates.\n\nCandidates who pass resume screening will be invited to participate in Our Company's technical online assessment.",
+    "requirement": "Minimum Qualifications: \n- Currently pursuing a Undergraduate in Computer Science, Computer Engineering or a related technical discipline.\n- Gain a deep understanding of machine learning fundamentals and master anomaly detection, graph neural networks, temporal modeling, and cluster analysis. Good data analysis skills, with experience in security log analysis/mining, and strategy development. \n- Coding experience with general purpose development tools (e.g. Python, Spark, SQL).\n- Solid foundation in computer science and network security, with an understanding of common cyber attacks and defense countermeasures.\n\nPreferred Qualifications:\n- Good communication skills to support cross-team collaborations, enthusiastic about learning new technologies and tackling challenging problems in a fast-paced work environment.\n- Familiar with internet business risk scenarios, common black and gray industry chain operations, and cheating techniques.",
+    "recruit_type": {
+      "id": "202",
+      "name": null,
+      "en_name": "Intern",
+      "i18n_name": "Intern"
+    },
+    "job_subject": {
+      "id": "7602165701485299973",
+      "name": null,
+      "en_name": "Undergraduate/Master Intern - 2027 Start",
+      "i18n_name": "Undergraduate/Master Intern - 2027 Start"
+    },
+    "city_info": {
+      "code": "CT_163",
+      "location_type": 3,
+      "name": null,
+      "en_name": "Singapore",
+      "i18n_name": "Singapore",
+      "parent": {
+        "code": "ST_100785",
+        "location_type": 2,
+        "name": null,
+        "en_name": "Singapore",
+        "i18n_name": "Singapore",
+        "parent": {
+          "code": "CN_25",
+          "location_type": 1,
+          "name": null,
+          "en_name": "Singapore",
+          "i18n_name": "Singapore",
+          "parent": null
+        }
+      }
+    },
+    "channel_online_status": null
+  }
+]

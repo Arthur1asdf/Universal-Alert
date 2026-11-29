@@ -1,54 +1,23 @@
-"""Synthetic supplier records exercise complete discovery and silent baselines."""
+"""Real supplier fixtures; synthetic mutations exercise scope and atomic failures."""
 import copy
 import json
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 
-from job_bot.company_sources.supplier_api import SupplierSource
-from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
-
-
-class SupplierTestSource(SupplierSource):
-    key = 'supplier_test'
-    source_id = 'company_api_supplier_test'
-    company_name = 'Supplier Test'
-    source_url = 'https://careers.example.com/search'
-    api_url = 'https://careers.example.com/api/search'
-    headers = {'Content-Type': 'application/json'}
-
-
-@pytest.fixture(autouse=True)
-def register_test_source(monkeypatch):
-    monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, SupplierTestSource.key, SupplierTestSource)
-
+from job_bot.company_sources.companies.tiktok import TikTokSource
 from job_bot.company_sources.public_json import PublicInventoryError
 from test_company_http_recovery import Response, backoff
 from test_riot_company_source import operator_output
 
-SOURCES = [SupplierTestSource]
+SOURCES = [TikTokSource]
 
 
-def fixture(key='supplier_test'):
-    """Synthetic supplier-format cases; real employer evidence arrives at integration."""
-    country = dict(code='CN_6', en_name='United States of America', location_type=1, parent=None)
-    state = dict(code='ST_31', en_name='California', location_type=2, parent=country)
-    city = dict(code='CT_94', en_name='Los Angeles', location_type=3, parent=state)
-    intern = dict(id='2', title='Software Engineer Intern', description='Build software systems.',
-        requirement='Currently enrolled in a computer science degree.', city_info=city,
-        recruit_type=dict(id='202', en_name='Intern'), job_subject=None, channel_online_status=None)
-    grad = copy.deepcopy(intern)
-    grad.update(id='1', title='Software Engineer Graduate',
-        recruit_type=dict(id='201', en_name='Regular'),
-        job_subject=dict(id='123', en_name='Bachelor/Master Graduate - 2027 Start'))
-    business, senior, foreign = (copy.deepcopy(intern) for _ in range(3))
-    business.update(id='3', title='Business Development Intern')
-    senior.update(id='4', title='Senior Software Engineer')
-    foreign.update(id='5')
-    foreign['city_info']['parent']['parent'].update(code='CN_1', en_name='China')
-    return [grad, intern, business, senior, foreign]
+def fixture(key='tiktok'):
+    return json.loads(Path(f'tests/fixtures/company_sources/{key}_jobs.json').read_text())
 
 
 def job(record_id='42', *, graduate=False, **changes):
@@ -68,7 +37,7 @@ def client(*pages):
 
 @pytest.mark.parametrize('source', SOURCES)
 @pytest.mark.asyncio
-async def test_inventory_and_empty_terminal(source):
+async def test_real_inventory_and_empty_terminal(source):
     rows = fixture(source.key)
     http = client(board(*rows), board())
     result = await source(http).fetch()
@@ -108,7 +77,7 @@ async def test_advisory_totals_short_duplicate_invalid_pages_continue(source, to
 @pytest.mark.parametrize('value', ['', {}, [], True, 99, '<p></p>'])
 @pytest.mark.asyncio
 async def test_unknown_individual_records_skip_without_error(field, value, caplog):
-    result = await SupplierTestSource(client(board(job(), job('43', **{field:value}), job('44')), board())).fetch()
+    result = await TikTokSource(client(board(job(), job('43', **{field:value}), job('44')), board())).fetch()
     assert {o.external_id for o in result.observations} == {'42', '44'}
     assert result.rejected == 1
     assert not any(r.levelno >= 40 for r in caplog.records)
@@ -125,7 +94,7 @@ async def test_unknown_individual_records_skip_without_error(field, value, caplo
     {'id':'../../private'}, {'id':'https://evil.example'},
 ])
 def test_exclusions(changes):
-    source = SupplierTestSource(None)
+    source = TikTokSource(None)
     row = source.public_record(job(**changes))
     assert row is None or source.to_observation(row) is None
 
@@ -133,7 +102,7 @@ def test_exclusions(changes):
 @pytest.mark.parametrize('title', ['Hardware Engineer Intern', 'Electrical Engineer Intern',
     'Data Scientist Intern', 'UX Design Intern', 'Product Manager Intern', 'Security Engineer Intern'])
 def test_supported_technical_families(title):
-    source = SupplierTestSource(None)
+    source = TikTokSource(None)
     assert source.to_observation(source.public_record(job(title=title)))
 
 
@@ -141,7 +110,7 @@ def test_supported_technical_families(title):
     'Preferred Qualifications\n3 years of industry experience.',
     'A graduate degree or 3 years of industry experience.'])
 def test_optional_and_degree_alternative_experience(requirement):
-    source = SupplierTestSource(None)
+    source = TikTokSource(None)
     assert source.to_observation(source.public_record(job(requirement=requirement)))
 
 
@@ -156,7 +125,7 @@ def test_country_tree(mutation):
         row['city_info']['location_type'] = 999
     else:
         row['city_info']['parent']['location_type'] = 3
-    source = SupplierTestSource(None)
+    source = TikTokSource(None)
     normalized = source.public_record(row)
     assert normalized is None or source.to_observation(normalized) is None
 
@@ -239,7 +208,7 @@ async def test_silent_baseline_restart_then_new_jobs_publish(config_factory, sou
     {'channel_online_status':1.0},
 ])
 def test_unknown_metadata_or_conflicting_tracks_are_skipped(changes):
-    source = SupplierTestSource(None)
+    source = TikTokSource(None)
     row = source.public_record(job(**changes))
     assert row is None or source.to_observation(row) is None
 

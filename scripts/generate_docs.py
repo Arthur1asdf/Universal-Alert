@@ -40,6 +40,8 @@ ROOT_FILES = [
 
 # Known file descriptions -- add entries here when you add new files
 KNOWN_DESCRIPTIONS: dict[str, str] = {
+    "job_bot/company_sources/companies/tiktok.py": "TikTok global public careers supplier endpoint and anonymous headers",
+    "tests/fixtures/company_sources/tiktok_jobs.json": "sanitized real TikTok graduate, internship, business, senior and foreign postings",
     "job_bot/company_sources/supplier_api.py": "complete public supplier pagination, local U.S. eligibility and silent initial inventories",
     "tests/test_supplier_company_sources.py": "supplier pagination, eligibility, operator errors and silent-baseline publishing regressions",
     "docs/DISCOVERY_EFFICIENCY.md": "Verified efficient discovery routes, request savings and remaining coverage gaps",

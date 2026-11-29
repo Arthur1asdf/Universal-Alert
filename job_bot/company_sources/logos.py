@@ -20,6 +20,9 @@ class CompanyLogo:
 
 
 COMPANY_LOGOS: dict[str, CompanyLogo] = {
+    "company_api_tiktok": CompanyLogo("TikTok",
+        "https://cdn.sanity.io/images/sq5fussn/production/4d4d3af55ae6c50e0d12cae05cb581c72f14cf06-5538x2225.png",
+        "https://lifeattiktok.com/search", "2026-11-29"),
     "company_api_ea": CompanyLogo("Electronic Arts",
         "https://avatars.githubusercontent.com/u/1637638?s=200&v=4",
         "https://github.com/electronicarts", "2026-10-28"),
