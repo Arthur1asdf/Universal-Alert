@@ -197,3 +197,8 @@ Destructive PostgreSQL tests use `POSTGRES_TEST_DATABASE_URL` (database name sta
 
 - Real job fixtures with application deadlines must replay a fixed capture-era clock. Pair historical acceptance checks with a fixed post-deadline rejection check; do not change production eligibility or repeatedly extend fixture deadlines to keep tests green.
 - Morgan Stanley adapter, shared record-skip and blocked-detail tests explicitly use `morganstanley_verification_date` from `tests/conftest.py`. Imported fixture clients do not inherit another test module's autouse fixtures. Keep the deadline-day acceptance, next-day/future rejection and eligible-sibling recovery assertions when extending this coverage.
+
+- Dell's synthetic `job()` test builder clears the captured application's closing
+  deadline. Keep real deadlines in the recorded fixture and exercise them with a
+  fixed clock; unrelated validation/cache/workflow tests must not expire as the
+  calendar advances. The synthetic-job regression also runs against a 2035 clock.

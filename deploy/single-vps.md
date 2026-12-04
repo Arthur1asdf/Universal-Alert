@@ -272,3 +272,10 @@ localhost. The scripts have been exercised on the Lightsail host as described be
 - Internship: 370 direct cards and 19 refresh placeholders. New-grad: 294 direct cards, no placeholders. Historical direct-only cards can retain older direct titles/locations; six differed from their latest snapshot. Missing snapshots display no old aggregator fields and wait for a successful direct observation. Counts include copies across category and All Jobs threads and can grow with normal polling.
 - Discord PATCH rate limits delayed cleanup; the SDK retried successfully. No direct-copy or migration failures were observed in the deployment window. Development destinations were untouched.
 - Root-only backups: `/var/backups/job-bot/before-direct-isolation-20261021.dump` and `/var/backups/job-bot/direct-isolation-20261021T020958Z.json`. Final repeated audit: `/var/backups/job-bot/direct-isolation-20261021T021758Z.json` (UTC filenames).
+
+## Copy-links-below rollout (2026-12-03, America/New_York)
+
+- Website PR #3 deployed successfully on Vercel; the existing signed endpoint remains `https://www.arthurteng.dev/api/discord/interactions`.
+- Bot PR #102 deployed through `job-bot-auto-update.service` as `be0f4cc`; production readiness and core polling were verified. No database or environment changes were needed.
+- Requested message `1577935540697698338` is in SWE thread `1548574827030384682`, under parent `1548552951721623582`. All 42 bot job cards from it through `1578206531365773425` received Copy links below. Every edit was read back; content, embeds and attachment IDs were preserved. The private VPS audit is `/tmp/copy-below-card-audit.json`.
+- GitHub's PR workflow failed separately on 78 Dell fixture tests after their inherited real closing deadline expired; 14,620 other tests passed. Synthetic jobs now omit that deadline while captured-date enforcement tests retain it. Production deployment above used the normal VPS updater directly.
