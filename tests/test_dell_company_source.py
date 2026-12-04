@@ -20,7 +20,8 @@ def job(number=1, title='Software Engineer Intern', description='Currently enrol
     pair=fixture()[0]
     for r in pair.values():r.update(Id=str(number),Title=title)
     pair['listing']['PostedDate']=date[:10]
-    pair['detail'].update(ExternalPostedStartDate=date,ExternalDescriptionStr=description,
+    # Synthetic jobs stay open; real captured deadlines remain in fixture().
+    pair['detail'].update(ExternalPostedEndDate=None,ExternalPostedStartDate=date,ExternalDescriptionStr=description,
         ExternalQualificationsStr=None,ExternalResponsibilitiesStr=None)
     return pair
 
@@ -103,3 +104,11 @@ async def test_real_posting_deadlines_are_enforced():
     with patch('job_bot.company_sources.oracle_board.datetime', wraps=datetime) as clock:
         clock.now.return_value = datetime(2027, 1, 1, tzinfo=UTC)
         assert not (await DellSource(client(expired)).fetch()).observations
+
+
+@pytest.mark.asyncio
+async def test_synthetic_jobs_do_not_expire_with_captured_fixture_deadlines():
+    with patch('job_bot.company_sources.oracle_board.datetime', wraps=datetime) as clock:
+        clock.now.return_value = datetime(2035, 1, 1, tzinfo=UTC)
+        assert len((await DellSource(client([job()])).fetch()).observations) == 1
+    assert fixture()[0]['detail']['ExternalPostedEndDate'] is not None

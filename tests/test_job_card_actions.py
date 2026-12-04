@@ -151,7 +151,7 @@ async def test_buttons_reach_primary_category_and_all_jobs_cards(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("button_index", [0, 1])
+@pytest.mark.parametrize("button_index", [0, 1, 2])
 @pytest.mark.parametrize("error", [
     TimeoutError("private-secret https://example.com/?token=private-token"),
     discord.NotFound(SimpleNamespace(status=404, reason="Not Found"),
@@ -170,6 +170,9 @@ async def test_response_failure_reaches_operator_without_tokens_or_replaying(con
         interaction.response.defer = AsyncMock()
         interaction.followup = SimpleNamespace(send=interaction.response.send_message)
         async def history(**options):
+            if button_index == 2:
+                yield SimpleNamespace(author=SimpleNamespace(id=42), embeds=[discord.Embed(url=URL)])
+                raise error
             if False:
                 yield None
         interaction.channel = SimpleNamespace(history=history)
@@ -178,10 +181,13 @@ async def test_response_failure_reaches_operator_without_tokens_or_replaying(con
         with capture_error_logs() as failures:
             # Exercise discord.py's callback exception path, including on_error.
             interaction.data = {"custom_id": COPY_LINK_CUSTOM_ID, "component_type": 2}
-            await view._scheduled_task(view.children[button_index], interaction)
+            await view._scheduled_task(view.children[min(button_index, 1)], interaction)
     finally:
         logger.removeHandler(handler)
-    interaction.response.send_message.assert_awaited_once()
+    if button_index == 2:
+        interaction.response.send_message.assert_not_awaited()
+    else:
+        interaction.response.send_message.assert_awaited_once()
     assert len(failures) == 1
     reporter = ScrapeStatusReporter(router.config, log_threads=router)
     reporter.bind_client(router.client)
@@ -191,7 +197,7 @@ async def test_response_failure_reaches_operator_without_tokens_or_replaying(con
     attachment = thread.files[-1].decode()
     for section in ("Operation:", "Observed:", "Metrics:", "Expected:", "Impact:", "Next:", "Cause:"):
         assert section in rendered
-    for evidence in ("channel=111", "message=777", "response_attempts=1", "operation=", "unavailable",
+    for evidence in ("channel=111", "message=777", f"response_attempts={0 if button_index == 2 else 1}", "operation=", "unavailable",
                      "receipts and subscriber notifications remain unchanged", "no automatic replay"):
         assert evidence in attachment
     for secret in ("private-secret", "private-token", URL, "Signature"):
