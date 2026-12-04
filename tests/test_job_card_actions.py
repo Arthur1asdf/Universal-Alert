@@ -151,24 +151,34 @@ async def test_buttons_reach_primary_category_and_all_jobs_cards(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("button_index", [0, 1])
 @pytest.mark.parametrize("error", [
     TimeoutError("private-secret https://example.com/?token=private-token"),
     discord.NotFound(SimpleNamespace(status=404, reason="Not Found"),
                      {"code": 10062, "message": "private-secret"}),
 ])
-async def test_response_failure_reaches_operator_without_tokens_or_replaying(config_factory, error):
+async def test_response_failure_reaches_operator_without_tokens_or_replaying(config_factory, error, button_index):
     router, _ = setup_logs(config_factory)
     router.config.discord_alert_user_id = 261567689770795009
     handler = DiscordErrorAlerts(router)
     logger.addHandler(handler)
     interaction = interaction_for(discord.Embed(url=URL))
     interaction.response.send_message.side_effect = error
+    if button_index:
+        interaction.id = 999
+        interaction.message.author = SimpleNamespace(id=42)
+        interaction.response.defer = AsyncMock()
+        interaction.followup = SimpleNamespace(send=interaction.response.send_message)
+        async def history(**options):
+            if False:
+                yield None
+        interaction.channel = SimpleNamespace(history=history)
     view = JobCardActions()
     try:
         with capture_error_logs() as failures:
             # Exercise discord.py's callback exception path, including on_error.
             interaction.data = {"custom_id": COPY_LINK_CUSTOM_ID, "component_type": 2}
-            await view._scheduled_task(view.children[0], interaction)
+            await view._scheduled_task(view.children[button_index], interaction)
     finally:
         logger.removeHandler(handler)
     interaction.response.send_message.assert_awaited_once()
@@ -189,3 +199,52 @@ async def test_response_failure_reaches_operator_without_tokens_or_replaying(con
     assert thread.contents[-1] == "<@261567689770795009>"
     if isinstance(error, discord.HTTPException):
         assert "HTTP 404" in attachment and "discord_code=10062" in attachment
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("long", [False, True])
+async def test_copy_below_reads_only_later_same_author_cards_in_order(long):
+    interaction = interaction_for(discord.Embed(url=URL))
+    interaction.id = 999
+    interaction.message.author = SimpleNamespace(id=42)
+    interaction.response.defer = AsyncMock()
+    interaction.followup = SimpleNamespace(send=AsyncMock())
+    next_url = URL + ("x" * 2000 if long else "2")
+
+    async def history(**options):
+        assert options == dict(limit=None, after=interaction.message, before=discord.Object(id=999), oldest_first=True)
+        for author, embeds in [(17, [discord.Embed(url='https://other.example')]),
+                                (42, []), (42, [discord.Embed(url=next_url)])]:
+            yield SimpleNamespace(author=SimpleNamespace(id=author), embeds=embeds)
+
+    interaction.channel = SimpleNamespace(history=history)
+    captured = []
+
+    async def respond(content, **options):
+        assert options['ephemeral'] is True
+        assert options['allowed_mentions'].to_dict() == {'parse': []}
+        captured.append(options['file'].fp.read().decode() if 'file' in options else content)
+
+    interaction.followup.send.side_effect = respond
+    await JobCardActions().children[1].callback(interaction)
+    interaction.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    assert URL + '\n' + next_url in captured[0]
+    assert 'other.example' not in captured[0]
+
+
+@pytest.mark.asyncio
+async def test_copy_below_failure_never_returns_partial_links():
+    interaction = interaction_for(discord.Embed(url=URL))
+    interaction.id = 999
+    interaction.message.author = SimpleNamespace(id=42)
+    interaction.response.defer = AsyncMock()
+    interaction.followup = SimpleNamespace(send=AsyncMock())
+
+    async def history(**options):
+        yield SimpleNamespace(author=SimpleNamespace(id=42), embeds=[discord.Embed(url=URL)])
+        raise TimeoutError('secret')
+
+    interaction.channel = SimpleNamespace(history=history)
+    with pytest.raises(TimeoutError):
+        await JobCardActions().children[1].callback(interaction)
+    interaction.followup.send.assert_not_awaited()
