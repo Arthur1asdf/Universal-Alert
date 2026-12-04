@@ -6,7 +6,9 @@ deduplicates using available company, title, location, and application-link evid
 and publishes to separate Discord channels. Uncertain matches still publish with a
 warning linking to an earlier post in the same track channel.
 
-New job cards include **Copy link** beneath the embed. It privately shows the
+New job cards include **Copy link** and **Copy links below** beneath the embed.
+The latter privately returns this card’s link and later job links in the same
+channel, in display order, with a text attachment for long lists. It privately shows the
 application URL in a code block for copying; Discord bot buttons cannot write
 directly to your clipboard. Long links are supplied in a text attachment.
 Deploy the shared website's matching interaction handler and restart the scraper
