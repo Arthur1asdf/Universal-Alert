@@ -103,3 +103,54 @@ async def test_real_posting_deadlines_are_enforced():
     with patch('job_bot.company_sources.oracle_board.datetime', wraps=datetime) as clock:
         clock.now.return_value = datetime(2027, 1, 1, tzinfo=UTC)
         assert not (await JPMorganSource(client(expired)).fetch()).observations
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('variant', ['outage', 'redirect', 'wrong_host', 'wrong_mime', 'script', 'challenge', 'generic'])
+async def test_oracle_unplanned_outage_requires_matching_api_and_visible_notice(config_factory, variant):
+    from test_company_http_recovery import Response
+    from test_workday_availability import system
+
+    async def respond(method, url, **kwargs):
+        notice = 'The Oracle Cloud Fusion Applications service you are trying to access is temporarily unavailable.'
+        if variant == 'script':
+            notice = f'<script>{notice}</script>'
+        if variant == 'generic':
+            notice = 'Unexpected response'
+        response = Response(f'<html><title>Unplanned Outage</title><body>{notice} private-body</body></html>',
+                            status=302)
+        response.url = 'https://example.org/' if variant == 'wrong_host' else url + '?finder=private-query'
+        response.headers['Content-Type'] = 'text/plain' if variant == 'wrong_mime' else 'text/html; charset=UTF-8'
+        if variant == 'redirect':
+            response.headers['Location'] = 'https://example.org/private-redirect'
+        if variant == 'challenge':
+            response.headers['cf-mitigated'] = 'challenge'
+        return response
+
+    async with system(config_factory(), ('jpmorgan',), respond) as bot:
+        stats = await bot.run()
+        assert stats.observations == stats.deliveries_queued == stats.baselines_completed == 0
+        assert bot.clients[0].request_attempts == 1
+        state = await bot.database.get_feed_state(JPMorganSource.source_id)
+        assert not state['baseline_complete'] and state['last_success_at'] is None
+        report = bot.messages[0]
+        rendered = json.dumps([message['embed'].to_dict() for message in bot.messages])
+        if variant == 'outage':
+            assert stats.source_results[0].status == 'unavailable' and not stats.errors
+            assert report['content'] is None and not report['allowed_mentions'].users
+            bot.threads.copy_error.assert_not_awaited()
+            run = await bot.database.get_latest_source_run(JPMorganSource.source_id)
+            assert json.loads(run['metadata'])['availability_signal'] == 'oracle_fusion_unplanned_outage'
+            evidence = report['attachments']['scrape-warnings.txt']
+            assert 'Oracle outage' in rendered and 'Workday' not in rendered + evidence
+            for field in ('unplanned outage', 'HTTP 302 without Location', 'page=1', 'body_chars=',
+                          'network_attempts=1', 'Expected:', 'no partial observations', 'next due', 'unknown'):
+                assert field in evidence
+        else:
+            assert stats.source_results[0].status == 'failed'
+            assert report['content'] == '<@123>'
+            bot.threads.copy_error.assert_awaited_once()
+            evidence = report['attachments']['scrape-errors.txt']
+            assert 'unplanned outage' not in evidence
+            assert '302' in evidence and 'Expected:' in evidence and 'Impact:' in evidence and 'Next:' in evidence
+        assert 'private-' not in rendered + evidence

@@ -187,6 +187,27 @@ class WorkdayUnavailableError(HttpResponseError):
     """Workday's explicit origin-unavailable page, never an inferred outage."""
 
 
+class OracleUnavailableError(HttpResponseError):
+    """Oracle's explicit outage notice on the public JPMC requisition API."""
+
+
+def _oracle_outage(method: str, url: str, response, body: str) -> bool:
+    root = "https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/"
+    endpoints = {root + "recruitingCEJobRequisitions", root + "recruitingCEJobRequisitionDetails"}
+    if (method != "GET" or url not in endpoints or str(getattr(response, "url", url)).split("?", 1)[0] != url
+            or any(k.lower() in {"location", "x-amzn-waf-action"} for k in response.headers)
+            or response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "text/html"
+            or not 0 < len(body) <= 16384):
+        return False
+    page = BeautifulSoup(body, "html.parser")
+    for element in page(["script", "style", "template"]):
+        element.decompose()
+    visible = " ".join(page.get_text(" ", strip=True).lower().split())
+    return (page.title is not None and page.title.get_text(strip=True) == "Unplanned Outage"
+            and "the oracle cloud fusion applications service you are trying to access is temporarily unavailable" in visible
+            and not any(marker in visible for marker in ("access denied", "verify you are human", "captcha")))
+
+
 def _workday_cxs_url(url: str) -> bool:
     parsed = urlsplit(url)
     host = (parsed.hostname or "").lower()
@@ -729,6 +750,15 @@ class AsyncHttpClient:
                     continue
                 text = await response.text()
                 response.release()
+                if response.status == 302 and _oracle_outage(method, url, response, text):
+                    raise OracleUnavailableError(
+                        method, url, phase="HTTP response",
+                        observed="Oracle Cloud Fusion reports an unplanned outage (HTTP 302 without Location)",
+                        elapsed=time.monotonic() - started, attempts=timing.attempts,
+                        timeout=self._timeout_settings(kwargs).total, status=302,
+                        content_type="text/html", body=text, response_headers=response.headers,
+                        next_step="No immediate retry. The next scheduled poll tries again. Restoration time is unknown.",
+                    )
                 raise HttpResponseError(
                     method, url, phase="HTTP response", observed=f"HTTP {response.status}",
                     elapsed=time.monotonic() - started, attempts=attempt + 1, timeout=self._timeout_settings(kwargs).total,

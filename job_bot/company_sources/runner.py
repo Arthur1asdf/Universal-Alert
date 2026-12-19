@@ -25,7 +25,10 @@ from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline, ObservationIngestStats
 from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult, scrape_context
-from job_bot.utils.http import AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpResponseError, RateLimitError, extract_http_status, workday_unavailability
+from job_bot.utils.http import (
+    AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpResponseError, OracleUnavailableError,
+    RateLimitError, extract_http_status, workday_unavailability,
+)
 from job_bot.utils.proxy_routing import SourceProxyRoute
 from job_bot.utils.posting_dates import is_publishable_date
 
@@ -397,6 +400,10 @@ class CompanySourceRunner:
                 stats.elapsed_seconds = time.monotonic() - started
                 failure = ScrapeFailure.from_exception(exc, source=context.source, stage=context.stage)
                 outage = workday_unavailability(exc) if context.stage == "fetch company source" else None
+                oracle_outage = (context.stage == "fetch company source" and source_key == "jpmorgan"
+                                 and isinstance(exc, OracleUnavailableError))
+                if oracle_outage:
+                    stats.outage_label = "Oracle outage (HTTP 302)"
                 if outage is not None:
                     # Wrapped adapters must not lose the original HTTP evidence.
                     failure = ScrapeFailure.from_exception(outage, source=context.source, stage=context.stage)
@@ -509,17 +516,20 @@ class CompanySourceRunner:
                             "elapsed_seconds": stats.elapsed_seconds,
                             **stats.timing_metadata()}
                 if stats.unavailable:
+                    provider = "Oracle Candidate Experience" if oracle_outage else "Workday CXS"
+                    notice = ("Oracle Cloud Fusion reports an unplanned outage (HTTP 302 without Location)."
+                              if oracle_outage else "Workday reports its web server is down (HTTP 521).")
                     warning = replace(
                         exc.scrape_failure, stage="upstream unavailable", error_type="WARNING",
                         summary=stats.outage_label,
-                        message=f"{source.company_name}: Workday reports its web server is down (HTTP 521). "
-                                "This fetch is incomplete; retry at the next scheduled poll.",
-                        expected="A complete HTTP 200 Workday CXS JSON response for this source request.",
+                        message=f"{source.company_name}: {notice} This fetch is incomplete. Retry at the next scheduled poll.",
+                        expected=f"A complete HTTP 200 {provider} JSON response for this source request.",
                         next_step="No immediate retry or operator ping; the source scheduler tries again when next due. "
                                   "Service-wide scope, underlying cause and restoration time are unknown.",
                     )
                     stats.warning_details.append(warning)
-                    metadata["availability_signal"] = "workday_cloudflare_origin_down"
+                    metadata["availability_signal"] = ("oracle_fusion_unplanned_outage" if oracle_outage
+                                                       else "workday_cloudflare_origin_down")
                 if html_error:
                     html_failures += 1
                     stats.html_warning = html_failures < HTML_FAILURE_ALERT_THRESHOLD
