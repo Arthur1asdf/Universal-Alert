@@ -656,8 +656,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/posting_warnings.py": "similarity and matching-link conflict reasons with destination-local links for copied job cards",
     "tests/test_employer_metadata.py": "structured employer evidence, conflict resolution, cache behavior, and public-fetch boundaries",
     "tests/test_posting_warnings.py": "metadata-conflict warnings, local message links, deleted targets, and unavailable history",
-    "job_bot/scrape_diagnostics.py": "per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager",
-    "job_bot/scrape_status.py": "paginated source reports, HTML/outage warnings, full diagnostic attachments and persistent-failure pings",
+    "job_bot/scrape_diagnostics.py": "per-source outcomes and outage labels, failure runtime, new-job titles, safe diagnostics and scrape context",
+    "job_bot/scrape_status.py": "paginated reports, outages grouped by provider, HTML warnings, diagnostic attachments and alert delivery",
     # company sources
     "job_bot/company_sources/base.py": "CompanySource protocol and results with optional post-ingestion checkpoints",
     "job_bot/company_sources/registry.py": "COMPANY_SOURCE_REGISTRY mapping",

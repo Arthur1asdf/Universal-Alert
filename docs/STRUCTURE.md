@@ -41,8 +41,8 @@ Core application code.
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
 - `reaction_notifications.py` -- reaction panels, bounded read recovery, grouped outage alerts and durable subscriber delivery
-- `scrape_diagnostics.py` -- per-source outcomes, failure runtime, new-job titles, safe failure details, and scrape context manager
-- `scrape_status.py` -- paginated source reports, HTML/outage warnings, full diagnostic attachments and persistent-failure pings
+- `scrape_diagnostics.py` -- per-source outcomes and outage labels, failure runtime, new-job titles, safe diagnostics and scrape context
+- `scrape_status.py` -- paginated reports, outages grouped by provider, HTML warnings, diagnostic attachments and alert delivery
 - `source_codes.py` -- stable DS-1 direct, DS-2+ GitHub and DSJ-17 Jobright footer attribution
 - `track_classification.py` -- internship/new-grad classification from title and employment type
 - `workday_link_mirror.py` -- personal Workday URL copies from one selected consolidated track/thread with safe failure reporting
