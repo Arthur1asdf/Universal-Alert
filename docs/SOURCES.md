@@ -605,6 +605,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### AMD (public Jibe/iCIMS inventory)
 
+- The adapter inspects AMD response codes directly. After the separate 429 handling, a non-200 status carries the safe search URL, page, limit, HTTP status, response shape, request duration and available timeout and attempt counts. This leaves the existing request and retry policy unchanged.
+
 - Registry key `amd`, source ID `company_api_amd`. The official student page links separate student-category and recent-graduate searches. Fetch both U.S. inventories in ten-row pages; ignore totals for pagination; validate IDs, matching AMD identities and consistent overlapping records before emitting observations. Each query is capped at 100 pages.
 - Student records require an explicit internship/co-op title plus the student category. Graduate records require the verified recent-graduate tag; senior titles and incompatible mandatory experience still exclude them. Local role gates cover the consolidated technical families, with AMD-specific chip, compiler, photonics, LLM, networking and validation titles. Generic product-development/reliability titles need role-specific hardware evidence; mechanical/thermal, field-application/sales, finance, supply chain and generic program management stay excluded.
 - Require public-search/apply flags and matching official iCIMS application IDs. Retain only structured U.S. primary/additional locations. Preserve original offset-bearing `posted_date`; public HTML JobPosting dates matched the search response. Search already supplies full role data, so no detail requests run during collection. Keep location-specific requisitions distinct and omit internal/provider metadata.
