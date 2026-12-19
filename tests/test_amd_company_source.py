@@ -211,6 +211,28 @@ async def test_http_decode_failures_reach_discord_and_attachment(config_factory,
 
 
 @pytest.mark.asyncio
+async def test_isolated_gateway_failure_alerts_with_request_evidence(config_factory):
+    from test_company_http_recovery import Response
+    from test_workday_availability import system
+
+    async def respond(method, url, **kwargs):
+        return Response("<html>private-body</html>", status=504)
+
+    async with system(config_factory(), ("amd",), respond) as bot:
+        stats = await bot.run()
+        assert not stats.warning_details and len(stats.failure_details) == 1
+        assert stats.observations == stats.deliveries_queued == 0
+        message = bot.messages[0]
+        assert message["content"] == "<@123>"
+        bot.threads.copy_error.assert_awaited_once()
+        report = message["attachments"]["scrape-errors.txt"]
+        for field in ("GET https://careers.amd.com/api/jobs", "HTTP 504", "page=1", "limit=10",
+                      "request=", "timeout=", "attempts=1", "body_chars=", "next scheduled poll"):
+            assert field in report
+        assert "private-" not in report
+
+
+@pytest.mark.asyncio
 async def test_transport_failures_hide_underlying_sensitive_values():
     http = client()
     http.request.side_effect = TimeoutError('https://user:private-token@proxy.example')
