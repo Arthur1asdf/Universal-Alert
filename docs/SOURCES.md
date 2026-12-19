@@ -1191,6 +1191,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### JPMorganChase — verified 2026-10-27
 
+- On the exact Oracle requisition search and detail URLs, only a GET returning HTTP 302 with no Location, no challenge signal and the visible Oracle Cloud Fusion **Unplanned Outage** HTML notice qualifies for a quiet warning. The final URL must match the endpoint and the body must be at most 16,384 characters. The bot preserves saved jobs and retries on schedule.
+
 - `company_api_jpmorgan`: officially linked Oracle CX_1001 public API. Discovered U.S. facet 300000000289738; 100-row offsets through empty page, 5,367 unique records and 253 candidate details. Twelve internships and four graduates. Campus plus summer analyst/associate or full-time graduation requirements supplements explicit role evidence; Asset Management is a department, not a manager exclusion. Risk modeling remains a supported technical family.
 - Public detail identity/location/date must match the list. Use `ExternalPostedStartDate`; secondary U.S. locations retained. No internal Oracle metadata or contacts are persisted. Live full rendered-site ID parity was unavailable; current public scripts establish the identical API request path.
 

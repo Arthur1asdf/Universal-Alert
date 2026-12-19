@@ -95,7 +95,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'job_bot/company_sources/logo_assets/mastercard.png': 'Mastercard mark centered on a white tile',
     'job_bot/company_sources/companies/jpmorgan.py': 'JPMorganChase verified public careers inventory',
     'tests/fixtures/company_sources/jpmorgan_jobs.json': 'Sanitized JPMorganChase public qualification and exclusion records',
-    'tests/test_jpmorgan_company_source.py': 'JPMorganChase collection, eligibility and failure regression coverage',
+    'tests/test_jpmorgan_company_source.py': 'JPMorganChase collection, eligibility, Oracle outage recognition and operator alerts',
     'job_bot/company_sources/logo_assets/originals/jpmorgan.png': 'Reviewed official JPMorganChase raster mark',
     'job_bot/company_sources/logo_assets/jpmorgan.png': 'JPMorganChase mark centered on a white tile',
     'job_bot/company_sources/companies/citi.py': 'Citi verified public careers inventory',
@@ -733,7 +733,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/epic_ux.html": "sanitized Epic UX internship requirements and application link",
     # utils
     "job_bot/utils/feed_normalization.py": "application URL validation without rewriting, advisory host matching, location validation, text cleaning",
-    "job_bot/utils/http.py": "HTTP clients with verified Workday TLS compatibility, anonymous sessions, outage/challenge signals and paced retries",
+    "job_bot/utils/http.py": "HTTP clients with anonymous sessions, Workday TLS, Workday and Oracle outage checks, challenge detection and paced retries",
     "tests/test_workday_tls.py": "Workday TLS scope, certificate verification, pagination/detail retries and preserved challenge backoff",
     "job_bot/utils/proxy_routing.py": "independent company proxy selection, bounded failover, and rate-limit cooldowns",
     "job_bot/utils/html.py": "HTML tag stripping",

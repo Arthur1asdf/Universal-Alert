@@ -407,7 +407,7 @@ Core application code.
 - `async_work.py` -- context-preserving synchronous workers drained before cancellation releases caller locks
 - `feed_normalization.py` -- application URL validation without rewriting, advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
-- `http.py` -- HTTP clients with verified Workday TLS compatibility, anonymous sessions, outage/challenge signals and paced retries
+- `http.py` -- HTTP clients with anonymous sessions, Workday TLS, Workday and Oracle outage checks, challenge detection and paced retries
 - `normalization.py` -- preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
@@ -521,7 +521,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions
 - `test_job_card_actions.py` -- Single/bulk link privacy, history ordering, URL fidelity, restart dispatch and operator diagnostics
 - `test_jobright_links.py`
-- `test_jpmorgan_company_source.py` -- JPMorganChase collection, eligibility and failure regression coverage
+- `test_jpmorgan_company_source.py` -- JPMorganChase collection, eligibility, Oracle outage recognition and operator alerts
 - `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
 - `test_linkedin_company_source.py` -- LinkedIn real internship, synthetic graduate controls, atomic operator failures and durable cooldowns
 - `test_lockheed_company_source.py` -- Lockheed eligibility, duplicate-only pages, atomic operator failures and two-pass SQLite workflow
