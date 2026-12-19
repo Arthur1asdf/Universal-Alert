@@ -95,6 +95,9 @@ async def test_all_reported_workday_sources_warn_without_ping_or_partial_ingesti
         first = bot.messages[0]
         assert first['embed'].color == discord.Color.orange()
         assert 'fetches are incomplete' in first['embed'].description
+        group = first['embed'].fields[0].value
+        assert group.count('Workday outage (HTTP 521)') == 1
+        assert all(COMPANY_SOURCE_REGISTRY[key].company_name in group for key in keys)
         assert set(first['attachments']) == {'scrape-warnings.txt'}
         evidence = first['attachments']['scrape-warnings.txt']
         for value in (*keys, 'HTTP 521', 'body_chars=', 'request=', 'network_attempts=1',
@@ -144,7 +147,7 @@ async def test_later_detail_outage_preserves_previous_snapshot_and_next_poll_rec
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure', ['unknown_521', 'auth', 'schema', 'database'])
-async def test_separate_or_ambiguous_failure_still_pings(config_factory, failure, monkeypatch):
+async def test_separate_or_ambiguous_failure_still_pings(config_factory, failure, monkeypatch, caplog):
     async def respond(method, url, **kwargs):
         if 'redhat' in url:
             return outage_response(url=url)
@@ -153,12 +156,16 @@ async def test_separate_or_ambiguous_failure_still_pings(config_factory, failure
     keys = ('redhat',) if failure == 'database' else ('redhat', 'vanguard')
     async with system(config_factory(), keys, respond) as bot:
         if failure == 'database':
-            monkeypatch.setattr(bot.database, 'record_source_run', AsyncMock(side_effect=RuntimeError('write failed')))
+            monkeypatch.setattr(bot.database, 'record_source_run', AsyncMock(side_effect=RuntimeError('private-sql-value')))
         stats = await bot.run()
         assert stats.failure_details and any(r.status == 'failed' for r in stats.source_results)
         assert bot.messages[0]['content'] == '<@123>'
         assert bot.messages[0]['embed'].color == discord.Color.red()
         assert 'scrape-errors.txt' in bot.messages[0]['attachments']
+        if failure == 'database':
+            report = bot.messages[0]['attachments']['scrape-errors.txt']
+            assert 'operation=record_source_run' in report and 'state_write_elapsed_seconds=' in report
+            assert 'private-sql-value' not in report + caplog.text
         bot.threads.copy_error.assert_awaited_once()
 
 

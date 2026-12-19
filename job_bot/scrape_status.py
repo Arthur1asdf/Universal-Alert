@@ -174,7 +174,7 @@ def _source_fields(
             "failed": ("❌", "failed: see error details"),
             "degraded": ("⚠️", f"fallback only · {source.observations} jobs read · see error details"),
             "retry_pending": ("⏳", "rate limited · retry pending"),
-            "unavailable": ("⚠️", "Workday unavailable (HTTP 521) · fetch incomplete"),
+            "unavailable": ("⚠️", f"{source.outage_label or 'Provider unavailable'} · fetch incomplete"),
             "html_warning": ("⚠️", "unexpected HTML · fetch incomplete · retry next poll"),
             "fetched": ("✅", f"fetched · {source.observations} jobs read"),
             "unchanged": ("↔️", "checked, unchanged"),
@@ -507,6 +507,10 @@ class ScrapeStatusReporter:
         warnings = list(getattr(stats, "warning_details", []))
         retry_pending = any(source.status == "retry_pending" for source in getattr(stats, "source_results", []))
         unavailable = any(warning.stage == "upstream unavailable" for warning in warnings)
+        outages: dict[str, list[str]] = {}
+        for source in getattr(stats, "source_results", []):
+            if source.status == "unavailable" and source.outage_label:
+                outages.setdefault(source.outage_label, []).append(source.label)
         html_warning = any(warning.stage == "unexpected HTML response" for warning in warnings)
         source_warnings = unavailable or html_warning
         shown = failures[:5]
@@ -532,12 +536,12 @@ class ScrapeStatusReporter:
         elif warnings or retry_pending:
             title = f"⚠️ [{environment}] {group_label} — Warning"
             description = (
+                "Affected fetches are incomplete. Saved progress is retained. The next scheduled poll retries. "
+                "See scrape-warnings.txt for details."
+                if unavailable else
                 "Some sources returned unexpected HTML instead of job data. Affected fetches are incomplete; "
                 "the next scheduled poll retries. See source warnings for counts and escalation."
-                if html_warning else
-                "Workday reports its upstream web server is down (HTTP 521). Affected fetches are incomplete; "
-                "saved progress is retained and the next scheduled poll tries again. Restoration time is unknown."
-                if unavailable else "Some sources are waiting for a retry after a rate-limit cooldown."
+                if html_warning else "Some sources are waiting for a retry after a rate-limit cooldown."
                 if retry_pending else "The scrape completed, but some HTTP requests needed retries."
             )
         else:
@@ -569,17 +573,21 @@ class ScrapeStatusReporter:
                 value=details, inline=False,
             )
         if warnings:
-            shown_warnings = warnings[:3]
+            # Group by provider on the status card. The attachment keeps every request.
+            lines = [f"{label} — {', '.join(companies)}" for label, companies in outages.items()]
+            lines.extend(warning.message for warning in warnings
+                         if warning.stage != "upstream unavailable" or warning.summary not in outages)
+            shown_warnings = lines[:3]
             omitted = (
-                f"+ {len(warnings) - 3} more {'source warnings' if source_warnings else 'retry warnings' if retry_pending else 'recovered requests'}; "
+                f"+ {len(lines) - 3} more {'source warnings' if source_warnings else 'retry warnings' if retry_pending else 'recovered requests'}; "
                 + ("see scrape-warnings.txt." if source_warnings else "see application logs.")
-                if len(warnings) > 3 else ""
+                if len(lines) > 3 else ""
             )
             # Leave space for counts, the footer, and the source roster even when
             # the same run contains several long failures.
             budget = max(100, min(1024, 6000 - len(embed) - 900))
             detail_limit = min(250, (budget - len(omitted) - 10) // len(shown_warnings))
-            details = [_code(warning.message, detail_limit) for warning in shown_warnings]
+            details = [_code(line, detail_limit) for line in shown_warnings]
             if omitted:
                 details.append(omitted)
             embed.add_field(name="Source warnings" if source_warnings else "Retry warnings" if retry_pending else "Recovered HTTP retries",
