@@ -58,6 +58,7 @@ Core application code.
 - `discovery_limits.py` -- Operator-visible incomplete inventory bounds without partial success
 - `discovery_scope.py` -- Publication scope revisions and checkpoint keys prevent historical backfills
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
+- `firefox_worker.py` -- disposable Firefox process for public Workday listings and details
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
 - `icims_availability.py` -- iCIMS sitemap and Jibe search outage evidence and warning details
 - `incremental.py` -- committed listing fingerprints and four unchanged-page hourly boundaries without scheduled rescans
@@ -511,6 +512,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_feed_normalization.py`
 - `test_feed_pipeline_mvp.py`
 - `test_feed_publisher_mvp.py`
+- `test_firefox_worker.py` -- first-page scope, origin, response limits and challenge handling in Firefox
 - `test_github_feeds_mvp.py`
 - `test_google_company_source.py` -- Google advisory totals, empty-page termination, ID deduplication, boundaries, operator reports and cooldowns
 - `test_greenhouse_body_recovery.py` -- DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup
@@ -836,6 +838,7 @@ Production deployment on a single Ubuntu VPS.
 - `prod.env.example`
 - `render_units.py` -- shared systemd template rendering for bootstrap, updates, and validation
 - `single-vps.md`
+- `workday-firefox.Dockerfile` -- pinned Firefox, Playwright and virtual display for Workday reads
 
 ## alembic/
 

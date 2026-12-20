@@ -117,6 +117,10 @@ Optional Jobright/Microsoft proxy files belong outside the checkout, for example
 readable by `jobbot` with mode `0640`, and configure their absolute paths. Do not use
 local Mac paths. Each source's proxy settings are independent; see [sources](../docs/SOURCES.md).
 
+### Optional Workday browser image
+
+Build the local image with `sudo docker build -t cs-job-poster-firefox:1.66.1 - < deploy/workday-firefox.Dockerfile` on the Ubuntu x86-64 VPS. The empty build context keeps the repository and deployment credentials out of the image. The bot supplies the worker code at launch. Rebuild the image before activating a new Playwright version.
+
 ## 3. Back up existing data, then start
 
 Before applying schema migrations to an existing deployment, take a PostgreSQL

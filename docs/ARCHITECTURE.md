@@ -1,5 +1,10 @@
 # Architecture
 
+## Workday browser isolation
+
+- The optional Firefox worker runs under an unprivileged account with a virtual display. It accepts one public search or job detail at a time over standard input. It receives no database connection, Discord credentials or saved browser profile.
+- Its reply contains the status, public response body and selected protocol headers. Cookies remain inside the browser. A verification response or HTTP 429 ends the worker without returning the challenge body.
+
 ## Workday TLS compatibility
 
 - The shared async HTTP client uses a cached, certificate-verified TLS context for HTTPS `/wday/cxs/` requests on Workday hosts. It advertises HTTP/1.1 and TLS 1.3 post-handshake authentication, matching Python's standard HTTPS client. Certificate loading runs off the event loop; explicit caller TLS settings remain intact. Other hosts and paths use their existing settings.

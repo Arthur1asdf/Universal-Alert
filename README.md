@@ -42,7 +42,7 @@ Personal X feed curation uses the signed-in Google Chrome session through a loca
 | `tests/` | Development only | Automated tests and source-response fixtures. The running bot does not load these. |
 | `scripts/` | Development/operations | Documentation generation, source checks, Discord smoke testing, database readiness, and SQLite import. |
 | `skills/` | Codex development workflows | Company-name-only direct-scraper discovery and integration; not loaded by the running bot. |
-| `deploy/` | Deployment only | VPS setup, service definitions, update scripts, and environment examples. |
+| `deploy/` | Deployment only | VPS setup, service definitions, update scripts, environment examples and the [optional Workday Firefox image](deploy/single-vps.md#optional-workday-browser-image). |
 | `docs/` | Documentation | Architecture, source inventory, file map, contributing, and adapter guides. |
 | `.github/` | Repository automation | CI, deployment workflows, and issue templates. |
 | `.githooks/` | Local Git automation | Refreshes the structure document after commits and flags other docs for review. |
