@@ -95,7 +95,7 @@ For 38 opted-in sources, hourly queries stop after four consecutive advancing li
 
 Workday CXS requests use a shared certificate-verified TLS compatibility context matching Python’s standard HTTPS client. The November 28 fix is deployed, and Leidos’s reported internship was collected and delivered to Discord. [Production recovery and verification limits](docs/DIRECT_SCRAPER_CURLS.md#workday-tls-recovery-2026-11-28).
 
-RTX now discovers jobs through its Phenom Most recent search in 50-row pages, while retaining Workday details, canonical identities and original description dates. Listing/detail title differences are accepted when the application URL and posting/requisition IDs agree; Workday titles control final eligibility and publication. Its durable detail backlog survives an hourly listing stop; the first run of the new listing scope scans fully. Production deployment and the four-page warm-listing cutoff were verified October 31.
+RTX uses [Phenom for search and details](docs/SOURCES.md#rtx), retaining the public Workday application links and original posting dates from the description.
 
 Company scrapers treat API totals as optional diagnostics. Outside the opted-in incremental boundary, pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Blue Origin continues beyond 20 pages while new valid job IDs arrive and stops unverified loops after three consecutive pages without progress. Existing bounded polling windows retain their documented scope. Microsoft and Northrop Grumman use their public search APIs with Latest ordering and shared listing/detail caches. Request starts are spaced one second apart for Microsoft and two seconds apart for Northrop Grumman. Unchanged completed API detail checks are reused without age expiry; new or changed listings receive details before eligibility evaluation. U.S., technical and early-career checks remain local.
 
@@ -309,7 +309,7 @@ API listing and detail fingerprints use the existing database checkpoint store. 
 
 Meta performs one full initial scan with durable 100-job batch commits, then checks at most 100 new/changed jobs or deferred failures per poll. Sitemap generation timestamps are ignored; completed details remain cached without periodic refresh. See [Meta coverage and limits](docs/SOURCES.md#meta); deployment remains pending.
 
-RTX runs paced, checkpointed Workday detail collection for U.S. technical internships and new grads. Initial collection resumes across 40-detail batches; later polls check new/changed jobs and deferred failures. [Coverage and deployment status](docs/SOURCES.md#rtx) include the earlier discovery rate limit and October 31 production verification.
+RTX runs paced, checkpointed Phenom detail collection for U.S. technical internships and new grads. Initial collection resumes across 40-detail batches; later polls check new/changed jobs and deferred failures. [Coverage and deployment status](docs/SOURCES.md#rtx) include the earlier discovery rate limit and October 31 production verification.
 
 The eBay RippleMatch adapter bundles its missing issuer intermediate and uses certifi roots alongside system roots, retaining hostname and full-chain TLS verification. See [certificate maintenance](docs/SOURCES.md#ebay-public-phenom-and-ripplematch-inventories); activation requires updated dependencies and a bot restart.
 
