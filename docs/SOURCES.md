@@ -118,6 +118,8 @@ Transport: every Jobright request -- window, listing fallback, and link resoluti
 
 ## Company API Sources
 
+Ingestion tracks new primary deliveries and newly inserted direct-copy requests separately from new-job counts. A direct source can supply a missing category copy of an already published job. Repeated observations with an existing copy or receipt do not request another send.
+
 The [custom careers sitemap audit](CUSTOM_CAREERS_SITEMAP_AUDIT.md) measures all 46 custom/branded sources and marks 14 for future sitemap work, with NVIDIA provisional after HTTP 429. It separates listing, verification, setup and detail costs and identifies usable job XML. These marks are a migration queue; current collection routes remain unchanged.
 
 All company totals and total-page counters are advisory. Missing, malformed, zero or changing metadata does not alter acceptance, request counts or snapshot hashes. Complete paginated sources continue through short/duplicate-only pages to an empty array or verified provider end marker, advancing offsets by raw rows and deduplicating matching IDs. Actual row/page caps and conflicting public records remain failures. Full-board endpoints validate the returned array directly; legacy explicitly bounded polling windows keep their existing scope. Page movement can still omit unseen IDs; totals cannot prove completeness.

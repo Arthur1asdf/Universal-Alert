@@ -24,14 +24,14 @@ Core application code.
 - `config.py` -- loads AppConfig with explicit, isolated Discord destinations and notification settings
 - `core_schema_migration.py` -- frozen SQLite/Postgres conversion to three core tables and operational-state rollback
 - `database.py` -- four-table persistence, matching, delivery receipts, notification preferences and optional page deadlines
-- `direct_scraper_mirror.py` -- direct-observation-only category and All Jobs cards, durable recovery and once-per-process legacy receipt cleanup
+- `direct_scraper_mirror.py` -- scoped direct category and All Jobs copies, durable receipts and legacy card recovery
 - `discord_reads.py` -- bounded Discord read HTTP 503 retries and atomic iterator collection
 - `employer_metadata.py` -- conflict-only employer verification with bounded public fetches, Workday deferral and persistent cache
 - `environment.py` -- selects production/development destinations and prevents database fallback
 - `error_alerts.py` -- captures runtime errors, defers Gateway reconnect pings until unresolved, and retries queued Discord alerts
 - `feed_health.py` -- feed recovery announcements and operator pings for every failed attempt
 - `feed_pipeline.py` -- bounded feed ingestion without suppressed-job replay, ordered fallback, stage metrics and safe errors
-- `feed_publisher.py` -- TrackChannelPublisher for eligible jobs, temporary thumbnail fallback, outbox, digests and copies
+- `feed_publisher.py` -- TrackChannelPublisher for scoped and full outbox passes, primary receipts, digests and copies
 - `github_feeds.py` -- feed definitions, bounded worker parsing/hashing, README application columns and per-snapshot posting dates
 - `job_card_actions.py` -- Persistent single/bulk link buttons with private exact-URL responses and safe failure diagnostics
 - `jobright_links.py` -- resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions
