@@ -490,7 +490,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "scripts/smoke_company_logos.py": "read-only bounded HTTP and image-signature checks for the company logo catalog",
     "tests/test_company_logos.py": "mandatory registry/logo coverage and both-track persistence and thumbnail-copy regression tests",
     "docs/COMPANY_LOGOS.md": "verified company-logo URLs, provenance, maintenance and onboarding contract",
-    "job_bot/company_sources/companies/micron.py": "Micron API collection with cached detail checks and verified newest-first overlap",
+    "job_bot/company_sources/companies/micron.py": "Micron paced search and detail batches, verified newest-first overlap and shared refusal handling",
     "tests/test_micron_company_source.py": "Micron advisory totals, senior exclusions, record recovery, concurrency and safe errors",
     "scripts/stress_micron_source.py": "paced Micron Latest/Distance ID comparisons, bounded verification concurrency and request budgets",
     "tests/test_stress_micron_source.py": "offline checks for Micron live ID-set verification, pacing, request budgets and response cleanup",
