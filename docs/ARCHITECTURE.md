@@ -4,6 +4,8 @@
 
 - The optional Firefox worker runs under an unprivileged account with a virtual display. It accepts one public search or job detail at a time over standard input. It receives no database connection, Discord credentials or saved browser profile.
 - Its reply contains the status, public response body and selected protocol headers. Cookies remain inside the browser. A verification response or HTTP 429 ends the worker without returning the challenge body.
+- The first request starts a disposable Docker container with a 610 MiB memory ceiling and 0.85 CPU limit. It has at least 45 seconds to launch and return the first listing. Later requests use the usual HTTP deadline. A broken or timed-out worker stops the source to prevent a late reply from reaching the wrong request.
+- HTTP processing still owns retryable status codes, outage warnings and persistent refusal deadlines. The transport serializes pending calls, spaces starts by at least 380 ms and preserves longer per-source pacing. Docker logging of browser output is disabled.
 
 ## Workday TLS compatibility
 

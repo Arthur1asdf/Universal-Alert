@@ -412,6 +412,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/originals/morganstanley.png": "reviewed corporate careers-header raster wordmark",
     "job_bot/company_sources/detail_policy.py": "quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral",
     "tests/test_company_blocked_details.py": "all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions",
+    "job_bot/company_sources/firefox_client.py": "bounded, source-specific Firefox transport with shared HTTP error handling",
+    "tests/test_firefox_client.py": "offline Leidos parity, cooldowns, cancellation and operator-visible browser failures",
     "job_bot/company_sources/firefox_worker.py": "disposable Firefox process for public Workday listings and details",
     "tests/test_firefox_worker.py": "first-page scope, origin, response limits and challenge handling in Firefox",
     "deploy/workday-firefox.Dockerfile": "pinned Firefox, Playwright and virtual display for Workday reads",
