@@ -420,3 +420,44 @@ async def test_handled_publisher_error_turns_success_counts_into_an_alert(alerts
     assert thread.contents[-1] == "<@261567689770795009>"
     assert "Error" in thread.sent[-1].title
     assert b"delivery_uncertain delivery=42" in thread.files[-1]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("challenged", [True, False])
+async def test_optional_logo_challenge_uses_fallback_without_delivery_alert(
+        alerts, config_factory, monkeypatch, caplog, challenged):
+    from job_bot.database import Database
+    from job_bot.feed_publisher import TrackChannelPublisher, FALLBACK_COMPANY_THUMBNAIL_URL
+    from test_company_http_recovery import Response
+    from test_feed_publisher_mvp import _create_pending_delivery, FakeChannel, FakeClient
+
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    try:
+        await _create_pending_delivery(database, application_url="https://demo.wd5.myworkdayjobs.com/Jobs/job/NY/Intern_R-42")
+        channel = FakeChannel([])
+        publisher = TrackChannelPublisher(config, database)
+        publisher.bind_client(FakeClient(channel))
+        response = Response('private-token', status=429 if challenged else 403)
+        if challenged:
+            response.headers['cf-mitigated'] = 'challenge'
+        request = AsyncMock(return_value=response)
+        monkeypatch.setattr(aiohttp.ClientSession, 'request', request)
+        caplog.set_level(logging.INFO, logger='BrandingResolver')
+        with capture_error_logs('core') as errors:
+            assert await publisher.publish_pending() == (1, 0)
+        assert channel.sent[0].thumbnail.url == FALLBACK_COMPANY_THUMBNAIL_URL
+        assert await publisher.publish_pending() == (0, 0)
+        request.assert_awaited_once()
+        assert response.released
+        if challenged:
+            assert not errors and not errors.warnings
+            response.read.assert_not_awaited()
+            assert 'branding_verification_required provider=workday status=429 attempts=1' in caplog.text
+        else:
+            assert len(errors) == 1 and errors[0].source == 'BrandingResolver'
+            assert 'fallback thumbnail' in errors[0].impact
+        assert 'private-token' not in caplog.text + str(errors)
+    finally:
+        await database.close()

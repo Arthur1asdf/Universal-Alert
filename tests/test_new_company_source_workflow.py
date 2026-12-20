@@ -559,7 +559,7 @@ async def test_two_pass_dates_tracks_primary_and_direct_copies(config_factory, s
         intern = xai_job(first_published=today)
         grad = xai_job(5152408007, first_published=today)
         old = xai_job(id=43, first_published=yesterday,
-            absolute_url='https://job-boards.greenhouse.io/xai/jobs/43')
+            absolute_url='https://boards.greenhouse.io/spacex/jobs/43')
         http = xai_client(xai_board(intern, grad, old))
         expected, suppressed, interns, grads = 3, 1, 1, 1
     elif source_key == 'spacex':

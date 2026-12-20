@@ -1,4 +1,4 @@
-"""Publish reviewed X hiring leads, tech recaps and reading picks without a gateway."""
+"""Publish reviewed X hiring, outreach and learning bulletins without a gateway."""
 from __future__ import annotations
 
 import argparse
@@ -33,15 +33,21 @@ class Bulletin:
 
 def make_card(item: dict) -> Bulletin:
     kind = item.get('kind')
-    if kind not in {'hiring', 'follow', 'resource', 'recap'}:
-        raise ValueError('kind must be hiring, follow, resource or recap')
+    if kind not in {'hiring', 'outreach', 'follow', 'resource', 'recap'}:
+        raise ValueError('kind must be hiring, outreach, follow, resource or recap')
     parsed = urlsplit(item.get('url', ''))
-    pattern = r'/([A-Za-z0-9_]{1,15})/status/([0-9]+)' if kind != 'follow' else r'/([A-Za-z0-9_]{1,15})'
+    profile = kind in {'follow', 'outreach'}
+    pattern = r'/([A-Za-z0-9_]{1,15})' if profile else r'/([A-Za-z0-9_]{1,15})/status/([0-9]+)'
     match = re.fullmatch(pattern, parsed.path.rstrip('/'))
     if parsed.scheme != 'https' or parsed.netloc not in {'x.com', 'twitter.com'} or not match:
         raise ValueError('A public HTTPS X post/profile URL is required')
-    identity = match[2] if kind != 'follow' else match[1].lower()
-    url = 'https://x.com' + parsed.path.rstrip('/')
+    identity = match[1].lower() if profile else match[2]
+    if kind == 'outreach' and identity in {
+        'home', 'explore', 'search', 'notifications', 'messages', 'settings',
+        'i', 'intent', 'compose', 'login', 'logout', 'signup', 'tos', 'privacy',
+    }:
+        raise ValueError('An outreach contact requires a public X account profile')
+    url = 'https://x.com/' + identity if kind == 'outreach' else 'https://x.com' + parsed.path.rstrip('/')
     if kind == 'follow' and item.get('follow_confirmed') is not True:
         raise ValueError('A follow requires visible confirmation on X')
     reason = item.get('reason', '')
@@ -49,7 +55,7 @@ def make_card(item: dict) -> Bulletin:
     if (not isinstance(reason, str) or not 1 <= len(reason.strip()) <= limit
             or '\n' in reason or re.search(r'https?://', reason)):
         raise ValueError(f'reason must be 1–{limit} characters, without links or newlines')
-    label = {'hiring': 'Why apply', 'follow': 'Why followed',
+    label = {'hiring': 'Why apply', 'outreach': 'Why contact', 'follow': 'Why followed',
              'resource': 'Why useful', 'recap': 'Today in tech'}[kind]
     card = discord.Embed(title=label, description=reason.strip(), colour=0x5865F2)
     return Bulletin(card, url, f'x-digest:v1:{kind}:{identity}')

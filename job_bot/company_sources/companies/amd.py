@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 from collections.abc import Mapping
 from urllib.parse import urlsplit
 
@@ -56,6 +57,7 @@ class AMDSource:
         self.http_client = http_client
 
     async def _page(self, params: dict, context: str) -> tuple[dict, dict]:
+        started = time.monotonic()
         evidence = dict(status='unavailable', content_type='unavailable',
                         body_kind='unavailable', body_chars='unavailable')
         try:
@@ -88,7 +90,17 @@ class AMDSource:
             raise AMDResponseError('HTTP 200 JSON inventory', f'request/read failure ({type(exc).__name__})',
                                    evidence, context) from None
         if evidence['status'] != 200:
-            raise AMDResponseError('HTTP 200', f'HTTP {evidence["status"]}', evidence, context)
+            # AMD inspects all response codes itself. Keep the same safe evidence
+            # available to the poll as for a status rejected by the HTTP client.
+            error = AMDResponseError('HTTP 200', f'HTTP {evidence["status"]}', evidence, context)
+            error.alert_metrics = {
+                **evidence, 'request': f'GET {self.api_url}', 'phase': 'HTTP response',
+                'request_elapsed_seconds': round(time.monotonic() - started, 3),
+                'timeout_total_seconds': getattr(self.http_client, '_timeout_seconds', 'unavailable'),
+                'attempts': getattr(getattr(response, '_job_bot_timing', None), 'attempts', 'unavailable'),
+                'page': params['page'], 'limit': params['limit'],
+            }
+            raise error
         try:
             data = json.loads(body)
         except (ValueError, RecursionError):

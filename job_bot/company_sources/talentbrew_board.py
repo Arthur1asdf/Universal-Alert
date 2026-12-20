@@ -24,6 +24,7 @@ class TalentBrewBoardSource(PublicJsonSource):
     max_details = 1000
     sort_criteria = 5
     allow_json_ld_whitespace = False
+    max_json_ld_depth = 128
 
     @property
     def api_url(self):
@@ -112,6 +113,19 @@ class TalentBrewBoardSource(PublicJsonSource):
                 self.fail('valid JSON-LD', 'structured data exceeded parser nesting limit')
             except ValueError:
                 self.fail('valid JSON-LD', 'structured data could not be decoded')
+            # CPython's JSON decoder has different recursion limits across
+            # versions. Check all containers, even in unrelated JSON-LD scripts.
+            pending = [(data, 1)]
+            while pending:
+                node, depth = pending.pop()
+                if not isinstance(node, (dict, list)):
+                    continue
+                if depth > self.max_json_ld_depth:
+                    self.evidence.update(json_ld_depth=depth, max_json_ld_depth=self.max_json_ld_depth)
+                    self.fail(f'JSON-LD with at most {self.max_json_ld_depth} nested containers',
+                              f'structured data reached depth {depth}')
+                values = node.values() if isinstance(node, dict) else node
+                pending.extend((child, depth + 1) for child in values if isinstance(child, (dict, list)))
             if isinstance(data,dict) and data.get('@type')=='JobPosting':posts.append(data)
         if len(posts)>1:self.fail('one JobPosting record',f'job_posts={len(posts)}')
         return (posts[0] if posts else None),[a.get('href') for a in soup.select('a[href]') if re.match(r'Apply\b',a.get_text(' ',strip=True),re.I)]

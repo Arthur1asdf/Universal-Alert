@@ -1,4 +1,4 @@
-"""Complete real xAI / SpaceXSI board; altered titles, dates and failures are synthetic."""
+"""Historical xAI jobs projected onto the shared SpaceX Greenhouse contract."""
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,7 +12,11 @@ from job_bot.utils.http import RateLimitError
 
 
 def payload():
-    return json.loads(Path('tests/fixtures/company_sources/xai_jobs.json').read_text())
+    data = json.loads(Path('tests/fixtures/company_sources/xai_jobs.json').read_text())
+    for row in data['jobs']:
+        row.update(company_name='SpaceX', metadata=[{'name': 'Program', 'value': ['SpaceXSI']}],
+                   absolute_url=f'https://boards.greenhouse.io/spacex/jobs/{row["id"]}')
+    return data
 
 
 def job(record_id=5255111007, **changes):
@@ -25,14 +29,16 @@ def board(*rows):
     return {'jobs': list(rows), 'meta': {'total': len(rows)}}
 
 
-def client(data=None, *, body=None, status=200, headers=None):
-    response = SimpleNamespace(status=status, headers=headers or {'Content-Type': 'application/json'},
-        text=AsyncMock(return_value=body if body is not None else json.dumps(payload() if data is None else data)))
-    class Response:
-        async def __aenter__(self): return response
-        async def __aexit__(self, *args): pass
-        def __getattr__(self, name): return getattr(response, name)
-    return SimpleNamespace(request=AsyncMock(return_value=Response()))
+def client(data=None, *, body=None, status=200, headers=None, global_data=None):
+    from test_company_http_recovery import Response
+
+    async def send(method, url, **kwargs):
+        if '/spacexglobal/' in url:
+            return Response(json.dumps(board() if global_data is None else global_data))
+        response = Response(body if body is not None else json.dumps(payload() if data is None else data), status=status)
+        response.headers = headers or {'Content-Type': 'application/json'}
+        return response
+    return SimpleNamespace(request=AsyncMock(side_effect=send))
 
 
 async def operator_output(config, error):
@@ -61,24 +67,24 @@ async def operator_output(config, error):
 async def test_complete_board_live_tracks_and_detail_parity():
     http = client()
     result = await create_company_source('xai', http).fetch()
-    assert len(result.observations) == 4 and result.rejected == 301 and result.pages_checked == 1
+    assert len(result.observations) == 4 and result.rejected == 301 and result.pages_checked == 2
     assert {o.track for o in result.observations} == {'internship', 'new_grad'}
     intern = next(o for o in result.observations if o.external_id == '5255111007')
     assert intern.source_ref == 'xai/5255111007' and intern.company == 'SpaceXSI'
     assert intern.posted_date == '2026-10-02T15:15:13-04:00'
     assert intern.locations == ['Palo Alto, CA']
-    assert intern.application_url == 'https://job-boards.greenhouse.io/xai/jobs/5255111007'
+    assert intern.application_url == 'https://boards.greenhouse.io/spacex/jobs/5255111007'
     details = json.loads(Path('tests/fixtures/company_sources/xai_details.json').read_text())
     for detail in details:
-        for key in ('id', 'title', 'company_name', 'content', 'location', 'first_published'):
+        for key in ('id', 'title', 'content', 'location', 'first_published'):
             assert detail[key] == job(detail['id'])[key]
     assert {o.external_id for o in result.observations} == {
         '5255111007', '5252108007', '5152408007', '5188230007'}
-    http.request.assert_awaited_once_with('GET', XAISource.api_url, params={'content': 'true'},
+    http.request.assert_any_await('GET', XAISource.api_url, params={'content': 'true'},
         headers={'Accept': 'application/json'}, expected_status=(200,), read_body=True, defer_rate_limits=True)
     assert result.content_sha == (await XAISource(client()).fetch()).content_sha
     empty = await XAISource(client(board())).fetch()
-    assert empty.observations == [] and empty.rejected == 0 and empty.pages_checked == 1
+    assert empty.observations == [] and empty.rejected == 0 and empty.pages_checked == 2
 
 
 def test_real_graduate_statements_and_negative_overrides():
@@ -107,7 +113,7 @@ def test_real_graduate_statements_and_negative_overrides():
     {'title': 'International Software Engineer'}, {'title': 'Software Engineer'},
     {'title': 'Senior Software Engineer New Grad'}, {'title': 'High School Software Intern'},
     {'title': 'Business Operations Intern'}, {'title': 'Civil Engineering Intern'},
-    {'id': True}, {'company_name': 'SpaceX'},
+    {'id': True}, {'company_name': 'Other'},
     {'location': {'name': 'Remote'}}, {'location': {'name': 'CA'}}, {'location': {'name': 'Americas'}},
     {'location': {'name': 'Toronto, Canada'}}, {'location': {'name': 'Paris, TX, France'}},
     {'location': {'name': 'Remote International'}, 'offices': []},
@@ -117,14 +123,14 @@ def test_real_graduate_statements_and_negative_overrides():
     {'content': 'This is not an internship.'}, {'content': '3 years of professional experience required.'},
     {'content': 'PREFERRED SKILLS AND EXPERIENCE: Python. ADDITIONAL REQUIREMENTS: 3 years of industry experience.'},
     {'application_deadline': '2020-01-01T00:00:00Z'}, {'application_deadline': 'invalid'},
-    {'absolute_url': 'https://job-boards.greenhouse.io/spacex/jobs/5255111007'},
-    {'absolute_url': 'https://job-boards.greenhouse.io/xai/jobs/42'},
-    {'absolute_url': 'https://job-boards.greenhouse.io/xai/jobs/5255111007?gh_jid=42'},
-    {'absolute_url': 'https://job-boards.greenhouse.io/xai/jobs/5255111007?gh_jid=5255111007&gh_jid=42'},
-    {'absolute_url': 'https://boards.greenhouse.io:444/xai/jobs/5255111007'},
-    {'absolute_url': 'https://boards.greenhouse.io.evil.example/xai/jobs/5255111007'},
-    {'absolute_url': 'https://user:private-token@boards.greenhouse.io/xai/jobs/5255111007'},
-    {'absolute_url': 'http://boards.greenhouse.io/xai/jobs/5255111007'},
+    {'absolute_url': 'https://job-boards.greenhouse.io/xai/jobs/5255111007'},
+    {'absolute_url': 'https://job-boards.greenhouse.io/spacex/jobs/42'},
+    {'absolute_url': 'https://job-boards.greenhouse.io/spacex/jobs/5255111007?gh_jid=42'},
+    {'absolute_url': 'https://job-boards.greenhouse.io/spacex/jobs/5255111007?gh_jid=5255111007&gh_jid=42'},
+    {'absolute_url': 'https://boards.greenhouse.io:444/spacex/jobs/5255111007'},
+    {'absolute_url': 'https://boards.greenhouse.io.evil.example/spacex/jobs/5255111007'},
+    {'absolute_url': 'https://user:private-token@boards.greenhouse.io/spacex/jobs/5255111007'},
+    {'absolute_url': 'http://boards.greenhouse.io/spacex/jobs/5255111007'},
 ])
 def test_exclusions(changes):
     assert XAISource(None).to_observation(job(**changes)) is None
@@ -162,7 +168,7 @@ def test_all_supported_technical_families(title):
 async def test_private_metadata_and_update_dates_are_not_retained():
     data = board(job())
     before = await XAISource(client(data)).fetch()
-    data['jobs'][0]['metadata'] = [{'name': 'Private Field', 'value': 'private-token'}]
+    data['jobs'][0]['metadata'] += [{'name': 'Private Field', 'value': 'private-token'}]
     data['jobs'][0]['updated_at'] = '2099-01-01T00:00:00Z'
     data['jobs'][0]['absolute_url'] += '?token=private-token'
     data['jobs'][0]['location']['private'] = 'private-token'
@@ -391,11 +397,11 @@ async def test_real_http_body_recovery_is_quiet(failure, monkeypatch, caplog):
     monkeypatch.setattr('job_bot.utils.http.asyncio', SimpleNamespace(**(vars(asyncio) | {'sleep': pause})))
     error_type = TimeoutError if failure == 'timeout' else aiohttp.ClientPayloadError
     replies = [Response(status=503), Response(error=error_type('private-token')),
-               Response(json.dumps(board(job())))]
+               Response(json.dumps(board(job()))), Response(json.dumps(board()))]
     http = http_client(replies)
     result = await XAISource(http).fetch()
     assert len(result.observations) == 1
-    assert (http.request_count, http.request_attempts, http.retry_attempts) == (1, 3, 2)
+    assert (http.request_count, http.request_attempts, http.retry_attempts) == (2, 4, 2)
     assert [c.args[0] for c in pause.await_args_list] == [1, 2]
     assert all(r.released for r in replies)
     assert 'private-token' not in caplog.text
@@ -448,3 +454,73 @@ async def test_cancellation_propagates_without_adapter_retry():
 ])
 def test_future_opportunity_posts_remain_eligible(changes):
     assert XAISource(None).to_observation(job(**changes)) is not None
+
+
+@pytest.mark.asyncio
+async def test_program_membership_and_us_location_required_on_both_boards():
+    def global_job(number, location):
+        return job(id=number, company_name='SpaceX_Global', location={'name': location},
+                   absolute_url=f'https://job-boards.greenhouse.io/spacexglobal/jobs/{number}')
+
+    http = client(board(
+        job(metadata=[{'name': 'Program', 'value': ['Starlink', 'SpaceXSI']}]),
+        job(5152408007, metadata=[{'name': 'Program', 'value': ['Starlink']}]),
+        job(5188230007, metadata=[{'name': 'Team', 'value': ['SpaceXSI']}]),
+        global_job(111, 'New York, NY')),
+        global_data=board(global_job(222, 'Seattle, WA'), global_job(333, 'London, United Kingdom')))
+    result = await XAISource(http).fetch()
+    assert [o.external_id for o in result.observations] == ['5255111007', '222']
+    assert result.rejected == 4
+    assert result.observations[-1].application_url == 'https://job-boards.greenhouse.io/spacexglobal/jobs/222'
+    assert all('metadata' not in o.raw_data for o in result.observations)
+    assert [call.args[1] for call in http.request.await_args_list] == [
+        'https://boards-api.greenhouse.io/v1/boards/spacex/jobs',
+        'https://boards-api.greenhouse.io/v1/boards/spacexglobal/jobs']
+
+
+@pytest.mark.asyncio
+async def test_second_board_schema_loss_prevents_first_board_ingestion(config_factory):
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    try:
+        http = client(board(job()), global_data=board(job(metadata=[{'name': 'private-token'}])))
+        with pytest.raises(XAIResponseError) as caught:
+            await CompanySourceRunner(config=config, database=db, pipeline=pipeline).run('xai', http)
+        pipeline.ingest_observations.assert_not_awaited()
+        sent = await operator_output(config, caught.value)
+        for value in ('/spacexglobal/jobs', 'Program', 'no partial', 'Next:', 'request_elapsed_seconds'):
+            assert value in sent['attachment']
+        assert 'private-token' not in str(sent)
+        assert not (await db.get_feed_state(XAISource.source_id))['baseline_complete']
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('xai_first', [True, False])
+async def test_shared_posting_queues_one_delivery_in_either_order(config_factory, xai_first):
+    from dataclasses import replace
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    from job_bot.company_sources.companies.spacex import SpaceXSource
+
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    try:
+        pipeline = FeedPipeline(config=config, database=db, publisher=SimpleNamespace(), feeds=())
+        xai = (await XAISource(client(board(job()))).fetch()).observations[0]
+        spacex = replace(xai, company='SpaceX', source_id=SpaceXSource.source_id,
+                         source_ref='spacex/' + xai.external_id,
+                         application_url=SpaceXSource.application_url(job()['absolute_url'], int(xai.external_id)))
+        pair = (xai, spacex) if xai_first else (spacex, xai)
+        initial = await pipeline.ingest_observations(pair[:1], suppress_delivery=False, publish_by_discovery=True)
+        repeated = await pipeline.ingest_observations(pair[1:], suppress_delivery=False, publish_by_discovery=True)
+        assert initial.canonical_created == initial.deliveries_queued == 1
+        assert repeated.canonical_created == repeated.deliveries_queued == 0 and repeated.duplicates == 1
+    finally:
+        await db.close()

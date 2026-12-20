@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 from collections.abc import Mapping
 from datetime import datetime
 from urllib.parse import urlsplit
@@ -14,7 +15,8 @@ from bs4 import BeautifulSoup
 
 from job_bot.company_sources.records import read_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
-from job_bot.company_sources.concurrency import detail_batches
+from job_bot.company_sources.concurrency import detail_batches, request_counts
+from job_bot.company_sources.listing_concurrency import offset_pages
 from job_bot.company_sources.eligibility import EXCLUDED, career_track, incompatible_requirements, technical_title, words
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location, sanitize_application_url
@@ -78,6 +80,8 @@ class LeidosSource:
     internship_id = '628672aa96cf106cf05cd4c3de06246b'
     queries = ('', 'internship', 'graduate', 'entry level', 'college', 'all')
     page_size = 20
+    listing_concurrency = 4
+    page_repeat_limit = 5
     max_pages = 5000
     max_details = 5000
     detail_concurrency = 4
@@ -133,9 +137,13 @@ class LeidosSource:
             r'\b(?:computer scientist|radar (?:engineer|modeling|signal)|rf engineer|controls engineer|technical intern)\b', text))
 
     async def fetch_page(self, query: str, offset: int, total: int | None):
+        request_started = time.monotonic()
         context = f'query={query!r} offset={offset} limit={self.page_size}'
         evidence = dict(status='unavailable', content_type='unavailable',
-                        body_kind='unavailable', body_chars='unavailable')
+                        body_kind='unavailable', body_chars='unavailable',
+                        request_attempts='unavailable: response-local counter absent',
+                        request_elapsed_seconds='unavailable',
+                        timeout_total_seconds=getattr(self.http_client, '_timeout_seconds', 'unavailable'))
         try:
             response = await self.http_client.request(
                 'POST', self.api_url + '/jobs', json=self.body(query, offset),
@@ -145,6 +153,8 @@ class LeidosSource:
                 mime = response.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
                 evidence['content_type'] = mime if mime in {'application/json', 'text/html', 'text/plain'} else 'other/missing'
                 body = await response.text()
+                evidence.update(request_counts(self.http_client, {}, response, concurrent=True))
+                evidence['request_elapsed_seconds'] = round(time.monotonic() - request_started, 3)
                 evidence['body_chars'] = len(body)
                 evidence['body_kind'] = 'empty' if not body.strip() else 'HTML' if body.lstrip().startswith('<') else 'non-HTML'
                 if response.status == 429:
@@ -172,6 +182,7 @@ class LeidosSource:
                         + json.dumps(exc.alert_metrics, sort_keys=True),)
             raise
         except Exception as exc:
+            evidence['request_elapsed_seconds'] = round(time.monotonic() - request_started, 3)
             raise LeidosSearchResponseError('HTTP 200 readable JSON inventory',
                 f'request/read failure ({type(exc).__name__})', evidence, context) from None
         if evidence['status'] != 200:
@@ -199,12 +210,21 @@ class LeidosSource:
         invalid_rows = 0
         skipped: dict[str, set[str]] = {}
         for query in self.queries:
-            seen, total = {}, None
-            offset = 0
+            seen = {}
             first = None
-            for page in range(self.max_pages + 1):
-                rows, total, page_evidence, context = await self.fetch_page(query, offset, total)
+            previous_page = None
+            identical_pages = 0
+            first_repeated_offset = 0
+
+            async def fetch_listing(_page, start):
+                nonlocal requests
                 requests += 1
+                return await self.fetch_page(query, start, None)
+
+            async for page, offset, response in offset_pages(
+                    fetch_listing, lambda response: len(response[0]), page_size=self.page_size,
+                    max_pages=self.max_pages, concurrency=self.listing_concurrency):
+                rows, _, page_evidence, context = response
                 if not rows:
                     break
                 records = [{k: row.get(k) for k in ('externalPath', 'title', 'bulletFields', 'locationsText')}
@@ -220,6 +240,19 @@ class LeidosSource:
                     break
                 if first is None:
                     first = records
+                # A changed first page can defeat the verified wrap check.
+                # Repeated non-first content is a stall, never proof of an end.
+                if records != previous_page:
+                    first_repeated_offset = offset
+                    previous_page = records
+                    identical_pages = 0
+                identical_pages += 1
+                if identical_pages >= self.page_repeat_limit:
+                    raise LeidosSearchResponseError(
+                        'advancing listings, an empty page or a verified first-page wrap',
+                        f'identical_pages={identical_pages} first_repeated_offset={first_repeated_offset} '
+                        f'offset={offset} rows={len(rows)} page_repeat_limit={self.page_repeat_limit}',
+                        page_evidence, context)
                 if page == self.max_pages:
                     raise LeidosSearchResponseError('empty page within configured data-page limit',
                         f'page_limit={self.max_pages}; nonempty_rows={len(rows)}', page_evidence, context)
@@ -252,7 +285,6 @@ class LeidosSource:
                         raise LeidosSearchResponseError('consistent identity across queries',
                             f'conflicting posting requisition={req}', page_evidence, context)
                     unique[path] = record
-                offset += len(rows)
             else:
                 raise LeidosSearchResponseError('complete inventory within page limit',
                     'page limit exceeded', page_evidence, context)

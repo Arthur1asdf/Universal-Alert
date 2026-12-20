@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import logging
 import re
+from time import monotonic
 from typing import Optional
 from urllib.parse import urljoin, urlparse
 
 from job_bot.alert_details import monitor_operation
+from job_bot.company_sources.cooldowns import defer_workday_pages, workday_host, workday_page_deferred
+from job_bot.database import Database
 from job_bot.models import AppConfig, CanonicalJob
-from job_bot.utils.http import AsyncHttpClient
+from job_bot.utils.http import AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpResponseError
 from job_bot.utils.normalization import canonicalize_url
 
 
@@ -81,9 +84,11 @@ def build_favicon_url(url: str) -> Optional[str]:
 
 
 class BrandingResolver:
-    def __init__(self, config: AppConfig) -> None:
+    def __init__(self, config: AppConfig, database: Database | None = None) -> None:
         self.config = config
+        self.database = database
         self.logger = logging.getLogger(self.__class__.__name__)
+        self._workday_logo_retry_at: dict[str, float] = {}
 
 
     async def resolve_logo_url_for_job(
@@ -111,7 +116,7 @@ class BrandingResolver:
             return "ashby"
         if host.endswith("lever.co"):
             return "lever"
-        if "myworkdayjobs.com" in host or "myworkdaysite.com" in host:
+        if workday_host(url):
             return "workday"
         if host.endswith("greenhouse.io"):
             return "greenhouse"
@@ -136,6 +141,11 @@ class BrandingResolver:
         *,
         http_client: Optional[AsyncHttpClient] = None,
     ) -> str:
+        host = workday_host(url)
+        if self._workday_logo_retry_at.get(host, 0) > monotonic():
+            return ""
+        if host and self.database is not None and await workday_page_deferred(self.database, url):
+            return ""
         try:
             if http_client is not None:
                 text, _, _ = await http_client.get_text(url, allow_redirects=True)
@@ -148,6 +158,27 @@ class BrandingResolver:
                 text, _, _ = await client.get_text(url, allow_redirects=True)
                 return text
         except Exception as exc:
+            if isinstance(exc, HttpResponseError) and exc.verification_required:
+                # This optional lookup has no bearing on listing availability.
+                # Do not forward a verification page as a failed delivery.
+                metrics = exc.http_diagnostics
+                provider = self._provider_for_url(url)
+                cooldown = 0
+                if provider == "workday" and host:
+                    now = monotonic()
+                    cooldown = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, exc.verification_retry_after_seconds)
+                    self._workday_logo_retry_at = {
+                        key: deadline for key, deadline in self._workday_logo_retry_at.items() if deadline > now
+                    }
+                    self._workday_logo_retry_at[host] = now + cooldown
+                    if self.database is not None:
+                        await defer_workday_pages(self.database, host, cooldown)
+                self.logger.info(
+                    "branding_verification_required provider=%s status=%s attempts=%s elapsed_seconds=%s "
+                    "cooldown_seconds=%s impact=no_discovered_logo next=use_fallback_without_retry",
+                    provider, exc.status, metrics['attempts'], metrics['request_elapsed_seconds'], cooldown,
+                )
+                return ""
             self.logger.exception("Branding fetch failed for %s", url)
             return ""
 

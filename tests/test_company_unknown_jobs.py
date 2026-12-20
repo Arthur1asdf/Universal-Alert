@@ -79,11 +79,11 @@ class ChangeJobField(OmitTitle):
     def body(self, text):
         # React Router's data endpoint uses the same reference table without HTML.
         if text.startswith('[{"_'):
-            from test_shopify_company_source import _Hydration, html
-            tree = _Hydration(text, data_api=True)
+            from test_shopify_company_source import _Hydration, data_response
+            tree = _Hydration(text)
             data = self.mutate(tree.decode(0))
             route = next(iter(data))
-            return html(data[route]['data'], route, data_api=True)
+            return data_response(data[route]['data'], route)
         marker = 'window._uniformPreloadedComposition='
         if marker in text:
             start = text.index(marker) + len(marker)
@@ -113,11 +113,6 @@ class ChangeJobField(OmitTitle):
             return prefix + json.dumps(self.mutate(json.loads(text[len(prefix):])))
         except ValueError:
             pass
-        if 'window.__reactRouterContext.streamController.enqueue(' in text:
-            from test_shopify_company_source import _Hydration, html
-            data = self.mutate(_Hydration(text).decode(0))['loaderData']
-            route = next(iter(data))
-            return html(data[route], route)
         if 'self.__next_f.push' in text:
             def flight(match):
                 decoded = json.loads(match[1])
@@ -252,9 +247,8 @@ REGRESSIONS = [
     ('boeing', ('identifier', 'value')), ('boeing', ('jobLocation', 0, 'address')),
     ('boeing', ('hiringOrganization', 'name')),
 
-    ('rtx', ('country', 'id')), ('rtx', ('country', 'descriptor')),
-    ('rtx', ('jobRequisitionLocation', 'country', 'alpha2Code')),
-    ('rtx', ('additionalLocations',)), ('rtx', ('canApply',)),
+    ('rtx', ('country',)), ('rtx', ('standardisedCountry',)), ('rtx', ('locationName',)),
+    ('rtx', ('multi_location',)), ('rtx', ('displayCareerSite',)), ('rtx', ('jobVisibility',)),
     ('adobe', ('experienceLevel',)), ('notion', ('employmentType',)), ('notion', ('jobUrl',)),
     ('apple', ('locations', 0, 'id')), ('apple', ('locations', 0, 'postLocationId')),
     ('doordash', ('metadata', 0, 'name')), ('waymo', ('metadata', 0, 'name')),

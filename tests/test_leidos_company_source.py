@@ -88,7 +88,7 @@ async def test_page_two_zero_total_does_not_stop_collection(monkeypatch):
     http = client()
     result = await LeidosSource(http).fetch()
     assert len(result.observations) == 7
-    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 3, 6, 9, 10] * 6
+    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 3, 6, 9, 12, 10] * 6
     assert http.get_text.await_count == 9
 
 
@@ -306,8 +306,8 @@ async def test_null_rows_are_skipped_without_losing_later_pages_or_tracks(monkey
     assert len(result.observations) == 2
     assert {o.track for o in result.observations} == {'internship', 'new_grad'}
     assert result.rejected == 1  # Count the affected requisition once across queries.
-    assert result.pages_checked == 26
-    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 1, 2, 3] * 6
+    assert result.pages_checked == 32
+    assert [c.kwargs['json']['offset'] for c in http.post_json.await_args_list] == [0, 1, 2, 3, 4] * 6
     assert http.get_text.await_count == 2
     for value in ['R-00190248', 'offset=1', 'observed_null=', 'row-skipped', 'cause=unknown', 'recheck-next-poll']:
         assert value in caplog.text
@@ -437,3 +437,150 @@ async def test_search_preserves_exhausted_transport_evidence(failure, config_fac
         assert value in sent['attachment']
     assert 'private-token' not in str(sent)
     assert http.request_attempts == 1 and http.retry_attempts == 0
+
+
+@pytest.mark.asyncio
+async def test_listing_prefetch_matches_serial_snapshot_including_short_and_wrapped_pages(monkeypatch):
+    monkeypatch.setattr(LeidosSource, 'page_size', 3)
+    outputs = []
+    for width in (1, 4):
+        http = client()
+        original = http.post_json.side_effect
+        async def wrapped(url, *, json):
+            # Reproduce Workday's first-page wrap after a short final page.
+            payload, headers, status = await original(url, json=json)
+            if not payload['jobPostings']:
+                payload, headers, status = await original(url, json={**json, 'offset': 0})
+            return deepcopy(payload), headers, status
+        http.post_json.side_effect = wrapped
+        source = LeidosSource(http)
+        source.listing_concurrency = width
+        result = await source.fetch()
+        assert result.pages_checked == http.request.await_count + http.get_text.await_count
+        outputs.append(result)
+    assert outputs[0].observations == outputs[1].observations
+    assert outputs[0].content_sha == outputs[1].content_sha
+    assert outputs[0].rejected == outputs[1].rejected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('failure', ['schema', 'rate_limit'])
+async def test_concurrent_listing_failure_drains_and_reaches_operator_without_ingestion(
+        monkeypatch, config_factory, failure):
+    import asyncio
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+    from job_bot.utils.http import RateLimitError
+    from test_riot_company_source import operator_output
+
+    monkeypatch.setattr(LeidosSource, 'page_size', 1)
+    http = client()
+    original = http.request.side_effect
+    active = 0
+    arrived = asyncio.Event()
+    drained = []
+    async def request(method, url, **kwargs):
+        nonlocal active
+        offset = kwargs['json']['offset']
+        if offset == 0:
+            return await original(method, url, **kwargs)
+        active += 1
+        if active == 4:
+            arrived.set()
+        try:
+            await arrived.wait()
+            if offset == 2:
+                return search_response('private-token' if failure == 'schema' else '',
+                                       200 if failure == 'schema' else 429,
+                                       {'Content-Type': 'application/json', 'Retry-After': '7200'})
+            await asyncio.Future()
+        finally:
+            active -= 1
+            drained.append(offset)
+    http.request.side_effect = request
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    try:
+        pipeline = FeedPipeline(config=config, database=db,
+                                publisher=SimpleNamespace(publish_pending=AsyncMock()), feeds=())
+        runner = CompanySourceRunner(config=config, database=db, pipeline=pipeline)
+        if failure == 'schema':
+            with pytest.raises(LeidosResponseError) as caught:
+                await runner.run('leidos', http)
+            error = caught.value
+        else:
+            # The adapter preserves typed cooldowns; scheduler restoration is covered separately.
+            with pytest.raises(RateLimitError) as caught:
+                await LeidosSource(http).fetch()
+            error = caught.value
+            assert error.retry_after_seconds == 7200
+        assert (await db.get_stats())['total_canonical_jobs'] == 0
+        assert await db.get_delivery_counts() == {}
+        assert sorted(drained) == [1, 2, 3, 4] and active == 0
+        assert http.request.await_count == 5
+        http.get_text.assert_not_called()
+        output = await operator_output(config, error)
+        for text in ('company_api_leidos', 'offset=2', 'listing_concurrency',
+                     'listing_batch_cancelled', 'listing_batch_elapsed_seconds',
+                     'No partial inventory was ingested', 'No later batch', 'partial', '7200' if failure == 'rate_limit' else 'JSON'):
+            assert text in output['attachment']
+        assert 'private-token' not in str(output)
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('width', [1, 4])
+async def test_repeated_nonfirst_page_stops_run_and_reports_stalled_offsets(width, config_factory, monkeypatch):
+    from test_company_http_recovery import Response
+    from test_workday_availability import system
+
+    monkeypatch.setattr(LeidosSource, 'listing_concurrency', width)
+    def page(start):
+        return [{'bulletFields': [f'R-{i}'], 'externalPath': f'/job/VA/Engineer_R-{i}',
+                 'title': 'Software Engineer', 'locationsText': 'Virginia'} for i in range(start, start + 20)]
+
+    first, second = page(1), page(21)
+    offsets = []
+
+    async def respond(method, url, **kwargs):
+        assert method == 'POST'
+        offset = kwargs['json']['offset']
+        offsets.append(offset)
+        assert len(offsets) <= 9, 'continued beyond the stalled batch'
+        return Response(json.dumps({'facets': [], 'jobPostings': first if offset == 0 else second, 'total': 800 - offset,
+                                    'private': 'private-token'}))
+
+    async with system(config_factory(), ('leidos',), respond) as bot:
+        result = await bot.run()
+        assert result.source_results[0].status == 'failed'
+        assert not result.observations and not result.deliveries_queued
+        assert not await bot.database.get_delivery_counts()
+        assert not (await bot.database.get_feed_state(LeidosSource.source_id))['baseline_complete']
+        assert sorted(offsets) == list(range(0, 120 if width == 1 else 180, 20))
+        report = bot.messages[0]['attachments']['scrape-errors.txt']
+        for field in ('Leidos', 'offset=100', 'limit=20', 'first_repeated_offset=20',
+                      'identical_pages=5', 'page_repeat_limit=5', 'body_chars', '200',
+                      'Cause:', 'next scheduled poll', 'no partial observations'):
+            assert field in report
+        assert 'private-token' not in report
+
+
+@pytest.mark.asyncio
+async def test_temporary_overlap_advances_to_new_records_and_resets_per_query(monkeypatch):
+    monkeypatch.setattr(LeidosSource, 'page_size', 1)
+    rows = fixture()['postings']
+    http = client()
+    expected = await LeidosSource(client()).fetch()
+    pages = [rows[0], *([rows[1]] * 4), *rows[2:]]
+
+    async def post(url, *, json):
+        offset = json['offset']
+        return {'facets': [], 'total': 799 + offset % 2, 'jobPostings': pages[offset:offset+1]}, {}, 200
+
+    http.post_json.side_effect = post
+    result = await LeidosSource(http).fetch()
+    assert result.content_sha == expected.content_sha
+    assert result.observations == expected.observations

@@ -27,7 +27,7 @@ GitHub parsing and database matching run in bounded worker threads so long CPU o
 database operations can yield to downloads and Discord heartbeats. Duplicate checks
 reject unrelated posting identities before normalizing candidate metadata.
 
-Personal X feed curation uses the signed-in Google Chrome session through a local Codex heartbeat and posts hiring links, short tech recaps and worthwhile reading picks with each X link followed by its explanation through the existing bot to a dedicated channel. It does not follow or like accounts/posts. See [X curation](docs/X_CURATION.md) for setup, quality criteria and delivery recovery.
+Personal X feed curation uses the signed-in Google Chrome session through a local Codex heartbeat and posts hiring links, reviewed outreach profiles, short tech recaps and worthwhile reading picks with each X link followed by its explanation through the existing bot to a dedicated channel. It does not follow or like accounts/posts. See [X curation](docs/X_CURATION.md) for setup, quality criteria and delivery recovery.
 
 ## Which folders matter?
 
@@ -60,7 +60,11 @@ Morgan Stanley's registered source covers student/graduate programs, including P
 Publix's registered source covers the full public inventory with local technical internship/new-grad gates; see [scope and current availability](docs/SOURCES.md#publix).
 Optiver's registered source covers U.S. technical internships and graduates from its complete public Greenhouse board, preserving original dates and advertised locations; see [Optiver coverage](docs/SOURCES.md#optiver).
 Walmart's registered source combines four global Workday graduate/entry-level keyword searches and an internship-family query, then filters U.S. locations, technical duties and early-career qualifications locally; see [coverage and current results](docs/SOURCES.md#walmart).
-Cursor's registered source covers the complete public Ashby board with local U.S. technical internship/graduate checks; see [scope and verification](docs/SOURCES.md#cursor). Registration includes its logo and notification choice; live activation remains pending deployment.
+Cursor checks its full Ashby inventory and confirms an empty board against the [official careers page](docs/SOURCES.md#cursor) after a plain HTTP 404.
+
+[Shopify](docs/SOURCES.md#shopify-public-careers-data-api) reads both listings and job details from the careers data API. Completed eligibility checks are cached, and jobs with missing details stay due for the next poll.
+
+The xAI source checks both SpaceX Greenhouse boards for the SpaceXSI program. It keeps its own subscription choice and deduplicates shared jobs by their application links.
 
 Skydio's registered source covers its complete listed Ashby board with local U.S. technical internship/graduate checks and source publication timestamps; see [scope and verification](docs/SOURCES.md#skydio).
 Discord is registered locally with all three officially linked Greenhouse boards and local U.S. technical internship/new-grad checks. The verified inventory currently has no eligible roles; [scope and requests](docs/DIRECT_SCRAPER_CURLS.md#discord). Runtime activation and the companies-4 🇪 notification choice await deployment.
@@ -81,6 +85,10 @@ Verizon, Walmart, Axiom Space and Blue Origin space search, detail and retry req
 
 Company sources persist cooldowns for explicit verification responses and repeated rate limits. Cloudflare challenges are reported as access verification, including when returned with HTTP 429; they do not trigger immediate retries or proxy failover. Saved retry counts and deadlines survive restart independently of adapter error wording. Repeated refusals increase backoff up to 24 hours, honoring longer supported server delays. Failed fetches remain incomplete; successful collection resets the backoff. See the [refusal policy and current evidence](docs/SOURCES.md#http-refusals).
 
+A temporary HTML response preserves the previous verification count. Confirmed Cloudflare challenge reports include the UTC observation time and a validated Ray ID when available.
+
+Optional Workday logo and employer-name lookups respect the matching careers API’s saved wait. A challenge on an optional page pauses those lookups for the host while the jobs API keeps its own schedule. See [Workday page handling](docs/ARCHITECTURE.md#workday-page-lookups).
+
 The shared company HTTP client retries HTTP 520 within its configured retry budget, allowing RTX to resume the failing page. AT&T and Wells Fargo retry a search page returning HTTP 200 HTML once after one second; persistent failures stop ingestion and report safe evidence from both responses. Citi accepts literal whitespace in public JSON-LD descriptions while retaining schema and eligibility checks. Micron spaces request starts by one second, limits detail concurrency to two, excludes senior staff titles before fetching details, and defers rate limits through the existing scheduler.
 
 Apple token, search and empty-confirmation requests use the configured shared HTTP and body-download retries. Transient 5xx failures retry the affected request while preserving the session and collected pages; rate limits and verification still defer through the scheduler. Existing discovery/detail checkpoints remain intact.
@@ -89,9 +97,11 @@ Company APIs request verified newest-first ordering wherever supported, includin
 
 For 38 opted-in sources, hourly queries stop after four consecutive advancing listing pages contain only previously seen, unchanged records. New/changed records reset the counter. First-time initialization and missing/changed scopes still validate the complete configured inventory. The 48-hour startup catch-up of suppressed core-feed jobs is removed. Manual backfill mode and scheduled full rescans are removed; completed listing/detail checkpoints do not expire by age. Older-tail jobs and edits visible only inside unchanged details may therefore remain undiscovered. See [coverage and tradeoffs](docs/DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
 
+[Leidos](docs/SOURCES.md#leidos-public-workday-board) checks all six U.S. searches. It can request four listing pages at a time after a full page and still verifies the end of each search.
+
 Workday CXS requests use a shared certificate-verified TLS compatibility context matching Python’s standard HTTPS client. The November 28 fix is deployed, and Leidos’s reported internship was collected and delivered to Discord. [Production recovery and verification limits](docs/DIRECT_SCRAPER_CURLS.md#workday-tls-recovery-2026-11-28).
 
-RTX now discovers jobs through its Phenom Most recent search in 50-row pages, while retaining Workday details, canonical identities and original description dates. Listing/detail title differences are accepted when the application URL and posting/requisition IDs agree; Workday titles control final eligibility and publication. Its durable detail backlog survives an hourly listing stop; the first run of the new listing scope scans fully. Production deployment and the four-page warm-listing cutoff were verified October 31.
+RTX uses [Phenom for search and details](docs/SOURCES.md#rtx), retaining the public Workday application links and original posting dates from the description.
 
 Company scrapers treat API totals as optional diagnostics. Outside the opted-in incremental boundary, pagination follows actual returned records to an empty page or verified end marker, with ID deduplication and actual row/page safety limits; total changes alone never fail or retry a fetch. Blue Origin continues beyond 20 pages while new valid job IDs arrive and stops unverified loops after three consecutive pages without progress. Existing bounded polling windows retain their documented scope. Microsoft and Northrop Grumman use their public search APIs with Latest ordering and shared listing/detail caches. Request starts are spaced one second apart for Microsoft and two seconds apart for Northrop Grumman. Unchanged completed API detail checks are reused without age expiry; new or changed listings receive details before eligibility evaluation. U.S., technical and early-career checks remain local.
 
@@ -240,7 +250,9 @@ and [T-Mobile transport behavior](docs/SOURCES.md#t-mobile).
 
 The bot creates/reuses an `errors` thread in each environment's configured logs channel. Operator-pinging errors remain in their original thread and are copied there with full error details and no additional ping. Copy failures are logged; activation of new runtime behavior requires a bot restart after deployment.
 
-Verified Workday server-down responses produce warnings without operator pings. Unexpected HTML instead of JSON/sitemap data warns for two consecutive failed polls and pings from the third; a complete successful poll resets that count, while restarts preserve it. Affected sources retry on their normal schedule and keep saved progress. Other actionable failures still alert immediately. See [HTML response handling](docs/SOURCES.md#unexpected-html-responses) and [Workday availability](docs/SOURCES.md#workday-availability).
+Verified [Workday server-down pages](docs/SOURCES.md#workday-availability), JPMorgan’s explicit Oracle outage notices and [likely iCIMS/Jibe outages](docs/SOURCES.md#icims-and-jibe-availability) produce grouped warnings without operator pings. The bot names affected employers, preserves saved progress and retries on schedule. An isolated timeout or an independent scraper error still alerts.
+
+[Unexpected HTML](docs/SOURCES.md#unexpected-html-responses) instead of JSON or sitemap data warns for two consecutive failed polls and pings from the third. A complete successful poll resets that count. Restarts preserve it.
 
 The bot needs View Channel, Send Messages, Embed Links, and Read Message History. Log channels also need Attach Files, Create Public Threads, and Send Messages in Threads.
 Category channels also need Create Public Threads and Send Messages in Threads.
@@ -303,7 +315,7 @@ API listing and detail fingerprints use the existing database checkpoint store. 
 
 Meta performs one full initial scan with durable 100-job batch commits, then checks at most 100 new/changed jobs or deferred failures per poll. Sitemap generation timestamps are ignored; completed details remain cached without periodic refresh. See [Meta coverage and limits](docs/SOURCES.md#meta); deployment remains pending.
 
-RTX runs paced, checkpointed Workday detail collection for U.S. technical internships and new grads. Initial collection resumes across 40-detail batches; later polls check new/changed jobs and deferred failures. [Coverage and deployment status](docs/SOURCES.md#rtx) include the earlier discovery rate limit and October 31 production verification.
+RTX runs paced, checkpointed Phenom detail collection for U.S. technical internships and new grads. Initial collection resumes across 40-detail batches; later polls check new/changed jobs and deferred failures. [Coverage and deployment status](docs/SOURCES.md#rtx) include the earlier discovery rate limit and October 31 production verification.
 
 The eBay RippleMatch adapter bundles its missing issuer intermediate and uses certifi roots alongside system roots, retaining hostname and full-chain TLS verification. See [certificate maintenance](docs/SOURCES.md#ebay-public-phenom-and-ripplematch-inventories); activation requires updated dependencies and a bot restart.
 

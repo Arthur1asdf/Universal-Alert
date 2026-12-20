@@ -1,4 +1,4 @@
-"""Shopify's public React Router data API and job detail hydration; no scripts, credentials or form data retained."""
+"""Shopify's public React Router inventory and detail data; no scripts, credentials or form data retained."""
 from __future__ import annotations
 
 from job_bot.company_sources.detail_cache import detail_candidates
@@ -10,8 +10,6 @@ from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
-
-from bs4 import BeautifulSoup
 
 from job_bot.company_sources.detail_policy import blocked_detail
 from job_bot.company_sources.base import CompanySourceResult
@@ -53,17 +51,8 @@ class _HydrationError(ValueError):
 
 class _Hydration:
     """Decode only selected JSON references, never evaluate downloaded JavaScript."""
-    def __init__(self, body: str, *, data_api: bool = False) -> None:
-        self.data_api = data_api
-        if data_api:
-            self.table = json.loads(body)
-        else:
-            scripts = BeautifulSoup(body, 'html.parser').find_all('script')
-            prefix = 'window.__reactRouterContext.streamController.enqueue('
-            chunks = [s.string.strip() for s in scripts if s.string and s.string.strip().startswith(prefix)]
-            if len(chunks) != 1 or not chunks[0].endswith(');'):
-                raise _HydrationError('expected one completed hydration chunk')
-            self.table = json.loads(json.loads(chunks[0][len(prefix):-2]))
+    def __init__(self, body: str) -> None:
+        self.table = json.loads(body)
         if not isinstance(self.table, list) or not 1 <= len(self.table) <= 200000:
             raise _HydrationError('invalid reference table')
 
@@ -103,9 +92,7 @@ class _Hydration:
 
     def route(self, name: str) -> dict:
         try:
-            if self.data_api:
-                return self.fields(self.fields(self.fields(0)[name])['data'])
-            return self.fields(self.fields(self.fields(0)['loaderData'])[name])
+            return self.fields(self.fields(self.fields(0)[name])['data'])
         except KeyError:
             raise _HydrationError('required route or loader data is missing') from None
 
@@ -149,7 +136,7 @@ class ShopifySource:
                 evidence[key] = current - initial if type(initial) is int and type(current) is int else 'unavailable'
 
         try:
-            response = await self.http_client.request('GET', url, headers={'Accept': 'text/x-script' if url.endswith('.data') else 'text/html'},
+            response = await self.http_client.request('GET', url, headers={'Accept': 'text/x-script'},
                 expected_status=(200,), read_body=True, defer_rate_limits=True)
             async with response:
                 evidence['status'] = response.status
@@ -177,7 +164,7 @@ class ShopifySource:
             raise ShopifyResponseError('HTTP 200 public data/detail response at most 15000000 characters',
                                        f'status={evidence["status"]}; chars={len(body)}', evidence, context)
         try:
-            return _Hydration(body, data_api=url.endswith('.data')), evidence
+            return _Hydration(body), evidence
         except (ValueError, TypeError, KeyError, RecursionError):
             raise ShopifyResponseError('one valid JSON hydration reference table',
                                        'missing/malformed hydration', evidence, context) from None
@@ -257,11 +244,12 @@ class ShopifySource:
             if isinstance(detail.get('title'), str) and detail['title'].strip() and clean_feed_text(detail['title']) != clean_feed_text(post.get('title')):
                 raise ShopifyResponseError('detail title matches inventory', 'conflicting posting title',
                                            detail_evidence, f'detail GET {url}')
-            observation = self.to_observation(detail, detail_locations) if has_form else None
+            if not has_form:
+                skip_record(self.source_id, 'application_form')
+                continue
+            observation = self.to_observation(detail, detail_locations)
             if observation:
                 observations.append(observation)
-            else:
-                skip_record(self.source_id, 'detail_job_or_eligibility')
         # One complete response, no offset/limit API. Recheck after details so a
         # moving inventory never commits a partial successful snapshot.
         final_rows, final_locations, final_evidence = await self._inventory()
@@ -301,7 +289,7 @@ class ShopifySource:
     @staticmethod
     def detail_url(post: Mapping) -> str:
         slug = re.sub('[^a-z0-9]+', '-', post['title'].lower()).strip('-')
-        return f'{CAREERS}/{slug}_{post["id"]}'
+        return f'{CAREERS}/{slug}_{post["id"]}.data'
 
     @staticmethod
     def incompatible(description: str) -> bool:
@@ -323,10 +311,43 @@ class ShopifySource:
 
     @classmethod
     def to_observation(cls, post: Mapping, locations: list[dict]) -> JobObservation | None:
-        if not cls.valid_id(post.get('id')) or not cls.candidate(post):
-            return None
+        # Incomplete details stay due. A fully checked job outside the career
+        # scope is a completed check, just like an accepted job.
         description = post.get('descriptionPlain')
-        if not isinstance(description, str) or not description.strip() or cls.incompatible(description):
+        if (not cls.valid_id(post.get('id')) or not cls.candidate(post)
+                or not isinstance(description, str) or not description.strip()
+                or post.get('employmentType') not in ('Intern', 'FullTime')):
+            skip_record(cls.source_id, 'job_fields')
+            return None
+        ids = post.get('locationIds')
+        if not isinstance(ids, Mapping) or not isinstance(ids.get('secondaryLocationIds'), list):
+            skip_record(cls.source_id, 'location_ids')
+            return None
+        selected = [ids.get('primaryLocationId'), *ids['secondaryLocationIds']]
+        if not all(isinstance(value, str) and value.strip() for value in selected):
+            skip_record(cls.source_id, 'location_ids')
+            return None
+        if not all(any(place.get('id') == key for place in locations) for key in selected):
+            skip_record(cls.source_id, 'location_reference')
+        try:
+            published = post['publishedDate']
+            if not isinstance(published, str) or date.fromisoformat(published).isoformat() != published:
+                raise ValueError
+            deadline = post.get('applicationDeadline')
+            if deadline is not None:
+                parsed_deadline = parse_posting_date(deadline) if isinstance(deadline, str) else None
+                if parsed_deadline is None or (parsed_deadline.date() < datetime.now(UTC).date() if parsed_deadline.tzinfo is None
+                                               else parsed_deadline <= datetime.now(UTC)):
+                    raise ValueError
+            if not isinstance(post.get('applyLink'), str):
+                raise ValueError
+            parsed = urlsplit(post['applyLink'])
+            if (parsed.scheme != 'https' or parsed.hostname != 'www.shopify.com' or parsed.username
+                    or parsed.password or parsed.port not in (None, 443) or parsed.path != '/careers'
+                    or parse_qs(parsed.query).get('ashby_jid') != [post['id']]):
+                raise ValueError
+        except (KeyError, TypeError, ValueError):
+            skip_record(cls.source_id, 'job_fields')
             return None
         title = clean_feed_text(post.get('title'))
         track = career_track(title)
@@ -338,17 +359,11 @@ class ShopifySource:
             track = 'new_grad'
         if track is None and re.search(r'\b(?:apprentice product manager|design apprentice)\b', title, re.I):
             track = 'new_grad'
-        if track is None or post.get('employmentType') not in ('Intern', 'FullTime'):
+        if track is None or cls.incompatible(description):
             return None
         if re.search(r'\b(?:not (?:an? )?(?:new[ -]grad|internship)|high school)\b'
                      r'|\bnot (?:open to|accepting) (?:new|recent) grad(?:uate)?s?\b'
                      r'|\b(?:new|recent) grad(?:uate)?s? (?:are )?not (?:eligible|considered)\b', description, re.I):
-            return None
-        ids = post.get('locationIds')
-        if not isinstance(ids, Mapping) or not isinstance(ids.get('secondaryLocationIds'), list):
-            return None
-        selected = [ids.get('primaryLocationId'), *ids['secondaryLocationIds']]
-        if not all(isinstance(value, str) and value.strip() for value in selected):
             return None
         accepted = []
         for location in locations:
@@ -363,26 +378,7 @@ class ShopifySource:
                 accepted.append(label + ', United States')
         # Generic Americas/Remote and company-wide office boilerplate are not proof.
         if not accepted:
-            return None
-        try:
-            published = post['publishedDate']
-            if not isinstance(published, str) or date.fromisoformat(published).isoformat() != published:
-                return None
-            deadline = post.get('applicationDeadline')
-            if deadline is not None:
-                parsed_deadline = parse_posting_date(deadline) if isinstance(deadline, str) else None
-                if parsed_deadline is None or (parsed_deadline.date() < datetime.now(UTC).date() if parsed_deadline.tzinfo is None
-                                               else parsed_deadline <= datetime.now(UTC)):
-                    return None
-            if not isinstance(post.get('applyLink'), str):
-                return None
-            parsed = urlsplit(post['applyLink'])
-            if (parsed.scheme != 'https' or parsed.hostname != 'www.shopify.com' or parsed.username
-                    or parsed.password or parsed.port not in (None, 443) or parsed.path != '/careers'
-                    or parse_qs(parsed.query).get('ashby_jid') != [post['id']]):
-                return None
-        except (KeyError, TypeError, ValueError):
-            skip_record(cls.source_id, 'job_fields')
+            skip_record(cls.source_id, 'unconfirmed_us_location')
             return None
         public = {k: post.get(k) for k in DETAIL_FIELDS if k not in {'applyLink', 'locationIds', 'locationName'}}
         public['locations'] = list(dict.fromkeys(accepted))

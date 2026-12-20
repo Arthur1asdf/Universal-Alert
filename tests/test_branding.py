@@ -83,3 +83,28 @@ async def test_automatic_logo_fallbacks(config_factory, monkeypatch):
     assert await resolver.resolve_logo_url_for_job(SimpleNamespace(canonical_url="https://jobs.lever.co/example/123")) is None
     assert await resolver.resolve_logo_url_for_job(SimpleNamespace(canonical_url="https://stripe.com/jobs/123")) == "https://icons.duckduckgo.com/ip3/stripe.com.ico"
     assert build_favicon_url("https://job-boards.greenhouse.io/example") is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("delay", [0, 7200])
+async def test_workday_logo_challenge_cools_only_that_host_and_respects_retry_after(config_factory, monkeypatch, delay):
+    from unittest.mock import AsyncMock
+    from job_bot.utils.http import HttpResponseError
+
+    now = 100.0
+    monkeypatch.setattr('job_bot.branding.monotonic', lambda: now)
+    resolver = BrandingResolver(config_factory())
+    url = 'https://example.wd5.myworkdayjobs.com/Board/job/Intern_1'
+    refused = HttpResponseError(
+        'GET', url, status=429, phase='HTTP response', observed='HTTP 429', elapsed=0.03,
+        attempts=1, timeout=20, next_step='no immediate retry',
+        response_headers={'cf-mitigated': 'challenge', 'Retry-After': str(delay)})
+    http = SimpleNamespace(get_text=AsyncMock(side_effect=[refused, ('other', None, None), ('recovered', None, None)]))
+    assert await resolver._fetch_html(url, http_client=http) == ''
+    now += max(3600, delay) - 1
+    assert await resolver._fetch_html(url + '2', http_client=http) == ''
+    http.get_text.assert_awaited_once()
+    assert await resolver._fetch_html(url.replace('example.', 'other.'), http_client=http) == 'other'
+    now += 1
+    assert await resolver._fetch_html(url + '3', http_client=http) == 'recovered'
+    assert http.get_text.await_count == 3

@@ -23,7 +23,21 @@ from job_bot.utils.http import (
 )
 from job_bot.utils.posting_dates import parse_posting_date
 
-API_URL = 'https://boards-api.greenhouse.io/v1/boards/xai/jobs'
+# x.ai now links to the SpaceXSI program on both SpaceX boards.
+BOARDS = {'spacex': 'SpaceX', 'spacexglobal': 'SpaceX_Global'}
+API_TEMPLATE = 'https://boards-api.greenhouse.io/v1/boards/{board}/jobs'
+
+
+def programs(job: Mapping) -> list[str] | None:
+    fields = job.get('metadata')
+    if not isinstance(fields, list):
+        return None
+    values = [field.get('value') for field in fields
+              if isinstance(field, Mapping) and field.get('name') == 'Program']
+    if len(values) != 1 or not isinstance(values[0], list) or not all(
+            isinstance(value, str) and value.strip() for value in values[0]):
+        return None
+    return values[0]
 
 
 class XAIResponseError(ValueError):
@@ -39,7 +53,8 @@ class XAIResponseError(ValueError):
             'No adapter retry; configured transport retries belong to the shared HTTP client.'
         )
         self.alert_metrics = dict(evidence)
-        super().__init__(f'company_api_xai search/validation GET {API_URL}?content=true {context}\n'
+        url = evidence['board_url']
+        super().__init__(f'company_api_xai search/validation GET {url}?content=true {context}\n'
                          + self.scrape_explanation + '\nHTTP/body and inventory evidence: '
                          + json.dumps(self.alert_metrics, sort_keys=True))
 
@@ -48,17 +63,17 @@ class XAISource:
     source_id = 'company_api_xai'
     company_name = 'SpaceXSI'
     source_url = 'https://x.ai/careers/open-roles'
-    api_url = API_URL
-    max_jobs = 2000
+    api_url = API_TEMPLATE.format(board='spacex')
+    max_jobs = 5000
     defers_rate_limits = True
 
     def __init__(self, http_client: AsyncHttpClient) -> None:
         self.http_client = http_client
 
-    async def _inventory(self) -> tuple[object, dict]:
+    async def _inventory(self, url: str) -> tuple[object, dict]:
         started = time.monotonic()
         counters = {key: getattr(self.http_client, key, None) for key in ('request_attempts', 'retry_attempts')}
-        evidence = dict(status='unavailable', content_type='unavailable', body_kind='unavailable',
+        evidence = dict(board_url=url, status='unavailable', content_type='unavailable', body_kind='unavailable',
                         body_chars='unavailable', rows='unavailable', total='unavailable',
                         unique_ids=0, max_jobs=self.max_jobs, adapter_retry_limit=0)
         retry_limit = getattr(self.http_client, '_retries', None)
@@ -74,7 +89,7 @@ class XAISource:
 
         try:
             response = await self.http_client.request(
-                'GET', self.api_url, params={'content': 'true'},
+                'GET', url, params={'content': 'true'},
                 headers={'Accept': 'application/json'}, expected_status=(200,),
                 read_body=True, defer_rate_limits=True,
             )
@@ -87,7 +102,7 @@ class XAISource:
                 evidence['body_kind'] = ('empty' if not body.strip() else
                                          'HTML' if body.lstrip().startswith('<') else 'non-HTML')
                 if response.status == 429:
-                    raise RateLimitError(self.api_url, max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS,
+                    raise RateLimitError(url, max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS,
                         retry_after_seconds(response.headers.get('Retry-After'))))
         except (HttpTimeoutError, HttpResponseError, RateLimitError) as error:
             timing()
@@ -98,7 +113,7 @@ class XAISource:
                          if isinstance(error, RateLimitError) else 'The next scheduled source poll controls resumption.')
             error.scrape_explanation = ('xAI search content=true page=1. ' + error.scrape_explanation
                 + ' Impact: no partial observations or deliveries emitted. No adapter retry. ' + next_step)
-            error.args = (f'company_api_xai search GET {self.api_url}?content=true page=1\n{error}\n'
+            error.args = (f'company_api_xai search GET {url}?content=true page=1\n{error}\n'
                           + error.scrape_explanation + '\nxAI evidence: ' + json.dumps(error.alert_metrics, sort_keys=True),)
             raise
         except Exception as error:
@@ -118,7 +133,27 @@ class XAISource:
         return data, evidence
 
     async def fetch(self) -> CompanySourceResult:
-        data, evidence = await self._inventory()
+        usable, seen = [], set()
+        total_rows = 0
+        for board, employer in BOARDS.items():
+            url = API_TEMPLATE.format(board=board)
+            data, evidence = await self._inventory(url)
+            selected = self._select(data, evidence, employer)
+            for job in selected:
+                if job['id'] in seen:
+                    raise XAIResponseError('unique program IDs across boards',
+                                           f'repeated ID={job["id"]}', evidence)
+                seen.add(job['id'])
+                usable.append(job)
+            total_rows += evidence['rows']
+        observations = [o for job in usable if (o := self.to_observation(job)) is not None]
+        return CompanySourceResult(
+            source_id=self.source_id, observations=observations, pages_checked=len(BOARDS),
+            rejected=total_rows - len(observations),
+            content_sha=hashlib.sha256(json.dumps([self.public_record(j) for j in usable], sort_keys=True).encode()).hexdigest(),
+        )
+
+    def _select(self, data, evidence, employer):
         if not isinstance(data, Mapping) or not isinstance(data.get('jobs'), list):
             raise XAIResponseError('jobs array in a JSON object',
                 f'root_type={type(data).__name__}; jobs_type={type(data.get("jobs") if isinstance(data, Mapping) else None).__name__}', evidence)
@@ -130,6 +165,7 @@ class XAISource:
             raise XAIResponseError(f'at most {self.max_jobs} returned rows',
                                     f'total={evidence["total"]}; rows={len(jobs)}', evidence)
         usable = []
+        program_fields = 0
         seen = {}
         for index, job in enumerate(jobs):
             context = f'content=true page=1 row={index}'
@@ -142,9 +178,16 @@ class XAISource:
                     f'repeated ID={job["id"]}; first_row={seen[job["id"]]}; repeated_row={index}', evidence, context=context)
             seen[job['id']] = index
             evidence['unique_ids'] = len(seen)
+            tags = programs(job)
+            if tags is None:
+                skip_record(self.source_id, 'program')
+                continue
+            program_fields += 1
+            if self.company_name not in tags:
+                continue
             if not has_fields(self.source_id, job, 'title', 'content', 'absolute_url', 'location.name', 'company_name'):
                 continue
-            if job['company_name'] != self.company_name or not self.application_url(job['absolute_url'], job['id']):
+            if job['company_name'] != employer or not self.application_url(job['absolute_url'], job['id'], employer):
                 skip_record(self.source_id, 'job_fields')
                 continue
             offices = job.get('offices')
@@ -154,16 +197,14 @@ class XAISource:
                 skip_record(self.source_id, 'job_fields')
                 continue
             usable.append(job)
-        observations = [o for job in usable if (o := self.to_observation(job)) is not None]
-        return CompanySourceResult(
-            source_id=self.source_id, observations=observations, pages_checked=1,
-            rejected=len(jobs) - len(observations),
-            content_sha=hashlib.sha256(json.dumps([self.public_record(j) for j in usable], sort_keys=True).encode()).hexdigest(),
-        )
+        if seen and not program_fields:
+            raise XAIResponseError('Program metadata on the shared Greenhouse board',
+                                   'no usable Program arrays on identifiable jobs', evidence)
+        return usable
 
     def to_observation(self, job: Mapping) -> JobObservation | None:
         title = clean_feed_text(job.get('title'))
-        if job.get('company_name') != self.company_name:
+        if self.company_name not in (programs(job) or []):
             return None
         if not greenhouse_ids_valid(job):
             return None
@@ -182,7 +223,7 @@ class XAISource:
         locations = list(dict.fromkeys(clean_feed_text(part) for part in location['name'].split(';')
             if (',' in part or re.search(r'\b(?:United States|USA|US)\b', part))
             and is_us_location(clean_feed_text(part), trusted_us=False)))
-        url = self.application_url(job.get('absolute_url'), job['id'])
+        url = self.application_url(job.get('absolute_url'), job['id'], job.get('company_name'))
         date = parse_posting_date(clean_feed_text(job.get('first_published')))
         if not locations or not url or date is None or date.tzinfo is None:
             return None
@@ -237,7 +278,10 @@ class XAISource:
         return None
 
     @staticmethod
-    def application_url(value: object, job_id: int) -> str:
+    def application_url(value: object, job_id: int, employer: str) -> str:
+        board = next((board for board, name in BOARDS.items() if name == employer), None)
+        if board is None:
+            return ''
         if not isinstance(value, str):
             return ''
         try:
@@ -245,19 +289,20 @@ class XAISource:
             if (parsed.scheme != 'https' or parsed.username is not None or parsed.password is not None
                     or parsed.port not in (None, 443)
                     or parsed.hostname not in {'boards.greenhouse.io', 'job-boards.greenhouse.io'}
-                    or parsed.path.rstrip('/') != f'/xai/jobs/{job_id}'
+                    or parsed.path.rstrip('/') != f'/{board}/jobs/{job_id}'
                     or parse_qs(parsed.query, keep_blank_values=True).get('gh_jid', [str(job_id)]) != [str(job_id)]):
                 return ''
         except ValueError:
             return ''
-        return f'https://job-boards.greenhouse.io/xai/jobs/{job_id}'
+        host = 'boards.greenhouse.io' if board == 'spacex' else 'job-boards.greenhouse.io'
+        return f'https://{host}/{board}/jobs/{job_id}'
 
     @staticmethod
     def public_record(job: Mapping) -> dict:
         record = {key: job.get(key) for key in (
             'id', 'internal_job_id', 'title', 'company_name', 'first_published', 'application_deadline', 'content',
         )}
-        record['absolute_url'] = XAISource.application_url(job.get('absolute_url'), job.get('id'))
+        record['absolute_url'] = XAISource.application_url(job.get('absolute_url'), job.get('id'), job.get('company_name'))
         record['location'] = {'name': job['location']['name']}
         record['offices'] = [{'name': o['name'], 'location': o['location']} for o in job['offices']]
         return record

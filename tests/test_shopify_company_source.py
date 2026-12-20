@@ -18,7 +18,7 @@ def payload():
     return json.loads(Path('tests/fixtures/company_sources/shopify_jobs.json').read_text())
 
 
-def html(data, route=LIST_ROUTE, *, data_api=False):
+def data_response(data, route=LIST_ROUTE):
     # The real React Router wire format uses integer references and _<index> keys.
     table = []
     def encode(value):
@@ -33,11 +33,8 @@ def html(data, route=LIST_ROUTE, *, data_api=False):
         else:
             table[ref] = value
         return ref
-    encode({route: {'data': data}} if data_api else {'loaderData': {route: data}})
-    if data_api:
-        return json.dumps(table)
-    chunk = json.dumps(json.dumps(table, separators=(',', ':')))
-    return f'<html><script>window.__reactRouterContext.streamController.enqueue({chunk});</script></html>'
+    encode({route: {'data': data}})
+    return json.dumps(table)
 
 
 def job(number=1, **changes):
@@ -61,7 +58,7 @@ def inventory(rows):
 
 def response(body, status=200):
     class Response:
-        headers = {'Content-Type': 'text/html', 'Set-Cookie': 'private-token'}
+        headers = {'Content-Type': 'text/x-script', 'Set-Cookie': 'private-token'}
         async def text(self): return body
         async def __aenter__(self): return self
         async def __aexit__(self, *args): pass
@@ -86,15 +83,15 @@ def client(rows=None, *, live=False, mutate_detail=None, final=None, roles=False
         nonlocal calls
         if url == CAREERS + '.data':
             calls += 1
-            return response(html(final if calls % 2 == 0 and final is not None else listing, data_api=True))
-        row = payload()['detail']['jobPosting'] if live else next(j for j in rows if url.endswith(j['id']))
+            return response(data_response(final if calls % 2 == 0 and final is not None else listing))
+        row = payload()['detail']['jobPosting'] if live else next(j for j in rows if url.endswith(j['id'] + '.data'))
         row = deepcopy(row)
         if mutate_detail:
             row = mutate_detail(row)
         detail = {'jobPosting': row}
         if roles:
             detail['locations'] = payload()['detail']['locations'] if live else inventory([])['atsLocations']
-        return response(html(detail, DETAIL_ROUTE))
+        return response(data_response(detail, DETAIL_ROUTE))
     return SimpleNamespace(request=AsyncMock(side_effect=send))
 
 
@@ -121,8 +118,8 @@ async def test_synthetic_tracks_identity_dates_locations_and_requests(roles):
         assert o.application_url == f'{CAREERS}?ashby_jid={o.external_id}'
         assert o.company == 'Shopify'
     for call in http.request.await_args_list:
-        assert call.args[0] == 'GET'
-        assert call.kwargs == dict(headers={'Accept': 'text/x-script' if call.args[1].endswith('.data') else 'text/html'}, expected_status=(200,),
+        assert call.args[0] == 'GET' and call.args[1].endswith('.data')
+        assert call.kwargs == dict(headers={'Accept': 'text/x-script'}, expected_status=(200,),
                                    read_body=True, defer_rate_limits=True)
     assert result.content_sha == (await ShopifySource(client()).fetch()).content_sha
 
@@ -223,7 +220,7 @@ async def test_private_metadata_not_persisted_or_hashed(roles):
 @pytest.mark.asyncio
 @pytest.mark.parametrize('body', ['', '<html>private-token</html>',
     '<script>window.__reactRouterContext.streamController.enqueue("invalid private-token");</script>',
-    html({'jobPostingsWithJobs': {}, 'atsLocations': []}), html({}, route='wrong')])
+    data_response({'jobPostingsWithJobs': {}, 'atsLocations': []}), data_response({}, route='wrong')])
 async def test_bad_envelopes_reach_operator_with_safe_context(config_factory, body):
     http = SimpleNamespace(request=AsyncMock(return_value=response(body)))
     with pytest.raises(ShopifyResponseError) as error:
@@ -260,7 +257,7 @@ async def test_real_http_body_retry_and_429_deferral(monkeypatch, config_factory
     from job_bot.utils.http import RateLimitError
     import asyncio
     monkeypatch.setattr('job_bot.utils.http.asyncio', SimpleNamespace(**(vars(asyncio) | {'sleep': AsyncMock()})))
-    body = html(inventory([]), data_api=True)
+    body = data_response(inventory([]))
     responses = [Response(status=503), Response(error=TimeoutError('private-token')), Response(body), Response(body)]
     http = http_client(responses)
     assert (await ShopifySource(http).fetch()).observations == []
@@ -413,11 +410,11 @@ async def test_roles_late_schema_failures_reach_operator_without_ingestion(confi
 
     async def broken(method, url, **kwargs):
         result = await send(method, url, **kwargs)
-        if failure == 'detail_locations' and url.endswith(job(2)['id']):
-            return response(html({'jobPosting': job(2), 'locations': {'private-token': 'private-token'}}, DETAIL_ROUTE))
-        if failure == 'reference' and url.endswith('.data') and http.request.await_count > 1:
+        if failure == 'detail_locations' and url.endswith(job(2)['id'] + '.data'):
+            return response(data_response({'jobPosting': job(2), 'locations': {'private-token': 'private-token'}}, DETAIL_ROUTE))
+        if failure == 'reference' and url == CAREERS + '.data' and http.request.await_count > 1:
             table = json.loads(await result.text())
-            tree = _Hydration(json.dumps(table), data_api=True)
+            tree = _Hydration(json.dumps(table))
             table[tree.route(LIST_ROUTE)['roles']] = [len(table)]
             return response(json.dumps(table))
         return result
@@ -496,7 +493,7 @@ def test_future_opportunity_posts_remain_eligible(changes):
     ({'jobPostingsWithJobs': [], 'atsLocations': None}, 'atsLocations: expected array; observed NoneType'),
 ])
 async def test_inventory_schema_diagnostics_reach_operator(config_factory, listing, expected):
-    http = SimpleNamespace(request=AsyncMock(return_value=response(html(listing, data_api=True))))
+    http = SimpleNamespace(request=AsyncMock(return_value=response(data_response(listing))))
     with pytest.raises(ShopifyResponseError) as error:
         await ShopifySource(http).fetch()
     sent = await operator_output(config_factory(), error.value)
@@ -507,3 +504,31 @@ async def test_inventory_schema_diagnostics_reach_operator(config_factory, listi
     assert 'private-token' not in text
     assert sent['mention'] == '<@261567689770795009>'
     assert http.request.await_count == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('roles', [False, True])
+async def test_completed_rejection_is_cached_but_incomplete_detail_retries(roles):
+    from job_bot.company_sources.detail_cache import DetailCache
+
+    rows = [job(1, title='Software Engineer', employmentType='FullTime'), job(2)]
+    def damage(row):
+        if row['id'] == rows[1]['id']:
+            row['descriptionPlain'] = None
+        return row
+
+    first = ShopifySource(client(rows, roles=roles, mutate_detail=damage))
+    first._detail_cache = DetailCache(None, source_url=CAREERS)
+    initial = await first.fetch()
+    assert initial.pages_checked == 4 and not initial.observations
+    second = ShopifySource(client(rows, roles=roles))
+    second._detail_cache = DetailCache(first._detail_cache.snapshot(), source_url=CAREERS)
+    recovered = await second.fetch()
+    assert recovered.pages_checked == 3 and second._detail_cache.hits == 1
+    assert [o.external_id for o in recovered.observations] == [rows[1]['id']]
+    rows[0]['title'] = 'Software Engineer New Grad'
+    third = ShopifySource(client(rows, roles=roles))
+    third._detail_cache = DetailCache(second._detail_cache.snapshot(), source_url=CAREERS)
+    changed = await third.fetch()
+    assert changed.pages_checked == 3 and third._detail_cache.hits == 1
+    assert [o.external_id for o in changed.observations] == [rows[0]['id']]

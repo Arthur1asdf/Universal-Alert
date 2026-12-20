@@ -14,8 +14,7 @@ from typing import Any, TypeVar
 from bs4 import BeautifulSoup
 
 from job_bot.company_sources.detail_policy import blocked_detail
-from job_bot.company_sources.concurrency import detail_batches
-from job_bot.company_sources.concurrency import request_counts
+from job_bot.company_sources.concurrency import batch_refusal, detail_batches, request_counts
 from job_bot.company_sources.records import inventory_key, job_rows, skip_record, valid_record
 from job_bot.company_sources.base import CompanySourceResult
 from job_bot.company_sources.incremental import inventory_scan
@@ -392,9 +391,9 @@ class MicronSource:
             outcomes = await asyncio.gather(*tasks, return_exceptions=True)
             if isinstance(error, asyncio.CancelledError):
                 raise
-            limits = [result for result in outcomes if isinstance(result, RateLimitError)]
-            if limits:
-                raise max(limits, key=lambda result: result.retry_after_seconds)
+            refusal = batch_refusal(outcomes)
+            if refusal is not None:
+                raise refusal from None
             for result in outcomes:
                 if isinstance(result, Exception) and not isinstance(result, MicronInventoryChanged):
                     raise result

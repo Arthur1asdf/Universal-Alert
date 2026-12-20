@@ -111,7 +111,14 @@ async def test_real_http_deadline_retries_stalled_body(source, payload, backoff)
     from aiohttp.test_utils import TestServer
 
     finish = asyncio.Event()
+    partial_body_sent = asyncio.Event()
     calls = 0
+
+    def check_stall(delay):
+        assert partial_body_sent.is_set() and not finish.is_set()
+
+    backoff.side_effect = check_stall
+
     async def handler(request):
         nonlocal calls
         calls += 1
@@ -121,6 +128,7 @@ async def test_real_http_deadline_retries_stalled_body(source, payload, backoff)
         response = web.StreamResponse(headers={'Content-Type': 'application/json'})
         await response.prepare(request)
         await response.write(b'{"jobs":')
+        partial_body_sent.set()
         await finish.wait()
         return response
 
@@ -128,7 +136,8 @@ async def test_real_http_deadline_retries_stalled_body(source, payload, backoff)
     app.router.add_get('/jobs', handler)
     async with TestServer(app) as server:
         try:
-            async with AsyncHttpClient(timeout_seconds=.1, retries=1, user_agent='test') as http:
+            # The first response stays open until the retry. Allow for CI scheduling on the healthy request.
+            async with AsyncHttpClient(timeout_seconds=1, retries=1, user_agent='test') as http:
                 adapter = source(http)
                 adapter.api_url = str(server.make_url('/jobs'))
                 result = await adapter.fetch()

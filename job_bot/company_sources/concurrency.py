@@ -5,13 +5,35 @@ import asyncio
 from collections.abc import AsyncIterator, Callable, Coroutine, Sequence
 from typing import Any, TypeVar
 
-from job_bot.utils.http import RateLimitError, workday_unavailability
+from job_bot.utils.http import HttpResponseError, RateLimitError, workday_unavailability
 from job_bot.company_sources.detail_policy import read_detail
 from job_bot.company_sources.detail_cache import checking_details
 from job_bot.company_sources.public_json import UnexpectedHtmlError
 
 Item = TypeVar("Item")
 Result = TypeVar("Result")
+
+
+def batch_refusal(outcomes: Sequence[object]) -> HttpResponseError | RateLimitError | None:
+    """Keep verification evidence even when another request imposes a longer wait."""
+    limits = [item for item in outcomes if isinstance(item, RateLimitError)]
+    longest_limit = max(limits, key=lambda item: item.retry_after_seconds, default=None)
+    challenges = [item for item in outcomes if isinstance(item, HttpResponseError) and item.verification_required]
+    if not challenges:
+        return longest_limit
+    failure = max(challenges, key=lambda item: item.verification_retry_after_seconds)
+    if longest_limit is not None:
+        failure.verification_retry_after_seconds = max(
+            failure.verification_retry_after_seconds, longest_limit.retry_after_seconds,
+        )
+    # Preserve the individual request's own status, Ray ID and Retry-After.
+    failure.alert_metrics = {
+        **getattr(failure, "alert_metrics", {}),
+        "batch_verification_responses": len(challenges),
+        "batch_rate_limits": len(limits),
+        "batch_cooldown_seconds": failure.verification_retry_after_seconds,
+    }
+    return failure
 
 
 async def detail_batches(
@@ -46,13 +68,13 @@ async def detail_batches(
             outcomes = await asyncio.gather(*tasks, return_exceptions=True)
             if isinstance(error, asyncio.CancelledError):
                 raise
-            limits = [result for result in outcomes if isinstance(result, RateLimitError)]
+            refusal = batch_refusal(outcomes)
             html_failures = [result for result in outcomes if isinstance(result, UnexpectedHtmlError)]
             actionable = [result for result in outcomes
                           if isinstance(result, Exception) and not isinstance(result, UnexpectedHtmlError)
                           and workday_unavailability(result) is None]
             may_warn = isinstance(error, UnexpectedHtmlError) or workday_unavailability(error) is not None
-            failure = (max(limits, key=lambda result: result.retry_after_seconds) if limits else
+            failure = (refusal if refusal is not None else
                        actionable[0] if may_warn and actionable else
                        html_failures[0] if may_warn and html_failures else error)
             failure.alert_metrics = {

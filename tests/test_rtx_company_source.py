@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from job_bot.company_sources.companies.rtx import API, BOARD, SEARCH_API, RTXSource, RTXResponseError
+from job_bot.company_sources.companies.rtx import BOARD, SEARCH_API, RTXSource, RTXResponseError
 from job_bot.utils.http import RateLimitError
 from test_company_http_recovery import Response, backoff, http_client
 from test_riot_company_source import operator_output
@@ -26,7 +26,7 @@ async def test_late_520_retries_same_page_and_preserves_operator_evidence(recove
     offsets, failures = [], []
 
     async def send(method, url, **kwargs):
-        if method == 'POST':
+        if kwargs['json']['ddoKey'] == 'refineSearch':
             offsets.append(kwargs['json']['from'])
             if offsets[-1] == 2 and (not recover or not failures):
                 reply = Response('<html>' + CANARY + '</html>', status=520)
@@ -78,9 +78,31 @@ def phenom_search(row):
             'location': row.get('locationsText'), 'postedDate': '2026-10-30T00:00:00.000+0000'}
 
 
+def phenom_detail(d):
+    """Project the public role excerpts onto the current RTX jobDetail fields."""
+    job = dict(jobId=d['jobReqId'], reqId=d['jobReqId'], jobRequisitionId=d['jobReqId'],
+               title=d['title'], description=d['jobDescription'], siteType='external',
+               applyUrl=d['externalUrl'] + '/apply', displayCareerSite=True, jobVisibility=['external'],
+               country='United States of America', standardisedCountry='United States',
+               locationName=d['location'], location='Cedar Rapids, Iowa, United States of America',
+               postedDate=d['startDate'] + 'T00:00:00.000+0000',
+               multi_location=[dict(country='United States of America', location='Jamestown, North Dakota, United States of America')
+                               for _ in d.get('additionalLocations', [])])
+    return job
+
+
+def envelope(job):
+    return {'jobDetail': {'status': 200, 'hits': 1, 'data': {'job': job}}}
+
+
+def adapt(job):
+    detail = RTXSource.read_detail(envelope(job), samples()[0]['search'], {}, 'detail')
+    return RTXSource.to_observation(detail) if detail else None
+
+
 def client(rows=None, pages=None, failure=None, total=4813):
     rows = samples() if rows is None else rows
-    details = {r['search']['externalPath']: r['detail'] for r in rows}
+    details = {r['search']['bulletFields'][0]: phenom_detail(r['detail']) for r in rows}
     class Response:
         status = 200
         headers = {'Content-Type': 'application/json'}
@@ -89,16 +111,20 @@ def client(rows=None, pages=None, failure=None, total=4813):
         async def __aenter__(self): return self
         async def __aexit__(self, *args): pass
     async def request(method, url, **kwargs):
-        if failure and url == failure[0]:
+        assert method == 'POST' and url == SEARCH_API
+        target = kwargs['json'].get('jobId', url)
+        if failure and target == failure[0]:
             if isinstance(failure[1], BaseException): raise failure[1]
             return Response(failure[1])
-        if method == 'POST':
+        if kwargs['json']['ddoKey'] == 'refineSearch':
             assert url == SEARCH_API
             offset = kwargs['json']['from']
             content = (pages.get(offset, []) if pages is not None else
                        [r['search'] for r in rows][offset:offset + RTXSource.page_size])
             return Response({'refineSearch': {'status': 200, 'data': {'jobs': [phenom_search(r) for r in content]}, 'totalHits': total}})
-        return Response({'jobPostingInfo': details[url.removeprefix(API)]})
+        assert kwargs['json'] == {'ddoKey': 'jobDetail', 'country': 'global', 'lang': 'en_global',
+                                  'deviceType': 'desktop', 'pageName': 'job', 'global': True, 'jobId': target}
+        return Response(envelope(details[target]))
     return SimpleNamespace(request=AsyncMock(side_effect=request))
 
 
@@ -119,7 +145,8 @@ async def test_real_tracks_dates_and_advisory_totals(total):
     assert all(CANARY not in str(o) for o in result.observations)
     for call in http.request.await_args_list:
         assert call.kwargs['read_body'] and call.kwargs['defer_rate_limits']
-        if call.args[0] == 'POST':
+        assert call.args == ('POST', SEARCH_API)
+        if call.kwargs['json']['ddoKey'] == 'refineSearch':
             assert call.kwargs['json']['selected_fields'] == {}
             assert call.kwargs['json']['sort'] == {'field': 'postedDate', 'order': 'desc'}
 
@@ -131,7 +158,7 @@ async def test_short_duplicate_and_invalid_pages_advance_raw_offsets():
     http = client(rows, pages=pages)
     result = await RTXSource(http).fetch()
     assert len(result.observations) == 2 and result.rejected == 1
-    assert [c.kwargs['json']['from'] for c in http.request.await_args_list if c.args[0] == 'POST'] == [0,1,2,3,4]
+    assert [c.kwargs['json']['from'] for c in http.request.await_args_list if c.kwargs['json']['ddoKey'] == 'refineSearch'] == [0,1,2,3,4]
 
 
 @pytest.mark.asyncio
@@ -168,13 +195,14 @@ async def test_continuation_reuses_listing_only_until_completion(monkeypatch):
     assert (await source.fetch()).pages_checked == 2
 
 
-@pytest.mark.parametrize('key', list(samples()[0]['detail']))
+@pytest.mark.parametrize('key', list(phenom_detail(samples()[0]['detail'])))
 @pytest.mark.parametrize('value', [None, [], {}, 42, ''])
 @pytest.mark.asyncio
 async def test_unusable_individual_detail_preserves_valid_job(key, value):
     rows = samples()
-    rows[0]['detail'][key] = value
-    result = await RTXSource(client(rows)).fetch()
+    job = phenom_detail(rows[0]['detail'])
+    job[key] = value
+    result = await RTXSource(client(rows, failure=('01878662', envelope(job)))).fetch()
     assert any(o.track == 'internship' for o in result.observations)
 
 
@@ -190,39 +218,42 @@ async def test_unusable_individual_detail_preserves_valid_job(key, value):
     ('A degree and 0-2 years experience and 2 years professional experience required.', False),
 ])
 def test_required_experience(required, allowed):
-    d = samples()[0]['detail']
-    d['jobDescription'] = 'Date Posted: 2026-10-16\nQualifications You Must Have:\n' + required
-    assert bool(RTXSource.to_observation(d)) is allowed
+    d = phenom_detail(samples()[0]['detail'])
+    d['description'] = 'Date Posted: 2026-10-16\nQualifications You Must Have:\n' + required
+    assert bool(adapt(d)) is allowed
 
 
 @pytest.mark.parametrize('title,allowed', [('Electrical Engineer I', True), ('Software Engineer I', True),
     ('Data Scientist I', True), ('Marketing Intern', False), ('Senior Software Engineer', False),
     ('Mechanical Engineer I', False), ('Systems Engineer I', False), ('Software Engineer II', False)])
 def test_technical_role_scope(title, allowed):
-    d = samples()[0]['detail']; d['title'] = title
-    d['jobDescription'] = 'Date Posted: 2026-10-16\nQualifications You Must Have:\nA STEM degree and less than 2 years prior relevant experience.'
-    assert bool(RTXSource.to_observation(d)) is allowed
+    d = phenom_detail(samples()[0]['detail']); d['title'] = title
+    d['description'] = 'Date Posted: 2026-10-16\nQualifications You Must Have:\nA STEM degree and less than 2 years prior relevant experience.'
+    assert bool(adapt(d)) is allowed
 
 
 @pytest.mark.parametrize('changes', [
-    {'location': 'Remote'}, {'location': 'CA-ON-TORONTO'}, {'posted': False}, {'canApply': False},
-    {'country': {'id': 'CA', 'descriptor': 'Canada'}},
-    {'jobRequisitionLocation': {'country': {'alpha2Code': 'CA'}}},
-    {'jobDescription': 'Date Posted: 2026-10-16\nA STEM degree alone.'},
-    {'jobDescription': 'Qualifications You Must Have: A degree and no experience.'},
-    {'jobDescription': 'Date Posted: 2026-10-16\nQualifications You Must Have: A degree and no experience. Not suitable for new graduates.'},
+    {'locationName': 'Remote'}, {'locationName': 'CA-ON-TORONTO'}, {'displayCareerSite': False},
+    {'siteType': 'internal'}, {'jobVisibility': ['internal']}, {'country': 'Canada'},
+    {'standardisedCountry': 'Canada'}, {'applyUrl': 'https://example.com/job/01878662'},
+    {'description': 'Date Posted: 2026-10-16\nA STEM degree alone.'},
+    {'description': 'Qualifications You Must Have: A degree and no experience.'},
+    {'description': 'Date Posted: 2026-10-16\nQualifications You Must Have: A degree and no experience. Not suitable for new graduates.'},
 ])
 def test_eligibility_missing_evidence(changes):
-    d=samples()[0]['detail']; d.update(changes)
-    assert RTXSource.to_observation(d) is None
+    d=phenom_detail(samples()[0]['detail']); d.update(changes)
+    assert adapt(d) is None
 
 
 def test_multilocation_and_original_date():
-    d=samples()[0]['detail']
-    d['additionalLocations']=['CA-ON-TORONTO', 'Remote', 'US-TX-DALLAS']
-    d['startDate']='2099-01-01'
-    o=RTXSource.to_observation(d)
-    assert o.locations == [d['location'], 'US-TX-DALLAS'] and o.posted_date == '2026-10-16'
+    d=phenom_detail(samples()[0]['detail'])
+    d['multi_location'] = [{'country': 'Canada', 'location': 'Toronto, ON'},
+                           {'country': d['country'], 'location': 'Toronto, Canada'},
+                           {'country': d['country'], 'location': 'Dallas, Texas, United States of America'}]
+    d['postedDate'] = '2099-01-01T00:00:00.000+0000'
+    o = adapt(d)
+    assert o.locations == [d['locationName'], 'Dallas, Texas, United States of America']
+    assert o.posted_date == '2026-10-16' and o.external_id == '01878662'
 
 
 @pytest.mark.asyncio
@@ -238,10 +269,10 @@ async def test_failure_operator_output_and_no_checkpoint_advance(kind, monkeypat
         pages={0:[rows[0]['search']],1:[changed]}
     if kind == 'cap': monkeypatch.setattr(RTXSource, 'max_pages', 0)
     if kind in ('detail','429','timeout','cancel'):
-        failure=(API+rows[1]['search']['externalPath'], {'detail':CANARY})
+        failure=(rows[1]['search']['bulletFields'][0], {'detail':CANARY})
         failure=(failure[0], {'detail':'invalid'}) if kind=='detail' else failure
         if kind=='detail': failure=(failure[0], '<html>'+CANARY+'</html>')
-        if kind=='429': failure=(failure[0], RateLimitError(API,3600))
+        if kind=='429': failure=(failure[0], RateLimitError(SEARCH_API,3600))
         if kind=='timeout': failure=(failure[0], TimeoutError(CANARY))
         if kind=='cancel': failure=(failure[0], asyncio.CancelledError())
     source=RTXSource(client(rows,pages=pages,failure=failure))
@@ -319,6 +350,65 @@ async def test_two_pass_database_and_both_track_publishing(config_factory):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('status', [403, 429])
+async def test_retired_workday_hold_and_current_rtx_challenge_are_independent(config_factory, status):
+    from datetime import UTC, datetime, timedelta
+    from job_bot.company_sources.runner import CompanySourceRunner
+    from job_bot.database import Database
+    from job_bot.utils.http import HttpResponseError
+
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    pipeline = SimpleNamespace(ingest_observations=AsyncMock())
+    retired = 'https://globalhr.wd5.myworkdayjobs.com/wday/cxs/globalhr/REC_RTX_Ext_Gateway'
+    deadline = datetime.now(UTC) + timedelta(hours=9)
+    fixture = client().request.side_effect
+    refused = Response(CANARY, status=status)
+    refused.headers.update({'cf-mitigated': 'challenge', 'Content-Type': 'text/html'})
+    operations = []
+
+    async def send(method, url, **kwargs):
+        assert (method, url) == ('POST', SEARCH_API)
+        operations.append(kwargs['json']['ddoKey'])
+        if operations.count('jobDetail') == 2:
+            return refused
+        return Response(await (await fixture(method, url, **kwargs)).text())
+
+    def runner():
+        return CompanySourceRunner(config=config, database=db, pipeline=pipeline)
+
+    try:
+        # The migrated record keeps the original deadline on the former detail service.
+        await db.record_source_run(
+            source_name=RTXSource.source_id, track='company_api', status='error',
+            jobs_fetched=0, jobs_filtered=0, jobs_new=0, jobs_duplicates=0,
+            metadata={'verification_scope': retired, 'verification_attempts': 21,
+                      'retry_at': deadline.isoformat()}, error='HTTP 429 cf_mitigated=challenge')
+        prior = await db.get_latest_source_run(RTXSource.source_id)
+        assert CompanySourceRunner._verification_state(prior, retired) == (21, deadline)
+        http = http_client(send)
+        with pytest.raises(HttpResponseError) as caught:
+            await runner().run('rtx', http)
+        assert caught.value.verification_required
+        assert operations == ['refineSearch', 'refineSearch', 'jobDetail', 'jobDetail']
+        refused.read.assert_not_awaited()
+        pipeline.ingest_observations.assert_not_awaited()
+        current = await db.get_latest_source_run(RTXSource.source_id)
+        metadata = json.loads(current['metadata'])
+        assert metadata['verification_scope'] == RTXSource.source_url
+        assert metadata['verification_attempts'] == 1
+        assert (await runner().run('rtx', http)).skip_reason == 'verification cooldown'
+        assert http.request_attempts == 4 and http.retry_attempts == 0
+        report = (await operator_output(config, caught.value))['attachment']
+        for field in ('RTX', SEARCH_API, 'Cloudflare verification challenge', 'no earlier than', 'Impact:'):
+            assert field in report
+        assert CANARY not in report and CANARY not in current['error']
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
 async def test_runner_committed_batch_survives_rate_limit_and_restart(config_factory,monkeypatch):
     from job_bot.company_sources.discovery_scope import discovery_checkpoint_key
     from job_bot.company_sources.runner import CompanySourceRunner
@@ -329,7 +419,7 @@ async def test_runner_committed_batch_survives_rate_limit_and_restart(config_fac
     db=Database(config.sqlite_db_path);await db.initialize()
     pipeline=FeedPipeline(config=config,database=db,feeds=(),publisher=SimpleNamespace(publish_pending=AsyncMock(return_value=(0,0))))
     rows=samples()
-    http=client(failure=(API+rows[1]['search']['externalPath'],RateLimitError(API,3600)))
+    http=client(failure=(rows[1]['search']['bulletFields'][0],RateLimitError(SEARCH_API,3600)))
     try:
         runner=CompanySourceRunner(config=config,database=db,pipeline=pipeline)
         result=await runner.run('rtx',http)
@@ -365,20 +455,20 @@ async def test_real_http_body_retry_and_immediate_cooldown():
 @pytest.mark.asyncio
 async def test_private_fields_are_not_retained():
     rows=samples()
-    for row in rows:
-        row['search']['private']=CANARY
-        row['detail']['questionnaireId']=CANARY
-        row['detail']['jobRequisitionLocation']['private']=CANARY
-    result=await RTXSource(client(rows)).fetch()
+    rows[0]['search']['private'] = CANARY
+    detail = phenom_detail(rows[0]['detail'])
+    detail.update(questionnaireId=CANARY, metadata=CANARY, hashKey=CANARY)
+    result = await RTXSource(client(rows, failure=('01878662', envelope(detail)))).fetch()
+    assert len(result.observations) == 2
     assert CANARY not in str(result)
 
 
 @pytest.mark.parametrize('text', ['This is not a new graduate role.', 'This is not an internship.',
     'An academic degree and 3 years of professional experience required.'])
 def test_explicit_negative_and_academic_degree_do_not_override_tenure(text):
-    d=samples()[0]['detail']
-    d['jobDescription'] = d['jobDescription'].replace('Qualifications We Prefer', text + '\nQualifications We Prefer')
-    assert RTXSource.to_observation(d) is None
+    d=phenom_detail(samples()[0]['detail'])
+    d['description'] = d['description'].replace('Qualifications We Prefer', text + '\nQualifications We Prefer')
+    assert adapt(d) is None
 
 
 @pytest.mark.asyncio
@@ -394,7 +484,7 @@ async def test_missing_and_changing_totals_do_not_change_results(mode):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('localized_url', [False, True])
-async def test_detail_title_drift_preserves_workday_title_and_checkpoint(localized_url):
+async def test_detail_title_drift_preserves_public_title_and_checkpoint(localized_url):
     rows = samples()
     rows[1]['search']['title'] = 'Software Engineering Intern - Search Display'
     if localized_url:
@@ -412,30 +502,27 @@ async def test_detail_title_drift_preserves_workday_title_and_checkpoint(localiz
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('detail_title', ['Tomahawk Flight Test, P5', 'Senior Software Engineer'])
-async def test_detail_title_drift_keeps_workday_eligibility(detail_title):
+async def test_detail_title_drift_keeps_detail_eligibility(detail_title):
     rows = samples()
     rows[0]['search']['title'] = 'Tomahawk Flight Test Engineer'
     rows[0]['detail']['title'] = detail_title
     result = await RTXSource(client(rows)).fetch()
-    assert [o.external_id for o in result.observations] == [rows[1]['detail']['id']]
+    assert [o.external_id for o in result.observations] == [rows[1]['detail']['jobReqId']]
     assert result.rejected == 1
     assert len(json.loads(result.checkpoint)['entries']) == 2
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('field', ['jobReqId', 'jobPostingId', 'externalUrl'])
+@pytest.mark.parametrize('field', ['jobId', 'reqId', 'jobRequisitionId', 'applyUrl'])
 async def test_detail_identity_conflict_reaches_operator_without_ingestion(field, config_factory):
     from job_bot.company_sources.discovery_scope import discovery_checkpoint_key
     from job_bot.company_sources.runner import CompanySourceRunner
     from job_bot.database import Database
     rows = samples()
-    changes = {
-        'jobReqId': '00000000',
-        'jobPostingId': CANARY,
-        'externalUrl': rows[1]['detail']['externalUrl'].replace('/job/', '/job/' + CANARY + '-'),
-    }
-    rows[1]['detail'][field] = changes[field]
-    rows[1]['detail']['private'] = CANARY
+    detail = phenom_detail(rows[1]['detail'])
+    detail[field] = detail['applyUrl'].replace('/job/', '/job/' + CANARY + '-') if field == 'applyUrl' else '00000000'
+    detail['private'] = CANARY
+    failure = (rows[1]['search']['bulletFields'][0], envelope(detail))
     config = config_factory()
     db = Database(config.sqlite_db_path)
     await db.initialize()
@@ -443,7 +530,7 @@ async def test_detail_identity_conflict_reaches_operator_without_ingestion(field
     try:
         runner = CompanySourceRunner(config=config, database=db, pipeline=pipeline)
         with pytest.raises(RTXResponseError, match='conflicting public detail identity') as caught:
-            await runner.run('rtx', client(rows))
+            await runner.run('rtx', client(rows, failure=failure))
         pipeline.ingest_observations.assert_not_awaited()
         for key in (discovery_checkpoint_key('rtx', RTXSource.source_id, RTXSource.source_url),
                     'incremental/' + RTXSource.source_id):
@@ -451,7 +538,7 @@ async def test_detail_identity_conflict_reaches_operator_without_ingestion(field
         sent = await operator_output(config, caught.value)
         output = sent['attachment'] + sent['embed']
         for fragment in ('RTX', 'detail requisition=' + rows[1]['search']['bulletFields'][0],
-                         'fields: ' + field, 'GET ' + API, 'Expected:', 'Impact:', 'Next:',
+                         'fields: ' + field, 'POST ' + SEARCH_API, 'Expected:', 'Impact:', 'Next:',
                          'Cause: Unknown', 'No adapter retry', 'body_chars',
                          'request_elapsed_seconds', 'source_elapsed_seconds', 'max_details'):
             assert fragment in output
@@ -507,7 +594,7 @@ async def test_four_unchanged_pages_and_new_job_on_fourth_page_reset():
     result, _, http = await incremental_fetch(changed, state=state, checkpoint=full.checkpoint, now=1_800_000_120)
     assert len(result.observations) == 1 and result.observations[0].track == 'internship'
     assert result.observations[0].posted_date == '2026-09-19'
-    searches = [c for c in http.request.await_args_list if c.args[0] == 'POST']
+    searches = [c for c in http.request.await_args_list if c.kwargs['json']['ddoKey'] == 'refineSearch']
     assert len(searches) == 8 and result.pages_checked == 9
     assert all(c.kwargs['json']['sort'] == {'field': 'postedDate', 'order': 'desc'} for c in searches)
     assert all(c.kwargs['json']['selected_fields'] == {} for c in searches)
@@ -521,7 +608,7 @@ async def test_old_inventory_does_not_trigger_a_changed_tail_rescan():
     result, _, http = await incremental_fetch(jobs, state=state, checkpoint=full.checkpoint,
         now=1_800_000_000 + 365 * 86400)
     assert not result.observations
-    assert len([c for c in http.request.await_args_list if c.args[0] == 'POST']) == 4
+    assert len([c for c in http.request.await_args_list if c.kwargs['json']['ddoKey'] == 'refineSearch']) == 4
 
 
 @pytest.mark.asyncio
@@ -561,8 +648,8 @@ async def test_blocked_pending_tail_retries_after_deferral(monkeypatch):
     from job_bot.utils.http import HttpResponseError
     monkeypatch.setattr(RTXSource, 'page_size', 1)
     jobs = synthetic_jobs(6, technical=True)
-    target = API + jobs[-1]['search']['externalPath']
-    error = HttpResponseError('GET', target, phase='response', observed='HTTP 403',
+    target = jobs[-1]['search']['bulletFields'][0]
+    error = HttpResponseError('POST', SEARCH_API, phase='response', observed='HTTP 403',
                               status=403, elapsed=0.1, attempts=1, timeout=20, next_step='retry later')
     full, state, _ = await incremental_fetch(jobs, http=client(jobs, failure=(target, error)))
     checkpoint = json.loads(full.checkpoint)
@@ -574,18 +661,14 @@ async def test_blocked_pending_tail_retries_after_deferral(monkeypatch):
         if entry[-1] == 'blocked': entry[1] -= 3601
     recovered, _, _ = await incremental_fetch(jobs, state=state, checkpoint=json.dumps(checkpoint), now=1_800_000_120)
     assert recovered.pages_checked == 5
-    assert recovered.observations[0].external_id == jobs[-1]['detail']['id']
+    assert recovered.observations[0].external_id == jobs[-1]['detail']['jobReqId']
     assert json.loads(recovered.checkpoint)['pending'] == {}
 
 
 @pytest.mark.asyncio
-async def test_removed_workday_detail_does_not_abort_other_jobs():
-    from job_bot.utils.http import HttpResponseError
-    jobs = samples()
-    target = API + jobs[0]['search']['externalPath']
-    error = HttpResponseError('GET', target, phase='response', observed='HTTP 404',
-                              status=404, elapsed=0.1, attempts=1, timeout=20, next_step='retry later')
-    result = await RTXSource(client(jobs, failure=(target, error))).fetch()
+async def test_removed_phenom_detail_does_not_abort_other_jobs():
+    missing = {'jobDetail': {'status': 200, 'hits': 0, 'data': {}}}
+    result = await RTXSource(client(failure=('01878662', missing))).fetch()
     assert len(result.observations) == 1 and result.observations[0].track == 'internship'
     assert result.rejected == 1
 
@@ -651,3 +734,40 @@ async def test_new_api_failure_reaches_operator_without_partial_ingestion(config
         assert CANARY not in text
     finally:
         await db.close()
+
+
+@pytest.mark.asyncio
+async def test_public_posting_id_deduplicates_against_existing_workday_record(config_factory):
+    from dataclasses import replace
+    from job_bot.database import Database
+    from job_bot.feed_pipeline import FeedPipeline
+
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    try:
+        pipeline = FeedPipeline(config=config, database=db, publisher=SimpleNamespace(), feeds=())
+        current = (await RTXSource(client()).fetch()).observations[0]
+        legacy_id = samples()[0]['detail']['id']
+        previous = replace(current, external_id=legacy_id, source_ref='rtx/' + legacy_id,
+                           title=current.title + ' (Onsite)')
+        assert previous.external_id != current.external_id
+        first = await pipeline.ingest_observations([previous], suppress_delivery=False, publish_by_discovery=True)
+        second = await pipeline.ingest_observations([current], suppress_delivery=False, publish_by_discovery=True)
+        assert first.canonical_created == first.deliveries_queued == 1
+        assert second.canonical_created == second.deliveries_queued == 0 and second.duplicates == 1
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('payload', [{'data': {}}, {'hits': 1, 'data': {}}, {'hits': 0, 'data': {'private': CANARY}}])
+async def test_unrecognized_job_detail_envelope_fails_whole_batch(config_factory, payload):
+    response = {'jobDetail': {'status': 200, **payload}}
+    source = RTXSource(client(failure=('01873971', response)))
+    with pytest.raises(RTXResponseError) as caught:
+        await source.fetch()
+    sent = await operator_output(config_factory(), caught.value)
+    for fragment in ('detail requisition=01873971', 'jobDetail', 'body_chars', 'no observations', 'Next:'):
+        assert fragment in sent['attachment']
+    assert not source._checkpoint and CANARY not in str(sent)
