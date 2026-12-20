@@ -36,6 +36,8 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- Firefox transport alerts identify the operation and report the received worker bytes, encoded limit, elapsed time and timeout. An interrupted reply cannot establish the remote HTTP status. The operator report tests cover a 65,536-byte partial reply, early closure, timeout and exclusion of private text.
+
 - Apple token/search HTTP failures preserve request timing and retry ownership through the runner and rendered attachment. Later-page verification regressions assert unread private bodies, no partial ingestion and a saved deadline honored by a fresh runner; token-header timeouts retain the consumed transport attempts and configured limits.
 - Apple transient status/body regressions cover token initialization, search and empty confirmation through the real HTTP client. A localhost server verifies same-page 502 recovery with rotating tokens/cookies. Exhausted later pages retain actual HTTP attempt counts, timing and next-poll behavior, with no ingestion or cache commits; recovery stays quiet, malformed JSON is not retried, 429 bodies stay unread and cancellation remains cancellation.
 - Paced Workday requests report configured spacing, detail concurrency and measured pacing wait alongside transport attempts and timeouts. `tests/test_workday_request_pacing.py` exercises Verizon, Walmart, Axiom Space and Blue Origin's real HTTP paths, including shared retries, a sibling 429 stopping a queued request and rendered private-data-free evidence.

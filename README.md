@@ -42,7 +42,7 @@ Personal X feed curation uses the signed-in Google Chrome session through a loca
 | `tests/` | Development only | Automated tests and source-response fixtures. The running bot does not load these. |
 | `scripts/` | Development/operations | Documentation generation, source checks, Discord smoke testing, database readiness, and SQLite import. |
 | `skills/` | Codex development workflows | Company-name-only direct-scraper discovery and integration; not loaded by the running bot. |
-| `deploy/` | Deployment only | VPS setup, service definitions, update scripts, environment examples and the [optional Workday Firefox image](deploy/single-vps.md#optional-workday-browser-image). |
+| `deploy/` | Deployment only | VPS setup, service definitions, update scripts, environment examples and the [optional Firefox image](deploy/single-vps.md#optional-firefox-image). |
 | `docs/` | Documentation | Architecture, source inventory, file map, contributing, and adapter guides. |
 | `.github/` | Repository automation | CI, deployment workflows, and issue templates. |
 | `.githooks/` | Local Git automation | Refreshes the structure document after commits and flags other docs for review. |
@@ -87,7 +87,7 @@ Company sources persist cooldowns for explicit verification responses and repeat
 
 A temporary HTML response preserves the previous verification count. Confirmed Cloudflare challenge reports include the UTC observation time and a validated Ray ID when available.
 
-The optional [Workday browser client](docs/ARCHITECTURE.md#workday-browser-isolation) shares these cooldowns. Skipped sources do not start a browser.
+The optional [company browser client](docs/ARCHITECTURE.md#company-browser-isolation) shares these cooldowns. Skipped sources do not start a browser.
 
 Optional Workday logo and employer-name lookups respect the matching careers API’s saved wait. A challenge on an optional page pauses those lookups for the host while the jobs API keeps its own schedule. See [Workday page handling](docs/ARCHITECTURE.md#workday-page-lookups).
 
@@ -223,7 +223,8 @@ settings and no `_DEV` variants:
 
 | Personal setting | Purpose |
 | --- | --- |
-| `WORKDAY_FIREFOX_ENABLED` | Defaults to false. After [installing the image](deploy/single-vps.md#optional-workday-browser-image), enable Firefox for [eleven Workday sources](docs/SOURCES.md#company-api-transport). They use Firefox’s own User-Agent. |
+| `WORKDAY_FIREFOX_ENABLED` | Defaults to false. After [installing the image](deploy/single-vps.md#optional-firefox-image), enable Firefox for [eleven Workday sources](docs/SOURCES.md#company-api-transport). They use Firefox’s own User-Agent. |
+| `RIPPLING_FIREFOX_ENABLED` | Defaults to false. Enable Firefox independently for [Rippling](docs/SOURCES.md#rippling) with the same image, browser identity and single-browser limit. |
 | `WORKDAY_COPY_CHANNEL_ID` | Separate text channel receiving Workday URLs; blank disables. Requires View Channel and Send Messages. |
 | `WORKDAY_COPY_TRACK` | `intern` (default; `internship` also accepted) or `new_grad`, selecting one consolidated track. |
 | `WORKDAY_COPY_THREAD` | Category key such as `swe` (default), or an exact Discord thread ID within that selected track. |
@@ -340,7 +341,7 @@ ZipRecruiter is registered locally using its complete public Greenhouse board wi
 
 Whatnot is registered locally using its anonymous public Ashby GraphQL API and structured job details, with broad U.S. technical internship/new-grad checks. The live check found one role per track, both historical; [verified requests and API limitation](docs/DIRECT_SCRAPER_CURLS.md#whatnot). Runtime activation and the companies-4 🇳 notification choice await deployment and live synchronization.
 
-Rippling is registered locally using its public ATS search and job details. The live check found five eligible internships and no graduates; posting dates remain unknown, so existing roles may publish under **No time**. [Verified requests and coverage](docs/DIRECT_SCRAPER_CURLS.md#rippling). Runtime activation and the companies-4 🇴 notification choice await deployment and live synchronization.
+Rippling uses its public U.S. ATS listings and job details. Posting dates remain unknown, so existing roles may publish under **No time**. See [Rippling collection and eligibility](docs/SOURCES.md#rippling) and [verified requests](docs/DIRECT_SCRAPER_CURLS.md#rippling).
 
 
 Vercel is registered with a complete public Greenhouse feed and local U.S. technical internship/new-grad checks. The October 23 verification found two historical internships and no explicit graduate openings; original dates prevent backfill. [Verified requests](docs/DIRECT_SCRAPER_CURLS.md#vercel). Runtime activation and the companies-4 🇵 notification choice await deployment and live synchronization.

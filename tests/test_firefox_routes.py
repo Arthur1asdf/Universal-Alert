@@ -18,6 +18,7 @@ def test_browser_selection_is_opt_in_and_excludes_other_providers(monkeypatch, t
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
     monkeypatch.delenv("WORKDAY_FIREFOX_ENABLED", raising=False)
+    monkeypatch.delenv("RIPPLING_FIREFOX_ENABLED", raising=False)
     routes = dict.fromkeys(COMPANY_SOURCE_REGISTRY)
     assert browser_routes(load_config(), routes) == {}
     monkeypatch.setenv("WORKDAY_FIREFOX_ENABLED", "1")
@@ -34,12 +35,19 @@ def test_browser_selection_is_opt_in_and_excludes_other_providers(monkeypatch, t
         ff.FirefoxClient(endpoints=endpoints, user_agent="test", timeout_seconds=20, retries=2)
     routes["leidos"] = object()
     assert "leidos" not in browser_routes(load_config(), routes)
+    monkeypatch.setenv("RIPPLING_FIREFOX_ENABLED", "1")
+    assert "rippling" in browser_routes(load_config(), routes)
+    monkeypatch.delenv("WORKDAY_FIREFOX_ENABLED")
+    assert browser_routes(load_config(), routes) == {"rippling": (ff.RIPPLING_API,)}
+    routes["rippling"] = object()
+    assert browser_routes(load_config(), routes) == {}
 
 
 @pytest.mark.asyncio
 async def test_single_browser_waiters_leave_a_slot_for_other_sources(config_factory):
     config = config_factory()
     config.workday_firefox_enabled = True
+    config.rippling_firefox_enabled = True
     config.source_concurrency = 2
     ordinary_running = asyncio.Event()
     active = 0
@@ -59,7 +67,7 @@ async def test_single_browser_waiters_leave_a_slot_for_other_sources(config_fact
         return CompanySourceRunStats(source_key=key, source_id="company_api_" + key)
 
     publisher = SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0)))
-    keys = ("leidos", "intel", "verizon", "walmart")
+    keys = ("leidos", "rippling", "intel", "verizon", "walmart")
     pipe = CompanySourcePipeline(config=config, database=Mock(), feed_pipeline=SimpleNamespace(publisher=publisher),
                                  source_keys=keys)
     pipe.runner.run = run
@@ -73,16 +81,16 @@ async def test_single_browser_waiters_leave_a_slot_for_other_sources(config_fact
 async def test_verification_on_later_page_stops_and_persists_without_partial_output(config_factory, monkeypatch):
     config = config_factory()
     config.workday_firefox_enabled = True
-    proc = SimpleNamespace(stdin=Mock(drain=AsyncMock()), stdout=SimpleNamespace(readline=AsyncMock()),
+    proc = SimpleNamespace(stdin=Mock(drain=AsyncMock()), stdout=SimpleNamespace(read=AsyncMock()),
                            communicate=AsyncMock(), returncode=0)
     listing = {"total": 1, "facets": [], "jobPostings": [
         {"externalPath": "/job/Reston/Engineer_R-01234567", "title": "Software Engineer Intern",
          "bulletFields": ["R-01234567"], "locationsText": "Reston, VA"}]}
-    proc.stdout.readline.side_effect = [
+    proc.stdout.read.side_effect = [
         json.dumps({"status": 200, "headers": {"content-type": "application/json"},
-                    "body": json.dumps(listing)}).encode(),
+                    "body": json.dumps(listing)}).encode() + b"\n",
         json.dumps({"status": 429, "headers": {"cf-mitigated": "challenge", "retry-after": "8400",
-                    "set-cookie": "private-token"}, "body": ""}).encode(),
+                    "set-cookie": "private-token"}, "body": ""}).encode() + b"\n",
     ]
     monkeypatch.setattr(ff, "launch", AsyncMock(return_value=proc))
     monkeypatch.setattr(ff, "REQUEST_SPACING", 0)
@@ -119,19 +127,19 @@ async def test_other_adapters_preserve_inventory_and_job_details(monkeypatch, co
     expected = await create_company_source(key, fixture_client(key)).fetch()
     calls = []
     saved = fixture_client(key)
-    proc = SimpleNamespace(stdin=Mock(drain=AsyncMock()), stdout=SimpleNamespace(readline=AsyncMock()),
+    proc = SimpleNamespace(stdin=Mock(drain=AsyncMock()), stdout=SimpleNamespace(read=AsyncMock()),
                            communicate=AsyncMock(), returncode=0)
 
-    async def respond():
+    async def respond(_size):
         message = json.loads(proc.stdin.write.call_args.args[0])
         method = "GET" if message["data"] is None else "POST"
         calls.append((method, message["url"]))
         response = await saved.request(method, message["url"], json=message["data"])
         async with response:
             return json.dumps(dict(status=response.status, body=await response.text(),
-                                   headers={"content-type": "application/json"})).encode()
+                                   headers={"content-type": "application/json"})).encode() + b"\n"
 
-    proc.stdout.readline.side_effect = respond
+    proc.stdout.read.side_effect = respond
     monkeypatch.setattr(ff, "launch", AsyncMock(return_value=proc))
     monkeypatch.setattr(ff, "REQUEST_SPACING", 0)
     async with ff.FirefoxClient(endpoints=endpoints, timeout_seconds=20, retries=2, user_agent="test") as http:
@@ -141,3 +149,54 @@ async def test_other_adapters_preserve_inventory_and_job_details(monkeypatch, co
     assert actual.content_sha == expected.content_sha
     assert all(("POST", root + "/jobs") in calls for root in endpoints)
     assert any(method == "GET" for method, url in calls)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("challenge", [False, True])
+async def test_rippling_pagination_details_and_challenge_through_runner(config_factory, monkeypatch, challenge):
+    from urllib.parse import parse_qs, urlsplit
+    from test_rippling_company_source import client
+
+    config = config_factory()
+    config.rippling_firefox_enabled = True
+    saved = client()
+    proc = SimpleNamespace(stdin=Mock(drain=AsyncMock()), stdout=SimpleNamespace(read=AsyncMock()),
+                           communicate=AsyncMock(), returncode=0)
+    pages, details = [], []
+
+    async def respond(_size):
+        packet = json.loads(proc.stdin.write.call_args.args[0])
+        assert packet["data"] is None
+        url = packet["url"]
+        if url.startswith(ff.RIPPLING_API + "?"):
+            params = parse_qs(urlsplit(url).query)
+            pages.append(int(params["page"][0]))
+            if challenge and pages[-1] == 1:
+                return b'{"status":403,"headers":{"cf-mitigated":"challenge","retry-after":"7654"},"body":""}\n'
+            response = await saved.request("GET", ff.RIPPLING_API, params={"page": pages[-1]})
+        else:
+            details.append(url)
+            response = await saved.request("GET", url)
+        return json.dumps({"status": 200, "headers": response.headers,
+                           "body": await response.text()}).encode() + b"\n"
+
+    proc.stdout.read.side_effect = respond
+    monkeypatch.setattr(ff, "launch", AsyncMock(return_value=proc))
+    monkeypatch.setattr(ff, "REQUEST_SPACING", 0)
+    direct = AsyncMock(side_effect=AssertionError("unexpected direct fallback"))
+    async with system(config, ("rippling",), direct) as bot:
+        stats = await bot.run()
+        state = await bot.database.get_latest_source_run("company_api_rippling")
+        assert pages == [0, 1]
+        if challenge:
+            assert stats.errors and stats.observations == stats.deliveries_queued == 0
+            assert not details and json.loads(state["metadata"])["refusal_backoff_seconds"] == 7654
+            report = bot.messages[0]["attachments"]["scrape-errors.txt"]
+            for part in ("Rippling", "page=1", "Cloudflare", "7654", "403"):
+                assert part in report
+            assert (await bot.run()).sources_skipped == 1
+        else:
+            assert not stats.errors and state["status"] == "success"
+            assert len(details) == stats.observations == 2
+    ff.launch.assert_awaited_once()
+    direct.assert_not_awaited()

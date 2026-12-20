@@ -1,4 +1,4 @@
-"""Workday transport via a disposable Firefox subprocess on the bot host."""
+"""Registered public job boards via a disposable Firefox process on the bot host."""
 from __future__ import annotations
 
 import asyncio
@@ -6,17 +6,18 @@ import json
 import re
 import time
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urlencode, urlsplit
 
 from multidict import CIMultiDict
 
-from job_bot.company_sources.firefox_worker import HEADERS, MAX_BYTES
+from job_bot.company_sources.firefox_worker import HEADERS, MAX_BYTES, RIPPLING_API
 from job_bot.utils.http import AsyncHttpClient, HttpResponseError, RateLimitError
 
 IMAGE = "cs-job-poster-firefox:1.66.1"
 WORKER = Path(__file__).with_name("firefox_worker.py")
 STARTUP_TIMEOUT = 45
 REQUEST_SPACING = 0.38
+MAX_REPLY_BYTES = 2 * MAX_BYTES + 65536  # Escaped JSON body plus response metadata.
 NEXT = ("No further browser requests in this run. No partial inventory is published. "
         "Check the local Firefox image and Docker service. The next scheduled poll can try again.")
 
@@ -58,8 +59,22 @@ async def launch():
         "--memory=610m", "--memory-swap=610m", "--cpus=0.85", "--pids-limit=260", "--shm-size=192m",
         IMAGE, WORKER.read_text(encoding="utf-8"),
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.DEVNULL, limit=2 * MAX_BYTES + 65536,
+        stderr=asyncio.subprocess.DEVNULL,
     )
+
+
+async def read_reply(stream, received):
+    """The client allows one request at a time. Reject unfinished or extra replies."""
+    while len(received) < MAX_REPLY_BYTES:
+        part = await stream.read(min(65536, MAX_REPLY_BYTES - len(received)))
+        if not part:
+            raise EOFError
+        received.extend(part)
+        if b"\n" in part:
+            if not part.endswith(b"\n") or part.count(b"\n") != 1:
+                raise ValueError("unexpected worker output")
+            return json.loads(received)
+    raise OverflowError
 
 
 class FirefoxClient(AsyncHttpClient):
@@ -68,10 +83,11 @@ class FirefoxClient(AsyncHttpClient):
     def __init__(self, *, endpoints, timeout_seconds, retries, user_agent):
         super().__init__(timeout_seconds, retries, user_agent)
         self.endpoints = tuple(endpoints)
-        if not self.endpoints or not all(re.fullmatch(
+        self._rippling = self.endpoints == (RIPPLING_API,)
+        if not self.endpoints or (not self._rippling and not all(re.fullmatch(
             r"https://[\w-]+\.wd\d+\.myworkdayjobs\.com/wday/cxs/[\w-]+/[\w-]+", url,
-        ) for url in self.endpoints):
-            raise ValueError("Expected registered HTTPS Workday boards")
+        ) for url in self.endpoints)):
+            raise ValueError("Expected registered HTTPS Workday or Rippling boards")
         self._process = None
         self._lock = asyncio.Lock()
         self._stopped = False
@@ -106,13 +122,30 @@ class FirefoxClient(AsyncHttpClient):
             return
         raise ValueError("Expected a public search or job detail on the registered Workday board")
 
+    def _rippling_url(self, method, url, params, data):
+        if method == "GET" and data is None:
+            if url == RIPPLING_API and isinstance(params, dict):
+                page = params.get("page")
+                if (type(page) is int and 0 <= page <= 10 and (self._process is not None or page == 0)
+                        and params == {"groupJobsByLocation": "false", "country": "US",
+                                       "page": page, "pageSize": 1000}):
+                    return url + "?" + urlencode(params)
+            if self._process is not None and not params and re.fullmatch(
+                r"https://ats\.rippling\.com/rippling/jobs/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", url,
+            ):
+                return url
+        raise ValueError("Expected the registered Rippling US listing or a public posting UUID")
+
     async def request(self, method, url, **kwargs):
         # A sibling must not write after a failed or cancelled exchange. Otherwise
         # it could consume the previous request's reply or run during a cooldown.
         async with self._lock:
             if self._stopped:
                 raise RuntimeError("Firefox source already stopped")
-            self._validate(method, url, kwargs.get("json"))
+            if self._rippling:
+                url = self._rippling_url(method, url, kwargs.pop("params", None), kwargs.get("json"))
+            else:
+                self._validate(method, url, kwargs.get("json"))
             if self._process is None:
                 kwargs["timeout"] = max(STARTUP_TIMEOUT, self._timeout_seconds)
             kwargs["defer_rate_limits"] = True
@@ -134,27 +167,38 @@ class FirefoxClient(AsyncHttpClient):
         self._next_start = start + REQUEST_SPACING
         timeout = self._timeout_settings(kwargs).total
         phase = "Firefox startup and first listing" if self._process is None else "Firefox public API request"
+        received = bytearray()
+        operation = "starting the Firefox worker"
         try:
             async with asyncio.timeout(timeout):
                 if self._process is None:
                     self._process = await launch()
                 proc = self._process
+                operation = "sending the request to Firefox"
                 line = json.dumps({"url": url, "data": kwargs.get("json")}) + "\n"
                 proc.stdin.write(line.encode())
                 await proc.stdin.drain()
-                reply = await proc.stdout.readline()
-                if not reply:
-                    raise EOFError
-                result = json.loads(reply)
+                operation = "waiting for a complete Firefox reply"
+                result = await read_reply(proc.stdout, received)
+                operation = "validating the Firefox reply"
                 if "error" not in result:
                     return BrowserResponse(url, result)
                 name = result["error"]
+                operation = "running the browser operation"
                 issue = name if name in {"TimeoutError", "ValueError", "Error", "TargetClosedError"} else "worker error"
         except Exception as error:
             # Subprocess/Playwright exceptions may contain private response data.
-            issue = type(error).__name__
+            issue = {
+                TimeoutError: "Client timeout",
+                EOFError: "Worker output ended early",
+                OverflowError: "Worker reply exceeded the byte limit",
+                json.JSONDecodeError: "Invalid worker JSON",
+                UnicodeDecodeError: "Invalid worker encoding",
+            }.get(type(error), type(error).__name__)
         self._stopped = True
         raise HttpResponseError(
-            method, url, phase=phase, observed=f"{issue}, HTTP status unavailable",
+            method, url, phase=phase,
+            observed=(f"{issue} while {operation}. Received {len(received)} worker bytes "
+                      f"(limit {MAX_REPLY_BYTES}), HTTP status unavailable"),
             elapsed=time.monotonic() - start, attempts=1, timeout=timeout, next_step=NEXT,
         ) from None

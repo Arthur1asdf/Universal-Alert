@@ -58,9 +58,9 @@ Core application code.
 - `discovery_limits.py` -- Operator-visible incomplete inventory bounds without partial success
 - `discovery_scope.py` -- Publication scope revisions and checkpoint keys prevent historical backfills
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
-- `firefox_client.py` -- bounded, source-specific Firefox transport with shared HTTP error handling
-- `firefox_routes.py` -- opt-in board selection for the eleven Firefox sources
-- `firefox_worker.py` -- disposable Firefox process for public Workday listings and details
+- `firefox_client.py` -- bounded Firefox reply assembly, transfer diagnostics and shared HTTP handling
+- `firefox_routes.py` -- independent Workday and Rippling browser choices with source proxy precedence
+- `firefox_worker.py` -- isolated Workday and Rippling reads with complete JSON writes across pipe limits
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
 - `icims_availability.py` -- iCIMS sitemap and Jibe search outage evidence and warning details
 - `incremental.py` -- committed listing fingerprints and four unchanged-page hourly boundaries without scheduled rescans
@@ -514,9 +514,9 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_feed_normalization.py`
 - `test_feed_pipeline_mvp.py`
 - `test_feed_publisher_mvp.py`
-- `test_firefox_client.py` -- offline Leidos parity, cooldowns, cancellation and operator-visible browser failures
-- `test_firefox_routes.py` -- source selection, single-browser scheduling, saved deadlines and adapter parity
-- `test_firefox_worker.py` -- first-page scope, origin, response limits and challenge handling in Firefox
+- `test_firefox_client.py` -- Leidos parity, cooldowns, split replies and operator-visible transfer failures
+- `test_firefox_routes.py` -- shared browser scheduling, saved deadlines and Workday and Rippling inventory checks
+- `test_firefox_worker.py` -- Workday searches, Rippling board checks, challenges, stream isolation and partial writes
 - `test_github_feeds_mvp.py`
 - `test_google_company_source.py` -- Google advisory totals, empty-page termination, ID deduplication, boundaries, operator reports and cooldowns
 - `test_greenhouse_body_recovery.py` -- DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup

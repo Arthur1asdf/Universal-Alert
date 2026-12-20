@@ -782,7 +782,7 @@ class CompanySourcePipeline:
         self.logger = logging.getLogger(self.__class__.__name__)
         self._lock = asyncio.Lock()
         if self._firefox:
-            self.logger.info("workday_firefox_enabled sources=%s browser_limit=1", ",".join(self._firefox))
+            self.logger.info("company_firefox_enabled sources=%s browser_limit=1", ",".join(self._firefox))
 
     @property
     def running(self) -> bool:
