@@ -118,6 +118,8 @@ Transport: every Jobright request -- window, listing fallback, and link resoluti
 
 ## Company API Sources
 
+Only a completed source signals early delivery. Intermediate checkpoints, verification or rate-limit waits and incomplete inventories do not trigger it. Discovery baselines, publication eligibility, per-source scheduling and provider outage grouping still apply.
+
 Ingestion tracks new primary deliveries and newly inserted direct-copy requests separately from new-job counts. A direct source can supply a missing category copy of an already published job. Repeated observations with an existing copy or receipt do not request another send.
 
 The [custom careers sitemap audit](CUSTOM_CAREERS_SITEMAP_AUDIT.md) measures all 46 custom/branded sources and marks 14 for future sitemap work, with NVIDIA provisional after HTTP 429. It separates listing, verification, setup and detail costs and identifies usable job XML. These marks are a migration queue; current collection routes remain unchanged.

@@ -87,6 +87,8 @@ Personal X curation changes follow [X_CURATION.md](X_CURATION.md). Exercise `tes
 
 ## Verification
 
+- Run `tests/test_poll_publisher.py` with the publisher, source runner, direct category and alert suites. Hold one source open and check for a confirmed post from another before releasing it. Check the final receipt count, cancellation cleanup and duplicate prevention.
+
 - Run the Firefox worker, client and routing tests with the Workday HTTP and Rippling adapter tests. The offline fixtures cover all twelve adapters. For a live browser check, compare pagination, candidate detail counts and eligibility through the real adapter with publishing disabled. A successful first page alone verifies only that search.
 - In HTTP recovery tests, have the local server send part of the body and hold it open until the retry. Check at backoff that the first body has started and remains incomplete. Allow enough time for a healthy request on a busy CI runner.
 - Job-card action changes run `tests/test_job_card_actions.py` with publisher, runtime, direct-category and operator-alert tests. Verify private replies, exact application URLs, long-link attachments, restart registration, all card destinations, mention suppression and safe failure diagnostics; use mocked Discord interactions rather than live posts. Production also requires the signed component handler in `Arthur1asdf/portfolio-main` and its `node --test scripts/test-discord-copy-link.mjs` checks. Deploy that handler first; never clear the shared Interactions Endpoint URL to enable gateway callbacks.

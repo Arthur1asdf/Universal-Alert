@@ -36,6 +36,8 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- Early delivery errors report the publication pass, selected job count, prior posts, timing, available Discord codes and next check. Collection continues, further early sends stop for this poll, and the final outbox pass checks receipts. Keep raw exceptions out of the alert.
+
 - DNS tests exercise the HTTP client through the rendered Discord report. A single unresolvable host still alerts. Only a negative lookup for the requested host gets the no-address label, with the endpoint and attempt count but no raw resolver text.
 
 - Firefox transport alerts identify the operation and report the received worker bytes, encoded limit, elapsed time and timeout. An interrupted reply cannot establish the remote HTTP status. The operator report tests cover a 65,536-byte partial reply, early closure, timeout and exclusion of private text.

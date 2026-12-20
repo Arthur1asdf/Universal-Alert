@@ -39,6 +39,7 @@ Core application code.
 - `models.py` -- shared data models (AppConfig, JobPosting)
 - `mvp_runtime.py` -- Discord client, poll loops, persistent card actions and reaction callbacks; member/message tracking disabled
 - `notification_mappings.json` -- stable track/category slots, company letter assignments and explicitly removed company emojis
+- `poll_publisher.py` -- coalesces newly queued jobs during collection and awaits the final outbox check
 - `posting_warnings.py` -- similarity and matching-link conflict reasons with destination-local links for copied job cards
 - `reaction_notifications.py` -- reaction panels, bounded read recovery, grouped outage alerts and durable subscriber delivery
 - `scrape_diagnostics.py` -- per-source outcomes and outage labels, failure runtime, new-job titles, safe diagnostics and scrape context
@@ -72,7 +73,7 @@ Core application code.
 - `public_json.py` -- Bounded public requests, typed unexpected HTML responses, safe diagnostics and early-career helpers
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
-- `runner.py` -- company collection, cache commits, cooldown restoration and poll-level outage decisions
+- `runner.py` -- company collection, completed-source delivery signals, cache commits, cooldowns and outage decisions
 - `sitemap.py` -- Bounded XML discovery with durable batches and retryable incomplete details
 - `supplier_api.py` -- complete public supplier pagination, local U.S. eligibility and silent initial inventories
 - `talentbrew_board.py` -- Bounded TalentBrew discovery and depth-limited JSON-LD validation
@@ -557,6 +558,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_pinterest_company_source.py` -- Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion
 - `test_plaid_company_source.py` -- Plaid synthetic early-career coverage, real controls and operator-safe failures
 - `test_playstation_company_source.py` -- PlayStation real internships, synthetic graduate/hardware, atomic failures and safe HTTP/cooldown checks
+- `test_poll_publisher.py` -- early posting, simultaneous completions, recovery counts and cancellation
 - `test_post_x_digest.py` -- X compact cards, paired-link recovery, legacy edits, safe failures and isolation
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
