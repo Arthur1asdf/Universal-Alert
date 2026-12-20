@@ -83,6 +83,8 @@ Company sources persist cooldowns for explicit verification responses and repeat
 
 A temporary HTML response preserves the previous verification count. Confirmed Cloudflare challenge reports include the UTC observation time and a validated Ray ID when available.
 
+Optional Workday logo and employer-name lookups respect the matching careers API’s saved wait. A challenge on an optional page pauses those lookups for the host while the jobs API keeps its own schedule. See [Workday page handling](docs/ARCHITECTURE.md#workday-page-lookups).
+
 The shared company HTTP client retries HTTP 520 within its configured retry budget, allowing RTX to resume the failing page. AT&T and Wells Fargo retry a search page returning HTTP 200 HTML once after one second; persistent failures stop ingestion and report safe evidence from both responses. Citi accepts literal whitespace in public JSON-LD descriptions while retaining schema and eligibility checks. Micron spaces request starts by one second, limits detail concurrency to two, excludes senior staff titles before fetching details, and defers rate limits through the existing scheduler.
 
 Apple token, search and empty-confirmation requests use the configured shared HTTP and body-download retries. Transient 5xx failures retry the affected request while preserving the session and collected pages; rate limits and verification still defer through the scheduler. Existing discovery/detail checkpoints remain intact.

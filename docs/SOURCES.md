@@ -16,6 +16,8 @@ Core-feed startup catch-up is removed: previously suppressed observations stay s
 
 ## HTTP refusals
 
+- Optional Workday page reads for publisher logos and employer-name conflicts check the [matching API deadline](ARCHITECTURE.md#workday-page-lookups). Challenges from these reads affect optional pages only. No alternate feed is activated.
+
 - Unexpected HTML between confirmed challenges follows the usual HTML warning policy. A later confirmed challenge resumes the previous backoff for that scope. The [Workday incident review](DIRECT_SCRAPER_CURLS.md#workday-incident-review) records when this occurred.
 
 - Earlier bounded local checks returned valid JSON at Northrop `start=1190` and Micron detail `42229210`. Later production reports explicitly identify AWS WAF CAPTCHA at Northrop `start=1390` and Micron detail `44700563`; successful short checks did not establish sustained access. Earlier Verizon and Walmart reports retained only HTTP 429; the November 16 23:26 UTC reports now explicitly identify Cloudflare challenges.
