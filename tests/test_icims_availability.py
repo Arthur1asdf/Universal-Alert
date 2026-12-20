@@ -1,8 +1,12 @@
 """Exercise the real HTTP client, five adapters, database and Discord reporting."""
 import json
 import logging
+import socket
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from urllib.parse import urlsplit
 
+import aiohttp
 import discord
 import pytest
 
@@ -15,6 +19,35 @@ from test_workday_http_availability import outage_response
 
 SITEMAPS = ("atlassian", "coleengineering")
 SEARCHES = ("amd", "docusign", "rivian")
+
+
+def dns_error(url, code=socket.EAI_NONAME, *, host=None, proxy=False):
+    key = SimpleNamespace(host=host or urlsplit(url).hostname, port=443, ssl=True)
+    cls = (aiohttp.ClientProxyConnectionError if proxy else
+           getattr(aiohttp, "ClientConnectorDNSError", aiohttp.ClientConnectorError))
+    return cls(key, socket.gaierror(code, "private-resolver-data"))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("options,expected", [
+    ({}, True), ({"code": socket.EAI_AGAIN}, False),
+    ({"host": "another.example"}, False), ({"proxy": True}, False),
+])
+async def test_only_confirmed_target_dns_negatives_are_identified(config_factory, options, expected):
+    async def respond(method, url, **kwargs):
+        raise dns_error(url, **options)
+
+    async with system(config_factory(), ("atlassian",), respond) as bot:
+        stats = await bot.run()
+        assert len(stats.failure_details) == 1 and not stats.warning_details
+        message = bot.messages[0]
+        assert message["content"] == "<@123>"
+        report = message["attachments"]["scrape-errors.txt"]
+        assert ("dns_result=no_address" in report) == expected
+        assert ("DNS returned no address" in report) == expected
+        assert "private-resolver-data" not in report + str(message["embed"].to_dict())
+        assert "network_attempts=1" in report and "sitemap.xml" in report
+        bot.threads.copy_error.assert_awaited_once()
 
 
 def gateway(status=504):
