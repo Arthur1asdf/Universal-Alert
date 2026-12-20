@@ -102,6 +102,7 @@ class AppConfig:
     workday_copy_thread: str = "swe"
     bot_environment: str = "unknown"
     discord_alert_user_id: Optional[int] = None
+    workday_firefox_enabled: bool = False
 
     def channel_id_for_track(self, track: str) -> Optional[int]:
         if track == "new_grad":

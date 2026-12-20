@@ -5,7 +5,7 @@ import json
 import logging
 import time
 from collections.abc import Callable, Iterable
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
@@ -13,6 +13,8 @@ from consolidated.categories import classify_role
 
 from job_bot.company_sources import icims_availability
 from job_bot.company_sources.cooldowns import rate_limit_state, verification_state
+from job_bot.company_sources.firefox_client import FirefoxClient
+from job_bot.company_sources.firefox_routes import browser_routes
 from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_sources.incremental import IncrementalInventory
 from job_bot.company_sources.detail_cache import DetailCache, checking_details
@@ -771,6 +773,7 @@ class CompanySourcePipeline:
         self._proxy_routes = {
             key: SourceProxyRoute.from_environment(key) for key in self.source_keys
         }
+        self._firefox = browser_routes(config, self._proxy_routes)
         self.runner = CompanySourceRunner(
             config=config,
             database=database,
@@ -778,6 +781,8 @@ class CompanySourcePipeline:
         )
         self.logger = logging.getLogger(self.__class__.__name__)
         self._lock = asyncio.Lock()
+        if self._firefox:
+            self.logger.info("workday_firefox_enabled sources=%s browser_limit=1", ",".join(self._firefox))
 
     @property
     def running(self) -> bool:
@@ -794,9 +799,13 @@ class CompanySourcePipeline:
 
         async with self._lock, scrape_context("initialize HTTP client", stats=stats) as context:
             semaphore = asyncio.Semaphore(max(1, self.config.source_concurrency))
+            browser = asyncio.Lock()
+
             async def run_one(source_key: str) -> CompanySourceRunStats | _FailedRun:
                 queued = time.monotonic()
-                async with semaphore:
+                endpoints = self._firefox.get(source_key)
+                # Waiting for Firefox must not consume slots needed by unrelated APIs.
+                async with browser if endpoints else nullcontext(), semaphore:
                     queue_wait_seconds = time.monotonic() - queued
                     route = self._proxy_routes[source_key]
                     options = dict(
@@ -806,9 +815,13 @@ class CompanySourcePipeline:
                     )
                     if route is not None:
                         options["proxy_route"] = route
+                    factory = self.http_client_factory
+                    if endpoints:
+                        factory = FirefoxClient
+                        options["endpoints"] = endpoints
                     # Each source owns its HTTP session/cookies; the route lives
                     # across polls, independently of Jobright and other sources.
-                    async with self.http_client_factory(**options) as http_client:
+                    async with factory(**options) as http_client:
                         return await self.runner.run(
                             source_key, http_client, proxy_route=route,
                             queue_wait_seconds=queue_wait_seconds, defer_icims=True,
