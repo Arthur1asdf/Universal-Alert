@@ -19,7 +19,7 @@ DISCOVERY_SCOPE_REVISIONS = dict.fromkeys((
 # Offset-window recovery reaches previously inaccessible all-role inventory.
 DISCOVERY_SCOPE_REVISIONS['amazon'] = 2
 # Public sitemap/direct ATS migrations widen discovery without replaying history.
-DISCOVERY_SCOPE_REVISIONS.update(boeing=1, nbcuniversal=1)
+DISCOVERY_SCOPE_REVISIONS.update(boeing=1, nbcuniversal=1, xai=1)
 
 
 def discovery_baseline_identity(source_key: str, source_url: str) -> str:
