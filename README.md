@@ -27,7 +27,7 @@ GitHub parsing and database matching run in bounded worker threads so long CPU o
 database operations can yield to downloads and Discord heartbeats. Duplicate checks
 reject unrelated posting identities before normalizing candidate metadata.
 
-Personal X feed curation uses the signed-in Google Chrome session through a local Codex heartbeat and posts hiring links, short tech recaps and worthwhile reading picks with each X link followed by its explanation through the existing bot to a dedicated channel. It does not follow or like accounts/posts. See [X curation](docs/X_CURATION.md) for setup, quality criteria and delivery recovery.
+Personal X feed curation uses the signed-in Google Chrome session through a local Codex heartbeat and posts hiring links, reviewed outreach profiles, short tech recaps and worthwhile reading picks with each X link followed by its explanation through the existing bot to a dedicated channel. It does not follow or like accounts/posts. See [X curation](docs/X_CURATION.md) for setup, quality criteria and delivery recovery.
 
 ## Which folders matter?
 
