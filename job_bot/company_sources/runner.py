@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import re
 import time
 from collections.abc import Callable, Iterable
 from contextlib import contextmanager
@@ -13,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from consolidated.categories import classify_role
 
 from job_bot.company_sources import icims_availability
+from job_bot.company_sources.cooldowns import rate_limit_state, verification_state
 from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_sources.incremental import IncrementalInventory
 from job_bot.company_sources.detail_cache import DetailCache, checking_details
@@ -28,7 +28,7 @@ from job_bot.models import AppConfig
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult, scrape_context
 from job_bot.utils.http import (
     AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpResponseError, OracleUnavailableError,
-    RateLimitError, extract_http_status, workday_unavailability,
+    RateLimitError, workday_unavailability,
 )
 from job_bot.utils.proxy_routing import SourceProxyRoute
 from job_bot.utils.posting_dates import is_publishable_date
@@ -549,6 +549,10 @@ class CompanySourceRunner:
                                  "html_failure_alert_threshold": HTML_FAILURE_ALERT_THRESHOLD},
                     )
                     metadata.update(consecutive_html_failures=html_failures, html_failure_scope=source_path)
+                    # Unrecognized HTML neither confirms a new challenge nor proves
+                    # recovery. Keep the count without imposing a new deadline.
+                    if verification_attempts:
+                        metadata["prior_verification_attempts"] = verification_attempts
                     if stats.html_warning:
                         warning = replace(
                             exc.scrape_failure, stage="unexpected HTML response", error_type="WARNING",
@@ -588,14 +592,18 @@ class CompanySourceRunner:
                     stats.next_due_at = datetime.now(UTC) + timedelta(seconds=delay)
                     metadata.update(verification_attempts=verification_attempts, verification_scope=source_path,
                                     retry_at=stats.next_due_at.isoformat(), refusal_backoff_seconds=delay)
+                    support = ""
+                    if exc.http_diagnostics.get("cf_mitigated") == "challenge":
+                        support = (" Ask the site operator to check Cloudflare Security Events using the request URL, "
+                                   "UTC time and Ray ID when available. The triggering rule is unknown.")
                     exc.scrape_failure = replace(
                         exc.scrape_failure,
                         metrics={**exc.scrape_failure.metrics, "verification_attempts": verification_attempts,
                                  "refusal_backoff_seconds": delay, "refusal_backoff_cap_seconds": MAX_REFUSAL_BACKOFF_SECONDS},
                         next_step=f"Verification is required by the service. No immediate retry; the next source attempt is "
                                   f"no earlier than {stats.next_due_at.isoformat()}. Repeated verification responses double "
-                                  "backoff up to 24 hours. Inspect the site's verification requirements or approved API access; "
-                                  "this client does not solve challenges.",
+                                  "backoff up to 24 hours. Check the site's verification requirements or approved API access. "
+                                  f"This client does not solve challenges.{support}",
                     )
                 run = _FailedRun(stats, source_path, exc, metadata)
                 if defer_icims and icims_availability.is_candidate(source_key, exc, exc.scrape_failure):
@@ -733,46 +741,8 @@ class CompanySourceRunner:
         exponent = min(5, max(0, attempts - quiet_retries - 1))
         return min(MAX_REFUSAL_BACKOFF_SECONDS, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS * 2 ** exponent)
 
-    @staticmethod
-    def _verification_state(previous, scope: str) -> tuple[int, datetime | None]:
-        if previous is None or previous["status"] == "success":
-            return 0, None
-        metadata = json.loads(previous["metadata"])
-        if not isinstance(metadata, dict):
-            raise ValueError("Invalid source-run metadata")
-        if metadata.get("verification_scope") != scope:
-            return 0, None
-        attempts = metadata.get("verification_attempts")
-        if type(attempts) is not int or attempts < 1:
-            raise ValueError("Invalid verification failure count")
-        deadline = datetime.fromisoformat(metadata["retry_at"])
-        return attempts, deadline if deadline.tzinfo else deadline.replace(tzinfo=UTC)
-
-    @staticmethod
-    def _rate_limit_state(previous) -> tuple[int, datetime | None]:
-        if previous is None or previous["status"] not in {"error", "retry_pending"}:
-            return 0, None
-        metadata = json.loads(previous["metadata"])
-        if metadata.get("verification_attempts") and metadata.get("verification_scope"):
-            # A challenged HTTP 429 is owned by the verification state reader.
-            return 0, None
-        # The typed 429 handler owns these fields. Adapter wording is presentation
-        # and may omit the literal "returned 429" recognized by the legacy reader.
-        attempts = metadata.get("rate_limit_attempts")
-        saved_rate_limit = type(attempts) is int and attempts > 0 and bool(metadata.get("retry_at"))
-        if not saved_rate_limit and extract_http_status(previous["error"] or "") != 429:
-            return 0, None
-        if metadata.get("retry_at"):
-            deadline = datetime.fromisoformat(metadata["retry_at"])
-        else:
-            # Preserve a cooldown recorded by versions that reported the first
-            # 429 as an error, so upgrading does not issue another request early.
-            match = re.search(r"retry after ([\d.]+) seconds", previous["error"])
-            delay = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, float(match.group(1))) if match else DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS
-            deadline = datetime.fromisoformat(previous["finished_at"]) + timedelta(seconds=delay)
-        if deadline.tzinfo is None:
-            deadline = deadline.replace(tzinfo=UTC)
-        return max(1, int(metadata.get("rate_limit_attempts", 1))), deadline
+    _verification_state = staticmethod(verification_state)
+    _rate_limit_state = staticmethod(rate_limit_state)
 
     @staticmethod
     def _retry_warning(source_key: str, attempts: int, retry_limit: int) -> ScrapeFailure:

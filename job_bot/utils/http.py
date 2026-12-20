@@ -143,8 +143,8 @@ class HttpResponseError(RuntimeError):
                           "HTML" if body.lstrip().startswith("<") else "non-HTML"),
         }
         if response_headers is not None:
-            # Keep only normalized public protocol signals, never arbitrary
-            # response headers such as cookies, verification tokens or IDs.
+            # Keep only normalized public protocol signals. Never include
+            # cookies, challenge tokens or unvalidated header values.
             headers = {key.lower(): value for key, value in response_headers.items()
                        if key.lower() in {'allow', 'retry-after', 'x-amzn-waf-action'}}
             action = headers.get('x-amzn-waf-action', '').strip().lower()
@@ -163,8 +163,18 @@ class HttpResponseError(RuntimeError):
                 observed += f'; response header identifies AWS WAF {action.upper()}'
             if _cloudflare_challenge(response_headers):
                 self.verification_required = True
-                self.http_diagnostics['cf_mitigated'] = 'challenge'
+                # Cloudflare's event reference lets the site owner investigate the
+                # rule. The challenge response alone does not identify the rule.
+                rays = [value for key, value in response_headers.items() if key.lower() == "cf-ray"]
+                ray = rays[0] if len(rays) == 1 else ""
+                self.http_diagnostics.update(
+                    cf_mitigated="challenge",
+                    cf_observed_utc=datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+                    cf_ray_id=ray if re.fullmatch(r"[0-9a-fA-F]{16}(?:-[A-Z]{3})?", ray) else "unavailable",
+                )
                 observed += '; response header identifies a Cloudflare verification challenge'
+                next_step += (" Ask the site operator to check Cloudflare Security Events for this request "
+                              "using UTC time and the Ray ID when available.")
             if self.verification_required:
                 self.verification_retry_after_seconds = retry_after_seconds(retry)
                 next_step += ' The service requires verification; this client does not solve its challenge.'
