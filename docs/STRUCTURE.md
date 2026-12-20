@@ -31,7 +31,7 @@ Core application code.
 - `error_alerts.py` -- captures runtime errors, defers Gateway reconnect pings until unresolved, and retries queued Discord alerts
 - `feed_health.py` -- feed recovery announcements and operator pings for every failed attempt
 - `feed_pipeline.py` -- completion-order feed ingestion, silent baselines, publication signals and per-source diagnostics
-- `feed_publisher.py` -- TrackChannelPublisher for scoped and full outbox passes, primary receipts, digests and copies
+- `feed_publisher.py` -- TrackChannelPublisher for scoped and full outbox passes, primary receipts, Daily Brief windows and copies
 - `github_feeds.py` -- feed definitions, bounded worker parsing/hashing, README application columns and per-snapshot posting dates
 - `job_card_actions.py` -- Persistent single/bulk link buttons with private exact-URL responses and safe failure diagnostics
 - `jobright_links.py` -- resolves paced Jobright API links, quietly retains missing-link fallbacks, and verifies/renews sessions

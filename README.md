@@ -135,7 +135,8 @@ Wells Fargo and the other shared Workday boards verify repeated pages against a 
    Before sending, it also suppresses confirmed duplicates of jobs already sent to that
    channel, including older queued duplicates, preventing repeat posts and subscriber pings.
 5. Optional category mirrors organize successful posts into permanent threads. Daily
-   Briefs summarize deliveries in the primary channels and may mention an opt-in role.
+   Briefs summarize primary deliveries, including jobs posted while collection
+   is still running, and may mention an opt-in role.
 
 The initial core-feed inventory is recorded silently. Core feeds and direct-source
 initial inventories suppress known dates before today in `SCHEDULE_TIMEZONE`;

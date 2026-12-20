@@ -643,7 +643,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/github_feeds.py": "feed definitions, bounded worker parsing/hashing, README application columns and per-snapshot posting dates",
     "job_bot/feed_pipeline.py": "completion-order feed ingestion, silent baselines, publication signals and per-source diagnostics",
     "job_bot/feed_health.py": "feed recovery announcements and operator pings for every failed attempt",
-    "job_bot/feed_publisher.py": "TrackChannelPublisher for scoped and full outbox passes, primary receipts, digests and copies",
+    "job_bot/feed_publisher.py": "TrackChannelPublisher for scoped and full outbox passes, primary receipts, Daily Brief windows and copies",
     "job_bot/job_card_actions.py": "Persistent single/bulk link buttons with private exact-URL responses and safe failure diagnostics",
     "tests/test_job_card_actions.py": "Single/bulk link privacy, history ordering, URL fidelity, restart dispatch and operator diagnostics",
     "tests/test_direct_categories.py": "direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle",
