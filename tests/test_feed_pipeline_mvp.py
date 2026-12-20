@@ -85,7 +85,7 @@ class StubPublisher:
     def __init__(self) -> None:
         self.calls = 0
 
-    async def publish_pending(self):
+    async def publish_pending(self, *, only_ids=None):
         self.calls += 1
         return 0, 0
 

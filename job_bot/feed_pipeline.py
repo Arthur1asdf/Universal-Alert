@@ -3,7 +3,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import AsyncGenerator, Callable, Iterable
+from contextlib import aclosing
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from itertools import islice
@@ -19,7 +20,7 @@ from job_bot.github_feeds import (
     JobObservation,
 )
 from job_bot.models import AppConfig
-from job_bot.poll_publisher import PendingPublisher
+from job_bot.poll_publisher import PendingPublisher, PollPublisher
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult, scrape_context
 from job_bot.utils.feed_normalization import (
     has_explicit_foreign_role_location,
@@ -116,7 +117,12 @@ class FeedPipeline:
             stats.errors.append("feed run already in progress")
             return stats
 
-        async with self._lock, scrape_context("database baseline check", stats=stats) as context:
+        async with (
+            self._lock,
+            scrape_context("database baseline check", stats=stats) as context,
+            PollPublisher(self.publisher, stats, time.monotonic) as publishing,
+            aclosing(self._completed_feeds(stats)) as completed,
+        ):
             initial_baseline_complete = await self.database.is_initial_feed_baseline_complete()
             self.logger.info(
                 "feed_run_started feeds=%s initial_baseline_complete=%s sources=%s",
@@ -125,63 +131,7 @@ class FeedPipeline:
                 ",".join(feed.source_id for feed in self.feeds),
             )
             context.stage = "initialize HTTP client"
-            fetch_started = time.monotonic()
-            async with self.http_client_factory(
-                timeout_seconds=self.config.request_timeout_seconds,
-                retries=self.config.request_retries,
-                user_agent=self.config.user_agent,
-            ) as http_client:
-                semaphore = asyncio.Semaphore(max(1, self.config.source_concurrency))
-                tasks = [
-                    self._fetch_one(feed, http_client, semaphore)
-                    for feed in self.feeds
-                ]
-                results = await asyncio.gather(*tasks, return_exceptions=True)
-                self.logger.info("feed_stage_finished stage=fetch feeds=%s elapsed_seconds=%.2f",
-                                 len(results), time.monotonic() - fetch_started)
-                stats.feeds_checked = len(results)
-                stats.source_results = [
-                    ScrapeSourceResult(
-                        source_id=feed.source_id,
-                        label=feed.scrape_label,
-                        provider_label=feed.source_label,
-                        status=(
-                            "failed" if isinstance(result, BaseException)
-                            else "skipped" if result.skipped
-                            else "degraded" if result.degraded_reason
-                            else "unchanged" if result.not_modified else "fetched"
-                        ),
-                        observations=0 if isinstance(result, BaseException) else len(result.observations),
-                        skip_reason=(
-                            "retry backoff" if isinstance(result, FeedFetchResult)
-                            and result.degraded_reason == "backoff" else "not due"
-                        ),
-                        next_due_at=None if isinstance(result, BaseException) else result.next_due_at,
-                    )
-                    for feed, result in zip(self.feeds, results)
-                ]
-                # Capture every completed fetch before a database write can abort the run.
-                for feed, result in zip(self.feeds, results):
-                    if isinstance(result, BaseException):
-                        failure = ScrapeFailure.from_exception(
-                            result, source=feed.source_id, stage="fetch feed"
-                        )
-                        stats.failure_details.append(failure)
-                        self.logger.error("feed_failed %s", failure.describe(), exc_info=result)
-                    elif result.degraded_reason and not result.skipped:
-                        error = (
-                            f"Using fallback listing ({result.degraded_reason}); primary feed failed: "
-                            f"{result.degraded_error or result.degraded_reason}"
-                        )
-                        stats.failure_details.append(ScrapeFailure(
-                            source=feed.source_id, stage="fetch feed fallback",
-                            error_type="DegradedFeed", message=error,
-                        ))
-                        stats.source_errors.append(f"{feed.source_id}: {error}")
-                        if feed.required_for_baseline:
-                            stats.errors.append(f"{feed.source_id}: {error}")
-
-            for index, (feed, result) in enumerate(zip(self.feeds, results)):
+            async for index, feed, result in completed:
                 context.source = feed.source_id
                 context.stage = "read feed state"
                 if isinstance(result, BaseException):
@@ -283,6 +233,7 @@ class FeedPipeline:
                         last_modified=result.last_modified,
                         baseline_complete=True,
                     )
+                    publishing.ready(ingest_stats.ready_ids)
                 stats.source_results[index] = replace(
                     stats.source_results[index], next_due_at=self._next_due_at(feed)
                 )
@@ -309,12 +260,11 @@ class FeedPipeline:
                     self.logger.info("initial_feed_baseline_completed")
 
             context.stage = "publish pending deliveries"
-            publish_started = time.monotonic()
-            sent, reconciled = await self.publisher.publish_pending()
-            self.logger.info("feed_stage_finished stage=publish sent=%s reconciled=%s elapsed_seconds=%.2f",
-                             sent, reconciled, time.monotonic() - publish_started)
-            stats.deliveries_sent = sent
-            stats.deliveries_reconciled = reconciled
+            await publishing.finish()
+            self.logger.info(
+                "feed_stage_finished stage=publish sent=%s reconciled=%s elapsed_seconds=%.2f early_publish_passes=%s",
+                stats.deliveries_sent, stats.deliveries_reconciled, publishing.elapsed, publishing.passes,
+            )
             self.logger.info(
                 "feed_run_finished feeds=%s observations=%s rejected=%s created=%s duplicates=%s merged=%s queued=%s suppressed=%s sent=%s reconciled=%s errors=%s",
                 stats.feeds_checked,
@@ -330,6 +280,78 @@ class FeedPipeline:
                 len(stats.errors),
             )
             return stats
+
+    async def _completed_feeds(
+        self, stats: FeedRunStats,
+    ) -> AsyncGenerator[tuple[int, FeedDefinition, FeedFetchResult | Exception], None]:
+        """Fetch concurrently but let a single consumer persist feeds in completion order."""
+        started = time.monotonic()
+        async with self.http_client_factory(
+            timeout_seconds=self.config.request_timeout_seconds,
+            retries=self.config.request_retries,
+            user_agent=self.config.user_agent,
+        ) as http_client:
+            semaphore = asyncio.Semaphore(max(1, self.config.source_concurrency))
+
+            async def collect(index: int, feed: FeedDefinition):
+                try:
+                    result = await self._fetch_one(feed, http_client, semaphore)
+                except Exception as exc:
+                    result = exc
+                # Record every completed fetch before a sibling's database write
+                # can abort the run. Keep the report in configured source order.
+                self._record_fetch(stats, index, feed, result)
+                if stats.feeds_checked == len(self.feeds):
+                    self.logger.info(
+                        "feed_stage_finished stage=fetch feeds=%s elapsed_seconds=%.2f",
+                        stats.feeds_checked, time.monotonic() - started,
+                    )
+                return index, feed, result
+
+            tasks = [asyncio.create_task(collect(i, feed)) for i, feed in enumerate(self.feeds)]
+            try:
+                for done in asyncio.as_completed(tasks):
+                    yield await done
+            finally:
+                for task in tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+
+    def _record_fetch(
+        self, stats: FeedRunStats, index: int, feed: FeedDefinition, result: FeedFetchResult | Exception,
+    ) -> None:
+        stats.feeds_checked += 1
+        if isinstance(result, Exception):
+            stats.source_results[index] = replace(stats.source_results[index], status="failed")
+            failure = ScrapeFailure.from_exception(result, source=feed.source_id, stage="fetch feed")
+            stats.failure_details.append(failure)
+            self.logger.error("feed_failed %s", failure.describe(), exc_info=result)
+            return
+
+        stats.source_results[index] = replace(
+            stats.source_results[index],
+            status=(
+                "skipped" if result.skipped
+                else "degraded" if result.degraded_reason
+                else "unchanged" if result.not_modified else "fetched"
+            ),
+            observations=len(result.observations),
+            skip_reason="retry backoff" if result.degraded_reason == "backoff" else "not due",
+            next_due_at=result.next_due_at,
+        )
+        if result.degraded_reason and not result.skipped:
+            error = (
+                f"Using fallback listing ({result.degraded_reason}); primary feed failed: "
+                f"{result.degraded_error or result.degraded_reason}"
+            )
+            stats.failure_details.append(ScrapeFailure(
+                source=feed.source_id, stage="fetch feed fallback",
+                error_type="DegradedFeed", message=error,
+            ))
+            stats.source_errors.append(f"{feed.source_id}: {error}")
+            if feed.required_for_baseline:
+                stats.errors.append(f"{feed.source_id}: {error}")
 
     def _prepare_ingest(
         self, observations: Iterable[JobObservation], suppress_delivery: bool,

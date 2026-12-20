@@ -13,7 +13,96 @@ from job_bot.feed_pipeline import FeedPipeline
 from job_bot.feed_publisher import TrackChannelPublisher
 from job_bot.poll_publisher import PollPublisher
 from test_company_source_runner import MutableCompanySource, _observation
+from test_feed_pipeline_mvp import StubFetcher, _feed, _job
 from test_feed_publisher_mvp import FakeChannel, FakeClient
+
+
+@pytest.mark.asyncio
+async def test_later_core_feed_can_post_first_and_keeps_baseline_and_dedupe(config_factory):
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    channel = FakeChannel([])
+    publisher = TrackChannelPublisher(config, db)
+    publisher.bind_client(FakeClient(channel))
+    publisher._resolve_logo_url = AsyncMock(return_value=None)
+    slow, release, posted = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    fetcher = StubFetcher({"slow": [], "fast": [_job("fast", "baseline")]})
+    pipeline = FeedPipeline(config=config, database=db, publisher=publisher,
+                            feeds=(_feed("slow"), _feed("fast")), fetcher=fetcher)
+    original_fetch, original_send = fetcher.fetch, channel.send
+
+    async def fetch(feed, *args, **kwargs):
+        if feed.source_id == "slow":
+            slow.set()
+            await release.wait()
+        return await original_fetch(feed, *args, **kwargs)
+
+    async def send(**kwargs):
+        result = await original_send(**kwargs)
+        posted.set()
+        return result
+
+    task = None
+    try:
+        baseline = await pipeline.run()
+        assert baseline.baseline_completed and baseline.deliveries_suppressed == 1 and not channel.sent
+        fetcher.snapshots = {key: [_job(key, "current")] for key in ("slow", "fast")}
+        fetcher.fetch, channel.send = fetch, send
+        task = asyncio.create_task(pipeline.run())
+        await asyncio.wait_for(asyncio.gather(slow.wait(), posted.wait()), 3)
+        assert not task.done() and len(channel.sent) == 1
+        assert (await db.get_feed_state("fast"))["baseline_complete"]
+        release.set()
+        stats = await task
+        assert stats.deliveries_sent == stats.deliveries_queued == stats.duplicates == 1
+        assert [(s.source_id, s.new_jobs) for s in stats.source_results] == [("slow", 0), ("fast", 1)]
+        assert len(channel.sent) == 1 and not stats.errors
+        assert await db.get_delivery_counts() == {"sent": 1, "suppressed": 1}
+    finally:
+        release.set()
+        if task is not None:
+            await asyncio.gather(task, return_exceptions=True)
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_failed_feed_checkpoint_closes_unfinished_fetch_and_skips_early_send(config_factory):
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    slow, stopped = asyncio.Event(), asyncio.Event()
+    publisher = SimpleNamespace(publish_pending=AsyncMock(return_value=(0, 0)))
+    fetcher = StubFetcher({"slow": [], "fast": []})
+    pipeline = FeedPipeline(config=config, database=db, publisher=publisher,
+                            feeds=(_feed("slow"), _feed("fast")), fetcher=fetcher)
+    original_fetch = fetcher.fetch
+
+    async def fetch(feed, *args, **kwargs):
+        if feed.source_id == "slow":
+            slow.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                stopped.set()
+        await slow.wait()
+        return await original_fetch(feed, *args, **kwargs)
+
+    try:
+        assert (await pipeline.run()).baseline_completed
+        publisher.publish_pending.reset_mock()
+        fetcher.snapshots["fast"] = [_job("fast", "current")]
+        fetcher.fetch = fetch
+        db.record_feed_success = AsyncMock(side_effect=RuntimeError("write failed"))
+        with pytest.raises(RuntimeError, match="write failed") as caught:
+            await asyncio.wait_for(pipeline.run(), timeout=3)
+        assert stopped.is_set() and not pipeline.running
+        assert caught.value.scrape_failure.source == "fast"
+        assert caught.value.scrape_stats.feeds_checked == 1
+        assert await db.get_delivery_counts() == {"pending": 1}
+        publisher.publish_pending.assert_not_awaited()
+    finally:
+        await db.close()
 
 
 @pytest.mark.asyncio
