@@ -414,7 +414,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/originals/morganstanley.png": "reviewed corporate careers-header raster wordmark",
     "job_bot/company_sources/detail_policy.py": "quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral",
     "tests/test_company_blocked_details.py": "all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions",
-    "job_bot/company_sources/concurrency.py": "bounded detail batches, cancellation, cooldowns and actionable-error priority over HTML/outage warnings",
+    "job_bot/company_sources/concurrency.py": "bounded detail batches, cancellation and shared verification and rate-limit priority",
     "tests/test_company_detail_concurrency.py": "multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions",
     "job_bot/company_sources/companies/northropgrumman.py": "Northrop Grumman API collection with paced requests, persistent detail checks and newest-first overlap",
     "tests/test_northropgrumman_company_source.py": "inactive northropgrumman XML contract and historical publishing regressions",
@@ -761,7 +761,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_workday_availability.py": "verified Workday outages, quiet operator reports, mixed failures, saved progress, privacy and recovery",
     "tests/test_temporary_html_warnings.py": "HTML warnings and escalation across restarts, recovery, source isolation, checkpoints and private-state failures",
     "tests/test_workday_http_availability.py": "Workday outage evidence, privacy, status handling, redirect guards and cancellation",
-    "tests/test_workday_access_challenges.py": "challenge evidence, redaction, cooldown persistence across HTML responses and recovery",
+    "tests/test_workday_access_challenges.py": "Cloudflare challenge evidence, concurrent failures, intervening HTML, restart and recovery checks",
     "tests/test_company_http_recovery.py": "Real-client retry budgets including HTTP 520, stalled bodies, operator reports, cleanup and cooldowns",
     "tests/test_company_source_retries.py": "deferred alerts, structured Leidos cooldown restoration, persistent backoff and recovery budgets",
 }

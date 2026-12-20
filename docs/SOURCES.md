@@ -241,7 +241,7 @@ Microsoft uses public PCS search with `sort_by=timestamp`, ten-row pages and the
 
 - Leidos, Blue Origin, Visa, Axiom Space, F5, Walmart, Uber and Abbott fetch independent candidate details in batches of four after complete search validation. Requests, filters, page-size limits, local eligibility, dates and final snapshot ordering are unchanged; concurrency reduces waiting without narrowing the inventory.
 - Leidos and Abbott now check the complete candidate count against their existing detail limits before sending detail requests. Over-limit inventories fail with counts and context instead of fetching a prefix that cannot produce a successful snapshot.
-- Failed batches drain siblings and preserve the longest observed rate-limit cooldown. Search pagination remains sequential; Apple retains its token/session flow and Micron retains its ten-request batches. See [batch behavior and request accounting](ARCHITECTURE.md#poll-timing-diagnostics) and the [validation workflow](COMPANY_SOURCE_GUIDE.md#9-scheduling-concurrency-and-failure-behavior).
+- Failed batches drain siblings and retain the longest observed verification or rate-limit delay. A verification response keeps its own request evidence. See [request accounting](ARCHITECTURE.md#poll-timing-diagnostics).
 
 Read-only local comparison on 2026-10-16: run each complete adapter with `detail_concurrency=1`, then four, using fresh anonymous HTTP sessions, a 20-second request timeout and two allowed retries. Each pair returned identical job-ID/track/URL sets and complete snapshot hashes; all twelve fetches had zero retries. These are local network samples, not production timing guarantees; Abbott showed no measurable improvement.
 

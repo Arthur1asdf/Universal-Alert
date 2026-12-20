@@ -50,7 +50,7 @@ Core application code.
 ### job_bot/company_sources/
 
 - `base.py` -- CompanySource protocol and results with optional post-ingestion checkpoints
-- `concurrency.py` -- bounded detail batches, cancellation, cooldowns and actionable-error priority over HTML/outage warnings
+- `concurrency.py` -- bounded detail batches, cancellation and shared verification and rate-limit priority
 - `cooldowns.py` -- restore source-specific verification and rate-limit counts and retry deadlines
 - `coverage.py` -- Registry-derived company coverage and Jobright/GitHub exclusion policy
 - `detail_cache.py` -- durable completed-detail fingerprints, failure-safe skips and change-driven rechecks
@@ -597,7 +597,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_waymo_company_source.py` -- Waymo real-format inventory, eligibility, application identity, metadata privacy, and failure contracts
 - `test_wellsfargo_recovery.py` -- Wells Fargo search recovery, cancellation, cooldown and operator evidence regressions
 - `test_whatnot_company_source.py` -- Whatnot real tracks, malformed records, atomic operator errors and durable HTTP/cooldown checks
-- `test_workday_access_challenges.py` -- challenge evidence, redaction, cooldown persistence across HTML responses and recovery
+- `test_workday_access_challenges.py` -- Cloudflare challenge evidence, concurrent failures, intervening HTML, restart and recovery checks
 - `test_workday_availability.py` -- verified Workday outages, quiet operator reports, mixed failures, saved progress, privacy and recovery
 - `test_workday_board_rewinds.py` -- Workday reordered/moving heads, duplicate continuation, atomic failure and operator regressions
 - `test_workday_http_availability.py` -- Workday outage evidence, privacy, status handling, redirect guards and cancellation
