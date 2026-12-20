@@ -254,7 +254,7 @@ and [T-Mobile transport behavior](docs/SOURCES.md#t-mobile).
 
 The bot creates/reuses an `errors` thread in each environment's configured logs channel. Operator-pinging errors remain in their original thread and are copied there with full error details and no additional ping. Copy failures are logged; activation of new runtime behavior requires a bot restart after deployment.
 
-Verified [Workday server-down pages](docs/SOURCES.md#workday-availability), JPMorgan’s explicit Oracle outage notices and [likely iCIMS/Jibe outages](docs/SOURCES.md#icims-and-jibe-availability) produce grouped warnings without operator pings. The bot names affected employers, preserves saved progress and retries on schedule. An isolated timeout or an independent scraper error still alerts.
+Verified [Workday server-down pages](docs/SOURCES.md#workday-availability), JPMorgan’s explicit Oracle outage notices and [likely iCIMS/Jibe outages](docs/SOURCES.md#icims-and-jibe-availability) produce grouped warnings without operator pings. This includes iCIMS sitemap DNS failures corroborated by multiple Jibe searches. The bot names affected employers, preserves saved progress and retries on schedule. An isolated timeout or an independent scraper error still alerts.
 
 [Unexpected HTML](docs/SOURCES.md#unexpected-html-responses) instead of JSON or sitemap data warns for two consecutive failed polls and pings from the third. A complete successful poll resets that count. Restarts preserve it.
 

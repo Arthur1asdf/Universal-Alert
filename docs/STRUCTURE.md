@@ -62,7 +62,7 @@ Core application code.
 - `firefox_routes.py` -- independent Workday and Rippling browser choices with source proxy precedence
 - `firefox_worker.py` -- isolated Workday and Rippling reads with complete JSON writes across pipe limits
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
-- `icims_availability.py` -- iCIMS sitemap and Jibe search outage evidence and warning details
+- `icims_availability.py` -- same-poll iCIMS gateway and DNS outage checks with Jibe search evidence
 - `incremental.py` -- committed listing fingerprints and four unchanged-page hourly boundaries without scheduled rescans
 - `listing_concurrency.py` -- bounded offset prefetch, ordered pages, short-page recovery and concurrent failure handling
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
@@ -525,7 +525,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_http_refusal_evidence.py` -- safe HTTP refusal headers, explicit WAF signals, both clients and rendered PCS alerts
 - `test_humana_company_source.py` -- Humana real internships, synthetic graduates, pagination, eligibility and operator/HTTP regressions
 - `test_ibm_company_source.py`
-- `test_icims_availability.py` -- iCIMS outage correlation, isolation, recovery, saved progress and Discord mention checks
+- `test_icims_availability.py` -- iCIMS DNS and gateway correlation, independent failures, recovery and Discord mentions
 - `test_immediate_notifications.py` -- immediate card mentions during refresh, opt-out races, overflow recovery and content limits
 - `test_incremental_company_inventory.py` -- registered incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery
 - `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions
