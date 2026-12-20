@@ -17,6 +17,7 @@ IMAGE = "cs-job-poster-firefox:1.66.1"
 WORKER = Path(__file__).with_name("firefox_worker.py")
 STARTUP_TIMEOUT = 45
 REQUEST_SPACING = 0.38
+MAX_REPLY_BYTES = 2 * MAX_BYTES + 65536  # Escaped JSON body plus response metadata.
 NEXT = ("No further browser requests in this run. No partial inventory is published. "
         "Check the local Firefox image and Docker service. The next scheduled poll can try again.")
 
@@ -58,8 +59,22 @@ async def launch():
         "--memory=610m", "--memory-swap=610m", "--cpus=0.85", "--pids-limit=260", "--shm-size=192m",
         IMAGE, WORKER.read_text(encoding="utf-8"),
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.DEVNULL, limit=2 * MAX_BYTES + 65536,
+        stderr=asyncio.subprocess.DEVNULL,
     )
+
+
+async def read_reply(stream, received):
+    """The client allows one request at a time. Reject unfinished or extra replies."""
+    while len(received) < MAX_REPLY_BYTES:
+        part = await stream.read(min(65536, MAX_REPLY_BYTES - len(received)))
+        if not part:
+            raise EOFError
+        received.extend(part)
+        if b"\n" in part:
+            if not part.endswith(b"\n") or part.count(b"\n") != 1:
+                raise ValueError("unexpected worker output")
+            return json.loads(received)
+    raise OverflowError
 
 
 class FirefoxClient(AsyncHttpClient):
@@ -134,27 +149,38 @@ class FirefoxClient(AsyncHttpClient):
         self._next_start = start + REQUEST_SPACING
         timeout = self._timeout_settings(kwargs).total
         phase = "Firefox startup and first listing" if self._process is None else "Firefox public API request"
+        received = bytearray()
+        operation = "starting the Firefox worker"
         try:
             async with asyncio.timeout(timeout):
                 if self._process is None:
                     self._process = await launch()
                 proc = self._process
+                operation = "sending the request to Firefox"
                 line = json.dumps({"url": url, "data": kwargs.get("json")}) + "\n"
                 proc.stdin.write(line.encode())
                 await proc.stdin.drain()
-                reply = await proc.stdout.readline()
-                if not reply:
-                    raise EOFError
-                result = json.loads(reply)
+                operation = "waiting for a complete Firefox reply"
+                result = await read_reply(proc.stdout, received)
+                operation = "validating the Firefox reply"
                 if "error" not in result:
                     return BrowserResponse(url, result)
                 name = result["error"]
+                operation = "running the browser operation"
                 issue = name if name in {"TimeoutError", "ValueError", "Error", "TargetClosedError"} else "worker error"
         except Exception as error:
             # Subprocess/Playwright exceptions may contain private response data.
-            issue = type(error).__name__
+            issue = {
+                TimeoutError: "Client timeout",
+                EOFError: "Worker output ended early",
+                OverflowError: "Worker reply exceeded the byte limit",
+                json.JSONDecodeError: "Invalid worker JSON",
+                UnicodeDecodeError: "Invalid worker encoding",
+            }.get(type(error), type(error).__name__)
         self._stopped = True
         raise HttpResponseError(
-            method, url, phase=phase, observed=f"{issue}, HTTP status unavailable",
+            method, url, phase=phase,
+            observed=(f"{issue} while {operation}. Received {len(received)} worker bytes "
+                      f"(limit {MAX_REPLY_BYTES}), HTTP status unavailable"),
             elapsed=time.monotonic() - start, attempts=1, timeout=timeout, next_step=NEXT,
         ) from None

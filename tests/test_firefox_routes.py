@@ -73,16 +73,16 @@ async def test_single_browser_waiters_leave_a_slot_for_other_sources(config_fact
 async def test_verification_on_later_page_stops_and_persists_without_partial_output(config_factory, monkeypatch):
     config = config_factory()
     config.workday_firefox_enabled = True
-    proc = SimpleNamespace(stdin=Mock(drain=AsyncMock()), stdout=SimpleNamespace(readline=AsyncMock()),
+    proc = SimpleNamespace(stdin=Mock(drain=AsyncMock()), stdout=SimpleNamespace(read=AsyncMock()),
                            communicate=AsyncMock(), returncode=0)
     listing = {"total": 1, "facets": [], "jobPostings": [
         {"externalPath": "/job/Reston/Engineer_R-01234567", "title": "Software Engineer Intern",
          "bulletFields": ["R-01234567"], "locationsText": "Reston, VA"}]}
-    proc.stdout.readline.side_effect = [
+    proc.stdout.read.side_effect = [
         json.dumps({"status": 200, "headers": {"content-type": "application/json"},
-                    "body": json.dumps(listing)}).encode(),
+                    "body": json.dumps(listing)}).encode() + b"\n",
         json.dumps({"status": 429, "headers": {"cf-mitigated": "challenge", "retry-after": "8400",
-                    "set-cookie": "private-token"}, "body": ""}).encode(),
+                    "set-cookie": "private-token"}, "body": ""}).encode() + b"\n",
     ]
     monkeypatch.setattr(ff, "launch", AsyncMock(return_value=proc))
     monkeypatch.setattr(ff, "REQUEST_SPACING", 0)
@@ -119,19 +119,19 @@ async def test_other_adapters_preserve_inventory_and_job_details(monkeypatch, co
     expected = await create_company_source(key, fixture_client(key)).fetch()
     calls = []
     saved = fixture_client(key)
-    proc = SimpleNamespace(stdin=Mock(drain=AsyncMock()), stdout=SimpleNamespace(readline=AsyncMock()),
+    proc = SimpleNamespace(stdin=Mock(drain=AsyncMock()), stdout=SimpleNamespace(read=AsyncMock()),
                            communicate=AsyncMock(), returncode=0)
 
-    async def respond():
+    async def respond(_size):
         message = json.loads(proc.stdin.write.call_args.args[0])
         method = "GET" if message["data"] is None else "POST"
         calls.append((method, message["url"]))
         response = await saved.request(method, message["url"], json=message["data"])
         async with response:
             return json.dumps(dict(status=response.status, body=await response.text(),
-                                   headers={"content-type": "application/json"})).encode()
+                                   headers={"content-type": "application/json"})).encode() + b"\n"
 
-    proc.stdout.readline.side_effect = respond
+    proc.stdout.read.side_effect = respond
     monkeypatch.setattr(ff, "launch", AsyncMock(return_value=proc))
     monkeypatch.setattr(ff, "REQUEST_SPACING", 0)
     async with ff.FirefoxClient(endpoints=endpoints, timeout_seconds=20, retries=2, user_agent="test") as http:
