@@ -223,6 +223,7 @@ settings and no `_DEV` variants:
 
 | Personal setting | Purpose |
 | --- | --- |
+| `WORKDAY_FIREFOX_ENABLED` | Defaults to false. After [installing the image](deploy/single-vps.md#optional-workday-browser-image), enable Firefox for [eleven Workday sources](docs/SOURCES.md#company-api-transport). They use Firefox’s own User-Agent. |
 | `WORKDAY_COPY_CHANNEL_ID` | Separate text channel receiving Workday URLs; blank disables. Requires View Channel and Send Messages. |
 | `WORKDAY_COPY_TRACK` | `intern` (default; `internship` also accepted) or `new_grad`, selecting one consolidated track. |
 | `WORKDAY_COPY_THREAD` | Category key such as `swe` (default), or an exact Discord thread ID within that selected track. |

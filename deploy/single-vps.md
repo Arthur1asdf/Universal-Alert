@@ -121,6 +121,8 @@ local Mac paths. Each source's proxy settings are independent; see [sources](../
 
 Build the local image with `sudo docker build -t cs-job-poster-firefox:1.66.1 - < deploy/workday-firefox.Dockerfile` on the Ubuntu x86-64 VPS. The empty build context keeps the repository and deployment credentials out of the image. The bot supplies the worker code at launch. Rebuild the image before activating a new Playwright version.
 
+Set `WORKDAY_FIREFOX_ENABLED=true` in the service environment and restart the bot. Check the `workday_firefox_enabled` log for the selected keys. The app user needs the existing Docker access. Retain the local image across updates. Each selected source launches a fresh container only when due. To revert, set the flag to false and restart. Both modes respect stored cooldowns.
+
 ## 3. Back up existing data, then start
 
 Before applying schema migrations to an existing deployment, take a PostgreSQL
