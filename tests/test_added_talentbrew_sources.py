@@ -157,6 +157,7 @@ async def test_literal_whitespace_does_not_relax_citi_eligibility_or_arm_parser(
                                   '{"description":"private-token\x00"}',
                                   '{"description":"private-token\x0b"}',
                                   pytest.param('{"n":' + '9' * 5000 + '}', id='integer-limit'),
+                                  pytest.param('{"n":' + '[' * 128 + '"private-token"' + ']' * 128 + '}', id='depth-129'),
                                   pytest.param('{"n":' + '[' * 1200 + '0' + ']' * 1200 + '}', id='nesting-limit')])
 async def test_citi_other_json_errors_abort_without_partial_ingestion(broken, config_factory):
     from job_bot.company_sources.runner import CompanySourceRunner
@@ -177,6 +178,8 @@ async def test_citi_other_json_errors_abort_without_partial_ingestion(broken, co
             assert fragment in sent['attachment']
         if broken.endswith(',}'):
             assert 'json_error_line' in sent['attachment'] and 'json_error_column' in sent['attachment']
+        if broken.count('[') == 128:
+            assert 'depth 129' in sent['attachment'] and '128 nested containers' in sent['attachment']
         assert 'private-token' not in sent['attachment'] + sent['embed']
         pipeline.ingest_observations.assert_not_awaited()
         assert await database.get_delivery_counts() == {}
