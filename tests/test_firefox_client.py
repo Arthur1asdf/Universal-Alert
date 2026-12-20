@@ -201,3 +201,33 @@ async def test_unterminated_valid_json_limited_and_multiple_replies_are_rejected
     with pytest.raises(OverflowError):
         await ff.read_reply(stream, seen)
     assert len(seen) == 8
+
+
+@pytest.mark.asyncio
+async def test_rippling_only_allows_us_listing_pages_and_public_details(process, monkeypatch):
+    from test_rippling_company_source import INTERN
+
+    monkeypatch.setattr(ff, "REQUEST_SPACING", 0)
+    process.stdout.read.return_value = reply("{}")
+    root = ff.RIPPLING_API
+    url = "https://ats.rippling.com/rippling/jobs/" + INTERN
+    params = dict(groupJobsByLocation="false", country="US", page=0, pageSize=1000)
+    async with ff.FirefoxClient(endpoints=[root], timeout_seconds=20, retries=2, user_agent="test") as http:
+        for method, target, query in [
+            ("GET", url, None), ("GET", root, {**params, "page": 1}),
+            ("GET", root, {**params, "country": "CA"}), ("POST", root, params),
+            ("GET", root, {**params, "extra": "x"}), ("GET", JOBS, params),
+        ]:
+            with pytest.raises(ValueError, match="registered Rippling"):
+                await http.request(method, target, params=query)
+        ff.launch.assert_not_awaited()
+        await http.request("GET", root, params=params)
+        assert json.loads(process.stdin.write.call_args.args[0]) == {
+            "url": root + "?groupJobsByLocation=false&country=US&page=0&pageSize=1000", "data": None,
+        }
+        await http.request("GET", root, params={**params, "page": 1})
+        await http.request("GET", url)
+        for target in (url + "/application", url + "?token=x", url + "#other", url + "/../", ROOT):
+            with pytest.raises(ValueError, match="registered Rippling"):
+                await http.request("GET", target)
+    assert process.stdin.write.call_count == 3

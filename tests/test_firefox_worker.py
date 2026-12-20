@@ -129,3 +129,47 @@ for size in (137918, 127461, 3):
     assert [json.loads(line) for line in run.stdout.splitlines()] == [
         {"status": 200, "body": "x" * size} for size in (137918, 127461, 3)
     ]
+
+
+@pytest.mark.asyncio
+async def test_rippling_small_board_is_separate_from_full_listing_and_html_details():
+    page = Mock(url=worker.RIPPLING_BOARD)
+    page.goto = AsyncMock(return_value=reply())
+    page.locator.return_value.count = AsyncMock(return_value=1)
+    page.evaluate = AsyncMock(return_value={"status": 200, "headers": {}, "body": '{"items":[]}'})
+    query = "?groupJobsByLocation=false&country=US&page=0&pageSize=1000"
+    actual = await worker.read_request(page, worker.RIPPLING_API + query, None, True)
+    assert actual["body"] == '{"items":[]}'
+    assert page.goto.await_args.args[0].endswith("pageSize=20")
+    assert page.evaluate.await_args.args[1]["path"] == "/api/v2/board/rippling/jobs" + query
+    path = "/rippling/jobs/f255bf03-9173-4c0a-8a18-7cc43c27ded8"
+    await worker.read_request(page, "https://ats.rippling.com" + path, None, False)
+    assert page.evaluate.await_args.args[1] == {
+        "path": path, "accept": "text/html", "data": None, "maxBytes": worker.MAX_BYTES,
+    }
+    page.goto.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["challenge", "rate-limit", "redirect", "missing board"])
+async def test_rippling_never_continues_from_an_unusable_board(case):
+    page = Mock(url=worker.RIPPLING_BOARD)
+    doc = reply()
+    page.goto = AsyncMock(return_value=doc)
+    page.locator.return_value.count = AsyncMock(return_value=0)
+    page.evaluate = AsyncMock()
+    url = worker.RIPPLING_API + "?page=0"
+    if case in ("challenge", "rate-limit"):
+        doc.status = 403 if case == "challenge" else 429
+        doc.headers = {"cf-mitigated": "challenge"} if case == "challenge" else {"retry-after": "120"}
+        assert await worker.read_request(page, url, None, True) == {
+            "status": doc.status, "headers": doc.headers, "body": "",
+        }
+    else:
+        if case == "redirect":
+            page.url = "https://example.org/embed/rippling/jobs"
+            page.locator.return_value.count = AsyncMock(return_value=1)
+        with pytest.raises(ValueError, match="unexpected public Rippling board"):
+            await worker.read_request(page, url, None, True)
+    page.evaluate.assert_not_awaited()
+    doc.text.assert_not_awaited()

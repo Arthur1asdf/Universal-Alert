@@ -1,4 +1,4 @@
-"""Workday transport via a disposable Firefox subprocess on the bot host."""
+"""Registered public job boards via a disposable Firefox process on the bot host."""
 from __future__ import annotations
 
 import asyncio
@@ -6,11 +6,11 @@ import json
 import re
 import time
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urlencode, urlsplit
 
 from multidict import CIMultiDict
 
-from job_bot.company_sources.firefox_worker import HEADERS, MAX_BYTES
+from job_bot.company_sources.firefox_worker import HEADERS, MAX_BYTES, RIPPLING_API
 from job_bot.utils.http import AsyncHttpClient, HttpResponseError, RateLimitError
 
 IMAGE = "cs-job-poster-firefox:1.66.1"
@@ -83,10 +83,11 @@ class FirefoxClient(AsyncHttpClient):
     def __init__(self, *, endpoints, timeout_seconds, retries, user_agent):
         super().__init__(timeout_seconds, retries, user_agent)
         self.endpoints = tuple(endpoints)
-        if not self.endpoints or not all(re.fullmatch(
+        self._rippling = self.endpoints == (RIPPLING_API,)
+        if not self.endpoints or (not self._rippling and not all(re.fullmatch(
             r"https://[\w-]+\.wd\d+\.myworkdayjobs\.com/wday/cxs/[\w-]+/[\w-]+", url,
-        ) for url in self.endpoints):
-            raise ValueError("Expected registered HTTPS Workday boards")
+        ) for url in self.endpoints)):
+            raise ValueError("Expected registered HTTPS Workday or Rippling boards")
         self._process = None
         self._lock = asyncio.Lock()
         self._stopped = False
@@ -121,13 +122,30 @@ class FirefoxClient(AsyncHttpClient):
             return
         raise ValueError("Expected a public search or job detail on the registered Workday board")
 
+    def _rippling_url(self, method, url, params, data):
+        if method == "GET" and data is None:
+            if url == RIPPLING_API and isinstance(params, dict):
+                page = params.get("page")
+                if (type(page) is int and 0 <= page <= 10 and (self._process is not None or page == 0)
+                        and params == {"groupJobsByLocation": "false", "country": "US",
+                                       "page": page, "pageSize": 1000}):
+                    return url + "?" + urlencode(params)
+            if self._process is not None and not params and re.fullmatch(
+                r"https://ats\.rippling\.com/rippling/jobs/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", url,
+            ):
+                return url
+        raise ValueError("Expected the registered Rippling US listing or a public posting UUID")
+
     async def request(self, method, url, **kwargs):
         # A sibling must not write after a failed or cancelled exchange. Otherwise
         # it could consume the previous request's reply or run during a cooldown.
         async with self._lock:
             if self._stopped:
                 raise RuntimeError("Firefox source already stopped")
-            self._validate(method, url, kwargs.get("json"))
+            if self._rippling:
+                url = self._rippling_url(method, url, kwargs.pop("params", None), kwargs.get("json"))
+            else:
+                self._validate(method, url, kwargs.get("json"))
             if self._process is None:
                 kwargs["timeout"] = max(STARTUP_TIMEOUT, self._timeout_seconds)
             kwargs["defer_rate_limits"] = True

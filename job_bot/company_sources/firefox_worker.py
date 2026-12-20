@@ -11,6 +11,8 @@ from urllib.parse import urlencode, urlsplit
 # Only public response evidence crosses the process boundary.
 HEADERS = ("content-type", "retry-after", "cf-mitigated", "cf-ray", "server")
 MAX_BYTES = 8 * 1024 * 1024
+RIPPLING_API = "https://ats.rippling.com/api/v2/board/rippling/jobs"
+RIPPLING_BOARD = "https://ats.rippling.com/embed/rippling/jobs"
 
 
 def isolate_stderr():
@@ -36,9 +38,9 @@ def write_reply(result):
 
 
 # Stay on the public board's origin. Never follow an API redirect or submit a form.
-READ_PUBLIC_JSON = """async ({path, data, maxBytes}) => {
+READ_PUBLIC_JSON = """async ({path, data, maxBytes, accept}) => {
     const options = {mode: 'same-origin', redirect: 'error',
-                     headers: {'Accept': 'application/json'}};
+                     headers: {'Accept': accept}};
     if (data !== null) {
         options.method = 'POST';
         options.headers['Content-Type'] = 'application/json';
@@ -102,6 +104,30 @@ async def open_board(page, url, data):
         page.remove_listener("response", observe)
 
 
+async def read_request(page, url, data, first):
+    parsed = urlsplit(url)
+    if first:
+        if not url.startswith(RIPPLING_API + "?"):
+            return await open_board(page, url, data)
+        # Render a small public board to stay within the worker memory limit.
+        # Only the adapter's full US API pages supply inventory.
+        board = RIPPLING_BOARD + "?groupJobsByLocation=false&country=US&page=0&pageSize=20"
+        doc = await page.goto(board, wait_until="domcontentloaded")
+        if doc is None:
+            raise ValueError("missing Rippling board response")
+        if doc.status != 200 or doc.headers.get("cf-mitigated", "").strip().lower() == "challenge":
+            return await read_page(doc)
+        if page.url.split("?", 1)[0] != RIPPLING_BOARD or await page.locator("#__NEXT_DATA__").count() != 1:
+            raise ValueError("unexpected public Rippling board")
+    if not page.url.startswith(f"https://{parsed.netloc}/"):
+        raise ValueError("unexpected origin")
+    path = parsed.path + ("?" + parsed.query if parsed.query else "")
+    accept = "text/html" if parsed.path.startswith("/rippling/jobs/") else "application/json"
+    return public_response(**await page.evaluate(
+        READ_PUBLIC_JSON, {"path": path, "data": data, "maxBytes": MAX_BYTES, "accept": accept},
+    ))
+
+
 async def main():
     from playwright.async_api import async_playwright
 
@@ -112,17 +138,8 @@ async def main():
             first = True
             while line := await asyncio.to_thread(sys.stdin.buffer.readline):
                 req = json.loads(line)
-                url, data = req["url"], req["data"]
-                parsed = urlsplit(url)
-                if first:
-                    result = await open_board(page, url, data)
-                    first = False
-                else:
-                    if not page.url.startswith(f"https://{parsed.netloc}/"):
-                        raise ValueError("unexpected origin")
-                    result = public_response(**await page.evaluate(
-                        READ_PUBLIC_JSON, {"path": parsed.path, "data": data, "maxBytes": MAX_BYTES},
-                    ))
+                result = await read_request(page, req["url"], req["data"], first)
+                first = False
                 write_reply(result)
                 if (result["headers"].get("cf-mitigated", "").strip().lower() == "challenge"
                         or result["status"] == 429):
