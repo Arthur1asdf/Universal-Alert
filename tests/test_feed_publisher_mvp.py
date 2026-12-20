@@ -211,6 +211,75 @@ async def _create_pending_delivery(
 
 
 @pytest.mark.asyncio
+async def test_ready_pass_sends_only_selected_pending_jobs_and_retains_recovery(config_factory):
+    config = config_factory()
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    try:
+        for key in ("ready", "other", "uncertain"):
+            await _create_pending_delivery(db, external_id=key)
+        ready, other, uncertain = await db.list_deliveries_for_send(111)
+        await db.mark_delivery_uncertain(uncertain["id"], "timeout")
+        receipt = discord.Embed(title="Accepted before timeout")
+        receipt.set_footer(text=f"Job Bot • {uncertain['marker']}")
+        channel = FakeChannel([SimpleNamespace(id=777, author=SimpleNamespace(id=42), embeds=[receipt])])
+        pub = TrackChannelPublisher(config, db)
+        pub._resolve_logo_url = AsyncMock(return_value=None)
+        pub._publish_digest_if_due = AsyncMock()
+        pub.bind_client(FakeClient(channel))
+        selected = {ready["id"], uncertain["id"]}
+        assert await pub.publish_pending(only_ids=selected) == (1, 0)
+        assert await pub.publish_pending(only_ids=selected) == (0, 0)
+        assert len(channel.sent) == 1
+        assert {row["id"] for row in await db.list_deliveries_for_send(111)} == {other["id"], uncertain["id"]}
+        pub._publish_digest_if_due.assert_not_awaited()
+        assert await pub.publish_pending() == (1, 1)
+        assert len(channel.sent) == 2 and pub._publish_digest_if_due.await_count > 0
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_history_scan_allows_primary_posts_and_drains_new_copies_once(config_factory):
+    config = replace(config_factory(), direct_scraper_intern_channel=333)
+    db = Database(config.sqlite_db_path)
+    await db.initialize()
+    pub = TrackChannelPublisher(config, db)
+    pub._resolve_logo_url = AsyncMock(return_value=None)
+    primary, direct = FakeChannel([]), FakeChannel([], channel_id=333)
+    pub.bind_client(FakeClient({111: primary, 333: direct}))
+    entered, release = asyncio.Event(), asyncio.Event()
+
+    async def scan():
+        entered.set()
+        await release.wait()
+
+    pub.direct_scraper_mirror.organize_existing = scan
+    maintenance = asyncio.create_task(pub.organize_direct_posts())
+    try:
+        await asyncio.wait_for(entered.wait(), 2)
+        for key in ("one", "two"):
+            await _create_pending_delivery(db, source_id="company_api_example", external_id=key)
+            row, = await db.list_deliveries_for_send(111)
+            passes = await asyncio.wait_for(asyncio.gather(*(
+                pub.publish_pending(only_ids={row["id"]}) for _ in range(2)
+            )), 2)
+            assert sorted(passes) == [(0, 0), (1, 0)]
+            assert not direct_posts(direct)
+        assert len(primary.sent) == len(await db.list_pending_direct_copies(333)) == 2
+        release.set()
+        await maintenance
+        assert len(direct_posts(direct)) == 2
+        assert await db.list_pending_direct_copies(333) == []
+        assert await pub.publish_pending() == (0, 0)
+        assert len(primary.sent) == len(direct_posts(direct)) == 2
+    finally:
+        release.set()
+        await maintenance
+        await db.close()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("source_suffix", ["", " • GH-1, JB-13", " • DS-2, DSJ-17"])
 @pytest.mark.parametrize("posted_date", ["today", "2000-01-01", None])
 async def test_crash_window_reconciles_marker_without_second_send(
@@ -1410,10 +1479,12 @@ async def test_later_direct_observation_copies_an_already_published_job_once(con
             [replace(observation, posted_date='2000-01-01')], suppress_delivery=False,
         )
         assert await database.list_pending_direct_copies(destination_id) == []
-        for _ in range(2):
+        for attempt in range(2):
             result = await pipeline.ingest_observations([observation], suppress_delivery=False)
             assert result.duplicates == 1
-            await publisher.publish_pending()
+            assert len(result.ready_ids) == (1 if attempt == 0 else 0)
+            assert result.deliveries_queued == 0
+            await publisher.publish_pending(only_ids=set(result.ready_ids))
         assert len(primary.sent) == len(direct_posts(destination)) == 1
         assert await database.list_pending_direct_copies(destination_id) == []
     finally:

@@ -201,20 +201,24 @@ class DirectScraperMirror(ConsolidatedMirror):
         return int(copied.id)
 
     @monitor_operation("direct_scraper_mirror.publish_pending")
-    async def publish_pending(self) -> None:
+    async def publish_pending(self, *, only_ids: set[int] | None = None) -> None:
         if self.client is None or self.client.user is None:
             return
         for destination_id in self._destinations():
             try:
-                await self._publish_destination(destination_id)
+                await self._publish_destination(destination_id, only_ids=only_ids)
             except (RuntimeError, discord.HTTPException, asyncio.TimeoutError):
                 self._reset_categories()
                 self._ready_destinations.discard(destination_id)
                 self.logger.exception("direct_scraper_copy_failed destination=%s", destination_id)
 
     @monitor_operation("direct_scraper_mirror._publish_destination")
-    async def _publish_destination(self, destination_id: int) -> None:
+    async def _publish_destination(self, destination_id: int, *, only_ids: set[int] | None = None) -> None:
         pending = await self.database.list_pending_direct_copies(destination_id)
+        if only_ids is not None:
+            pending = [row for row in pending if row["canonical_id"] in only_ids]
+            if not pending:
+                return
         jobs = await self.database.get_canonical_jobs(item["canonical_id"] for item in pending) if pending else []
         eligible = {job.id: job for job in jobs if self.config.direct_scraper_channel_id_for_track(job.track) == destination_id}
         pending = [item for item in pending if item["canonical_id"] in eligible]

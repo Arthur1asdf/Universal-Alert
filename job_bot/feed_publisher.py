@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import time
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -126,10 +127,11 @@ class TrackChannelPublisher:
         self.notifications = ReactionNotifications(config, database)
         self.consolidated_mirror.notifications = self.notifications
         self.direct_scraper_mirror = DirectScraperMirror(config, database, embed_builder=self.build_embed)
-        # The core feeds and company source polling run independently. Keep
-        # the stateful pending-delivery claim/send flow single-file so concurrent
-        # collectors cannot read the same pending delivery and post it twice.
+        # Primary claims and sends are serialized across both pollers. History
+        # maintenance only needs exclusive access to the direct-channel copies.
+        self._primary_lock = asyncio.Lock()
         self._publish_lock = asyncio.Lock()
+        self._ready_copies: set[int] = set()
 
     def bind_client(self, client: discord.Client) -> None:
         self.client = client
@@ -137,16 +139,29 @@ class TrackChannelPublisher:
         self.notifications.client = client
         self.direct_scraper_mirror.client = client
 
-    async def organize_direct_posts(self) -> None:
+    @asynccontextmanager
+    async def _direct_writes(self):
+        """Drain any copies queued while a history scan owned the direct channels."""
         async with self._publish_lock:
+            yield
+            while self._ready_copies:
+                ids, self._ready_copies = self._ready_copies, set()
+                await self.direct_scraper_mirror.publish_pending(only_ids=ids)
+
+    async def organize_direct_posts(self) -> None:
+        async with self._direct_writes():
             await self.direct_scraper_mirror.organize_existing()
 
-    async def publish_pending(self) -> tuple[int, int]:
-        async with self._publish_lock:
+    async def publish_pending(self, *, only_ids: set[int] | None = None) -> tuple[int, int]:
+        if only_ids is not None:
+            if not only_ids:
+                return 0, 0
+            return await self._publish_pending(only_ids=only_ids)
+        async with self._direct_writes():
             return await self._publish_pending()
 
     @monitor_operation("feed_publisher._publish_pending")
-    async def _publish_pending(self) -> tuple[int, int]:
+    async def _publish_pending(self, *, only_ids: set[int] | None = None) -> tuple[int, int]:
         if self.client is None or self.client.user is None:
             return 0, 0
         sent = 0
@@ -158,19 +173,22 @@ class TrackChannelPublisher:
             and self.config.discord_new_grad_channel_id != self.config.discord_channel_id
         ):
             channel_ids.add(self.config.discord_new_grad_channel_id)
-        async with AsyncHttpClient(
+        async with self._primary_lock, AsyncHttpClient(
             timeout_seconds=self.config.request_timeout_seconds,
             retries=self.config.request_retries,
             user_agent=self.config.user_agent,
         ) as http_client:
             for channel_id in sorted(channel_ids):
                 try:
-                    await self._initialize_digest_cursor(channel_id)
+                    if only_ids is None:
+                        await self._initialize_digest_cursor(channel_id)
                     channel_sent, channel_reconciled = await self._publish_channel(
                         channel_id,
                         http_client=http_client,
+                        only_ids=only_ids,
                     )
-                    await self._publish_digest_if_due(channel_id)
+                    if only_ids is None:
+                        await self._publish_digest_if_due(channel_id)
                 except (RuntimeError, discord.HTTPException) as exc:
                     self.logger.error(
                         "delivery_channel_blocked channel=%s error=%s",
@@ -182,7 +200,17 @@ class TrackChannelPublisher:
                     continue
                 sent += channel_sent
                 reconciled += channel_reconciled
-        await self.direct_scraper_mirror.publish_pending()
+        if only_ids is None:
+            self._ready_copies.clear()
+            await self.direct_scraper_mirror.publish_pending()
+        else:
+            # A busy direct writer picks these up before releasing its lock.
+            # The database outbox remains authoritative across failure/restart.
+            if self._publish_lock.locked():
+                self._ready_copies.update(only_ids)
+            else:
+                async with self._direct_writes():
+                    await self.direct_scraper_mirror.publish_pending(only_ids=only_ids)
         if blocked_channels:
             summary = "; ".join(
                 f"{channel_id}: {error}" for channel_id, error in blocked_channels
@@ -340,8 +368,12 @@ class TrackChannelPublisher:
         channel_id: int,
         *,
         http_client: AsyncHttpClient,
+        only_ids: set[int] | None = None,
     ) -> tuple[int, int]:
         deliveries = await self.database.list_deliveries_for_send(channel_id)
+        if only_ids is not None:
+            deliveries = [row for row in deliveries
+                          if row["canonical_id"] in only_ids and row["state"] == "pending"]
         if not deliveries:
             return 0, 0
 

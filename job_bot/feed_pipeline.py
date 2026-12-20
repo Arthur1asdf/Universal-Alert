@@ -69,6 +69,7 @@ class ObservationIngestStats:
     failure_details: list[ScrapeFailure] = field(default_factory=list)
     new_job_titles: list[str] = field(default_factory=list)
     unchanged: int = 0
+    ready_ids: list[int] = field(default_factory=list, repr=False)
 
 
 HttpClientFactory = Callable[..., AsyncHttpClient]
@@ -452,10 +453,12 @@ class FeedPipeline:
                         and observation.source_id.startswith(("company_api_", "direct_"))
                     ):
                         dated_eligible = is_publishable_date(observation.posted_date, self.config.schedule_timezone)
-                        await self.database.queue_direct_copy_for_sent_job(
+                        copy_queued = await self.database.queue_direct_copy_for_sent_job(
                             ingest.canonical_id, direct_copy_channel,
                             require_discovery=not dated_eligible,
                         )
+                        if copy_queued:
+                            stats.ready_ids.append(ingest.canonical_id)
                 except Exception as exc:
                     stats.errors.append(f"external_id={observation.external_id}: {exc}")
                     stats.failure_details.append(ScrapeFailure.from_exception(
@@ -479,6 +482,7 @@ class FeedPipeline:
                     stats.duplicates += 1
                 if ingest.delivery_state == "pending":
                     stats.deliveries_queued += 1
+                    stats.ready_ids.append(ingest.canonical_id)
                 elif ingest.delivery_state == "suppressed":
                     stats.deliveries_suppressed += 1
                 stats.canonicals_merged += len(ingest.merged_canonical_ids)

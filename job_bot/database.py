@@ -1295,36 +1295,39 @@ class Database:
                 self._connection.rollback()
                 raise
 
-    def _enqueue_direct_copy(self, row: DbRow, channel_id: int, now: str) -> None:
-        """Caller owns the database lock and transaction."""
+    def _enqueue_direct_copy(self, row: DbRow, channel_id: int, now: str) -> bool:
+        """Report a new outbox entry. The caller owns the lock and transaction."""
         if int(row["channel_id"]) == channel_id:
-            return
+            return False
         key = f"direct_scraper_copy:{channel_id}:{row['id']}"
         payload = _json_dump({
             "canonical_id": int(row["id"]), "source_channel_id": int(row["channel_id"]),
             "source_message_id": int(row["message_id"]), "marker": row["marker"],
             "queued_at": now,
         })
-        self._connection.execute(
+        inserted = self._connection.execute(
             "INSERT INTO app_state (key, value, updated_at) "
             "SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM app_state WHERE key=?) "
             "ON CONFLICT(key) DO NOTHING",
             (f"{key}:pending", payload, now, f"{key}:sent"),
         )
+        return inserted.rowcount == 1
 
     async def queue_direct_copy_for_sent_job(
         self, canonical_id: int, channel_id: int, *, require_discovery: bool = False,
-    ) -> None:
-        """Handle a direct source discovering a job another feed already posted."""
+    ) -> bool:
+        """Return true only when a direct observation queued a new copy of a sent job."""
         async with self._lock:
             try:
                 row = self._connection.execute(
                     "SELECT id, marker, channel_id, message_id, observations FROM canonical_jobs "
                     "WHERE id=? AND state='sent' AND message_id IS NOT NULL", (canonical_id,),
                 ).fetchone()
+                queued = False
                 if row and (not require_discovery or self._has_direct_discovery(json.loads(row["observations"]))):
-                    self._enqueue_direct_copy(row, channel_id, _utc_now())
+                    queued = self._enqueue_direct_copy(row, channel_id, _utc_now())
                 self._connection.commit()
+                return queued
             except Exception:
                 self._connection.rollback()
                 raise

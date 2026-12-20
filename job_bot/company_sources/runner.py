@@ -78,6 +78,7 @@ class CompanySourceRunStats:
     request_count: int = 0
     request_attempts: int = 0
     retry_attempts: int = 0
+    ready_ids: list[int] = field(default_factory=list, repr=False)
 
     @property
     def unavailable(self) -> bool:
@@ -94,6 +95,7 @@ class CompanySourceRunStats:
         }
 
     def add_ingest(self, ingest: ObservationIngestStats) -> None:
+        self.ready_ids.extend(ingest.ready_ids)
         self.observations += ingest.observations
         self.rejected += ingest.rejected
         self.canonical_created += ingest.canonical_created
