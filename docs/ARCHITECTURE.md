@@ -442,6 +442,8 @@ Environment settings are loaded at startup. Pending and suppressed deliveries fo
 
 ### Leidos incomplete search rows
 
+- Each query tracks consecutive identical pages separately. Five identical noninitial pages stop the run before ingestion. The error includes the first repeated offset, current offset, row count and configured limit.
+
 - Search wrappers preserve shared HTTP response/timeout exceptions before generic envelope handling. The runner therefore sees explicit verification and persists its cooldown rather than retrying it as an unclassified source failure. No schema or saved-state reset is required; existing failure history without verification metadata is not assigned an invented count.
 
 - Leidos excludes identifiable search rows with null/missing titles or external URLs and logs a bounded diagnostic for each occurrence. Rejected totals count affected requisitions once per fetch; skips contribute only requisition/null-field evidence to the content hash. Overlapping queries can still recover a valid version.

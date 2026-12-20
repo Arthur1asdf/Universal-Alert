@@ -128,7 +128,7 @@ Core application code.
 - `companies/intel.py` -- Intel verified public careers inventory
 - `companies/janestreet.py` -- Jane Street complete JSON feeds, quiet unmatched-job rejection, local eligibility and safe diagnostics
 - `companies/jpmorgan.py` -- JPMorganChase verified public careers inventory
-- `companies/leidos.py` -- Leidos API collection with cached details and preserved transport/challenge signals
+- `companies/leidos.py` -- Leidos Workday search, pagination stall checks, cached details and verification handling
 - `companies/linkedin.py` -- LinkedIn country-scoped SmartRecruiters pagination, public details and local technical early-career gates
 - `companies/lockheed.py` -- Lockheed broad U.S. Eightfold inventory, matching page overlap and safe pagination failures
 - `companies/mastercard.py` -- Mastercard verified public careers inventory
@@ -525,7 +525,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_job_card_actions.py` -- Single/bulk link privacy, history ordering, URL fidelity, restart dispatch and operator diagnostics
 - `test_jobright_links.py`
 - `test_jpmorgan_company_source.py` -- JPMorganChase collection, eligibility, Oracle outage recognition and operator alerts
-- `test_leidos_company_source.py` -- Leidos null-row exclusions, raw-row pagination, scope checks, and safe search/detail failures
+- `test_leidos_company_source.py` -- Leidos null rows, repeated pages, overlap recovery and safe search and detail diagnostics
 - `test_linkedin_company_source.py` -- LinkedIn real internship, synthetic graduate controls, atomic operator failures and durable cooldowns
 - `test_lockheed_company_source.py` -- Lockheed eligibility, duplicate-only pages, atomic operator failures and two-pass SQLite workflow
 - `test_log_threads.py`
