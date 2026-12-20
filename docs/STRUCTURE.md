@@ -105,7 +105,7 @@ Core application code.
 - `companies/cloudflare.py` -- Cloudflare verified public Greenhouse board
 - `companies/coinbase.py` -- Coinbase complete Greenhouse inventory, local technical early-career gates and safe operator diagnostics
 - `companies/coleengineering.py` -- Cole Engineering iCIMS sitemap and undated eligible JobPosting details
-- `companies/cursor.py` -- Cursor full Ashby inventory, structured U.S. locations, technical early-career gates and safe errors
+- `companies/cursor.py` -- Cursor Ashby inventory, official empty-board verification and local eligibility
 - `companies/datadog.py` -- Datadog full Greenhouse board with local technical career gates, original dates and safe failures
 - `companies/dell.py` -- Dell verified public careers inventory
 - `companies/deshaw.py` -- D. E. Shaw public Next.js careers data API and validated candidate details
@@ -477,7 +477,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_company_unknown_jobs.py` -- all-company unusable job records, nested metadata and malformed detail jobs preserving valid observations
 - `test_config.py`
 - `test_core_tables.py` -- core-schema conversion, delivery recovery, URL history, and checkpoint preservation
-- `test_cursor_company_source.py` -- Cursor graduate controls, synthetic interns/hardware, record skips, operator reports and HTTP recovery
+- `test_cursor_company_source.py` -- Cursor role filters, strict 404 confirmation, operator reports and HTTP recovery
 - `test_datadog_company_source.py` -- Datadog real internship controls, synthetic graduates/hardware, identity, privacy and HTTP regressions
 - `test_dell_company_source.py` -- Dell collection, eligibility and failure regression coverage
 - `test_deploy.py` -- deployment order, failure handling, readiness, and unit rendering

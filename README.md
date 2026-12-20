@@ -60,7 +60,7 @@ Morgan Stanley's registered source covers student/graduate programs, including P
 Publix's registered source covers the full public inventory with local technical internship/new-grad gates; see [scope and current availability](docs/SOURCES.md#publix).
 Optiver's registered source covers U.S. technical internships and graduates from its complete public Greenhouse board, preserving original dates and advertised locations; see [Optiver coverage](docs/SOURCES.md#optiver).
 Walmart's registered source combines four global Workday graduate/entry-level keyword searches and an internship-family query, then filters U.S. locations, technical duties and early-career qualifications locally; see [coverage and current results](docs/SOURCES.md#walmart).
-Cursor's registered source covers the complete public Ashby board with local U.S. technical internship/graduate checks; see [scope and verification](docs/SOURCES.md#cursor). Registration includes its logo and notification choice; live activation remains pending deployment.
+Cursor checks its full Ashby inventory and confirms an empty board against the [official careers page](docs/SOURCES.md#cursor) after a plain HTTP 404.
 
 Skydio's registered source covers its complete listed Ashby board with local U.S. technical internship/graduate checks and source publication timestamps; see [scope and verification](docs/SOURCES.md#skydio).
 Discord is registered locally with all three officially linked Greenhouse boards and local U.S. technical internship/new-grad checks. The verified inventory currently has no eligible roles; [scope and requests](docs/DIRECT_SCRAPER_CURLS.md#discord). Runtime activation and the companies-4 🇪 notification choice await deployment.

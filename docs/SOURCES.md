@@ -914,10 +914,12 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Cursor
 
+- Only a plain Ashby 404 triggers a nonredirecting GET of Cursor’s official careers page. The page must show the empty message in the open-roles section, contain exactly one empty jobs array in the embedded data and show no job links. The fixed page alone permits 16 KiB response header fields. Any ambiguity fails the scan. Every poll starts with Ashby.
+
 - Registered `cursor` / `company_api_cursor` reads the complete public Ashby `cursor` board in one GET, across all departments. The `apiVersion: "1"` / `jobs` contract has no pagination; actual rows are capped at 5,000 and advisory totals are ignored.
 - Require listed state, canonical tenant/UUID job and application links, an offset-bearing `publishedAt`, supported technical duties/title, internship or graduate evidence, and compatible qualifications. Structured `Intern` can establish internship stage; graduate roles need explicit title evidence. Generic full-time roles and company AI boilerplate do not establish eligibility.
 - Every retained location needs structured U.S. country evidence. City-only labels must match the postal locality; explicit foreign labels are rejected and U.S. secondary alternatives survive. Remote requires an explicit U.S. postal country. Preserve the provider publication timestamp (Ashby's last-published time, not a guaranteed first-publication date); never substitute discovery time.
-- Incomplete jobs skip quietly and recheck next poll. Matching public duplicates deduplicate; conflicting public records, invalid envelopes, actual row-cap exhaustion and HTTP failures stop before ingestion. Shared body retries, durable 429 cooldowns, date suppression and all existing publishing routes apply.
+- Incomplete jobs skip quietly and recheck next poll. Matching public duplicates deduplicate; conflicting public records, invalid envelopes, actual row-cap exhaustion and unconfirmed HTTP failures stop before ingestion. Shared body retries, durable 429 cooldowns, date suppression and all existing publishing routes apply.
 - October 22 verification: all 127 API IDs matched the corporate careers hydration, with matching public identity/location/date fields. Live smoke accepted **0 internships / 1 new grad**, rejecting 126 records. The graduate date is September 8, so it is historical for current-day delivery. Anysphere / Anysphere, Inc. aliases refer to this source; SpaceX and xAI remain separate sources. [Exact requests and limitations](DIRECT_SCRAPER_CURLS.md#cursor).
 
 
