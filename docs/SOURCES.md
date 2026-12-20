@@ -33,8 +33,9 @@ Core-feed startup catch-up is removed: previously suppressed observations stay s
 
 ## iCIMS and Jibe availability
 
-- A likely shared outage requires HTTP 502, 503 or 504 from **both** the first Atlassian iCIMS sitemap and the Cole Engineering Services sitemap in one company poll. One affected employer or a cluster of client timeouts alone cannot establish an outage.
-- During that poll, include AMD, Docusign or Rivian only if the first public Jibe job search returns one of those statuses or times out before response headers arrive. AMD exposes its own status check with safe request timing, page number, limit and body shape. No request or retry settings change.
+- In one company poll, **both** the first Atlassian iCIMS sitemap and the Cole Engineering Services sitemap must fail. HTTP 502, 503 or 504 from both is enough for a likely outage.
+- If one or both sitemap hosts instead return no DNS address, the other sitemap must still meet the gateway or DNS condition. Require matching first-search failures from at least two of AMD, Docusign and Rivian in that poll. This covers the pattern observed during the [December 2026 iCIMS incident](https://statuspage.icims.com/incidents/6v828xks4t72).
+- A Jibe search qualifies only on HTTP 502, 503 or 504 or a timeout before response headers. Search DNS errors, temporary resolver failures and proxy lookup failures do not qualify. No request or retry settings change.
 - Exclude challenges, rate limits, authentication errors, body timeouts, schema failures and later pages. Preserve existing handling for each. Reevaluate the evidence each poll. See [operator reporting](ALERTS.md#delivery-and-privacy).
 
 ## Workday availability

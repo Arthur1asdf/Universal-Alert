@@ -23,6 +23,10 @@ def is_candidate(key: str, error: Exception, failure: ScrapeFailure) -> bool:
     endpoint = SITEMAPS.get(key) or SEARCHES.get(key)
     if not endpoint or metrics.get("request") != f"GET {endpoint}":
         return False
+    if key in SITEMAPS and metrics.get("dns_result") == "no_address":
+        return (isinstance(error, HttpResponseError) and not error.verification_required
+                and metrics.get("phase") == "connection/response headers"
+                and metrics.get("status") == "unavailable")
     amd_error = key == "amd" and isinstance(error, amd.AMDResponseError)
     if metrics.get("phase") == "HTTP response" and metrics.get("status") in {502, 503, 504}:
         return ((isinstance(error, HttpResponseError) and not error.verification_required)
@@ -34,10 +38,25 @@ def is_candidate(key: str, error: Exception, failure: ScrapeFailure) -> bool:
             and metrics.get("status") == "unavailable")
 
 
+def outage_signal(candidates: dict[str, ScrapeFailure]) -> str | None:
+    """A DNS negative needs independent Jibe failures in this same poll."""
+    if not SITEMAPS.keys() <= candidates.keys():
+        return None
+    if any(candidates[key].metrics.get("dns_result") == "no_address" for key in SITEMAPS):
+        if len(SEARCHES.keys() & candidates.keys()) < 2:
+            return None
+        return "icims_dns_outage"
+    return "icims_gateway_outage"
+
+
 def outage_warning(key: str, company: str, failure: ScrapeFailure, affected: int) -> ScrapeFailure:
     expected = "sitemap XML" if key in SITEMAPS else "job search JSON"
-    observed = ("timed out while waiting for response headers" if failure.metrics["status"] == "unavailable"
-                else f"returned HTTP {failure.metrics['status']}")
+    if failure.metrics.get("dns_result") == "no_address":
+        observed = "failed because DNS returned no address for the requested host"
+    elif failure.metrics["status"] == "unavailable":
+        observed = "timed out while waiting for response headers"
+    else:
+        observed = f"returned HTTP {failure.metrics['status']}"
     return replace(
         failure, stage="upstream unavailable", error_type="WARNING", summary=OUTAGE_LABEL,
         message=f"{company} — {OUTAGE_LABEL}. The first inventory request {observed}. "

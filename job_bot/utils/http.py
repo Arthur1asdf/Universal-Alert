@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import re
+import socket
 import ssl
 import time
 from dataclasses import dataclass
@@ -26,6 +27,16 @@ if TYPE_CHECKING:
 
 
 DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS = 3600
+
+
+def _no_address_for_host(error: BaseException | None, url: str) -> bool:
+    """Keep target DNS negatives separate from proxy and temporary resolver errors."""
+    if not isinstance(error, aiohttp.ClientConnectorError) or isinstance(error, aiohttp.ClientProxyConnectionError):
+        return False
+    cause = error.os_error
+    return (isinstance(cause, socket.gaierror)
+            and cause.errno in (socket.EAI_NONAME, getattr(socket, "EAI_NODATA", socket.EAI_NONAME))
+            and error.host == urlsplit(url).hostname)
 
 
 def retry_after_seconds(value: str | None, *, now: datetime | None = None) -> float:
@@ -127,7 +138,8 @@ class HttpResponseError(RuntimeError):
                  elapsed: float, attempts: int | None, timeout: float | None,
                  status: int | None = None, content_type: str = "", body: str | None = None,
                  next_step: str, egress_retryable: bool = False, failure_reason: str = "",
-                 body_incomplete: bool = False, response_headers: Mapping[str, str] | None = None) -> None:
+                 body_incomplete: bool = False, response_headers: Mapping[str, str] | None = None,
+                 dns_no_address: bool = False) -> None:
         self.status, self.egress_retryable, self.failure_reason = status, egress_retryable, failure_reason
         self.verification_required = False
         self.verification_retry_after_seconds = 0.0
@@ -142,6 +154,9 @@ class HttpResponseError(RuntimeError):
             "body_kind": ("incomplete" if body_incomplete else "unavailable" if body is None else "empty" if not body.strip() else
                           "HTML" if body.lstrip().startswith("<") else "non-HTML"),
         }
+        if dns_no_address:
+            self.http_diagnostics["dns_result"] = "no_address"
+            observed += " (DNS returned no address for the requested host)"
         if response_headers is not None:
             # Keep only normalized public protocol signals. Never include
             # cookies, challenge tokens or unvalidated header values.
@@ -821,9 +836,10 @@ class AsyncHttpClient:
         # Structured routing evidence replaces unsafe transport exception text.
         if isinstance(last_error, HttpResponseError):
             raise last_error from None
+        dns_no_address = response is None and _no_address_for_host(last_error, url)
         raise HttpResponseError(
             method, url, phase="reading response body" if incomplete_body else "connection/response headers",
-            observed=type(last_error).__name__,
+            observed=type(last_error).__name__, dns_no_address=dns_no_address,
             elapsed=time.monotonic() - started, attempts=attempt + 1, timeout=self._timeout_settings(kwargs).total,
             status=response.status if incomplete_body else getattr(last_error, "status", None),
             content_type=response.headers.get("Content-Type", "") if incomplete_body else "",

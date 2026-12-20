@@ -1,8 +1,12 @@
 """Exercise the real HTTP client, five adapters, database and Discord reporting."""
 import json
 import logging
+import socket
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from urllib.parse import urlsplit
 
+import aiohttp
 import discord
 import pytest
 
@@ -17,6 +21,35 @@ SITEMAPS = ("atlassian", "coleengineering")
 SEARCHES = ("amd", "docusign", "rivian")
 
 
+def dns_error(url, code=socket.EAI_NONAME, *, host=None, proxy=False):
+    key = SimpleNamespace(host=host or urlsplit(url).hostname, port=443, ssl=True)
+    cls = (aiohttp.ClientProxyConnectionError if proxy else
+           getattr(aiohttp, "ClientConnectorDNSError", aiohttp.ClientConnectorError))
+    return cls(key, socket.gaierror(code, "private-resolver-data"))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("options,expected", [
+    ({}, True), ({"code": socket.EAI_AGAIN}, False),
+    ({"host": "another.example"}, False), ({"proxy": True}, False),
+])
+async def test_only_confirmed_target_dns_negatives_are_identified(config_factory, options, expected):
+    async def respond(method, url, **kwargs):
+        raise dns_error(url, **options)
+
+    async with system(config_factory(), ("atlassian",), respond) as bot:
+        stats = await bot.run()
+        assert len(stats.failure_details) == 1 and not stats.warning_details
+        message = bot.messages[0]
+        assert message["content"] == "<@123>"
+        report = message["attachments"]["scrape-errors.txt"]
+        assert ("dns_result=no_address" in report) == expected
+        assert ("DNS returned no address" in report) == expected
+        assert "private-resolver-data" not in report + str(message["embed"].to_dict())
+        assert "network_attempts=1" in report and "sitemap.xml" in report
+        bot.threads.copy_error.assert_awaited_once()
+
+
 def gateway(status=504):
     response = Response("<html>private-token</html>", status=status)
     response.headers["Content-Type"] = "text/html"
@@ -27,6 +60,107 @@ async def interrupted(method, url, **kwargs):
     if url.endswith("/sitemap.xml"):
         return gateway()
     raise TimeoutError("private-token")
+
+
+async def dns_outage(method, url, **kwargs):
+    if url.endswith("/sitemap.xml"):
+        raise dns_error(url)
+    raise TimeoutError("private-timeout")
+
+
+@pytest.mark.asyncio
+async def test_dns_outage_preserves_progress_and_sends_one_quiet_warning(config_factory, monkeypatch, caplog):
+    monkeypatch.setattr("job_bot.utils.http.asyncio.sleep", AsyncMock())
+    failing = False
+
+    async def respond(method, url, **kwargs):
+        if failing:
+            return await dns_outage(method, url, **kwargs)
+        return healthy_response(url) if url.endswith(".xml") else Response('{"jobs":[]}')
+
+    async with system(config_factory(), (*SEARCHES, *SITEMAPS), respond) as bot:
+        baseline = await bot.run()
+        previous = {r.source_id: (await bot.database.get_feed_state(r.source_id))["last_success_at"]
+                    for r in baseline.source_results}
+        config = bot.threads.config
+        config.request_retries = 2
+        failing = True
+        stats = await bot.run()
+        assert not stats.errors and len(stats.warning_details) == 5
+        assert stats.observations == stats.deliveries_queued == 0
+        assert all(client.request_attempts == 3 for client in bot.clients[-5:])
+        for row in stats.source_results:
+            run = await bot.database.get_latest_source_run(row.source_id)
+            assert run["status"] == "unavailable"
+            assert json.loads(run["metadata"])["availability_signal"] == "icims_dns_outage"
+            assert (await bot.database.get_feed_state(row.source_id))["last_success_at"] == previous[row.source_id]
+        bot.threads.copy_error.assert_not_awaited()
+        assert all(m["content"] is None and m["allowed_mentions"].users is False for m in bot.messages)
+        message = bot.messages[0]
+        assert message["embed"].color == discord.Color.orange()
+        assert message["embed"].fields[0].value.count("Likely iCIMS/Jibe outage") == 1
+        assert set(message["attachments"]) == {"scrape-warnings.txt"}
+        report = message["attachments"]["scrape-warnings.txt"]
+        for metric in (*SITEMAPS, *SEARCHES, "dns_result=no_address", "waiting for response headers",
+                       "network_attempts=3", "affected_boards=5", "next due", "no partial observations"):
+            assert metric in report
+        assert "private-" not in report + caplog.text
+        assert not any(r.levelno >= logging.ERROR for r in caplog.records)
+        failing = False
+        assert not (await bot.run()).warning_details
+        assert bot.messages[0]["embed"].color == discord.Color.green()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("keys", [SITEMAPS, (*SITEMAPS, "amd"), ("atlassian", *SEARCHES)])
+async def test_dns_outage_needs_both_sitemaps_and_two_searches(config_factory, keys):
+    async with system(config_factory(), keys, dns_outage) as bot:
+        stats = await bot.run()
+        assert len(stats.failure_details) == len(keys) and not stats.warning_details
+        assert bot.messages[0]["content"] == "<@123>"
+        bot.threads.copy_error.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["local_dns", "temporary", "challenge", "proxy"])
+async def test_dns_warning_cannot_hide_other_failures(config_factory, mode):
+    async def respond(method, url, **kwargs):
+        if mode == "local_dns":
+            raise dns_error(url)
+        if "jobs-cesi" in url:
+            if mode == "challenge":
+                response = gateway(403)
+                response.headers["cf-mitigated"] = "challenge"
+                return response
+            if mode == "proxy":
+                raise dns_error(url, proxy=True)
+            raise dns_error(url, socket.EAI_AGAIN)
+        return await dns_outage(method, url)
+
+    async with system(config_factory(), (*SITEMAPS, *SEARCHES), respond) as bot:
+        stats = await bot.run()
+        assert len(stats.failure_details) == 5 and not stats.warning_details
+        assert bot.messages[0]["content"] == "<@123>"
+        bot.threads.copy_error.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_mixed_gateway_and_dns_keeps_independent_schema_error_actionable(config_factory):
+    async def respond(method, url, **kwargs):
+        if "jobs-cesi" in url:
+            return gateway(503)
+        if "docusign" in url:
+            return Response("{}")
+        return await dns_outage(method, url)
+
+    async with system(config_factory(), (*SITEMAPS, *SEARCHES), respond) as bot:
+        stats = await bot.run()
+        assert len(stats.warning_details) == 4 and len(stats.failure_details) == 1
+        first = bot.messages[0]
+        assert first["content"] == "<@123>"
+        assert "docusign" in first["attachments"]["scrape-errors.txt"]
+        assert "docusign" not in first["attachments"]["scrape-warnings.txt"]
+        bot.threads.copy_error.assert_awaited_once()
 
 
 @pytest.mark.asyncio
