@@ -75,8 +75,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     'job_bot/company_sources/logo_assets/originals/ea.png': 'Reviewed official EA organization raster badge',
     'job_bot/company_sources/logo_assets/ea.png': 'EA badge centered on an opaque white tile',
 
-    "scripts/post_x_digest.py": "X hiring, outreach, tech recap and reading bulletins with resumable link-first REST delivery",
-    "tests/test_post_x_digest.py": "X compact cards, outreach profile checks, paired-link recovery, legacy edits and isolation",
+    "scripts/post_x_digest.py": "X hiring, tech recap and reading bulletins with resumable link-first REST delivery",
+    "tests/test_post_x_digest.py": "X compact cards, paired-link recovery, legacy edits, safe failures and isolation",
     "docs/X_CURATION.md": "Personal X hiring links, tech recaps, reading selection and Discord delivery workflow",
     'job_bot/company_sources/companies/chime.py': 'Chime verified public Greenhouse board',
     'tests/fixtures/company_sources/chime_jobs.json': 'Sanitized Chime public qualification and exclusion records',
