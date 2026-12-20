@@ -61,6 +61,7 @@ Core application code.
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
 - `icims_availability.py` -- iCIMS sitemap and Jibe search outage evidence and warning details
 - `incremental.py` -- committed listing fingerprints and four unchanged-page hourly boundaries without scheduled rescans
+- `listing_concurrency.py` -- bounded offset prefetch, ordered pages, short-page recovery and concurrent failure handling
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `oracle_board.py` -- Verified Oracle public search, details, pagination and identity contracts
 - `pacing.py` -- source-wide request-start spacing and cancellation-safe cooldown checks
@@ -527,6 +528,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_jpmorgan_company_source.py` -- JPMorganChase collection, eligibility, Oracle outage recognition and operator alerts
 - `test_leidos_company_source.py` -- Leidos null rows, repeated pages, overlap recovery and safe search and detail diagnostics
 - `test_linkedin_company_source.py` -- LinkedIn real internship, synthetic graduate controls, atomic operator failures and durable cooldowns
+- `test_listing_concurrency.py` -- offset ordering, short pages, cancellation, mixed outages and cooldown priority
 - `test_lockheed_company_source.py` -- Lockheed eligibility, duplicate-only pages, atomic operator failures and two-pass SQLite workflow
 - `test_log_threads.py`
 - `test_mastercard_company_source.py` -- Mastercard collection, eligibility and failure regression coverage

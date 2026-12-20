@@ -121,6 +121,8 @@ The [custom careers sitemap audit](CUSTOM_CAREERS_SITEMAP_AUDIT.md) measures all
 
 All company totals and total-page counters are advisory. Missing, malformed, zero or changing metadata does not alter acceptance, request counts or snapshot hashes. Complete paginated sources continue through short/duplicate-only pages to an empty array or verified provider end marker, advancing offsets by raw rows and deduplicating matching IDs. Actual row/page caps and conflicting public records remain failures. Full-board endpoints validate the returned array directly; legacy explicitly bounded polling windows keep their existing scope. Page movement can still omit unseen IDs; totals cannot prove completeness.
 
+Adapters using concurrent listing requests still validate the first page, wrapped results and page limits themselves. A prefetched response beyond a short page cannot establish the end of a query.
+
 Workday (F5, Axiom Space, Blue Origin, Visa, Walmart and Leidos) may return its first page again for out-of-range offsets instead of an empty array. Matching public first-page records are a content-based end signal; recheck the same boundary and page one before accepting. Walmart compares either observation at the candidate offset with a fresh first page, allowing that page to differ from the original scan; a subsequent membership change does not invalidate an observed match. It ignores row order while preserving multiplicity, reconciles unmatched IDs as described below and permits one complete search restart for unresolved conflicts. This provider-specific behavior does not make arbitrary duplicate-only pages terminal. Live F5/Axiom checks reproduced rewinds on 2026-10-17 without using totals to decide completion.
 
 

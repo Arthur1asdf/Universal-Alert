@@ -412,6 +412,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/logo_assets/originals/morganstanley.png": "reviewed corporate careers-header raster wordmark",
     "job_bot/company_sources/detail_policy.py": "quiet per-job HTTP 403 isolation, safe diagnostics and one-hour checkpoint deferral",
     "tests/test_company_blocked_details.py": "all-detail-adapter refusal/recovery, concurrent siblings, durable restart and quiet reporting regressions",
+    "job_bot/company_sources/listing_concurrency.py": "bounded offset prefetch, ordered pages, short-page recovery and concurrent failure handling",
+    "tests/test_listing_concurrency.py": "offset ordering, short pages, cancellation, mixed outages and cooldown priority",
     "job_bot/company_sources/concurrency.py": "bounded detail batches, cancellation and shared verification and rate-limit priority",
     "tests/test_company_detail_concurrency.py": "multi-adapter overlap, stable snapshots, cancellation, cooldown and operator-output regressions",
     "job_bot/company_sources/companies/northropgrumman.py": "Northrop Grumman API collection with paced requests, persistent detail checks and newest-first overlap",
