@@ -78,6 +78,7 @@ class LeidosSource:
     internship_id = '628672aa96cf106cf05cd4c3de06246b'
     queries = ('', 'internship', 'graduate', 'entry level', 'college', 'all')
     page_size = 20
+    page_repeat_limit = 5
     max_pages = 5000
     max_details = 5000
     detail_concurrency = 4
@@ -202,6 +203,9 @@ class LeidosSource:
             seen, total = {}, None
             offset = 0
             first = None
+            previous_page = None
+            identical_pages = 0
+            first_repeated_offset = 0
             for page in range(self.max_pages + 1):
                 rows, total, page_evidence, context = await self.fetch_page(query, offset, total)
                 requests += 1
@@ -220,6 +224,19 @@ class LeidosSource:
                     break
                 if first is None:
                     first = records
+                # A changed first page can defeat the verified wrap check.
+                # Repeated non-first content is a stall, never proof of an end.
+                if records != previous_page:
+                    first_repeated_offset = offset
+                    previous_page = records
+                    identical_pages = 0
+                identical_pages += 1
+                if identical_pages >= self.page_repeat_limit:
+                    raise LeidosSearchResponseError(
+                        'advancing listings, an empty page or a verified first-page wrap',
+                        f'identical_pages={identical_pages} first_repeated_offset={first_repeated_offset} '
+                        f'offset={offset} rows={len(rows)} page_repeat_limit={self.page_repeat_limit}',
+                        page_evidence, context)
                 if page == self.max_pages:
                     raise LeidosSearchResponseError('empty page within configured data-page limit',
                         f'page_limit={self.max_pages}; nonempty_rows={len(rows)}', page_evidence, context)

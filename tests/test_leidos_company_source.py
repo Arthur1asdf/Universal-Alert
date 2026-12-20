@@ -437,3 +437,56 @@ async def test_search_preserves_exhausted_transport_evidence(failure, config_fac
         assert value in sent['attachment']
     assert 'private-token' not in str(sent)
     assert http.request_attempts == 1 and http.retry_attempts == 0
+
+
+@pytest.mark.asyncio
+async def test_repeated_nonfirst_page_stops_run_and_reports_stalled_offsets(config_factory):
+    from test_company_http_recovery import Response
+    from test_workday_availability import system
+
+    def page(start):
+        return [{'bulletFields': [f'R-{i}'], 'externalPath': f'/job/VA/Engineer_R-{i}',
+                 'title': 'Software Engineer', 'locationsText': 'Virginia'} for i in range(start, start + 20)]
+
+    first, second = page(1), page(21)
+    offsets = []
+
+    async def respond(method, url, **kwargs):
+        assert method == 'POST'
+        offset = kwargs['json']['offset']
+        offsets.append(offset)
+        assert len(offsets) <= 6, 'continued beyond the stalled batch'
+        return Response(json.dumps({'facets': [], 'jobPostings': first if offset == 0 else second, 'total': 800 - offset,
+                                    'private': 'private-token'}))
+
+    async with system(config_factory(), ('leidos',), respond) as bot:
+        result = await bot.run()
+        assert result.source_results[0].status == 'failed'
+        assert not result.observations and not result.deliveries_queued
+        assert not await bot.database.get_delivery_counts()
+        assert not (await bot.database.get_feed_state(LeidosSource.source_id))['baseline_complete']
+        assert sorted(offsets) == list(range(0, 120, 20))
+        report = bot.messages[0]['attachments']['scrape-errors.txt']
+        for field in ('Leidos', 'offset=100', 'limit=20', 'first_repeated_offset=20',
+                      'identical_pages=5', 'page_repeat_limit=5', 'body_chars', '200',
+                      'Cause:', 'next scheduled poll', 'no partial observations'):
+            assert field in report
+        assert 'private-token' not in report
+
+
+@pytest.mark.asyncio
+async def test_temporary_overlap_advances_to_new_records_and_resets_per_query(monkeypatch):
+    monkeypatch.setattr(LeidosSource, 'page_size', 1)
+    rows = fixture()['postings']
+    http = client()
+    expected = await LeidosSource(client()).fetch()
+    pages = [rows[0], *([rows[1]] * 4), *rows[2:]]
+
+    async def post(url, *, json):
+        offset = json['offset']
+        return {'facets': [], 'total': 799 + offset % 2, 'jobPostings': pages[offset:offset+1]}, {}, 200
+
+    http.post_json.side_effect = post
+    result = await LeidosSource(http).fetch()
+    assert result.content_sha == expected.content_sha
+    assert result.observations == expected.observations
