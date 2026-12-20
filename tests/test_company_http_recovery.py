@@ -277,7 +277,13 @@ async def test_riot_real_http_body_deadline_retries_complete_download(backoff):
     from aiohttp.test_utils import TestServer
 
     finish = asyncio.Event()
+    partial_body_sent = asyncio.Event()
     calls = 0
+
+    def check_stall(delay):
+        assert partial_body_sent.is_set() and not finish.is_set()
+
+    backoff.side_effect = check_stall
 
     async def handler(request):
         nonlocal calls
@@ -288,6 +294,7 @@ async def test_riot_real_http_body_deadline_retries_complete_download(backoff):
         response = web.StreamResponse(headers={'Content-Type': 'application/json'})
         await response.prepare(request)
         await response.write(b'{"jobs":')
+        partial_body_sent.set()
         await finish.wait()
         # The client has discarded this incomplete response before retrying.
         try:
@@ -300,7 +307,8 @@ async def test_riot_real_http_body_deadline_retries_complete_download(backoff):
     app.router.add_get('/jobs', handler)
     async with TestServer(app) as server:
         try:
-            async with AsyncHttpClient(timeout_seconds=.1, retries=1, user_agent='test') as http:
+            # The first response stays open until the retry. Allow for CI scheduling on the healthy request.
+            async with AsyncHttpClient(timeout_seconds=1, retries=1, user_agent='test') as http:
                 source = RiotSource(http)
                 source.api_url = str(server.make_url('/jobs'))
                 result = await source.fetch()
