@@ -551,7 +551,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_pinterest_company_source.py` -- Pinterest validation, eligibility, SQLite dedupe, and operator timeout evidence without partial ingestion
 - `test_plaid_company_source.py` -- Plaid synthetic early-career coverage, real controls and operator-safe failures
 - `test_playstation_company_source.py` -- PlayStation real internships, synthetic graduate/hardware, atomic failures and safe HTTP/cooldown checks
-- `test_post_x_digest.py` -- X compact cards, outreach profile checks, paired-link recovery, legacy edits and isolation
+- `test_post_x_digest.py` -- X compact cards, paired-link recovery, legacy edits, safe failures and isolation
 - `test_postgres_backend.py`
 - `test_posting_dates.py`
 - `test_posting_identity.py` -- posting-ID parsing, company acronyms, missing/conflicting states, and warning evidence
@@ -794,7 +794,7 @@ Utility and smoke-test scripts.
 - `build_company_logo_tiles.py` -- offline generation of centered opaque white logo tiles from reviewed originals
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging
 - `import_sqlite_to_postgres.py`
-- `post_x_digest.py` -- X hiring, outreach, tech recap and reading bulletins with resumable link-first REST delivery
+- `post_x_digest.py` -- X hiring, tech recap and reading bulletins with resumable link-first REST delivery
 - `repair_direct_logos.py` -- audited Discord thumbnail repair across configured channels and primary All Jobs threads; dry-run by default
 - `repair_source_footers.py` -- audited historical job footer migration with ownership, cutoff and edit verification
 - `smoke_company_logos.py` -- read-only bounded HTTP and image-signature checks for the company logo catalog
