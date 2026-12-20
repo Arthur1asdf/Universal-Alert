@@ -3,12 +3,37 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import select
 import sys
 from urllib.parse import urlencode, urlsplit
 
 # Only public response evidence crosses the process boundary.
 HEADERS = ("content-type", "retry-after", "cf-mitigated", "cf-ray", "server")
 MAX_BYTES = 8 * 1024 * 1024
+
+
+def isolate_stderr():
+    # xvfb-run aliases stderr to the reply pipe. Playwright's driver makes its
+    # inherited stderr nonblocking, which would also affect our stdout.
+    with open(os.devnull, "wb") as sink:
+        os.dup2(sink.fileno(), sys.stderr.fileno())
+
+
+def write_reply(result):
+    """Send exactly one complete UTF-8 JSON line, even across short writes."""
+    fd = sys.stdout.fileno()
+    pending = memoryview((json.dumps(result, ensure_ascii=False) + "\n").encode("utf-8"))
+    while pending:
+        try:
+            sent = os.write(fd, pending)
+        except BlockingIOError:
+            select.select([], [fd], [])
+            continue
+        if sent == 0:
+            raise BrokenPipeError
+        pending = pending[sent:]
+
 
 # Stay on the public board's origin. Never follow an API redirect or submit a form.
 READ_PUBLIC_JSON = """async ({path, data, maxBytes}) => {
@@ -98,7 +123,7 @@ async def main():
                     result = public_response(**await page.evaluate(
                         READ_PUBLIC_JSON, {"path": parsed.path, "data": data, "maxBytes": MAX_BYTES},
                     ))
-                print(json.dumps(result, ensure_ascii=False), flush=True)
+                write_reply(result)
                 if (result["headers"].get("cf-mitigated", "").strip().lower() == "challenge"
                         or result["status"] == 429):
                     return
@@ -107,7 +132,10 @@ async def main():
 
 
 if __name__ == "__main__":
+    isolate_stderr()
     try:
         asyncio.run(main())
+    except BrokenPipeError:
+        pass  # The host stopped reading. Never append a second frame.
     except Exception as exc:
-        print(json.dumps({"error": type(exc).__name__}), flush=True)
+        write_reply({"error": type(exc).__name__})

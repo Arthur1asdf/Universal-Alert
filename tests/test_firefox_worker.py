@@ -1,4 +1,8 @@
 """Offline coverage of the isolated browser and its public first-page contract."""
+import json
+import os
+import subprocess
+import sys
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -81,3 +85,47 @@ def test_limit_reply_size_and_discard_rate_limit_body(monkeypatch):
     assert worker.public_response(429, {"retry-after": "120"}, "secret") == {
         "status": 429, "headers": {"retry-after": "120"}, "body": "",
     }
+
+
+def test_partial_writes_resume_at_exact_byte_after_backpressure(monkeypatch):
+    received = bytearray()
+    waits = []
+
+    def write(fd, data):
+        if len(received) == 65536 and not waits:
+            raise BlockingIOError
+        count = min(65536, len(data))
+        received.extend(data[:count])
+        return count
+
+    monkeypatch.setattr(worker, "os", SimpleNamespace(write=write))
+    monkeypatch.setattr(worker, "sys", SimpleNamespace(stdout=SimpleNamespace(fileno=lambda: 1)))
+    monkeypatch.setattr(worker, "select", SimpleNamespace(select=lambda *args: waits.append(args)))
+    result = {"body": "職" * 50000 + "\nend"}
+    worker.write_reply(result)
+    assert waits == [([], [1], [])]
+    assert received == (json.dumps(result, ensure_ascii=False) + "\n").encode()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="The Linux worker uses POSIX pipes")
+def test_large_replies_with_merged_stderr_and_nonblocking_output():
+    # Recreate xvfb-run's 2>&1 and the driver changing its stderr flags.
+    program = """
+import os, sys
+from job_bot.company_sources.firefox_worker import isolate_stderr, write_reply
+isolate_stderr()
+os.set_blocking(2, False)
+assert os.get_blocking(1)
+print("private diagnostic", file=sys.stderr)
+os.set_blocking(1, False)
+for size in (137918, 127461, 3):
+    write_reply({"status": 200, "body": "x" * size})
+"""
+    run = subprocess.run(
+        [sys.executable, "-B", "-c", program], stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, timeout=10, check=True,
+    )
+    assert run.stdout.endswith(b"\n")
+    assert [json.loads(line) for line in run.stdout.splitlines()] == [
+        {"status": 200, "body": "x" * size} for size in (137918, 127461, 3)
+    ]
