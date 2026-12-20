@@ -75,6 +75,7 @@ def load_config() -> AppConfig:
 
     config = AppConfig(
         bot_environment=_parse_environment(os.getenv("BOT_ENV")),
+        workday_firefox_enabled=_parse_bool(os.getenv("WORKDAY_FIREFOX_ENABLED")),
         discord_alert_user_id=int(configured_alert_user_id() or "0") or None,
         discord_token=environment_value("DISCORD_TOKEN", os.getenv("DISCORD_TOKEN", "")),
         discord_channel_id=int(environment_value(

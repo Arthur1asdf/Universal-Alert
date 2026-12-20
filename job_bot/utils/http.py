@@ -636,6 +636,10 @@ class AsyncHttpClient:
             return aiohttp.ClientTimeout(total=self._timeout_seconds)
         return value if isinstance(value, aiohttp.ClientTimeout) else aiohttp.ClientTimeout(total=value)
 
+    async def _send_request(self, method: str, url: str, **kwargs: Any) -> aiohttp.ClientResponse:
+        """One wire attempt. Alternative transports share validation and retry handling."""
+        return await self.session.request(method, url, **kwargs)
+
     async def _request(
         self,
         method: str,
@@ -672,7 +676,7 @@ class AsyncHttpClient:
                 self.request_attempts += 1
                 self.retry_attempts += int(attempt > 0)
                 timing.retries += int(attempt > 0)
-                response = await self.session.request(method, url, **kwargs)
+                response = await self._send_request(method, url, **kwargs)
                 if _cloudflare_challenge(getattr(response, 'headers', {})):
                     response.release()
                     error = HttpResponseError(

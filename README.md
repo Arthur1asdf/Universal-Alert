@@ -42,7 +42,7 @@ Personal X feed curation uses the signed-in Google Chrome session through a loca
 | `tests/` | Development only | Automated tests and source-response fixtures. The running bot does not load these. |
 | `scripts/` | Development/operations | Documentation generation, source checks, Discord smoke testing, database readiness, and SQLite import. |
 | `skills/` | Codex development workflows | Company-name-only direct-scraper discovery and integration; not loaded by the running bot. |
-| `deploy/` | Deployment only | VPS setup, service definitions, update scripts, and environment examples. |
+| `deploy/` | Deployment only | VPS setup, service definitions, update scripts, environment examples and the [optional Workday Firefox image](deploy/single-vps.md#optional-workday-browser-image). |
 | `docs/` | Documentation | Architecture, source inventory, file map, contributing, and adapter guides. |
 | `.github/` | Repository automation | CI, deployment workflows, and issue templates. |
 | `.githooks/` | Local Git automation | Refreshes the structure document after commits and flags other docs for review. |
@@ -86,6 +86,8 @@ Verizon, Walmart, Axiom Space and Blue Origin space search, detail and retry req
 Company sources persist cooldowns for explicit verification responses and repeated rate limits. Cloudflare challenges are reported as access verification, including when returned with HTTP 429; they do not trigger immediate retries or proxy failover. Saved retry counts and deadlines survive restart independently of adapter error wording. Repeated refusals increase backoff up to 24 hours, honoring longer supported server delays. Failed fetches remain incomplete; successful collection resets the backoff. See the [refusal policy and current evidence](docs/SOURCES.md#http-refusals).
 
 A temporary HTML response preserves the previous verification count. Confirmed Cloudflare challenge reports include the UTC observation time and a validated Ray ID when available.
+
+The optional [Workday browser client](docs/ARCHITECTURE.md#workday-browser-isolation) shares these cooldowns. Skipped sources do not start a browser.
 
 Optional Workday logo and employer-name lookups respect the matching careers API’s saved wait. A challenge on an optional page pauses those lookups for the host while the jobs API keeps its own schedule. See [Workday page handling](docs/ARCHITECTURE.md#workday-page-lookups).
 
@@ -221,6 +223,7 @@ settings and no `_DEV` variants:
 
 | Personal setting | Purpose |
 | --- | --- |
+| `WORKDAY_FIREFOX_ENABLED` | Defaults to false. After [installing the image](deploy/single-vps.md#optional-workday-browser-image), enable Firefox for [eleven Workday sources](docs/SOURCES.md#company-api-transport). They use Firefox’s own User-Agent. |
 | `WORKDAY_COPY_CHANNEL_ID` | Separate text channel receiving Workday URLs; blank disables. Requires View Channel and Send Messages. |
 | `WORKDAY_COPY_TRACK` | `intern` (default; `internship` also accepted) or `new_grad`, selecting one consolidated track. |
 | `WORKDAY_COPY_THREAD` | Category key such as `swe` (default), or an exact Discord thread ID within that selected track. |
