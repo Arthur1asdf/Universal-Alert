@@ -195,6 +195,73 @@ async def test_only_single_well_formed_challenge_references_reach_the_operator(r
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('sibling', ['rate_limit', 'longer_challenge', 'schema'])
+async def test_concurrent_failures_preserve_verification_and_longest_delay(
+        sibling, config_factory, monkeypatch):
+    import asyncio
+
+    from job_bot.company_sources.concurrency import detail_batches
+    from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
+    from test_workday_availability import system
+
+    original = COMPANY_SOURCE_REGISTRY['redhat']
+    complete = asyncio.Barrier(2)
+    sent = []
+
+    class ConcurrentSource:
+        source_id, source_url, company_name = original.source_id, original.source_url, original.company_name
+        defers_rate_limits = True
+
+        def __init__(self, http):
+            self.http = http
+
+        async def request(self, index):
+            try:
+                if index == 0 and sibling == 'schema':
+                    raise ValueError('Invalid listing')
+                return await self.http.request('GET', f'https://example.com/jobs/{index}', defer_rate_limits=True)
+            finally:
+                # Let both failures reach the batch selector before it drains siblings.
+                await complete.wait()
+
+        async def fetch(self):
+            async for _ in detail_batches([0, 1, 2], self.request, limit=2):
+                pytest.fail('Partial detail batch')
+            pytest.fail('Failed requests must stop collection')
+
+    async def respond(method, url, **kwargs):
+        sent.append(url)
+        primary = url.endswith('/1')
+        reply = Response('private-token', status=403 if primary else 429)
+        reply.headers['Retry-After'] = '7200' if primary else '10800'
+        if primary or sibling == 'longer_challenge':
+            ray = '0123456789abcdef-IAD' if primary else '0123456789abcdef-SJC'
+            reply.headers.update({'cf-mitigated': 'challenge', 'CF-Ray': ray})
+        return reply
+
+    monkeypatch.setitem(COMPANY_SOURCE_REGISTRY, 'redhat', ConcurrentSource)
+    async with system(config_factory(), ('redhat',), respond) as bot:
+        stats = await bot.run()
+        assert not stats.observations and not stats.deliveries_queued
+        assert stats.source_results[0].status == 'failed'
+        run = await bot.database.get_latest_source_run(original.source_id)
+        state = json.loads(run['metadata'])
+        expected = 7200 if sibling == 'schema' else 10800
+        assert state['verification_attempts'] == 1 and state['refusal_backoff_seconds'] == expected
+        assert 'rate_limit_attempts' not in state
+        report = bot.messages[0]['attachments']['scrape-errors.txt']
+        selected = 'SJC' if sibling == 'longer_challenge' else 'IAD'
+        own_delay = 10800 if sibling == 'longer_challenge' else 7200
+        for field in ('Cloudflare verification challenge', 'no earlier than', 'no partial observations',
+                      f'cf_ray_id=0123456789abcdef-{selected}', f'retry_after_seconds={own_delay}',
+                      f'batch_cooldown_seconds={expected}'):
+            assert field in report
+        assert 'private-token' not in report
+        assert (await bot.run()).source_results[0].skip_reason == 'verification cooldown'
+        assert len(sent) == (1 if sibling == 'schema' else 2)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize('key', ['redhat', 'vanguard'])
 async def test_intervening_html_preserves_prior_challenge_count_until_recovery(key, config_factory, monkeypatch):
     from test_temporary_html_warnings import healthy_response, html_response
