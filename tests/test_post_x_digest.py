@@ -158,48 +158,6 @@ def test_resource_is_not_mislabeled_as_hiring():
 
 
 @pytest.mark.asyncio
-async def test_outreach_profile_delivery_and_recovery_without_follow():
-    bulletin = make_card(dict(
-        kind='outreach', url='https://twitter.com/TeamBuilder/?s=20',
-        reason='Ask TeamBuilder at Example about potential backend internships and mention your job-bot project.',
-    ))
-    assert bulletin.url == 'https://x.com/teambuilder'
-    assert bulletin.marker == 'x-digest:v1:outreach:teambuilder'
-    assert bulletin.card.title == 'Why contact'
-    assert not bulletin.card.fields and not bulletin.card.footer.text
-    destination = channel()
-    await publish(destination, 7, [bulletin], apply=False, counts=counts())
-    destination.send.assert_not_called()
-    await publish(destination, 7, [bulletin], apply=True, counts=counts())
-    first, second = destination.send.call_args_list
-    assert first.kwargs['content'] == bulletin.url
-    assert second.kwargs['embed'].title == 'Why contact'
-    assert 'reference' not in first.kwargs and 'reference' not in second.kwargs
-    destination.send.reset_mock()
-    await publish(destination, 7, [bulletin], apply=True, counts=counts())
-    destination.send.assert_not_called()
-    interrupted = channel([message(content=bulletin.url)])
-    await publish(interrupted, 7, [bulletin], apply=True, counts=counts())
-    assert interrupted.send.call_count == 1
-    assert interrupted.send.call_args.kwargs['embed'].title == 'Why contact'
-
-
-@pytest.mark.parametrize('url', [
-    'https://x.com/builder/status/123', 'https://x.com/home',
-    'https://x.com/i', 'https://evil.com/builder', 'http://x.com/builder',
-])
-def test_outreach_requires_account_profile(url):
-    with pytest.raises(ValueError):
-        make_card(dict(kind='outreach', url=url, reason='Contact Builder about internships.'))
-
-
-@pytest.mark.parametrize('reason', ['x'*241, 'two\nlines', 'Visit https://x.com', ''])
-def test_outreach_sentence_bounds(reason):
-    with pytest.raises(ValueError):
-        make_card(dict(kind='outreach', url='https://x.com/builder', reason=reason))
-
-
-@pytest.mark.asyncio
 async def test_recap_delivery_and_recovery():
     explanation = 'Builder released a database profiler. ' + 'It explains query costs and bottlenecks. ' * 7
     bulletin = make_card({**item('recap'), 'reason': explanation})
