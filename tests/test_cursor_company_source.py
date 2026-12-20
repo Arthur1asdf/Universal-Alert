@@ -317,3 +317,64 @@ async def test_optional_secondary_shapes_and_remote_country_scope():
         assert result.observations[0].locations == ['San Francisco, United States']
     assert CursorSource.to_observation(job(location='Remote', secondaryLocations=[])).locations == ['Remote, United States']
     assert CursorSource.to_observation(job(location='Remote', address={}, secondaryLocations=[])) is None
+
+
+def careers_page(jobs=None, *, note='No open positions at this time.', link='', status=200, suffix=''):
+    props = {'children': ['$', '$L81', None, {'jobs': [] if jobs is None else jobs}]}
+    frame = json.dumps([1, 'a:' + json.dumps(['$', 'section', None, props]) + suffix])
+    page = Response(f'<title>Cursor · Careers</title><main><h2 id="open">Open roles</h2>'
+                    f'<div aria-label="no open positions"><p>{note}</p></div>{link}</main>'
+                    f'<script>self.__next_f.push({frame})</script>', status=status)
+    page.headers['Content-Type'] = 'text/html; charset=utf-8'
+    return page
+
+
+@pytest.mark.asyncio
+async def test_ashby_404_requires_independent_empty_confirmation_and_rechecks_next_poll():
+    http = http_client([Response('Not Found', status=404), careers_page(), Response(json.dumps(board(job())))])
+    source = CursorSource(http)
+    result = await source.fetch()
+    assert result.observations == [] and result.pages_checked == 2
+    check = http._session.request.await_args_list[1]
+    assert check.args == ('GET', source.source_url)
+    assert check.kwargs['max_field_size'] == 16384 and not check.kwargs['allow_redirects']
+    assert len((await source.fetch()).observations) == 1
+    assert http.request_attempts == 3 and http.retry_attempts == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('page', [
+    careers_page([{'title': 'private-token'}]), careers_page(note='Something went wrong'),
+    careers_page(link='<a href="/careers/new-role">Role</a>'), careers_page(status=403),
+    careers_page(suffix='private-token'), careers_page(suffix='\nb:{"jobs":[]}'),
+    Response('<html>private-token</html>'),
+])
+async def test_unverified_cursor_fallback_still_alerts(config_factory, page):
+    config = config_factory()
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    try:
+        pipeline = FeedPipeline(config=config, database=database, publisher=SimpleNamespace(), feeds=())
+        http = http_client([Response('Not Found', status=404), page])
+        with pytest.raises((ValueError, HttpResponseError)) as caught:
+            await CompanySourceRunner(config=config, database=database, pipeline=pipeline).run('cursor', http)
+        output = await operator_output(config, caught.value)
+        for text in ['company_api_cursor', 'Ashby HTTP 404', CursorSource.source_url,
+                     'request_elapsed_seconds', 'no partial', 'Next:']:
+            assert text in output['attachment']
+        assert 'private-token' not in str(output)
+        assert not (await database.get_feed_state(CursorSource.source_id))['baseline_complete']
+        assert await database.get_delivery_counts() == {}
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_challenge_with_404_does_not_request_cursor_confirmation():
+    challenge = Response('private-token', status=404)
+    challenge.headers['cf-mitigated'] = 'challenge'
+    http = http_client([challenge])
+    with pytest.raises(HttpResponseError) as caught:
+        await CursorSource(http).fetch()
+    assert caught.value.verification_required and http.request_attempts == 1
+    challenge.read.assert_not_awaited()

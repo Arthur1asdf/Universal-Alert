@@ -9,7 +9,10 @@ from collections.abc import Mapping
 from urllib.parse import urlsplit
 from uuid import UUID
 
+from bs4 import BeautifulSoup
+
 from job_bot.company_sources.base import CompanySourceResult
+from job_bot.company_sources.public_json import PublicJsonSource
 from job_bot.company_sources.eligibility import career_track, technical_title, incompatible_requirements
 from job_bot.github_feeds import JobObservation
 from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
@@ -20,6 +23,55 @@ from job_bot.utils.http import (
 from job_bot.utils.posting_dates import parse_posting_date
 
 API_URL = 'https://api.ashbyhq.com/posting-api/job-board/cursor'
+
+
+class _CursorCareers(PublicJsonSource):
+    """Confirm a retired board against the unfiltered employer page."""
+    source_id = 'company_api_cursor'
+    company_name = 'Cursor'
+    max_pages = 1
+
+    async def confirm_empty(self, url: str) -> None:
+        # Cursor's Content-Security-Policy alone exceeds aiohttp's 8190-byte
+        # field limit. Raise it only for this fixed, non-redirecting GET.
+        body = await self.request_text(
+            'GET', url, 'empty-board verification after Ashby HTTP 404 page=1',
+            headers={'Accept': 'text/html'}, max_field_size=16384, allow_redirects=False,
+        )
+        if self.evidence['content_type'] != 'text/html' or not 0 < len(body) <= 5_000_000:
+            self.fail('Cursor careers HTML up to 5000000 characters', 'unexpected MIME type or size')
+        soup = BeautifulSoup(body, 'html.parser')
+        empty = soup.select('main [aria-label="no open positions"] p')
+        # Decode the string argument only. Never evaluate page scripts.
+        inventories = []
+        for script in soup.find_all('script'):
+            text = (script.string or '').strip()
+            if not text.startswith('self.__next_f.push(') or not text.endswith(')'):
+                continue
+            try:
+                frame = json.loads(text[len('self.__next_f.push('):-1])
+            except (ValueError, RecursionError):
+                self.fail('valid careers data frames', 'invalid script argument')
+            if isinstance(frame, list) and len(frame) == 2 and frame[0] == 1 and isinstance(frame[1], str):
+                for line in frame[1].splitlines():
+                    if '"jobs"' not in line:
+                        continue
+                    prefix, _, payload = line.partition(':')
+                    if not re.fullmatch('[0-9a-f]+', prefix) or line.count('"jobs"') != 1:
+                        self.fail('one jobs property in a careers component', 'ambiguous careers data')
+                    try:
+                        component = json.loads(payload)
+                        jobs = component[3]['children'][3]['jobs']
+                    except (ValueError, RecursionError, IndexError, KeyError, TypeError):
+                        self.fail('structured careers component with jobs', 'invalid careers data')
+                    inventories.append(jobs)
+        if (not soup.title or soup.title.get_text(strip=True) != 'Cursor · Careers'
+                or not soup.select_one('main h2#open') or len(empty) != 1
+                or empty[0].get_text(strip=True) != 'No open positions at this time.'
+                or soup.select_one('main a[href*="/careers/"], main a[href*="ashbyhq.com/"]')
+                or inventories != [[]]):
+            self.fail('one explicit empty careers message and one empty jobs array without job links',
+                      'new listings or unrecognized careers page after Ashby 404')
 
 
 class CursorResponseError(ValueError):
@@ -113,7 +165,14 @@ class CursorSource:
         return data, evidence
 
     async def fetch(self) -> CompanySourceResult:
-        data, evidence = await self._inventory()
+        try:
+            data, evidence = await self._inventory()
+        except HttpResponseError as error:
+            if error.status != 404 or error.verification_required or error.http_diagnostics['phase'] != 'HTTP response':
+                raise
+            await _CursorCareers(self.http_client).confirm_empty(self.source_url)
+            return CompanySourceResult(source_id=self.source_id, observations=[], pages_checked=2,
+                                       content_sha=hashlib.sha256(b'[]').hexdigest())
         rows = data.get('jobs') if isinstance(data, Mapping) else None
         version = data.get('apiVersion') if isinstance(data, Mapping) else None
         if not isinstance(rows, list) or version != '1':
