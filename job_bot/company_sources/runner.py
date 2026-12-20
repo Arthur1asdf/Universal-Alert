@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 
 from consolidated.categories import classify_role
 
+from job_bot.company_sources import icims_availability
 from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_sources.incremental import IncrementalInventory
 from job_bot.company_sources.detail_cache import DetailCache, checking_details
@@ -169,7 +170,8 @@ class CompanySourceRunner:
         *,
         proxy_route: SourceProxyRoute | None = None,
         queue_wait_seconds: float = 0.0,
-    ) -> CompanySourceRunStats:
+        defer_icims: bool = False,
+    ) -> CompanySourceRunStats | _FailedRun:
         lock = self._source_locks.setdefault(source_key, asyncio.Lock())
         if lock.locked():
             self.logger.warning(
@@ -596,6 +598,10 @@ class CompanySourceRunner:
                                   "this client does not solve challenges.",
                     )
                 run = _FailedRun(stats, source_path, exc, metadata)
+                if defer_icims and icims_availability.is_candidate(source_key, exc, exc.scrape_failure):
+                    # Release the HTTP session and concurrency slot. The poll decides
+                    # severity before any error log, operator mention or status write.
+                    return run
                 await self._record_failure(run, html_failures=html_failures if html_error or html_state_failure else None)
                 if stats.retry_pending or stats.unavailable or stats.html_warning:
                     return stats
@@ -689,6 +695,24 @@ class CompanySourceRunner:
             ))
             self.logger.exception("company_source_error_record_failed source=%s", stats.source_id,
                                   exc_info=(type(record_error), record_error, record_error.__traceback__))
+
+    async def resolve_icims_failures(self, results: list) -> None:
+        """Only two independent iCIMS sitemap failures can corroborate Jibe timeouts."""
+        affected = {run.stats.source_key for run in results if isinstance(run, _FailedRun)}
+        shared_outage = icims_availability.SITEMAPS.keys() <= affected
+        for index, run in enumerate(results):
+            if not isinstance(run, _FailedRun):
+                continue
+            stats = run.stats
+            if shared_outage:
+                stats.outage_label = icims_availability.OUTAGE_LABEL
+                stats.warning_details.append(icims_availability.outage_warning(
+                    stats.source_key, COMPANY_SOURCE_REGISTRY[stats.source_key].company_name,
+                    run.error.scrape_failure, len(affected),
+                ))
+                run.metadata.update(availability_signal="icims_gateway_outage", affected_boards=len(affected))
+            await self._record_failure(run)
+            results[index] = stats if stats.unavailable else run.error
 
     @staticmethod
     def _html_failure_count(previous, source_path: str) -> int:
@@ -800,7 +824,7 @@ class CompanySourcePipeline:
 
         async with self._lock, scrape_context("initialize HTTP client", stats=stats) as context:
             semaphore = asyncio.Semaphore(max(1, self.config.source_concurrency))
-            async def run_one(source_key: str) -> CompanySourceRunStats:
+            async def run_one(source_key: str) -> CompanySourceRunStats | _FailedRun:
                 queued = time.monotonic()
                 async with semaphore:
                     queue_wait_seconds = time.monotonic() - queued
@@ -817,7 +841,7 @@ class CompanySourcePipeline:
                     async with self.http_client_factory(**options) as http_client:
                         return await self.runner.run(
                             source_key, http_client, proxy_route=route,
-                            queue_wait_seconds=queue_wait_seconds,
+                            queue_wait_seconds=queue_wait_seconds, defer_icims=True,
                         )
 
             context.stage = "collect company sources"
@@ -826,6 +850,7 @@ class CompanySourcePipeline:
                     *(run_one(source_key) for source_key in self.source_keys),
                     return_exceptions=True,
                 )
+                await self.runner.resolve_icims_failures(results)
             stats.source_results = [
                 self._source_result(source_key, result)
                 for source_key, result in zip(self.source_keys, results)

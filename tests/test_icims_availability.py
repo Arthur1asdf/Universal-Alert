@@ -1,0 +1,219 @@
+"""Exercise the real HTTP client, five adapters, database and Discord reporting."""
+import json
+import logging
+from unittest.mock import AsyncMock
+
+import discord
+import pytest
+
+from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
+from test_company_http_recovery import Response
+from test_temporary_html_warnings import healthy_response
+from test_workday_availability import system
+from test_workday_http_availability import outage_response
+
+
+SITEMAPS = ("atlassian", "coleengineering")
+SEARCHES = ("amd", "docusign", "rivian")
+
+
+def gateway(status=504):
+    response = Response("<html>private-token</html>", status=status)
+    response.headers["Content-Type"] = "text/html"
+    return response
+
+
+async def interrupted(method, url, **kwargs):
+    if url.endswith("/sitemap.xml"):
+        return gateway()
+    raise TimeoutError("private-token")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("concurrency", [1, 6])
+async def test_related_failures_warn_once_without_pinging_or_losing_saved_progress(
+    config_factory, caplog, concurrency,
+):
+    # Search timeouts can arrive before the corroborating sitemap responses.
+    keys = SEARCHES + SITEMAPS
+    config = config_factory()
+    config.source_concurrency = concurrency
+    failing = False
+
+    async def respond(method, url, **kwargs):
+        if failing:
+            return await interrupted(method, url, **kwargs)
+        return healthy_response(url) if url.endswith(".xml") else Response('{"jobs":[]}')
+
+    async with system(config, keys, respond) as bot:
+        healthy = await bot.run()
+        assert not healthy.errors
+        previous = {row.source_id: await bot.database.get_feed_state(row.source_id)
+                    for row in healthy.source_results}
+        failing = True
+        stats = await bot.run()
+        assert stats.errors == stats.failure_details == []
+        assert len(stats.warning_details) == 5
+        assert stats.observations == stats.deliveries_queued == stats.baselines_completed == 0
+        assert {r.status for r in stats.source_results} == {"unavailable"}
+        assert all(c.request_attempts == 1 for c in bot.clients[-5:])
+        for row in stats.source_results:
+            run = await bot.database.get_latest_source_run(row.source_id)
+            assert run["status"] == "unavailable"
+            assert json.loads(run["metadata"])["availability_signal"] == "icims_gateway_outage"
+            state = await bot.database.get_feed_state(row.source_id)
+            assert state["baseline_complete"] and state["last_success_at"] == previous[row.source_id]["last_success_at"]
+        assert all(m["content"] is None and m["allowed_mentions"].users is False for m in bot.messages)
+        bot.threads.copy_error.assert_not_awaited()
+        first = bot.messages[0]
+        assert first["embed"].color == discord.Color.orange()
+        assert "next scheduled poll" in first["embed"].description
+        summary = first["embed"].fields[0].value
+        assert summary.count("Likely iCIMS/Jibe outage") == 1
+        assert all(COMPANY_SOURCE_REGISTRY[key].company_name in summary for key in keys)
+        rendered = json.dumps([m["embed"].to_dict() for m in bot.messages])
+        assert "0 errors" in rendered and "5 warnings" in rendered and "Workday" not in rendered
+        assert set(first["attachments"]) == {"scrape-warnings.txt"}
+        report = first["attachments"]["scrape-warnings.txt"]
+        for value in (*keys, "HTTP 504", "waiting for response headers", "network_attempts=1",
+                      "timeout=", "request=", "affected_boards=5", "Expected:", "Impact:", "Next:",
+                      "no partial observations", "next due", "unknown"):
+            assert value in report
+        assert "private-token" not in report + rendered + caplog.text
+        assert not any(record.levelno >= logging.ERROR for record in caplog.records)
+        failing = False
+        recovered = await bot.run()
+        assert recovered.warning_details == recovered.failure_details == []
+        assert {r.status for r in recovered.source_results} == {"fetched"}
+        assert bot.messages[0]["embed"].color == discord.Color.green()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("keys", [("atlassian",), SEARCHES, ("coleengineering", *SEARCHES)])
+async def test_timeouts_or_one_sitemap_are_insufficient(config_factory, keys):
+    async with system(config_factory(), keys, interrupted) as bot:
+        stats = await bot.run()
+        assert len(stats.failure_details) == len(keys) and not stats.warning_details
+        assert bot.messages[0]["content"] == "<@123>"
+        assert set(bot.messages[0]["attachments"]) == {"scrape-errors.txt"}
+        bot.threads.copy_error.assert_awaited_once()
+        for row in stats.source_results:
+            assert (await bot.database.get_latest_source_run(row.source_id))["status"] == "error"
+
+
+@pytest.mark.asyncio
+async def test_exhausted_http_retries_and_amd_gateway_response_keep_evidence(config_factory, monkeypatch):
+    config = config_factory()
+    monkeypatch.setattr("job_bot.utils.http.asyncio.sleep", AsyncMock())
+
+    async def respond(method, url, **kwargs):
+        if "amd" in url:
+            return gateway(502)
+        return await interrupted(method, url, **kwargs)
+
+    async with system(config, (*SITEMAPS, *SEARCHES), respond) as bot:
+        config.request_retries = 2
+        stats = await bot.run()
+        assert not stats.failure_details
+        assert sorted(c.request_attempts for c in bot.clients) == [1, 3, 3, 3, 3]
+        report = bot.messages[0]["attachments"]["scrape-warnings.txt"]
+        assert "HTTP 502" in report and "page=1" in report and "network_attempts=3" in report
+        assert "transport_retries=2" in report and "private-token" not in report
+        bot.threads.copy_error.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_challenge_on_one_sitemap_is_not_evidence_of_an_outage(config_factory):
+    async def respond(method, url, **kwargs):
+        if "jobs-cesi" in url:
+            response = gateway()
+            response.headers["cf-mitigated"] = "challenge"
+            return response
+        return await interrupted(method, url, **kwargs)
+
+    async with system(config_factory(), (*SITEMAPS, "amd"), respond) as bot:
+        stats = await bot.run()
+        assert len(stats.failure_details) == 3 and not stats.warning_details
+        assert "cf_mitigated=challenge" in bot.messages[0]["attachments"]["scrape-errors.txt"]
+        bot.threads.copy_error.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("other", ["schema", "challenge", "authentication", "body", "later_page"])
+async def test_mixed_outage_does_not_silence_independent_failure(config_factory, other):
+    requests = 0
+
+    async def respond(method, url, **kwargs):
+        nonlocal requests
+        if "redhat" in url:
+            return outage_response(url=url)
+        if "docusign" not in url:
+            return gateway(503)
+        requests += 1
+        if other == "challenge":
+            response = gateway()
+            response.headers["cf-mitigated"] = "challenge"
+            return response
+        if other == "authentication":
+            return gateway(401)
+        if other == "body":
+            return Response(error=TimeoutError("private-token"))
+        if other == "later_page":
+            if requests == 1:
+                return Response('{"jobs":[{}]}')
+            raise TimeoutError("private-token")
+        return Response("{}")
+
+    async with system(config_factory(), (*SITEMAPS, "redhat", "docusign"), respond) as bot:
+        stats = await bot.run()
+        assert len(stats.warning_details) == 3
+        assert len(stats.failure_details) == 1 and "docusign" in stats.failure_details[0].source
+        assert [m["content"] for m in bot.messages if m["content"]] == ["<@123>"]
+        first = bot.messages[0]
+        assert first["embed"].color == discord.Color.red()
+        assert "docusign" in first["attachments"]["scrape-errors.txt"]
+        assert "iCIMS/Jibe" not in first["attachments"]["scrape-errors.txt"]
+        assert "Likely iCIMS/Jibe outage" in first["attachments"]["scrape-warnings.txt"]
+        rendered = json.dumps(first["embed"].to_dict())
+        assert "Workday outage" in rendered and "Likely iCIMS/Jibe outage" in rendered
+        bot.threads.copy_error.assert_awaited_once()
+        if other == "later_page":
+            assert requests == 2
+
+
+@pytest.mark.asyncio
+async def test_outage_evidence_expires_each_poll(config_factory):
+    both = True
+
+    async def respond(method, url, **kwargs):
+        if not both and "jobs-cesi" in url:
+            return healthy_response(url)
+        return await interrupted(method, url, **kwargs)
+
+    async with system(config_factory(), (*SITEMAPS, "amd"), respond) as bot:
+        assert not (await bot.run()).errors
+        both = False
+        stats = await bot.run()
+        assert len(stats.errors) == 2 and not stats.warning_details
+        assert bot.messages[0]["content"] == "<@123>"
+        bot.threads.copy_error.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_database_failure_during_outage_still_alerts_safely(config_factory, monkeypatch, caplog):
+    async with system(config_factory(), SITEMAPS, interrupted) as bot:
+        record = bot.database.record_source_run
+
+        async def fail_one(**kwargs):
+            if kwargs["source_name"] == "company_api_atlassian":
+                raise RuntimeError("private-token")
+            return await record(**kwargs)
+
+        monkeypatch.setattr(bot.database, "record_source_run", fail_one)
+        stats = await bot.run()
+        assert any(f.stage == "record source error" for f in stats.failure_details)
+        assert bot.messages[0]["content"] == "<@123>"
+        errors = bot.messages[0]["attachments"]["scrape-errors.txt"]
+        assert "record source error" in errors and "database" in errors.lower()
+        assert "private-token" not in errors + caplog.text
+        bot.threads.copy_error.assert_awaited_once()
