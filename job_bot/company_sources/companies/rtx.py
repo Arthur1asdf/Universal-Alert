@@ -1,4 +1,4 @@
-"""RTX newest-first Phenom inventory with durable Workday detail batches."""
+"""RTX newest-first Phenom inventory with durable public Phenom detail batches."""
 from __future__ import annotations
 
 from job_bot.company_sources.workday_urls import public_job_url, posting_path
@@ -11,7 +11,6 @@ import re
 import time
 from collections.abc import Mapping
 from datetime import UTC, date, datetime
-from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
@@ -22,11 +21,10 @@ from job_bot.company_sources.eligibility import EXCLUDED, career_track, technica
 from job_bot.company_sources.incremental import inventory_scan
 from job_bot.company_sources.records import skip_record
 from job_bot.github_feeds import JobObservation
-from job_bot.utils.feed_normalization import clean_feed_text
+from job_bot.utils.feed_normalization import clean_feed_text, is_us_location
 from job_bot.utils.http import (AsyncHttpClient, HttpResponseError, HttpTimeoutError, RateLimitError,
     DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, retry_after_seconds)
 
-API = 'https://globalhr.wd5.myworkdayjobs.com/wday/cxs/globalhr/REC_RTX_Ext_Gateway'
 SEARCH_API = 'https://careers.rtx.com/widgets'
 BOARD = 'https://globalhr.wd5.myworkdayjobs.com/REC_RTX_Ext_Gateway'
 PATH = re.compile(r'/job/[A-Za-z0-9%-]+/[A-Za-z0-9%-]+_(\d{8}(?:-\d+)?)')
@@ -57,7 +55,6 @@ class RTXSource:
     max_jobs = 8000
     max_checkpoint_bytes = 8_000_000
     max_details = 40
-    detail_concurrency = 1
     detail_interval_seconds = 2.0
     search_interval_seconds = 0.5
     checkpoint_version = 3
@@ -118,7 +115,8 @@ class RTXSource:
             self._inventory = None
 
     async def paced_request(self, method, url, context, started, **kwargs):
-        interval = self.detail_interval_seconds if method == 'GET' else self.search_interval_seconds
+        interval = (self.detail_interval_seconds if kwargs['json']['ddoKey'] == 'jobDetail'
+                    else self.search_interval_seconds)
         if self._previous_request_start is not None:
             await asyncio.sleep(max(0, interval - (time.monotonic() - self._previous_request_start)))
         self._previous_request_start = time.monotonic()
@@ -137,8 +135,7 @@ class RTXSource:
             evidence['request_elapsed_seconds'] = round(time.monotonic() - request_started, 3)
             limit = getattr(self.http_client, '_timeout_seconds', None)
             evidence['timeout_total_seconds'] = limit if isinstance(limit, (int, float)) else 'unavailable'
-            evidence.update(request_counts(self.http_client, counters, response,
-                                           concurrent=method == 'GET' and self.detail_concurrency > 1))
+            evidence.update(request_counts(self.http_client, counters, response, concurrent=False))
 
         try:
             response = await self.http_client.request(method, url, headers={'Accept': 'application/json'},
@@ -298,18 +295,13 @@ class RTXSource:
         observations, records, ids = [], [], set()
         for row in selected:
             path = row['externalPath']
-            try:
-                with blocked_detail(self.source_id, checkpointed=True) as attempt:
-                    data, evidence, context = await self.paced_request('GET', API + path,
-                        f'detail requisition={row["bulletFields"][0]} selected={len(selected)} pending={len(pending)} inventory={len(inventory)}', started)
-            except HttpResponseError as error:
-                if error.status != 404:
-                    raise
-                # A public Phenom listing can outlive its Workday posting.
-                requests += 1
-                skip_record(self.source_id, 'detail_not_found')
-                proposed[self.digest(path)] = [fingerprints[self.digest(path)], now]
-                continue
+            req = row['bulletFields'][0]
+            with blocked_detail(self.source_id, checkpointed=True) as attempt:
+                data, evidence, context = await self.paced_request(
+                    'POST', SEARCH_API,
+                    f'detail requisition={req} selected={len(selected)} pending={len(pending)} inventory={len(inventory)}',
+                    started, json={'lang': 'en_global', 'deviceType': 'desktop', 'country': 'global',
+                                   'pageName': 'job', 'ddoKey': 'jobDetail', 'global': True, 'jobId': req})
             if attempt.blocked:
                 requests += 1
                 proposed[self.digest(path)] = [fingerprints[self.digest(path)], now, 'blocked']
@@ -351,48 +343,50 @@ class RTXSource:
 
     @classmethod
     def read_detail(cls, data, row, evidence, context):
-        if not isinstance(data, Mapping):
-            raise RTXResponseError('JSON detail object', 'invalid detail envelope', evidence, context)
-        d = data.get('jobPostingInfo')
-        if not isinstance(d, Mapping):
+        envelope = data.get('jobDetail') if isinstance(data, Mapping) else None
+        payload = envelope.get('data') if isinstance(envelope, Mapping) and envelope.get('status') == 200 else None
+        if not isinstance(payload, Mapping) or 'job' not in payload:
+            # RTX returns exactly this shape for removed requisitions. A 404
+            # from the shared widget URL itself is a source error.
+            if payload == {} and type(envelope.get('hits')) is int and envelope['hits'] == 0:
+                return None
+            raise RTXResponseError('jobDetail.status=200 and data.job or explicit zero-hit empty data',
+                                   'missing or invalid detail envelope', evidence, context)
+        job = payload['job']
+        fields = ('jobId', 'reqId', 'jobRequisitionId', 'title', 'description', 'applyUrl',
+                  'locationName', 'location', 'country', 'standardisedCountry')
+        if not isinstance(job, Mapping) or any(not isinstance(job.get(k), str) or not job[k].strip() for k in fields):
             return None
-        fields = ('id', 'title', 'jobDescription', 'location', 'jobReqId', 'jobPostingId', 'externalUrl', 'startDate')
-        if any(not isinstance(d.get(k), str) or not d[k].strip() for k in fields):
+        if job.get('siteType') != 'external' or job.get('displayCareerSite') is not True:
             return None
-        if (not re.fullmatch(r'[a-f0-9]{32}', d['id']) or not re.fullmatch(r'\d{8}', d['jobReqId'])
-                or not cls.application_url(d['externalUrl'])):
+        visibility = job.get('jobVisibility')
+        if not isinstance(visibility, list) or 'external' not in visibility:
             return None
-        # Phenom can display a different title for the same Workday application.
-        # Workday's title remains authoritative for eligibility and publication.
-        identity_matches = {
-            'jobReqId': d['jobReqId'] == row['bulletFields'][0],
-            'jobPostingId': d['jobPostingId'] == row['externalPath'].rsplit('/', 1)[-1],
-            'externalUrl': posting_path(cls.application_url(d['externalUrl'])) == row['externalPath'],
-        }
-        mismatches = [field for field, matches in identity_matches.items() if not matches]
+        url = cls.application_url(job['applyUrl'].removesuffix('/apply'))
+        if not url or not cls.valid_recency(job.get('postedDate')):
+            return None
+        identifiers = ('jobId', 'reqId', 'jobRequisitionId')
+        if not all(re.fullmatch(r'[0-9]{8}', job[k]) for k in identifiers):
+            return None
+        mismatches = [k for k in identifiers if job[k] != row['bulletFields'][0]]
+        if posting_path(url) != row['externalPath']:
+            mismatches.append('applyUrl')
         if mismatches:
-            raise RTXResponseError('matching listed/detail requisition, posting ID and application path',
+            raise RTXResponseError('matching listed/detail requisition and application path',
                                    'conflicting public detail identity (fields: ' + ', '.join(mismatches) + ')',
                                    evidence, context)
-        country, location = d.get('country'), d.get('jobRequisitionLocation')
-        if (not isinstance(country, Mapping) or not isinstance(location, Mapping)
-                or not isinstance(location.get('country'), Mapping)
-                or any(not isinstance(country.get(k), str) for k in ('id', 'descriptor'))
-                or not isinstance(location['country'].get('alpha2Code'), str)
-                or type(d.get('posted')) is not bool or type(d.get('canApply')) is not bool
-                or not isinstance(d.get('additionalLocations', []), list)
-                or not all(isinstance(x, str) and x.strip() for x in d.get('additionalLocations', []))):
+        places = job.get('multi_location', [])
+        if not isinstance(places, list):
             return None
-        try:
-            if date.fromisoformat(d['startDate']).isoformat() != d['startDate']:
-                return None
-        except ValueError:
-            return None
-        result = {k: d[k] for k in (*fields, 'posted', 'canApply')}
-        result['additionalLocations'] = list(d.get('additionalLocations', []))
-        result['country'] = {k: country[k] for k in ('id', 'descriptor')}
-        result['jobRequisitionLocation'] = {'country': {'alpha2Code': location['country']['alpha2Code']}}
-        return result
+        additional = [place['location'] for place in places if isinstance(place, Mapping)
+                      and place.get('country') == 'United States of America'
+                      and isinstance(place.get('location'), str) and place['location'] != job['location']
+                      and is_us_location(place['location'], trusted_us=False)]
+        # The public posting suffix survives title/slug edits and distinguishes
+        # reposts. The canonical application link still matches old Workday jobs.
+        return dict(id=row['externalPath'].rsplit('_', 1)[1], title=job['title'], jobDescription=job['description'],
+                    externalUrl=url, location=job['locationName'], additionalLocations=additional,
+                    country=job['country'], standardisedCountry=job['standardisedCountry'])
 
     @staticmethod
     def required_text(description):
@@ -425,10 +419,8 @@ class RTXSource:
     @classmethod
     def to_observation(cls, d):
         title = clean_feed_text(d['title'])
-        if not cls.candidate(title) or not d['posted'] or not d['canApply']:
-            return None
-        if (d['country'] != {'id': 'bc33aa3152ec42d4995f4791a106ed09', 'descriptor': 'United States of America'}
-                or d['jobRequisitionLocation']['country']['alpha2Code'] != 'US'):
+        if (not cls.candidate(title) or d['country'] != 'United States of America'
+                or d['standardisedCountry'] != 'United States'):
             return None
         full, required = cls.required_text(d['jobDescription'])
         if not required or not cls.compatible(required) or re.search(
@@ -454,14 +446,11 @@ class RTXSource:
             technical = bool(re.search(r'\b(?:software|firmware|embedded|electrical|electronics|avionics|FPGA|ASIC|robotics|machine learning|data science|cybersecurity)\b', duties, re.I))
         if not technical:
             return None
-        locations = []
-        for label in [d['location'], *d['additionalLocations']]:
-            label = clean_feed_text(label)
-            match = re.match(r'^US-([A-Z]{2})-', label)
-            if match and match[1] in US_STATES and label not in locations:
-                locations.append(label)
-        if not locations:
+        primary = clean_feed_text(d['location'])
+        match = re.match(r'^US-([A-Z]{2})-', primary)
+        if not match or match[1] not in US_STATES:
             return None
+        locations = list(dict.fromkeys([primary, *map(clean_feed_text, d['additionalLocations'])]))
         # Description Date Posted is the original publication date, not a refresh.
         original = re.search(r'Date Posted:\s*(\d{4}-\d{2}-\d{2})', full)
         if not original:

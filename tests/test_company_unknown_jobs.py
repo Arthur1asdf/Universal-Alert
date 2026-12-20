@@ -252,9 +252,8 @@ REGRESSIONS = [
     ('boeing', ('identifier', 'value')), ('boeing', ('jobLocation', 0, 'address')),
     ('boeing', ('hiringOrganization', 'name')),
 
-    ('rtx', ('country', 'id')), ('rtx', ('country', 'descriptor')),
-    ('rtx', ('jobRequisitionLocation', 'country', 'alpha2Code')),
-    ('rtx', ('additionalLocations',)), ('rtx', ('canApply',)),
+    ('rtx', ('country',)), ('rtx', ('standardisedCountry',)), ('rtx', ('locationName',)),
+    ('rtx', ('multi_location',)), ('rtx', ('displayCareerSite',)), ('rtx', ('jobVisibility',)),
     ('adobe', ('experienceLevel',)), ('notion', ('employmentType',)), ('notion', ('jobUrl',)),
     ('apple', ('locations', 0, 'id')), ('apple', ('locations', 0, 'postLocationId')),
     ('doordash', ('metadata', 0, 'name')), ('waymo', ('metadata', 0, 'name')),
