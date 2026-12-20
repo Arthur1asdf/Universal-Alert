@@ -87,7 +87,7 @@ Company sources persist cooldowns for explicit verification responses and repeat
 
 A temporary HTML response preserves the previous verification count. Confirmed Cloudflare challenge reports include the UTC observation time and a validated Ray ID when available.
 
-The optional [Workday browser client](docs/ARCHITECTURE.md#workday-browser-isolation) shares these cooldowns. Skipped sources do not start a browser.
+The optional [company browser client](docs/ARCHITECTURE.md#company-browser-isolation) shares these cooldowns. Skipped sources do not start a browser.
 
 Optional Workday logo and employer-name lookups respect the matching careers API’s saved wait. A challenge on an optional page pauses those lookups for the host while the jobs API keeps its own schedule. See [Workday page handling](docs/ARCHITECTURE.md#workday-page-lookups).
 
@@ -340,7 +340,7 @@ ZipRecruiter is registered locally using its complete public Greenhouse board wi
 
 Whatnot is registered locally using its anonymous public Ashby GraphQL API and structured job details, with broad U.S. technical internship/new-grad checks. The live check found one role per track, both historical; [verified requests and API limitation](docs/DIRECT_SCRAPER_CURLS.md#whatnot). Runtime activation and the companies-4 🇳 notification choice await deployment and live synchronization.
 
-Rippling is registered locally using its public ATS search and job details. The live check found five eligible internships and no graduates; posting dates remain unknown, so existing roles may publish under **No time**. [Verified requests and coverage](docs/DIRECT_SCRAPER_CURLS.md#rippling). Runtime activation and the companies-4 🇴 notification choice await deployment and live synchronization.
+Rippling uses its public U.S. ATS listings and job details. Posting dates remain unknown, so existing roles may publish under **No time**. See [Rippling collection and eligibility](docs/SOURCES.md#rippling) and [verified requests](docs/DIRECT_SCRAPER_CURLS.md#rippling).
 
 
 Vercel is registered with a complete public Greenhouse feed and local U.S. technical internship/new-grad checks. The October 23 verification found two historical internships and no explicit graduate openings; original dates prevent backfill. [Verified requests](docs/DIRECT_SCRAPER_CURLS.md#vercel). Runtime activation and the companies-4 🇵 notification choice await deployment and live synchronization.
