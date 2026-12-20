@@ -662,6 +662,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "job_bot/company_sources/base.py": "CompanySource protocol and results with optional post-ingestion checkpoints",
     "job_bot/company_sources/registry.py": "COMPANY_SOURCE_REGISTRY mapping",
     "job_bot/company_sources/coverage.py": "Registry-derived company coverage and Jobright/GitHub exclusion policy",
+    "job_bot/company_sources/cooldowns.py": "restore source-specific verification and rate-limit counts and retry deadlines",
     "job_bot/company_sources/runner.py": "company collection, cache commits, cooldown restoration and poll-level outage decisions",
     "job_bot/company_sources/icims_availability.py": "iCIMS sitemap and Jibe search outage evidence and warning details",
     "job_bot/company_sources/pacing.py": "source-wide request-start spacing and cancellation-safe cooldown checks",
@@ -760,7 +761,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/test_workday_availability.py": "verified Workday outages, quiet operator reports, mixed failures, saved progress, privacy and recovery",
     "tests/test_temporary_html_warnings.py": "HTML warnings and escalation across restarts, recovery, source isolation, checkpoints and private-state failures",
     "tests/test_workday_http_availability.py": "Workday outage evidence, privacy, status handling, redirect guards and cancellation",
-    "tests/test_workday_access_challenges.py": "Cloudflare challenges through Axiom, Blue Origin, Leidos, Verizon and Walmart with durable deferral and operator privacy",
+    "tests/test_workday_access_challenges.py": "challenge evidence, redaction, cooldown persistence across HTML responses and recovery",
     "tests/test_company_http_recovery.py": "Real-client retry budgets including HTTP 520, stalled bodies, operator reports, cleanup and cooldowns",
     "tests/test_company_source_retries.py": "deferred alerts, structured Leidos cooldown restoration, persistent backoff and recovery budgets",
 }

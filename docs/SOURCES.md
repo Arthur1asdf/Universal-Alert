@@ -16,6 +16,8 @@ Core-feed startup catch-up is removed: previously suppressed observations stay s
 
 ## HTTP refusals
 
+- Unexpected HTML between confirmed challenges follows the usual HTML warning policy. A later confirmed challenge resumes the previous backoff for that scope. The [Workday incident review](DIRECT_SCRAPER_CURLS.md#workday-incident-review) records when this occurred.
+
 - Earlier bounded local checks returned valid JSON at Northrop `start=1190` and Micron detail `42229210`. Later production reports explicitly identify AWS WAF CAPTCHA at Northrop `start=1390` and Micron detail `44700563`; successful short checks did not establish sustained access. Earlier Verizon and Walmart reports retained only HTTP 429; the November 16 23:26 UTC reports now explicitly identify Cloudflare challenges.
 - Refused fetches stop without adapter retry or partial ingestion. Explicit verification and persistent 429 failures now use [durable scheduler backoff](ARCHITECTURE.md); this reduces repeated requests but does not establish restored access. The backoff change requires deployment and successful production collection remains unverified.
 - November 16 production audit: Axiom Space and Blue Origin last succeeded around 06:09 UTC, then repeatedly received first-page 429s. Their 19:02 UTC attempts each made one request with zero immediate retries and saved a two-hour backoff. Qualcomm's scheduled 19:01 UTC poll succeeded. These are ordinary hourly polls; the refusal cause and provider quota scope remain unknown.

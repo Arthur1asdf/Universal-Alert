@@ -81,6 +81,8 @@ Verizon, Walmart, Axiom Space and Blue Origin space search, detail and retry req
 
 Company sources persist cooldowns for explicit verification responses and repeated rate limits. Cloudflare challenges are reported as access verification, including when returned with HTTP 429; they do not trigger immediate retries or proxy failover. Saved retry counts and deadlines survive restart independently of adapter error wording. Repeated refusals increase backoff up to 24 hours, honoring longer supported server delays. Failed fetches remain incomplete; successful collection resets the backoff. See the [refusal policy and current evidence](docs/SOURCES.md#http-refusals).
 
+A temporary HTML response preserves the previous verification count. Confirmed Cloudflare challenge reports include the UTC observation time and a validated Ray ID when available.
+
 The shared company HTTP client retries HTTP 520 within its configured retry budget, allowing RTX to resume the failing page. AT&T and Wells Fargo retry a search page returning HTTP 200 HTML once after one second; persistent failures stop ingestion and report safe evidence from both responses. Citi accepts literal whitespace in public JSON-LD descriptions while retaining schema and eligibility checks. Micron spaces request starts by one second, limits detail concurrency to two, excludes senior staff titles before fetching details, and defers rate limits through the existing scheduler.
 
 Apple token, search and empty-confirmation requests use the configured shared HTTP and body-download retries. Transient 5xx failures retry the affected request while preserving the session and collected pages; rate limits and verification still defer through the scheduler. Existing discovery/detail checkpoints remain intact.
