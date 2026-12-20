@@ -47,6 +47,7 @@ Every operational message that can mention the configured operator must follow t
 
 - Challenge regressions exercise Axiom Space, Blue Origin, Leidos, Verizon and Walmart search and later-detail failures through the real HTTP client, runner and rendered report. They verify preserved exception types, unread private bodies, no partial ingestion, longer server deadlines, durable restart skips and successful reset. Leidos header-timeout/connection failures also retain measured evidence and safe query/offset context.
 
+- Leidos listing failures report the query and offset, response timing, batch size, elapsed time and completed, failed or cancelled request counts. Tests check the Discord attachment for malformed JSON and rate limits, and verify that private response text stays out of the report.
 - Leidos's custom 429 wording is covered through the real adapter, HTTP client, persisted state and rendered report. Saved counts advance across fresh runners, cooldown skips send no request, the third failed poll alerts and later failures increase backoff. Success resets the streak; other warning statuses cannot restore stale rate-limit fields.
 
 - Publix repeated-ID conflicts report allowlisted changed field names and both page/row positions. Runner/operator tests cover title, content and application/requisition differences after earlier valid records, with zero partial ingestion and no values, bodies or cookies in the report. An upstream edit or pagination shift is not asserted without evidence.

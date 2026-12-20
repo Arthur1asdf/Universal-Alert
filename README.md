@@ -97,6 +97,8 @@ Company APIs request verified newest-first ordering wherever supported, includin
 
 For 38 opted-in sources, hourly queries stop after four consecutive advancing listing pages contain only previously seen, unchanged records. New/changed records reset the counter. First-time initialization and missing/changed scopes still validate the complete configured inventory. The 48-hour startup catch-up of suppressed core-feed jobs is removed. Manual backfill mode and scheduled full rescans are removed; completed listing/detail checkpoints do not expire by age. Older-tail jobs and edits visible only inside unchanged details may therefore remain undiscovered. See [coverage and tradeoffs](docs/DIRECT_SOURCE_ORDERING.md#incremental-hourly-scans).
 
+[Leidos](docs/SOURCES.md#leidos-public-workday-board) checks all six U.S. searches. It can request four listing pages at a time after a full page and still verifies the end of each search.
+
 Workday CXS requests use a shared certificate-verified TLS compatibility context matching Python’s standard HTTPS client. The November 28 fix is deployed, and Leidos’s reported internship was collected and delivered to Discord. [Production recovery and verification limits](docs/DIRECT_SCRAPER_CURLS.md#workday-tls-recovery-2026-11-28).
 
 RTX uses [Phenom for search and details](docs/SOURCES.md#rtx), retaining the public Workday application links and original posting dates from the description.
