@@ -14,10 +14,12 @@ from urllib.parse import urljoin, urlsplit
 import aiohttp
 from bs4 import BeautifulSoup
 
+from job_bot.company_sources.cooldowns import defer_workday_pages, workday_host, workday_page_deferred
 from job_bot.database import Database
 from job_bot.models import JobPosting
 from job_bot.utils.feed_normalization import is_aggregator_application_url, sanitize_application_url
 from job_bot.utils.normalization import canonicalize_url, normalize_company_name, normalize_title
+from job_bot.utils.http import DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, _cloudflare_challenge, retry_after_seconds
 from job_bot.utils.posting_identity import PostingEvidence, same_posting_url
 
 
@@ -99,6 +101,8 @@ class EmployerMetadataResolver:
         cached = await self.database.get_employer_metadata_cache(key)
         if cached and datetime.fromisoformat(cached['expires_at']) > now:
             return cached['employer']
+        if await workday_page_deferred(self.database, url):
+            return None
         name = None
         try:
             html = await self._fetch(url)
@@ -128,6 +132,18 @@ class EmployerMetadataResolver:
                 async with asyncio.timeout(10):
                     for _ in range(4):
                         async with session.get(safe, allow_redirects=False) as response:
+                            if _cloudflare_challenge(response.headers):
+                                host = workday_host(safe)
+                                if host:
+                                    delay = max(DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS,
+                                                retry_after_seconds(response.headers.get('Retry-After')))
+                                    await defer_workday_pages(self.database, host, delay)
+                                    self.logger.info(
+                                        'employer_metadata_verification_required provider=workday status=%s '
+                                        'cooldown_seconds=%s impact=keep_source_labels next=defer_optional_page',
+                                        response.status, delay,
+                                    )
+                                return None
                             if response.status in {301, 302, 303, 307, 308}:
                                 safe = sanitize_application_url(urljoin(safe, response.headers.get('Location', ''))).url
                                 if not safe or urlsplit(safe).hostname != original_host:

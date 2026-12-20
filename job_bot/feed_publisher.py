@@ -15,6 +15,7 @@ import discord
 
 from job_bot.alert_details import monitor_operation
 from job_bot.branding import BrandingResolver
+from job_bot.company_sources.cooldowns import workday_page_deferred
 from job_bot.company_sources.coverage import discard_aggregator_listing
 from job_bot.company_sources.logos import company_logo_for_sources
 from job_bot.company_logo_cards import logo_attachments
@@ -116,7 +117,7 @@ class TrackChannelPublisher:
     ) -> None:
         self.config = config
         self.database = database
-        self.branding = BrandingResolver(config)
+        self.branding = BrandingResolver(config, database)
         self.client: discord.Client | None = None
         self.logger = logging.getLogger(self.__class__.__name__)
         self._logo_cache: dict[str, str] = {}
@@ -681,6 +682,11 @@ class TrackChannelPublisher:
             self.logger.exception("company_logo_resolution_failed company=%s", job.company)
             resolved = None
         logo_url = self._safe_thumbnail_url(resolved) or FALLBACK_COMPANY_THUMBNAIL_URL
+        # A temporary Workday refusal must not pin the default thumbnail after recovery.
+        if logo_url == FALLBACK_COMPANY_THUMBNAIL_URL and await workday_page_deferred(
+            self.database, getattr(job, "canonical_url", "") or ""
+        ):
+            return logo_url
         self._logo_cache[cache_key] = logo_url
         return logo_url
 

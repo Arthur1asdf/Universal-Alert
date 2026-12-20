@@ -1553,6 +1553,27 @@ class Database:
                 urls.update(matching_urls)
         return sorted(urls)
 
+    async def has_workday_page_cooldown(self, host: str, now: datetime) -> bool:
+        """Optional HTML lookups only. Direct API collection never reads this key."""
+        async with self._lock:
+            row = self._connection.execute(
+                "SELECT value FROM app_state WHERE key=?", (f"workday_page_retry:{host}",),
+            ).fetchone()
+        return bool(row and datetime.fromisoformat(row['value']) > now)
+
+    async def defer_workday_pages(self, host: str, seconds: float) -> None:
+        """Never shorten a concurrent response's longer delay. Store fixed-width UTC."""
+        now = datetime.now(timezone.utc)
+        until = (now + timedelta(seconds=seconds)).isoformat(timespec='microseconds')
+        async with self._lock:
+            self._connection.execute(
+                "INSERT INTO app_state (key, value, updated_at) VALUES (?, ?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at "
+                "WHERE excluded.value > app_state.value",
+                (f"workday_page_retry:{host}", until, now.isoformat()),
+            )
+            self._connection.commit()
+
     async def get_employer_metadata_cache(self, key: str) -> dict | None:
         async with self._lock:
             row = self._connection.execute(
