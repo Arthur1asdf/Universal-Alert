@@ -159,7 +159,7 @@ Core application code.
 - `companies/robinhood.py` -- Greenhouse early-talent metadata, technical titles, U.S. locations, and original dates
 - `companies/rtx.py` -- RTX newest-first Phenom listing and detail checks with durable Workday application paths
 - `companies/salesforce.py` -- Salesforce worker-parsed summary/description feeds with local U.S. technical early-career gates
-- `companies/shopify.py` -- Shopify current/legacy data inventories, detail location validation and local eligibility
+- `companies/shopify.py` -- Shopify public .data inventory and detail validation with local eligibility
 - `companies/skydio.py` -- Skydio complete Ashby board, local technical early-career gates and safe failures
 - `companies/snowflake.py` -- Snowflake complete Ashby board with local U.S. technical early-career gates
 - `companies/spacex.py` -- SpaceX complete Greenhouse board, local technical early-career gates, explicit U.S. locations and safe failures
@@ -573,7 +573,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_salesforce_company_source.py` -- Salesforce real tracks, feed reconciliation, worker cancellation, safe failures and HTTP cooldowns
 - `test_schema_cleanup.py`
 - `test_scrape_status.py`
-- `test_shopify_company_source.py` -- Shopify current/legacy schemas, synthetic tracks, atomic operator errors and durable cooldowns
+- `test_shopify_company_source.py` -- Shopify data routes, career-stage caching, incomplete-detail retry and safe reporting
 - `test_sitemap_discovery.py` -- Migrated source checkpoint parity, XML safety, membership changes and atomic operator failures
 - `test_skydio_company_source.py` -- Skydio real tracks, record skips, advisory totals, operator reports, HTTP retries and cooldowns
 - `test_snowflake_company_source.py` -- Snowflake real graduate, synthetic internships, quiet skips, operator errors and HTTP/cooldown regressions

@@ -157,7 +157,7 @@ Each adapter implements the `CompanySource` protocol: `__init__(http_client)` an
 - Qualcomm uses `SourcePacer` for two-second starts across sequential listing/detail calls and shared retries; its public JSON metrics report the interval and measured wait. Existing incremental/detail caches and saved scheduler cooldowns remain in effect.
 - Verizon, Walmart, Axiom Space and Blue Origin each use `SourcePacer` on shared HTTP attempts, including retries and verification reads, to serialize two-second request starts across search and two detail workers. A 429 updates the source-local cooldown before queued attempts can start; cancellation releases waiting tasks. The runner owns durable between-poll deadlines.
 
-Shopify joins the company runner through its public React Router data API and individual HTML details. Complete API inventory rereads validate identity before shared ingestion. Original dates, HTTP retries, durable cooldowns and normal publishing remain unchanged.
+Shopify joins the company runner through its public React Router inventory and individual detail `.data` responses. Complete API inventory rereads validate identity before shared ingestion. The existing detail cache retains both accepted jobs and completed career-stage rejections, with retries for missing evidence. Original dates, HTTP retries, durable cooldowns and normal publishing remain unchanged.
 
 During baselines, company sources queue current-day, future and undated observations before recording historical listings as suppressed. Regular polls queue new discoveries without an age cutoff. Both modes retain SWE-first ordering and shared deduplication; the publisher honors the saved decision.
 
