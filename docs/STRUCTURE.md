@@ -180,7 +180,7 @@ Core application code.
 - `companies/waymo.py` -- Waymo Greenhouse board with safe metadata-name selection and local career/date checks
 - `companies/wellsfargo.py` -- Wells Fargo public Workday inventory with bounded search HTML recovery
 - `companies/whatnot.py` -- Whatnot anonymous Ashby GraphQL inventory and early-career JobPosting details
-- `companies/xai.py` -- xAI / SpaceXSI complete Greenhouse inventory, role-specific graduate gates and safe failures
+- `companies/xai.py` -- xAI SpaceXSI program checks across both shared Greenhouse boards and early-career filters
 - `companies/zipline.py` -- Zipline full Greenhouse inventory, U.S. technical early-career and robotics-duty gates
 - `companies/ziprecruiter.py` -- ZipRecruiter full Greenhouse board with local U.S. technical early-career eligibility
 - `companies/zoox.py` -- Zoox complete public Lever feed with local eligibility checks
@@ -605,7 +605,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_workday_page_cooldowns.py` -- Workday API and optional page isolation, cross-reader waits, restart, expiry and recovery
 - `test_workday_request_pacing.py` -- registered Workday request/retry spacing, queued cooldowns and operator pacing evidence
 - `test_workday_tls.py` -- Workday TLS scope, certificate verification, pagination/detail retries and preserved challenge backoff
-- `test_xai_company_source.py` -- xAI live tracks, graduate/experience gates, privacy, HTTP recovery, operator reports and cooldowns
+- `test_xai_company_source.py` -- xAI shared-board coverage, SpaceX deduplication, eligibility and operator evidence
 - `test_zipline_company_source.py` -- Zipline eligibility, malformed-record isolation, operator errors, HTTP recovery and cooldowns
 - `test_ziprecruiter_company_source.py` -- ZipRecruiter real tracks, local eligibility, atomic operator failures and HTTP/cooldown checks
 - `test_zoox_company_source.py` -- Zoox collection, eligibility and failure regression coverage

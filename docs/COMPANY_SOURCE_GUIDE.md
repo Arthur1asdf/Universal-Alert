@@ -888,7 +888,7 @@ strategies merge into the rest of the application.
 
 ### xAI verification
 
-- Use the shared source smoke with `xai` and logo smoke with `--source xai`. The complete 305-row sanitized board and three detail fixtures preserve real internship/graduate evidence; mutated dates, URLs, hardware titles and failures are synthetic. Keep the stable xAI source identity separate from SpaceX while preserving the current SpaceXSI employer name.
+- Use the shared source smoke with `xai` and logo smoke with `--source xai`. The historical 305-row sanitized board and three detail fixtures preserve real internship/graduate evidence. Project these onto the shared boards and test exact program membership, tenant mismatches, cross-source deduplication and second-board failure. Mutated dates, URLs, hardware titles and failures are synthetic. Keep the stable xAI source identity separate from SpaceX while preserving the current SpaceXSI employer name.
 - Test role-specific graduate statements, coding practice versus professional tenure, optional sections, all supported technical families, independent U.S. location alternatives, advisory totals and validated IDs, quiet bad records and privacy-safe operator attachments. Real shared HTTP recovery/exhaustion, cancellation and durable cooldown tests retain shared retry ownership. The two-pass SQLite/fake-Discord workflow checks both tracks, historical suppression, repeat ingestion and primary/direct/category/All Jobs copies. See [discovery evidence](DIRECT_SCRAPER_CURLS.md#xai--spacexsi).
 
 

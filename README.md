@@ -64,6 +64,8 @@ Cursor checks its full Ashby inventory and confirms an empty board against the [
 
 [Shopify](docs/SOURCES.md#shopify) reads both listings and job details from the careers data API. Completed eligibility checks are cached, and jobs with missing details stay due for the next poll.
 
+The xAI source checks both SpaceX Greenhouse boards for the SpaceXSI program. It keeps its own subscription choice and deduplicates shared jobs by their application links.
+
 Skydio's registered source covers its complete listed Ashby board with local U.S. technical internship/graduate checks and source publication timestamps; see [scope and verification](docs/SOURCES.md#skydio).
 Discord is registered locally with all three officially linked Greenhouse boards and local U.S. technical internship/new-grad checks. The verified inventory currently has no eligible roles; [scope and requests](docs/DIRECT_SCRAPER_CURLS.md#discord). Runtime activation and the companies-4 🇪 notification choice await deployment.
 Stripe's registered source covers U.S. technical internships and new grads, including data and product roles, from its public Greenhouse board; original dates preserve historical suppression. See [coverage and current availability](docs/SOURCES.md#stripe).
