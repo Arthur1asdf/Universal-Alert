@@ -58,6 +58,7 @@ Core application code.
 - `discovery_scope.py` -- Publication scope revisions and checkpoint keys prevent historical backfills
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
+- `icims_availability.py` -- iCIMS sitemap and Jibe search outage evidence and warning details
 - `incremental.py` -- committed listing fingerprints and four unchanged-page hourly boundaries without scheduled rescans
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
 - `oracle_board.py` -- Verified Oracle public search, details, pagination and identity contracts
@@ -66,7 +67,7 @@ Core application code.
 - `public_json.py` -- Bounded public requests, typed unexpected HTML responses, safe diagnostics and early-career helpers
 - `records.py` -- quiet single-job validation guards, nullable Greenhouse internal IDs and raw-row pagination bookkeeping
 - `registry.py` -- COMPANY_SOURCE_REGISTRY mapping
-- `runner.py` -- company collection, cache commits, structured cooldown restoration, refusal backoff and warning policies
+- `runner.py` -- company collection, cache commits, cooldown restoration and poll-level outage decisions
 - `sitemap.py` -- Bounded XML discovery with durable batches and retryable incomplete details
 - `supplier_api.py` -- complete public supplier pagination, local U.S. eligibility and silent initial inventories
 - `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
@@ -516,6 +517,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_http_refusal_evidence.py` -- safe HTTP refusal headers, explicit WAF signals, both clients and rendered PCS alerts
 - `test_humana_company_source.py` -- Humana real internships, synthetic graduates, pagination, eligibility and operator/HTTP regressions
 - `test_ibm_company_source.py`
+- `test_icims_availability.py` -- iCIMS outage correlation, isolation, recovery, saved progress and Discord mention checks
 - `test_immediate_notifications.py` -- immediate card mentions during refresh, opt-out races, overflow recovery and content limits
 - `test_incremental_company_inventory.py` -- registered incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery
 - `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions
