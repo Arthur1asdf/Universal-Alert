@@ -62,7 +62,7 @@ Optiver's registered source covers U.S. technical internships and graduates from
 Walmart's registered source combines four global Workday graduate/entry-level keyword searches and an internship-family query, then filters U.S. locations, technical duties and early-career qualifications locally; see [coverage and current results](docs/SOURCES.md#walmart).
 Cursor checks its full Ashby inventory and confirms an empty board against the [official careers page](docs/SOURCES.md#cursor) after a plain HTTP 404.
 
-[Shopify](docs/SOURCES.md#shopify) reads both listings and job details from the careers data API. Completed eligibility checks are cached, and jobs with missing details stay due for the next poll.
+[Shopify](docs/SOURCES.md#shopify-public-careers-data-api) reads both listings and job details from the careers data API. Completed eligibility checks are cached, and jobs with missing details stay due for the next poll.
 
 The xAI source checks both SpaceX Greenhouse boards for the SpaceXSI program. It keeps its own subscription choice and deduplicates shared jobs by their application links.
 

@@ -194,6 +194,12 @@ latest commit. A migration/startup failure is reported rather than treated as su
 There is no automatic code/database rollback. Inspect logs and use a verified backup
 when recovery requires restoring data. PostgreSQL volumes are never deleted by the updater.
 
+When returning from a temporary release, compare its verified file hashes with
+the proposed checkout before merging. Back up the database and any systemd override.
+If the override selects the temporary release only on the old commit, confirm that
+the updated service runs from the checkout and starts a poll. Then retire the
+override, reload systemd and verify the effective start command and first poll report.
+
 Optional unattended updates:
 
 ```bash
