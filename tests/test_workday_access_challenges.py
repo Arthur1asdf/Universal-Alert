@@ -195,11 +195,13 @@ async def test_only_single_well_formed_challenge_references_reach_the_operator(r
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('batch_kind', ['details', 'micron'])
 @pytest.mark.parametrize('sibling', ['rate_limit', 'longer_challenge', 'schema'])
 async def test_concurrent_failures_preserve_verification_and_longest_delay(
-        sibling, config_factory, monkeypatch):
+        batch_kind, sibling, config_factory, monkeypatch):
     import asyncio
 
+    from job_bot.company_sources.companies.micron import MicronSource
     from job_bot.company_sources.concurrency import detail_batches
     from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
     from test_workday_availability import system
@@ -225,8 +227,11 @@ async def test_concurrent_failures_preserve_verification_and_longest_delay(
                 await complete.wait()
 
         async def fetch(self):
-            async for _ in detail_batches([0, 1, 2], self.request, limit=2):
-                pytest.fail('Partial detail batch')
+            if batch_kind == 'details':
+                async for _ in detail_batches([0, 1, 2], self.request, limit=2):
+                    pytest.fail('Partial detail batch')
+            else:
+                await MicronSource._gather_batch([self.request(0), self.request(1)])
             pytest.fail('Failed requests must stop collection')
 
     async def respond(method, url, **kwargs):
