@@ -58,7 +58,7 @@ Core application code.
 - `discovery_limits.py` -- Operator-visible incomplete inventory bounds without partial success
 - `discovery_scope.py` -- Publication scope revisions and checkpoint keys prevent historical backfills
 - `eligibility.py` -- Shared technical and chip-design titles, tracks, and required-experience checks for company adapters
-- `firefox_client.py` -- bounded, source-specific Firefox transport with shared HTTP error handling
+- `firefox_client.py` -- bounded Firefox reply assembly, transfer diagnostics and shared HTTP handling
 - `firefox_routes.py` -- opt-in board selection for the eleven Firefox sources
 - `firefox_worker.py` -- isolated Workday browser and complete JSON reply writes across pipe limits
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
@@ -514,7 +514,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_feed_normalization.py`
 - `test_feed_pipeline_mvp.py`
 - `test_feed_publisher_mvp.py`
-- `test_firefox_client.py` -- offline Leidos parity, cooldowns, cancellation and operator-visible browser failures
+- `test_firefox_client.py` -- Leidos parity, cooldowns, split replies and operator-visible transfer failures
 - `test_firefox_routes.py` -- source selection, single-browser scheduling, saved deadlines and adapter parity
 - `test_firefox_worker.py` -- board scope, response limits, challenges, stream isolation and partial writes
 - `test_github_feeds_mvp.py`
