@@ -36,6 +36,8 @@ Every operational message that can mention the configured operator must follow t
 
 ## Validation
 
+- DNS tests exercise the HTTP client through the rendered Discord report. A single unresolvable host still alerts. Only a negative lookup for the requested host gets the no-address label, with the endpoint and attempt count but no raw resolver text.
+
 - Firefox transport alerts identify the operation and report the received worker bytes, encoded limit, elapsed time and timeout. An interrupted reply cannot establish the remote HTTP status. The operator report tests cover a 65,536-byte partial reply, early closure, timeout and exclusion of private text.
 
 - Apple token/search HTTP failures preserve request timing and retry ownership through the runner and rendered attachment. Later-page verification regressions assert unread private bodies, no partial ingestion and a saved deadline honored by a fresh runner; token-header timeouts retain the consumed transport attempts and configured limits.

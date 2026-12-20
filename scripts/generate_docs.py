@@ -745,7 +745,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/fixtures/company_sources/epic_ux.html": "sanitized Epic UX internship requirements and application link",
     # utils
     "job_bot/utils/feed_normalization.py": "application URL validation without rewriting, advisory host matching, location validation, text cleaning",
-    "job_bot/utils/http.py": "HTTP clients with anonymous sessions, Workday TLS, Workday and Oracle outage checks, challenge detection and paced retries",
+    "job_bot/utils/http.py": "HTTP clients with target DNS evidence, anonymous sessions, Workday TLS, outage and challenge detection and paced retries",
     "tests/test_workday_tls.py": "Workday TLS scope, certificate verification, pagination/detail retries and preserved challenge backoff",
     "job_bot/utils/proxy_routing.py": "independent company proxy selection, bounded failover, and rate-limit cooldowns",
     "job_bot/utils/html.py": "HTML tag stripping",

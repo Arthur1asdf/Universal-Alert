@@ -413,7 +413,7 @@ Core application code.
 - `async_work.py` -- context-preserving synchronous workers drained before cancellation releases caller locks
 - `feed_normalization.py` -- application URL validation without rewriting, advisory host matching, location validation, text cleaning
 - `html.py` -- HTML tag stripping
-- `http.py` -- HTTP clients with anonymous sessions, Workday TLS, Workday and Oracle outage checks, challenge detection and paced retries
+- `http.py` -- HTTP clients with target DNS evidence, anonymous sessions, Workday TLS, outage and challenge detection and paced retries
 - `normalization.py` -- preserved application URLs, comparison keys, job-field normalization, bounded caches and season detection
 - `notify.py` -- Discord webhook notifications and configured operator mention allowlist
 - `posting_dates.py` -- shared date parsing; only known dates before today are ineligible
