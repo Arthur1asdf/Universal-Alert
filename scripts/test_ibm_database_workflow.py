@@ -13,7 +13,7 @@ from job_bot.utils.http import AsyncHttpClient
 
 
 class NoDiscordPublisher:
-    async def publish_pending(self) -> tuple[int, int]:
+    async def publish_pending(self, *, only_ids=None) -> tuple[int, int]:
         return 0, 0
 
 

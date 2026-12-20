@@ -249,6 +249,8 @@ def _run_summary(stats: Any | None, elapsed_seconds: float, failure_count: int) 
         f"{getattr(stats, 'deliveries_sent', 0)} posted"
         + (f"\nCollection {stats.collection_seconds:.1f}s · publishing {stats.publish_seconds:.1f}s"
            if hasattr(stats, "collection_seconds") else "")
+        + (f" (early passes {stats.early_publish_passes}, times may overlap)"
+           if getattr(stats, "early_publish_passes", 0) else "")
     )
 
 

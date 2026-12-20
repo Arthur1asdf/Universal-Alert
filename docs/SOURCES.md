@@ -67,6 +67,8 @@ Browser-reviewed X posts are optional networking leads delivered to a separate p
 
 ## GitHub Repository Feeds
 
+GitHub and Jobright feeds can trigger delivery independently after a successful snapshot. Initial baselines remain silent. Skipped, unchanged, failed and fallback results do not trigger early sends. The final sweep still checks eligible queued work.
+
 Parsed from markdown tables or JSON files in public GitHub repos. Polled every 5 minutes via conditional requests (ETag/Last-Modified). Each feed has a stable source code (e.g. `DS-2` through `DS-11`) shown in Discord footers — see `SOURCE_CODES.md` for the full mapping.
 
 | Source ID | Label | Repository | File | Track |
@@ -117,6 +119,10 @@ Features: ISP proxies and employer link resolution (replaces Jobright wrapper UR
 Transport: every Jobright request -- window, listing fallback, and link resolution -- leaves through a Chrome-impersonating curl_cffi client (`ImpersonatingHttpClient`); other feeds use the shared aiohttp client. The configured ISP proxy pool applies per request.
 
 ## Company API Sources
+
+Only a completed source signals early delivery. Intermediate checkpoints, verification or rate-limit waits and incomplete inventories do not trigger it. Discovery baselines, publication eligibility, per-source scheduling and provider outage grouping still apply.
+
+Ingestion tracks new primary deliveries and newly inserted direct-copy requests separately from new-job counts. A direct source can supply a missing category copy of an already published job. Repeated observations with an existing copy or receipt do not request another send.
 
 The [custom careers sitemap audit](CUSTOM_CAREERS_SITEMAP_AUDIT.md) measures all 46 custom/branded sources and marks 14 for future sitemap work, with NVIDIA provisional after HTTP 429. It separates listing, verification, setup and detail costs and identifies usable job XML. These marks are a migration queue; current collection routes remain unchanged.
 

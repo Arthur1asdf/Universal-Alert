@@ -433,7 +433,7 @@ def test_registry_constructs_nvidia():
 
 
 class StubPublisher:
-    async def publish_pending(self) -> tuple[int, int]:
+    async def publish_pending(self, *, only_ids=None) -> tuple[int, int]:
         return 0, 0
 
 
