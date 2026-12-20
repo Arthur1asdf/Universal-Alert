@@ -7,7 +7,6 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from itertools import islice
-from typing import Protocol
 
 from job_bot.company_sources.coverage import aggregator_source_ids, direct_source_for_company
 from job_bot.database import Database, FEED_INGEST_BATCH_SIZE, FeedIngestInput
@@ -20,6 +19,7 @@ from job_bot.github_feeds import (
     JobObservation,
 )
 from job_bot.models import AppConfig
+from job_bot.poll_publisher import PendingPublisher
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult, scrape_context
 from job_bot.utils.feed_normalization import (
     has_explicit_foreign_role_location,
@@ -30,10 +30,6 @@ from job_bot.utils.normalization import (
     normalize_job_posting,
 )
 from job_bot.utils.posting_dates import is_publishable_date
-
-
-class PendingPublisher(Protocol):
-    async def publish_pending(self) -> tuple[int, int]: ...
 
 
 @dataclass

@@ -27,6 +27,7 @@ from job_bot.company_sources.registry import (
 from job_bot.database import Database
 from job_bot.feed_pipeline import FeedPipeline, ObservationIngestStats
 from job_bot.models import AppConfig
+from job_bot.poll_publisher import PollPublisher
 from job_bot.scrape_diagnostics import ScrapeFailure, ScrapeSourceResult, scrape_context
 from job_bot.utils.http import (
     AsyncHttpClient, DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS, HttpResponseError, OracleUnavailableError,
@@ -111,6 +112,7 @@ class CompanySourceRunStats:
 class CompanySourcePipelineStats:
     collection_seconds: float = 0.0
     publish_seconds: float = 0.0
+    early_publish_passes: int = 0
     sources_checked: int = 0
     sources_skipped: int = 0
     observations: int = 0
@@ -800,7 +802,11 @@ class CompanySourcePipeline:
             stats.errors.append("company source run already in progress")
             return stats
 
-        async with self._lock, scrape_context("initialize HTTP client", stats=stats) as context:
+        async with (
+            self._lock,
+            scrape_context("initialize HTTP client", stats=stats) as context,
+            PollPublisher(self.feed_pipeline.publisher, stats, time.monotonic) as publishing,
+        ):
             semaphore = asyncio.Semaphore(max(1, self.config.source_concurrency))
             browser = asyncio.Lock()
 
@@ -825,10 +831,15 @@ class CompanySourcePipeline:
                     # Each source owns its HTTP session/cookies; the route lives
                     # across polls, independently of Jobright and other sources.
                     async with factory(**options) as http_client:
-                        return await self.runner.run(
+                        result = await self.runner.run(
                             source_key, http_client, proxy_route=route,
                             queue_wait_seconds=queue_wait_seconds, defer_icims=True,
                         )
+                # Never publish from a checkpoint callback, failed fetch or cooldown.
+                if (isinstance(result, CompanySourceRunStats) and not result.skipped
+                        and not result.unavailable and not result.html_warning and not result.retry_pending):
+                    publishing.ready(result.ready_ids)
+                return result
 
             context.stage = "collect company sources"
             with _measure(stats, "collection_seconds"):
@@ -860,15 +871,14 @@ class CompanySourcePipeline:
 
             context.stage = "publish pending deliveries"
             try:
-                with _measure(stats, "publish_seconds"):
-                    sent, reconciled = await self.feed_pipeline.publisher.publish_pending()
+                await publishing.finish()
             finally:
+                stats.publish_seconds = publishing.elapsed
+                stats.early_publish_passes = publishing.passes
                 self.logger.info(
-                    "company_pipeline_timing collection_seconds=%.3f publish_seconds=%.3f",
-                    stats.collection_seconds, stats.publish_seconds,
+                    "company_pipeline_timing collection_seconds=%.3f publish_seconds=%.3f early_publish_passes=%s",
+                    stats.collection_seconds, stats.publish_seconds, stats.early_publish_passes,
                 )
-            stats.deliveries_sent = sent
-            stats.deliveries_reconciled = reconciled
             self.logger.info(
                 "company_source_run_finished sources=%s observations=%s rejected=%s "
                 "created=%s duplicates=%s queued=%s suppressed=%s sent=%s errors=%s",

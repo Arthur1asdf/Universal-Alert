@@ -25,6 +25,35 @@ from test_log_threads import setup_logs
 SECTIONS = ('Operation:', 'Observed:', 'Metrics:', 'Expected:', 'Impact:', 'Next:', 'Cause:')
 
 
+@pytest.mark.asyncio
+async def test_early_delivery_error_reaches_operator_without_replaying_or_exposing_text(config_factory):
+    from job_bot.company_sources.runner import CompanySourcePipelineStats
+    from job_bot.poll_publisher import PollPublisher
+
+    router, _ = setup_logs(config_factory)
+    router.config.discord_alert_user_id = 123
+    reporter = ScrapeStatusReporter(router.config, log_threads=router)
+    reporter.bind_client(router.client)
+    publisher = SimpleNamespace(publish_pending=AsyncMock(side_effect=[
+        RuntimeError("private database detail"), (0, 1),
+    ]))
+    stats = CompanySourcePipelineStats()
+    async with PollPublisher(publisher, stats, asyncio.get_running_loop().time) as worker:
+        worker.ready([1, 2])
+        await asyncio.sleep(0)
+        worker.ready([3])
+        await worker.finish()
+    assert publisher.publish_pending.await_count == 2 and stats.deliveries_reconciled == 1
+    assert len(reporter._failures(stats, None)) == 1
+    await reporter.report(feed_group="company_sources", elapsed_seconds=5, stats=stats)
+    thread = await router.thread_for("company_sources")
+    report = thread.files[0].decode()
+    assert thread.contents[0] == "<@123>"
+    assert all(s in report for s in (*SECTIONS, "publish ready deliveries", "selected_jobs=2",
+                                      "Delivery pass took", "final pass", "markers"))
+    assert "private database detail" not in report + str(thread.sent[0].to_dict())
+
+
 def test_all_owned_error_log_events_have_reviewed_recovery_policies():
     root = Path(__file__).resolve().parents[1]
     events = {}

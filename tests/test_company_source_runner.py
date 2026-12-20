@@ -56,7 +56,7 @@ async def test_company_failure_retains_source_when_recording_and_publishing_also
 
 
 class StubPublisher:
-    async def publish_pending(self) -> tuple[int, int]:
+    async def publish_pending(self, *, only_ids=None) -> tuple[int, int]:
         return 0, 0
 
 
