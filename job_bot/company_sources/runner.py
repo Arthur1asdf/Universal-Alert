@@ -707,20 +707,21 @@ class CompanySourceRunner:
                                   exc_info=(type(record_error), record_error, record_error.__traceback__))
 
     async def resolve_icims_failures(self, results: list) -> None:
-        """Only two independent iCIMS sitemap failures can corroborate Jibe timeouts."""
-        affected = {run.stats.source_key for run in results if isinstance(run, _FailedRun)}
-        shared_outage = icims_availability.SITEMAPS.keys() <= affected
+        """Classify deferred first requests together before recording or alerting."""
+        affected = {run.stats.source_key: run.error.scrape_failure
+                    for run in results if isinstance(run, _FailedRun)}
+        signal = icims_availability.outage_signal(affected)
         for index, run in enumerate(results):
             if not isinstance(run, _FailedRun):
                 continue
             stats = run.stats
-            if shared_outage:
+            if signal:
                 stats.outage_label = icims_availability.OUTAGE_LABEL
                 stats.warning_details.append(icims_availability.outage_warning(
                     stats.source_key, COMPANY_SOURCE_REGISTRY[stats.source_key].company_name,
                     run.error.scrape_failure, len(affected),
                 ))
-                run.metadata.update(availability_signal="icims_gateway_outage", affected_boards=len(affected))
+                run.metadata.update(availability_signal=signal, affected_boards=len(affected))
             await self._record_failure(run)
             results[index] = stats if stats.unavailable else run.error
 
