@@ -129,8 +129,9 @@ Wells Fargo and the other shared Workday boards verify repeated pages against a 
    comparison keys never rewrite the clickable URL.
 4. New eligible jobs are queued on their job rows. `TrackChannelPublisher` sends them and
    records the Discord receipt. Message markers allow recovery after interrupted sends.
-   When a company scraper finishes, its newly queued jobs can post while other
-   companies are still fetching. The poll ends with a check for pending deliveries.
+   When a company scraper or core feed finishes and saves its results, its new
+   jobs can post while other sources are still fetching. Each poll ends with a
+   check for pending deliveries.
    Before sending, it also suppresses confirmed duplicates of jobs already sent to that
    channel, including older queued duplicates, preventing repeat posts and subscriber pings.
 5. Optional category mirrors organize successful posts into permanent threads. Daily

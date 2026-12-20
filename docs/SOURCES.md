@@ -67,6 +67,8 @@ Browser-reviewed X posts are optional networking leads delivered to a separate p
 
 ## GitHub Repository Feeds
 
+GitHub and Jobright feeds can trigger delivery independently after a successful snapshot. Initial baselines remain silent. Skipped, unchanged, failed and fallback results do not trigger early sends. The final sweep still checks eligible queued work.
+
 Parsed from markdown tables or JSON files in public GitHub repos. Polled every 5 minutes via conditional requests (ETag/Last-Modified). Each feed has a stable source code (e.g. `DS-2` through `DS-11`) shown in Discord footers — see `SOURCE_CODES.md` for the full mapping.
 
 | Source ID | Label | Repository | File | Track |
