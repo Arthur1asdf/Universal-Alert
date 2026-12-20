@@ -117,11 +117,11 @@ Optional Jobright/Microsoft proxy files belong outside the checkout, for example
 readable by `jobbot` with mode `0640`, and configure their absolute paths. Do not use
 local Mac paths. Each source's proxy settings are independent; see [sources](../docs/SOURCES.md).
 
-### Optional Workday browser image
+### Optional Firefox image
 
 Build the local image with `sudo docker build -t cs-job-poster-firefox:1.66.1 - < deploy/workday-firefox.Dockerfile` on the Ubuntu x86-64 VPS. The empty build context keeps the repository and deployment credentials out of the image. The bot supplies the worker code at launch. Rebuild the image before activating a new Playwright version.
 
-Set `WORKDAY_FIREFOX_ENABLED=true` in the service environment and restart the bot. Check the `workday_firefox_enabled` log for the selected keys. The app user needs the existing Docker access. Retain the local image across updates. Each selected source launches a fresh container only when due. To revert, set the flag to false and restart. Both modes respect stored cooldowns.
+Set `WORKDAY_FIREFOX_ENABLED=true` for the eleven Workday sources or `RIPPLING_FIREFOX_ENABLED=true` for Rippling in the service environment. Both can be enabled together. Restart the bot and check the `company_firefox_enabled` log for the selected keys and `browser_limit=1`. The app user needs the existing Docker access. Retain the local image across updates. Each selected source launches a fresh container only when due. To revert either group, set its flag to false and restart. Both modes respect stored cooldowns.
 
 ## 3. Back up existing data, then start
 

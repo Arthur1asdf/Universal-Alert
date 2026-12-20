@@ -42,7 +42,7 @@ Personal X feed curation uses the signed-in Google Chrome session through a loca
 | `tests/` | Development only | Automated tests and source-response fixtures. The running bot does not load these. |
 | `scripts/` | Development/operations | Documentation generation, source checks, Discord smoke testing, database readiness, and SQLite import. |
 | `skills/` | Codex development workflows | Company-name-only direct-scraper discovery and integration; not loaded by the running bot. |
-| `deploy/` | Deployment only | VPS setup, service definitions, update scripts, environment examples and the [optional Workday Firefox image](deploy/single-vps.md#optional-workday-browser-image). |
+| `deploy/` | Deployment only | VPS setup, service definitions, update scripts, environment examples and the [optional Firefox image](deploy/single-vps.md#optional-firefox-image). |
 | `docs/` | Documentation | Architecture, source inventory, file map, contributing, and adapter guides. |
 | `.github/` | Repository automation | CI, deployment workflows, and issue templates. |
 | `.githooks/` | Local Git automation | Refreshes the structure document after commits and flags other docs for review. |
@@ -223,7 +223,8 @@ settings and no `_DEV` variants:
 
 | Personal setting | Purpose |
 | --- | --- |
-| `WORKDAY_FIREFOX_ENABLED` | Defaults to false. After [installing the image](deploy/single-vps.md#optional-workday-browser-image), enable Firefox for [eleven Workday sources](docs/SOURCES.md#company-api-transport). They use Firefox’s own User-Agent. |
+| `WORKDAY_FIREFOX_ENABLED` | Defaults to false. After [installing the image](deploy/single-vps.md#optional-firefox-image), enable Firefox for [eleven Workday sources](docs/SOURCES.md#company-api-transport). They use Firefox’s own User-Agent. |
+| `RIPPLING_FIREFOX_ENABLED` | Defaults to false. Enable Firefox independently for [Rippling](docs/SOURCES.md#rippling) with the same image, browser identity and single-browser limit. |
 | `WORKDAY_COPY_CHANNEL_ID` | Separate text channel receiving Workday URLs; blank disables. Requires View Channel and Send Messages. |
 | `WORKDAY_COPY_TRACK` | `intern` (default; `internship` also accepted) or `new_grad`, selecting one consolidated track. |
 | `WORKDAY_COPY_THREAD` | Category key such as `swe` (default), or an exact Discord thread ID within that selected track. |
