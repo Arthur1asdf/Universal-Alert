@@ -229,7 +229,12 @@ async def test_ready_pass_sends_only_selected_pending_jobs_and_retains_recovery(
         pub.bind_client(FakeClient(channel))
         selected = {ready["id"], uncertain["id"]}
         assert await pub.publish_pending(only_ids=selected) == (1, 0)
+        cursor = await db.get_digest_cursor(111)
+        assert cursor is not None
+        brief_rows = await db.list_sent_deliveries_since(channel_id=111, sent_after=cursor)
+        assert [row["id"] for row in brief_rows] == [ready["id"]]
         assert await pub.publish_pending(only_ids=selected) == (0, 0)
+        assert await db.get_digest_cursor(111) == cursor
         assert len(channel.sent) == 1
         assert {row["id"] for row in await db.list_deliveries_for_send(111)} == {other["id"], uncertain["id"]}
         pub._publish_digest_if_due.assert_not_awaited()

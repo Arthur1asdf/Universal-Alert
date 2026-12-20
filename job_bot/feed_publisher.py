@@ -180,8 +180,9 @@ class TrackChannelPublisher:
         ) as http_client:
             for channel_id in sorted(channel_ids):
                 try:
-                    if only_ids is None:
-                        await self._initialize_digest_cursor(channel_id)
+                    # The first post on a new channel must fall inside its Daily
+                    # Brief window even when it precedes the first full sweep.
+                    await self._initialize_digest_cursor(channel_id)
                     channel_sent, channel_reconciled = await self._publish_channel(
                         channel_id,
                         http_client=http_client,
