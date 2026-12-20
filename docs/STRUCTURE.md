@@ -71,7 +71,7 @@ Core application code.
 - `runner.py` -- company collection, cache commits, cooldown restoration and poll-level outage decisions
 - `sitemap.py` -- Bounded XML discovery with durable batches and retryable incomplete details
 - `supplier_api.py` -- complete public supplier pagination, local U.S. eligibility and silent initial inventories
-- `talentbrew_board.py` -- Bounded TalentBrew API discovery and public JobPosting validation
+- `talentbrew_board.py` -- Bounded TalentBrew discovery and depth-limited JSON-LD validation
 - `workday_board.py` -- Public Workday CXS collection with order-independent current-head rewind verification
 - `workday_urls.py` -- Employer-host and posting validation independent of public Workday board names
 - `certificates/sectigo_public_server_authentication_ca_dv_r36.pem` -- Public Sectigo DV R36 intermediate for RippleMatch; full trusted-root chain still required
@@ -433,7 +433,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_added_company_sources.py` -- Capital One/Notion contracts and Adobe concurrency, cancellation, cooldown, privacy, and eligibility regressions
 - `test_added_greenhouse_sources.py` -- New Greenhouse registrations: real controls, synthetic tracks and operator evidence
 - `test_added_source_detail_policy.py` -- New detail sources: isolated 403 skips and atomic 401/429/503 failures
-- `test_added_talentbrew_sources.py` -- TalentBrew collection, Citi literal-whitespace parsing and operator regressions
+- `test_added_talentbrew_sources.py` -- TalentBrew collection, Citi whitespace, JSON depth limits and operator evidence
 - `test_added_workday_sources.py` -- Added Workday employer and boundary/operator regression coverage
 - `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`

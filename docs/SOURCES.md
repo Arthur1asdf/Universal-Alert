@@ -1213,6 +1213,8 @@ Read-only local comparison on 2026-10-16: run each complete adapter with `detail
 
 ### Citi — verified 2026-10-27
 
+- The shared Citi and Arm reader limits each JSON-LD script to 128 nested containers. Exceeding the limit stops collection and reports both the observed depth and the limit without page contents.
+
 - `company_api_citi`: public TalentBrew GET results API, country facet6252001, 100-row pages through empty page13. All1,166 U.S. jobs,47 technical/early-career candidate details, seven internships/seven graduates. Summer analyst and full-time analyst qualification evidence supplements explicit track titles; Technology programs include production support/application development/cybersecurity.
 - JSON-LD details validate original date, U.S. structured addresses, employer CITI, matching public listing and an actual Citi Workday application link. Full rendered-site pagination parity remains unverified; official page configuration identifies the exact search API.
 - Citi alone permits literal tabs, newlines and carriage returns inside JSON-LD strings. The reported Python Developer detail (`102161068544`) contained 16 literal tabs in its description; its structured record and matching Apply link parse with this allowance. Other literal control characters, invalid JSON syntax and ambiguous JobPosting records still fail before ingestion; eligibility and identity checks remain unchanged.

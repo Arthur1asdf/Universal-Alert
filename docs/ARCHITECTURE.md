@@ -408,6 +408,8 @@ Environment settings are loaded at startup. Pending and suppressed deliveries fo
 
 ### Company pagination boundaries
 
+- TalentBrew validates JSON-LD nesting iteratively before extracting JobPosting data, keeping the same depth limit across Python versions.
+
 - Microsoft uses public PCS search with `sort_by=timestamp`, the broad U.S. scope without seniority facets, one-second request pacing and shared listing/detail caches. Northrop uses the same collector with its own eligibility parser and two-second request spacing. PCS error metrics include the configured request-start interval; HTTP refusals retain measured progress and safe response evidence without changing retry policy. Old sitemap checkpoints remain unused; separate cache keys establish an initial API inventory. Fatal API/detail failures discard the current uncommitted snapshot; shared HTTP retries, blocked-detail skips and durable 429 cooldowns apply. Existing requisition identities, original dates, no-backfill policy, publishing destinations and notification choice remain unchanged; no schema or scheduler was added.
 - Netflix advances through matching duplicate-only pages, which can occur between a short page and its empty boundary. Repeated public records deduplicate; conflicts fail with query/offset/first-record positions and measured HTTP evidence. Its existing bounded polling window remains unchanged.
 
