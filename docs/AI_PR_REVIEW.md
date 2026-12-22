@@ -6,7 +6,7 @@
 2. Merge the [workflow](../.github/workflows/ai-review.yml) into the default branch through the normal deployment process. The workflow cannot review the PR that first introduces it. Opening or reopening a PR, pushing a new revision or marking a draft ready triggers a review. Existing open PRs need a new event.
 3. Check the **AI pull request review** run and the comment on the next PR. Findings are advisory. Missing credentials, failed requests and invalid results make the review job fail and trigger an incomplete notice. Correct the problem and rerun all jobs. Publication also requires GitHub to grant the workflow pull request write access.
 
-Each eligible event can make three billable API requests, including for drafts and public forks. Monitor project spend and apply appropriate provider limits before activation. A newer run cancels the previous run for the same PR. Requests already sent can still incur usage.
+Each eligible event can make three billable API requests, including for drafts and public forks. Monitor project spend and apply appropriate provider limits before activation. A newer review cancels an older review job for the same PR. Requests already sent can still incur usage.
 
 ## How to read the findings
 
@@ -31,4 +31,6 @@ Each reviewer can return up to five findings. P0 indicates critical impact, P1 h
 
 The [publisher](../scripts/pr_comment.py) creates one advisory comment in the pull request conversation. It links the workflow run and names the reviewed commit. Subsequent runs update the comment matching both the review marker and the GitHub Actions bot identity. Other contributors' comments stay untouched.
 
-The publisher compares the current head and base commits before and after looking for the comment. It skips closed or superseded reviews. Verify the commit shown before relying on a report. An absent report produces an incomplete notice. If publishing itself fails, inspect the workflow run in Actions.
+Only one comment job per PR can run at a time. A new push lets an active write finish so the next job can find and update the same comment. The publisher checks the current head and base commits before and after looking for the comment. It skips closed or superseded reviews. Verify the commit shown before relying on a report, especially during a push.
+
+An absent report produces an incomplete notice. If publication fails, inspect the workflow run in Actions. When GitHub does not confirm a write, check the PR before rerunning the comment job. The write may have succeeded.
