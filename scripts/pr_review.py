@@ -197,13 +197,16 @@ async def report(files: list, total: int, key: str) -> tuple[str, bool]:
     if not included:
         return f"Review incomplete. No eligible text patches among {total} changed files. Review manually.", False
     sections = [f"Submitted {included} of {total} changed files for advisory review."]
-    if included != total:
+    if len(files) != total:
+        sections.append(f"**Review incomplete.** GitHub returned {len(files)} of {total} expected files. "
+                        "Check the PR files and pagination before rerunning. Inspect missing files manually.")
+    if included != len(files):
         sections.append("**Partial coverage.** Inspect omitted files manually. Patches may be missing, "
                         "sensitive, incomplete or over the size limit.")
     results = await asyncio.gather(*(review(name, data, anchors, key) for name in ROLES))
     for label, (body, _) in zip(ROLES.values(), results):
         sections.append(f"### {label}\n{body}")
-    return "\n\n".join(sections), all(ok for _, ok in results)
+    return "\n\n".join(sections), len(files) == total and all(ok for _, ok in results)
 
 
 def read_files(stream, total: int) -> list:

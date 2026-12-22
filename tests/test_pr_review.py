@@ -152,6 +152,18 @@ async def test_report_has_no_key_or_partial_coverage_is_incomplete(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_short_github_file_list_cannot_pass_even_if_all_reviewers_pass(monkeypatch):
+    def clean_review(*_):
+        return {"verdict": "PASS", "findings": []}
+
+    monkeypatch.setattr(pr_review, "request_review", clean_review)
+    body, complete = await pr_review.report([patch_file()], 2, "key")
+    assert not complete
+    assert "Review incomplete" in body and "GitHub returned 1 of 2" in body
+    assert body.count("No actionable issues found") == 3
+
+
+@pytest.mark.asyncio
 async def test_other_findings_survive_one_invalid_review(monkeypatch):
     def respond(name, data, key):
         if name == "code":
