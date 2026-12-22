@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import tomllib
+from urllib.error import HTTPError
 
 import pytest
 
@@ -166,6 +169,83 @@ async def test_other_findings_survive_one_invalid_review(monkeypatch):
     assert "job_bot/example.py:1" in result and "Test dev routing" in result
     assert "Wrong channel" in result and "No actionable" in result and "Incomplete" in result
     assert "never print" not in result
+
+
+def _run_cli(input_text, **env_updates):
+    result = subprocess.run(
+        [sys.executable, "-I", "scripts/pr_review.py"],
+        input=input_text,
+        text=True,
+        capture_output=True,
+        cwd=pr_review.ROOT,
+        env={"OPENAI_API_KEY": "dummy-review-key", **env_updates},
+    )
+    return result.returncode, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("input_text", [
+    '{"private_payload": "do-not-leak"}',
+    "not-json",
+    '[{"filename": "x.py", "changes": 1}]',
+    '[[{"filename": "do-not-leak", "changes": 1, "patch": {}}]]',
+    '[[{"filename": "do-not-leak", "changes": -1}]]',
+    '[[null]]',
+])
+def test_cli_rejects_malformed_files_json_without_tracebacks_or_raw_input(input_text):
+    code, output = _run_cli(input_text, CHANGED_FILES="1")
+    assert code != 0
+    assert "Review incomplete" in output and "GitHub" in output
+    assert "do-not-leak" not in output and "Traceback" not in output
+
+
+@pytest.mark.parametrize("changed_files", [None, "oops", "-1"])
+def test_cli_rejects_missing_or_invalid_changed_files_cleanly(changed_files):
+    env = {} if changed_files is None else {"CHANGED_FILES": changed_files}
+    code, output = _run_cli("[]", **env)
+    assert code != 0
+    assert "Review incomplete" in output and "GitHub" in output
+    assert "Traceback" not in output and "ValueError" not in output
+
+
+@pytest.mark.parametrize("status", [401, 429, 500])
+@pytest.mark.asyncio
+async def test_review_reports_http_status_elapsed_timeout_and_no_retry(status, monkeypatch):
+    def fail(*_):
+        raise HTTPError("https://api.openai.com/v1/responses", status, "private upstream detail", {}, None)
+
+    monkeypatch.setattr(pr_review, "request_review", fail)
+    body, complete = await pr_review.review("code", "[]", {}, "key")
+    assert not complete
+    assert "Incomplete" in body and "OpenAI" in body and str(status) in body
+    assert "elapsed" in body and str(pr_review.TIMEOUT) in body and "timeout" in body
+    assert "no automatic retry" in body
+    assert "private upstream detail" not in body
+
+
+@pytest.mark.asyncio
+async def test_review_reports_http_200_malformed_json_as_safe_incomplete_without_retry(monkeypatch):
+    class Response:
+        status = 200
+
+        def __enter__(self):
+            return self
+        def __exit__(self, *_):
+            return False
+        def read(self, _):
+            return b"{private-response-token"
+
+    class Opener:
+        def open(self, *_args, **_kwargs):
+            return Response()
+
+    monkeypatch.setattr(pr_review, "build_opener", lambda *_: Opener())
+    body, complete = await pr_review.review("security", "[]", {}, "key")
+    assert not complete
+    assert "Incomplete" in body and "OpenAI" in body
+    assert "elapsed" in body and str(pr_review.TIMEOUT) in body and "timeout" in body
+    assert "no automatic retry" in body
+    assert "private-response-token" not in body
+    assert "HTTP 200" in body and "23 bytes" in body
 
 
 def test_never_send_a_patch_that_looks_like_a_credential_or_incomplete_change():

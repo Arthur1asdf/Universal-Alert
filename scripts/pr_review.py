@@ -7,10 +7,11 @@ import json
 import os
 import re
 import sys
+import time
 import tomllib
 from http.client import HTTPException
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,6 +100,22 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+class ReviewUnavailable(ValueError):
+    """Only constructed with bounded, public diagnostics."""
+
+
+def parse_response(raw: bytes) -> dict:
+    result = json.loads(raw)
+    if result["status"] != "completed":
+        raise ValueError("Incomplete response")
+    messages = [item for item in result["output"] if item["type"] == "message"]
+    [message] = messages
+    [part] = message["content"]
+    if part["type"] != "output_text":
+        raise ValueError("No review text")
+    return json.loads(part["text"])
+
+
 def request_review(name: str, data: str, key: str) -> dict:
     role = tomllib.loads((ROOT / ".codex/agents" / f"{name}-reviewer.toml").read_text())
     payload = {
@@ -111,15 +128,16 @@ def request_review(name: str, data: str, key: str) -> dict:
     request = Request("https://api.openai.com/v1/responses", data=json.dumps(payload).encode(),
                       headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
     with build_opener(NoRedirect()).open(request, timeout=TIMEOUT) as response:
-        result = json.loads(response.read(1_000_000))
-    if result["status"] != "completed":
-        raise ValueError("Incomplete response")
-    messages = [item for item in result["output"] if item["type"] == "message"]
-    [message] = messages
-    [part] = message["content"]
-    if part["type"] != "output_text":
-        raise ValueError("No review text")
-    return json.loads(part["text"])
+        status = getattr(response, "status", None) or "unavailable"
+        try:
+            raw = response.read(1_000_000)
+        except (HTTPException, OSError) as exc:
+            reason = "client timeout" if isinstance(exc, TimeoutError) else "body read failed"
+            raise ReviewUnavailable(f"HTTP {status}, {reason}, size unavailable") from None
+    try:
+        return parse_response(raw)
+    except (KeyError, TypeError, ValueError, RecursionError):
+        raise ReviewUnavailable(f"HTTP {status}, {len(raw)} bytes read, response could not be validated") from None
 
 
 def literal(value: str, limit: int) -> str:
@@ -152,16 +170,24 @@ def render(result: dict, anchors: dict) -> str:
 
 
 async def review(name: str, data: str, anchors: dict, key: str) -> tuple[str, bool]:
+    start = time.monotonic()
     try:
         result = await asyncio.to_thread(request_review, name, data, key)
         return render(result, anchors), result["verdict"] != "BLOCKED"
     except HTTPError as exc:
-        reason = f"OpenAI returned HTTP {exc.code}"
+        reason = f"HTTP {exc.code}, error body withheld"
+    except ReviewUnavailable as exc:
+        reason = str(exc)
     except TimeoutError:
-        reason = f"OpenAI did not respond within {TIMEOUT} seconds"
+        reason = "server did not respond before the client timeout, HTTP status unavailable"
+    except URLError as exc:
+        reason = ("client timeout" if isinstance(exc.reason, TimeoutError) else "connection failed")
+        reason += ", HTTP status unavailable"
     except (ValueError, KeyError, TypeError, OSError, HTTPException):
-        reason = "the request failed or the response could not be validated"
-    return f"Incomplete. {reason}. Check the API settings and rerun this workflow.", False
+        reason = "request or finding could not be validated, HTTP evidence unavailable"
+    return (f"Incomplete. OpenAI review failed ({reason}, elapsed {time.monotonic() - start:.2f}s, "
+            f"socket timeout {TIMEOUT} seconds). No verdict for this role, no automatic retry. "
+            "Check API access, usage limits and model settings, then rerun the workflow."), False
 
 
 async def report(files: list, total: int, key: str) -> tuple[str, bool]:
@@ -180,9 +206,36 @@ async def report(files: list, total: int, key: str) -> tuple[str, bool]:
     return "\n\n".join(sections), all(ok for _, ok in results)
 
 
-if __name__ == "__main__":
-    pages = json.load(sys.stdin)
+def read_files(stream, total: int) -> list:
+    pages = json.load(stream)
+    if total < 0 or not isinstance(pages, list) or not all(isinstance(page, list) for page in pages):
+        raise ValueError("Expected GitHub files pages")
     files = [file for page in pages for file in page]
-    summary, complete = asyncio.run(report(files, int(os.environ["CHANGED_FILES"]), os.getenv("OPENAI_API_KEY", "")))
+    for file in files:
+        if (not isinstance(file, dict) or not isinstance(file.get("filename"), str) or not file["filename"]
+                or type(file.get("changes")) is not int or file["changes"] < 0
+                or (file.get("patch") is not None and not isinstance(file["patch"], str))):
+            raise ValueError("Invalid GitHub file metadata")
+    if len(files) > total or len({file["filename"] for file in files}) != len(files):
+        raise ValueError("Inconsistent GitHub files list")
+    return files
+
+
+def main() -> int:
+    key = os.getenv("OPENAI_API_KEY", "")
+    start = time.monotonic()
+    try:
+        total = int(os.environ["CHANGED_FILES"])
+        files = read_files(sys.stdin, total) if key else []
+        summary, complete = asyncio.run(report(files, total, key))
+    except (KeyError, ValueError, RecursionError):
+        print(f"Review incomplete. Invalid GitHub changed file count or patch data "
+              f"(elapsed {time.monotonic() - start:.2f}s). No verdict, no automatic retry. "
+              "Check the PR files step and CHANGED_FILES, then rerun the workflow.")
+        return 1
     print(summary)
-    sys.exit(0 if complete else 1)
+    return 0 if complete else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
