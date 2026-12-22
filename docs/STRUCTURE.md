@@ -564,6 +564,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_posting_dates.py`
 - `test_posting_identity.py` -- posting-ID parsing, company acronyms, missing/conflicting states, and warning evidence
 - `test_posting_warnings.py` -- metadata-conflict warnings, local message links, deleted targets, and unavailable history
+- `test_pr_review.py` -- review coverage, input isolation, API failures and safe evidence rendering
 - `test_proctergamble_company_source.py` -- P&G real both-track fixtures, quiet record skips, pagination, safe operator failures and cooldowns
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
 - `test_public_json_source.py` -- Shared public JSON/HTML classification, recovery, operator diagnostics, privacy and collection bounds
@@ -803,6 +804,7 @@ Utility and smoke-test scripts.
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging
 - `import_sqlite_to_postgres.py`
 - `post_x_digest.py` -- X hiring, tech recap and reading bulletins with resumable link-first REST delivery
+- `pr_review.py` -- bounded patch preparation, three read-only review requests and validated findings
 - `repair_direct_logos.py` -- audited Discord thumbnail repair across configured channels and primary All Jobs threads; dry-run by default
 - `repair_source_footers.py` -- audited historical job footer migration with ownership, cutoff and edit verification
 - `smoke_company_logos.py` -- read-only bounded HTTP and image-signature checks for the company logo catalog
@@ -830,6 +832,17 @@ Maintained Codex workflows; install or link into a local Codex skills directory.
 
 - `SKILL.md` -- Codex company-name discovery, public API verification, adapter integration, and validation workflow
 - `agents/openai.yaml` -- skill display metadata and company-name invocation prompt
+
+## .codex/
+
+Local Codex workflow configuration and specialist roles.
+
+
+### .codex/agents/
+
+- `code-reviewer.toml` -- independent correctness and regression review
+- `scraper-reviewer.toml` -- scraper coverage, checkpoints and registration review
+- `security-reviewer.toml` -- security, data integrity and operational safety review
 
 ## deploy/
 
@@ -880,6 +893,7 @@ Company CSV used for daily-digest priority flair; not an ATS crawl list.
 
 Maintained project guides; only STRUCTURE.md is generated.
 
+- `AI_PR_REVIEW.md` -- reviewer roles, coverage limits and interpretation of advisory findings
 - `ALERTS.md` -- mandatory evidence, metrics, privacy and recovery requirements for every operator ping
 - `ARCHITECTURE.md` -- runtime behavior, persistence, and recovery
 - `COMPANY_LOGOS.md` -- verified company-logo URLs, provenance, maintenance and onboarding contract
