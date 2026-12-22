@@ -45,7 +45,7 @@ Personal X feed curation uses the signed-in Google Chrome session through a loca
 | `skills/` | Codex development workflows | Company-name-only direct-scraper discovery and integration; not loaded by the running bot. |
 | `deploy/` | Deployment only | VPS setup, service definitions, update scripts, environment examples and the [optional Firefox image](deploy/single-vps.md#optional-firefox-image). |
 | `docs/` | Documentation | Architecture, source inventory, file map, contributing, and adapter guides. |
-| `.github/` | Repository automation | CI, deployment workflows, and issue templates. |
+| `.github/` | Repository automation | CI, [advisory AI reviews](docs/AI_PR_REVIEW.md), deployment workflows and issue templates. |
 | `.githooks/` | Local Git automation | Refreshes the structure document after commits and flags other docs for review. |
 
 The unused older bot, publisher, scheduler, source adapters, ATS board discovery,

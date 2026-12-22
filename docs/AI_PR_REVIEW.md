@@ -1,5 +1,13 @@
 # AI pull request review
 
+## Activation
+
+1. Store a dedicated OpenAI API key with Responses access and billing in the repository's Actions secrets as `OPENAI_API_KEY`. Keep it out of the bot environment. The default model is `gpt-5-mini`. To change it, set the Actions variable `PR_REVIEW_MODEL` to a Responses model supporting structured outputs and high reasoning effort.
+2. Merge the [workflow](../.github/workflows/ai-review.yml) into the default branch through the normal deployment process. The workflow cannot review the PR that first introduces it. Opening or reopening a PR, pushing a new revision or marking a draft ready triggers a review. Existing open PRs need a new event.
+3. Check the **AI pull request review** run and the comment on the next PR. Findings are advisory. Missing credentials, failed requests and invalid results make the review job fail and trigger an incomplete notice. Correct the problem and rerun all jobs. Publication also requires GitHub to grant the workflow pull request write access.
+
+Each eligible event can make three billable API requests, including for drafts and public forks. Monitor project spend and apply appropriate provider limits before activation. A newer run cancels the previous run for the same PR. Requests already sent can still incur usage.
+
 ## How to read the findings
 
 The [review runner](../scripts/pr_review.py) loads the [three reviewer roles](../.codex/agents/) and sends the same eligible PR patches to three separate OpenAI Responses API requests. Each uses the role's instructions and reasoning effort. The runner supplies the report format and evidence directly. Models have no tools, repository access or conversation history. The requests set `store` to false.

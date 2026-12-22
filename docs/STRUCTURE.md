@@ -440,6 +440,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_added_source_detail_policy.py` -- New detail sources: isolated 403 skips and atomic 401/429/503 failures
 - `test_added_talentbrew_sources.py` -- TalentBrew collection, Citi whitespace, JSON depth limits and operator evidence
 - `test_added_workday_sources.py` -- Added Workday employer and boundary/operator regression coverage
+- `test_ai_pr_workflow.py` -- trusted revision, least privilege and missing-key reporting checks
 - `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
 - `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
@@ -927,6 +928,7 @@ CI/deployment workflows, issue templates, and the required PR description templa
 
 ### .github/workflows/
 
+- `ai-review.yml` -- advisory pull request reviews and separate permissions for publication
 - `deploy.yml`
 
 ## .githooks/

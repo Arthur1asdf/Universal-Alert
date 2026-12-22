@@ -142,6 +142,12 @@ Mocked T-Mobile and Northrop requests disable real pacing in the shared test fix
 
 ## Pull requests and issues
 
+The [AI review workflow](AI_PR_REVIEW.md) posts advisory findings separately from the test and deploy jobs. Confirm the reviewed commit matches the PR, check reported defects and add regression coverage with fixes.
+
+- The workflow uses `pull_request_target` for fork comments. Both jobs must run trusted default-branch files only. Never check out the PR, evaluate patch contents or interpolate contributor text into commands.
+- Only the read-only review job receives the API secret. The comment job receives the rendered data and a short-lived GitHub token with pull request write access. Keep deployment credentials out of both.
+- Test changes offline with `python -m pytest tests/test_pr_review.py tests/test_pr_comment.py tests/test_ai_pr_workflow.py` and check the workflow with actionlint.
+
 Every pull request must include both exact headings, `## Why` and `## What changed`,
 with a meaningful explanation under each before it is opened. Use the
 [PR template](../.github/pull_request_template.md), including when creating PRs with
