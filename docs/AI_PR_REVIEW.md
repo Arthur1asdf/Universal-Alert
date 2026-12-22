@@ -24,7 +24,7 @@ Each reviewer can return up to five findings. P0 indicates critical impact, P1 h
 
 - Inputs contain only file paths and text patches. They exclude PR descriptions, comments and unchanged files. Models cannot trace dependencies outside the supplied context.
 - Each request includes at most 120,000 bytes of annotated patch data. Missing, truncated, binary and oversized patches are omitted. Files with environment or key names and patches matching common credential patterns are also omitted. This filter cannot detect all secrets. Never put real credentials in a pull request.
-- Compare the submitted and changed file counts. Inspect omitted changes manually. A clean result applies only to the reviewed text. An incomplete reviewer contributes no pass verdict. Other valid results remain visible.
+- Compare the submitted and changed file counts. A shorter GitHub file list than the event reported fails the review job even if all three reviewers find no defects. Intentional patch omissions show partial coverage. Inspect omitted changes manually. A clean result applies only to the reviewed text.
 - Invalid GitHub file metadata stops review before submission. A failed model request reports the affected role, elapsed time, socket timeout and available HTTP evidence. Check API access, usage limits and model support before rerunning. The runner never retries automatically.
 
 ## Following up on a comment
