@@ -6,13 +6,12 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: ai-pr-review-${{ github.event.number }}
-  cancel-in-progress: true
-
 # Both jobs run trusted default-branch scripts only. Never check out the PR.
 jobs:
   review:
+    concurrency:
+      group: ai-pr-review-${{ github.event.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
@@ -48,7 +47,11 @@ jobs:
 
   comment:
     needs: review
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.review.result != 'cancelled' }}
+    # Finish each lookup and write before another job searches for the marker.
+    concurrency:
+      group: ai-pr-comment-${{ github.event.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     permissions:

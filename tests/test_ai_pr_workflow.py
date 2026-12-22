@@ -31,6 +31,42 @@ def test_trusted_checkout_and_separate_permissions():
     assert "gh api --paginate --slurp" in review
 
 
+def test_new_head_cancels_only_review_and_serializes_comment_writers():
+    header, jobs = WORKFLOW.split("\njobs:\n")
+    review, publish = jobs.split("\n  comment:\n")
+    assert "concurrency:" not in header
+    assert "group: ai-pr-review-${{ github.event.number }}" in review
+    assert "cancel-in-progress: true" in review
+    assert "group: ai-pr-comment-${{ github.event.number }}" in publish
+    assert "cancel-in-progress: false" in publish
+    assert "needs.review.result != 'cancelled'" in publish
+
+
+def test_push_during_first_write_updates_the_same_comment_when_next_job_runs(monkeypatch):
+    head, comments, writes = ["first"], [], []
+
+    def github(settings, method, path, payload=None):
+        if "/pulls/" in path:
+            return {"state": "open", "head": {"sha": head[0]}, "base": {"sha": "base"}}
+        if method == "GET":
+            return comments
+        writes.append(method)
+        if method == "POST":
+            head[0] = "second"
+            comments.append({"id": 42, "user": {"id": pr_comment.BOT_ID}, **payload})
+        else:
+            assert path.endswith("/comments/42")
+            comments[0].update(payload)
+        return comments[0]
+
+    monkeypatch.setattr(pr_comment, "_request", github)
+    for sha in ("first", "second", "first"):
+        ctx = pr_comment.Settings("owner/repo", "2", sha, "base", "3", "fake")
+        pr_comment.publish(ctx, f"Findings for {sha}")
+    assert writes == ["POST", "PATCH"]
+    assert len(comments) == 1 and "Findings for second" in comments[0]["body"]
+
+
 def test_missing_key_is_visible_in_comment_and_workflow(monkeypatch, capsys):
     env = {"PATH": os.environ["PATH"], "CHANGED_FILES": "1"}
     command = [sys.executable, "-I", "scripts/pr_review.py"]

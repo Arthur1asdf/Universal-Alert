@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from dataclasses import dataclass, field
-from urllib.error import HTTPError, URLError
+from http.client import HTTPException
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -60,16 +62,35 @@ def _request(settings: Settings, method: str, path: str, payload: dict | None = 
             **({"Content-Type": "application/json"} if body else {}),
         },
     )
+    started = time.monotonic()
+    status = None
     try:
         with build_opener(NoRedirect()).open(request, timeout=TIMEOUT_SECONDS) as response:
+            status = response.status
             data = response.read(MAX_RESPONSE_BYTES + 1)
-            if len(data) > MAX_RESPONSE_BYTES:
-                raise CommentError("GitHub response exceeded the review size limit")
-            return json.loads(data)
+        if len(data) > MAX_RESPONSE_BYTES:
+            evidence = f"response exceeded {MAX_RESPONSE_BYTES} bytes"
+        else:
+            try:
+                return json.loads(data)
+            except (ValueError, RecursionError):
+                evidence = f"invalid JSON in {len(data)} bytes"
     except HTTPError as exc:
-        raise CommentError(f"GitHub {method} request failed with HTTP {exc.code}") from None
-    except (URLError, TimeoutError, OSError, json.JSONDecodeError):
-        raise CommentError(f"GitHub {method} request failed without usable response") from None
+        status = exc.code
+        size = exc.headers.get("Content-Length") if exc.headers else None
+        evidence = (f"response body size {size} bytes (reported)"
+                    if size and size.isdigit() and len(size) <= 12 else "response size unavailable")
+    except (HTTPException, OSError) as exc:
+        timed_out = isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError)
+        evidence = "client timeout" if timed_out else "no usable response received"
+
+    impact = ("publication unconfirmed. Check the pull request before rerunning"
+              if method in {"POST", "PATCH"} else "review stopped before publication")
+    raise CommentError(
+        f"GitHub {method} {path.split('?', 1)[0]} failed (HTTP {status or 'unavailable'}, "
+        f"elapsed {time.monotonic() - started:.2f}s, socket timeout {TIMEOUT_SECONDS}s, {evidence}). "
+        f"{impact}, no automatic retry. Check GitHub availability and workflow permissions."
+    ) from None
 
 
 def read_report(stream) -> str:
@@ -88,27 +109,48 @@ def render(settings: Settings, report: str) -> str:
     return f"{MARKER}\n**AI advisory review** ([workflow run]({run_url}))\n\nCommit `{settings.head_sha}`\n\n{body}"
 
 
+def _malformed(reason: str) -> CommentError:
+    return CommentError(f"GitHub response was malformed ({reason}). Publication stopped before writing, "
+                        "no automatic retry. Check the GitHub API response and rerun the workflow.")
+
+
 def _existing_comment(settings: Settings) -> int | None:
     for page in range(1, 101):
         query = urlencode({"per_page": 100, "page": page})
         data = _request(settings, "GET", f"/repos/{settings.repository}/issues/{settings.pr_number}/comments?{query}")
         if not isinstance(data, list):
-            raise CommentError("GitHub comments response was not a list")
+            raise _malformed("expected comments list")
         for item in data:
-            if (item.get("user", {}).get("id") == BOT_ID
-                    and isinstance(item.get("body"), str) and item["body"].startswith(MARKER)):
-                return int(item["id"])
+            if not isinstance(item, dict) or "user" not in item:
+                raise _malformed("expected comment with author")
+            user = item["user"]
+            if user is None:
+                continue
+            if not isinstance(user, dict) or type(user.get("id")) is not int:
+                raise _malformed("expected numeric comment author ID")
+            if user["id"] != BOT_ID:
+                continue
+            if not isinstance(item.get("body"), str):
+                raise _malformed("missing bot comment body")
+            if item["body"].startswith(MARKER):
+                if type(item.get("id")) is not int or item["id"] <= 0:
+                    raise _malformed("AI comment ID was invalid")
+                return item["id"]
         if len(data) < 100:
             return None
-    raise CommentError("GitHub comments pagination exceeded the safe page limit")
+    raise CommentError("GitHub comments exceeded 100 pages. Publication stopped before writing. Check the PR manually.")
 
 
 def _current(settings: Settings) -> bool:
     pr = _request(settings, "GET", f"/repos/{settings.repository}/pulls/{settings.pr_number}")
-    if not isinstance(pr, dict):
-        raise CommentError("GitHub pull-request response was not an object")
-    return (pr.get("state") == "open" and pr["head"]["sha"] == settings.head_sha
-            and pr["base"]["sha"] == settings.base_sha)
+    if not isinstance(pr, dict) or pr.get("state") not in ("open", "closed", "merged"):
+        raise _malformed("expected pull request state")
+    if pr["state"] != "open":
+        return False
+    for side in ("head", "base"):
+        if not isinstance(pr.get(side), dict) or not isinstance(pr[side].get("sha"), str) or not pr[side]["sha"]:
+            raise _malformed(f"missing pull request {side} SHA")
+    return pr["head"]["sha"] == settings.head_sha and pr["base"]["sha"] == settings.base_sha
 
 
 def publish(settings: Settings, report: str) -> str:

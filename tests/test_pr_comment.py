@@ -104,3 +104,69 @@ def test_api_error_does_not_expose_response(monkeypatch, capsys):
     assert pr_comment.main() == 2
     error = capsys.readouterr().err
     assert "403" in error and "private" not in error and "token" not in error
+
+
+def test_http_error_reports_safe_timing_and_body_size(monkeypatch):
+    from urllib.error import HTTPError
+
+    class Down:
+        def open(self, request, timeout):
+            raise HTTPError(request.full_url, 500, "secret upstream detail", {"Content-Length": "12"}, io.BytesIO(b"private body"))
+
+    monkeypatch.setattr(pr_comment, "build_opener", lambda *args: Down())
+    with pytest.raises(pr_comment.CommentError) as exc:
+        pr_comment._request(settings(), "GET", "/repos/owner/repo/pulls/7")
+    message = str(exc.value)
+    assert "GET /repos/owner/repo/pulls/7" in message
+    assert "HTTP 500" in message and "elapsed" in message
+    assert "body size 12 bytes (reported)" in message
+    assert "secret" not in message and "private body" not in message
+    assert "no automatic retry" in message
+
+
+def test_null_comment_users_are_ignored_but_invalid_marker_ids_fail_closed(monkeypatch):
+    monkeypatch.setattr(pr_comment, "_request", lambda *args, **kwargs: [
+        {"id": 1, "user": None, "body": pr_comment.MARKER},
+        {"id": 3, "user": {"id": pr_comment.BOT_ID + 1}, "body": pr_comment.MARKER},
+    ])
+    assert pr_comment._existing_comment(settings()) is None
+
+    monkeypatch.setattr(pr_comment, "_request", lambda *args, **kwargs: [
+        {"id": "not-an-id", "user": {"id": pr_comment.BOT_ID}, "body": pr_comment.MARKER},
+    ])
+    with pytest.raises(pr_comment.CommentError, match="AI comment ID was invalid"):
+        pr_comment._existing_comment(settings())
+
+
+@pytest.mark.parametrize("pull", [None, {}, {"state": "open"},
+                                   {"state": "open", "head": None, "base": {"sha": "base-1"}},
+                                   {"state": "open", "head": {"sha": None}, "base": {"sha": "base-1"}}])
+def test_malformed_pull_response_is_reported_without_traceback(monkeypatch, pull):
+    monkeypatch.setattr(pr_comment, "_request", lambda *args, **kwargs: pull)
+    with pytest.raises(pr_comment.CommentError, match="malformed"):
+        pr_comment._current(settings())
+
+
+@pytest.mark.parametrize("method", ["POST", "PATCH"])
+@pytest.mark.parametrize("read_failure", [True, False])
+def test_unknown_write_outcome_reports_status_and_requires_pr_check(monkeypatch, method, read_failure):
+    class Reply(io.BytesIO):
+        status = 200
+
+        def read(self, size):
+            if read_failure:
+                raise TimeoutError("private timeout details")
+            return super().read(size)
+
+    class Opener:
+        def open(self, request, timeout):
+            return Reply(b"private invalid JSON")
+
+    monkeypatch.setattr(pr_comment, "build_opener", lambda *_: Opener())
+    with pytest.raises(pr_comment.CommentError) as exc:
+        pr_comment._request(settings(), method, "/repos/owner/repo/issues/7/comments", {"body": "test"})
+    message = str(exc.value)
+    assert "publication unconfirmed" in message and "Check the pull request" in message
+    assert "HTTP 200" in message and "socket timeout 15s" in message and "elapsed" in message
+    assert ("client timeout" if read_failure else "invalid JSON") in message
+    assert "private" not in message and "no automatic retry" in message
