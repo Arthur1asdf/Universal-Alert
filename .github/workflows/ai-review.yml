@@ -1,0 +1,72 @@
+name: AI pull request review
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: ai-pr-review-${{ github.event.number }}
+  cancel-in-progress: true
+
+# Both jobs run trusted default-branch scripts only. Never check out the PR.
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      report: ${{ steps.review.outputs.report }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            .codex/agents
+      - name: Read PR patches as data only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" > "$RUNNER_TEMP/files.json"
+      - name: Review correctness, security and scraper behavior
+        id: review
+        env:
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PR_REVIEW_MODEL: ${{ vars.PR_REVIEW_MODEL }}
+        run: |
+          status=0
+          python3 -I scripts/pr_review.py < "$RUNNER_TEMP/files.json" > "$RUNNER_TEMP/review.md" || status=$?
+          echo "report=$(base64 -w0 "$RUNNER_TEMP/review.md")" >> "$GITHUB_OUTPUT"
+          exit "$status"
+
+  comment:
+    needs: review
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Update the advisory comment for the reviewed revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REPORT: ${{ needs.review.outputs.report }}
+        shell: bash
+        run: |
+          printf '%s' "$REPORT" | base64 --decode | python3 -I scripts/pr_comment.py
