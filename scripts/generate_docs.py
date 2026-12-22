@@ -376,6 +376,8 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "scripts/pr_review.py": "bounded patch preparation, three read-only review requests and validated findings",
     "tests/test_pr_review.py": "review coverage, input isolation, API failures and safe evidence rendering",
     "docs/AI_PR_REVIEW.md": "reviewer roles, coverage limits and interpretation of advisory findings",
+    "scripts/pr_comment.py": "revision checks and bot-owned pull request comment updates",
+    "tests/test_pr_comment.py": "comment ownership, pagination, superseded reviews and failure handling",
     ".github/pull_request_template.md": "required Why and What changed sections for concise PR descriptions",
     'job_bot/company_sources/companies/coleengineering.py': 'Cole Engineering iCIMS sitemap and undated eligible JobPosting details',
     "tests/test_coleengineering_company_source.py": "Cole real internship/controls, synthetic graduates, HTML pagination, errors and cooldowns",

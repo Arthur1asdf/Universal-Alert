@@ -17,3 +17,9 @@ Each reviewer can return up to five findings. P0 indicates critical impact, P1 h
 - Inputs contain only file paths and text patches. They exclude PR descriptions, comments and unchanged files. Models cannot trace dependencies outside the supplied context.
 - Each request includes at most 120,000 bytes of annotated patch data. Missing, truncated, binary and oversized patches are omitted. Files with environment or key names and patches matching common credential patterns are also omitted. This filter cannot detect all secrets. Never put real credentials in a pull request.
 - Compare the submitted and changed file counts. Inspect omitted changes manually. A clean result applies only to the reviewed text. An incomplete reviewer contributes no pass verdict. Other valid results remain visible.
+
+## Following up on a comment
+
+The [publisher](../scripts/pr_comment.py) creates one advisory comment in the pull request conversation. It links the workflow run and names the reviewed commit. Subsequent runs update the comment matching both the review marker and the GitHub Actions bot identity. Other contributors' comments stay untouched.
+
+The publisher compares the current head and base commits before and after looking for the comment. It skips closed or superseded reviews. Verify the commit shown before relying on a report. An absent report produces an incomplete notice. If publishing itself fails, inspect the workflow run in Actions.

@@ -564,6 +564,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_posting_dates.py`
 - `test_posting_identity.py` -- posting-ID parsing, company acronyms, missing/conflicting states, and warning evidence
 - `test_posting_warnings.py` -- metadata-conflict warnings, local message links, deleted targets, and unavailable history
+- `test_pr_comment.py` -- comment ownership, pagination, superseded reviews and failure handling
 - `test_pr_review.py` -- review coverage, input isolation, API failures and safe evidence rendering
 - `test_proctergamble_company_source.py` -- P&G real both-track fixtures, quiet record skips, pagination, safe operator failures and cooldowns
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
@@ -804,6 +805,7 @@ Utility and smoke-test scripts.
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging
 - `import_sqlite_to_postgres.py`
 - `post_x_digest.py` -- X hiring, tech recap and reading bulletins with resumable link-first REST delivery
+- `pr_comment.py` -- revision checks and bot-owned pull request comment updates
 - `pr_review.py` -- bounded patch preparation, three read-only review requests and validated findings
 - `repair_direct_logos.py` -- audited Discord thumbnail repair across configured channels and primary All Jobs threads; dry-run by default
 - `repair_source_footers.py` -- audited historical job footer migration with ownership, cutoff and edit verification
