@@ -440,7 +440,6 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_added_source_detail_policy.py` -- New detail sources: isolated 403 skips and atomic 401/429/503 failures
 - `test_added_talentbrew_sources.py` -- TalentBrew collection, Citi whitespace, JSON depth limits and operator evidence
 - `test_added_workday_sources.py` -- Added Workday employer and boundary/operator regression coverage
-- `test_ai_pr_workflow.py` -- trusted revision, least privilege and missing-key reporting checks
 - `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
 - `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
@@ -565,7 +564,6 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_posting_dates.py`
 - `test_posting_identity.py` -- posting-ID parsing, company acronyms, missing/conflicting states, and warning evidence
 - `test_posting_warnings.py` -- metadata-conflict warnings, local message links, deleted targets, and unavailable history
-- `test_pr_comment.py` -- comment ownership, pagination, superseded reviews and failure handling
 - `test_pr_review.py` -- review coverage, input isolation, API failures and safe evidence rendering
 - `test_proctergamble_company_source.py` -- P&G real both-track fixtures, quiet record skips, pagination, safe operator failures and cooldowns
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
@@ -806,7 +804,6 @@ Utility and smoke-test scripts.
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging
 - `import_sqlite_to_postgres.py`
 - `post_x_digest.py` -- X hiring, tech recap and reading bulletins with resumable link-first REST delivery
-- `pr_comment.py` -- revision checks and bot-owned pull request comment updates
 - `pr_review.py` -- bounded patch preparation, three read-only review requests and validated findings
 - `repair_direct_logos.py` -- audited Discord thumbnail repair across configured channels and primary All Jobs threads; dry-run by default
 - `repair_source_footers.py` -- audited historical job footer migration with ownership, cutoff and edit verification
@@ -896,7 +893,7 @@ Company CSV used for daily-digest priority flair; not an ATS crawl list.
 
 Maintained project guides; only STRUCTURE.md is generated.
 
-- `AI_PR_REVIEW.md` -- reviewer roles, coverage limits and interpretation of advisory findings
+- `AI_PR_REVIEW.md` -- native Codex review settings, plan usage and GitHub verification
 - `ALERTS.md` -- mandatory evidence, metrics, privacy and recovery requirements for every operator ping
 - `ARCHITECTURE.md` -- runtime behavior, persistence, and recovery
 - `COMPANY_LOGOS.md` -- verified company-logo URLs, provenance, maintenance and onboarding contract
@@ -928,7 +925,6 @@ CI/deployment workflows, issue templates, and the required PR description templa
 
 ### .github/workflows/
 
-- `ai-review.yml` -- advisory pull request reviews and separate permissions for publication
 - `deploy.yml`
 
 ## .githooks/

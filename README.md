@@ -41,11 +41,11 @@ Personal X feed curation uses the signed-in Google Chrome session through a loca
 | `alembic/` | Required database maintenance | Ordered migration history, including core-schema consolidation and notification preferences. Old revisions are still needed for upgrades. |
 | `tests/` | Development only | Automated tests and source-response fixtures. The running bot does not load these. |
 | `scripts/` | Development/operations | Documentation generation, source checks, Discord smoke testing, database readiness, and SQLite import. |
-| `.codex/agents/` | Development only | [AI reviewer roles](docs/AI_PR_REVIEW.md) for correctness, security and scraper behavior. |
+| `.codex/agents/` | Development only | Local reviewer roles for correctness, security and scraper behavior. |
 | `skills/` | Codex development workflows | Company-name-only direct-scraper discovery and integration; not loaded by the running bot. |
 | `deploy/` | Deployment only | VPS setup, service definitions, update scripts, environment examples and the [optional Firefox image](deploy/single-vps.md#optional-firefox-image). |
 | `docs/` | Documentation | Architecture, source inventory, file map, contributing, and adapter guides. |
-| `.github/` | Repository automation | CI, [advisory AI reviews](docs/AI_PR_REVIEW.md), deployment workflows and issue templates. |
+| `.github/` | Repository automation | CI, deployment workflows, and issue templates. |
 | `.githooks/` | Local Git automation | Refreshes the structure document after commits and flags other docs for review. |
 
 The unused older bot, publisher, scheduler, source adapters, ATS board discovery,
