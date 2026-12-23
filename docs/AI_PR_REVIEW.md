@@ -1,6 +1,6 @@
 # Codex reviews on GitHub
 
-The native Codex GitHub integration reviews pull requests under the connected ChatGPT plan. It follows the [project review rules](../AGENTS.md#code-review-rules) for correctness, security and scraper behavior. GitHub Actions handles tests and deployment separately.
+The native Codex GitHub integration reviews pull requests under the connected ChatGPT plan. It follows the [project review rules](../AGENTS.md#code-review-rules) for correctness, security and scraper behavior. The [three local specialists](AGENT_WORKFLOW.md) run in local development sessions. GitHub Actions handles tests and deployment separately.
 
 ## Enable reviews for every contributor
 

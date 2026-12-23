@@ -536,6 +536,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_leidos_company_source.py` -- Leidos serial and concurrent inventory parity, null rows, stalls and operator diagnostics
 - `test_linkedin_company_source.py` -- LinkedIn real internship, synthetic graduate controls, atomic operator failures and durable cooldowns
 - `test_listing_concurrency.py` -- offset ordering, short pages, cancellation, mixed outages and cooldown priority
+- `test_local_reviewers.py` -- local specialist configuration and role discovery
 - `test_lockheed_company_source.py` -- Lockheed eligibility, duplicate-only pages, atomic operator failures and two-pass SQLite workflow
 - `test_log_threads.py`
 - `test_mastercard_company_source.py` -- Mastercard collection, eligibility and failure regression coverage
@@ -564,7 +565,6 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_posting_dates.py`
 - `test_posting_identity.py` -- posting-ID parsing, company acronyms, missing/conflicting states, and warning evidence
 - `test_posting_warnings.py` -- metadata-conflict warnings, local message links, deleted targets, and unavailable history
-- `test_pr_review.py` -- review coverage, input isolation, API failures and safe evidence rendering
 - `test_proctergamble_company_source.py` -- P&G real both-track fixtures, quiet record skips, pagination, safe operator failures and cooldowns
 - `test_proxy_routing.py` -- source routing isolation, sticky failover, rate limits, and multi-source poll coverage
 - `test_public_json_source.py` -- Shared public JSON/HTML classification, recovery, operator diagnostics, privacy and collection bounds
@@ -804,7 +804,6 @@ Utility and smoke-test scripts.
 - `generate_docs.py` -- refreshes the file map and flags docs to review; never changes Git staging
 - `import_sqlite_to_postgres.py`
 - `post_x_digest.py` -- X hiring, tech recap and reading bulletins with resumable link-first REST delivery
-- `pr_review.py` -- bounded patch preparation, three read-only review requests and validated findings
 - `repair_direct_logos.py` -- audited Discord thumbnail repair across configured channels and primary All Jobs threads; dry-run by default
 - `repair_source_footers.py` -- audited historical job footer migration with ownership, cutoff and edit verification
 - `smoke_company_logos.py` -- read-only bounded HTTP and image-signature checks for the company logo catalog
@@ -837,6 +836,7 @@ Maintained Codex workflows; install or link into a local Codex skills directory.
 
 Local Codex workflow configuration and specialist roles.
 
+- `config.toml` -- local agent concurrency and activation
 
 ### .codex/agents/
 
@@ -893,6 +893,7 @@ Company CSV used for daily-digest priority flair; not an ATS crawl list.
 
 Maintained project guides; only STRUCTURE.md is generated.
 
+- `AGENT_WORKFLOW.md` -- local reviewer responsibilities, evidence and verdicts
 - `AI_PR_REVIEW.md` -- native Codex review settings, plan usage and GitHub verification
 - `ALERTS.md` -- mandatory evidence, metrics, privacy and recovery requirements for every operator ping
 - `ARCHITECTURE.md` -- runtime behavior, persistence, and recovery
