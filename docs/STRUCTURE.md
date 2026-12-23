@@ -536,6 +536,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_leidos_company_source.py` -- Leidos serial and concurrent inventory parity, null rows, stalls and operator diagnostics
 - `test_linkedin_company_source.py` -- LinkedIn real internship, synthetic graduate controls, atomic operator failures and durable cooldowns
 - `test_listing_concurrency.py` -- offset ordering, short pages, cancellation, mixed outages and cooldown priority
+- `test_local_reviewers.py` -- local specialist configuration and role discovery
 - `test_lockheed_company_source.py` -- Lockheed eligibility, duplicate-only pages, atomic operator failures and two-pass SQLite workflow
 - `test_log_threads.py`
 - `test_mastercard_company_source.py` -- Mastercard collection, eligibility and failure regression coverage
@@ -831,6 +832,18 @@ Maintained Codex workflows; install or link into a local Codex skills directory.
 - `SKILL.md` -- Codex company-name discovery, public API verification, adapter integration, and validation workflow
 - `agents/openai.yaml` -- skill display metadata and company-name invocation prompt
 
+## .codex/
+
+Local Codex workflow configuration and specialist roles.
+
+- `config.toml` -- local agent concurrency and activation
+
+### .codex/agents/
+
+- `code-reviewer.toml` -- independent correctness and regression review
+- `scraper-reviewer.toml` -- scraper coverage, checkpoints and registration review
+- `security-reviewer.toml` -- security, data integrity and operational safety review
+
 ## deploy/
 
 Production deployment on a single Ubuntu VPS.
@@ -880,6 +893,8 @@ Company CSV used for daily-digest priority flair; not an ATS crawl list.
 
 Maintained project guides; only STRUCTURE.md is generated.
 
+- `AGENT_WORKFLOW.md` -- local reviewer responsibilities, evidence and verdicts
+- `AI_PR_REVIEW.md` -- native Codex review settings, plan usage and GitHub verification
 - `ALERTS.md` -- mandatory evidence, metrics, privacy and recovery requirements for every operator ping
 - `ARCHITECTURE.md` -- runtime behavior, persistence, and recovery
 - `COMPANY_LOGOS.md` -- verified company-logo URLs, provenance, maintenance and onboarding contract

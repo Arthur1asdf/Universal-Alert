@@ -142,6 +142,8 @@ Mocked T-Mobile and Northrop requests disable real pacing in the shared test fix
 
 ## Pull requests and issues
 
+[Automatic Codex reviews](AI_PR_REVIEW.md) use the repository's GitHub integration and the [code review rules](../AGENTS.md#code-review-rules). Verify findings and add regression coverage with fixes. Keep deterministic checks in GitHub Actions.
+
 Every pull request must include both exact headings, `## Why` and `## What changed`,
 with a meaningful explanation under each before it is opened. Use the
 [PR template](../.github/pull_request_template.md), including when creating PRs with
