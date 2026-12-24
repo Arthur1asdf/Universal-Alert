@@ -33,10 +33,10 @@ Core-feed startup catch-up is removed: previously suppressed observations stay s
 
 ## iCIMS and Jibe availability
 
-- In one company poll, **both** the first Atlassian iCIMS sitemap and the Cole Engineering Services sitemap must fail. HTTP 502, 503 or 504 from both is enough for a likely outage.
-- If one or both sitemap hosts instead return no DNS address, the other sitemap must still meet the gateway or DNS condition. Require matching first-search failures from at least two of AMD, Docusign and Rivian in that poll. This covers the pattern observed during the [December 2026 iCIMS incident](https://statuspage.icims.com/incidents/6v828xks4t72).
-- A Jibe search qualifies only on HTTP 502, 503 or 504 or a timeout before response headers. Search DNS errors, temporary resolver failures and proxy lookup failures do not qualify. No request or retry settings change.
-- Exclude challenges, rate limits, authentication errors, body timeouts, schema failures and later pages. Preserve existing handling for each. Reevaluate the evidence each poll. See [operator reporting](ALERTS.md#delivery-and-privacy).
+- Both Atlassian and Cole Engineering must fail on the first iCIMS sitemap with HTTP 502, 503, 504 or a DNS lookup that returned no address. When either lookup returns no address, at least two of AMD, Docusign and Rivian must also fail on their first inventory request in the same poll.
+- Check the official [iCIMS status API](https://statuspage.icims.com/api/v2/summary.json) once per qualifying poll. The anonymous request has a five-second timeout, a 512 KiB response limit and no redirects. Require HTTP 200 JSON, an HTTP Date no more than 120 seconds old or 30 seconds ahead, and an Age of at most 120 seconds when present. The iCIMS page must show critical status. Career Sites and Applicant Tracking must both show major outages in the current component list and in the same unresolved critical incident under investigation or identified. Unavailable or inconclusive evidence keeps alerts enabled.
+- Qualifying Jibe failures include the same gateway statuses and a timeout waiting for headers. A timeout alone, an unrelated redirect, 400/403, challenge, rate limit, body timeout, invalid schema or later-page failure cannot establish the outage.
+- Grouped failures remain unavailable runs with saved progress preserved and the next scheduled retry. Independent failures continue to ping. See [operator reporting](ALERTS.md#delivery-and-privacy).
 
 ## Workday availability
 
