@@ -11,6 +11,7 @@ import aiohttp
 import discord
 import pytest
 from multidict import CIMultiDict
+from yarl import URL
 
 from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
 from job_bot.company_sources import icims_availability
@@ -221,6 +222,43 @@ async def test_matching_board_failures_still_ping_without_fresh_confirmation(
         assert len(stats.failure_details) == 5 and not stats.warning_details
         assert bot.messages[0]["content"] == "<@123>"
         assert "private-" not in str(bot.messages[0]["attachments"]) + caplog.text
+        bot.threads.copy_error.assert_awaited_once()
+
+
+DOCUSIGN_NOTICE = "https://www.docusign.com/lp/careers-update"
+
+
+async def december_outage(method, url, **kwargs):
+    if url.endswith("sitemap.xml"):
+        raise dns_error(url)
+    if "amd" in url:
+        raise TimeoutError("private-timeout")
+    assert kwargs["allow_redirects"] is False
+    response = Response("private-redirect-body", status=302)
+    response.headers["Location"] = str(URL(DOCUSIGN_NOTICE).with_query(kwargs["params"]))
+    return response
+
+
+@pytest.mark.asyncio
+async def test_confirmed_outage_redirects_and_amd_timeout_rechecked_every_poll(config_factory, status_page):
+    response, get = status_page
+    async with system(config_factory(), (*SITEMAPS, "amd", "docusign"), december_outage) as bot:
+        result = await bot.run()
+        assert len(result.warning_details) == 4 and not result.errors
+        assert {r.status for r in result.source_results} == {"unavailable"}
+        assert result.observations == result.deliveries_queued == 0
+        assert all(m["content"] is None and m["allowed_mentions"].users is False for m in bot.messages)
+        bot.threads.copy_error.assert_not_awaited()
+        report = bot.messages[0]["attachments"]["scrape-warnings.txt"]
+        assert "iCIMS confirms" in report and "HTTP 302" in report and "waiting for response headers" in report
+        assert "private-" not in report
+        get.assert_called_once()
+        assert get.call_args.args == ("https://statuspage.icims.com/api/v2/summary.json",)
+        assert not get.call_args.kwargs["allow_redirects"]
+        response.body = json.dumps(dict(status_payload(), incidents=[]))
+        result = await bot.run()
+        assert get.call_count == 2
+        assert len(result.failure_details) == 4 and not result.warning_details
         bot.threads.copy_error.assert_awaited_once()
 
 
