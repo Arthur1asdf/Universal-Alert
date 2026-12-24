@@ -485,6 +485,32 @@ async def test_mixed_outage_does_not_silence_independent_failure(config_factory,
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("confirmed", [True, False])
+async def test_two_gateway_failures_with_healthy_searches_still_require_confirmation(
+    config_factory, status_page, confirmed,
+):
+    response, get = status_page
+    if not confirmed:
+        response.body = json.dumps(dict(status_payload(), incidents=[]))
+
+    async def respond(method, url, **kwargs):
+        return gateway(503) if url.endswith("/sitemap.xml") else Response('{"jobs":[]}')
+
+    async with system(config_factory(), (*SITEMAPS, *SEARCHES), respond) as bot:
+        stats = await bot.run()
+        get.assert_called_once()
+        assert sum(r.status == "fetched" for r in stats.source_results) == 3
+        if confirmed:
+            assert len(stats.warning_details) == 2 and not stats.errors
+            assert all(m["content"] is None for m in bot.messages)
+            bot.threads.copy_error.assert_not_awaited()
+        else:
+            assert len(stats.failure_details) == 2 and not stats.warning_details
+            assert bot.messages[0]["content"] == "<@123>"
+            bot.threads.copy_error.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_outage_evidence_expires_each_poll(config_factory):
     both = True
 
