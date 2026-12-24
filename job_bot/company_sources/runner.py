@@ -716,7 +716,7 @@ class CompanySourceRunner:
         """Classify deferred first requests together before recording or alerting."""
         affected = {run.stats.source_key: run.error.scrape_failure
                     for run in results if isinstance(run, _FailedRun)}
-        signal = icims_availability.outage_signal(affected)
+        signal = await icims_availability.outage_signal(affected)
         for index, run in enumerate(results):
             if not isinstance(run, _FailedRun):
                 continue

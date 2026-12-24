@@ -2,15 +2,18 @@
 import json
 import logging
 import socket
+from email.utils import formatdate
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 from urllib.parse import urlsplit
 
 import aiohttp
 import discord
 import pytest
+from multidict import CIMultiDict
 
 from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY
+from job_bot.company_sources import icims_availability
 from test_company_http_recovery import Response
 from test_temporary_html_warnings import healthy_response
 from test_workday_availability import system
@@ -19,6 +22,68 @@ from test_workday_http_availability import outage_response
 
 SITEMAPS = ("atlassian", "coleengineering")
 SEARCHES = ("amd", "docusign", "rivian")
+
+
+def status_payload():
+    components = [{"id": key, "status": "major_outage"} for key in ("g618cfrsxw13", "cvs53lkdcv0r")]
+    return {
+        "page": {"id": "y0h6nwymtpr7"},
+        "status": {"indicator": "critical"},
+        "components": components,
+        "incidents": [{
+            "id": "incident-id", "status": "identified", "impact": "critical", "resolved_at": None,
+            "components": [dict(c) for c in components],
+        }],
+    }
+
+
+@pytest.fixture(autouse=True)
+def status_page(monkeypatch):
+    """Keep the official API offline while exercising real confirmation on each poll."""
+    response = Response(json.dumps(status_payload()))
+    response.content_type = "application/json"
+    response.headers = CIMultiDict(Date=formatdate(usegmt=True))
+
+    async def chunks(size):
+        raw = response.body.encode()
+        yield raw[:9]
+        for start in range(9, len(raw), size):
+            yield raw[start:start + size]
+
+    response.content = SimpleNamespace(iter_chunked=chunks)
+    get = MagicMock(return_value=response)
+    session = MagicMock()
+    session.return_value.__aenter__.return_value = SimpleNamespace(get=get)
+    monkeypatch.setattr(aiohttp, "ClientSession", session)
+    return response, get
+
+
+@pytest.mark.parametrize("bad", ["page", "indicator", "component", "missing", "duplicate",
+                                  "recovered", "ended", "impact", "unrelated", "split"])
+def test_official_status_requires_current_components_and_one_active_incident(bad):
+    data = status_payload()
+    incident = data["incidents"][0]
+    if bad == "page":
+        data["page"]["id"] = "another-provider"
+    elif bad == "indicator":
+        data["status"]["indicator"] = "none"
+    elif bad == "component":
+        data["components"][0]["status"] = "operational"
+    elif bad == "missing":
+        del incident["resolved_at"]
+    elif bad == "duplicate":
+        data["components"].append(dict(data["components"][0], status="operational"))
+    elif bad == "recovered":
+        incident["status"] = "resolved"
+    elif bad == "ended":
+        incident["resolved_at"] = "2026-12-24T12:30:00Z"
+    elif bad == "impact":
+        incident["impact"] = "minor"
+    elif bad == "unrelated":
+        incident["components"][0]["id"] = "another-product"
+    elif bad == "split":
+        data["incidents"].append(dict(incident, components=[incident["components"].pop()]))
+    assert not icims_availability.status_payload_confirms(data)
 
 
 def dns_error(url, code=socket.EAI_NONAME, *, host=None, proxy=False):
@@ -113,11 +178,49 @@ async def test_dns_outage_preserves_progress_and_sends_one_quiet_warning(config_
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("keys", [SITEMAPS, (*SITEMAPS, "amd"), ("atlassian", *SEARCHES)])
-async def test_dns_outage_needs_both_sitemaps_and_two_searches(config_factory, keys):
+async def test_dns_outage_needs_both_sitemaps_and_two_searches(config_factory, keys, status_page):
+    _, get = status_page
     async with system(config_factory(), keys, dns_outage) as bot:
         stats = await bot.run()
+        get.assert_not_called()
         assert len(stats.failure_details) == len(keys) and not stats.warning_details
         assert bot.messages[0]["content"] == "<@123>"
+        bot.threads.copy_error.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("problem", ["timeout", "html", "malformed", "oversize", "redirect", "old",
+                                     "stale_cache", "bad_date", "unhealthy_payload", "invalid_structure"])
+async def test_matching_board_failures_still_ping_without_fresh_confirmation(
+    config_factory, status_page, caplog, problem,
+):
+    response, get = status_page
+    if problem == "timeout":
+        get.side_effect = TimeoutError("private-probe")
+    elif problem == "html":
+        response.content_type = "text/html"
+    elif problem == "malformed":
+        response.body = "{private-probe"
+    elif problem == "oversize":
+        response.body += " " * icims_availability.STATUS_MAX_BYTES
+    elif problem == "redirect":
+        response.status = 302
+    elif problem == "old":
+        response.headers["Date"] = formatdate(0, usegmt=True)
+    elif problem == "stale_cache":
+        response.headers["Age"] = "3600"
+    elif problem == "bad_date":
+        response.headers["Date"] = "private-probe"
+    elif problem == "unhealthy_payload":
+        response.body = json.dumps(dict(status_payload(), incidents=[]))
+    elif problem == "invalid_structure":
+        response.body = json.dumps(dict(status_payload(), page=None))
+    async with system(config_factory(), (*SITEMAPS, *SEARCHES), dns_outage) as bot:
+        stats = await bot.run()
+        get.assert_called_once()
+        assert len(stats.failure_details) == 5 and not stats.warning_details
+        assert bot.messages[0]["content"] == "<@123>"
+        assert "private-" not in str(bot.messages[0]["attachments"]) + caplog.text
         bot.threads.copy_error.assert_awaited_once()
 
 

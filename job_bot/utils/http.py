@@ -663,10 +663,15 @@ class AsyncHttpClient:
         expected_status: tuple[int, ...] = (200,),
         defer_rate_limits: bool = False,
         read_body: bool = False,
+        outage_redirect: str | None = None,
         _timing: _RequestTiming | None = None,
         before_attempt: Callable[[], Awaitable[None]] | None = None,
         **kwargs: Any,
     ) -> aiohttp.ClientResponse:
+        if outage_redirect:
+            # Preserve the JSON endpoint's own response. Following an interim
+            # site can mask it with an unrelated challenge or header error.
+            kwargs["allow_redirects"] = False
         if _workday_cxs_url(url) and kwargs.get("ssl", True) is True:
             kwargs["ssl"] = await asyncio.to_thread(_workday_ssl_context)
         attempt = 0
@@ -788,13 +793,24 @@ class AsyncHttpClient:
                         content_type="text/html", body=text, response_headers=response.headers,
                         next_step="No immediate retry. The next scheduled poll tries again. Restoration time is unknown.",
                     )
-                raise HttpResponseError(
-                    method, url, phase="HTTP response", observed=f"HTTP {response.status}",
+                notice = False
+                if outage_redirect and response.status == 302:
+                    # Docusign echoes the public search parameters. Accept only
+                    # an exact configured destination or that same query string.
+                    locations = [v for k, v in response.headers.items() if k.lower() == "location"]
+                    notice = len(locations) == 1 and locations[0] in (
+                        outage_redirect, str(URL(outage_redirect).with_query(kwargs.get("params"))))
+                error = HttpResponseError(
+                    method, url, phase="HTTP response",
+                    observed="HTTP 302 to the known careers outage page" if notice else f"HTTP {response.status}",
                     elapsed=time.monotonic() - started, attempts=attempt + 1, timeout=self._timeout_settings(kwargs).total,
                     status=response.status, content_type=getattr(response, "headers", {}).get("Content-Type", ""), body=text,
                     response_headers=getattr(response, "headers", None),
                     next_step="No shared HTTP retry for this status; inspect the public endpoint and response contract.",
                 )
+                if notice:
+                    error.http_diagnostics["careers_outage_redirect"] = "matched"
+                raise error
             except asyncio.CancelledError:
                 if response is not None:
                     response.release()
