@@ -226,6 +226,7 @@ async def test_matching_board_failures_still_ping_without_fresh_confirmation(
 
 
 DOCUSIGN_NOTICE = "https://www.docusign.com/lp/careers-update"
+RIVIAN_NOTICE = "https://events.riviancareers.com/riviancareersinterim"
 
 
 async def december_outage(method, url, **kwargs):
@@ -235,16 +236,17 @@ async def december_outage(method, url, **kwargs):
         raise TimeoutError("private-timeout")
     assert kwargs["allow_redirects"] is False
     response = Response("private-redirect-body", status=302)
-    response.headers["Location"] = str(URL(DOCUSIGN_NOTICE).with_query(kwargs["params"]))
+    response.headers["Location"] = (str(URL(DOCUSIGN_NOTICE).with_query(kwargs["params"]))
+                                    if "docusign" in url else RIVIAN_NOTICE)
     return response
 
 
 @pytest.mark.asyncio
 async def test_confirmed_outage_redirects_and_amd_timeout_rechecked_every_poll(config_factory, status_page):
     response, get = status_page
-    async with system(config_factory(), (*SITEMAPS, "amd", "docusign"), december_outage) as bot:
+    async with system(config_factory(), (*SITEMAPS, *SEARCHES), december_outage) as bot:
         result = await bot.run()
-        assert len(result.warning_details) == 4 and not result.errors
+        assert len(result.warning_details) == 5 and not result.errors
         assert {r.status for r in result.source_results} == {"unavailable"}
         assert result.observations == result.deliveries_queued == 0
         assert all(m["content"] is None and m["allowed_mentions"].users is False for m in bot.messages)
@@ -258,8 +260,34 @@ async def test_confirmed_outage_redirects_and_amd_timeout_rechecked_every_poll(c
         response.body = json.dumps(dict(status_payload(), incidents=[]))
         result = await bot.run()
         assert get.call_count == 2
-        assert len(result.failure_details) == 4 and not result.warning_details
+        assert len(result.failure_details) == 5 and not result.warning_details
         bot.threads.copy_error.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status,location", [
+    (400, DOCUSIGN_NOTICE), (403, DOCUSIGN_NOTICE), (302, DOCUSIGN_NOTICE + "/private-token"),
+    (302, RIVIAN_NOTICE), (302, DOCUSIGN_NOTICE + "?other=private-token"),
+    (302, DOCUSIGN_NOTICE.replace("https://", "https://private-token@")),
+    (302, DOCUSIGN_NOTICE.replace("docusign.com", "docusign.com.example.org")),
+    (302, DOCUSIGN_NOTICE.replace("https:", "http:")), (302, None),
+])
+async def test_unrelated_response_still_alerts_during_confirmed_outage(config_factory, caplog, status, location):
+    async def respond(method, url, **kwargs):
+        if "docusign" in url:
+            response = Response("private-body", status=status)
+            if location:
+                response.headers["Location"] = location
+            return response
+        return await december_outage(method, url, **kwargs)
+
+    async with system(config_factory(), (*SITEMAPS, *SEARCHES), respond) as bot:
+        stats = await bot.run()
+        assert len(stats.warning_details) == 4
+        assert len(stats.failure_details) == 1 and "docusign" in stats.failure_details[0].source
+        assert bot.messages[0]["content"] == "<@123>"
+        bot.threads.copy_error.assert_awaited_once()
+        assert "private-" not in str(bot.messages[0]["attachments"]) + caplog.text
 
 
 @pytest.mark.asyncio
