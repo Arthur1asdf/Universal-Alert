@@ -443,7 +443,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
 - `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
-- `test_amazon_search_windows.py` -- Amazon offset-window recovery, complete tail coverage and operator-visible exclusion failures
+- `test_amazon_search_windows.py` -- Amazon offset windows, saved inventory, local-day delivery across restarts and operator-visible failures
 - `test_amd_company_source.py` -- AMD eligibility, complete pagination, privacy and isolated gateway alert tests
 - `test_anduril_company_source.py` -- Anduril eligibility, record skips, slow-body deadlines, bounded HTTP recovery and operator reports
 - `test_apple_company_source.py` -- Apple session recovery, unavailable-detail isolation, safe diagnostics and eligibility validation
@@ -489,7 +489,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_deshaw_company_source.py` -- D. E. Shaw live tracks, record rejection, safe failures, HTTP recovery and cooldown regressions
 - `test_dev_smoke.py`
 - `test_direct_categories.py` -- direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle
-- `test_direct_discovery_policy.py` -- direct publication baselines, scope changes, checkpoint resets, discovery retries and safe operator failures
+- `test_direct_discovery_policy.py` -- direct publication baselines, scope changes, discovery retries, Amazon legacy flags and operator failures
 - `test_discord_company_source.py` -- Discord live exclusions, synthetic tracks, combined-board failures, HTTP recovery and cooldowns
 - `test_discord_notification_recovery.py` -- notification 503 recovery, atomic preferences, opt-out races and grouped operator alerts
 - `test_discord_reads.py` -- Discord read retry bounds, SDK ownership, partial iterator discard and cancellation

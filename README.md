@@ -141,12 +141,14 @@ Wells Fargo and the other shared Workday boards verify repeated pages against a 
 The initial core-feed inventory is recorded silently. Core feeds and direct-source
 initial inventories suppress known dates before today in `SCHEDULE_TIMEZONE`;
 today, future, and undated jobs are eligible. After a direct source completes its
-baseline, hourly polls publish newly discovered eligible jobs regardless of posting
-age. This decision survives retries and restarts; previously suppressed jobs stay
+baseline, hourly polls generally publish newly discovered eligible jobs regardless
+of posting age. [Amazon](docs/SOURCES.md#amazon-public-search-and-publication-dates)
+keeps the local-day cutoff on every poll, including after a restart. Its saved
+inventory and delivery receipts stay intact. Previously suppressed jobs stay
 suppressed. The first complete pass after deploying this policy establishes a date-checked
-baseline before switching to discovery-based publication. Broader searches or expanded
+baseline. Broader searches or expanded
 eligibility also require a new scope baseline: old inventory is recorded silently,
-then normal first-discovery alerts resume. Original dates remain visible.
+then the source resumes its normal publication policy. Original dates remain visible.
 NVIDIA's midnight-UTC date encoding preserves its advertised calendar day, avoiding
 an accidental shift to the previous U.S. day; [source details](docs/SOURCES.md#nvidia-public-eightfold-search).
 Relative ages such as `3mo` are parsed as old dates. Truly missing/unreadable dates
