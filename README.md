@@ -141,12 +141,14 @@ Wells Fargo and the other shared Workday boards verify repeated pages against a 
 The initial core-feed inventory is recorded silently. Core feeds and direct-source
 initial inventories suppress known dates before today in `SCHEDULE_TIMEZONE`;
 today, future, and undated jobs are eligible. After a direct source completes its
-baseline, hourly polls publish newly discovered eligible jobs regardless of posting
-age. This decision survives retries and restarts; previously suppressed jobs stay
+baseline, hourly polls generally publish newly discovered eligible jobs regardless
+of posting age. [Amazon](docs/SOURCES.md#amazon-public-search-and-publication-dates)
+keeps the local-day cutoff on every poll, including after a restart. Its saved
+inventory and delivery receipts stay intact. Previously suppressed jobs stay
 suppressed. The first complete pass after deploying this policy establishes a date-checked
-baseline before switching to discovery-based publication. Broader searches or expanded
+baseline. Broader searches or expanded
 eligibility also require a new scope baseline: old inventory is recorded silently,
-then normal first-discovery alerts resume. Original dates remain visible.
+then the source resumes its normal publication policy. Original dates remain visible.
 NVIDIA's midnight-UTC date encoding preserves its advertised calendar day, avoiding
 an accidental shift to the previous U.S. day; [source details](docs/SOURCES.md#nvidia-public-eightfold-search).
 Relative ages such as `3mo` are parsed as old dates. Truly missing/unreadable dates
@@ -258,7 +260,7 @@ and [T-Mobile transport behavior](docs/SOURCES.md#t-mobile).
 
 The bot creates/reuses an `errors` thread in each environment's configured logs channel. Operator-pinging errors remain in their original thread and are copied there with full error details and no additional ping. Copy failures are logged; activation of new runtime behavior requires a bot restart after deployment.
 
-Verified [Workday server-down pages](docs/SOURCES.md#workday-availability), JPMorgan’s explicit Oracle outage notices and [likely iCIMS/Jibe outages](docs/SOURCES.md#icims-and-jibe-availability) produce grouped warnings without operator pings. This includes iCIMS sitemap DNS failures corroborated by multiple Jibe searches. The bot names affected employers, preserves saved progress and retries on schedule. An isolated timeout or an independent scraper error still alerts.
+Verified [Workday server-down pages](docs/SOURCES.md#workday-availability), JPMorgan’s explicit Oracle outage notices and [confirmed iCIMS/Jibe outages](docs/SOURCES.md#icims-and-jibe-availability) produce grouped warnings without operator pings. The bot requires failures on both iCIMS sitemaps in one poll and fresh confirmation of a critical incident affecting Career Sites and Applicant Tracking. If either DNS lookup returns no address, two Jibe searches must also fail. The bot names affected employers, preserves saved progress and retries on schedule. Missing status evidence, an isolated timeout or an independent scraper error still alerts.
 
 [Unexpected HTML](docs/SOURCES.md#unexpected-html-responses) instead of JSON or sitemap data warns for two consecutive failed polls and pings from the third. A complete successful poll resets that count. Restarts preserve it.
 

@@ -80,6 +80,7 @@ class RivianSource:
 
         try:
             response = await self.http_client.request('GET', endpoint, params=params,
+                outage_redirect='https://events.riviancareers.com/riviancareersinterim',
                 headers={'Accept': 'application/json'}, expected_status=(200,), defer_rate_limits=True, read_body=True)
             async with response:
                 evidence['status'] = response.status

@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from job_bot.company_sources.companies.amazon import DETAIL_URL as AMAZON_DETAIL_URL
 from job_bot.company_sources.registry import COMPANY_SOURCE_REGISTRY, create_company_source
 from job_bot.utils.feed_normalization import clean_feed_text
 
@@ -273,7 +274,7 @@ class OmitTitle:
             or 'ats.rippling.com/rippling/jobs/' in url
             or 'www.deshaw.com/careers/' in url
             or 'www.shopify.com/careers/' in url
-            or (url == 'https://www.amazon.jobs/en/search' and 'base_query' in params)
+            or (url == AMAZON_DETAIL_URL and 'base_query' in params)
         )
 
         class Response:

@@ -22,7 +22,10 @@ from job_bot.utils.feed_normalization import clean_feed_text
 from job_bot.utils.http import AsyncHttpClient, HttpResponseError, HttpTimeoutError, RateLimitError
 
 SEARCH_URL = 'https://www.amazon.jobs/api/jobs/search?is_als=true'
-DETAIL_URL = 'https://www.amazon.jobs/en/search'
+# The legacy HTML route now redirects to Amazon's A to Z site.  The `.json`
+# variant retains the public detail contract used by the adapter, including
+# original posting dates and the application URL.
+DETAIL_URL = 'https://www.amazon.jobs/en/search.json'
 TEAMS = ('studentprograms', 'studentprograms.team-jobs-for-grads',
          'studentprograms.team-jobs-fuer-absolventen',
          'studentprograms.team-internships-for-students', 'auta.apprenticeships')
@@ -228,7 +231,8 @@ class AmazonSource:
                     f'hits={hits if type(hits) is int else type(hits).__name__}; '
                     f'rows={len(rows) if isinstance(rows, list) else type(rows).__name__}; provider_error={bool(data.get("error"))}', evidence)
             if not rows:
-                continue  # A job withdrawn between the inventories is quietly rechecked next poll.
+                skip_record(self.source_id, 'detail.jobs_empty')
+                continue
             detail = rows[0]
             if not has_fields(self.source_id, detail, 'id_icims', 'title', 'posted_date', 'job_path',
                               'url_next_step', 'basic_qualifications', 'description'):

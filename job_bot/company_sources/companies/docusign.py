@@ -80,6 +80,7 @@ class DocusignSource:
 
         try:
             response = await self.http_client.request('GET', endpoint, params=params,
+                outage_redirect='https://www.docusign.com/lp/careers-update',
                 headers={'Accept': 'application/json'}, expected_status=(200,), defer_rate_limits=True)
             async with response:
                 evidence['status'] = response.status

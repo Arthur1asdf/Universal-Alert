@@ -1,4 +1,5 @@
 """Direct-source publication policy across baselines, retries and Discord outputs."""
+import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
@@ -291,6 +292,94 @@ async def test_discovery_flag_cannot_bypass_aggregator_date_checks(config_factor
         assert await publisher.publish_pending() == (0, 0)
         assert channel.sent == []
         assert await database.get_delivery_counts() == {'suppressed': 1}
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_amazon_discovery_metadata_is_ignored_after_restart(config_factory):
+    """Amazon's legacy discovery flag must not make an old pending row publish."""
+    config = replace(
+        config_factory(),
+        direct_scraper_intern_channel=333,
+        consolidated_internship_channel_id=555,
+    )
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database, publisher=StubPublisher(), feeds=())
+    old = replace(
+        _observation(
+            "amazon-old",
+            source_id="company_api_amazon",
+            source_label="Amazon Careers",
+            source_url="https://www.amazon.jobs/content/en/career-programs/university",
+            application_url="https://www.amazon.jobs/en/jobs/amazon-old",
+            posted_date="2020-01-01",
+        ),
+        company="Amazon",
+    )
+    try:
+        await pipeline.ingest_observations(
+            [old], suppress_delivery=False, publish_by_discovery=True,
+        )
+        pending = (await database.list_deliveries_for_send(111))[0]
+        assert json.loads(pending["observations"])[0]["publish_by_discovery"] is True
+
+        await database.close()
+        database = Database(config.sqlite_db_path)
+        await database.initialize()
+        channels = {key: FakeChannel([], channel_id=key) for key in (111, 222, 333, 555)}
+        publisher = TrackChannelPublisher(config, database)
+        publisher._resolve_logo_url = AsyncMock(return_value=None)
+        publisher.bind_client(FakeClient(channels))
+
+        assert await publisher.publish_pending() == (0, 0)
+        assert channels[111].sent == []
+        assert direct_posts(channels[333]) == []
+        assert await database.get_delivery_counts() == {"suppressed": 1}
+    finally:
+        await database.close()
+
+
+@pytest.mark.asyncio
+async def test_amazon_old_sent_discovery_is_excluded_from_digest(config_factory, monkeypatch):
+    """A historical Amazon row sent under the retired flag must not enter a brief."""
+    config = replace(config_factory(), consolidated_internship_channel_id=555)
+    database = Database(config.sqlite_db_path)
+    await database.initialize()
+    pipeline = FeedPipeline(config=config, database=database, publisher=StubPublisher(), feeds=())
+    old = replace(
+        _observation(
+            "amazon-sent-old",
+            source_id="company_api_amazon",
+            source_label="Amazon Careers",
+            source_url="https://www.amazon.jobs/content/en/career-programs/university",
+            application_url="https://www.amazon.jobs/en/jobs/amazon-sent-old",
+            posted_date="2020-01-01",
+        ),
+        company="Amazon",
+    )
+    now = datetime(2026, 12, 24, 23, 5, tzinfo=UTC)
+    config.digest_hour_local = 16
+    monkeypatch.setattr('job_bot.database._utc_now', lambda: now.isoformat())
+    try:
+        await pipeline.ingest_observations([old], suppress_delivery=False, publish_by_discovery=True)
+        pending, = await database.list_deliveries_for_send(111)
+        assert json.loads(pending["observations"])[0]["publish_by_discovery"] is True
+        await database.mark_delivery_sent(
+            delivery_id=pending["id"], canonical_id=pending["id"],
+            track="internship", channel_id=111, message_id=1000,
+        )
+        assert not await database.queue_direct_copy_for_sent_job(pending["id"], 333, require_discovery=True)
+        channel = FakeChannel([])
+        publisher = TrackChannelPublisher(config, database)
+        publisher.bind_client(FakeClient(channel))
+        publisher._now = lambda: now
+        await database.set_digest_cursor(111, (now - timedelta(days=1)).isoformat())
+        await publisher._publish_digest_if_due(111)
+        assert await database.get_digest_cursor(111) == now.isoformat()
+        assert channel.sent == []
+        assert await database.get_delivery_counts() == {"sent": 1}
     finally:
         await database.close()
 

@@ -63,7 +63,7 @@ Core application code.
 - `firefox_routes.py` -- independent Workday and Rippling browser choices with source proxy precedence
 - `firefox_worker.py` -- isolated Workday and Rippling reads with complete JSON writes across pipe limits
 - `greenhouse_board.py` -- Verified full-board Greenhouse collector with local eligibility and safe diagnostics
-- `icims_availability.py` -- same-poll iCIMS gateway and DNS outage checks with Jibe search evidence
+- `icims_availability.py` -- iCIMS incident and component confirmation for related sitemap and Jibe failures
 - `incremental.py` -- committed listing fingerprints and four unchanged-page hourly boundaries without scheduled rescans
 - `listing_concurrency.py` -- bounded offset prefetch, ordered pages, short-page recovery and concurrent failure handling
 - `logos.py` -- verified direct-source company logos and provenance-aware employer matching
@@ -443,7 +443,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_akunacapital_company_source.py` -- Akuna live tracks, metadata/qualification gates, safe failures and HTTP/cooldown regressions
 - `test_alembic_feed_migration.py`
 - `test_amazon_company_source.py` -- Amazon real tracks, pagination, incomplete records, safe operator failures and HTTP cooldown regressions
-- `test_amazon_search_windows.py` -- Amazon offset-window recovery, complete tail coverage and operator-visible exclusion failures
+- `test_amazon_search_windows.py` -- Amazon offset windows, saved inventory, local-day delivery across restarts and operator-visible failures
 - `test_amd_company_source.py` -- AMD eligibility, complete pagination, privacy and isolated gateway alert tests
 - `test_anduril_company_source.py` -- Anduril eligibility, record skips, slow-body deadlines, bounded HTTP recovery and operator reports
 - `test_apple_company_source.py` -- Apple session recovery, unavailable-detail isolation, safe diagnostics and eligibility validation
@@ -489,7 +489,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_deshaw_company_source.py` -- D. E. Shaw live tracks, record rejection, safe failures, HTTP recovery and cooldown regressions
 - `test_dev_smoke.py`
 - `test_direct_categories.py` -- direct category and All Jobs migration, warning locality, retry recovery, and worker lifecycle
-- `test_direct_discovery_policy.py` -- direct publication baselines, scope changes, checkpoint resets, discovery retries and safe operator failures
+- `test_direct_discovery_policy.py` -- direct publication baselines, scope changes, discovery retries, Amazon legacy flags and operator failures
 - `test_discord_company_source.py` -- Discord live exclusions, synthetic tracks, combined-board failures, HTTP recovery and cooldowns
 - `test_discord_notification_recovery.py` -- notification 503 recovery, atomic preferences, opt-out races and grouped operator alerts
 - `test_discord_reads.py` -- Discord read retry bounds, SDK ownership, partial iterator discard and cancellation
@@ -526,7 +526,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_http_refusal_evidence.py` -- safe HTTP refusal headers, explicit WAF signals, both clients and rendered PCS alerts
 - `test_humana_company_source.py` -- Humana real internships, synthetic graduates, pagination, eligibility and operator/HTTP regressions
 - `test_ibm_company_source.py`
-- `test_icims_availability.py` -- iCIMS DNS and gateway correlation, independent failures, recovery and Discord mentions
+- `test_icims_availability.py` -- iCIMS status freshness, careers redirects, independent failures, recovery and Discord mentions
 - `test_immediate_notifications.py` -- immediate card mentions during refresh, opt-out races, overflow recovery and content limits
 - `test_incremental_company_inventory.py` -- registered incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery
 - `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions
