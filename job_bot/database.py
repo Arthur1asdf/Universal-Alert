@@ -1459,6 +1459,7 @@ class Database:
     def _has_direct_discovery(observations: list[dict]) -> bool:
         return any(
             row.get("publish_by_discovery") is True
+            and row["source_id"] != "company_api_amazon"
             and row["source_id"].startswith(("company_api_", "direct_"))
             for row in observations
         )

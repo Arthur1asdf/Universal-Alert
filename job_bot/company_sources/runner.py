@@ -271,6 +271,8 @@ class CompanySourceRunner:
                                     if discovery_baselined else None)
                     detail_cache = DetailCache(detail_state, source_url=source_path)
                     source._detail_cache = detail_cache
+                # Amazon keeps its warm inventory but never bypasses the local-day cutoff.
+                publish_by_discovery = discovery_baselined and source_key != "amazon"
                 while True:
                     context.stage = "fetch company source"
                     counters = {key: getattr(http_client, key, 0)
@@ -297,7 +299,7 @@ class CompanySourceRunner:
                             })
                         target = (
                             eligible_observations
-                            if discovery_baselined or is_publishable_date(
+                            if publish_by_discovery or is_publishable_date(
                                 observation.posted_date,
                                 self.config.schedule_timezone,
                             )
@@ -326,7 +328,7 @@ class CompanySourceRunner:
                             ingest = await self.pipeline.ingest_observations(
                                 observations,
                                 suppress_delivery=suppress_delivery,
-                                publish_by_discovery=discovery_baselined,
+                                publish_by_discovery=publish_by_discovery,
                             )
                         stats.add_ingest(ingest)
                         ingest_errors.extend(ingest.errors)
@@ -361,7 +363,7 @@ class CompanySourceRunner:
                             "canonicals_merged": stats.canonicals_merged,
                             "deliveries_queued": stats.deliveries_queued,
                             "deliveries_suppressed": stats.deliveries_suppressed,
-                            "publication_policy": ("discovery" if discovery_baselined else
+                            "publication_policy": ("discovery" if publish_by_discovery else
                                                    "silent_baseline" if silent_baseline else "date_baseline"),
                             **(inventory.metrics() if inventory is not None else {}),
                             **(detail_cache.metrics() if detail_cache is not None else {}),

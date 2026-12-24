@@ -81,6 +81,10 @@ async def test_real_records_both_tracks_original_dates_and_broad_families():
         assert call.kwargs['read_body'] and call.kwargs['defer_rate_limits']
         assert call.kwargs['expected_status'] == (200,)
         assert call.kwargs['headers'] == {'Accept': 'application/json'}
+    detail_calls = [c for c in http.request.await_args_list if c.args[0] == 'GET']
+    assert detail_calls and all(c.args[1] == DETAIL_URL for c in detail_calls)
+    assert all(c.kwargs['params']['result_limit'] == 10 and c.kwargs['params']['offset'] == 0
+               for c in detail_calls)
     searches = [c.kwargs['json'] for c in http.request.await_args_list if c.args[0] == 'POST']
     assert searches == [AmazonSource.search_body(q, start) for q in AmazonSource.queries for start in (0, len(fixture()['search']))]
     assert all(p['locationFacets'][0][0]['values'] == [{'name': 'US'}] for p in searches)
