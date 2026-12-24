@@ -206,6 +206,13 @@ If the override selects the temporary release only on the old commit, confirm th
 the updated service runs from the checkout and starts a poll. Then retire the
 override, reload systemd and verify the effective start command and first poll report.
 
+The December 24 Amazon and iCIMS release `amazon-icims-ae038faeccfdeca7` runs
+only on base `7f19ce3`. It builds on the separate `eligibility-eb21d101473961d1`
+release. Compare both layers before retiring their overrides. After the first
+poll, verify Amazon reused its four saved searches, kept prior delivery receipts
+and applied the local-day cutoff. During a confirmed iCIMS outage, check the
+[warning and mention rules](../docs/ALERTS.md#delivery-and-privacy).
+
 Optional unattended updates:
 
 ```bash
