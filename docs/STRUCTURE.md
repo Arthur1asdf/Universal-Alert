@@ -526,7 +526,7 @@ Test suite. Fixtures in `tests/fixtures/`.
 - `test_http_refusal_evidence.py` -- safe HTTP refusal headers, explicit WAF signals, both clients and rendered PCS alerts
 - `test_humana_company_source.py` -- Humana real internships, synthetic graduates, pagination, eligibility and operator/HTTP regressions
 - `test_ibm_company_source.py`
-- `test_icims_availability.py` -- iCIMS status freshness, independent failures, recovery and Discord mentions
+- `test_icims_availability.py` -- iCIMS status freshness, careers redirects, independent failures, recovery and Discord mentions
 - `test_immediate_notifications.py` -- immediate card mentions during refresh, opt-out races, overflow recovery and content limits
 - `test_incremental_company_inventory.py` -- registered incremental paths, durable cache failure safety, per-query overlap and daily backdated-job recovery
 - `test_janestreet_company_source.py` -- Jane Street live tracks, unknown/unmatched-job skips, next-poll correction, HTTP recovery and operator regressions

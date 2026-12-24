@@ -769,7 +769,7 @@ KNOWN_DESCRIPTIONS: dict[str, str] = {
     "tests/conftest.py": "shared credentials/proxy/pacing isolation and Morgan Stanley capture-date clock",
     "tests/test_proxy_routing.py": "source routing isolation, sticky failover, rate limits, and multi-source poll coverage",
     "tests/test_greenhouse_body_recovery.py": "DoorDash/Robinhood incomplete-body retries, exhaustion diagnostics, no partial ingestion and cleanup",
-    "tests/test_icims_availability.py": "iCIMS status freshness, independent failures, recovery and Discord mentions",
+    "tests/test_icims_availability.py": "iCIMS status freshness, careers redirects, independent failures, recovery and Discord mentions",
     "tests/test_workday_availability.py": "verified Workday outages, quiet operator reports, mixed failures, saved progress, privacy and recovery",
     "tests/test_temporary_html_warnings.py": "HTML warnings and escalation across restarts, recovery, source isolation, checkpoints and private-state failures",
     "tests/test_workday_http_availability.py": "Workday outage evidence, privacy, status handling, redirect guards and cancellation",
